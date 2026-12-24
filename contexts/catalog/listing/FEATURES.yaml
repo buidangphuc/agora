@@ -3363,9 +3363,14 @@ features:
       - When the seller opens their listings
       - Then all 12 are returned and a new create is rejected with PLAN_LISTING_LIMIT
     tags: [seller, plan_cap]
-    status: automated
-    covered_by: "listing/listing_plan_cap.feature::Over-cap seller keeps their listings end to end"
-    notes: "Change listing-plan-cap; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/plan_cap_test.go::TestOverCapSellerKeepsListings"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_plan_cap_test.go::TestCreateRejectedAtPlanCapOverRPC"
+        - "edge/gateway/internal/edge/listing_plan_cap_test.go::TestCreateListingKeepsPlanListingLimitReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.plan-cap.capped-seller-own-listings-only
     title: "Another seller's listings are not exposed to the capped seller"
@@ -3969,9 +3974,13 @@ features:
       - "WHEN a seller owning 3 published, 2 draft and 1 rejected listing calls `ListMyListings` with `statuses = [PUBLISHED]`"
       - "THEN the response holds exactly the 3 published listings and `page.total` is 3"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::A single status returns only that status"
-    notes: "e2e: domain/my_listings_filter.feature::A single status returns only that status"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_filter_test.go::TestListMyListingsFilterStatusMapping"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_filter_test.go::TestListByOwnerFilterSingleStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s2
     title: "Several statuses are OR-ed"
@@ -4280,9 +4289,15 @@ features:
       - When a seller obtains an upload URL with GetImageUploadUrl, uploads the file, and upserts a storefront with the returned public_url as banner_url
       - Then the call succeeds and GetStorefront returns the same banner_url
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::Banner from the upload bucket is saved"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::Banner from the upload bucket is saved"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertBannerFromBucketAccepted"
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPublicBaseMatchesPresignedPublicURL"
+      integration:
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestUploadedImageIsPubliclyReadable"
+        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-featured-order
     title: "Six owned listings are saved in the given order"
@@ -4300,9 +4315,13 @@ features:
       - When a seller owning listings A..F upserts featured_listing_ids [C, A, F, B, E, D]
       - Then the call succeeds and GetStorefront returns the ids in order [C, A, F, B, E, D]
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::Banner from the upload bucket is saved"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::Six owned listings are saved in the given order"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertSixFeaturedSavedInOrder"
+      integration:
+        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-featured-foreign
     title: A listing owned by another seller is rejected
@@ -4932,9 +4951,16 @@ features:
       - "When the order service reserves 1 unit of each with a new reservation id"
       - "Then each call fails `FAILED_PRECONDITION`, every stock stays 5 and no reservation row exists"
     tags: [seller, inventory]
-    status: automated
-    covered_by: "listing/listing_stock_edits.feature::A non-published listing cannot be reserved"
-    notes: "listing-stock-and-tracking-integrity (inventory-reservations): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: listing `internal/store` `TestPG_ReserveStockIdempotent_NonPublishedRefused`."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/saga_test.go::TestCreateOrders_DeclinedReserveFailsCheckoutWithoutOrder"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/rename_and_reserve_contract_test.go::TestReserveStockOfANonPublishedListingAnswersNotReservable"
+        - "contexts/ordering/order/internal/rpc/reserve_refusal_test.go::TestReserveNotReservableIsADecline"
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_delta_pg_test.go::TestPG_ReserveStockIdempotent_NonPublishedRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.reservation.a-published-listing-is-reserved
     title: "A published listing is reserved"
@@ -5018,9 +5044,13 @@ features:
       - "When the seller PUTs to that `upload_url` with `Content-Type: text/html`"
       - "Then storage refuses with 403 and no object exists under the key"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/listing_image_upload.feature::A PUT with another content type is refused by storage"
-    notes: "listing-stock-and-tracking-integrity (listing-image-upload): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSignsContentType"
+      integration:
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestStorageRefusesAnotherContentType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.image-upload.the-filename-extension-cannot-choose-the-stored-type
     title: "The filename extension cannot choose the stored type"
@@ -5093,9 +5123,12 @@ features:
       - "When the owner calls `UpdateListing` with a new title, `Listing.stock` 10 and no `stock_delta`"
       - "Then the stored stock is 7, the title is new and the `ListingChanged` outbox row carries stock 7"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/listing_stock_edits.feature::A stale edit form does not restore sold stock"
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: listing `internal/store` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_delta_pg_test.go::TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres"
+        - "contexts/catalog/listing/internal/store/stock_delta_pg_test.go::TestStockDeltaAndReserveRaceKeepsBoth_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.a-restock-adds-to-the-current-stock
     title: "A restock adds to the current stock"
@@ -5245,9 +5278,16 @@ features:
       - "When the seller restocks through the gateway so that the stored stock becomes 50"
       - "Then within 30 seconds `SearchListings` returns that listing with `stock` 50"
     tags: [seller, listing]
-    status: automated
-    covered_by: "search/search_stock_read_model.feature::A seller's stock edit is reflected in search"
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/stock_delta_test.go::TestUpdateWithEventAppliesStockDelta"
+      contract:
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_ListingChangedCarriesStock"
+      integration:
+        - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_NewerListingChangedReplacesStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.an-update-keeps-variant-ids-and-their-stock
     title: "An update keeps variant ids and their stock"

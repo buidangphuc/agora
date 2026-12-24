@@ -46,6 +46,7 @@ one row per `event_id`. The storefront SHALL send a fresh `eventId` with every e
 - **WHEN** a visitor posts the same view (same `eventId` and `anonymousId`, unique listing id) twice
 - **THEN** both envelopes on `analytics.events` carry the same `event_id`, and the warehouse holds exactly one row for
   that listing id
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_integrity_test.go` `TestTrackEventIDDerivation`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherProducesKeyedRecordWithHeaders`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestWriteIsIdempotentOnEventID`
 
 #### Scenario: Two visitors cannot collide on an event id
 
@@ -100,6 +101,7 @@ The warehouse SHALL provide two views:
 - **WHEN** a visitor posts a view anonymously with `anonymousId` X, then logs in as a new buyer and posts a view with
   the same `anonymousId` X
 - **THEN** in `tracking_events_resolved` both views have `user_key` equal to the buyer's id
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`; `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`; `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackLoopEventPrincipalFromCookie`
 
 #### Scenario: An anonymous id seen with two accounts is not stitched
 

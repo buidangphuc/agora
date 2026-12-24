@@ -176,9 +176,17 @@ features:
       - When the dataset is built and the recsys ALS job runs on it
       - Then the model the job registered records als_interactions, version 1, the dataset's as_of and the file SHA-256 from its manifest
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "featurestore/governed_datasets.feature::A trained model names its dataset"
-    notes: "featurestore-datasets: featurestore/governed_datasets.feature::A trained model names its dataset"
+    kind: ml_pipeline
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_manifest_sha_matches_file"
+        - "contexts/ai/recsys/tests/test_dataset.py::test_lineage_is_copied_from_the_manifest"
+      contract:
+        - "contexts/ai/recsys/tests/test_featurestore_dataset_contract.py::test_resolves_the_featurestore_golden"
+      integration:
+        - "contexts/ai/recsys/tests/test_pipeline_eval_registry.py::test_pipeline_evaluates_and_promotes_initial_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.dataset-required
     title: "Recsys refuses to train without a dataset"
@@ -3032,9 +3040,15 @@ features:
       - "When a `UserErased` for U arrives while Redis holds U's keys under two generations, the legacy key and both nearline keys, and Qdrant holds U's vector in the serving user collection"
       - "Then within 60 s zero Redis keys and zero Qdrant points contain U's id, and V's keys and points are unchanged"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure_stores.feature::AUE-19 Recommendation and nearline keys are removed"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue19_recommendation_and_nearline_keys_are_removed)."
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_erasure.py::test_aue19_user_keys_and_points_removed_and_other_user_untouched"
+        - "contexts/ai/recsys/tests/test_erasure.py::test_aue19_prefix_sharing_id_is_not_deleted"
+      integration:
+        - "contexts/ai/recsys/tests/test_erasure_stores.py::test_erasing_a_user_leaves_every_other_user_in_the_real_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.aue-20-redis-or-qdrant-failure-exits-without-commit
     title: "AUE-20 Redis or Qdrant failure exits without commit"

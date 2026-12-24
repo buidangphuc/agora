@@ -146,7 +146,8 @@ features:
       - Then the search results page displays matching products
     tags: [buyer, search, hybrid]
     status: automated
-    covered_by: "search/hybrid_retrieval.feature::Buyer searches catalog with multi-strategy hybrid retrieval"
+    covered_by: "journeys/buyer_full_funnel_journey.feature::Complete buyer full funnel journey from search to checkout and GA4 purchase"
+    notes: "The buyer journey finds a posted listing on the results page; engine_test.go TestEngine_HybridConcurrentRetrievalAndFusion proves the fusion."
 
   - id: search.visibility-hides-drafts
     title: Search hides drafts by default
@@ -228,8 +229,14 @@ features:
       - THEN the process exits non-zero and its log names the database setting
       - AND with ENV=local and an unreachable database it also exits non-zero
     tags: [ops, security]
-    status: automated
-    covered_by: "ops/boot_guard_search.feature::search refuses to boot without a reachable database in production"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/config/config_test.go::TestServerLoadRequiresDatabaseURL"
+        - "contexts/catalog/search/internal/app/boot_exit_test.go::TestServerExitsNonZeroWithoutDatabaseURL"
+      integration:
+        - "contexts/catalog/search/internal/app/server_test.go::TestRunFailsOnUnreachableDatabase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-a-checkout-lowers-the-stock-shown-in-search
     title: "A checkout lowers the stock shown in search"
@@ -401,11 +408,16 @@ features:
       - "When the seller updates the listing's stock to 50 through the gateway"
       - "Then within 30 seconds `SearchListings` returns that listing with `stock` 50"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_stock_read_model.feature::A seller's stock edit is reflected in search"
-    notes: >-
-      Feature: search/search_stock_read_model.feature::A seller's stock edit is reflected in search. Written from the spec before the code landed (red-first); see the run evidence in the e2e commit;
-      the integrator flips this to automated once the code is merged and the scenario is green.
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/stock_delta_test.go::TestUpdateWithEventAppliesStockDelta"
+      contract:
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_ListingChangedCarriesStock"
+      integration:
+        - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_NewerListingChangedReplacesStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-an-in-stock-search-hides-a-sold-out-listing
     title: "An in-stock search hides a sold-out listing"
@@ -600,11 +612,16 @@ features:
       - "When the seller deletes one of them through the gateway"
       - "Then within 30 seconds the same search returns total 1, only the remaining listing, and a sellers facet count of 1, and a saved search with that filter run by a buyer returns only the remaining listing"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_read_model_deletes.feature::A deleted listing leaves search results, totals and facets"
-    notes: >-
-      Feature: search/search_read_model_deletes.feature::A deleted listing leaves search results, totals and facets. Written from the spec before the code landed (red-first); see the run evidence in the e2e commit;
-      the integrator flips this to automated once the code is merged and the scenario is green.
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/saved_search_test.go::TestRunSavedSearch"
+      contract:
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_DeletePathsCarryVersion"
+      integration:
+        - "contexts/catalog/search/internal/index/tombstone_integration_test.go::TestIT_Tombstone_InvisibleToSearchAndSuggest"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-a-deleted-draft-leaves-the-owner-s-draft-view
     title: "A deleted draft leaves the owner's draft view"
@@ -784,9 +801,17 @@ features:
       - "When the listing event has been indexed"
       - "Then `SearchListings` with the filter `tag.connectivity` = `bluetooth-5-3` returns the listing, and the same search with `tag.connectivity` = `wifi-6` does not"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_dynamic_facets.feature::Listing Events Index SPU Tags"
-    notes: "green after rebuild: search/search_dynamic_facets.feature::Listing Events Index SPU Tags"
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_IndexesClassifiedTagsAndSkus"
+      contract:
+        - "contexts/catalog/search/internal/taxonomy/classifier_test.go::TestClassify_SendsServicePrincipalAndMapsVariants"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_classify_tags_without_variants_returns_spu_tags"
+      integration:
+        - "contexts/catalog/search/internal/index/attributes_integration_test.go::TestIT_Attr_TagFilterAndCombinedWithSku"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: search.mls-sku-filters-single-variant
     title: "SKU Filters Match One Variant, Not Across Variants"
     persona: buyer
@@ -917,9 +942,12 @@ features:
       - "When an anonymous caller and a signed-in buyer call `/platform.ai.v1.AIService/ClassifyTags` through the gateway"
       - "Then both calls fail with `unimplemented` (HTTP 501) and no classification is returned"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_dynamic_facets.feature::Tag Classification Is Not Reachable At The Edge"
-    notes: "green after rebuild: search/search_dynamic_facets.feature::Tag Classification Is Not Reachable At The Edge"
+    kind: authz
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.mls-classifier-outage-does-not-block-indexing
     title: "Classifier Outage Does Not Block Indexing"
@@ -1097,9 +1125,13 @@ features:
       - "When a buyer searches for that keyword in SEARCH_MODE_HYBRID through the gateway"
       - "Then the search answers 200 with the listing among the hits"
     tags: [buyer, search, hybrid, destructive]
-    status: automated
-    covered_by: "search/hybrid_retrieval.feature::Model server unavailability fails open"
-    notes: "needs modelserve overlay (e2e/compose/standing.yaml). @destructive: stops the modelserve container (restored in teardown); serial lane only."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/retrieval/engine_test.go::TestEngine_FailOpenWhenEmbeddingFails"
+        - "contexts/catalog/search/internal/retrieval/engine_test.go::TestEngine_SlowEmbeddingDegradesToLexical"
+        - "contexts/catalog/search/internal/retrieval/embed_client_down_test.go::TestHTTPEmbedClient_ServerDownIsAnError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-degraded-search-responses-maintain-facet-aggregations
     title: "Degraded search responses maintain facet aggregations"
@@ -1254,9 +1286,14 @@ features:
       - "Then the read-model document holds a 384 dimension embedding that is the model server's vector of its text"
       - "And the document is not marked vector_pending"
     tags: [buyer, search, hybrid]
-    status: automated
-    covered_by: "search/hybrid_indexing.feature::Published listing receives embedding at index time"
-    notes: "needs modelserve overlay (e2e/compose/standing.yaml)."
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_VectorizesPublishedListing"
+      contract:
+        - "contexts/catalog/search/internal/retrieval/embed_client_test.go::TestHTTPEmbedClient_EmbedSuccess"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-embedding-failure-marks-vector-pending-without-dlq
     title: "Embedding failure marks vector_pending without DLQ"
@@ -1499,9 +1536,12 @@ features:
       - "When a second indexer with a new consumer group replays listing.events onto a new index"
       - "Then the new index holds that listing with its text and a 384 dimension embedding"
     tags: [seller, search, hybrid, destructive, slow]
-    status: automated
-    covered_by: "search/hybrid_indexing.feature::Replaying listing events generates dense embeddings"
-    notes: "needs modelserve overlay (e2e/compose/standing.yaml). @destructive @slow: runs a short-lived indexer container reading the whole topic (image TS_IMAGE, default agora-search:local); serial lane only."
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/indexer_replay_integration_test.go::TestNewGroupRebuildsAnIndexWithEmbeddings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-version-guard-prevents-stale-events-during-re-indexing
     title: "Version guard prevents stale events during re-indexing"
@@ -2497,9 +2537,11 @@ features:
       - "When a client calls `SearchListings` with query \"laptop\""
       - "Then the response `request_id` matches `^[0-9a-f]{32}$`"
     tags: [search]
-    status: automated
-    covered_by: search/search_attribution.feature::A search returns a request id
-    notes: "search-attribution: search/search_attribution.feature"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionRequestIDShape"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sa-paging-gets-a-new-request-id
     title: "Paging gets a new request id"
@@ -2596,9 +2638,11 @@ features:
       - "When a caller with no principal calls `SearchListings`"
       - "Then the response carries a valid `request_id` and `model_version`"
     tags: [search]
-    status: automated
-    covered_by: "search/search_attribution.feature::A search returns a request id"
-    notes: "search-attribution: search/search_attribution.feature"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionAnonymousCallerGetsBothFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sa-a-hybrid-search-reports-hybrid
     title: "A hybrid search reports hybrid"
@@ -2867,9 +2911,15 @@ features:
       - "When `ListingSalesChanged{listing_id: L, sold_count: 5}` is published to `order.events`"
       - "Then within 30 seconds a `SearchListings` call that returns L carries `sold_count` 5 on the hit of L"
     tags: [buyer, search]
-    status: automated
-    covered_by: search/search_best_selling_rating.feature::A sales event sets the sold count within 30 seconds
-    notes: "search-bestseller-rating: search/search_best_selling_rating.feature::A sales event sets the sold count within 30 seconds"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/search/internal/events/projection_test.go::TestSalesHandler_BR1_AppliesAbsoluteValueAtChangedAtNanos"
+      integration:
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerParksMalformedSalesAndRatingEvents"
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR19_BR20_HitCarriesProjectedValuesAndZeros"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-a-rating-event-sets-the-average-and-the-review-count
     title: "A rating event sets the average and the review count"
@@ -2887,9 +2937,14 @@ features:
       - "When `ListingRatingChanged{listing_id: L, average_rating: 4.5, review_count: 2}` is published to `engagement.events`"
       - "Then within 30 seconds the hit of L carries `rating_avg` 4.5 and `review_count` 2"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_best_selling_rating.feature::A sales event sets the sold count within 30 seconds"
-    notes: "search-bestseller-rating: search/search_best_selling_rating.feature::A rating event sets the average and the review count"
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerAppliesRatingEventsFromTheEngagementTopic"
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR19_BR20_HitCarriesProjectedValuesAndZeros"
+        - "contexts/community/engagement/internal/store/listing_rating_event_test.go::TestCreateReviewWritesListingRatingChanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-a-later-lower-sold-count-replaces-the-earlier-value
     title: "BR-3 A later lower sold count replaces the earlier value"
@@ -3068,9 +3123,13 @@ features:
       - "When a buyer calls `SearchListings` for the keyword with `SORT_BY_BEST_SELLING`"
       - "Then the hits are returned in the order A, C, B"
     tags: [buyer, search]
-    status: automated
-    covered_by: search/search_best_selling_rating.feature::Best-selling lists the highest sold count first
-    notes: "search-bestseller-rating: search/search_best_selling_rating.feature::Best-selling lists the highest sold count first"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/rating_test.go::TestSearchListings_BR9_BR11_BestSellingReachesTheIndexInEveryMode"
+      integration:
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR9_BestSellingOrdersBySoldCountMissingCountsAsZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-ties-are-broken-by-creation-time-then-id
     title: "Ties are broken by creation time then id"
@@ -3157,9 +3216,11 @@ features:
       - "When a buyer calls `SearchListings` for the keyword with `min_rating` 4, then with `min_rating` 3"
       - "Then the first call returns only the 4.5 listing and the second returns the 4.5 and 3.5 listings"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_best_selling_rating.feature::A sales event sets the sold count within 30 seconds"
-    notes: "search-bestseller-rating: search/search_best_selling_rating.feature::A minimum-rating search returns only listings at or above it"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR13_BR15_MinRatingKeepsOnlyListingsAtOrAboveIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-a-rating-at-the-boundary-is-included
     title: "A rating at the boundary is included"
@@ -3418,7 +3479,7 @@ features:
       - "Then no hit is returned for L, `total` and every facet bucket count exclude L, and a stock event for L still creates no listing document"
     tags: [buyer, search]
     status: not-testable
-    notes: "VERIFIED BY contexts/catalog/search/internal/index integration test \"pending doc is invisible\"; the e2e scenario \"Values for a not-yet-indexed listing are merged on creation\" in search/search_best_selling_rating.feature also asserts the absence from hits and total."
+    notes: "VERIFIED BY contexts/catalog/search/internal/index integration test \"pending doc is invisible\"; no e2e scenario."
 
   - id: search.sbr-a-listing-document-is-never-purged-as-pending
     title: "A listing document is never purged as pending"
@@ -3500,7 +3561,7 @@ features:
     tags: [buyer, search]
     status: automated
     covered_by: "search/search_stock_read_model.feature::A checkout lowers the stock shown in search"
-    notes: "search/listing_stock_lookup.feature::A checkout is visible in the lookup."
+    notes: "A lower test misses the checkout event on its way from order through listing to the lookup of search."
 
   - id: search.lsl-an-unknown-listing-has-no-stock
     title: "An unknown listing has no stock"
@@ -3662,9 +3723,13 @@ features:
       - "When a client sends an HTTP request to the gateway for any path derived from SearchService/GetListingStock"
       - "Then the gateway answers HTTP 404 or 501 unimplemented, and search records no GetListingStock call"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/listing_stock_lookup.feature::The gateway does not expose the lookup"
-    notes: "search/listing_stock_lookup.feature::The gateway does not expose the lookup."
+    kind: authz
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+        - "edge/gateway/internal/edge/unrouted_stock_test.go::TestGetListingStockIsNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.lsl-an-unreachable-index-fails-the-call
     title: "An unreachable index fails the call"

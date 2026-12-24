@@ -972,7 +972,7 @@ featurestore registry holds, and every per-user one SHALL apply this rule. Per-l
 
 - **WHEN** a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run
 - **THEN** that buyer has no online `user_activity@v3` or `user_preferences@v2` row and no `als_interactions@v3` row
-- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`, `contexts/ai/featurestore/tests/test_consent_filter.py` `test_withdrawn_buyer_has_no_user_feature_row`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_withdrawn_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`; `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`; `contexts/analytics/analytics/internal/export/export_test.go` `TestExport_ExportedFileHasConsentAndContextColumns`; `contexts/analytics/analytics/internal/events/tracking_test.go` `TestConsentAndClientIdArePersisted`
 
 #### Scenario: A buyer who agreed again has features from later activity only
 

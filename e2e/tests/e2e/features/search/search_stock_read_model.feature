@@ -13,8 +13,3 @@ Feature: Search read-model stock
     Then within 30 seconds search returns that listing with stock 10
     When a buyer checks out quantity 10 of it through the gateway
     Then within 30 seconds an in-stock search for that query no longer returns or counts it while the same search without the filter returns it with stock 0
-
-  Scenario: A seller's stock edit is reflected in search
-    Given a published listing with stock 10 whose search stock is 8 after a real checkout of quantity 2
-    When the seller updates the listing's stock to 50 through the gateway
-    Then within 30 seconds search returns that listing with stock 50

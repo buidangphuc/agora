@@ -17,7 +17,7 @@ The engagement consumer SHALL map an `engagement.events` envelope of type `platf
 #### Scenario: Analytics review hidden: a produced ReviewHidden reaches the warehouse
 - **WHEN** a ReviewCreated and then a ReviewHidden envelope for the same review, each with a unique event id, are produced to engagement.events
 - **THEN** within 30 seconds the warehouse holds one `review_created` row and one `review_hidden` row (with that review id and listing id, NULL rating), and the DLQ topic holds no record for either event id
-- **VERIFIED BY**: e2e `features/analytics/review_hidden.feature` "Analytics review hidden: a produced ReviewHidden reaches the warehouse"
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_hide_fact_test.go` `TestHideReviewEnqueuesReviewHidden`; `contexts/analytics/analytics/internal/events/engagement_test.go` `TestEngagementFactFromEnvelopeReviewHidden`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestReviewIDStoredForCreatedAndHidden`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestReviewHiddenKeepsReviewCreated`; `contexts/analytics/analytics/internal/app/review_kafka_test.go` `TestReviewCreatedAndHiddenReachTheWarehouse`
 
 #### Scenario: Analytics review hidden: the review_created row is kept
 - **WHEN** a `review_hidden` fact is written for a review that already has a `review_created` row

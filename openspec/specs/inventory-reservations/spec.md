@@ -101,7 +101,7 @@ commit) SHALL write no event.
 - **GIVEN** five listings with stock 5 in status `draft`, `pending_review`, `rejected`, `banned` and `held`
 - **WHEN** the order service reserves 1 unit of each with a new reservation id
 - **THEN** each call fails `FAILED_PRECONDITION`, every stock stays 5 and no reservation row exists
-- **VERIFIED BY**: `listing` `internal/store` `TestPG_ReserveStockIdempotent_NonPublishedRefused`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/stock_delta_pg_test.go` `TestPG_ReserveStockIdempotent_NonPublishedRefused`; `contexts/ordering/order/internal/order/saga_test.go` `TestCreateOrders_DeclinedReserveFailsCheckoutWithoutOrder`; `contexts/catalog/listing/internal/rpc/rename_and_reserve_contract_test.go` `TestReserveStockOfANonPublishedListingAnswersNotReservable`; `contexts/ordering/order/internal/rpc/reserve_refusal_test.go` `TestReserveNotReservableIsADecline`
 
 #### Scenario: A published listing is reserved
 - **WHEN** the order service reserves 2 units of a published listing with stock 5

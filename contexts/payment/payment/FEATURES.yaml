@@ -227,10 +227,13 @@ features:
       - When the payment image is started with ENV=production and MOCK_DATA=payment-provider
       - Then the process exits non-zero and its log names MOCK_DATA
     tags: [payment, ops]
-    status: automated
-    covered_by: "ops/boot_guard_payment.feature::payment refuses mock payments in production"
-    notes: >-
-      Standalone docker run --rm of agora-payment:local (override with PAYMENT_BOOT_IMAGE); not destructive.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/config/config_test.go::TestMockDataRefusedBeforeValidation"
+        - "contexts/payment/payment/internal/app/run_test.go::TestMockPaymentRefusedWithoutMockData"
+        - "contexts/payment/payment/internal/app/boot_exit_test.go::TestServerBinaryExitsNonZeroNamingTheBadSetting"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-payment-ledger-integrity / seller-settlement-credit (written from the spec; planned until the code lands).
 

@@ -1,4 +1,4 @@
-"""Steps for analytics-forecast-serving (forecast_serving.feature).
+"""Seeded forecast keys, shared by the forecast card and journey scenarios (analytics-forecast-serving).
 
 Black box: keys `fc:v1:seller:<seller>:<listing>` are written to the stack Redis DB 3 with the layout
 the nightly job documents; GetDemandForecast is called through the gateway and the response, never the
@@ -9,13 +9,12 @@ from __future__ import annotations
 
 import json
 import time
-import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 import httpx
 import pytest
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given
 
 from tests.e2e.flows import fnj_job_flow as job
 from tests.e2e.support import oic_order_support as oic
@@ -34,7 +33,6 @@ class Ctx:
     points: list = field(default_factory=list)
     resp: httpx.Response | None = None
     resps: list = field(default_factory=list)
-    latencies: list = field(default_factory=list)
     keys: set = field(default_factory=set)
 
 
@@ -48,21 +46,6 @@ def fsv():
             r.delete(*c.keys)
         finally:
             r.close()
-
-
-def _key(c: Ctx) -> str:
-    assert c.seller is not None
-    return f"fc:v1:seller:{c.seller.user_id}:{c.listing}"
-
-
-def _put(c: Ctx, raw: str) -> None:
-    key = _key(c)
-    r = job.Redis()
-    try:
-        r.call("SET", key, raw, "EX", "900")
-    finally:
-        r.close()
-    c.keys.add(key)
 
 
 def _stored_points() -> list[dict]:
@@ -80,20 +63,6 @@ def _stored_points() -> list[dict]:
     return pts
 
 
-def _payload(c: Ctx, model: str, generated_at: str, points: list[dict]) -> str:
-    assert c.seller is not None
-    return json.dumps(
-        {
-            "seller_id": c.seller.user_id,
-            "listing_id": c.listing,
-            "model_version": model,
-            "generated_at": generated_at,
-            "is_cold_start": False,
-            "daily_forecasts": points,
-        }
-    )
-
-
 def _call(
     c: Ctx, actor: Actor | None, seller_id: str, listing: str, horizon: int = 14, client=None
 ):
@@ -104,20 +73,6 @@ def _call(
             hdrs["Authorization"] = f"bearer {actor.token}"
         return client.post(f"{c.w.gateway}{ANALYTICS}/GetDemandForecast", json=body, headers=hdrs)
     return oic.post(c.w, actor, ANALYTICS, "GetDemandForecast", body)
-
-
-def _ok_json(c: Ctx) -> dict:
-    assert c.resp is not None
-    assert c.resp.status_code == 200, f"HTTP {c.resp.status_code}: {c.resp.text[:400]}"
-    return c.resp.json()
-
-
-def _assert_points(got: list[dict], want: list[dict]) -> None:
-    assert len(got) == len(want), f"{len(got)} points, wanted {len(want)}: {got}"
-    for g, s in zip(got, want):
-        assert g.get("date") == s["date"], f"date {g} != {s}"
-        for k in ("p10", "p50", "p90"):
-            assert float(g.get(k, 0)) == s[k], f"{k} {g} != {s}"
 
 
 def seed_forecast_key(seller_id: str, listing_id: str) -> str:
@@ -139,18 +94,6 @@ def seed_forecast_key(seller_id: str, listing_id: str) -> str:
     finally:
         r.close()
     return key
-
-
-@given(
-    parsers.parse(
-        'a seller whose listing has a forecast key of 14 days with model_version "{model}" generated at {at}'
-    )
-)
-def seeded_key(fsv: Ctx, model: str, at: str) -> None:
-    fsv.seller = oic.register(fsv.w, "seller", "seller")
-    fsv.listing = f"fsv-l-{uuid.uuid4().hex[:10]}"
-    fsv.points = _stored_points()
-    _put(fsv, _payload(fsv, model, at, fsv.points))
 
 
 @given("a seller with a paid order line for a listing that has no forecast key")
@@ -178,45 +121,3 @@ def paid_line_no_key(fsv: Ctx) -> None:
             return
         time.sleep(3)
     raise AssertionError(f"order_facts never held the paid line of {fsv.listing}: {seen[:300]}")
-
-
-@given("another seller exists")
-def other_seller(fsv: Ctx) -> None:
-    fsv.other = oic.register(fsv.w, "other", "seller")
-
-
-@when("the seller calls GetDemandForecast for that listing")
-def call_own(fsv: Ctx) -> None:
-    fsv.resp = _call(fsv, fsv.seller, fsv.seller.user_id, fsv.listing)
-
-
-@when(parsers.parse("the seller calls GetDemandForecast for that listing {n:d} times in sequence"))
-def call_many(fsv: Ctx, n: int) -> None:
-    with httpx.Client(timeout=10) as client:
-        _call(fsv, fsv.seller, fsv.seller.user_id, fsv.listing, client=client)
-        for _ in range(n):
-            t0 = time.perf_counter()
-            resp = _call(fsv, fsv.seller, fsv.seller.user_id, fsv.listing, client=client)
-            fsv.latencies.append((time.perf_counter() - t0) * 1000)
-            assert resp.status_code == 200, f"HTTP {resp.status_code}: {resp.text[:300]}"
-
-
-@then(
-    parsers.parse(
-        'the response has the 14 stored daily forecasts, model_version "{model}", generated_at {at} and is_cold_start false'
-    )
-)
-def served_as_written(fsv: Ctx, model: str, at: str) -> None:
-    body = _ok_json(fsv)
-    _assert_points(body.get("dailyForecasts", []), fsv.points)
-    assert body.get("modelVersion") == model, body
-    got = datetime.fromisoformat(body["generatedAt"].replace("Z", "+00:00"))
-    assert got == datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc), body
-    assert not body.get("isColdStart", False), body
-
-
-@then(parsers.parse("the 95th percentile call latency is at most {ms:d} ms"))
-def p95(fsv: Ctx, ms: int) -> None:
-    ordered = sorted(fsv.latencies)
-    p = ordered[int(len(ordered) * 0.95) - 1]
-    assert p <= ms, f"p95 {p:.1f} ms over {len(ordered)} calls (max {ordered[-1]:.1f} ms)"

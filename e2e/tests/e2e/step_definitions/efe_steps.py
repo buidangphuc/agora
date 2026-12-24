@@ -27,10 +27,6 @@ def _buyer(w: OicWorld, name: str) -> Actor:
     return w.actors[name]
 
 
-def _seller(w: OicWorld) -> Actor:
-    return w.actors["seller"]
-
-
 # ── Given ────────────────────────────────────────────────────────────────
 @given(parsers.parse('a seller with {n:d} published listing "{name}"'))
 def seller_one(efe, n, name):
@@ -54,11 +50,6 @@ def add_two_remove_first(efe, name):
     e.favorite(efe, b, "L1")
     e.favorite(efe, b, "L2")
     e.unfavorite(efe, b, "L1")
-
-
-@when(parsers.parse('"{name}" follows the seller'))
-def follow_seller(efe, name):
-    e.follow(efe, _buyer(efe, name), _seller(efe))
 
 
 # ── Then: warehouse ──────────────────────────────────────────────────────
@@ -85,14 +76,3 @@ def warehouse_favorites(efe, name, name2):
         until=lambda r: r == [(l2,)],
     )
     assert current == [(l2,)], current
-
-
-@then(parsers.parse('follows_current lists "{name}" and the seller'))
-def warehouse_follow(efe, name):
-    uid, sid = _buyer(efe, name).user_id, _seller(efe).user_id
-    rows = tii.warehouse_rows(
-        "SELECT user_id, seller_id FROM follows_current WHERE user_id = ?",
-        [uid],
-        until=lambda r: (uid, sid) in r,
-    )
-    assert rows == [(uid, sid)], rows

@@ -46,7 +46,7 @@ Defines how `listing` validates the storefront fields written by `ListingService
 #### Scenario: Banner from the upload bucket is saved
 - **WHEN** a seller obtains an upload URL with `GetImageUploadUrl`, uploads the file, and upserts a storefront with the returned `public_url` as banner_url
 - **THEN** the call succeeds and `GetStorefront` returns the same banner_url
-- **VERIFIED BY**: `e2e/tests/e2e/features/domain/storefront_customisation.feature` `Banner from the upload bucket is saved`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertBannerFromBucketAccepted`; `contexts/catalog/listing/internal/objects/storage_test.go` `TestPublicBaseMatchesPresignedPublicURL`; `contexts/catalog/listing/internal/objects/storage_integration_test.go` `TestUploadedImageIsPubliclyReadable`; `contexts/catalog/listing/internal/store/storefront_content_pg_test.go` `TestPostgresStorefrontKeepsBannerAndFeaturedOrder`
 
 #### Scenario: External banner URL is rejected
 - **WHEN** a seller upserts a storefront with banner_url `https://evil.example/pixel.png`
@@ -75,7 +75,7 @@ Defines how `listing` validates the storefront fields written by `ListingService
 #### Scenario: Six owned listings are saved in the given order
 - **WHEN** a seller owning listings A..F upserts featured_listing_ids [C, A, F, B, E, D]
 - **THEN** the call succeeds and `GetStorefront` returns the ids in order [C, A, F, B, E, D]
-- **VERIFIED BY**: `e2e/tests/e2e/features/domain/storefront_customisation.feature` `Banner from the upload bucket is saved`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertSixFeaturedSavedInOrder`; `contexts/catalog/listing/internal/store/storefront_content_pg_test.go` `TestPostgresStorefrontKeepsBannerAndFeaturedOrder`
 
 #### Scenario: A seventh featured listing is rejected
 - **WHEN** a seller upserts 7 featured_listing_ids, all owned

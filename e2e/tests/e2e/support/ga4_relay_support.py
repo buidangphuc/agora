@@ -30,7 +30,6 @@ from urllib.parse import parse_qs, urlparse
 from config.settings import get_settings
 from tests.e2e.support import tii_support as tii
 
-TRACKING_TYPE = "platform.analytics.v1.TrackingEvent"
 MOCK_PORT = int(os.getenv("GA4_MOCK_PORT", "18120"))
 MOCK_PATH = "/mp/collect"
 

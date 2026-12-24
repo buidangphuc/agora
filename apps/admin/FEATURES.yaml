@@ -268,8 +268,15 @@ features:
       - When a signed-in admin opens /admin/cockpit
       - Then the page renders the metrics returned by the gateway for that admin
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::An admin sees the cockpit"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cockpit/page.test.tsx::fetches server-side with the session token and renders the metrics"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::renders the order count, GMV, recent orders and traces from the payload"
+      contract:
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-recent-trace
     title: A real request appears as a trace
@@ -287,8 +294,13 @@ features:
       - Given a request has passed through the gateway in the last hour and Jaeger is up
       - Then recent_traces contains at least one entry whose id opens in the Jaeger UI
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::A real request appears as a trace"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitTracesFromJaeger"
+      integration:
+        - "edge/gateway/internal/app/cockpit_jaeger_test.go::TestServedRequestAppearsInRecentTraces"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-empty-state
     title: Missing data renders as an empty state
@@ -371,9 +383,15 @@ features:
       - "When the seeded admin opens `/admin/cockpit` after views were tracked"
       - "Then the \"Tracking data quality\" panel shows a status and a view count of at least 1"
     tags: [admin, tracking]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::An admin sees the cockpit"
-    notes: "analytics-data-quality: ops/cockpit_tracking_quality.feature::The admin sees the tracking quality panel"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/TrackingQualityPanel.test.tsx::renders status, reasons, last ingest time and per-type rows"
+      contract:
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitTrackingQuality"
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adq-cockpit-panel-unavailable-when-analytics-down
     title: "The panel says unavailable when analytics is down"

@@ -18,20 +18,11 @@ import httpx
 
 from tests.e2e.support import pear_edge_support as pe
 
-SERVICE = "/platform.analytics.v1.AnalyticsQueryService/"
-RETENTION = SERVICE + "GetRetentionCohorts"
-READOUT = SERVICE + "GetExperimentReadout"
-AI_SURFACE = SERVICE + "GetAiSurfaceReport"
 POLL_TIMEOUT_S = 90.0
-HOLD_S = 8.0
 
 
 def unique(prefix: str) -> str:
     return f"e2e-exr-{prefix}-{uuid.uuid4().hex[:8]}"
-
-
-def iso(moment: datetime) -> str:
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def now() -> datetime:
@@ -54,31 +45,8 @@ def beacon(event_type: str, **extra: Any) -> dict[str, Any]:
     return body
 
 
-def exposure(flag: str, variant: str, anonymous_id: str | None = None) -> dict[str, Any]:
-    extra: dict[str, Any] = {"properties": {"flag": flag, "variant": variant}}
-    if anonymous_id:
-        extra["anonymousId"] = anonymous_id
-    return beacon("experiment_exposure", **extra)
-
-
 def call(path: str, body: dict[str, Any], token: str | None) -> httpx.Response:
     return pe.post_json(path, body, token, timeout=30)
-
-
-def readout_body(flag: str, days: int = 1) -> dict[str, Any]:
-    return {
-        "flag": flag,
-        "from": iso(now() - timedelta(days=days)),
-        "to": iso(now() + timedelta(minutes=5)),
-    }
-
-
-def ai_body(days: int = 1) -> dict[str, Any]:
-    return {"from": iso(now() - timedelta(days=days)), "to": iso(now() + timedelta(minutes=5))}
-
-
-def retention_body(from_: datetime, weeks: int) -> dict[str, Any]:
-    return {"from": iso(from_), "weeks": weeks}
 
 
 def ok_json(resp: httpx.Response) -> dict[str, Any]:
@@ -102,7 +70,3 @@ def poll(
             return last
         time.sleep(2.0)
     raise AssertionError(f"{what}: never satisfied within {timeout_s:.0f}s, last={last!r}")
-
-
-def num(row: dict[str, Any], key: str) -> int:
-    return int(row.get(key, 0) or 0)

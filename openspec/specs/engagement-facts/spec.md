@@ -74,6 +74,7 @@ pairs whose latest follow fact is a follow.
 
 - **WHEN** a buyer follows a seller
 - **THEN** `follows_current` lists that buyer and seller
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/facts_pg_test.go` `TestFollowEnqueuesSellerKeyedFact`; `contexts/analytics/analytics/internal/events/engagement_test.go` `TestEngagementFactFromEnvelope`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestFavoritesAndFollowsCurrentViews`
 
 #### Scenario: A malformed engagement record is dead-lettered
 

@@ -1,4 +1,4 @@
-"""GA4 data layer / batched-beacon steps (tracking/ga4_datalayer.feature).
+"""GA4 data layer / batched-beacon steps, shared by the consent, GA4 and referrer features.
 
 Black-box: everything is observed from the browser (window.dataLayer, the DOM, the
 network requests to /api/track and googletagmanager.com), never from frontend code.
@@ -85,66 +85,9 @@ def _start_recording(world: World) -> None:
     world.page.add_init_script(_TAP)
 
 
-def _open_home(world: World) -> None:
-    _start_recording(world)
-    world.page.goto(world.settings.base_url + "/", wait_until="domcontentloaded")
-    world.page.wait_for_load_state("load", timeout=timeouts.NAVIGATION)
-    # impressions are viewability-gated: scroll the whole page so every list renders in view
-    for _ in range(4):
-        world.page.mouse.wheel(0, 700)
-        world.page.wait_for_timeout(120)
-    world.page.evaluate("() => window.scrollTo(0, 0)")
-
-
-@when("the buyer opens the home page while recording tracking beacons")
-def buyer_opens_home(world: World) -> None:
-    _open_home(world)
-
-
 @when("the tracking queue idle window elapses")
 def idle_window(world: World) -> None:
     world.page.wait_for_timeout(_IDLE_WAIT_MS)
-
-
-def _data_layer(world: World) -> list:
-    return world.page.evaluate("() => Array.from(window.dataLayer || [])")
-
-
-def _list_entry_index(layer: list) -> int:
-    for i, entry in enumerate(layer):
-        if isinstance(entry, dict) and entry.get("event") == "view_item_list":
-            return i
-    return -1
-
-
-# ── dataLayer ────────────────────────────────────────────────────────────
-@then(parsers.parse('window.dataLayer contains a "{event}" entry with ecommerce items'))
-def datalayer_has_list_entry(world: World, event: str) -> None:
-    world.page.wait_for_function(
-        "(ev) => (window.dataLayer || []).some(e => e && e.event === ev)",
-        arg=event,
-        timeout=timeouts.LONG,
-    )
-    layer = _data_layer(world)
-    sizes = [
-        len((e.get("ecommerce") or {}).get("items") or [])
-        for e in layer
-        if isinstance(e, dict) and e.get("event") == event
-    ]
-    assert max(sizes) >= 2, f"a rendered list must push all its items in one entry; sizes={sizes}"
-
-
-@then("that dataLayer entry is immediately preceded by an ecommerce null reset")
-def datalayer_null_reset(world: World) -> None:
-    layer = _data_layer(world)
-    idx = _list_entry_index(layer)
-    assert idx > 0, f"view_item_list is first/absent in dataLayer: {layer}"
-    assert layer[idx - 1] == {"ecommerce": None}, f"previous entry is {layer[idx - 1]}"
-
-
-# ── beacon batching / fan-out ────────────────────────────────────────────
-def _impressions(batch: list[dict]) -> list[dict]:
-    return [b for b in batch if b.get("type") in ("impression", "view_item_list")]
 
 
 # ── GTM gating ───────────────────────────────────────────────────────────
@@ -170,7 +113,3 @@ def no_real_google_request(world: World) -> None:
     assert seen, "no Google-host request observed; the mock was never exercised"
     leaked = [u for u in seen if u not in mocked]
     assert not leaked, f"requests not intercepted by the mock: {leaked}"
-
-
-# ── PII ──────────────────────────────────────────────────────────────────
-_PHONE = re.compile(r'"\+?\d[\d\s().-]{8,}\d"')

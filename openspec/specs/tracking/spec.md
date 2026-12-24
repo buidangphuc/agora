@@ -67,6 +67,7 @@ validate, stamp identity, forward — holding no business logic and owning no an
   `platform.analytics.v1.TrackingEvent` and whose payload unmarshals to a `TrackingEvent` with
   `EventType = EVENT_TYPE_VIEW` and the beacon's behavioral context (listing id, session id,
   page/path)
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherProducesKeyedRecordWithHeaders`
 
 #### Scenario: A malformed beacon is rejected without producing
 
@@ -86,6 +87,7 @@ referrer, result position, query, and a `properties` map).
 - **WHEN** a logged-in buyer's beacon is collected at the gateway
 - **THEN** the produced `EventEnvelope.principal` identifies the buyer while the `TrackingEvent`
   payload contains no authenticated user id in its own fields
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackLoopEventPrincipalFromCookie`; `packages/web/analytics/src/ecommerce.test.ts` `carries behavioral context only — no authenticated identity (no PII)`; `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`
 
 ### Requirement: Telemetry emission is best-effort and does not block browsing
 
@@ -158,6 +160,7 @@ The frontend SHALL push GA4 ecommerce events to `window.dataLayer`, SHALL push `
 #### Scenario: dataLayer receives ecommerce items
 - **WHEN** a product list of 3 items renders
 - **THEN** `window.dataLayer` contains a `view_item_list` entry whose `ecommerce.items` has length 3 and is immediately preceded by `{ ecommerce: null }`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[dataLayer receives ecommerce items] a grid of 12 pushes ONE view_item_list entry with 12 items`; `packages/web/analytics/src/data-layer.test.ts` `[dataLayer receives ecommerce items] view_item_list with 3 items is preceded by { ecommerce: null }`
 
 #### Scenario: Dispatch during SSR is a no-op
 - **WHEN** the dispatcher is called while `window` is undefined

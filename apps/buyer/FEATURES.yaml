@@ -305,8 +305,14 @@ features:
       - Then exactly one EventEnvelope of type platform.analytics.v1.TrackingEvent is published to the analytics.events topic
       - And its payload is a TrackingEvent with EventType EVENT_TYPE_VIEW carrying the listing id and page path
     tags: [buyer, tracking]
-    status: automated
-    covered_by: "tracking/emit_tracking.feature::A browsing beacon becomes a tracking event on analytics.events"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/collector_tape_test.go::TestTrackTapeMapsEveryField"
+      integration:
+        - "edge/gateway/internal/events/publisher_test.go::TestKafkaPublisherProducesKeyedRecordWithHeaders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.for-you-row
     title: Buyer sees a "Gợi ý cho bạn" recommendations row from ai
@@ -7713,8 +7719,15 @@ features:
       - "Then both identity responses are 200 with the same 64-char hex userId equal to the reference HMAC"
       - "And the identity body contains no raw user id, email or name"
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/ga4_destination.feature::Logged-in buyer with analytics consent gets a stable HMAC"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/api/analytics/identity/route.test.ts::[Logged-in buyer with analytics consent gets a stable HMAC] 200 twice with same hex"
+        - "apps/buyer/src/lib/analytics/ga4/userId.test.ts::equals the reference lowercase-hex HMAC-SHA256 of the id with the explicit key"
+        - "apps/buyer/src/app/api/analytics/identity/route.test.ts::[Logged-in buyer ...] body has no raw user id, email or name"
+      contract:
+        - "edge/gateway/internal/edge/session_principal_test.go::TestSessionPrincipal_OnlyVerifiedTokens"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-destination.no-analytics-consent-yields-no-user-id
     title: "No analytics consent yields no user_id"
@@ -9611,9 +9624,15 @@ features:
     acceptance:
       - "Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry"
     tags: [tracking, loop-events]
-    status: automated
-    covered_by: "tracking/loop_events.feature::Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry"
-    notes: "frontend-loop-events: e2e tracking/loop_events.feature::Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/FavoriteButton.test.tsx::tracks add_to_wishlist after success"
+        - "packages/web/analytics/src/data-layer.privacy.test.ts::loop events respect consent"
+        - "packages/web/analytics/src/wishlist.test.ts::favoriting with consent pushes one add_to_wishlist entry and sends one favorite beacon"
+      contract:
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackExistingTypesUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-loop-events.un-favoriting-emits-nothing
     title: "Loop events: un-favoriting emits nothing"
@@ -9873,9 +9892,16 @@ features:
     acceptance:
       - "AI events are accepted by the collector and carry no free text"
     tags: [tracking, ai-interaction]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::AI events are accepted by the collector and carry no free text"
-    notes: "frontend-ai-interaction-events: e2e tracking/ai_interaction_events.feature::AI events are accepted by the collector and carry no free text"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/ai.test.ts::sends only surface and action (listing id on the beacon, no other key)"
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackAIInteractionExtraKeyRejected"
+        - "apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx::no beacon carries the prompt or the reply"
+      contract:
+        - "packages/web/analytics/src/wire.contract.test.ts::every event of the browser has the wire shape that the gateway test posts"
+        - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.a-reply-with-product-cards-reports-shown-once
     title: "A reply with product cards reports shown once"
@@ -14221,8 +14247,8 @@ features:
       - "Then the impression beacons and the click beacon each carry `impression_id` equal to the page's response `request_id` and `model_version` equal to the response `model_version`"
     tags: [search]
     status: automated
-    covered_by: "search/search_attribution.feature::An admin through the gateway receives search_results rows"
-    notes: "search-attribution: search/search_attribution.feature"
+    covered_by: "search/search_attribution.feature::Impression and click carry the identity"
+    notes: "A lower test misses a click beacon that leaves while the page navigates away, with ids from the real gateway answer."
 
   - id: frontend.sa-re-sorting-gets-a-new-impression-id
     title: "Re-sorting gets a new impression id"
@@ -16510,9 +16536,13 @@ features:
       - "When a buyer asks the assistant for a product and a product card is shown"
       - "Then exactly one assistant shown beacon is captured, its impressionId equals the reply request id, its modelVersion is non-empty and neither field is in its properties"
     tags: [ai-surfaces, buyer-ai-surfaces-ui]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::The shown event carries the reply provenance in wire fields only"
-    notes: "buyer-ai-surfaces-ui: e2e tracking/ai_interaction_events.feature::The shown event carries the reply provenance in wire fields only passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::reports shown once per reply with cards"
+        - "apps/buyer/src/lib/analytics/ai.test.ts::sends provenance in wire fields only"
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::accepted carries reply provenance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer-ai-surfaces-ui.a-viewer-without-the-seller-role-emits-no-copilot-provenance
     title: "A viewer without the seller role emits no copilot provenance"

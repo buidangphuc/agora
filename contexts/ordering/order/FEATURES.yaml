@@ -7399,8 +7399,12 @@ features:
       - "WHEN the order image is started with ENV=production and no DATABASE_URL"
       - "THEN the process exits non-zero and its log names DATABASE_URL"
     tags: [ops, security]
-    status: automated
-    covered_by: "ops/boot_guard_order.feature::order refuses to start without a database in production"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/config_test.go::TestLoadRefusesEmptyDatabaseURL"
+        - "contexts/ordering/order/cmd/server/boot_exit_test.go::TestServerExitsNonZeroWithoutDatabaseURL"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- order-has-completed-order (initiative q7-q37-referral-welcome; written from the spec, planned until the code lands).
   - id: order.has-completed-order-buyer-with-a-completed-order
