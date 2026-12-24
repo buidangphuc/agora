@@ -119,6 +119,7 @@ features:
     title: Internal stock and voucher saga RPCs are not routed at the edge
     persona: seller
     priority: P0
+    kind: authz
     summary: The saga-internal RPCs answer unimplemented (501) for every caller without contacting the upstream.
     entry_route: /
     services:
@@ -143,6 +144,9 @@ features:
     - security
     - edge
     status: automated
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
     covered_by: security/edge_route_policy.feature::Internal stock and voucher saga RPCs answer 501 at the
       edge
 
@@ -2687,6 +2691,7 @@ features:
     title: "Spoofed principal headers are overwritten"
     persona: admin
     priority: P2
+    kind: authz
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2694,12 +2699,16 @@ features:
       - "Spoofed principal headers are overwritten"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
     notes: "VERIFIED BY gateway `internal/edge` `TestRefreshSessionForwardedPublicDropsSpoofedPrincipalHeaders`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-the-anonymous-principal-is-forwarded-with-the-public-scopes
     title: "The anonymous principal is forwarded with the public scopes"
     persona: admin
     priority: P2
+    kind: authz
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2707,6 +2716,9 @@ features:
       - "The anonymous principal is forwarded with the public scopes"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
     notes: "VERIFIED BY gateway `internal/edge` `TestAnonymousPrincipalIsForwardedWithPublicScopes`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-a-valid-idempotency-key-is-forwarded

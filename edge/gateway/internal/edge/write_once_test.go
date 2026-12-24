@@ -15,6 +15,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
@@ -151,12 +152,16 @@ var readsThatRecordAndAreRetriedToday = []string{
 type downUpstream struct {
 	mu    sync.Mutex
 	calls map[string]int
+	md    map[string]metadata.MD
 }
 
 func (d *downUpstream) handle(_ any, stream grpc.ServerStream) error {
 	method, _ := grpc.MethodFromServerStream(stream)
+	method = strings.TrimPrefix(method, "/")
+	md, _ := metadata.FromIncomingContext(stream.Context())
 	d.mu.Lock()
-	d.calls[strings.TrimPrefix(method, "/")]++
+	d.calls[method]++
+	d.md[method] = md
 	d.mu.Unlock()
 	return status.Error(codes.Unavailable, "down")
 }
@@ -167,9 +172,15 @@ func (d *downUpstream) callsTo(method string) int {
 	return d.calls[method]
 }
 
+func (d *downUpstream) metadataOf(method string) metadata.MD {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.md[method]
+}
+
 func newDownUpstream(t *testing.T) (*downUpstream, *upstream.Clients) {
 	t.Helper()
-	down := &downUpstream{calls: map[string]int{}}
+	down := &downUpstream{calls: map[string]int{}, md: map[string]metadata.MD{}}
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -209,18 +220,28 @@ func contractMethods() []protoreflect.MethodDescriptor {
 	return out
 }
 
-func postEmptyRequest(t *testing.T, srv *httptest.Server, md protoreflect.MethodDescriptor, method, bearer string) (int, string) {
+func rpcPath(md protoreflect.MethodDescriptor) string {
+	return string(md.Parent().FullName()) + "/" + string(md.Name())
+}
+
+func routedAtTheEdge(code int) bool {
+	return code != http.StatusNotFound && code != http.StatusNotImplemented
+}
+
+func postEmptyRequest(t *testing.T, srv *httptest.Server, md protoreflect.MethodDescriptor, header map[string]string) (int, string) {
 	t.Helper()
 	contentType, body := "application/proto", []byte{}
 	if md.IsStreamingServer() || md.IsStreamingClient() {
 		contentType, body = "application/connect+proto", make([]byte, 5)
 	}
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/"+method, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/"+rpcPath(md), bytes.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", contentType)
-	req.Header.Set("Authorization", "Bearer "+bearer)
+	for k, v := range header {
+		req.Header.Set(k, v)
+	}
 	res, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -237,7 +258,7 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	const retryMax = 2
 	down, clients := newDownUpstream(t)
 	key, verifier := jwksVerifier(t)
-	bearer := (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "eval.label", "eval.admin", "ai:use")
+	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "eval.label", "eval.admin", "ai:use")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
@@ -255,12 +276,12 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 
 	t.Run("rpc", func(t *testing.T) {
 		for _, md := range contractMethods() {
-			method := string(md.Parent().FullName()) + "/" + string(md.Name())
+			method := rpcPath(md)
 			t.Run(method, func(t *testing.T) {
 				t.Parallel()
-				code, body := postEmptyRequest(t, srv, md, method, bearer)
+				code, body := postEmptyRequest(t, srv, md, map[string]string{"Authorization": bearer})
 				calls, listed := down.callsTo(method), want[method] != 0
-				routed := code != http.StatusNotFound && code != http.StatusNotImplemented
+				routed := routedAtTheEdge(code)
 				switch {
 				case !routed && listed:
 					t.Fatalf("answered %d, want it routed", code)
