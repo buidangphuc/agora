@@ -89,6 +89,7 @@ features:
     title: Atomic stock reservation
     persona: buyer
     priority: P1
+    kind: invariant
     summary: Reserve/release stock holds during the purchase saga.
     entry_route: /checkout
     services: [listing, order]
@@ -105,6 +106,14 @@ features:
     tags: [buyer]
     status: not-testable
     covered_by: null
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestProperty_StockIsSupplyMinusHeldReservations_Postgres"
+      integration:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestPG_SweepReleasesEveryExpiredReservationWhenAListingOfTheBatchIsGone"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ConcurrentReservationsNeverOversell"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused"
+        - "contexts/catalog/listing/internal/rpc/reserve_variant_pg_test.go::TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres"
     notes: >
       Backend invariant; assert via order.saga-compensation rather than directly.
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
@@ -676,6 +685,7 @@ features:
     title: A checkout announces the listing's new stock
     persona: buyer
     priority: P1
+    kind: async_event
     summary: >-
       A reserve writes a ListingStockChanged envelope (stock after the change) to listing.events keyed by listing id.
     entry_route: /cart
@@ -695,12 +705,16 @@ features:
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
       integration:
         - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+        - "contexts/catalog/listing/internal/app/stock_events_test.go::TestRunAnnouncesEveryStockChangeOnListingEvents"
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_VariantReserveDuringABaseReserveAnnouncesTheCommittedBaseStock"
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_NewestEventOfParallelReservesAndBaseReleasesHoldsTheStoredStock"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.cancel-announces-stock
     title: A cancel announces the restored stock
     persona: buyer
     priority: P1
+    kind: async_event
     summary: >-
       A release writes a later ListingStockChanged envelope with the restored stock.
     entry_route: /account/orders
@@ -720,6 +734,76 @@ features:
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
       integration:
         - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+        - "contexts/catalog/listing/internal/app/stock_events_test.go::TestRunAnnouncesEveryStockChangeOnListingEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.returned-variant-announces-the-committed-base-stock
+    title: "A returned variant announces the committed base stock"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability inventory-reservations."
+    entry_route: /cart
+    services: [listing]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [listing.v1.ReserveStock, listing.v1.ReleaseStock]
+    acceptance:
+      - "Given a base reserve of 2 on a listing with base stock 10 has built its event and is not committed"
+      - "When a reservation on a variant of that listing is released, and in a second case swept, and then both commit"
+      - "Then the ListingStockChanged with the newest occurred_at carries base stock 8"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_VariantReturnDuringABaseReserveAnnouncesTheCommittedBaseStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.sweep-and-seller-hold-never-deadlock
+    title: "A sweep and a seller hold never deadlock"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability inventory-reservations."
+    entry_route: /cart
+    services: [listing]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [listing.v1.ReserveStock]
+    acceptance:
+      - "Given expired reservations on listings L2 and L1, reserved in that order"
+      - "When the sweep runs while another transaction holds the lock of L1"
+      - "Then the sweep waits for L1 without holding L2, and releases both reservations afterwards"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_SweepLocksListingsInIDOrderSoASellerHoldCannotDeadlockWithIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.admin-edit-racing-a-ban-or-a-hold-keeps-the-locked-status
+    title: "Moderation: An admin edit that races a ban or a hold keeps the locked status"
+    persona: admin
+    priority: P1
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability listing-moderation."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: admin
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "Given an admin edit has loaded a published listing and is writing its audit event"
+      - "When the listing is banned, and in a second case held with all listings of its seller, before the edit is stored"
+      - "Then the edit is rejected with FailedPrecondition, the stored status stays banned or held, and no ListingChanged with status published is written for the edit"
+    tags: [admin]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_moderation_pg_test.go::TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-audit-admin-update-writes-one-audit-event
@@ -3424,6 +3508,7 @@ features:
     title: "Every status counts toward the cap"
     persona: seller
     priority: P2
+    kind: invariant
     summary: Unit-verified scenario of change listing-plan-cap.
     entry_route: /
     services: [listing]
@@ -3431,6 +3516,11 @@ features:
       - "Every status counts toward the cap"
     tags: [plan_cap, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_property_pg_test.go::TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowTheCap_Postgres"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_pg_test.go::TestCountSellerListingsAllStatuses"
     notes: "VERIFIED BY listing `internal/store` `TestCountSellerListingsAllStatuses`. Not producible end to end through the gateway (unit level)."
 
   - id: listing-plan-cap.unit.unlimited-plan-is-never-blocked
@@ -3515,6 +3605,7 @@ features:
     title: "Malformed limits are not unlimited"
     persona: seller
     priority: P2
+    kind: contract
     summary: Unit-verified scenario of change listing-plan-cap.
     entry_route: /
     services: [listing]
@@ -3522,6 +3613,11 @@ features:
       - "Malformed limits are not unlimited"
     tags: [plan_cap, unit]
     status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/entitlements_contract_test.go::TestEveryPlanAnswersItsListingLimitsAsIntegersOfAtLeastMinusOne"
+      unit:
+        - "contexts/catalog/listing/internal/listing/entitlements_test.go::TestCreateFailsClosedOnMalformedLimits"
     notes: "VERIFIED BY listing `internal/listing` `TestCreateFailsClosedOnMalformedLimits`. Not producible end to end through the gateway (unit level)."
 
   - id: listing-plan-cap.unit.update-delete-and-read-work-while-promotion-is-down
@@ -5428,6 +5524,7 @@ features:
     title: "A price of zero or below is refused"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "A price of zero or below is refused (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [listing]
@@ -5436,12 +5533,18 @@ features:
       - "Then each call fails `INVALID_ARGUMENT`; price 1 and price 1000000000000 succeed"
     tags: [seller, listing, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: listing.stock-edits.negative-stock-and-negative-variant-price-are-refused-a-zero-variant-p
     title: "Negative stock and negative variant price are refused, a zero variant price is kept"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "Negative stock and negative variant price are refused, a zero variant price is kept (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [listing]
@@ -5450,6 +5553,11 @@ features:
       - "Then the first two fail `INVALID_ARGUMENT`; the third succeeds and the variant keeps price 0"
     tags: [seller, listing, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingStockAndVariantPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: listing.stock-edits.an-update-is-validated-like-a-create

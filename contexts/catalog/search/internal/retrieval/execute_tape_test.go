@@ -157,11 +157,11 @@ func TestExecuteTape(t *testing.T) {
 	)
 	const (
 		embedHybrid    = "embed shoes bounded=true"
-		vectorHybrid   = "vector[7] sort=0 0+50 bounded=false"
+		vectorHybrid   = "vector[7] sort=0 0+200 bounded=false"
 		embedSemantic  = "embed shoes bounded=false"
 		vectorSemantic = "vector[7] sort=0 0+2 bounded=false"
 		page           = "search sort=0 0+2"
-		pool           = "search sort=0 0+50"
+		pool           = "search sort=0 0+200"
 	)
 	cases := []struct {
 		name    string
@@ -257,9 +257,9 @@ func TestExecuteTape(t *testing.T) {
 			want:    "hybrid reranked=false hits= total=3 facets=ids err=<nil>",
 		},
 		{
-			name: "hybrid pool follows the page", mode: hybrid, from: 60, size: 20,
-			wantLex: []string{"search sort=0 0+80"},
-			wantSem: []string{embedHybrid, "vector[7] sort=0 0+80 bounded=false", "rerank shoes b,a,c", "facets b,a,c"},
+			name: "hybrid pool does not follow the page", mode: hybrid, from: 60, size: 20,
+			wantLex: []string{"search sort=0 0+200"},
+			wantSem: []string{embedHybrid, "vector[7] sort=0 0+200 bounded=false", "rerank shoes b,a,c", "facets b,a,c"},
 			want:    "hybrid reranked=false hits= total=3 facets=ids err=<nil>",
 		},
 		{

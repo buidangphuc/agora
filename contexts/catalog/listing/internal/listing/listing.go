@@ -306,6 +306,8 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	}
 	// Admin cannot set status here: the stored status is kept and audited.
 	l.Status = existing.Status
+	l.LoadedStatus = existing.Status
+	l.LoadedUpdatedAt = existing.UpdatedAt
 	var updated store.Listing
 	ev := auditx.Event{
 		ActorID: ownerID, Action: "listing.admin_update", TargetType: "listing", TargetID: existing.ID,

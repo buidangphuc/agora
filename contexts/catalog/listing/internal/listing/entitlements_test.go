@@ -91,11 +91,14 @@ func TestEntitlementsAdapterParsesLimits(t *testing.T) {
 
 func TestCreateFailsClosedOnMalformedLimits(t *testing.T) {
 	cases := map[string]map[string]string{
-		"missing max_listings key": {"featured_listings": "3"},
-		"empty limits":             {},
-		"non-integer value":        {"max_listings": "abc", "featured_listings": "3"},
-		"blank value":              {"max_listings": " ", "featured_listings": "3"},
-		"decimal value":            {"max_listings": "1.5", "featured_listings": "3"},
+		"missing max_listings key":  {"featured_listings": "3"},
+		"missing featured_listings": {"max_listings": "10"},
+		"cap below -1":              {"max_listings": "-2", "featured_listings": "3"},
+		"featured below -1":         {"max_listings": "10", "featured_listings": "-2"},
+		"empty limits":              {},
+		"non-integer value":         {"max_listings": "abc", "featured_listings": "3"},
+		"blank value":               {"max_listings": " ", "featured_listings": "3"},
+		"decimal value":             {"max_listings": "1.5", "featured_listings": "3"},
 	}
 	for name, kv := range cases {
 		t.Run(name, func(t *testing.T) {

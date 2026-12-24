@@ -76,9 +76,15 @@ func buildFilterClauses(filters map[string]string, categoryID string, minPrice, 
 func sortClause(sortBy searchv1.SortBy) []any {
 	switch sortBy {
 	case searchv1.SortBy_SORT_BY_PRICE_ASC:
-		return []any{map[string]any{"price": map[string]any{"order": "asc"}}}
+		return []any{
+			map[string]any{"price": map[string]any{"order": "asc"}},
+			map[string]any{"id": map[string]any{"order": "asc"}},
+		}
 	case searchv1.SortBy_SORT_BY_PRICE_DESC:
-		return []any{map[string]any{"price": map[string]any{"order": "desc"}}}
+		return []any{
+			map[string]any{"price": map[string]any{"order": "desc"}},
+			map[string]any{"id": map[string]any{"order": "asc"}},
+		}
 	case searchv1.SortBy_SORT_BY_NEWEST:
 		return []any{
 			map[string]any{"created_at": map[string]any{"order": "desc", "missing": "_last", "unmapped_type": "date"}},

@@ -167,6 +167,12 @@ features:
     tags: [security, search]
     status: automated
     covered_by: "security/listing_visibility.feature::Search hides drafts by default"
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/listing_contract_test.go::TestOnlyAPublishedListingIsIndexedAsPublished"
+      contract:
+        - "contexts/catalog/search/internal/events/listing_contract_test.go::TestSharedListingEventsReachTheRightDocument"
+        - "contexts/catalog/listing/internal/rpc/listing_events_contract_test.go::TestListingEventsMatchTheSharedContract"
 
   - id: search.visibility-foreign-drafts-403
     title: A user cannot search another seller's drafts
@@ -308,6 +314,7 @@ features:
     title: "A stale stock event does not roll stock back"
     persona: buyer
     priority: P1
+    kind: invariant
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
     services: [search, gateway, listing]
@@ -322,6 +329,9 @@ features:
     tags: [buyer, search]
     status: not-testable
     tests:
+      property:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Property_ReorderedEventsEndAtTheNewestValueOfEachField"
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Property_RedeliveredEventsKeepTheNewestStockOfEveryVariant"
       integration:
         - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_InOrderAndReversedEndAtNewest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -390,6 +400,54 @@ features:
       integration:
         - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_OlderListingChangedKeepsNewerStockButAppliesTitle"
         - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_ListingChangedCarriesStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.late-stock-event-of-one-variant-is-not-lost
+    title: "A late stock event of one variant is not lost behind another variant"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-variant-stock-order, capability search-stock-read-model."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a listing with variants V1 and V2 of stock 5 in the read-model"
+      - "When a stock event of V2 with stock 3 is applied, and then an older stock event of V1 with stock 0"
+      - "Then V1 has stock 0 and is not in stock, V2 has stock 3, and the base stock is that of the newer event"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Property_ReorderedEventsEndAtTheNewestStockOfEveryVariant"
+      integration:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Stock_LateEventNeverLosesOrRollsBackAVariantStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.late-listing-update-keeps-the-stock-of-a-variant
+    title: "A late listing update does not roll back the stock of a variant"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-variant-stock-order, capability search-stock-read-model."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a listing whose variant V1 has stock 0 after a stock event"
+      - "When an older ListingChanged with a new title and stock 5 for V1 is applied"
+      - "Then the listing has the new title, and V1 still has stock 0 and is not in stock"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Stock_LateEventNeverLosesOrRollsBackAVariantStock"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-a-seller-s-stock-edit-is-reflected-in-search
@@ -714,6 +772,31 @@ features:
         - "contexts/catalog/search/internal/retrieval/keysort_test.go::TestEngine_KeySortBypassesFusion"
       integration:
         - "contexts/catalog/search/internal/index/created_at_integration_test.go::TestIT_SortNewest_OrdersByCreationTimeMissingLast"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.price-sort-pages-hold-listings-of-one-price-once
+    title: "Pages of a price sort hold listings of one price once"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-stable-paging, capability search-query-correctness."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given 60 published listings of one price"
+      - "When a buyer reads a search sorted by price, ascending or descending, in pages of 10, and shown listings are updated without a new price between the pages"
+      - "Then the joined pages hold each of the 60 listings once, ordered by listing id"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/index/opensearch_test.go::TestSortPrice_BothLegsOrderByPrice"
+      integration:
+        - "contexts/catalog/search/internal/index/sort_price_integration_test.go::TestIT_SortPrice_PagesShowEveryListingOfOnePriceOnceWhileListingsAreUpdated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-a-late-create-event-still-records-the-creation-time
@@ -1585,6 +1668,30 @@ features:
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
     notes: "needs modelserve overlay (e2e/compose/standing.yaml)."
+
+  - id: search.hybrid-pages-inside-the-fusion-window-never-repeat-or-skip
+    title: "Hybrid pages inside the fusion window never repeat or skip a listing"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-stable-paging, capability search-retrieval."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "When a client reads a hybrid search page by page while `from + size <= HYBRID_FUSION_WINDOW` and the index does not change"
+      - "Then the joined pages hold every listing at most once, in the order of the fused score, and no listing with a better score is missing"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/retrieval/paging_property_test.go::TestHybridPagesStayDisjointWhenBothLegsRankAListingBelowTheFirstFifty"
+      property:
+        - "contexts/catalog/search/internal/retrieval/paging_property_test.go::TestProperty_HybridPagesInsideTheFusionWindowShowEveryListingOnceBestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-deep-pagination-beyond-fusion-window-falls-back-to-bm25
     title: "Deep pagination beyond fusion window falls back to BM25"
@@ -3884,6 +3991,7 @@ features:
     title: "The user's saved searches are deleted"
     persona: buyer
     priority: P1
+    kind: async_event
     summary: "The user's saved searches are deleted (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [search]
@@ -3892,6 +4000,10 @@ features:
       - "Then zero `saved_searches` rows of that user remain and `ListSavedSearches` for a new session of that id returns none"
     tags: [buyer, search, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/erasure_run_test.go::TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord"
+        - "contexts/catalog/search/internal/store/savedsearch_test.go::TestDeleteByUserRemovesAllRows_Postgres"
     notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/store` `TestDeleteByUserRemovesAllRows_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.other-users-saved-searches-are-untouched
@@ -3984,6 +4096,7 @@ features:
     title: "A malformed event goes to the DLQ without retry"
     persona: admin
     priority: P1
+    kind: async_event
     entry_route: /
     acceptance:
       - "WHEN a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
@@ -3991,6 +4104,8 @@ features:
     tags: [listing-stock-and-tracking-integrity]
     status: not-testable
     tests:
+      integration:
+        - "contexts/catalog/search/internal/app/erasure_run_test.go::TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord"
       unit:
         - "contexts/catalog/search/internal/events/erasure_test.go::TestErasureMalformedEventIsPermanent"
     notes: "VERIFIED BY the tests above; no e2e scenario."

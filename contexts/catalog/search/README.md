@@ -40,9 +40,9 @@ Behaviour of `SearchListings`:
 - Lexical: `multi_match` over `title^2` and `description` plus term and price filters. Both legs
   share `buildFilterClauses`: the published-only default, and `in_stock="true"` as `stock > 0`
   (a listing with no projected stock does not match). Any other `in_stock` value is `InvalidArgument`.
-- Sort: `SORT_BY_NEWEST` is `created_at` desc (unknown last), ties by `id`. A HYBRID (or
-  defaulted) request with `NEWEST` / `PRICE_ASC` / `PRICE_DESC` is served by the lexical leg with
-  that sort and page; RRF only runs for relevance order.
+- Sort: `SORT_BY_NEWEST` is `created_at` desc (unknown last), ties by `id`; equal prices of
+  `PRICE_ASC` / `PRICE_DESC` are ordered by `id` too. A HYBRID (or defaulted) request with one of
+  these sorts is served by the lexical leg with that sort and page; RRF only runs for relevance order.
 - `SORT_BY_BEST_SELLING` is `sold_count` desc (missing counts as 0), then `created_at` desc (unknown last), then `id` asc;
   it runs only the lexical leg in every search mode. `SearchHit` carries `sold_count`, `rating_avg` and `review_count`
   (0 when nothing is projected). `RunSavedSearch` reads `filters_json` key `min_rating` (a string, 0..5; outside is
@@ -52,8 +52,8 @@ Behaviour of `SearchListings`:
   `hybrid+rerank` when the reranker reordered the fused list; a fail-open answer reports the leg that served it). `RunSavedSearch`
   always reports `lexical`.
 - Semantic: embeds the query through modelserve `POST /embed`, then runs a `knn` query on `embedding`.
-- Hybrid: runs lexical and semantic concurrently (pool = `from + size`, at least 50, capped at
-  `HYBRID_FUSION_WINDOW`), then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
+- Hybrid: runs lexical and semantic concurrently, always `HYBRID_FUSION_WINDOW` candidates per leg
+  so that pages never repeat or skip a listing, then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
   and weights `HYBRID_LEXICAL_WEIGHT` / `HYBRID_SEMANTIC_WEIGHT`.
 - Fail-open: in HYBRID mode the query embed is bounded to 1.5 s. If it errors, times out, or semantic returns
   zero hits, the lexical list is returned. If lexical errors or returns zero hits, the semantic
@@ -131,7 +131,9 @@ Handling (`internal/events/listing.go`):
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
-  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, under the same guard.
+  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, each only when the event is newer than
+  the `stock_version` of that sku. A `ListingChanged` follows the same rule, so a late event of one variant is neither lost
+  behind an event of another variant nor able to roll it back.
 - A malformed event is `consume.Permanent` and parked on the DLQ at once without retries: a payload that cannot be
   decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
   `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
