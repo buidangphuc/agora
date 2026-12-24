@@ -378,7 +378,7 @@ async def test_suite_none_and_explicit_both_run_L1_GROUP_1(
 
 
 async def test_old_suite_min_score_exit_codes_L1_GROUP_1(capsys):
-    legacy = "evals/completions_smoke.jsonl"
+    legacy = "evals/assistant_grounding.jsonl"
 
     high = await _run(
         Namespace(cases=legacy, min_score=0.0), settings=build_test_settings()

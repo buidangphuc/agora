@@ -35,7 +35,7 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
-| `CheckIn` | `engagement:write` | Idempotent per UTC calendar day; advances streak, awards 10 coins. |
+| `CheckIn` | `engagement:write` | Idempotent per calendar day in Vietnam (`packages/go/pkg/vntime`); advances streak, awards 10 coins. |
 | `GetLoyalty` | `engagement:read` | |
 
 Verified purchase (`CreateReview`): an empty `order_id` is `InvalidArgument`. The service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). A review is accepted only when the order's `buyer_id` equals the caller, its status is `ORDER_STATUS_COMPLETED` and it contains the listing; otherwise the call is `FailedPrecondition`. A failed upstream call is `Unavailable` (logged as a warning) and nothing is saved. Every new review has `verified_purchase = true` and the order's `seller_id`.
@@ -148,7 +148,7 @@ This repo has no CI workflow of its own; `make check UNIT=contexts/community/eng
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` in this directory lists 384 features (11 `automated`, 373 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/` (`engagement/` and `security/dispute_access.feature`).
+- `FEATURES.yaml` in this directory lists 386 features (11 `automated`, 375 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/` (`engagement/` and `security/dispute_access.feature`).
 - Verify coverage from the repo root: `make -C e2e features-check`, and for a change `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
 - Follows, loyalty and recently-viewed are covered by the unit and Postgres tests in `internal/rpc` and `internal/store`; the follow feed also has an e2e scenario (`engagement/follow_feed.feature`).

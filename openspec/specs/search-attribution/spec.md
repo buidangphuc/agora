@@ -123,30 +123,6 @@ Gives every search response a request id and a model version, so that clicks and
 - **THEN** `model_version` equals `lexical@v1`
 - **VERIFIED BY**: `search` `internal/rpc` `TestSearchAttributionModelVersionPerPath`
 
-### Requirement: ai search fills the same attribution fields
-
-The `SearchListings` servicer of `ai` SHALL set `request_id` to a fresh UUID v4 as 32 lowercase hex characters per call and `model_version` to `semantic@<SEARCH_RANKER_VERSION>`, reading the same env var with default `v1`.
-
-#### Scenario: ai returns both fields
-- **WHEN** a client with scope `search:read` calls ai `SearchListings` with a query that has matches
-- **THEN** the response `request_id` matches `^[0-9a-f]{32}$` and `model_version` equals `semantic@v1`
-- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_ai_search_sets_request_id_as_uuid4_hex`
-
-#### Scenario: Two ai calls differ
-- **WHEN** a client calls ai `SearchListings` twice with the same query
-- **THEN** the two `request_id` values differ
-- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_two_ai_calls_differ`
-
-#### Scenario: ai search unavailable
-- **WHEN** the retrieval backend is not configured
-- **THEN** the call fails with `UNAVAILABLE` and the response carries no `request_id`
-- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_store_failure_returns_no_attribution_fields`
-
-#### Scenario: ai search without scope is denied
-- **WHEN** a caller without scope `search:read` calls ai `SearchListings`
-- **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_denied_scope_returns_no_attribution_fields`
-
 ### Requirement: Search page beacons carry the response identity
 
 The `/search` page SHALL pass `SearchListingsResponse.request_id` of the response that produced the visible page as `impressionId` and `SearchListingsResponse.model_version` as `modelVersion` to `ListingGrid`, so the impression and click beacons of every result card carry `placement_id=search_results`, `impression_id` and `model_version`.

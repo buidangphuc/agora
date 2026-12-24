@@ -10,6 +10,7 @@
 - `healthx` reports the overall status NOT_SERVING until the first probe has passed. Before, it was SERVING from `New`, so a pod could get traffic before its dependencies had answered once. `liveness` is SERVING from `New`, as before.
 - New in `testkit`: `RestartableRedpanda`, a broker that a test can stop and start again on the same address, and `WaitServing`.
 - New in `testkit`: `GoldenEvent` reads an event envelope with its payload from a JSON file, and `MatchGoldenEvent` compares a produced event with such a file. A producer and its consumers in other contexts test against the same file.
+- New package `vntime`: `Day` and `Monday` give the calendar date and the start of the week in Vietnam.
 
 Upgrade notes:
 

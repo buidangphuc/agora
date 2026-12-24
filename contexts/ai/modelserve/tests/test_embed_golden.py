@@ -20,7 +20,7 @@ class Upstream(httpx.AsyncBaseTransport):
         return httpx.Response(200, json=vectors)
 
 
-def test_the_router_answer_equals_the_golden_that_ai_reads() -> None:
+def test_the_router_answer_equals_the_golden_that_search_reads() -> None:
     golden = json.loads(GOLDEN.read_text())
 
     async def ask() -> httpx.Response:

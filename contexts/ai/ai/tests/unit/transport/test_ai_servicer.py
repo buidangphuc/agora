@@ -521,7 +521,7 @@ async def test_caller_without_the_shopper_scope_is_denied_before_grounding():
 
 
 async def test_no_demo_cards_when_nothing_is_grounded():
-    """Scenario: No demo cards with RAG disabled."""
+    """Scenario: No demo cards when nothing is grounded."""
     async with _serving() as stub:
         reply = await stub.ShoppingAssistant(
             ai_pb2.ShoppingAssistantRequest(message="tai nghe bluetooth"),

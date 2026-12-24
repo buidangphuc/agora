@@ -1,11 +1,8 @@
 package app_test
 
 import (
-	"bytes"
 	"context"
-	"io"
-	"os"
-	"sync"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,44 +15,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
-
-type lockedBuffer struct {
-	mu  sync.Mutex
-	buf bytes.Buffer
-}
-
-func (b *lockedBuffer) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.buf.Write(p)
-}
-
-func (b *lockedBuffer) count(text string) int {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return bytes.Count(b.buf.Bytes(), []byte(text))
-}
-
-func captureStdout(t *testing.T) *lockedBuffer {
-	t.Helper()
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	stdout := os.Stdout
-	os.Stdout = w
-	out := &lockedBuffer{}
-	copied := make(chan struct{})
-	go func() {
-		defer close(copied)
-		_, _ = io.Copy(out, r)
-	}()
-	t.Cleanup(func() {
-		os.Stdout = stdout
-		_ = w.Close()
-		<-copied
-		_ = r.Close()
-	})
-	return out
-}
 
 func TestErasureConsumerPassesNoRecordWhileItsDLQTopicIsMissing(t *testing.T) {
 	brokers := testkit.Redpanda(t)
@@ -73,7 +32,7 @@ func TestErasureConsumerPassesNoRecordWhileItsDLQTopicIsMissing(t *testing.T) {
 	)
 	p := startProc(t, app.RunConsumer, s)
 
-	testkit.Eventually(t, erasureWait, func() bool { return logs.count(`"operation":"dead-letter record"`) >= 2 })
+	testkit.Eventually(t, erasureWait, func() bool { return strings.Count(logs(), `"operation":"dead-letter record"`) >= 2 })
 	committed, err := admin.FetchOffsets(context.Background(), group)
 	require.NoError(t, err)
 	_, found := committed.Lookup(s.Erasure.EventsTopic, 0)

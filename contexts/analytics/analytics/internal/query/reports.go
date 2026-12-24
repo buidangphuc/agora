@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 const (
@@ -13,16 +14,11 @@ const (
 	maxWeeklyBuckets    = 64
 )
 
-func utcMonday(t time.Time) time.Time {
-	t = t.UTC()
-	d := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
-	return d.AddDate(0, 0, -((int(d.Weekday()) + 6) % 7))
-}
-
 func (r *DuckDBRepository) RetentionCohorts(ctx context.Context, from time.Time, weeks int, now time.Time) ([]RetentionCohortRow, error) {
-	start := utcMonday(from)
+	start := vntime.Monday(from)
 	end := start.AddDate(0, 0, weeks*7)
 	now = now.UTC()
+	vietnamNow := now.Add(vntime.Offset)
 	//nolint:gosec // only fixed identifiers are interpolated
 	q := fmt.Sprintf(`
 WITH su AS (
@@ -32,14 +28,14 @@ WITH su AS (
   GROUP BY user_key
 ),
 co AS (
-  SELECT user_key, CAST(first_at AS DATE) AS sday, CAST(date_trunc('week', first_at) AS DATE) AS cw
+  SELECT user_key, CAST(%[4]s AS DATE) AS sday, CAST(date_trunc('week', %[4]s) AS DATE) AS cw
   FROM su
 ),
 co_in AS (
   SELECT * FROM co WHERE cw >= CAST(? AS DATE) AND cw < CAST(? AS DATE)
 ),
 act AS (
-  SELECT DISTINCT e.user_key, CAST(e.occurred_at AS DATE) AS d
+  SELECT DISTINCT e.user_key, CAST(%[5]s AS DATE) AS d
   FROM %[1]s e JOIN co_in c ON e.user_key = c.user_key
 ),
 dn AS (
@@ -75,8 +71,10 @@ rep AS (
 SELECT CAST(dn.cw AS VARCHAR), dn.size, dn.d1a, dn.d1e, dn.d7a, dn.d7e, dn.d30a, dn.d30e,
        COALESCE(rep.rb, 0), COALESCE(rep.re, 0)
 FROM dn LEFT JOIN rep USING (cw)
-ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName, retentionRepeatDays)
-	rows, err := r.db.QueryContext(ctx, q, start, end, now, now, now, now, now, now, now, now)
+ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName, retentionRepeatDays,
+		vietnamTime("first_at"), vietnamTime("e.occurred_at"))
+	rows, err := r.db.QueryContext(ctx, q, start, end,
+		vietnamNow, vietnamNow, vietnamNow, vietnamNow, vietnamNow, vietnamNow, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("retention cohorts query: %w", err)
 	}
@@ -102,7 +100,7 @@ ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName, re
 	//nolint:gosec // only fixed identifiers are interpolated
 	wq := fmt.Sprintf(`
 WITH co AS (
-  SELECT user_key, CAST(date_trunc('week', min(occurred_at)) AS DATE) AS cw
+  SELECT user_key, CAST(date_trunc('week', %[2]s) AS DATE) AS cw
   FROM %[1]s
   WHERE event_type = 'sign_up' AND user_key NOT LIKE 'anon:%%'
   GROUP BY user_key
@@ -110,11 +108,11 @@ WITH co AS (
 co_in AS (
   SELECT * FROM co WHERE cw >= CAST(? AS DATE) AND cw < CAST(? AS DATE)
 )
-SELECT CAST(c.cw AS VARCHAR), CAST(date_diff('day', c.cw, CAST(e.occurred_at AS DATE)) // 7 AS BIGINT) AS wk,
+SELECT CAST(c.cw AS VARCHAR), CAST(date_diff('day', c.cw, CAST(%[3]s AS DATE)) // 7 AS BIGINT) AS wk,
        count(DISTINCT e.user_key)
 FROM %[1]s e JOIN co_in c ON e.user_key = c.user_key
-WHERE CAST(e.occurred_at AS DATE) >= c.cw
-GROUP BY 1, 2`, warehouse.ResolvedViewName)
+WHERE CAST(%[3]s AS DATE) >= c.cw
+GROUP BY 1, 2`, warehouse.ResolvedViewName, vietnamTime("min(occurred_at)"), vietnamTime("e.occurred_at"))
 	wrows, err := r.db.QueryContext(ctx, wq, start, end)
 	if err != nil {
 		return nil, fmt.Errorf("retention weekly query: %w", err)
@@ -141,7 +139,7 @@ GROUP BY 1, 2`, warehouse.ResolvedViewName)
 			return nil, fmt.Errorf("parse cohort week: %w", err)
 		}
 		for k := int64(0); k < maxWeeklyBuckets; k++ {
-			if cw.AddDate(0, 0, int(k+1)*7).After(now) {
+			if cw.AddDate(0, 0, int(k+1)*7).After(vietnamNow) {
 				break
 			}
 			out[i].WeeklyActive = append(out[i].WeeklyActive, active[out[i].CohortWeek][k])

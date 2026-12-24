@@ -195,6 +195,13 @@ def test_a_given_redis_is_used_as_it_is(ci):
     assert "tests.plugins.real_redis" in log and "docker run" not in log
 
 
+def test_the_ai_gate_runs_the_eval_recipe_with_the_example_settings(ci):
+    out, log = ci("ai", "python", REAL_REDIS_URL="redis://localhost:1/15")
+    assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
+    assert f"{Path(REAL.path('ai')).name}: make eval UV_RUN=uv run --env-file .env.example --all-extras" in log.splitlines()
+    assert "--min-score" not in log
+
+
 def test_mutation_is_advisory_and_not_a_default_job(ci):
     out, log = ci("order", "mutation")
     assert summary(out) == {"mutation": "PASS"}, out.stdout + out.stderr

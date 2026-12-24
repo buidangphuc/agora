@@ -2,11 +2,11 @@ package rpc
 
 import (
 	"context"
-	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 func (h *Handler) CheckIn(
@@ -15,7 +15,7 @@ func (h *Handler) CheckIn(
 	if err := requireScopes(ctx, "engagement:write"); err != nil {
 		return nil, err
 	}
-	loy, earned, err := h.repo.CheckIn(ctx, userID(ctx), time.Now().UTC())
+	loy, earned, err := h.repo.CheckIn(ctx, userID(ctx), vntime.Day(h.now()))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

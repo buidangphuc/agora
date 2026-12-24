@@ -17,7 +17,7 @@ def selected(path: str) -> set[str]:
 
 @pytest.mark.parametrize(("golden", "provider", "consumer"), [
     ("{recsys}/tests/golden/published_generation.json", "recsys", "ai"),
-    ("{modelserve}/tests/golden/embed_384.json", "modelserve", "ai"),
+    ("{modelserve}/tests/golden/embed_384.json", "modelserve", "search"),
     ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.parquet", "featurestore", "recsys"),
     ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.manifest.json", "featurestore", "recsys"),
     ("{analytics}/internal/export/testdata/export_schemas.json", "analytics", "featurestore"),

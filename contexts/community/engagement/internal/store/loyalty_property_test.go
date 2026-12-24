@@ -10,6 +10,7 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 func TestCoinsAndStreakFollowFromTheSetOfCheckInDays(t *testing.T) {
@@ -35,7 +36,7 @@ func TestCoinsAndStreakFollowFromTheSetOfCheckInDays(t *testing.T) {
 				offset += gap
 			}
 			clock := time.Duration(rapid.IntRange(0, 24*60*60-1).Draw(t, "second of the day")) * time.Second
-			at := first.AddDate(0, 0, offset).Add(clock)
+			at := first.AddDate(0, 0, offset).Add(clock - vntime.Offset)
 			if rapid.Bool().Draw(t, "in Vietnam time") {
 				at = at.In(hanoi)
 			}
@@ -50,7 +51,7 @@ func TestCoinsAndStreakFollowFromTheSetOfCheckInDays(t *testing.T) {
 				wantStreak++
 			}
 
-			got, earned, err := repo.CheckIn(ctx, user, at)
+			got, earned, err := repo.CheckIn(ctx, user, vntime.Day(at))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -70,6 +70,10 @@ earliest offset to the end offsets captured at start, on its own consumer group 
 different from `KAFKA_LISTING_CONSUMER_GROUP`, upserts every decodable `ListingChanged` through the normal decoder and
 upsert, and exits 0 when done. A listing whose newest event is `CHANGE_TYPE_DELETED` SHALL end with status `LISTING_STATUS_DELETED`, including a listing deleted before this change. It SHALL NOT be started by the service and SHALL NOT be an enable flag. It SHALL NOT move
 the offsets of the live group. It SHALL be safe to run more than once.
+It SHALL always end. WHEN no record of an unfinished partition came for 20 s while the group has all unfinished partitions
+assigned, it SHALL ask the broker for the end offsets again: an error SHALL fail the command, and an answer SHALL end it with
+exit 0 and one WARN per unfinished partition with the last offset seen and the end offset. WHEN an unfinished partition is not
+assigned for 2 minutes, or the group session is lost, the command SHALL fail.
 
 #### Scenario: After replay every listing with a status event has its status in the export
 
@@ -118,6 +122,36 @@ the offsets of the live group. It SHALL be safe to run more than once.
 - **WHEN** a row for `L2` has null `status` and `listing.events` holds no event for `L2` (retention expired) and replay runs
 - **THEN** the row of `L2` is unchanged (status still null) and the command exits 0
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_ExpiredDeleteEventLeavesRowUnchanged`
+
+#### Scenario: Replay ends behind a transaction marker
+
+- **WHEN** the last offset of `listing.events` is the marker of a committed transaction with 2 events and `listing-replay` runs
+- **THEN** both events are applied, the command exits 0, and one WARN names the partition, its last offset seen and its end offset
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_EndsBehindATransactionMarker`
+
+#### Scenario: Silence before the assignment does not end the replay
+
+- **WHEN** an unfinished partition is not assigned and no record comes
+- **THEN** the replay goes on until 2 minutes have passed and then fails
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_SilenceBeforeTheAssignmentIsNotTheEnd`
+
+#### Scenario: Silence after the assignment ends the replay
+
+- **WHEN** all unfinished partitions are assigned and no record comes for 20 s
+- **THEN** the replay asks the broker once and ends
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_SilenceAfterTheAssignmentIsTheEnd`
+
+#### Scenario: A broker that does not answer fails a silent replay
+
+- **WHEN** no record comes for 20 s and the broker does not answer the offset request
+- **THEN** the command exits non-zero with that error
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_AFailingLookupIsAnError`
+
+#### Scenario: A lost group session fails the replay
+
+- **WHEN** the broker becomes unreachable after the assignment and the group session ends in a dial timeout
+- **THEN** the command exits non-zero with that error, and the lost partitions do not count as assigned
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_poll_test.go` `TestReplayPoll_ALostGroupSessionIsAnError`
 
 ### Requirement: item_attributes@v2 carries the listing status
 

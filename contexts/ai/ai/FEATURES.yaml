@@ -965,7 +965,7 @@ features:
     title: "The eval gate scores the deterministic cases"
     persona: admin
     priority: P1
-    summary: "The eval gate scores the deterministic cases and skips judge cases without a judge"
+    summary: "The eval gate scores every grounding and L1 case of the assistant"
     entry_route: /
     services: [ai]
     preconditions:
@@ -973,12 +973,52 @@ features:
       data: "None: black-box run of the ai Makefile."
     acceptance:
       - "When `make eval` runs in ai with no judge configured"
-      - "Then it exits zero with a pass rate of 100% and the judge cases skipped"
+      - "Then it exits zero, every case of both files is scored and both pass rates are 100%"
     tags: [ai, eval]
     status: not-testable
     tests:
       unit:
-        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_eval_gate_passes_on_default_dataset"
+        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_make_eval_grades_the_assistant_cases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-one-broken-case-fails-the-eval-gate
+    title: "One broken case fails the eval gate"
+    persona: admin
+    priority: P1
+    summary: "One ungrounded assistant reply fails the eval gate"
+    entry_route: /
+    services: [ai]
+    preconditions:
+      login: admin
+      data: "None: black-box run of the ai Makefile."
+    acceptance:
+      - "When the assistant names a product and a price outside the cards in the reply to one case of either file"
+      - "Then `make eval` exits non-zero and the report names that case"
+    tags: [ai, eval]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_make_eval_fails_when_one_case_breaks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-a-judge-case-is-skipped-without-a-judge-model
+    title: "A judge case is skipped without a judge model"
+    persona: admin
+    priority: P1
+    summary: "A judge case is skipped and reported while no judge model is set"
+    entry_route: /
+    services: [ai]
+    preconditions:
+      login: admin
+      data: "None: black-box run of the ai Makefile."
+    acceptance:
+      - "When a case file with one deterministic case and one judge case runs while `JUDGE_CHAT_MODEL` is empty"
+      - "Then the report counts one scored and one skipped case"
+    tags: [ai, eval]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_a_judge_case_is_skipped_without_a_judge_model"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.rgp-serving-follows-within-10s
@@ -1187,78 +1227,6 @@ features:
       unit:
         - "contexts/ai/recsys/tests/test_compose_wiring.py::test_ai_container_holds_no_database_credentials"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: ai.aci-created-indexed
-    title: "Created listing is indexed into RAG"
-    persona: guest
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "When a ListingChanged CREATED/UPDATED event arrives on listing.events"
-      - "Then the listing is retrievable in the RAG store"
-    tags: [ai, rag]
-    status: not-testable
-    notes: "VERIFIED BY contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. The RAG store has no gateway-reachable read path (openspec/changes/add-ai-content-indexer/design.md)."
-
-  - id: ai.aci-deleted-removed
-    title: "Deleted listing is removed from RAG"
-    persona: guest
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "When a ListingChanged DELETED event arrives on listing.events"
-      - "Then the listing's documents are removed from the RAG store"
-    tags: [ai, rag]
-    status: not-testable
-    notes: "VERIFIED BY contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. No gateway-reachable read path into the RAG store."
-
-  - id: ai.aci-unpublished-removed
-    title: "Unpublished listing is removed from RAG"
-    persona: guest
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "When a ListingChanged event carries a DRAFT or REJECTED listing"
-      - "Then the listing is removed from the RAG store instead of indexed"
-    tags: [ai, rag]
-    status: not-testable
-    notes: "VERIFIED BY contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. No gateway-reachable read path into the RAG store."
-
-  - id: ai.aci-redelivered-once
-    title: "Redelivered event is applied once"
-    persona: guest
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "When the same event or an older event for a listing is delivered again"
-      - "Then it causes no second index or delete"
-    tags: [ai, rag]
-    status: not-testable
-    notes: "VERIFIED BY contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. Redelivery cannot be forced through the gateway."
-
-  - id: ai.aci-failing-parked
-    title: "A failing event is retried and then parked"
-    persona: guest
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "When indexing keeps failing or the record is undecodable"
-      - "Then it is retried, parked on listing.events.dlq and committed; an unparkable record is not committed"
-    tags: [ai, rag]
-    status: not-testable
-    notes: "VERIFIED BY contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. Needs fault injection the stack does not expose."
-
-  - id: ai.aci-consumer-lifecycle
-    title: "The consumer runs with the application"
-    persona: guest
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "When RAG_ENABLED is true (with RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS set)"
-      - "Then startup starts the consumer, a crash restarts it and shutdown stops it"
-    tags: [ai, rag]
-    status: not-testable
-    notes: "VERIFIED BY contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. Effect only visible in the RAG store."
 
   - id: ai.wsg-gbdt-ordering
     title: "GBDT placement produces ranker ordering, not cosine ordering"
@@ -2059,167 +2027,6 @@ features:
     tags: [ai, trust]
     status: not-testable
     notes: "ai-listing-screen: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/transport/test_ai_servicer.py` `test_screen_listing_does_not_log_listing_text`"
-
-  - id: ai.listing-screen-unit.statuses-that-hide-a-listing-delete-it-from-the-index
-    title: "Statuses that hide a listing delete it from the index"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: Statuses that hide a listing delete it from the index"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_handler.py` `test_non_published_statuses_delete_from_index`"
-
-  - id: ai.listing-screen-unit.a-held-listing-is-indexed-again-when-it-returns-to-published
-    title: "A held listing is indexed again when it returns to PUBLISHED"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: A held listing is indexed again when it returns to PUBLISHED"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_handler.py` `test_held_then_published_is_reindexed`"
-
-  - id: ai.listing-screen-unit.a-status-the-decoder-does-not-know-is-not-indexed
-    title: "A status the decoder does not know is not indexed"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: A status the decoder does not know is not indexed"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_decode.py` `test_unknown_status_number_decodes_to_unknown` and `tests/unit/modules/listing_indexer/test_handler.py` `test_unknown_status_deletes`"
-
-  - id: ai.listing-screen-unit.decoder-maps-the-new-statuses
-    title: "Decoder maps the new statuses"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: Decoder maps the new statuses"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_decode.py` `test_new_statuses_are_decoded`"
-
-  - id: ai.listing-screen-unit.status-0-decodes-to-empty-and-is-indexed
-    title: "Status 0 decodes to empty and is indexed"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: Status 0 decodes to empty and is indexed"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_decode.py` `test_unspecified_status_decodes_to_empty` and `tests/unit/modules/listing_indexer/test_handler.py` `test_unspecified_envelope_is_indexed`"
-
-  - id: ai.listing-screen-unit.a-published-listing-is-still-indexed-once
-    title: "A PUBLISHED listing is still indexed once"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: A PUBLISHED listing is still indexed once"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_handler.py` `test_repeated_event_id_is_duplicate`"
-
-  - id: ai.listing-screen-unit.legacy-unspecified-status-is-still-indexed
-    title: "Legacy UNSPECIFIED status is still indexed"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: Legacy UNSPECIFIED status is still indexed"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_handler.py` `test_unknown_status_defaults_to_published_metadata`"
-
-  - id: ai.listing-screen-unit.an-older-held-event-does-not-unpublish-a-newer-published-lis
-    title: "An older HELD event does not unpublish a newer PUBLISHED listing"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of ai-listing-index; service-only, no edge path."
-    entry_route: /
-    services: [ai]
-    acceptance:
-      - "ai-listing-index: An older HELD event does not unpublish a newer PUBLISHED listing"
-    tags: [ai, trust]
-    status: not-testable
-    notes: "ai-listing-index: service-only behaviour, no edge path. VERIFIED BY ai `tests/unit/modules/listing_indexer/test_handler.py` `test_older_event_is_stale`"
-
-
-  - id: ai.sa-ai-returns-both-fields
-    title: "ai returns both fields"
-    persona: guest
-    priority: P2
-    summary: "Scenario of change search-attribution: ai returns both fields"
-    entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [ai]
-    acceptance:
-      - "When a client with scope `search:read` calls ai `SearchListings` with a query that has matches"
-      - "Then the response `request_id` matches `^[0-9a-f]{32}$` and `model_version` equals `semantic@v1`"
-    tags: [search, unit]
-    status: not-testable
-    notes: "VERIFIED BY ai `tests/unit/transport/test_search_servicer.py` (task 1.6); ai SearchListings has no edge path. Not producible end to end."
-
-  - id: ai.sa-two-ai-calls-differ
-    title: "Two ai calls differ"
-    persona: guest
-    priority: P2
-    summary: "Scenario of change search-attribution: Two ai calls differ"
-    entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [ai]
-    acceptance:
-      - "When a client calls ai `SearchListings` twice with the same query"
-      - "Then the two `request_id` values differ"
-    tags: [search, unit]
-    status: not-testable
-    notes: "VERIFIED BY ai `tests/unit/transport/test_search_servicer.py` (task 1.6); ai SearchListings has no edge path. Not producible end to end."
-
-  - id: ai.sa-ai-search-unavailable
-    title: "ai search unavailable"
-    persona: guest
-    priority: P2
-    summary: "Scenario of change search-attribution: ai search unavailable"
-    entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [ai]
-    acceptance:
-      - "When the retrieval backend is not configured"
-      - "Then the call fails with `UNAVAILABLE` and the response carries no `request_id`"
-    tags: [search, unit]
-    status: not-testable
-    notes: "VERIFIED BY ai `tests/unit/transport/test_search_servicer.py` (task 1.6); needs an unconfigured retrieval backend. Not producible end to end."
-
-  - id: ai.sa-ai-search-without-scope-is-denied
-    title: "ai search without scope is denied"
-    persona: guest
-    priority: P2
-    summary: "Scenario of change search-attribution: ai search without scope is denied"
-    entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [ai]
-    acceptance:
-      - "When a caller without scope `search:read` calls ai `SearchListings`"
-      - "Then the call fails with `PERMISSION_DENIED`"
-    tags: [search, unit]
-    status: not-testable
-    notes: "VERIFIED BY ai `tests/unit/transport/test_search_servicer.py` (task 1.6); scope is checked on the internal gRPC call. Not producible end to end."
 
   - id: ai.ccs-similar-listings-for-cart-lines
     title: "Similar listings for cart lines"
@@ -3169,21 +2976,69 @@ features:
     covered_by: "ai/assistant_grounding.feature::Search is down and no invented catalog remains"
     notes: "ai-assistant-grounding: e2e ai/assistant_grounding.feature::Search is down and no invented catalog remains passed on env docs-ai-data (2026-11-16)"
 
-  - id: ai.asg-no-rag-demo
-    title: "No demo cards with RAG disabled"
+  - id: ai.asg-no-demo-cards-when-nothing-is-grounded
+    title: "No demo cards when nothing is grounded"
     persona: buyer
     entry_route: /assistant
     services: [ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
-      - "When ai runs with RAG_ENABLED=false and a buyer asks for a t-shirt"
-      - "Then the response contains only cards whose listing ids exist in listing"
-    tags: [ai, grounding, destructive]
+      - "When a buyer asks for headphones and no listing is grounded"
+      - "Then the response has no product card"
+    tags: [ai, grounding]
     status: not-testable
     tests:
       unit:
         - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_no_demo_cards_when_nothing_is_grounded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-ai-serves-no-listing-search
+    title: "ai serves no listing search"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When a client lists the gRPC services of ai through reflection"
+      - "Then the platform services are AIService, ChatService and RecommendationService only"
+    tags: [ai, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_ai_runtime.py::test_ai_serves_no_listing_search"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-the-ai-container-needs-no-listing-index
+    title: "The ai container needs no listing index"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the ai service of the base compose file is read"
+      - "Then it has no `RAG_` variable and does not depend on modelserve"
+    tags: [ai, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_assistant_settings.py::test_compose_gives_ai_no_listing_index"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-no-setting-configures-a-listing-index
+    title: "no setting configures a listing index"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the fields of Settings are listed"
+      - "Then none starts with `RAG_`, `LISTING_INDEXER_` or `SEARCH_RANKER_`"
+    tags: [ai, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_flag_trim.py::test_no_setting_configures_a_listing_index"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.asg-no-invented-catalog

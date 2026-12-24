@@ -35,7 +35,7 @@ for (const key of ['wave', 'plan', 'base', 'lanes']) if (!args || !args[key]) th
 if (!Array.isArray(args.lanes) || !args.lanes.length) throw new Error('args.lanes must be a non-empty array')
 for (const l of args.lanes) {
   for (const key of ['key', 'wt', 'br', 'lens']) if (!l[key]) throw new Error(`lane ${l.key || '?'}: ${key} is missing`)
-  if (!Array.isArray(l.stages) || !l.stages.length) throw new Error(`lane ${l.key}: stages must be a non-empty array`)
+  if (!Array.isArray(l.stages) || !(l.stages.length + (l.built || []).length)) throw new Error(`lane ${l.key}: stages must be a non-empty array`)
 }
 for (const key of ['key', 'wt', 'br']) {
   if (new Set(args.lanes.map(l => l[key])).size !== args.lanes.length) throw new Error(`two lanes share the same ${key}`)
@@ -45,7 +45,7 @@ async function runLane(l) {
   const intro = `Read ${l.wt}/.claude/skills/wave-build/RULES.md first and follow it.
 Plan: ${args.plan} in your worktree. Wave ${args.wave}, package ${l.key}. Worktree: ${l.wt}. Branch: ${l.br}, started at ${args.base}.
 ${args.lanes.length} lanes share this machine.${args.note ? `\n${args.note}` : ''}`
-  const reports = []
+  const reports = l.reports ? [...l.reports] : []
   const rounds = []
   const result = stopped => ({ key: l.key, branch: l.br, stopped, reports, rounds })
 
@@ -60,7 +60,7 @@ ${args.lanes.length} lanes share this machine.${args.note ? `\n${args.note}` : '
   for (let n = 1; n <= MAX_ROUNDS; n++) {
     const earlier = rounds.length ? `\nEarlier rounds: ${JSON.stringify(rounds)}` : ''
     const review = await agent(`${intro}\n\nReview this branch (git diff ${args.base}...HEAD) by the section "Review" of the rules. Read only: change no tracked file and commit nothing. Run the tests that you need to confirm a finding.
-The task was: ${l.stages.join(' THEN ')}
+The task was: ${[...(l.built || []), ...l.stages].join(' THEN ')}
 Lens: ${l.lens}
 Reports of the builder: ${JSON.stringify(reports)}${earlier}`, { label: `review:${l.key}.${n}`, phase: 'Review', schema: REVIEW })
     rounds.push(review)

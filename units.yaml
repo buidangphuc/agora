@@ -195,7 +195,6 @@ units:
     cluster: chart
     risk: []
     calls:
-      modelserve: [RAG_EMBED_SERVER_URL]
       listing: [ASSISTANT_LISTING_ADDR]
       eval: [UPSTREAM_EVAL_ADDR]
       search: [RECS_SEARCH_ADDR]
@@ -462,7 +461,6 @@ inputs:
   ai:
     - "{proto}/"
     - "{recsys}/tests/golden/"
-    - "{modelserve}/tests/golden/"
     - "{compose}/infra.yaml"
   gateway:
     - "{web}/analytics/testdata/"
@@ -496,6 +494,8 @@ inputs:
     - "{gitops}/"
   featurestore:
     - "{analytics}/internal/export/testdata/"
+  search:
+    - "{modelserve}/tests/golden/"
   analytics:
     - "{forecast}/tests/golden/"
   langfuse-setup:

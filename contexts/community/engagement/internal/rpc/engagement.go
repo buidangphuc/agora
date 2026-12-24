@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -39,6 +40,13 @@ type Handler struct {
 	returns       ReturnReader
 	logger        *slog.Logger
 	errs          grpcx.ErrorTable
+	now           func() time.Time
+}
+
+type Option func(*Handler)
+
+func WithClock(now func() time.Time) Option {
+	return func(h *Handler) { h.now = now }
 }
 
 func NewHandler(
@@ -51,6 +59,7 @@ func NewHandler(
 	orders OrderPartiesReader,
 	returns ReturnReader,
 	logger *slog.Logger,
+	options ...Option,
 ) (*Handler, error) {
 	if repo == nil || reviewSvc == nil || qaSvc == nil || disputeSvc == nil || collectionSvc == nil ||
 		reportSvc == nil || orders == nil || returns == nil || logger == nil {
@@ -60,7 +69,7 @@ func NewHandler(
 	if err != nil {
 		return nil, err
 	}
-	return &Handler{
+	h := &Handler{
 		repo:          repo,
 		reviewSvc:     reviewSvc,
 		qaSvc:         qaSvc,
@@ -71,7 +80,12 @@ func NewHandler(
 		returns:       returns,
 		logger:        logger,
 		errs:          errs,
-	}, nil
+		now:           time.Now,
+	}
+	for _, option := range options {
+		option(h)
+	}
+	return h, nil
 }
 
 func Register(srv *grpc.Server, h *Handler) {

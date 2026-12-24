@@ -20,9 +20,9 @@ proto: ## Generate gRPC stubs from the contract (contracts -> app/transport/grpc
 test: proto ## Run pytest
 	$(UV_RUN) pytest -v
 
-eval: ## Run the eval gate (deterministic cases; judge cases need JUDGE_CHAT_MODEL)
-	$(UV_RUN) python -m scripts.run_eval --min-score 0.8
-	$(UV_RUN) python -m scripts.run_eval --cases evals/assistant_l1.jsonl --min-score 0
+eval: ## Run the eval gate (assistant grounding and L1 cases; every case must pass)
+	$(UV_RUN) python -m scripts.run_eval --cases evals/assistant_grounding.jsonl --min-score 1
+	$(UV_RUN) python -m scripts.run_eval --cases evals/assistant_l1.jsonl --min-score 1
 
 test-fast: proto ## Run pytest in parallel via pytest-xdist
 	$(UV_RUN) pytest -n auto

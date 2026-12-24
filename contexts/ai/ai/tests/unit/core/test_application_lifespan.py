@@ -13,10 +13,6 @@ from app.bootstrap import (
 )
 from app.bootstrap.application import _build_lifespan, create_app
 from app.bootstrap.resources import ApplicationResources
-from app.bootstrap.services import (
-    default_completion_guards_factory,
-    default_completion_handler_factory,
-)
 from app.core.config import Settings
 from app.core.health import HealthService
 from app.core.middleware import InFlightTracker
@@ -111,8 +107,6 @@ def _lifespan(
         settings,
         init_resources=init_resources,
         addons=(),
-        completion_handler_factory=default_completion_handler_factory,
-        completion_guards_factory=default_completion_guards_factory,
     )
 
 

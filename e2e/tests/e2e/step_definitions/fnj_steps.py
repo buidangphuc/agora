@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 import pytest
 from pytest_bdd import given, then, when
 
 from tests.e2e.flows import fnj_job_flow as job
 from tests.e2e.step_definitions import ofb_steps as ofb
+from tests.e2e.support.vietnam_time import vietnam_today
 
 LGBM = "lgbm_quantile_v1"
 BASELINE = "seasonal_naive_v1"
@@ -71,9 +72,9 @@ def paid_order_exported(fnj):
     fnj.shared = ofb._wait_export(ofb._shared())
 
 
-@when("the forecast job runs over the analytics export with AS_OF tomorrow 02:45 UTC")
+@when("the forecast job runs over the analytics export with AS_OF 09:45 tomorrow in Vietnam")
 def run_job_stack(fnj):
-    tomorrow = datetime.now(timezone.utc).date() + timedelta(days=1)
+    tomorrow = vietnam_today() + timedelta(days=1)
     _run(fnj, f"{tomorrow.isoformat()}T02:45:00Z")
 
 

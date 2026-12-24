@@ -25,6 +25,7 @@ type deps struct {
 	orders      rpc.OrderPartiesReader
 	returns     rpc.ReturnReader
 	logger      *slog.Logger
+	options     []rpc.Option
 }
 
 type noReturns struct{}
@@ -66,7 +67,7 @@ func newHandler(t testing.TB, d deps) *rpc.Handler {
 	if d.returns == nil {
 		d.returns = noReturns{}
 	}
-	h, err := rpc.NewHandler(d.repo, d.reviews, d.qa, d.disputes, d.collections, d.reports, d.orders, d.returns, d.logger)
+	h, err := rpc.NewHandler(d.repo, d.reviews, d.qa, d.disputes, d.collections, d.reports, d.orders, d.returns, d.logger, d.options...)
 	if err != nil {
 		t.Fatalf("rpc.NewHandler: %v", err)
 	}

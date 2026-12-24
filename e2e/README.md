@@ -88,9 +88,8 @@ The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 Bring up the app under test from the repo root; `compose.yaml` includes the infra and every
 service. An isolated stack per change comes from `tools/devenv/agora_env.py` (see
 `docs/agents/project.md`). Every `agora_env.py` environment runs `compose/standing.yaml`, the always-on
-e2e settings; add it as a second `-f` to run the suite against plain compose. Shopping-assistant RAG is
-off in the e2e stack and on in plain compose. No scenario needs it on: the assistant builds its cards
-from `search`.
+e2e settings; add it as a second `-f` to run the suite against plain compose. The
+shopping assistant builds its cards from `search` with and without it.
 
 ```bash
 docker compose up -d --build                                         # infra + services
@@ -140,7 +139,7 @@ shortens them, and it points the services at the fakes the tests control:
   Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
 - `payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
 - `search-indexer`: 30s tombstone TTL, 2s purge interval.
-- `ai`: the `llm-fake` provider, RAG off, a 200 ms recommendation budget.
+- `ai`: the `llm-fake` provider, a 200 ms recommendation budget.
 - `search` and its indexer: `modelserve` in front of `tei-fake`.
 
 Scenarios that depend on a setting fail fast and name the file when it is missing. By hand, from the

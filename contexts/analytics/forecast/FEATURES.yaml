@@ -123,6 +123,42 @@ features:
     unit:
       - "contexts/analytics/forecast/tests/test_extract_net_units.py::test_fully_cancelled_listing_has_no_series"
   notes: "order-facts-corrections (demand-forecast-job): VERIFIED BY the test above; no e2e scenario."
+- id: forecast.nightly-sale-after-17-utc-next-day
+  title: "FNJ-25 A sale after 17:00 UTC counts on the next day"
+  persona: seller
+  priority: P1
+  summary: "FNJ-25 A sale after 17:00 UTC counts on the next day (change vietnam-business-day)"
+  entry_route: "/"
+  services: [forecast]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a listing has paid lines at 2026-11-07T16:59:00Z and 2026-11-07T18:00:00Z"
+    - "Then its series has the first line on 2026-11-07 and the second on 2026-11-08"
+  tags: [analytics, batch, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_vietnam_day.py::test_a_sale_after_17_utc_counts_on_the_next_day"
+  notes: "vietnam-business-day (demand-forecast-job): VERIFIED BY the test above; no e2e scenario."
+- id: forecast.nightly-starts-after-last-vietnam-day
+  title: "FNJ-26 The forecast starts after the last complete day in Vietnam"
+  persona: seller
+  priority: P1
+  summary: "FNJ-26 The forecast starts after the last complete day in Vietnam (change vietnam-business-day)"
+  entry_route: "/"
+  services: [forecast]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the job runs with `AS_OF` 2026-11-09T18:00:00Z, which is 01:00 on 2026-11-10 in Vietnam, over paid lines at 2026-11-09T16:00:00Z and 2026-11-09T17:30:00Z"
+    - "Then the series ends on 2026-11-09 without the second line, and the first forecast day is 2026-11-10"
+  tags: [analytics, batch, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_vietnam_day.py::test_the_forecast_starts_after_the_last_complete_vietnam_day"
+  notes: "vietnam-business-day (demand-forecast-job): VERIFIED BY the test above; no e2e scenario."
 - id: forecast.nightly-key-ttl
   title: FNJ-7 Keys expire after 48 hours
   persona: seller

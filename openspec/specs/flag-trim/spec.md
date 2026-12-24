@@ -1,27 +1,31 @@
 # flag-trim Specification
 
 ## Purpose
-Defines ai's settings surface: the four switches that remain, the limits and behaviours that are always on, what the RAG switch covers, and how observability turns on. Ported from the ai rewrite change `flag-trim`.
+Defines ai's settings surface: the three switches that remain, the limits and behaviours that are always on, and how observability turns on. Ported from the ai rewrite change `flag-trim`.
 
 ## Requirements
 
-### Requirement: Only four switches remain
+### Requirement: Only three switches remain
 Settings SHALL keep exactly these on/off and selector settings:
 - `CHAT_BACKEND: Literal["mock","llm_router"]`
-- `RAG_ENABLED: bool`
 - `AI_USE_SCOPE_REQUIRED: bool`
 - `DOCS_ENABLED: bool`
 
 `DOCS_ENABLED` defaults to true only when `ENVIRONMENT` is local, dev or test.
 
 Settings SHALL NOT have these fields:
-- the removed flags: `GRPC_REFLECTION_ENABLED`, `GRPC_BEARER_FALLBACK_ENABLED`, `GRPC_RATE_LIMIT_ENABLED`, `GRACEFUL_SHUTDOWN_ENABLED`, `REQUEST_TIMEOUT_ENABLED`, `SECURITY_HEADERS_ENABLED`, `SECURITY_HSTS_ENABLED`, `GZIP_ENABLED`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_IP_ENABLED`, `RATE_LIMIT_PRINCIPAL_ENABLED`, `QUOTA_ENABLED`, `TAXONOMY_PERSISTENCE_ENABLED`, `LISTING_INDEXER_ENABLED`, `OTEL_ENABLED`, `LANGFUSE_ENABLED`;
+- the removed flags: `GRPC_REFLECTION_ENABLED`, `GRPC_BEARER_FALLBACK_ENABLED`, `GRPC_RATE_LIMIT_ENABLED`, `GRACEFUL_SHUTDOWN_ENABLED`, `REQUEST_TIMEOUT_ENABLED`, `SECURITY_HEADERS_ENABLED`, `SECURITY_HSTS_ENABLED`, `GZIP_ENABLED`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_IP_ENABLED`, `RATE_LIMIT_PRINCIPAL_ENABLED`, `QUOTA_ENABLED`, `TAXONOMY_PERSISTENCE_ENABLED`, `LISTING_INDEXER_ENABLED`, `RAG_ENABLED`, `OTEL_ENABLED`, `LANGFUSE_ENABLED`;
 - the removed backend selectors: `RATE_LIMIT_BACKEND`, `QUOTA_BACKEND`, `RAG_BACKEND`, `RAG_EMBED_BACKEND`, `RECS_BACKEND`.
 
 #### Scenario: removed keys in an env file
 - **WHEN** a `.env` file passed to Settings contains any removed key
 - **THEN** Settings validation fails
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_removed_flags_are_rejected_in_env_files`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_removed_flags_are_rejected_in_env_files`; `contexts/ai/ai/tests/unit/core/test_flag_trim.py` `test_removed_key_in_env_file_is_rejected`
+
+#### Scenario: no setting configures a listing index
+- **WHEN** the fields of Settings are listed
+- **THEN** none starts with `RAG_`, `LISTING_INDEXER_` or `SEARCH_RANKER_`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_flag_trim.py` `test_no_setting_configures_a_listing_index`
 
 #### Scenario: gitops environment still validates
 - **WHEN** Settings are built from the values in `infra/gitops/services/ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
@@ -67,13 +71,6 @@ It SHALL NOT have security-header, HSTS or gzip middleware. It SHALL NOT have a 
 #### Scenario: taxonomy persisted by default
 - **WHEN** a candidate is promoted, and a new app instance starts on the same Redis
 - **THEN** the promoted tag is still canonical
-
-### Requirement: RAG switch covers indexing and backends
-With `RAG_ENABLED=true`, the app SHALL use the Qdrant vector store, the model_server embeddings and the Kafka listing indexer. Their settings are required: `RAG_QDRANT_URL`, `RAG_EMBED_SERVER_URL` and `KAFKA_BROKERS`. With `RAG_ENABLED=false`, none of them is built.
-
-#### Scenario: RAG on without embed server
-- **WHEN** `RAG_ENABLED=true` and `RAG_EMBED_SERVER_URL` is empty
-- **THEN** Settings validation fails
 
 ### Requirement: Observability turns on by configuration
 OpenTelemetry export SHALL start exactly when its OTLP endpoint setting is non-empty. Langfuse tracing SHALL start exactly when both Langfuse keys are non-empty.

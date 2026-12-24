@@ -31,12 +31,6 @@ func ratio(num, den int64) float64 {
 	return float64(num) / float64(den)
 }
 
-func utcMonday(t time.Time) time.Time {
-	t = t.UTC()
-	d := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
-	return d.AddDate(0, 0, -((int(d.Weekday()) + 6) % 7))
-}
-
 func (s *Handler) reportWindow(from, to *timestamppb.Timestamp) (time.Time, time.Time, error) {
 	hi := s.now().UTC()
 	if to != nil {
@@ -93,11 +87,9 @@ func (s *Handler) GetRetentionCohorts(ctx context.Context, req *analyticsv1.GetR
 		return nil, s.fail(ctx, query.ErrUnsupported)
 	}
 	now := s.now().UTC()
-	var from time.Time
+	from := now.AddDate(0, 0, -weeks*7)
 	if req.GetFrom() != nil {
-		from = utcMonday(req.GetFrom().AsTime())
-	} else {
-		from = utcMonday(now).AddDate(0, 0, -weeks*7)
+		from = req.GetFrom().AsTime()
 	}
 	rows, err := rr.RetentionCohorts(ctx, from, weeks, now)
 	if err != nil {

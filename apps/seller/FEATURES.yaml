@@ -1227,6 +1227,44 @@ features:
         - "apps/seller/src/lib/gateway/analytics.contract.test.ts::funnel and revenue read generated responses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.analytics-range-seven-vietnam-days
+    title: "Vietnam day: Seven days are shown at any hour"
+    persona: seller
+    priority: P1
+    summary: "Vietnam day: Seven days are shown at any hour (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller opens the 7-day range at 06:30 and at 23:30 in Vietnam on 2026-10-10"
+      - "Then both show the days 2026-10-04 to 2026-10-10, and 2026-10-03 is not shown"
+    tags: [seller, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/analyticsRange.test.ts::shows exactly 7 Vietnam days at %s"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.analytics-range-first-day-in-full
+    title: "Vietnam day: The first day of a range is requested in full"
+    persona: seller
+    priority: P1
+    summary: "Vietnam day: The first day of a range is requested in full (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [seller, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the 7-day window is computed at 06:30 and at 23:30 in Vietnam on 2026-10-10"
+      - "Then it starts at 2026-10-03T17:00:00Z, midnight of 2026-10-04 in Vietnam, and ends at the current moment"
+    tags: [seller, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/analyticsRange.test.ts::starts the window at Vietnam midnight of the first day at %s"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
   - id: seller.wallet-payout-confirm
     title: Wallet payout asks for confirmation
     persona: seller
@@ -6131,7 +6169,7 @@ features:
       login: seller
     acceptance:
       - "When the seller selects the \"30 ngày\" range tab"
-      - "Then the URL contains `range=30d` and the revenue breakdown used to pick listings is requested with a `from` 30 days before `to`"
+      - "Then the URL contains `range=30d` and the revenue breakdown used to pick listings is requested with a `from` at midnight in Vietnam of the first of the 30 days, today included"
     tags: [seller, forecast, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/analytics/analytics.test.tsx` `range tab scopes the listing pick`. Unit level; not producible end to end."

@@ -246,7 +246,7 @@ check_python() {
       uv run --all-extras python -m scripts.check_env_example
       uv run --all-extras pytest -q --cov=app --cov-report=term-missing --cov-fail-under=80
       ( real_redis_tests )
-      uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8
+      make eval UV_RUN="uv run --env-file .env.example --all-extras"
       py_env 3.12 --no-dev
       uv run --no-dev --env-file .env.example python -c "import main; print('boots on core dependencies only')" ;;
     recsys)

@@ -3,8 +3,10 @@ package retrieval_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"testing"
 	"time"
@@ -33,6 +35,58 @@ func TestHTTPEmbedClient_EmbedSuccess(t *testing.T) {
 	}
 	if vec[0] != 0.1 || vec[1] != 0.2 || vec[2] != 0.3 {
 		t.Errorf("unexpected vector values: %+v", vec)
+	}
+}
+
+func TestHTTPEmbedClient_ReadsTheRecordedModelserveAnswer(t *testing.T) {
+	raw, err := os.ReadFile("../../../../ai/modelserve/tests/golden/embed_384.json")
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	var golden struct {
+		Path     string          `json:"path"`
+		Request  json.RawMessage `json:"request"`
+		Status   int             `json:"status"`
+		Response json.RawMessage `json:"response"`
+	}
+	if err := json.Unmarshal(raw, &golden); err != nil {
+		t.Fatalf("decode golden: %v", err)
+	}
+	var request struct {
+		Texts []string `json:"texts"`
+	}
+	var response struct {
+		Embeddings [][]float32 `json:"embeddings"`
+	}
+	if err := errors.Join(json.Unmarshal(golden.Request, &request), json.Unmarshal(golden.Response, &response)); err != nil {
+		t.Fatalf("decode golden: %v", err)
+	}
+
+	var gotPath string
+	var gotBody, wantBody any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.WriteHeader(golden.Status)
+		_, _ = w.Write(golden.Response)
+	}))
+	defer srv.Close()
+
+	vectors, err := retrieval.NewHTTPEmbedClient(srv.URL, time.Second).EmbedBatch(t.Context(), request.Texts)
+	if err != nil {
+		t.Fatalf("EmbedBatch: %v", err)
+	}
+	if err := json.Unmarshal(golden.Request, &wantBody); err != nil {
+		t.Fatalf("decode golden request: %v", err)
+	}
+	if gotPath != golden.Path || !reflect.DeepEqual(gotBody, wantBody) {
+		t.Errorf("request = %s %v, want %s %v", gotPath, gotBody, golden.Path, wantBody)
+	}
+	if len(vectors) != 2 || len(vectors[0]) != 384 || len(vectors[1]) != 384 {
+		t.Fatalf("got %d vectors, want 2 of dimension 384", len(vectors))
+	}
+	if !reflect.DeepEqual(vectors, response.Embeddings) || reflect.DeepEqual(vectors[0], vectors[1]) {
+		t.Error("the vectors differ from the golden, or both are the same")
 	}
 }
 

@@ -1,6 +1,6 @@
 # Backlog: plan for every point
 
-Status: FINAL, 2026-12-24. Nothing is built. This continues [plan.md](plan.md): waves 2 to 8 stay as they are, a few packages here are pulled into them, and the rest runs as waves 9 to 19. Details: [backlog-packages.md](backlog-packages.md). Rules, sizes and the definition of done are those of plan.md.
+Status: FINAL, 2026-12-24. Built: K6 and F1 (wave 4a, 2026-12-25). This continues [plan.md](plan.md): waves 2 to 8 stay as they are, a few packages here are pulled into them, and the rest runs as waves 9 to 19. Details: [backlog-packages.md](backlog-packages.md). Rules, sizes and the definition of done are those of plan.md.
 
 ## 1. Owner decisions, 2026-12-24
 
