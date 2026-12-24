@@ -73,7 +73,7 @@ def test_erasing_a_user_leaves_every_other_user_in_the_real_stores(
     )
     redis = redis_cache.connect(settings)
     redis.flushdb()
-    qdrant = QdrantClient(url=qdrant_url)
+    qdrant = QdrantClient(url=qdrant_url, timeout=30)
     for collection in qdrant.get_collections().collections:
         qdrant.delete_collection(collection.name)
 
