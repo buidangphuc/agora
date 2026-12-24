@@ -1,5 +1,5 @@
-"""Steps for port-payment-ledger-integrity (area plp-pay): seller-settlement-credit,
-seller-refund-deduction and seller-payout-holdback.
+"""Steps for port-payment-ledger-integrity (area plp-pay): seller-settlement-credit and
+seller-refund-deduction.
 
 Black box through the gateway with real, distinct users (one seller and its buyers per scenario).
 The ledger is read through `ListLedgerEntries` / `GetWalletBalance`; the reference of a row, the
@@ -21,20 +21,12 @@ from pytest_bdd import given, parsers, then, when
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support.oic_order_support import (
-    CANCELLED,
     ORDER,
-    PAID,
-    SHIPPED,
     Actor,
     OicWorld,
     code_of,
     post,
-    stays_status,
-    wait_status,
 )
-
-_STATUS = {"Paid": PAID, "Cancelled": CANCELLED, "Shipped": SHIPPED}
-_PAYMENT_STATUS = {"PAID": p.PAID, "REFUNDED": p.REFUNDED, "CANCELLED": p.CANCELLED}
 
 
 def any_step(pattern):
@@ -53,11 +45,7 @@ def plp():
     w = OicWorld()
     w.data.update(paid=[], credited=[], inserted=[])
     yield w
-    # never leave the payment service stopped; remove rows a missing constraint let through
-    if w.data.get("payment_stopped"):
-        stack.start_payment()
-        stack.wait_settled("payment")  # the next scenario must not hit a stale IP
-        w.data.pop("payment_stopped", None)
+    # remove rows a missing constraint let through
     for row_id in w.data.get("inserted", []):
         stack.psql(f"DELETE FROM wallet_ledger WHERE id = {stack.sql_lit(row_id)}", check=False)
 
@@ -136,29 +124,10 @@ def has_paid_aged(plp, b, listing):
     plp.data["credited"].append(price)
 
 
-@any_step(parsers.parse('"{b}" has a Pending order of "{listing}" with an open payment'))
-def has_pending_with_payment(plp, b, listing):
-    buyer = _actor(plp, b)
-    order_id = p.o.place_order(plp, buyer, listing, 1)
-    tx_id = p.o.open_payment(plp, buyer, order_id)
-    plp.orders["order"] = order_id
-    plp.data["open_tx"] = tx_id
-    plp.data.setdefault("tx", {})[order_id] = tx_id
-
-
 @any_step(parsers.parse('"{b}" calls the mock payment again for the same order'))
 def mock_payment_again(plp, b):
     tx_id = _paid(plp)["tx"]
     plp.responses["last"] = p.o.settle_payment(plp, _actor(plp, b), tx_id)
-
-
-@any_step(parsers.parse('a late payment by "{b}" is refused as cancelled'))
-def late_payment_refused(plp, b):
-    # payment-unpaid-cancel, "A cancelled payment cannot be settled": the settle re-reads
-    # the order, so a payment after the cancel is refused and moves no money.
-    resp = p.o.settle_payment(plp, _actor(plp, b), plp.data["open_tx"])
-    assert code_of(resp) == "failed_precondition", f"late payment: {p.describe(resp)}"
-    assert p.message_of(resp) == "payment cancelled", f"late payment: {p.describe(resp)}"
 
 
 @any_step("a sentinel order of the seller is credited")
@@ -172,35 +141,6 @@ def cancels_order(plp, b):
     resp = post(plp, _actor(plp, b), ORDER, "CancelOrder", {"id": plp.orders["order"]})
     plp.responses["last"] = resp
     assert resp.status_code == 200, f"CancelOrder failed: {p.describe(resp)}"
-
-
-# ── orders ───────────────────────────────────────────────────────────────
-
-
-@any_step(parsers.parse('the order read by "{b}" is {status}'))
-def order_is(plp, b, status):
-    buyer, order_id = _actor(plp, b), plp.orders["order"]
-    wait_status(plp, buyer, order_id, _STATUS[status])
-    if status == "Cancelled":  # a late payment must not move it
-        stays_status(plp, buyer, order_id, _STATUS[status], seconds=4.0)
-
-
-@any_step(
-    parsers.re(
-        r'(?:within the settle window )?the payment read by "(?P<b>[^"]+)" is (?P<st>PAID|REFUNDED|CANCELLED)'
-    )
-)
-def payment_is(plp, b, st):
-    p.wait_payment_status(plp, _actor(plp, b), plp.orders["order"], _PAYMENT_STATUS[st])
-
-
-# ── refunds ──────────────────────────────────────────────────────────────
-
-
-# ── payouts ──────────────────────────────────────────────────────────────
-@any_step(parsers.parse("the seller requests a payout of {amount:d}"))
-def requests_payout(plp, amount):
-    plp.responses["last"] = p.bank_payout(plp, _seller(plp), amount)
 
 
 # ── generic call assertions ──────────────────────────────────────────────
@@ -233,17 +173,6 @@ def reports_already_paid(plp):
     assert "đã được thanh toán trước đó" in body.get("message", ""), body
 
 
-@then(parsers.parse("the payout is accepted with a PENDING PAYOUT entry of {amount:d}"))
-def payout_accepted(plp, amount):
-    resp = _last(plp)
-    assert resp.status_code == 200, f"payout refused: {p.describe(resp)}"
-    payout = resp.json().get("payout") or {}
-    assert payout.get("status") == "PAYOUT_STATUS_PENDING", payout
-    assert int(payout.get("amount", 0)) == -amount, payout
-    entries = p.rows(plp, _seller(plp), p.PAYOUT, amount)
-    assert [e.get("status") for e in entries] == ["PENDING"], entries
-
-
 # ── ledger assertions ────────────────────────────────────────────────────
 @any_step(
     parsers.re(
@@ -269,18 +198,6 @@ def _exact(w: OicWorld, seller: Actor, type_: str, amount: int, n: int) -> None:
     ), f"seller has {len(got)} {type_} of {amount}, want {n}: {p.ledger(w, seller)}"
 
 
-@then("the seller's ledger has no PAYOUT entry")
-def ledger_has_no_payout(plp):
-    entries = p.rows(plp, _seller(plp), p.PAYOUT)
-    assert not entries, f"unexpected PAYOUT entries: {entries}"
-
-
-@then("the seller's payout history is empty")
-def payout_history_empty(plp):
-    history = p.payout_history(plp, _seller(plp))
-    assert not history, f"unexpected payouts: {history}"
-
-
 @then(parsers.parse("the seller's balance is {amount:d}"))
 def balance_is(plp, amount):
     p.wait_balance(plp, _seller(plp), amount)
@@ -289,18 +206,6 @@ def balance_is(plp, amount):
 @then(parsers.parse("the seller's balance grew by {amount:d}"))
 def balance_grew(plp, amount):
     p.wait_balance(plp, _seller(plp), plp.data["balance0"] + amount)
-
-
-@then("the seller's balance equals the amounts of the credited orders less commission")
-def balance_equals_credited(plp):
-    p.wait_balance(plp, _seller(plp), sum(p.net_of_commission(c) for c in plp.data["credited"]))
-
-
-@then(parsers.parse("both GetWalletBalance and GetSellerWallet return {amount:d}"))
-def both_balances(plp, amount):
-    seller = _seller(plp)
-    assert p.balance(plp, seller) == amount, p.ledger(plp, seller)
-    assert p.wallet_balance(plp, seller) == amount, p.ledger(plp, seller)
 
 
 @then("that entry references the payment transaction of the order")
@@ -336,50 +241,3 @@ def _insert(w: OicWorld, type_: str, amount: int, reference: str | None) -> None
     if proc.returncode == 0:
         w.data["inserted"].append(row_id)
     w.data["insert"] = proc
-
-
-# ── Kafka replay / dead letters / restarts (destructive lane) ────────────
-
-
-@any_step("payment is stopped")
-def stop_payment(plp):
-    stack.stop_payment()
-    plp.data["payment_stopped"] = True
-
-
-@any_step("payment is started again")
-def start_payment(plp):
-    stack.start_payment()
-    plp.data.pop("payment_stopped", None)
-    p.wait_payment_up(plp, _seller(plp))
-
-
-# ── startup validation ───────────────────────────────────────────────────
-@when(
-    "the payment image is started with PAYOUT_HOLD_DAYS=-1, with PAYOUT_HOLD_DAYS=abc "
-    "and with PAYOUT_HOLD_WINDOW=soon"
-)
-def start_with_invalid_windows(plp):
-    plp.data["startups"] = [
-        (key, value, *stack.run_payment_with_env({key: value}))
-        for key, value in (
-            ("PAYOUT_HOLD_DAYS", "-1"),
-            ("PAYOUT_HOLD_DAYS", "abc"),
-            ("PAYOUT_HOLD_WINDOW", "soon"),
-        )
-    ]
-
-
-@then("each container exits non-zero and its log names the offending key")
-def startup_refused(plp):
-    problems = []
-    for key, value, code, logs in plp.data["startups"]:
-        if code is None:
-            problems.append(f"{key}={value}: still running after the timeout (no startup error)")
-        elif code == 0:
-            problems.append(f"{key}={value}: exited 0")
-        elif key not in logs:
-            problems.append(
-                f"{key}={value}: exit {code} but the log does not name {key}: {logs[-300:]!r}"
-            )
-    assert not problems, "; ".join(problems)

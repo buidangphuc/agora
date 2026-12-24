@@ -26,7 +26,7 @@ rate applied.
 - **THEN** the seller's ledger has one `ORDER_SETTLEMENT` of +310000 and one `COMMISSION` of -14000 referencing the
   same payment, written in one transaction
 - **AND** the seller's balance grew by 296000
-- **VERIFIED BY**: e2e `payment/psc_commission.feature::A paid order books 5% on subtotal minus shop voucher`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/paid_breakdown_test.go` `TestPaidEventCarriesBreakdownShopVoucher`; `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher`; `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_PlatformVoucherIsCreditedToTheSellerOnTopOfThePaidAmount`
 
 #### Scenario: The platform voucher and shipping are outside the base
 
@@ -265,7 +265,7 @@ write nothing.
   the gateway
 - **THEN** the response is credited 310000, commission 14000, commission_reversed 0, refund_deducted 0, net 296000,
   commission_rate_bps 500
-- **VERIFIED BY**: `e2e/tests/e2e/features/payment/psc_commission.feature` `A paid order books 5% on subtotal minus shop voucher`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_SellerReadsTheBreakdownOfASettledOrder`
 
 #### Scenario: The breakdown reflects a partial refund
 
