@@ -73,9 +73,13 @@ func ok[T any](t *testing.T) func(T, error) T {
 func TestACollectionOfAnotherUserAnswersLikeAMissingOne(t *testing.T) {
 	eachStore(t, func(t *testing.T, h *rpc.Handler) {
 		owner, stranger := member("user-a"), member("user-b")
-		created := ok[*engagementv1.CreateCollectionResponse](t)(h.CreateCollection(owner, &engagementv1.CreateCollectionRequest{Name: "Nhà đẹp"}))
-		id := created.GetCollection().GetId()
-		ok[*engagementv1.AddToCollectionResponse](t)(h.AddToCollection(owner, &engagementv1.AddToCollectionRequest{CollectionId: id, ListingId: "L1"}))
+		collect := func(ctx context.Context, listing string) string {
+			created := ok[*engagementv1.CreateCollectionResponse](t)(h.CreateCollection(ctx, &engagementv1.CreateCollectionRequest{Name: "Nhà đẹp"}))
+			id := created.GetCollection().GetId()
+			ok[*engagementv1.AddToCollectionResponse](t)(h.AddToCollection(ctx, &engagementv1.AddToCollectionRequest{CollectionId: id, ListingId: listing}))
+			return id
+		}
+		id, strangers := collect(owner, "L1"), collect(stranger, "L3")
 
 		calls := map[string]func(collection string) error{
 			"add": func(collection string) error {
@@ -97,17 +101,20 @@ func TestACollectionOfAnotherUserAnswersLikeAMissingOne(t *testing.T) {
 				t.Errorf("%s tells a foreign collection (%v) from a missing one (%v)", name, foreign, missing)
 			}
 		}
-		if got := ok[*engagementv1.ListCollectionsResponse](t)(h.ListCollections(stranger, &engagementv1.ListCollectionsRequest{})).GetCollections(); len(got) != 0 {
-			t.Errorf("the stranger lists %d collections, want none", len(got))
-		}
 
-		items := ok[*engagementv1.ListCollectionItemsResponse](t)(h.ListCollectionItems(owner, &engagementv1.ListCollectionItemsRequest{CollectionId: id}))
-		if !slices.Equal(items.GetListingIds(), []string{"L1"}) || items.GetPage().GetTotal() != 1 {
-			t.Errorf("items of the owner = %v (total %d), want only L1", items.GetListingIds(), items.GetPage().GetTotal())
-		}
-		own := ok[*engagementv1.ListCollectionsResponse](t)(h.ListCollections(owner, &engagementv1.ListCollectionsRequest{})).GetCollections()
-		if len(own) != 1 || own[0].GetId() != id || own[0].GetItemCount() != 1 {
-			t.Errorf("collections of the owner = %v, want the one with 1 item", own)
+		for _, want := range []struct {
+			who                 string
+			ctx                 context.Context
+			collection, listing string
+		}{{"owner", owner, id, "L1"}, {"stranger", stranger, strangers, "L3"}} {
+			items := ok[*engagementv1.ListCollectionItemsResponse](t)(h.ListCollectionItems(want.ctx, &engagementv1.ListCollectionItemsRequest{CollectionId: want.collection}))
+			if !slices.Equal(items.GetListingIds(), []string{want.listing}) || items.GetPage().GetTotal() != 1 {
+				t.Errorf("items of the %s = %v (total %d), want only %s", want.who, items.GetListingIds(), items.GetPage().GetTotal(), want.listing)
+			}
+			own := ok[*engagementv1.ListCollectionsResponse](t)(h.ListCollections(want.ctx, &engagementv1.ListCollectionsRequest{})).GetCollections()
+			if len(own) != 1 || own[0].GetId() != want.collection || own[0].GetItemCount() != 1 {
+				t.Errorf("collections of the %s = %v, want only their own with 1 item", want.who, own)
+			}
 		}
 	})
 }
