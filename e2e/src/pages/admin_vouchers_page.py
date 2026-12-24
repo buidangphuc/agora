@@ -36,8 +36,6 @@ QUOTA_LABEL = "quota|lượt dùng tối đa"
 START_LABEL = "start|bắt đầu"
 END_LABEL = "end|kết thúc"
 
-_STOP = re.compile(r"^(stop|ngừng voucher)$", re.I)
-_EDIT = re.compile(r"^(edit|sửa voucher)$", re.I)
 _CONFIRM = re.compile(r"^(confirm|stop|save|create|submit|yes|xác nhận|ngừng|lưu|tạo)", re.I)
 _SUBMIT = re.compile(r"^(create|review|submit|save|xem lại|lưu)", re.I)
 
@@ -62,17 +60,6 @@ class AdminVouchersPage(BasePage):
     def dialog(self) -> Locator:
         return self.page.get_by_role("dialog").filter(has_not_text=re.compile("Cookie preferences|Tùy chọn cookie"))
 
-    @property
-    def stop_controls(self) -> Locator:
-        return self.page.get_by_role("button", name=_STOP).or_(
-            self.page.get_by_role("link", name=_STOP)
-        )
-
-    @property
-    def edit_controls(self) -> Locator:
-        return self.page.get_by_role("button", name=_EDIT).or_(
-            self.page.get_by_role("link", name=_EDIT)
-        )
 
     def text(self, message: str) -> Locator:
         return self.page.get_by_text(SPEC_MESSAGES.get(message, message), exact=False)

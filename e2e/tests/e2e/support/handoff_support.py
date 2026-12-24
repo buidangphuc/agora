@@ -262,14 +262,6 @@ def app_client() -> httpx.Client:
     return httpx.Client(follow_redirects=False, timeout=20)
 
 
-def cookies_set(resp: httpx.Response) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for line in resp.headers.get_list("set-cookie"):
-        name, _, rest = line.partition("=")
-        out[name.strip()] = rest.split(";", 1)[0]
-    return out
-
-
 def app_origin(app: str) -> str:
     s = get_settings()
     return (
@@ -318,11 +310,3 @@ def confirmation_fields(
     forms = [f for f in parse_page(resp.text).forms if f["method"] == "post"]
     assert forms, "confirmation page has no POST form"
     return forms[0]["fields"]
-
-
-def own_origin_headers(app: str) -> dict[str, str]:
-    return {"Origin": app_origin(app)}
-
-
-def location_of(resp: httpx.Response) -> str:
-    return resp.headers.get("location", "")

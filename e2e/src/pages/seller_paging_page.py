@@ -16,7 +16,6 @@ from playwright.sync_api import Locator
 from src.constants import routes, timeouts
 from src.core.base_page import BasePage, wait_streamed
 
-ORDERS_ERROR = "Không tải được danh sách đơn hàng"
 PRODUCTS_ERROR = "Không tải được danh sách sản phẩm"
 PICKER_EMPTY = "Không tìm thấy sản phẩm"
 PICKER_ERROR = "Không tải được sản phẩm"
@@ -47,9 +46,6 @@ class SellerPagingPage(BasePage):
             has=self.page.get_by_role("link", name="Chi tiết")
         )
 
-    @property
-    def order_links(self) -> Locator:
-        return self.page.get_by_role("link", name="Chi tiết")
 
     @property
     def search_box(self) -> Locator:
@@ -59,9 +55,6 @@ class SellerPagingPage(BasePage):
     def next_link(self) -> Locator:
         return self.page.get_by_role("link", name="Trang sau")
 
-    @property
-    def orders_error(self) -> Locator:
-        return self.page.get_by_text(ORDERS_ERROR, exact=True)
 
     @property
     def products_error(self) -> Locator:

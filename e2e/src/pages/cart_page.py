@@ -39,9 +39,6 @@ class CartPage(BasePage):
     def shop_groups(self) -> Locator:
         return self.page.get_by_test_id("cart-shop-group")
 
-    def shop_header(self, name: str) -> Locator:
-        """The group header link showing a shop name (links to /shop/<sellerId>)."""
-        return self.shop_groups.get_by_role("link", name=name, exact=True)
 
     @property
     def increase_quantity_button(self) -> Locator:

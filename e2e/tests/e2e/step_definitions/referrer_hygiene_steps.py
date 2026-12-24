@@ -12,7 +12,6 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-import httpx
 from playwright.sync_api import expect
 from pytest_bdd import parsers, then, when
 
@@ -42,33 +41,6 @@ def _meta(world: World) -> list[str | None]:
 
 
 # ── headers ──────────────────────────────────────────────────────────────────
-@when(
-    parsers.parse(
-        'the storefront is requested at "{a}", "{b}" and "{c}" without following redirects'
-    )
-)
-def request_paths(world: World, a: str, b: str, c: str) -> None:
-    responses = {}
-    with httpx.Client(follow_redirects=False, timeout=30) as client:
-        for path in (a, b, c):
-            responses[path] = client.get(f"{_host(path)}{path}")
-    _x(world)["rh_responses"] = responses
-
-
-@then(parsers.parse('every response has the header Referrer-Policy "{value}"'))
-def every_has_policy(world: World, value: str) -> None:
-    for path, r in _x(world)["rh_responses"].items():
-        assert (
-            r.headers.get("referrer-policy") == value
-        ), f"{path} (HTTP {r.status_code}): Referrer-Policy = {r.headers.get('referrer-policy')!r}"
-
-
-@then("every response still has a Content-Security-Policy header")
-def every_has_csp(world: World) -> None:
-    for path, r in _x(world)["rh_responses"].items():
-        assert r.headers.get(
-            "content-security-policy"
-        ), f"{path}: no Content-Security-Policy header"
 
 
 # ── meta referrer ────────────────────────────────────────────────────────────

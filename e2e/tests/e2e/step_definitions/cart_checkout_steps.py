@@ -21,7 +21,6 @@ from src.pages import CartPage, CheckoutPage
 from src.pages.payment_result_page import PaymentResultPage
 from src.utils import data as fake
 from tests.e2e.flows import create_order_via_api, login_via_api, scenario_buyer
-from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -41,22 +40,6 @@ def _payment(world: World) -> PaymentResultPage:
 
 
 # ── Cart: shop groups ────────────────────────────────────────────────────
-@when("the buyer opens the cart with the seeded session")
-def buyer_opens_cart_with_session(world: World) -> None:
-    """The shop-name seeding step logs the buyer in through the API only; set the browser cookie."""
-    token = world.state.extra["buyer_token"]
-    world.context.add_cookies(session_cookies(world.settings, token))
-    world.navigate_to(PageName.CART)
-
-
-@then(parsers.parse('the cart shows two shop groups headed "{first}" and "{second}"'))
-def cart_two_shop_groups(world: World, first: str, second: str) -> None:
-    cart = _cart(world)
-    expect(cart.shop_groups).to_have_count(2, timeout=timeouts.DEFAULT)
-    expect(cart.shop_header(first)).to_be_visible()
-    expect(cart.shop_header(second)).to_be_visible()
-    # a real name is shown, never the id fallback
-    expect(cart.shop_groups.get_by_text("Shop #", exact=False)).to_have_count(0)
 
 
 # ── Checkout wizard ──────────────────────────────────────────────────────

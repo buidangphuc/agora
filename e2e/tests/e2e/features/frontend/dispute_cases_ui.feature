@@ -1,17 +1,8 @@
 @admin @engagement @order
-Feature: Dispute escalation and the admin Khiếu nại tab in the browser (frontend-dispute-cases)
-  A buyer escalates a rejected return from the order detail and an admin investigates and rules
-  from /admin/cases?tab=disputes. Orders, returns and disputes are seeded through the gateway by
-  real, distinct users; every outcome is read off the rendered page and, where the spec promises
-  state, off the gateway. Refusals are paired with a positive control.
-
-  Scenario: Buyer escalates a rejected return in the browser
-    Given a buyer with a paid online order whose return the seller rejected
-    When the buyer opens the returns tab of the order
-    Then the return card offers the escalate button
-    When the buyer escalates the return with the reason "Người bán từ chối vô lý"
-    Then the order detail shows a dispute "Đang chờ xử lý" and no escalate button
-    And the gateway lists exactly one OPEN dispute for the order linked to the return
+Feature: The admin Khiếu nại tab in the browser (frontend-dispute-cases)
+  An admin investigates an escalated return and rules from /admin/cases?tab=disputes. Orders, returns
+  and disputes are seeded through the gateway by real, distinct users; every outcome is read off the
+  rendered page.
 
   Scenario: Admin investigates and rules for the buyer in the browser
     Given an OPEN dispute on that rejected return

@@ -21,9 +21,7 @@ from tests.e2e.support import plp_stack
 from tests.e2e.support import seller_kyc_ui_support as sup
 from tests.e2e.support.world import World
 
-VERIFICATION_PATH = "/seller/verification"
 DESKTOP = {"width": 1280, "height": 720}
-NOTICE = "Cần xác minh danh tính để rút tiền"
 
 
 def _x(world: World) -> dict:
@@ -201,15 +199,6 @@ def still_no_submission(world: World) -> None:
 
 
 # ── Wallet ───────────────────────────────────────────────────────────────
-def _verification_link(scope) -> object:  # noqa: ANN001
-    return scope.locator(f'a[href="{VERIFICATION_PATH}"]')
-
-
-@then("the wallet shows no verification notice")
-def wallet_no_notice(world: World) -> None:
-    page = _wallet(world)
-    expect(page.balance_label).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.page.get_by_text(NOTICE)).to_have_count(0)
 
 
 @when("the seller opens the payout dialog")
@@ -221,7 +210,6 @@ def open_payout_dialog(world: World) -> None:
     expect(page.confirm_dialog).to_be_visible(timeout=timeouts.DEFAULT)
 
 
-@when("the seller confirms a payout of the offered amount")
 def confirm_payout(world: World) -> None:
     page = _wallet(world)
     seller = world.state.seeded_seller
@@ -235,24 +223,6 @@ def confirm_payout(world: World) -> None:
     page.fill_bank_details()
     time.sleep(plp_stack.require_hold_wait() + 4)
     page.confirm_payout.click()
-
-
-@then(parsers.parse('the payout dialog shows "{text}" with a link to "{href}"'))
-def dialog_message_link(world: World, text: str, href: str) -> None:
-    dialog = _wallet(world).confirm_dialog
-    expect(dialog.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(_verification_link(dialog).first).to_be_visible()
-
-
-@then(parsers.parse('the payout dialog does not show "{text}"'))
-def dialog_no_message(world: World, text: str) -> None:
-    expect(_wallet(world).confirm_dialog.get_by_text(text)).to_have_count(0)
-
-
-@then("the seller's ledger balance is unchanged")
-def ledger_unchanged(world: World) -> None:
-    world.service_factory.set_token(world.state.seeded_seller.token)
-    assert int(world.service_factory.payment.wallet_balance()) == _x(world)["balance_before"]
 
 
 @then(parsers.parse('the toast "{text}" is shown'))

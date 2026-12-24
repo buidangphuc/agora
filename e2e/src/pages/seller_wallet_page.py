@@ -13,9 +13,6 @@ class SellerWalletPage(BasePage):
     path = routes.SELLER_WALLET
     name = "seller wallet"
 
-    @property
-    def balance_label(self) -> Locator:
-        return self.page.get_by_text("Số dư khả dụng", exact=True).first
 
     @property
     def payout_button(self) -> Locator:

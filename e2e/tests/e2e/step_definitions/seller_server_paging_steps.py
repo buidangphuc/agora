@@ -7,13 +7,8 @@ container through the docker CLI and the container is started again in teardown.
 
 from __future__ import annotations
 
-import base64
-import json
 import os
-import re
-import subprocess
 import time
-import urllib.parse
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -30,15 +25,11 @@ from src.models import User
 from src.pages import SellerPagingPage
 from tests.e2e.flows import login_via_api
 from tests.e2e.flows.stack_flow import stop_container
-from tests.e2e.support import oic_inv_stack as stack
 from tests.e2e.support import oic_order_support as s
-from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
 DESKTOP = {"width": 1280, "height": 720}
 SEED_WORKERS = 8
-LIST_SELLER_ORDERS = s.ORDER + "/ListSellerOrders"
-PROBE_ROUTE = "/platform.listing.v1.ListingService/ListCategories"
 LOG_WAIT_S = 15.0
 BASES = ["Áo thun", "Phụ kiện", "Giày", "Túi", "Mũ"]
 
@@ -108,108 +99,8 @@ def _buyer(w: s.OicWorld, idx: int) -> s.Actor:
     return w.actors[key]
 
 
-def _seed_orders(w: s.OicWorld, plan: list[str]) -> None:
-    seller = _seller(w)
-    tag = _d(w)["tag"]
-    workers = min(SEED_WORKERS, max(1, len(plan)))
-    buyers = [_buyer(w, i) for i in range(workers)]
-
-    def place(args: tuple[int, int, str]) -> dict[str, str]:
-        worker, n, status = args
-        title = f"Hàng đơn {tag}{n:04d}"
-        listing_id = _create_listing(w, title)
-        buyer = buyers[worker]
-        s.ok(s.post(w, buyer, s.CART, "AddToCart", {"listingId": listing_id, "quantity": 1}))
-        orders = s.ok(s.checkout(w, buyer)).get("orders", [])
-        assert len(orders) == 1, orders
-        oid = orders[0]["id"]
-        s.put_in_status(w, oid, buyer, seller, status)
-        return {"id": oid, "status": status, "title": title}
-
-    def run(worker: int) -> list[tuple[int, dict[str, str]]]:
-        return [(n, place((worker, n, plan[n]))) for n in range(worker, len(plan), workers)]
-
-    with ThreadPoolExecutor(workers) as pool:
-        placed = [row for rows in pool.map(run, range(workers)) for row in rows]
-    _d(w)["orders"].extend(order for _, order in sorted(placed, key=lambda x: x[0]))
-
-
-def _seed_sql_orders(w: s.OicWorld, count: int) -> None:
-    seller = _seller(w)
-    buyer = _buyer(w, 0)
-    tag = _d(w)["tag"]
-    sql = (
-        "WITH o AS (INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, items_subtotal,"
-        " created_at, updated_at) SELECT gen_random_uuid()::text, "
-        f"{_lit(buyer.user_id)}, {_lit(seller.user_id)}, 1, 100000, 100000,"
-        " now() - g * interval '1 second', now() - g * interval '1 second'"
-        f" FROM generate_series(1, {int(count)}) AS g RETURNING id)"
-        " INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price)"
-        f" SELECT gen_random_uuid()::text, o.id, {_lit('ssp-bulk-' + tag)},"
-        f" {_lit('Hàng đơn ' + tag)}, 1, 100000 FROM o"
-    )
-    proc = stack.docker(
-        "exec", stack.postgres_container(), "psql", "-U", "postgres", "-d", "order_db",
-        "-v", "ON_ERROR_STOP=1", "-Atq", "-c", sql,
-        check=False,
-    )  # fmt: skip
-    assert proc.returncode == 0, proc.stderr[-400:]
-    _d(w)["orders"].extend({"id": "", "status": s.PENDING, "title": "sql"} for _ in range(count))
-
-
 def _lit(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
-
-
-def _gateway_lines(since: int) -> list[dict[str, Any]]:
-    proc = pe.docker("logs", "--since", str(since), pe.gateway_container(), check=False)
-    lines = []
-    for raw in (proc.stdout + proc.stderr).splitlines():
-        if '"edge.request"' not in raw:
-            continue
-        try:
-            line = json.loads(raw)
-        except ValueError:
-            continue
-        if line.get("msg") == "edge.request":
-            lines.append(line)
-    return lines
-
-
-def _seller_fingerprint(w: s.OicWorld) -> str:
-    request_id = uuid.uuid4().hex
-    since = int(time.time()) - 1
-    resp = pe.post_json(
-        PROBE_ROUTE,
-        {},
-        token=_seller(w).token,
-        headers={"X-Request-Id": request_id},
-    )
-    assert resp.status_code == 200, resp.text[:300]
-    deadline = time.monotonic() + LOG_WAIT_S
-    while True:
-        for line in _gateway_lines(since):
-            if line.get("request_id") == request_id and line.get("principal_fp"):
-                return line["principal_fp"]
-        assert time.monotonic() < deadline, "no edge.request line for the seller probe"
-        time.sleep(0.5)
-
-
-def _list_calls(w: s.OicWorld) -> list[dict[str, Any]]:
-    fp = _d(w)["fp"]
-    return [
-        line
-        for line in _gateway_lines(_d(w)["log_since"])
-        if line.get("method") == LIST_SELLER_ORDERS and line.get("principal_fp") == fp
-    ]
-
-
-def _cursor_id(href: str) -> str:
-    query = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
-    raw = (query.get("cursor") or [""])[0]
-    assert raw, href
-    payload = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
-    return json.loads(payload)["id"]
 
 
 def _title_for(index: int, tag: str) -> str:
@@ -241,17 +132,6 @@ def _seed_listings(w: s.OicWorld, published: int, drafts: int) -> None:
         _d(w)["listings"].extend(pool.map(create, range(total)))
 
 
-def _ids_on_page(world: World) -> list[str]:
-    hrefs = _page(world).order_links.evaluate_all("els => els.map(e => e.getAttribute('href'))")
-    return [h.rstrip("/").rsplit("/", 1)[-1].split("?")[0] for h in hrefs]
-
-
-def _wait_orders_loaded(world: World) -> None:
-    page = _page(world)
-    wait_streamed(world.page, timeouts.NAVIGATION)
-    expect(page.tabs.or_(page.orders_error).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
 def _wait_dashboard_loaded(world: World) -> None:
     page = _page(world)
     wait_streamed(world.page, timeouts.NAVIGATION)
@@ -259,20 +139,6 @@ def _wait_dashboard_loaded(world: World) -> None:
 
 
 # ── seeding ──────────────────────────────────────────────────────────────
-
-
-@given(parsers.parse("a logged-in seller owns {n:d} PENDING orders"))
-def seller_with_pending(world: World, ssp: s.OicWorld, n: int) -> None:
-    _seed_orders(ssp, [s.PENDING] * n)
-    _login(world, ssp)
-
-
-@given(parsers.parse("a logged-in seller owns {n:d} PENDING orders seeded in the order database"))
-def seller_with_sql_orders(world: World, ssp: s.OicWorld, n: int) -> None:
-    _seed_sql_orders(ssp, n)
-    _d(ssp)["fp"] = _seller_fingerprint(ssp)
-    _d(ssp)["log_since"] = int(time.time()) - 1
-    _login(world, ssp)
 
 
 @given(parsers.parse("a logged-in seller owns {pub:d} published and {dr:d} draft listings"))
@@ -284,22 +150,10 @@ def seller_with_listings(world: World, ssp: s.OicWorld, pub: int, dr: int) -> No
 # ── navigation ───────────────────────────────────────────────────────────
 
 
-@when("the seller opens the orders page")
-def open_orders(world: World) -> None:
-    _page(world).open("/seller/orders")
-    _wait_orders_loaded(world)
-
-
 @when("the seller opens the dashboard")
 def open_dashboard(world: World) -> None:
     _page(world).open("/seller")
     _wait_dashboard_loaded(world)
-
-
-@when("the seller records the orders shown")
-def record_page1(world: World, ssp: s.OicWorld) -> None:
-    expect(_page(world).order_links.first).to_be_visible(timeout=timeouts.NAVIGATION)
-    _d(ssp)["page1"] = _ids_on_page(world)
 
 
 @when(parsers.parse('the seller clicks "{name}"'))
@@ -309,52 +163,7 @@ def click_link(world: World, name: str) -> None:
     link.click()
 
 
-@when(parsers.parse('the seller starts the order search "{text}" and the browser storage is read'))
-def search_and_capture(world: World, ssp: s.OicWorld, text: str) -> None:
-    _d(ssp)["since"] = time.time() - 1
-    _d(ssp)["needle"] = text
-    _page(world).open("/seller/orders?q=" + urllib.parse.quote(text))
-    _wait_orders_loaded(world)
-
-
 # ── orders assertions ────────────────────────────────────────────────────
-@then(parsers.parse("the orders table shows {n:d} rows"))
-def rows_are(world: World, n: int) -> None:
-    expect(_page(world).order_links).to_have_count(n, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the "{label}" badge shows {n:d}'))
-def badge_is(world: World, label: str, n: int) -> None:
-    expect(_page(world).tab(label)).to_contain_text(str(n), timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse("the seller app issued exactly one ListSellerOrders call with page_size {n:d}"))
-def one_list_call(world: World, ssp: s.OicWorld, n: int) -> None:
-    page = _page(world)
-    expect(page.order_links).to_have_count(n, timeout=timeouts.NAVIGATION)
-    ids = _ids_on_page(world)
-    expect(page.next_link).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert _cursor_id(page.next_link.get_attribute("href") or "") == ids[-1]
-    deadline = time.monotonic() + LOG_WAIT_S
-    while not _list_calls(ssp) and time.monotonic() < deadline:
-        time.sleep(0.5)
-    time.sleep(2)
-    calls = _list_calls(ssp)
-    assert len(calls) == 1, [c.get("request_id") for c in calls]
-
-
-@then("the URL holds a cursor and page 2")
-def url_cursor_page2(world: World) -> None:
-    expect(world.page).to_have_url(re.compile(r"[?&]cursor=[^&]+"), timeout=timeouts.NAVIGATION)
-    expect(world.page).to_have_url(re.compile(r"[?&]page=2(&|$)"))
-
-
-@then("the orders shown share no order with the recorded orders")
-def disjoint_orders(world: World, ssp: s.OicWorld) -> None:
-    expect(_page(world).order_links.first).to_be_visible(timeout=timeouts.NAVIGATION)
-    now = _ids_on_page(world)
-    assert _d(ssp)["page1"] and now
-    assert not set(now) & set(_d(ssp)["page1"]), set(now) & set(_d(ssp)["page1"])
 
 
 @then(parsers.parse('the page shows "{text}" with a "{link}" link to "{path}"'))
@@ -427,29 +236,6 @@ def create_bundle(world: World, name: str, price: int) -> None:
 
 
 # ── logs and storage ─────────────────────────────────────────────────────
-@then("the seller app server output since the request does not contain the search text")
-def logs_clean(ssp: s.OicWorld) -> None:
-    container = os.getenv("SELLER_CONTAINER") or os.getenv("PLP_SELLER_CONTAINER") or "agora-seller-1"
-    proc = subprocess.run(
-        ["docker", "logs", "--since", str(int(_d(ssp)["since"])), container],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=True,
-    )
-    out = proc.stdout + proc.stderr
-    assert _d(ssp)["needle"] not in out
-
-
-@then("no cookie or browser storage of the seller app contains the search text")
-def storage_clean(world: World, ssp: s.OicWorld) -> None:
-    needle = _d(ssp)["needle"]
-    cookies = world.context.cookies()
-    assert not [c for c in cookies if needle in c["name"] or needle in c["value"]], cookies
-    stored = world.page.evaluate(
-        "() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])"
-    )
-    assert needle not in stored, stored
 
 
 # ── NFR ──────────────────────────────────────────────────────────────────

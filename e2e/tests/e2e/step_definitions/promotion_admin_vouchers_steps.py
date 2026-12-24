@@ -131,11 +131,6 @@ def control_accepted(world: World) -> None:
     ), "reservation rows are not readable for the control"
 
 
-@given("audit is stopped for the voucher admin checks")
-def audit_stopped(world: World) -> None:
-    aud.stop_audit(world)
-
-
 # ── Whens ────────────────────────────────────────────────────────────────
 
 

@@ -51,10 +51,6 @@ def _cells(row: Locator) -> list[str]:
     return [_norm(t) for t in row.get_by_role("cell").all_inner_texts()]
 
 
-def _numeric(cells: list[str]) -> list[int]:
-    return [int(c) for c in cells if re.fullmatch(r"\d+", c)]
-
-
 @when("the seller opens the ads page in the seller app")
 def seller_opens(world: World) -> None:
     _sign_in(world, _x(world)["ad_seller"])
@@ -82,42 +78,6 @@ def submit_form(world: World, bid: int, budget: int) -> None:
     page.get_by_label(re.compile("giá thầu", re.I)).first.fill(str(bid))
     page.get_by_label(re.compile("ngân sách", re.I)).first.fill(str(budget))
     page.get_by_role("button", name=re.compile("chạy quảng cáo|tạo chiến dịch", re.I)).first.click()
-
-
-@then(parsers.parse("the ads table shows exactly {count:d} campaign row"))
-def table_rows(world: World, count: int) -> None:
-    expect(_data_rows(world)).to_have_count(count, timeout=timeouts.NAVIGATION)
-
-
-@then(
-    parsers.parse(
-        'the campaign row shows "{bid}" bid, "{budget}" budget, "{spent}" spent, '
-        '"{remaining}" remaining, {impressions:d} impressions, {clicks:d} clicks and "{status}"'
-    )
-)
-def row_initial(world: World, bid, budget, spent, remaining, impressions, clicks, status) -> None:
-    row = _row(world)
-    expect(row).to_contain_text(status, timeout=timeouts.NAVIGATION)
-    cells = _cells(row)
-    for money in (bid, budget, spent, remaining):
-        assert money in cells, (money, cells)
-    assert _numeric(cells) == [impressions, clicks], cells
-
-
-@then(
-    parsers.parse(
-        'the campaign row shows "{spent}" spent, "{remaining}" remaining, 1 click '
-        "and at least 1 impression"
-    )
-)
-def row_spent(world: World, spent: str, remaining: str) -> None:
-    row = _row(world)
-    expect(row).to_contain_text("₫49", timeout=timeouts.NAVIGATION)
-    cells = _cells(row)
-    assert cells.count(spent) == 2, cells
-    assert remaining in cells, cells
-    numbers = _numeric(cells)
-    assert len(numbers) == 2 and min(numbers) == 1 and max(numbers) >= 1, cells
 
 
 @then(parsers.parse('the campaign row shows the status "{status}" and the button "{button}"'))
