@@ -1755,6 +1755,11 @@ features:
       - "Discount and reasons are unchanged"
     tags: [promotion, voucher-scope, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestComputeDiscount"
+      property:
+        - "contexts/growth/promotion/internal/voucher/discount_property_test.go::TestDiscountIsTheExactCappedShareOfAnySubtotal"
     notes: "VERIFIED BY promotion `internal/voucher` `TestValidateAndReserveIdempotent`, `TestValidateAndReserveRejections`, `TestQuotaExhaustedRejected`, `TestComputeDiscount`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.voucher-scope-the-order-service-receives-the-scope
@@ -5493,6 +5498,9 @@ features:
       - "Then within 10 seconds ListMyVouchers returns exactly one VOUCHER_KIND_NEW_USER voucher of 20000, min spend 100000, quota 1, per-user limit 1 and a 336h lifetime"
     tags: [promotion, promo]
     status: automated
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/app/newuser_kafka_test.go::TestAppGivesEachNewUserOneVoucherFromIdentityAndReferralEvents"
     covered_by: "promotion/new_user_vouchers.feature::Registration without a referral code issues the welcome voucher"
 
   - id: promotion.nuv-invited-signup-waits-for-the-verdict-and-gets-the-invited-voucher
@@ -5511,6 +5519,9 @@ features:
       - "Then within 10 seconds the user owns exactly one new-user voucher of 30000"
     tags: [promotion, promo]
     status: automated
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/app/newuser_kafka_test.go::TestAppGivesEachNewUserOneVoucherFromIdentityAndReferralEvents"
     covered_by: "promotion/new_user_vouchers.feature::Non-empty code waits for the verdict, then an attributed verdict issues the invited voucher"
 
   - id: promotion.nuv-a-rejected-referral-falls-back-to-the-welcome-voucher
@@ -5916,6 +5927,7 @@ features:
     title: "Per-user limit counts live and committed holds, not released or expired ones"
     persona: buyer
     priority: P1
+    kind: invariant
     summary: "Per-user limit counts live and committed holds, not released or expired ones (promotion-new-user-vouchers)."
     entry_route: /
     services: [promotion]
@@ -5925,6 +5937,12 @@ features:
       - "Per-user limit counts live and committed holds, not released or expired ones (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestPerUserLimitCountsLiveHolds"
+      property:
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestHoldsNeverExceedQuotaOrPerUserLimit"
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestPostgresHoldsNeverExceedQuotaOrPerUserLimit"
     notes: "promotion-new-user-vouchers: VERIFIED BY promotion `internal/voucher/voucher_user_test.go` TestPerUserLimitCountsLiveHolds. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-an-expired-hold-stops-counting-at-its-expiry
@@ -7017,6 +7035,7 @@ features:
     title: "Auto-renew charges one fee per period"
     persona: seller
     priority: P2
+    kind: invariant
     summary: "Auto-renew charges one fee per period (promotion-plan-billing)."
     entry_route: /
     services: [promotion]
@@ -7026,6 +7045,11 @@ features:
       - "Auto-renew charges one fee per period (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/renewal_test.go::TestSweepRenewsOncePerPeriod"
+      property:
+        - "contexts/growth/promotion/internal/consumer/billing_property_test.go::TestEveryPeriodIsPaidOnceAndEveryFeeGivesATerm"
     notes: "promotion-plan-billing: VERIFIED BY promotion `internal/consumer` `TestSweepRenewsOncePerPeriod`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.ppb-unit-cancelled-subscription-lapses-to-free
@@ -8768,6 +8792,7 @@ features:
     title: "An expired unbound hold frees quota and an order-bound hold does not"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "Unit-verified scenario of change promotion-quota-integrity."
     entry_route: /
     services: [promotion]
@@ -8776,6 +8801,13 @@ features:
       - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`"
     tags: [promotion, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestExpiredHoldFreesQuota"
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestBoundHoldKeepsQuota"
+      property:
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestHoldsNeverExceedQuotaOrPerUserLimit"
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestPostgresHoldsNeverExceedQuotaOrPerUserLimit"
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestExpiredHoldFreesQuota`, `TestBoundHoldKeepsQuota`. Service-level only, no e2e scenario."
 
   - id: promotion.voucher-reservation-integrity.quota-zero-is-unlimited
