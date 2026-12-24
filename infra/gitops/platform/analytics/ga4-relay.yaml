@@ -98,7 +98,6 @@ spec:
             - { name: IDENTITY_EVENTS_TOPIC, value: "identity.events" }
             - { name: GA4_RELAY_ERASURE_CONSUMER_GROUP, value: "analytics.ga4-relay-erasure" }
             - { name: GA4_RELAY_ERASURE_DLQ_TOPIC, value: "identity.events.analytics-relay.dlq" }
-            - { name: WAREHOUSE_DRIVER, value: "duckdb" }
             - { name: DUCKDB_PATH, value: "/data/ga4-relay.duckdb" }
             - { name: ENV, value: "local" }
             - { name: GRPC_PORT, value: "50059" }
