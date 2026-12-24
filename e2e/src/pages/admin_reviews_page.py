@@ -10,7 +10,6 @@ from playwright.sync_api import Locator
 
 from src.core.base_page import BasePage
 
-REPORT_LINK = "Xem đánh giá"
 HIDE = "Ẩn"
 DIALOG = "Ẩn đánh giá"
 CONFIRM = "Ẩn đánh giá"
