@@ -3,6 +3,8 @@ package order_test
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -113,4 +115,53 @@ func (f *faultyReturns) TransitionReturn(ctx context.Context, id string, from, t
 		return store.OrderReturn{}, err
 	}
 	return f.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to)
+}
+
+type faultySagas struct {
+	*fake.InMemorySagaRepository
+	listByOrder error
+	listBySaga  map[string]error
+	finish      map[string]error
+	mark        map[store.ReservationStatus]error
+}
+
+func newFaultySagas() *faultySagas {
+	return &faultySagas{
+		InMemorySagaRepository: fake.NewInMemorySagaRepository(),
+		listBySaga:             map[string]error{}, finish: map[string]error{}, mark: map[store.ReservationStatus]error{},
+	}
+}
+
+func (f *faultySagas) ListReservationsByOrder(ctx context.Context, id string) ([]store.Reservation, error) {
+	if f.listByOrder != nil {
+		return nil, f.listByOrder
+	}
+	return f.InMemorySagaRepository.ListReservationsByOrder(ctx, id)
+}
+
+func (f *faultySagas) ListReservationsBySaga(ctx context.Context, id string) ([]store.Reservation, error) {
+	if err := f.listBySaga[id]; err != nil {
+		return nil, err
+	}
+	return f.InMemorySagaRepository.ListReservationsBySaga(ctx, id)
+}
+
+func (f *faultySagas) UpdateSagaStatus(ctx context.Context, id string, to store.SagaStatus) error {
+	if err := f.finish[id]; err != nil {
+		return err
+	}
+	return f.InMemorySagaRepository.UpdateSagaStatus(ctx, id, to)
+}
+
+func (f *faultySagas) UpdateReservationStatus(ctx context.Context, id string, to store.ReservationStatus) error {
+	if err := f.mark[to]; err != nil {
+		return err
+	}
+	return f.InMemorySagaRepository.UpdateReservationStatus(ctx, id, to)
+}
+
+func (f *faultySagas) FindStalePendingSagas(ctx context.Context, before time.Time, limit int) ([]store.Saga, error) {
+	sagas, err := f.InMemorySagaRepository.FindStalePendingSagas(ctx, before, limit)
+	slices.SortFunc(sagas, func(a, b store.Saga) int { return strings.Compare(a.ID, b.ID) })
+	return sagas, err
 }
