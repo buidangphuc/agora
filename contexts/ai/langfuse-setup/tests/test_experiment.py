@@ -202,6 +202,8 @@ def test_a_verdict_is_read_without_waiting(settings, kind, changes, verdict):
 
 
 def test_a_numeric_score_is_not_a_verdict(settings):
-    scores, waits = collected(FakeLangfuse(), settings, SCORE_ROWS["categorical"], value=1, dataType="NUMERIC")
+    scores, waits = collected(
+        FakeLangfuse(), settings, SCORE_ROWS["categorical"], value=1, dataType="NUMERIC"
+    )
     assert scores == {}
     assert waits
