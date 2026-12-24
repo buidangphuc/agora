@@ -139,11 +139,9 @@ features:
       - When the buyer searches for a posted listing by its title
       - Then the search results page displays matching products
     tags: [buyer, search, hybrid]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/search/internal/retrieval/engine_test.go::TestEngine_HybridConcurrentRetrievalAndFusion"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    status: automated
+    covered_by: "journeys/buyer_full_funnel_journey.feature::Complete buyer full funnel journey from search to checkout and GA4 purchase"
+    notes: "The buyer journey finds a posted listing on the results page; engine_test.go TestEngine_HybridConcurrentRetrievalAndFusion proves the fusion."
 
   - id: search.visibility-hides-drafts
     title: Search hides drafts by default
