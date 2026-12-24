@@ -1,6 +1,6 @@
 # After Track D: plan for the open backlog and half-settled specs
 
-Status: FINAL, 2026-12-23. Nothing is built. Written against `refactor/bounded-contexts` at `9d7f8d5d3`; paths are the ones after Track D.
+Status: FINAL, 2026-12-23. Wave 1 is merged (PRs 154 and 156, 2026-12-24), except the deletion of the 26 finished plan folders, which the owner postponed. T8 change B is merged with PR 153. Wave 2 is next. Written against `refactor/bounded-contexts` at `9d7f8d5d3`; paths are the ones after Track D, but check them against the current code.
 Starts when Track D is merged to `main`. Package details: [packages.md](packages.md). One package is one or more OpenSpec changes; there are no tickets.
 Every finding comes from reading code. No defect has been reproduced: each package starts with its red test.
 
