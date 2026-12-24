@@ -316,6 +316,11 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestNextCursorIsNextPageNumber"
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestAPageThatEndsAtTheTotalHasNoNextCursor"
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestADefaultThreadPageThatEndsAtTheTotalHasNoNextCursor"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestNextCursorIsNextPageNumber`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.bad-cursor-and-negative-page-size-fall-back
@@ -961,6 +966,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestInternalErrorIsMasked"
+        - "contexts/messaging/chat/internal/rpc/store_failure_test.go::TestAStoreFailureOnAnyChatRPCIsAMaskedInternalError"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestInternalErrorIsMasked`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.cancellation-and-deadline-are-not-internal
