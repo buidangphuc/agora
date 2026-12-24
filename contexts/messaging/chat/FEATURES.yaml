@@ -1449,6 +1449,68 @@ features:
         - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestGetOrCreateThreadAnonymousSkipsDomain"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: chat.clp-first-page-is-newest
+    title: "The first page holds the newest messages"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a thread holds 60 messages and a participant reads it without a cursor"
+      - "Then the page holds messages 11 to 60 in this order, the total is 60, and the next page holds messages 1 to 10 in this order"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/store/chat_pg_test.go::TestThreadPagesStartAtTheNewestMessage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-equal-timestamps
+    title: "Equal timestamps give no gap and no repeat"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a thread holds 60 messages with the same creation time and is read in pages of 7"
+      - "Then the pages together hold every message exactly once, and page after page the ids go down"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/store/chat_pg_test.go::TestThreadPagesWithEqualTimestampsHaveNoGapOrRepeat"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-cursor-walks-back
+    title: "The cursor walks back in time"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a participant reads a thread of 120 messages with page size 50, following the returned cursors"
+      - "Then the pages hold messages 71 to 120, 21 to 70 and 1 to 20, and the last one has no cursor"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/app/run_test.go::TestThreadCursorWalksBackInTime"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-long-conversation
+    title: "A long conversation shows its newest messages and loads older ones on request"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [chat, listing, gateway, buyer, identity]
+    acceptance:
+      - "When a buyer opens a conversation of 60 messages in the buyer app, then presses \"Xem tin nhắn cũ hơn\", and the seller then sends message 61"
+      - "Then message 59 is shown and message 10 is not; after the button message 1 is shown; message 61 appears without a reload and message 1 stays"
+    tags: [chat-latest-page]
+    status: automated
+    covered_by: "chat/chat_latest_page.feature::A long conversation shows its newest messages and loads older ones on request"
+    notes: "chat-latest-page: the page order of chat and the paging of the buyer app meet only here; each lower test fakes its neighbour. Written, not yet run against a stack."
+
   - id: chat.ctc-inbox-shows-product
     title: "A new thread shows the product's title and picture"
     persona: buyer

@@ -4,15 +4,15 @@
 
 ## 2. Code track (chat)
 
-- [ ] 2.1 Red tests: 60 messages on Postgres, equal timestamps, pages counted from the newest message
-- [ ] 2.2 `GetThreadMessages` pages back from the newest message
-- [ ] 2.3 README and FEATURES.yaml
+- [x] 2.1 Red tests: 60 messages on Postgres, equal timestamps, pages counted from the newest message
+- [x] 2.2 `GetThreadMessages` pages back from the newest message
+- [x] 2.3 README and FEATURES.yaml
 
 ## 3. Code track (buyer)
 
-- [ ] 3.1 Red tests: cursor in the gateway module, older page, merge on refresh, failed load, thread switch, scroll position
-- [ ] 3.2 Older-messages button and merge by message id
-- [ ] 3.3 FEATURES.yaml
+- [x] 3.1 Red tests: cursor in the gateway module, older page, merge on refresh, failed load, thread switch, scroll position
+- [x] 3.2 Older-messages button and merge by message id
+- [x] 3.3 FEATURES.yaml
 
 ## 4. Verification
 
