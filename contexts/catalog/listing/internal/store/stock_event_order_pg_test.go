@@ -74,6 +74,16 @@ func wantAnnouncedStockIsStored(t *testing.T, repo *store.PostgresListingReposit
 	}
 }
 
+func lockWaiters(t *testing.T, pool *pgxpool.Pool) int {
+	t.Helper()
+	var waiting int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_activity
+		WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()`).Scan(&waiting); err != nil {
+		t.Fatalf("read lock waiters: %v", err)
+	}
+	return waiting
+}
+
 func whileBaseReserveIsUncommitted(t *testing.T, pool *pgxpool.Pool, other func() error) {
 	t.Helper()
 	build := rpc.NewStockEventBuilder()
@@ -103,10 +113,7 @@ func whileBaseReserveIsUncommitted(t *testing.T, pool *pgxpool.Pool, other func(
 			return true
 		default:
 		}
-		var waiting int
-		err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_activity
-			WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()`).Scan(&waiting)
-		return err == nil && waiting > 0
+		return lockWaiters(t, pool) > 0
 	})
 	close(commit)
 	if err := <-reserved; err != nil {
@@ -133,6 +140,66 @@ func TestPG_StockEvents_VariantReserveDuringABaseReserveAnnouncesTheCommittedBas
 		return repo.ReserveStockIdempotent(t.Context(), "r-variant", "L1", "V1", 1, farFuture)
 	})
 	wantAnnouncedStockIsStored(t, repo, pool, "L1")
+}
+
+func TestPG_StockEvents_VariantReturnDuringABaseReserveAnnouncesTheCommittedBaseStock(t *testing.T) {
+	for name, giveBack := range map[string]func(context.Context, *store.PostgresListingRepository) error{
+		"release": func(ctx context.Context, repo *store.PostgresListingRepository) error {
+			_, err := repo.ReleaseReservation(ctx, "r-variant")
+			return err
+		},
+		"sweep": func(ctx context.Context, repo *store.PostgresListingRepository) error {
+			_, err := repo.SweepExpiredReservations(ctx, time.Now())
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repo, pool := realStockEventRepo(t)
+			seedStocked(t, repo, "L1", 10, store.Variant{ID: "V1", Name: "one", Stock: 6})
+			if err := repo.ReserveStockIdempotent(t.Context(), "r-variant", "L1", "V1", 1, time.Now().Add(-time.Minute)); err != nil {
+				t.Fatalf("reserve variant: %v", err)
+			}
+			whileBaseReserveIsUncommitted(t, pool, func() error { return giveBack(t.Context(), repo) })
+			wantAnnouncedStockIsStored(t, repo, pool, "L1")
+		})
+	}
+}
+
+func TestPG_SweepLocksListingsInIDOrderSoASellerHoldCannotDeadlockWithIt(t *testing.T) {
+	repo, pool := realStockEventRepo(t)
+	ctx := t.Context()
+	for _, listing := range []string{"L2", "L1"} {
+		seedStocked(t, repo, listing, 10)
+		if err := repo.ReserveStockIdempotent(ctx, "r-"+listing, listing, "", 1, time.Now().Add(-time.Minute)); err != nil {
+			t.Fatalf("reserve %s: %v", listing, err)
+		}
+	}
+	hold, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(context.WithoutCancel(ctx)) }()
+	if _, err := hold.Exec(ctx, `SELECT 1 FROM listings WHERE id = 'L1' FOR UPDATE`); err != nil {
+		t.Fatalf("lock L1: %v", err)
+	}
+	swept := make(chan error, 1)
+	go func() {
+		_, err := repo.SweepExpiredReservations(ctx, time.Now())
+		swept <- err
+	}()
+	testkit.Eventually(t, 20*time.Second, func() bool { return lockWaiters(t, pool) > 0 })
+	if _, err := hold.Exec(ctx, `SELECT 1 FROM listings WHERE id = 'L2' FOR UPDATE NOWAIT`); err != nil {
+		t.Errorf("lock L2 while the sweep waits for L1: %v, want it free", err)
+	}
+	if err := hold.Rollback(ctx); err != nil {
+		t.Fatalf("end the hold: %v", err)
+	}
+	if err := <-swept; err != nil {
+		t.Fatalf("sweep: %v", err)
+	}
+	for _, listing := range []string{"L1", "L2"} {
+		wantAnnouncedStockIsStored(t, repo, pool, listing)
+	}
 }
 
 func TestPG_StockEvents_NewestEventOfParallelReservesAndBaseReleasesHoldsTheStoredStock(t *testing.T) {
