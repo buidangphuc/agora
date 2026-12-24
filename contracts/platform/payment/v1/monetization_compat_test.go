@@ -406,3 +406,15 @@ func TestMonetization_ExistingPaymentSurfaceUntouched(t *testing.T) {
 		t.Errorf("WalletEntry.type kind = %s, want string", k)
 	}
 }
+
+func TestPayoutsHaveOneRequestRPC(t *testing.T) {
+	fd, _ := monFile(t)
+	if fd.Services().ByName("PaymentService").Methods().ByName("RequestWalletPayout") != nil {
+		t.Error("RequestWalletPayout is back: a payout without bank details cannot be resolved")
+	}
+	for _, name := range []protoreflect.Name{"RequestWalletPayoutRequest", "RequestWalletPayoutResponse"} {
+		if fd.Messages().ByName(name) != nil {
+			t.Errorf("message %s is back", name)
+		}
+	}
+}
