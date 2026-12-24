@@ -31,14 +31,36 @@ func (r *sweepRace) run() {
 	<-r.paused
 }
 
-type sweepReadPause struct {
+type sweepStep int
+
+const (
+	sweepRead sweepStep = iota
+	sweepRelease
+	sweepSettle
+)
+
+type pausedSweepSagas struct {
 	store.SagaRepository
 	race *sweepRace
+	at   sweepStep
 }
 
-func (s sweepReadPause) FindReleasable(ctx context.Context, now time.Time, limit int) ([]store.Reservation, error) {
+func (s pausedSweepSagas) FindReleasable(ctx context.Context, now time.Time, limit int) ([]store.Reservation, error) {
+	if s.at == sweepSettle {
+		return nil, nil
+	}
 	found, err := s.SagaRepository.FindReleasable(ctx, now, limit)
-	s.race.pause()
+	if s.at == sweepRead {
+		s.race.pause()
+	}
+	return found, err
+}
+
+func (s pausedSweepSagas) ListReservationsBySaga(ctx context.Context, sagaID string) ([]store.Reservation, error) {
+	found, err := s.SagaRepository.ListReservationsBySaga(ctx, sagaID)
+	if s.at == sweepSettle {
+		s.race.pause()
+	}
 	return found, err
 }
 
@@ -59,13 +81,15 @@ func (p racedPlacer) PlaceOrders(ctx context.Context, sagaID string, placed []st
 func TestAnOrderNeverExistsWithItsStockBackOnSale(t *testing.T) {
 	const initial, quantity = 5, 2
 	for _, tc := range []struct {
-		name                        string
-		whileReserving, stopsAtRead bool
+		name           string
+		whileReserving bool
+		pausedAt       sweepStep
 	}{
-		{"the sweep read the held reservation before the placement", false, true},
-		{"the sweep is releasing the held reservation during the placement", false, false},
-		{"the sweep read the reservation before its stock was held", true, true},
-		{"the sweep is releasing a reservation whose stock is then held", true, false},
+		{"the sweep read the held reservation before the placement", false, sweepRead},
+		{"the sweep is releasing the held reservation during the placement", false, sweepRelease},
+		{"the sweep read the reservation before its stock was held", true, sweepRead},
+		{"the sweep is releasing a reservation whose stock is then held", true, sweepRelease},
+		{"the sweep settles the stale attempt during the placement", false, sweepSettle},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
@@ -74,10 +98,7 @@ func TestAnOrderNeverExistsWithItsStockBackOnSale(t *testing.T) {
 			sagas.BindOrders(orders)
 			race := &sweepRace{paused: make(chan struct{}), resume: make(chan struct{}), done: make(chan struct{})}
 
-			var repo store.SagaRepository = sagas
-			if tc.stopsAtRead {
-				repo = sweepReadPause{sagas, race}
-			} else {
+			if tc.pausedAt == sweepRelease {
 				domain.ReleaseErr = func(string) error {
 					select {
 					case <-race.paused:
@@ -94,7 +115,7 @@ func TestAnOrderNeverExistsWithItsStockBackOnSale(t *testing.T) {
 			}
 			cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: quantity, SellerID: "s1", UnitPrice: 1000}}}
 			svc := newSvc(t, orders, cart, nil, nil, domain, nil, slog.New(slog.DiscardHandler),
-				order.WithSagaRepository(repo),
+				order.WithSagaRepository(pausedSweepSagas{sagas, race, tc.pausedAt}),
 				order.WithOrderPlacer(racedPlacer{fake.NewInMemoryOrderPlacer(orders, sagas), startAtPlacement, race}))
 			race.start = func() {
 				defer close(race.done)
