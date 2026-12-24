@@ -159,7 +159,6 @@ def seller_pending_docs(world: World, name: str, n: int) -> None:
 
 
 @given("the seeded admin is signed in the browser")
-@when("the seeded admin is signed in the browser")
 def admin_signed_in(world: World) -> None:
     _sign_in(world, _admin_token(world))
 
@@ -198,11 +197,6 @@ def pick_and_confirm(world: World, label: str) -> None:
 
 
 # ── Thens ─────────────────────────────────────────────────────────────────
-
-
-@then(parsers.parse('the submission of seller "{name}" is listed'))
-def listed(world: World, name: str) -> None:
-    expect(_show(world, _sub(world, name))).to_have_count(1, timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the submission of seller "{name}" is no longer listed as pending'))

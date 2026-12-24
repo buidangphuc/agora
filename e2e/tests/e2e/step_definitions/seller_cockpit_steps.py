@@ -21,8 +21,6 @@ from src.pages import (
     SellerNewListingPage,
     SellerOrderDetailPage,
     SellerOrdersPage,
-    SellerShopPage,
-    SellerWalletPage,
 )
 from tests.e2e.support.world import World
 
@@ -45,14 +43,6 @@ def _orders(world: World) -> SellerOrdersPage:
 
 def _detail(world: World) -> SellerOrderDetailPage:
     return world.get_page(PageName.SELLER_ORDER_DETAIL)  # type: ignore[return-value]
-
-
-def _wallet(world: World) -> SellerWalletPage:
-    return world.get_page(PageName.SELLER_WALLET)  # type: ignore[return-value]
-
-
-def _shop(world: World) -> SellerShopPage:
-    return world.get_page(PageName.SELLER_SHOP)  # type: ignore[return-value]
 
 
 def _no_horizontal_scroll(world: World) -> bool:
@@ -114,9 +104,6 @@ def browser_lands_on(world: World, path: str) -> None:
     )
 
 
-# ── Delete confirm Modal ─────────────────────────────────────────────────
-
-
 # ── Listing studio ───────────────────────────────────────────────────────
 @then("a success toast confirms the save")
 def save_toast(world: World) -> None:
@@ -168,15 +155,6 @@ def shipped_feedback(world: World) -> None:
     expect(page.shipped_toast).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(page.current_step).to_contain_text("Đang giao", timeout=timeouts.NAVIGATION)
     expect(page.ship_button).to_have_count(0)
-
-
-# ── Analytics ────────────────────────────────────────────────────────────
-
-
-# ── Wallet ───────────────────────────────────────────────────────────────
-
-
-# ── Shop profile ─────────────────────────────────────────────────────────
 
 
 # ── Responsive 375px ─────────────────────────────────────────────────────

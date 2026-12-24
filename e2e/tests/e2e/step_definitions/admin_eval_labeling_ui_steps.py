@@ -17,7 +17,6 @@ from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.pages.admin_eval_labelers_page import AdminEvalLabelersPage
 from src.pages.admin_label_page import AdminLabelPage, forbidden_word_hits
-from src.pages.admin_moderation_page import AdminModerationPage
 from src.pages.change_password_page import ChangePasswordPage
 from src.pages.login_page import LoginPage
 from tests.e2e.support import admin_eval_ui_support as ui
@@ -76,7 +75,6 @@ def given_batch(world: World) -> None:
 
 
 @given("the labeler signs in on the admin login page")
-@when("the labeler signs in on the admin login page")
 def labeler_signs_in(world: World) -> None:
     acct = _bag(world)["labeler"]
     _sign_in_form(world, acct["username"], acct["password"])
@@ -128,12 +126,6 @@ def new_labeler_signs_in(world: World) -> None:
 @when(parsers.parse('the labeler sets a new password "{new}"'))
 def labeler_sets_password(world: World, new: str) -> None:
     ChangePasswordPage(world.page).change(_bag(world)["one_time"], new)
-
-
-# ── Whens: moderation ────────────────────────────────────────────────────
-def _row(world: World, index: int):
-    marker = _bag(world)["review_markers"][index]
-    return AdminModerationPage(world.page).rows_of(marker).first, marker
 
 
 # ── Thens: labelling ─────────────────────────────────────────────────────
@@ -283,6 +275,3 @@ def absent_no_text(world: World) -> None:
 )
 def absent_with_text(world: World) -> None:
     _assert_absent(world, with_text=True)
-
-
-# ── Thens: moderation ────────────────────────────────────────────────────

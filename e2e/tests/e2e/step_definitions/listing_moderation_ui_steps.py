@@ -1,5 +1,5 @@
 """Steps for the four frontend moderation features (change frontend-listing-moderation,
-initiative q6-trust-enforcement): seller_listing_status_ui, listing_report_ui,
+initiative q6-trust-enforcement): listing_report_ui,
 admin_listing_moderation_ui, admin_cases_ui.
 
 Listings, reports and moderation decisions that are only set-up go through the gateway (Connect

@@ -39,9 +39,6 @@ def _payment(world: World) -> PaymentResultPage:
     return world.get_page(PageName.PAYMENT_RESULT)  # type: ignore[return-value]
 
 
-# ── Cart: shop groups ────────────────────────────────────────────────────
-
-
 # ── Checkout wizard ──────────────────────────────────────────────────────
 @when("the buyer opens the checkout page")
 def buyer_opens_checkout(world: World) -> None:

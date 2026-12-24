@@ -28,7 +28,6 @@ class SellerOrderReturnsPage(BasePage):
     def status(self, return_id: str) -> Locator:
         return self.row(return_id).get_by_test_id("return-status")
 
-
     def action(self, return_id: str, name: str) -> Locator:
         """`approve`, `reject`, `refund` or `settle` button of one return."""
         return self.row(return_id).get_by_test_id(f"return-{name}")
@@ -36,7 +35,6 @@ class SellerOrderReturnsPage(BasePage):
     @property
     def refund_confirm(self) -> Locator:
         return self.page.get_by_test_id("return-refund-confirm")
-
 
     @property
     def error_message(self) -> Locator:

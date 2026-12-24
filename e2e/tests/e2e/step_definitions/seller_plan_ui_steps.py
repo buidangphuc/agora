@@ -72,16 +72,6 @@ def upgrade_to_pro(world: World) -> None:
     ).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@then("the plan-ui insufficient balance message links to the wallet and an error toast shows")
-def insufficient(world: World) -> None:
-    page = world.page
-    expect(page.get_by_text(INSUFFICIENT).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    link = page.get_by_role("link", name="Xem ví")
-    expect(link).to_have_attribute("href", "/seller/wallet")
-    toasts = page.get_by_role("region", name=re.compile("Notifications"), include_hidden=True)
-    expect(toasts.get_by_text(INSUFFICIENT).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
 def _period_end(world: World) -> datetime:
     text = _card(world, "PRO").inner_text()
     m = _DATE.search(text)

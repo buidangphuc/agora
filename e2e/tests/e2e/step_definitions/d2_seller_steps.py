@@ -14,8 +14,6 @@ from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.pages import (
     SellerListingsPage,
-    SellerNewListingPage,
-    SellerOrderDetailPage,
 )
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support.apps import app_url
@@ -25,10 +23,6 @@ DESKTOP = {"width": 1280, "height": 800}
 PHONE = {"width": 375, "height": 812}
 
 
-def base(world: World) -> str:
-    return world.settings.base_url.rstrip("/")
-
-
 def go(world: World, path: str, viewport: dict | None = None) -> None:
     world.page.set_viewport_size(viewport or DESKTOP)
     work(world).goto(app_url(world.settings, path))
@@ -36,14 +30,6 @@ def go(world: World, path: str, viewport: dict | None = None) -> None:
 
 def work(world: World) -> SellerListingsPage:
     return SellerListingsPage(world.page)
-
-
-def sdetail(world: World) -> SellerOrderDetailPage:
-    return SellerOrderDetailPage(world.page)
-
-
-def studio(world: World) -> SellerNewListingPage:
-    return SellerNewListingPage(world.page)
 
 
 def seller(world: World) -> dict:
@@ -56,36 +42,6 @@ def seller(world: World) -> dict:
 @given(parsers.parse("a d2 seller has {count:d} published listings"))
 def seller_with_listings(world: World, count: int) -> None:
     d2.seed_seller_session(world, listings=count)
-
-
-# ── Workplace ────────────────────────────────────────────────────────────
-
-
-# ── Table list: pagination, links ────────────────────────────────────────
-
-
-# ── Delete Modal ─────────────────────────────────────────────────────────
-@when("the d2 seller confirms the deletion")
-def confirm_delete(world: World) -> None:
-    work(world).confirm_delete.click()
-
-
-# ── Listing studio ───────────────────────────────────────────────────────
-
-
-# ── Seller orders ────────────────────────────────────────────────────────
-
-
-@when("the d2 seller confirms the handover")
-def handover(world: World) -> None:
-    page = sdetail(world)
-    page.wait_until_interactive(page.ship_button)
-    page.ship_button.click()
-    expect(page.confirm_dialog).to_be_visible(timeout=timeouts.DEFAULT)
-    page.confirm_ship.click()
-
-
-# ── Wallet, plans, bundles ───────────────────────────────────────────────
 
 
 # ── Layout shift, images, tracking ───────────────────────────────────────

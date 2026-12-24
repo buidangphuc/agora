@@ -39,7 +39,6 @@ class CartPage(BasePage):
     def shop_groups(self) -> Locator:
         return self.page.get_by_test_id("cart-shop-group")
 
-
     @property
     def increase_quantity_button(self) -> Locator:
         return self.page.get_by_role("button", name="Tăng số lượng").first

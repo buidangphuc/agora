@@ -183,9 +183,6 @@ def wait_until(predicate, timeout_s: float, interval_s: float = 1.0):
         time.sleep(interval_s)
 
 
-# ── SSE ──────────────────────────────────────────────────────────────────────
-
-
 # ── Kafka: UserStatusChanged on identity.events ──────────────────────────────
 def _fields(buf: bytes) -> dict[int, list]:
     out: dict[int, list] = {}

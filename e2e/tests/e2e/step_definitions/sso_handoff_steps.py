@@ -11,7 +11,6 @@ import json
 import re
 import time
 from datetime import datetime
-from urllib.parse import urlparse
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -76,25 +75,9 @@ def _new_session_owner(world: World, role: str, username: str | None = None) -> 
     return owner
 
 
-def _path(location: str) -> str:
-    parsed = urlparse(location)
-    return parsed.path + (f"?{parsed.query}" if parsed.query else "")
-
-
 def _expect_failure(out: ho.Outcome, code: str) -> None:
     assert not out.ok, f"expected failure {code}, call succeeded: {out.body}"
     assert out.code == code, f"expected {code}, got {out.status} {out.code} {out.message!r}"
-
-
-def _form_for(world: World, app: str, code: str, next_path: str) -> dict[str, str]:
-    x = X(world)
-    key = (app, code, next_path)
-    if x.get("fields_key") == key:
-        return dict(x["fields"])
-    fields = ho.confirmation_fields(app, code, next_path)
-    x["fields_key"] = key
-    x["fields"] = dict(fields)
-    return dict(fields)
 
 
 def _expires(out_body: dict) -> float:
@@ -404,17 +387,6 @@ def get_handoff(world: World, app: str, next_path: str) -> None:
         if forms:
             x["fields_key"] = (app, x["code"], next_path)
             x["fields"] = dict(forms[0]["fields"])
-
-
-def _submit(world: World, next_path: str, headers: dict[str, str], host: str | None = None) -> None:
-    x = X(world)
-    fields = _form_for(world, "seller", x["code"], next_path)
-    if "next" in fields:
-        fields["next"] = next_path
-    sent = dict(headers)
-    if host:
-        sent["Host"] = host
-    x["resp"] = ho.post_handoff("seller", fields, sent)
 
 
 @given(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))

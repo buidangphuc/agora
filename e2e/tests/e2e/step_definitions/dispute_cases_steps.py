@@ -13,8 +13,6 @@ from tests.e2e.support.oic_order_support import OicWorld
 from tests.e2e.support.world import World
 
 RETURNS_TAB = "Trả hàng / Hoàn tiền"
-ADMIN_H2 = "Khiếu nại cần xử lý"
-FORBIDDEN = "Không có quyền"
 CONFIRM_TEXT = (
     "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng sẽ được duyệt; "
     "nếu đơn đã thanh toán trực tuyến, người mua sẽ được hoàn tiền."
@@ -79,12 +77,10 @@ def seeded_open(world: World) -> None:
 
 
 @given("the dispute admin is signed in the browser")
-@when("the dispute admin is signed in the browser")
 def admin_signed_in(world: World) -> None:
     sign_in(world, d.admin(world_of(world)).token)
 
 
-@given("the dispute buyer is signed in the browser")
 @when("the dispute buyer is signed in the browser")
 def buyer_signed_in(world: World) -> None:
     sign_in(world, world_of(world).actors["buyer"].token)
@@ -148,10 +144,3 @@ def return_text(world: World, status: str) -> None:
 @then(parsers.parse('the order detail dispute shows the ruling "{ruling}"'))
 def dispute_ruling(world: World, ruling: str) -> None:
     expect(world.page.get_by_text(ruling).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the page shows the admin-required result and no dispute list")
-def forbidden(world: World) -> None:
-    page = world.page
-    expect(page.get_by_text(FORBIDDEN).first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.get_by_text(ADMIN_H2)).to_have_count(0)

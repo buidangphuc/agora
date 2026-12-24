@@ -7,7 +7,6 @@ user_enforcement_steps through the shared `ueui` state bucket.
 
 from __future__ import annotations
 
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 

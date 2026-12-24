@@ -17,11 +17,9 @@ class SellerAnalyticsPage(BasePage):
     def kpi_row(self) -> Locator:
         return self.page.get_by_test_id("kpi-row")
 
-
     @property
     def impressions_card(self) -> Locator:
         return self.kpi_row.get_by_text("Lượt hiển thị", exact=True).first
-
 
     def is_displayed(self) -> bool:
         return "/seller/analytics" in self.page.url

@@ -40,7 +40,6 @@ class AdminKycQueuePage(BasePage):
     def table(self) -> Locator:
         return self.page.get_by_role("table")
 
-
     def row(self, submission_id: str) -> Locator:
         return self.page.get_by_role("row").filter(has_text=submission_id)
 

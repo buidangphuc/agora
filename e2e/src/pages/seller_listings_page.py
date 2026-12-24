@@ -83,10 +83,6 @@ class SellerListingsPage(BasePage):
     def empty_products(self) -> Locator:
         return self.page.get_by_text("Shop chưa có sản phẩm", exact=True)
 
-    @property
-    def no_results(self) -> Locator:
-        return self.page.get_by_text("Không có kết quả", exact=True)
-
     def product_row(self, title: str) -> Locator:
         return self.page.locator("tbody tr", has_text=title)
 
@@ -96,10 +92,6 @@ class SellerListingsPage(BasePage):
     @property
     def delete_dialog(self) -> Locator:
         return self.page.get_by_role("dialog")
-
-    @property
-    def confirm_delete(self) -> Locator:
-        return self.delete_dialog.get_by_role("button", name="Xoá sản phẩm")
 
     @property
     def cancel_delete(self) -> Locator:

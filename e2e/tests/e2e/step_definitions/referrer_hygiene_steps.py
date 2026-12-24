@@ -40,15 +40,6 @@ def _meta(world: World) -> list[str | None]:
     return [loc.nth(i).get_attribute("content") for i in range(loc.count())]
 
 
-# ── headers ──────────────────────────────────────────────────────────────────
-
-
-# ── meta referrer ────────────────────────────────────────────────────────────
-
-
-# ── 403 view ─────────────────────────────────────────────────────────────────
-
-
 # ── outbound Referer ─────────────────────────────────────────────────────────
 _OPEN_XORIGIN = """
 (url) => {
@@ -126,6 +117,3 @@ def _snapshot(world: World, path: str) -> None:
     found: list[tuple[str, str]] = []
     _walk(entries, found)
     _x(world).setdefault("rh_pushed", []).extend(found)
-
-
-# ── guest returnUrl ──────────────────────────────────────────────────────────

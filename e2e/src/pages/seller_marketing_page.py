@@ -66,10 +66,6 @@ class SellerMarketingPage(BasePage):
         return self.data_rows.filter(has_text=re.compile(re.escape(prefix)))
 
     @property
-    def picker_options(self) -> Locator:
-        return self.page.get_by_test_id("listing-picker-option")
-
-    @property
     def alerts(self) -> Locator:
         return self.page.locator('[role="alert"]:not(#__next-route-announcer__)')
 

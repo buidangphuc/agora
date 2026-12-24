@@ -7,12 +7,11 @@ waits for hydration first (`BasePage.wait_until_interactive`), never a sleep.
 
 from __future__ import annotations
 
-import re
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from src.constants import PageName, timeouts
+from src.core.base_page import goto_streamed
 from src.pages import SellerOrderReturnsPage
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.step_definitions.prm_rma_steps import (  # noqa: F401
@@ -22,7 +21,6 @@ from tests.e2e.step_definitions.prm_rma_steps import (  # noqa: F401
     any_step,
     prm,
 )
-from tests.e2e.support import plp_support as p
 from tests.e2e.support.world import World
 
 _ACTIONS = {
@@ -31,12 +29,6 @@ _ACTIONS = {
     "Hoàn tiền": "refund",
     "Đã hoàn tiền ngoài hệ thống": "settle",
 }
-_SETTLE_S = p.SETTLE_WAIT_S
-
-
-def _norm(text: str) -> str:
-    """Whitespace-free text, so `200.000 ₫` (nbsp) and `200.000₫` compare equal."""
-    return re.sub(r"\s+", "", text or "")
 
 
 def _sign_in(world: World, actor) -> None:
@@ -56,6 +48,16 @@ def seller_opens_returns(world: World, prm) -> None:  # noqa: F811
     _sign_in(world, _seller(prm))
     page = world.navigate_to(PageName.SELLER_ORDER_RETURNS, order_id=_order(prm))
     expect(page.section).to_be_visible(timeout=timeouts.NAVIGATION)
+
+
+@any_step(parsers.parse('"{b}" opens the returns tab of the order'))
+def buyer_opens_returns(world: World, prm, b) -> None:  # noqa: F811
+    _sign_in(world, prm.actors[b])
+    goto_streamed(
+        world.page,
+        f"{world.settings.base_url}/account/orders/{_order(prm)}?tab=returns",
+    )
+    prm.data["buyer_page"] = True
 
 
 @any_step(parsers.re(r"the seller reloads the page|the page is reloaded"))

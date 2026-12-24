@@ -90,11 +90,6 @@ def open_detail_given(world: World) -> None:
     _open_detail(world)
 
 
-@when("the admin opens the detail screen of that voucher")
-def open_detail_when(world: World) -> None:
-    _open_detail(world)
-
-
 def _open_detail(world: World) -> None:
     page = _page(world)
     page.navigate()
@@ -112,7 +107,6 @@ def submit_form(world: World) -> None:
         page.submit_form()
 
 
-@given(parsers.parse("the admin has the edit form filled with quota {quota:d}"))
 @when(parsers.parse("the admin has the edit form filled with quota {quota:d}"))
 def edit_form_filled(world: World, quota: int) -> None:
     st = _st(world)

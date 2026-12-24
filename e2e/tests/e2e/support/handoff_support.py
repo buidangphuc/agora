@@ -254,10 +254,6 @@ def page_text(html: str) -> str:
     return re.sub(r"\s+", " ", " ".join(parse_page(html)._text)).strip()
 
 
-def cookie_header(cookies: dict[str, str]) -> str:
-    return "; ".join(f"{k}={v}" for k, v in cookies.items())
-
-
 def app_client() -> httpx.Client:
     return httpx.Client(follow_redirects=False, timeout=20)
 
@@ -274,39 +270,3 @@ def handoff_url(app: str, code: str, next_path: str | None = None) -> str:
     if next_path is not None:
         q += f"&next={next_path}"
     return f"{app_origin(app)}/auth/handoff{q}"
-
-
-def post_handoff(
-    app: str,
-    fields: dict[str, str],
-    headers: dict[str, str] | None = None,
-    cookies: dict[str, str] | None = None,
-) -> httpx.Response:
-    sent = dict(headers or {})
-    if cookies:
-        sent["Cookie"] = cookie_header(cookies)
-    host = sent.pop("Host", None)
-    with app_client() as client:
-        req = client.build_request(
-            "POST", f"{app_origin(app)}/auth/handoff", data=fields, headers=sent
-        )
-        if host:
-            req.headers["Host"] = host
-        return client.send(req)
-
-
-def confirmation_fields(
-    app: str, code: str, next_path: str, cookies: dict[str, str] | None = None
-) -> dict[str, str]:
-    """The hidden body fields of the confirmation form, exactly as the page renders them."""
-    with app_client() as client:
-        resp = client.get(
-            handoff_url(app, code, next_path),
-            headers={"Cookie": cookie_header(cookies)} if cookies else {},
-        )
-    assert (
-        resp.status_code == 200
-    ), f"confirmation page expected, got {resp.status_code} {resp.headers.get('location')}"
-    forms = [f for f in parse_page(resp.text).forms if f["method"] == "post"]
-    assert forms, "confirmation page has no POST form"
-    return forms[0]["fields"]

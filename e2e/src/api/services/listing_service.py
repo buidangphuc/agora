@@ -103,7 +103,6 @@ class ListingService(BaseService):
         data = self.post(ep.LISTING_GET_STOREFRONT, {"sellerId": seller_id})
         return data.get("storefront") or {}
 
-
     def upsert_full_storefront(self, storefront: dict[str, Any]) -> dict[str, Any]:
         """UpsertStorefront with a complete proto-JSON storefront body (seller token)."""
         data = self.post(ep.LISTING_UPSERT_STOREFRONT, {"storefront": storefront})

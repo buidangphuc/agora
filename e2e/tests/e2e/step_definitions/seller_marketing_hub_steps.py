@@ -15,7 +15,6 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.pages import SellerMarketingPage
-from tests.e2e.support import admin_campaigns_support as ac
 from tests.e2e.support import admin_vouchers_support as av
 from tests.e2e.support import seller_marketing_hub_support as sh
 from tests.e2e.support.world import World
@@ -31,11 +30,6 @@ def _page(world: World) -> SellerMarketingPage:
     return SellerMarketingPage(world.page)
 
 
-def _open(world: World, query: str = "") -> None:
-    page = _page(world)
-    page.goto(f"{page.app_base_url()}{page.path}{query}")
-
-
 def _seller(world: World) -> None:
     st = _s(world)
     if "token" not in st:
@@ -48,28 +42,11 @@ def _other(world: World) -> None:
         st["b_token"], st["b_id"] = sh.register(world, "seller", "smh_b")
 
 
-def _listing(world: World, who: str = "token") -> tuple[str, str]:
-    return sh.make_listing(world, _s(world)[who], "camp")
-
-
-def _campaign(world: World, who: str, **kw) -> str:
-    st = _s(world)
-    listing_id, title = sh.make_listing(world, st[who], "camp")
-    campaign_id = ac.seller_campaign(st[who], listing_id, **kw)
-    st.setdefault("campaigns", {})[campaign_id] = {"listing": listing_id, "title": title}
-    return campaign_id
-
-
 # ── Givens: accounts ─────────────────────────────────────────────────────
 @given("a seller is signed in the seller app")
 def seller_signed_in(world: World) -> None:
     _seller(world)
     sh.sign_in(world, _s(world)["token"])
-
-
-@given("an anonymous visitor")
-def anonymous(world: World) -> None:
-    world.context.clear_cookies()
 
 
 # ── Givens: vouchers ─────────────────────────────────────────────────────
@@ -166,20 +143,3 @@ def other_voucher_active(world: World) -> None:
     st = _s(world)
     mine = sh.by_id(sh.my_vouchers(st["b_token"]), st["b_voucher_id"])
     assert mine and mine.get("active") and not mine.get("deactivatedAt"), mine
-
-
-# ── Thens: campaigns ─────────────────────────────────────────────────────
-def _title(world: World, campaign_id: str) -> str:
-    return _s(world)["campaigns"][campaign_id]["title"]
-
-
-@then('the picker offers the "ao" listing and not the "quan" listing')
-def picker_options(world: World) -> None:
-    st = _s(world)
-    options = _page(world).picker_options
-    expect(options.filter(has_text=st["ao_title"])).to_have_count(1, timeout=timeouts.DEFAULT)
-    expect(options.filter(has_text=st["quan_title"])).to_have_count(0)
-
-
-# ── Buyer app ────────────────────────────────────────────────────────────
-# ── Paging and empty states ──────────────────────────────────────────────

@@ -74,7 +74,6 @@ def seed_paging(world: World, n: int) -> None:
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
-@when("the admin opens the audit page")
 @when("the visitor opens the audit page")
 def open_audit(world: World) -> None:
     world.page.goto(_url(world), wait_until="domcontentloaded")
@@ -112,12 +111,6 @@ def page_two(world: World) -> None:
     expect(rows.first).to_contain_text(re.compile(r"seq=\s*4\b"))
     expect(rows.last).to_contain_text(re.compile(r"seq=\s*0\b"))
     expect(_next_link(world)).to_have_count(0)
-
-
-@then(parsers.parse('the audit page shows "{text}" and no audit rows'))
-def empty_state(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(_rows(world)).to_have_count(0)
 
 
 @then(parsers.parse('the audit page shows "{text}" and no audit table'))

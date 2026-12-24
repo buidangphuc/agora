@@ -14,7 +14,6 @@ import uuid
 from pytest_bdd import given, parsers
 
 from src.api.services import ListingService
-from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.support.world import World
 
 
@@ -24,12 +23,6 @@ def _seller_svc(world: World, token: str) -> ListingService:
 
 def _slug() -> str:
     return f"e2e-shop-{uuid.uuid4().hex[:10]}"
-
-
-def _seller_id(world: World) -> str:
-    seller = world.state.seeded_seller
-    assert seller and seller.token, "No seeded seller in state (needs @needsSeller)"
-    return _principal_id(seller.token)
 
 
 @given(parsers.parse('the seller sets the shop display name to "{name}"'))
