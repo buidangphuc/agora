@@ -51,7 +51,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     # ── Governed training dataset (written by featurestore) ─────────
     # The ALS job reads ONLY this: DATASET_PATH (an explicit file) wins over the
     # latest as_of=*.parquet snapshot under DATASET_DIR. Never raw tracking events.
-    ("dataset_dir", "DATASET_DIR", "/features/datasets/als_interactions/v1", _as_str),
+    ("dataset_dir", "DATASET_DIR", "/features/datasets/als_interactions/v3", _as_str),
     ("dataset_path", "DATASET_PATH", "", _as_str),
     # ── Interactions ─────────────────────────────────────────────────────────
     ("min_interactions_per_user", "MIN_INTERACTIONS_PER_USER", "1", _as_int),
@@ -87,18 +87,18 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("two_tower_dim", "TWO_TOWER_DIM", "32", _as_int),
     # Governed feature snapshots written by featurestore (`materialize`): the stage trains
     # on these only. *_PATH (an explicit file) wins over the latest as_of=*.parquet under *_DIR.
-    ("item_features_dir", "ITEM_FEATURES_DIR", "/features/item_popularity/v1", _as_str),
+    ("item_features_dir", "ITEM_FEATURES_DIR", "/features/item_popularity/v2", _as_str),
     ("item_features_path", "ITEM_FEATURES_PATH", "", _as_str),
-    ("user_features_dir", "USER_FEATURES_DIR", "/features/user_activity/v2", _as_str),
+    ("user_features_dir", "USER_FEATURES_DIR", "/features/user_activity/v3", _as_str),
     ("user_features_path", "USER_FEATURES_PATH", "", _as_str),
-    # Attribute snapshots (item_attributes@v1: category, price; user_preferences@v1: preferred categories).
+    # Attribute snapshots (item_attributes@v1: category, price; user_preferences@v2: preferred categories).
     # Optional: without an item snapshot the towers read category/price/preferences as 0, unless
     # TWO_TOWER_REQUIRE_ATTRIBUTES makes a missing item_attributes snapshot a configuration error (exit 2).
     ("item_attributes_dir", "ITEM_ATTRIBUTES_DIR", "/features/item_attributes/v1", _as_str),
     ("item_attributes_path", "ITEM_ATTRIBUTES_PATH", "", _as_str),
     ("item_attributes_v2_dir", "ITEM_ATTRIBUTES_V2_DIR", "/features/item_attributes/v2", _as_str),
     ("item_attributes_v2_path", "ITEM_ATTRIBUTES_V2_PATH", "", _as_str),
-    ("user_preferences_dir", "USER_PREFERENCES_DIR", "/features/user_preferences/v1", _as_str),
+    ("user_preferences_dir", "USER_PREFERENCES_DIR", "/features/user_preferences/v2", _as_str),
     ("user_preferences_path", "USER_PREFERENCES_PATH", "", _as_str),
     ("two_tower_require_attributes", "TWO_TOWER_REQUIRE_ATTRIBUTES", "false", _as_bool),
     # The category vocabulary is built from the item_attributes snapshot (most frequent first), capped here.
@@ -110,11 +110,11 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("two_tower_temperature", "TWO_TOWER_TEMPERATURE", "0.1", _as_float),
     ("two_tower_max_pairs", "TWO_TOWER_MAX_PAIRS", "200000", _as_int),
     # ── GBDT ranker trainer (optional; change recsys-gbdt-trainer) ───────────
-    # Trains a LambdaRank GBDT on the governed rank_training@v1 impressions and, when the gate promotes it,
+    # Trains a LambdaRank GBDT on the governed rank_training@v2 impressions and, when the gate promotes it,
     # publishes it as recs:v1:gen:<generation>:ranker. Features come from the featurestore snapshots under
-    # ITEM_FEATURES_DIR (item_popularity@v1, every as_of kept) and ITEM_ATTRIBUTES_DIR (item_attributes@v1).
+    # ITEM_FEATURES_DIR (item_popularity@v2, every as_of kept) and ITEM_ATTRIBUTES_DIR (item_attributes@v1).
     ("enable_gbdt", "ENABLE_GBDT", "false", _as_bool),
-    ("rank_dataset_dir", "RANK_DATASET_DIR", "/features/datasets/rank_training/v1", _as_str),
+    ("rank_dataset_dir", "RANK_DATASET_DIR", "/features/datasets/rank_training/v2", _as_str),
     ("rank_dataset_path", "RANK_DATASET_PATH", "", _as_str),
     ("gbdt_trees", "GBDT_TREES", "40", _as_int),
     ("gbdt_max_depth", "GBDT_MAX_DEPTH", "3", _as_int),
@@ -175,7 +175,7 @@ class Settings:
     log_level: str = "info"
     spark_master: str = "local[*]"
     spark_app_name: str = "recsys-als"
-    dataset_dir: str = "/features/datasets/als_interactions/v1"
+    dataset_dir: str = "/features/datasets/als_interactions/v3"
     dataset_path: str = ""
     min_interactions_per_user: int = 1
     min_interactions_per_item: int = 1
@@ -190,15 +190,15 @@ class Settings:
     enable_two_tower: bool = False
     qdrant_two_tower_collection: str = "item_two_tower_vectors"
     two_tower_dim: int = 32
-    item_features_dir: str = "/features/item_popularity/v1"
+    item_features_dir: str = "/features/item_popularity/v2"
     item_features_path: str = ""
-    user_features_dir: str = "/features/user_activity/v2"
+    user_features_dir: str = "/features/user_activity/v3"
     user_features_path: str = ""
     item_attributes_dir: str = "/features/item_attributes/v1"
     item_attributes_path: str = ""
     item_attributes_v2_dir: str = "/features/item_attributes/v2"
     item_attributes_v2_path: str = ""
-    user_preferences_dir: str = "/features/user_preferences/v1"
+    user_preferences_dir: str = "/features/user_preferences/v2"
     user_preferences_path: str = ""
     two_tower_require_attributes: bool = False
     two_tower_max_categories: int = 64
@@ -208,7 +208,7 @@ class Settings:
     two_tower_temperature: float = 0.1
     two_tower_max_pairs: int = 200000
     enable_gbdt: bool = False
-    rank_dataset_dir: str = "/features/datasets/rank_training/v1"
+    rank_dataset_dir: str = "/features/datasets/rank_training/v2"
     rank_dataset_path: str = ""
     gbdt_trees: int = 40
     gbdt_max_depth: int = 3

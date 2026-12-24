@@ -1,4 +1,4 @@
-"""rank_training@v1: one labelled row per item impression (recsys-gbdt-trainer)."""
+"""rank_training@v2: one labelled row per item impression (recsys-gbdt-trainer)."""
 
 import hashlib
 import json
@@ -17,7 +17,7 @@ STAMP = AS_OF.strftime("%Y%m%dT%H%M%SZ")
 
 def build(dirs, env, extra=None):
     assert cli.main(["dataset"], env={**env, **(extra or {})}) == 0
-    base = dirs[1] / "datasets" / "rank_training" / "v1" / f"as_of={STAMP}"
+    base = dirs[1] / "datasets" / "rank_training" / "v2" / f"as_of={STAMP}"
     table = pq.read_table(f"{base}.parquet")
     rows = {(r["impression_id"], r["listing_id"]): r for r in table.to_pylist()}
     return rows, json.loads(Path(f"{base}.manifest.json").read_text()), table
@@ -47,7 +47,7 @@ def test_columns_types_and_the_three_labels(dirs, env):
     assert str(table.schema.field("occurred_at").type).startswith("timestamp")
     assert {k[1]: (r["label"], r["position"]) for k, r in rows.items()} == {"L1": (1, 1), "L2": (2, 2), "L3": (0, 3)}
     assert rows[("I1", "L1")]["user_key"] == "u1"
-    assert (manifest["name"], manifest["version"], manifest["rows"], manifest["users"]) == ("rank_training", 1, 3, 1)
+    assert (manifest["name"], manifest["version"], manifest["rows"], manifest["users"]) == ("rank_training", 2, 3, 1)
 
 
 def test_add_to_cart_beats_a_click_on_the_same_impression(dirs, env):
@@ -109,15 +109,14 @@ def test_impressions_after_as_of_or_outside_the_window_are_not_rows(dirs, env):
 def test_manifest_and_lock(dirs, env, settings):
     write_inputs(dirs[0], [imp("i1", "u1", "L1", h(5))])
     _, m, _ = build(dirs, env)
-    f = dirs[1] / "datasets" / "rank_training" / "v1" / m["file"]
+    f = dirs[1] / "datasets" / "rank_training" / "v2" / m["file"]
     assert m["file_sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
     datasets = {x.key: x for x in registry.load_datasets(Settings.from_env(env).registry_dir)}
-    assert m["definition_sha256"] == datasets["rank_training@v1"].sha256
+    assert m["definition_sha256"] == datasets["rank_training@v2"].sha256
     registry.check_lock(settings.registry_dir, registry.load_registry(settings.registry_dir), list(datasets.values()))
 
 
-def test_the_als_dataset_is_unchanged_by_per_dataset_columns(settings):
-    als = {x.key: x for x in registry.load_datasets(settings.registry_dir)}["als_interactions@v1"]
-    assert als.columns is None  # keeps the als columns, so its lock hash did not move
-    assert registry.read_lock(settings.registry_dir)["als_interactions@v1"] == als.sha256
-    assert als.sha256 == "9fb41c13f9085e3417bec6c8ec92c63a2d7cfae19b9139a641d3988cc17d62c4"
+def test_the_als_dataset_declares_no_columns(settings):
+    als = {x.key: x for x in registry.load_datasets(settings.registry_dir)}["als_interactions@v3"]
+    assert als.columns is None
+    assert registry.read_lock(settings.registry_dir)["als_interactions@v3"] == als.sha256

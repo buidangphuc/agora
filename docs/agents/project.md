@@ -35,6 +35,7 @@
 ## Tracker
 <!-- read by: to-tickets -->
 - System: local-only — work items are OpenSpec changes (`openspec/changes/<id>/tasks.md`) grouped by initiatives (`plans/<id>/`); PRs on GitHub `buidangphuc/agora`.
+- Open points without a plan: `BACKLOG.md`, the only list of open work, one line per point with an owner and a trigger. A finished initiative moves its live points there and deletes its folder `plans/<id>/` in the same PR. README "Known gaps" hold only limits of the current behaviour. A done point is deleted, not ticked.
 
 ## Docs
 <!-- read by: domain-modeling, research -->
@@ -45,7 +46,6 @@
 - `compose.yaml` is the only entry point of the local stack; `infra/compose/services.yaml` does not work on its own (paths are relative to the repository root).
 - Two compose stacks: main (`agora`, built only from `origin/main` by `agora_env.py promote`) and one feature env per change/initiative (project = its id). Build worktree code into a feature env, never into `:local` — a stale image gives a wrong-reason red.
 - A change worktree (`../agora-<change>/`) lacks gitignored artifacts (stubs, node_modules, `e2e/.venv` symlink — never commit it); red_first temp worktrees report false "red at head" for stub-dependent tests.
-- `plans/`: initiatives (ASDLC) plus `plans/mlops/` (older free-form plan). ASDLC process docs: `docs/asdlc/`.
 - Two ADR series: `docs/adr/` (ADR-NNNN) and `docs/frontend/adr/` (FE-NNNN, the web apps and packages).
 - Frontend FEATURES ownership: entries routed under `/seller` or `/sell` live in `apps/seller/FEATURES.yaml`, under `/admin` in `apps/admin/FEATURES.yaml`, the rest in `apps/buyer/FEATURES.yaml`; `features.py` reads the `FEATURES.yaml` of every unit of `units.yaml` and fails on one outside it.
 - `order_facts` is the only revenue source; never sum money from `tracking_events` or GA4.

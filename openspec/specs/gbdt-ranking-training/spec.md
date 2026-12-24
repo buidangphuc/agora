@@ -8,8 +8,8 @@ Defines how the recsys batch run trains, gates and publishes a LambdaRank GBDT r
 ### Requirement: The batch run trains a GBDT ranker on governed impressions
 
 When `ENABLE_GBDT` is true the recsys run SHALL train a gradient-boosted decision tree ranker with a LambdaRank objective on
-the `rank_training@v1` dataset (`RANK_DATASET_PATH`, or the latest snapshot under `RANK_DATASET_DIR`), grouped by impression.
-Each row's features SHALL come from the featurestore offline snapshots (`item_popularity@v1`, `item_attributes@v1`) with the
+the `rank_training@v2` dataset (`RANK_DATASET_PATH`, or the latest snapshot under `RANK_DATASET_DIR`), grouped by impression.
+Each row's features SHALL come from the featurestore offline snapshots (`item_popularity@v2`, `item_attributes@v1`) with the
 latest `as_of` not after the row's impression time, in the single order of `RANKING_FEATURES`; a missing or null value SHALL
 be 0. A row with no such `item_popularity` snapshot SHALL be dropped and counted. With no dataset or no `item_popularity`
 snapshot the run SHALL exit 2 before Spark starts, naming `RANK_DATASET_DIR` or `ITEM_FEATURES_DIR`, and register nothing.

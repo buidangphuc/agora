@@ -6,7 +6,7 @@ ops:
   probe     read-only: how many resolved tracking events the planned users have in the analytics export
   mkinputs  write synthetic feature inputs into /work/in (warehouse schemas): tracking events with position and
             impression_id, empty facts and orders
-  rows      read-only: the rows of the newest /features/datasets/rank_training/v1 snapshot for planned impressions
+  rows      read-only: the rows of the newest rank_training snapshot under /features for planned impressions
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import os
 from datetime import datetime
 
 import duckdb
+import feature_views as fv
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -101,7 +102,7 @@ def mkinputs() -> dict:
 
 
 def rows() -> dict:
-    paths = sorted(glob.glob("/features/datasets/rank_training/v1/as_of=*.parquet"))
+    paths = sorted(glob.glob(f"/features/{fv.directory('rank_training')}/as_of=*.parquet"))
     if not paths:
         return {"found": False, "rows": []}
     wanted = set(PLAN.get("impressions", []))

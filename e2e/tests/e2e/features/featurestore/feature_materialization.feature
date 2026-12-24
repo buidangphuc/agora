@@ -1,6 +1,6 @@
 @analytics @batch
 Feature: Features are materialised from the warehouse exports, point in time
-  `python -m featurestore materialize` computes user_activity@v2 and item_popularity@v1 from the
+  `python -m featurestore materialize` computes user_activity@v3 and item_popularity@v2 from the
   Parquet exports of analytics, as of AS_OF, into an offline snapshot with a manifest and into
   Redis (DB 2) under versioned keys. It runs here as the real job image on the stack network.
   (featurestore-materialization / feature-materialization)
@@ -16,5 +16,5 @@ Feature: Features are materialised from the warehouse exports, point in time
   Scenario: A buyer's activity becomes features
     Given a seller with a published listing "L1"
     When a new buyer "b1" views "L1" three times and favourites it, the export cycle completes, and the materialisation job runs
-    Then the online features of "b1" under user_activity@v2 have 3 views in the last 7 days and 1 current favourite
-    And the item_popularity@v1 features of "L1" have at least 3 views and at least 1 current favourite
+    Then the online features of "b1" under user_activity@v3 have 3 views in the last 7 days and 1 current favourite
+    And the item_popularity@v2 features of "L1" have at least 3 views and at least 1 current favourite

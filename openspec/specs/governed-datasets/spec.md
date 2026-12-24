@@ -8,8 +8,9 @@ and the rule that recsys trains only from it and records the dataset lineage on 
 
 ### Requirement: The ALS training dataset is built point-in-time from governed inputs
 
-`python -m featurestore dataset` SHALL build `als_interactions@v1` as of `AS_OF` (default now). It SHALL use only rows with
-`ingested_at` at or before `AS_OF` that occurred in the `DATASET_WINDOW_DAYS` before it, keyed by the stitched `user_key`.
+`python -m featurestore dataset` SHALL build `als_interactions@v3` as of `AS_OF` (default now). It SHALL use only rows with
+`ingested_at` at or before `AS_OF` that occurred in the `DATASET_WINDOW_DAYS` before it, keyed by the stitched `user_key`,
+and only consented activity (capability `recommendations`) and visible reviews (capability `hidden-review-exclusion`). The buyers in the scenarios agreed to personalisation unless a scenario says otherwise.
 Each (user_key, listing_id) row SHALL have:
 - a `weight`, which is the sum of:
   - the tracking event weights (impression 0.5, view 1, click 2, view_cart 2.5, add_to_cart 5, add_shipping_info 6,
@@ -43,7 +44,7 @@ Rows with a weight of 0 or less SHALL be dropped.
 
 ### Requirement: Each dataset build writes a manifest
 
-Each build SHALL write the dataset under `<offline dir>/datasets/als_interactions/v1/as_of=<as_of>.parquet` and a
+Each build SHALL write the dataset under `<offline dir>/datasets/als_interactions/v3/as_of=<as_of>.parquet` and a
 `manifest.json` beside it. The manifest SHALL record:
 - `as_of` and the window in days;
 - the row, user and item counts;
@@ -68,7 +69,7 @@ when no dataset exists. It SHALL never read raw tracking events. Every model it 
 #### Scenario: A trained model names its dataset
 
 - **WHEN** the dataset is built and the recsys ALS job runs on it
-- **THEN** the model the job registered records `als_interactions`, version 1, the dataset's `as_of` and the file SHA-256
+- **THEN** the model the job registered records `als_interactions`, version 3, the dataset's `as_of` and the file SHA-256
   from its manifest
 
 #### Scenario: Recsys refuses to train without a dataset
@@ -79,31 +80,31 @@ when no dataset exists. It SHALL never read raw tracking events. Every model it 
 
 ### Requirement: The ranking training dataset is built point-in-time from impressions
 
-`python -m featurestore dataset` SHALL also build `rank_training@v1`: one row per (`impression_id`, `listing_id`) of an
+`python -m featurestore dataset` SHALL also build `rank_training@v2`: one row per (`impression_id`, `listing_id`) of an
 `impression` event in the `DATASET_WINDOW_DAYS` before `AS_OF`, with the user's `user_key`, the impression's `position`, its
 `occurred_at`, and a `label`: 2 if an `add_to_cart` event carrying the same `impression_id` and `listing_id` occurred at or
 after the impression, else 1 if a `click` did, else 0. Impressions without an `impression_id` or a `user_key` are not rows.
-Only events up to `AS_OF` count, and the manifest and file follow the other datasets (`rank_training/v1/as_of=<stamp>`).
+Only consented events (capability `recommendations`) up to `AS_OF` count, and the manifest and file follow the other datasets (`rank_training/v2/as_of=<stamp>`). The buyers in the scenarios agreed to personalisation unless a scenario says otherwise.
 
 #### Scenario: A clicked impression becomes a positive training row
 
 - **WHEN** a buyer is shown listings in one recommendation row and clicks one of them with the same impressionId, the export cycle completes, and the dataset job runs
-- **THEN** rank_training@v1 has a row for that buyer, impression and listing with label 1
+- **THEN** rank_training@v2 has a row for that buyer, impression and listing with label 1
 
 #### Scenario: An add-to-cart is a stronger positive than a click
 
 - **WHEN** the buyer adds another listing of that row to the cart with the same impressionId, the export cycle completes, and the dataset job runs
-- **THEN** rank_training@v1 has a row for that listing with label 2
+- **THEN** rank_training@v2 has a row for that listing with label 2
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_rank_dataset.py` `test_add_to_cart_beats_a_click_on_the_same_impression`
 
 #### Scenario: An impression without a click is a negative row
 
 - **WHEN** a third listing of that row is never clicked
-- **THEN** rank_training@v1 has a row for it with label 0 and the row's position
+- **THEN** rank_training@v2 has a row for it with label 0 and the row's position
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_rank_dataset.py` `test_columns_types_and_the_three_labels`
 
 #### Scenario: Impressions after AS_OF are not in the ranking dataset
 
 - **WHEN** the events hold one impression before AS_OF and one after it, and the dataset job runs with that AS_OF
-- **THEN** rank_training@v1 has a row for the first and none for the second
+- **THEN** rank_training@v2 has a row for the first and none for the second
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_rank_dataset.py` `test_impressions_after_as_of_or_outside_the_window_are_not_rows`

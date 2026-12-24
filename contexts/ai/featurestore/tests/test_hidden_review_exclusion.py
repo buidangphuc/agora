@@ -156,8 +156,8 @@ def test_popularity_v2_null_review_id_still_counted(dirs, settings, redis):
     assert row["avg_rating"] == 4.0
 
 
-def test_popularity_v2_non_review_columns_equal_v1(dirs, settings, redis):
-    """Scenario: Hidden review exclusion: non-review columns match v1."""
+def test_popularity_v2_non_review_columns_ignore_the_hide(dirs, settings, redis):
+    """Scenario: Hidden review exclusion: a hide changes no other column."""
     events = [
         {"id": "e1", "type": "view", "user": "u1", "listing": "L1", "at": h(1)},
         {"id": "e2", "type": "click", "user": "u1", "listing": "L1", "at": h(2)},
@@ -173,14 +173,22 @@ def test_popularity_v2_non_review_columns_equal_v1(dirs, settings, redis):
         _rev("f4", "R1", 5, h(8)),
         _hide("f5", "R1", h(4)),
     ]
+    write_inputs(dirs[0], events=events, facts=facts[:-1])
+    visible = _view(settings, redis, "item_popularity@v2")
     write_inputs(dirs[0], events=events, facts=facts)
-    v1 = _view(settings, redis, "item_popularity@v1")
-    v2 = _view(settings, redis, "item_popularity@v2")
+    hidden = _view(settings, redis, "item_popularity@v2")
     cols = ["views_7d", "clicks_7d", "add_to_cart_7d", "favorites_current", "ctr_7d"]
-    assert v2.keys() == v1.keys()
-    for k in v1:
-        assert {c: v2[k][c] for c in cols} == {c: v1[k][c] for c in cols}
-    assert v1["L1"]["favorites_current"] == 1 and v1["L1"]["ctr_7d"] == 0.5
+    assert (visible["L1"]["review_count"], hidden["L1"]["review_count"]) == (1, 0)
+    assert hidden.keys() == visible.keys()
+    for k in visible:
+        assert {c: hidden[k][c] for c in cols} == {c: visible[k][c] for c in cols}
+    assert {c: hidden["L1"][c] for c in cols} == {
+        "views_7d": 1,
+        "clicks_7d": 1,
+        "add_to_cart_7d": 1,
+        "favorites_current": 1,
+        "ctr_7d": 0.5,
+    }
 
 
 # ---- Task 3: als_interactions@v3 ----
@@ -280,20 +288,24 @@ def test_als_v3_keeps_consent_filter(dirs, env):
 # ---- Task 4: lock ----
 
 
-def test_new_versions_locked_old_hashes_unchanged():
-    """Scenario: Hidden review exclusion: new versions are registered and locked."""
+def test_each_definition_has_one_locked_version():
+    """Scenario: Hidden review exclusion: a replaced definition is gone."""
     from conftest import ROOT
 
     reg = ROOT / "registry"
-    views = registry.load_registry(reg)
-    keys = {v.key for v in views} | {x.key for x in registry.load_datasets(reg)}
-    assert {"item_popularity@v2", "als_interactions@v3"} <= keys
-    registry.check_lock(reg, views, registry.load_datasets(reg))
-    lock = registry.read_lock(reg)
-    assert {"item_popularity@v2", "als_interactions@v3"} <= set(lock)
-    assert lock["item_popularity@v1"].startswith("82c25539")
-    assert lock["als_interactions@v1"].startswith("9fb41c13")
-    assert lock["als_interactions@v2"].startswith("b8edcca4")
+    views, datasets = registry.load_registry(reg), registry.load_datasets(reg)
+    registry.check_lock(reg, views, datasets)
+    keys = sorted(x.key for x in [*views, *datasets])
+    assert keys == sorted(registry.read_lock(reg)) == [
+        "als_interactions@v3",
+        "item_attributes@v1",
+        "item_attributes@v2",
+        "item_popularity@v2",
+        "rank_training@v2",
+        "user_activity@v3",
+        "user_preferences@v2",
+    ]
+    assert len(list((reg / "sql").glob("*.sql"))) == len(keys)
 
 
 def test_editing_locked_view_exits_4(dirs, env, redis, registry_copy, monkeypatch):
@@ -303,7 +315,7 @@ def test_editing_locked_view_exits_4(dirs, env, redis, registry_copy, monkeypatc
     from featurestore.settings import Settings
 
     write_inputs(dirs[0], facts=[_rev("f1", "R1", 5, h(10))])
-    sql = registry_copy / "sql/item_popularity.sql"
+    sql = registry_copy / "sql/item_popularity_v2.sql"
     sql.write_text(sql.read_text() + "\n-- edited without a version bump\n")
     orig = Settings.from_env.__func__
     monkeypatch.setattr(
@@ -313,15 +325,6 @@ def test_editing_locked_view_exits_4(dirs, env, redis, registry_copy, monkeypatc
     )
     assert cli.main(["materialize"], env, redis) == 4
     assert not list(dirs[1].glob("runs/*"))
-
-
-def test_popularity_v1_unchanged(dirs, settings, redis):
-    """Scenario: Hidden review exclusion: old versions still count hidden reviews."""
-    facts = [_rev("f1", "R1", 5, h(10)), _rev("f2", "R2", 1, h(9)), _hide("f3", "R2", h(5))]
-    write_inputs(dirs[0], facts=facts)
-    row = _view(settings, redis, "item_popularity@v1")["L1"]
-    assert row["review_count"] == 2
-    assert row["avg_rating"] == 3.0
 
 
 # --- task 6: README documents the new versions (documentation, no scenario) ---
@@ -347,7 +350,7 @@ def test_readme_view_table_lists_item_popularity_v2_task6():
 def test_readme_dataset_command_row_lists_als_v3_task6():
     rows = _table_row("| `dataset`")
     assert len(rows) == 1
-    assert "als_interactions@v1|v2|v3" in rows[0]
+    assert "als_interactions@v3" in rows[0]
 
 
 def test_readme_documents_review_id_input_task6():

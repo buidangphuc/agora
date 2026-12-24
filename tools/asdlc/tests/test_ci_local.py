@@ -75,3 +75,20 @@ def test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere(repo
     broken = run(repo, "proto")
     assert broken.returncode == 1
     assert 'field "2" with name "b" on message "Demo" was deleted' in broken.stdout + broken.stderr
+
+
+def test_the_specs_job_accepts_a_deleted_plan(repo: Path) -> None:
+    tools = repo / "tools/asdlc"
+    tools.mkdir(parents=True)
+    for name in ("spec_job.sh", "unit_path.sh", "units.py", "cross_change_check.py"):
+        shutil.copy(SCRIPT.parent / name, tools / name)
+    shutil.copy(SCRIPT.parents[2] / "units.yaml", repo / "units.yaml")
+    plan = repo / "plans/finished/slices.yaml"
+    plan.parent.mkdir(parents=True)
+    plan.write_text("initiative: finished\nslices: []\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "a finished plan")
+    git(repo, "rm", "-q", plan.relative_to(repo).as_posix())
+    git(repo, "commit", "-q", "-m", "delete the plan")
+    result = run(repo, "specs", base="HEAD~1")
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -99,7 +99,9 @@ def _shared() -> Shared:
         _edit_price(w, seller, c, 150_000)
         for lid, n in ((a, 3), (b, 1)):
             for _ in range(n):
-                resp = tii.post_track([tii.view(f"e2e-fia-{tag}", listingId=lid)], buyer.token)
+                resp = tii.post_track(
+                    [tii.view(f"e2e-fia-{tag}", listingId=lid)], buyer.token, personalised=True
+                )
                 assert resp.status_code == 202, resp.text[:300]
         _SHARED = Shared(seller, buyer, a, b, c, cat_a, cat_b, 111_000, 150_000)
     return _SHARED

@@ -43,6 +43,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
+import feature_views as fv
 import item_attributes_support as attributes
 import pandas as pd
 import registry_support as registry
@@ -65,7 +66,7 @@ PREFIX = "recs:v1"
 SUMMARY_MARK = "recsys done: "
 
 
-# The tracking-event weights of als_interactions@v1 (spec: featurestore-datasets).
+# The tracking-event weights of als_interactions (spec: featurestore-datasets).
 EVENT_WEIGHTS = {
     "impression": 0.5,
     "view": 1.0,
@@ -100,7 +101,7 @@ def _write_dataset(rows: list[dict], root: str = WORK) -> str | None:
     grouped["interactions"] = grouped["interactions"].astype("int64")
     as_of = datetime.now(timezone.utc)
     stamp = as_of.strftime("%Y%m%dT%H%M%SZ")
-    directory = f"{root}/datasets/als_interactions/v1"
+    directory = f"{root}/{fv.directory('als_interactions')}"
     os.makedirs(directory, exist_ok=True)
     path = f"{directory}/as_of={stamp}.parquet"
     grouped[["user_key", "listing_id", "weight", "interactions", "last_occurred_at"]].to_parquet(
@@ -110,7 +111,7 @@ def _write_dataset(rows: list[dict], root: str = WORK) -> str | None:
         file_sha = hashlib.sha256(f.read()).hexdigest()
     manifest = {
         "name": "als_interactions",
-        "version": 1,
+        "version": fv.VERSIONS["als_interactions"],
         "as_of": as_of.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "window_days": 30,
         "rows": int(len(grouped)),
@@ -297,7 +298,7 @@ def main() -> int:
         base_env.setdefault("GATE_MIN_ITEM_COVERAGE", "0")
         base_env.setdefault("GATE_MIN_USER_COVERAGE", "0")
     if PLAN.get("dataset_mounted"):
-        base_env["DATASET_DIR"] = "/dataset/datasets/als_interactions/v1"
+        base_env["DATASET_DIR"] = f"/dataset/{fv.directory('als_interactions')}"
         base_env.pop("DATASET_PATH", None)
     elif fixture:
         base_env["DATASET_PATH"] = fixture

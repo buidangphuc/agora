@@ -1,6 +1,6 @@
 # featurestore — nightly batch (CronJob), a sibling of recsys. Runs the
 # three featurestore commands in ONE pod, in order (featurestore-cluster-job):
-#   init materialize -> init parity -> main dataset (als_interactions@v1)
+#   init materialize -> init parity -> main dataset (als_interactions@v3, rank_training@v2)
 # Init containers run sequentially and stop at the first failure, so refused row counts, a
 # parity mismatch (exit 3) or registry drift (exit 4) means no dataset is built that night.
 # recsys then trains on the previous dataset for one night (MAX_DATASET_AGE_MINUTES) and is

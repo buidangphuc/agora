@@ -56,7 +56,7 @@ def _attributes(tmp_path, rows=None):
 def test_new_settings_are_declared_with_their_defaults():
     s = load_settings({})
     assert s.item_attributes_dir == "/features/item_attributes/v1"
-    assert s.user_preferences_dir == "/features/user_preferences/v1"
+    assert s.user_preferences_dir == "/features/user_preferences/v2"
     assert s.two_tower_require_attributes is False and s.two_tower_max_categories == 64
     assert load_settings({"TWO_TOWER_REQUIRE_ATTRIBUTES": "true"}).two_tower_require_attributes is True
 

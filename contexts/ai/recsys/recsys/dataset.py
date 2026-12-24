@@ -110,7 +110,7 @@ def resolve_dataset(settings: Settings, now: datetime | None = None) -> Dataset:
 
 
 def resolve_rank_dataset(settings: Settings) -> Dataset:
-    """RANK_DATASET_PATH, else the latest complete snapshot under RANK_DATASET_DIR (``rank_training@v1``)."""
+    """RANK_DATASET_PATH, else the latest complete snapshot under RANK_DATASET_DIR (``rank_training@v2``)."""
     return resolve_named(
         settings.rank_dataset_dir, settings.rank_dataset_path, "RANK_DATASET_DIR", "RANK_DATASET_PATH"
     )

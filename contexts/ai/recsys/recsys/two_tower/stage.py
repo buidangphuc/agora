@@ -1,12 +1,12 @@
 """The two-tower stage of the batch run: governed features and pairs in, publishable vectors out.
 
 Inputs, all governed:
-- the item catalogue and item features: the latest ``item_popularity@v1`` snapshot (every row is a
+- the item catalogue and item features: the latest ``item_popularity@v2`` snapshot (every row is a
   catalogue item, so an item with no interactions in the dataset still gets a vector);
-- user features: the latest ``user_activity@v2`` snapshot (a user without a row trains as all zeros);
+- user features: the latest ``user_activity@v3`` snapshot (a user without a row trains as all zeros);
 - attributes (optional, see ``TWO_TOWER_REQUIRE_ATTRIBUTES``): the latest ``item_attributes@v1`` snapshot
   (category, price; a listing present only here is in the catalogue with no engagement) and the latest
-  ``user_preferences@v1`` snapshot (preferred categories);
+  ``user_preferences@v2`` snapshot (preferred categories);
 - the training pairs: the run's own ``als_interactions`` dataset pairs (sampled to
   ``TWO_TOWER_MAX_PAIRS``); a seeded fraction of them (``TWO_TOWER_HOLDOUT_FRACTION``) is held out and
   the towers are judged on it (``recall@10`` and ``coverage@10``) before they can publish.
@@ -32,10 +32,10 @@ from recsys.two_tower.pipeline import TwoTowerReport, train_and_index_two_tower
 
 log = logging.getLogger("recsys.two_tower.stage")
 
-ITEM_VIEW, ITEM_VERSION = "item_popularity", 1
-USER_VIEW, USER_VERSION = "user_activity", 2
+ITEM_VIEW, ITEM_VERSION = "item_popularity", 2
+USER_VIEW, USER_VERSION = "user_activity", 3
 ATTRIBUTES_VIEW, ATTRIBUTES_VERSION = "item_attributes", 1
-PREFERENCES_VIEW, PREFERENCES_VERSION = "user_preferences", 1
+PREFERENCES_VIEW, PREFERENCES_VERSION = "user_preferences", 2
 
 # The candidate's evaluation protocol: a seeded holdout of the training pairs, retrieval over the catalogue.
 EVAL_PROTOCOL = "seeded-pair-holdout-v1"

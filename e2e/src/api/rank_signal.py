@@ -1,6 +1,6 @@
 """Seeds the stack's own ranking events so that clicks depend on item price (RAT-34 fixture).
 
-The nightly chain trains on `rank_training@v1`, which the featurestore builds from the impression and
+The nightly chain trains on `rank_training`, which the featurestore builds from the impression and
 click events the stack received. Real traffic carries no learnable signal beyond popularity, so a GBDT
 trained on it only ties the fixed-weight baseline. The fixture therefore posts, through the gateway
 edge like any browser, impression lists whose clicks depend on item price (cheap items are clicked),
@@ -68,7 +68,7 @@ def post_listings(n: int = N_ITEMS) -> list[tuple[str, int]]:
 def _post(beacons: list[dict]) -> int:
     accepted = 0
     for i in range(0, len(beacons), _BATCH):
-        resp = tii.post_track(beacons[i : i + _BATCH])
+        resp = tii.post_track(beacons[i : i + _BATCH], personalised=True)
         assert resp.status_code == 202, (resp.status_code, resp.text[:300])
         accepted += int(resp.json().get("accepted", 0))
     assert accepted == len(beacons), f"{accepted} of {len(beacons)} beacons accepted"

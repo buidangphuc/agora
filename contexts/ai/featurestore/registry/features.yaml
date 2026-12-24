@@ -10,9 +10,9 @@
 # export is absent) and the parameter $as_of (see featurestore/inputs.py). Feature types: int, float, string.
 views:
   - name: user_activity
-    version: 2
+    version: 3
     entity: user_key
-    sql: sql/user_activity.sql
+    sql: sql/user_activity_v3.sql
     features:
       views_7d: int
       clicks_7d: int
@@ -20,18 +20,6 @@ views:
       favorites_current: int
       follows_current: int
       paid_orders_30d: int
-  - name: item_popularity
-    version: 1
-    entity: listing_id
-    sql: sql/item_popularity.sql
-    features:
-      views_7d: int
-      clicks_7d: int
-      add_to_cart_7d: int
-      favorites_current: int
-      review_count: int
-      avg_rating: float
-      ctr_7d: float
   - name: item_popularity
     version: 2
     entity: listing_id
@@ -62,29 +50,13 @@ views:
       price: int
       status: string
   - name: user_preferences
-    version: 1
+    version: 2
     entity: user_key
-    sql: sql/user_preferences.sql
+    sql: sql/user_preferences_v2.sql
     features:
       preferred_categories: string
 
 datasets:
-  - name: als_interactions
-    version: 1
-    sql: sql/als_interactions_v1.sql
-  - name: rank_training
-    version: 1
-    sql: sql/rank_training_v1.sql
-    columns:
-      user_key: string
-      impression_id: string
-      listing_id: string
-      position: int
-      label: int
-      occurred_at: timestamp
-  - name: als_interactions
-    version: 2
-    sql: sql/als_interactions_v2.sql
   - name: als_interactions
     version: 3
     sql: sql/als_interactions_v3.sql

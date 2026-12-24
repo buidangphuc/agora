@@ -1,12 +1,12 @@
 """Tower inputs from the featurestore's offline snapshots (governed, versioned, point in time).
 
-The towers read ``item_popularity@v1`` and ``user_activity@v2`` snapshots written by
+The towers read ``item_popularity@v2`` and ``user_activity@v3`` snapshots written by
 ``python -m featurestore materialize`` to ``<offline dir>/<view>/v<n>/as_of=<YYYYMMDDTHHMMSSZ>.parquet``
 (the entity column is ``listing_id`` / ``user_key``). The job mounts that offline dir read-only, like the
 dataset. The latest ``as_of`` in the directory is used, or an explicit file; with none the run refuses to
 start (ConfigError, exit 2) rather than train on invented features.
 
-``item_attributes@v1`` (category, price) and ``user_preferences@v1`` (preferred categories) are read the
+``item_attributes@v1`` (category, price) and ``user_preferences@v2`` (preferred categories) are read the
 same way and are optional: without them category, price and preferences stay 0 (nothing here substitutes a
 constant), and ``TWO_TOWER_REQUIRE_ATTRIBUTES`` turns a missing item snapshot into a ConfigError. Average
 order value has no view yet and stays 0.
@@ -115,7 +115,7 @@ def _num(row: dict[str, Any], key: str) -> float:
 
 
 def item_features(row: dict[str, Any], attributes: dict[str, Any] | None = None) -> dict[str, Any]:
-    """ItemTower inputs from an ``item_popularity@v1`` row (``{}`` for a listing with no engagement row)
+    """ItemTower inputs from an ``item_popularity@v2`` row (``{}`` for a listing with no engagement row)
     and, when given, its ``item_attributes@v1`` row (``category_id``, ``price``). Without the attribute
     row those two are left out and the tower reads them as 0."""
     engagement = (
@@ -136,8 +136,8 @@ def item_features(row: dict[str, Any], attributes: dict[str, Any] | None = None)
 
 
 def user_features(row: dict[str, Any], preferences: dict[str, Any] | None = None) -> dict[str, Any]:
-    """UserTower inputs from a ``user_activity@v2`` row (``{}`` for a user with no activity row) and,
-    when given, the ``user_preferences@v1`` row (``preferred_categories``, comma-joined). Average order
+    """UserTower inputs from a ``user_activity@v3`` row (``{}`` for a user with no activity row) and,
+    when given, the ``user_preferences@v2`` row (``preferred_categories``, comma-joined). Average order
     value has no view and is left out (the tower reads it as 0)."""
     activity = _num(row, "views_7d") + _num(row, "clicks_7d") + _num(row, "add_to_cart_7d")
     out: dict[str, Any] = {

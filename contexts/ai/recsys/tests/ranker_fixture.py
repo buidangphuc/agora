@@ -66,7 +66,7 @@ def write_rank_dataset(directory: Path, rows: list[dict], as_of: str = "20261005
     df = df.astype({"position": "int64", "label": "int64"})
     df.to_parquet(parquet, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
     manifest = {
-        "name": "rank_training", "version": 1, "as_of": as_of, "window_days": 30, "rows": len(df),
+        "name": "rank_training", "version": 2, "as_of": as_of, "window_days": 30, "rows": len(df),
         "users": int(df["user_key"].nunique()), "items": int(df["listing_id"].nunique()),
         "definition_sha256": "r" * 64, "input_watermark": "2026-10-05T02:00:00Z",
         "file_sha256": hashlib.sha256(parquet.read_bytes()).hexdigest(), "file": parquet.name,

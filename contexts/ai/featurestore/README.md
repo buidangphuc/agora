@@ -17,15 +17,14 @@ are empty and the job warns (and fails parity if the previous run had rows for t
 
 | View | Entity | Features |
 | --- | --- | --- |
-| `user_activity@v2` | `user_key` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `follows_current`, `paid_orders_30d` |
-| `item_popularity@v1` | `listing_id` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `review_count`, `avg_rating`, `ctr_7d` |
+| `user_activity@v3` | `user_key` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `follows_current`, `paid_orders_30d` |
 | `item_popularity@v2` | `listing_id` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `review_count`, `avg_rating`, `ctr_7d` (reviews with a `hide` moderation decision are excluded from `review_count` and `avg_rating`) |
 | `item_attributes@v1` | `listing_id` | `seller_id`, `category_id` (strings), `price` (int, minor units); null when unknown |
 | `item_attributes@v2` | `listing_id` | `seller_id`, `category_id`, `price` as v1, plus `status` (string, the `ListingStatus` enum name such as `LISTING_STATUS_PUBLISHED`); null when unknown |
-| `user_preferences@v1` | `user_key` | `preferred_categories`: up to three category ids, comma-joined |
+| `user_preferences@v2` | `user_key` | `preferred_categories`: up to three category ids, comma-joined |
 
 `item_attributes@v1` is the latest recorded change of each listing with `updated_at <= AS_OF` (a listing edited later is
-absent from that snapshot). `user_preferences@v1` ranks categories by the user's views (1), clicks (2) and add-to-carts (5) on
+absent from that snapshot). `user_preferences@v2` ranks categories by the user's views (1), clicks (2) and add-to-carts (5) on
 listings with a known category in `(AS_OF - 30d, AS_OF]`, weight descending then name; users with none have no row.
 `item_attributes@v2` adds `status`, read from an optional `status` column of `listing_sellers.parquet`. When the column is
 absent the job still succeeds, `status` is null for every listing and a warning naming `status` goes to stderr;
@@ -34,9 +33,17 @@ Feature types are `int`, `float` and `string`.
 
 `paid_orders_30d` is the number of distinct paid orders (`order_facts.status = 'PAID'`) whose `buyer_id` is the user,
 with `occurred_at` in `(AS_OF - 30d, AS_OF]`. Order lines without a `buyer_id` (rows ingested before the column
-existed) count for nobody; a buyer with orders but no events still gets a row. Refunds and cancellations do not lower
-it (order_facts only holds PAID facts). `user_activity@v1` was retired by `order-facts-buyer`; the job exits 2 if
+existed) count for nobody. Refunds and cancellations do not lower it (order_facts only holds PAID facts). The job exits 2 if
 `order_facts.parquet` has no `buyer_id` column (upgrade `analytics` first, wait one export cycle).
+
+**Consent.** Every per-user view and dataset counts an event only with personalisation consent: `consent_personalization`
+true, `consent_version > 0`, and after the user's latest event with `consent_personalization` false. A missing value or column
+counts as refused. `user_activity@v3` applies the same boundary to favourites, follows and paid orders, and ignores favourites
+and follows older than 13 months. A user without a consented event has no row in any of them. The `item_*` views are
+per-listing totals without a user key and are not filtered by consent.
+
+**One version per name.** A replaced definition is deleted with its SQL and its lock entry, so no reader can keep an old one.
+Only `item_attributes` has two versions, both in use.
 
 **Point in time.** Everything is computed as of `AS_OF` (RFC 3339 with offset; empty or unset means now, UTC). The SQL
 only sees the views `events` and `facts` (`ingested_at <= AS_OF`), `orders` (`occurred_at <= AS_OF`) and `listings` (`updated_at <= AS_OF`), created by
@@ -57,11 +64,14 @@ RFC 3339 UTC ending in `Z`. The old `fs:u:` / `fs:i:` keys are gone.
 (`isclose` 1e-9, equality otherwise). `python -m featurestore parity` repeats this on the latest manifest.
 
 Parity also checks the manifest's row counts and refuses the run (exit 3, `row count refused view=.. rows=.. previous=..
-reason=..`) when `user_activity` or `item_popularity` has no rows, or when any view lost more than
+reason=..`) when `item_popularity` has no rows, or when an `item_*` view lost more than
 `FEATURESTORE_MAX_ROW_DROP_PCT` percent of its rows (default 50; exactly 50 passes, 100 turns the check off) against the
-previous manifest: the greatest earlier `as_of` that was not itself refused. The refusal is decided before anything is
-published: a refused run writes no snapshot and touches no online key, so recsys and ai keep reading the
-last accepted run. Its manifest is marked `row_counts_refused`, so a retry does not accept the drop, and a refused
+previous manifest: the greatest earlier `as_of` that was not itself refused. Views keyed by `user_key` are exempt: they may
+shrink to nothing when users withdraw consent, and a refusal would keep the online keys of those users. A broken export
+is refused only when it also costs item rows. One that lost just the consent columns or the user keys is accepted and
+deletes the online keys of every user; `materialize` then prints `warning: <view> has no rows, the previous run had <n>`
+to stderr. The refusal is decided before anything is published: a refused run writes no
+snapshot and touches no online key, so recsys and ai keep reading the last accepted run. Its manifest is marked `row_counts_refused`, so a retry does not accept the drop, and a refused
 repeat of an accepted `AS_OF` leaves the accepted manifest as the baseline; a refused run that
 died before its manifest leaves nothing behind. If the drop is real, run `materialize` once with `FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run
 becomes the new baseline. The manifest records the threshold as `max_row_drop_pct` and `parity` uses it, so `parity`
@@ -73,24 +83,20 @@ run.
 | --- | --- |
 | `materialize` | compute, write offline + online, parity gate |
 | `parity` | compare Redis with the latest run's snapshots |
-| `dataset` | build every registered governed dataset version (`als_interactions@v1|v2|v3`, `rank_training@v1|v2`) as of `AS_OF` into `<offline>/datasets/<name>/v<n>/as_of=<stamp>.parquet` + `.manifest.json`; window `DATASET_WINDOW_DAYS` (default 30) |
+| `dataset` | build every registered governed dataset version (`als_interactions@v3`, `rank_training@v2`) as of `AS_OF` into `<offline>/datasets/<name>/v<n>/as_of=<stamp>.parquet` + `.manifest.json`; window `DATASET_WINDOW_DAYS` (default 30) |
 | `lock` | regenerate `registry/features.lock` after a deliberate definition change |
 
 Exit codes: 0 ok, 2 config/missing input, 3 parity mismatch or refused row counts (`parity mismatch view=.. entity=.. feature=..
 online=.. offline=..`), 4 registry drift (a definition changed without a version bump, or a view missing from the lock).
 
-**Ranking dataset.** `rank_training@v1` has one row per (`impression_id`, `listing_id`) of an `impression` event in the
+**Ranking dataset.** `rank_training@v2` has one row per (`impression_id`, `listing_id`) of an `impression` event in the
 window: `user_key`, `impression_id`, `listing_id`, `position`, `label`, `occurred_at`. `label` is 2 when an `add_to_cart`
 with the same `impression_id` and `listing_id` happened at or after the impression, else 1 for a `click`, else 0. Registry
 datasets may declare `columns:` (name to `string|int|float|timestamp`); without it the `als_interactions` columns apply.
 recsys' GBDT trainer reads it (change `recsys-gbdt-trainer`).
-`rank_training@v2` (`registry/sql/rank_training_v2.sql`) has the same columns and label but counts an event only
-with personalization consent (`consent_personalization` true, `consent_version > 0`, after the user's latest opt-out);
-`als_interactions@v2` applies the same filter. recsys still reads the v1 datasets by default
-(`DATASET_DIR`, `RANK_DATASET_DIR` in `contexts/ai/recsys/recsys/config.py`).
 
-`als_interactions@v3` is `als_interactions@v2` minus hidden reviews: a review event whose `review_id` was hidden by a
-moderation decision is dropped. Facts input `review_id` is nullable (null for non-review events, which are never excluded).
+A review whose `review_id` was hidden by a moderation decision counts neither in `als_interactions@v3` nor in
+`item_popularity@v2`. The facts input `review_id` is nullable (null for non-review events, which are never excluded).
 
 **Erasure.** Rows keyed `erased:<hex>` never become user features or `als_interactions` rows, and `materialize`
 deletes `user_activity` and `user_preferences` online keys of users absent from the run before it writes the
@@ -128,8 +134,8 @@ The compose `featurestore` service (profile `featurestore`) is owned by the root
 ## Gotchas
 
 - Features are at most one export cycle behind the warehouse (`PARQUET_EXPORT_INTERVAL_SECONDS`).
-- Users without events or facts before `AS_OF` have no row at all.
-- An `AS_OF` before the first event gives empty required views: the run is refused, writes no snapshot and exits 3.
+- Users without a consented event before `AS_OF` have no row at all.
+- An `AS_OF` before the first event gives an empty `item_popularity`: the run is refused, writes no snapshot and exits 3.
 - `user_key` equals the user id for logged-in users and `anon:<id>` otherwise; engagement facts join on `user_id`.
 
 ## Links

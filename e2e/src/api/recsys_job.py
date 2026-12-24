@@ -97,6 +97,7 @@ def run_actions(actions: list[dict], *, buyer_id: str = "") -> list[JobResult]:
         shutil.copy(
             _DRIVER.with_name("item_attributes_support.py"), work / "item_attributes_support.py"
         )
+        shutil.copy(_DRIVER.with_name("feature_views.py"), work / "feature_views.py")
         plan = {
             # keys read when driver.py is imported
             "namespace": "e2e_recsys_rat",

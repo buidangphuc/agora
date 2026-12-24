@@ -31,6 +31,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
+import feature_views as fv
 import item_attributes_support as attributes
 import pandas as pd
 import registry_support as registry
@@ -85,7 +86,7 @@ def _dataset(directory: str, variant: str = "base") -> str:
     path = f"{directory}/as_of=20261005T020000Z.parquet"
     df.to_parquet(path, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
     sha = hashlib.sha256(open(path, "rb").read()).hexdigest()  # noqa: SIM115
-    manifest = {"name": "als_interactions", "version": 1, "as_of": "20261005T020000Z", "window_days": 30,
+    manifest = {"name": "als_interactions", "version": fv.VERSIONS["als_interactions"], "as_of": "20261005T020000Z", "window_days": 30,
                 "rows": len(df), "users": int(df["user_key"].nunique()), "items": int(df["listing_id"].nunique()),
                 "definition_sha256": "d" * 64, "input_watermark": "2026-10-05T02:00:00Z",
                 "file_sha256": sha, "file": os.path.basename(path)}  # fmt: skip
@@ -94,8 +95,9 @@ def _dataset(directory: str, variant: str = "base") -> str:
 
 
 def _features(kind: str | None, root: str) -> dict[str, str]:
-    """item_popularity@v1 / user_activity@v2 snapshot fixtures; returns the env that points at them."""
-    item_dir, user_dir = f"{root}/item_popularity/v1", f"{root}/user_activity/v2"
+    """item_popularity / user_activity snapshot fixtures; returns the env that points at them."""
+    item_dir = f"{root}/{fv.directory('item_popularity')}"
+    user_dir = f"{root}/{fv.directory('user_activity')}"
     os.makedirs(item_dir, exist_ok=True)
     os.makedirs(user_dir, exist_ok=True)
     if kind in ("standard", "with_blank"):

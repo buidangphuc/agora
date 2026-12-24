@@ -15,6 +15,7 @@ from pathlib import Path
 from tests.e2e.flows import fsm_job_flow as job
 
 _DRIVER = Path(__file__).with_name("fsd_job_driver.py")
+_FEATURE_VIEWS = Path(__file__).with_name("feature_views.py")
 
 new_offline_dir = job.new_offline_dir
 drop_offline_dir = job.drop_offline_dir
@@ -30,6 +31,7 @@ def inspect(op: str, offline: Path | None = None, **plan) -> dict:
     work = Path(tempfile.mkdtemp(prefix="fsd-drv-"))
     try:
         shutil.copy(_DRIVER, work / "driver.py")
+        shutil.copy(_FEATURE_VIEWS, work / "feature_views.py")
         (work / "plan.json").write_text(json.dumps({"op": op, **plan}))
         work.chmod(0o777)
         args = ["docker", "run", "--rm", "-v", f"{work}:/work:ro"]

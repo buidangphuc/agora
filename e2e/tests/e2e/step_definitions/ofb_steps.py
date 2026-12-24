@@ -5,8 +5,8 @@ Kafka and is exported to `order_facts.parquet` on the analytics volume (read thr
 The job runs as the real image on the stack network and writes Redis DB 3. The window, count and
 missing-buyer scenarios feed that same image synthetic order lines (ofb_flow.make_inputs).
 
-One paid order is shared by the two real-stack scenarios (see `_shared`); the first scenario that
-needs it creates it and waits for the export (PARQUET_EXPORT_INTERVAL_SECONDS, 300 s locally).
+One batch is shared by the real-stack scenarios (see `_shared`): a buyer who agreed to personalisation
+and one who refused it, each with views and a paid order. The first scenario that needs it creates it and waits for the export (PARQUET_EXPORT_INTERVAL_SECONDS, 300 s locally).
 Override the wait with OFB_EXPORT_WAIT_S.
 """
 
@@ -23,6 +23,8 @@ from pathlib import Path
 import pytest
 from pytest_bdd import then, when
 
+from tests.e2e.flows import feature_views as fv
+from tests.e2e.flows import fsd_job_flow as fsd
 from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.flows import ofb_flow as ofb
 from tests.e2e.support import efe_support as e
@@ -48,6 +50,8 @@ class Shared:
     buyer: Actor
     order_id: str
     listings: list[str]
+    refused: Actor
+    refused_order_id: str
     rows: list[dict] = field(default_factory=list)
     exported: bool = False
 
@@ -55,47 +59,67 @@ class Shared:
 _SHARED: Shared | None = None
 
 
-def _shared() -> Shared:
-    """A new buyer pays one order of two listings (one seller), once per module.
+def _view(w: OicWorld, buyer: Actor, *, personalised: bool) -> None:
+    body = tii.view(f"e2e-ofb-{uuid.uuid4().hex[:10]}", listingId=e.listing_id(w, "L1"))
+    resp = tii.post_track([body], buyer.token, personalised=personalised)
+    assert resp.status_code == 202, (resp.status_code, resp.text[:300])
 
-    A visitor's view comes first: the job refuses a run in which no listing has any activity.
+
+def _pay(w: OicWorld, buyer: Actor, *listings: str) -> str:
+    oic.post(w, buyer, oic.CART, "ClearCart", {})
+    oic.ensure_address(w, buyer)
+    for name in listings:
+        oic.add_to_cart(w, buyer, name, 1)
+    orders = oic.ok(oic.checkout(w, buyer)).get("orders", [])
+    assert len(orders) == 1, f"one seller, one checkout -> one order, got {orders}"
+    order_id = orders[0]["id"]
+    oic.pay_order(w, buyer, order_id)
+    oic.wait_status(w, buyer, order_id, oic.PAID)
+    return order_id
+
+
+def _shared() -> Shared:
+    """Two new buyers view a listing and pay one order each, once per module.
+
+    The first agreed to personalisation and orders two listings of one seller. The second refused it,
+    then favourites the listing and orders it.
     """
     global _SHARED
     if _SHARED is None:
         w = OicWorld()
         e.seller_with_listings(w, 2)
-        view = tii.view(f"e2e-ofb-{uuid.uuid4().hex[:10]}", listingId=e.listing_id(w, "L1"))
-        resp = tii.post_track([view])
-        assert resp.status_code == 202, (resp.status_code, resp.text[:300])
         buyer = register(w, "b1", "buyer")
-        oic.post(w, buyer, oic.CART, "ClearCart", {})
-        oic.ensure_address(w, buyer)
-        oic.add_to_cart(w, buyer, "L1", 1)
-        oic.add_to_cart(w, buyer, "L2", 1)
-        orders = oic.ok(oic.checkout(w, buyer)).get("orders", [])
-        assert len(orders) == 1, f"one seller, one checkout -> one order, got {orders}"
-        order_id = orders[0]["id"]
-        oic.pay_order(w, buyer, order_id)
-        oic.wait_status(w, buyer, order_id, oic.PAID)
-        _SHARED = Shared(buyer, order_id, [e.listing_id(w, "L1"), e.listing_id(w, "L2")])
+        _view(w, buyer, personalised=True)
+        order_id = _pay(w, buyer, "L1", "L2")
+        refused = register(w, "b2", "buyer")
+        _view(w, refused, personalised=False)
+        e.favorite(w, refused, "L1")
+        refused_order_id = _pay(w, refused, "L1")
+        listings = [e.listing_id(w, "L1"), e.listing_id(w, "L2")]
+        _SHARED = Shared(buyer, order_id, listings, refused, refused_order_id)
     return _SHARED
 
 
 def _wait_export(s: Shared) -> Shared:
-    """Poll the analytics volume until order_facts.parquet holds both lines of the order."""
+    """Poll the analytics volume until the exports hold the orders, the views and the favourite."""
     if s.exported:
         return s
+    favourite = [s.refused.user_id, s.listings[0]]
     deadline = time.monotonic() + EXPORT_WAIT_S
-    last: dict = {}
+    orders: list[dict] = []
+    probe: dict = {}
     while time.monotonic() < deadline:
-        last = ofb.inspect_orders([s.order_id])
-        if len(last["rows"]) >= 2:
-            s.rows, s.exported = last["rows"], True
+        orders = ofb.inspect_orders([s.order_id, s.refused_order_id])["rows"]
+        probe = fsm.inspect(
+            "probe", users=[s.buyer.user_id, s.refused.user_id], facts=[favourite], listings=[]
+        )
+        views = all(probe["users"].get(b.user_id) for b in (s.buyer, s.refused))
+        if len(orders) >= 3 and views and probe["facts"].get("|".join(favourite)):
+            s.rows = [r for r in orders if r["order_id"] == s.order_id]
+            s.exported = True
             return s
         time.sleep(POLL_S)
-    raise AssertionError(
-        f"order_facts.parquet did not hold order {s.order_id} in {EXPORT_WAIT_S}s: {last}"
-    )
+    raise AssertionError(f"the export did not hold the batch in {EXPORT_WAIT_S}s: {orders} {probe}")
 
 
 @dataclass
@@ -117,8 +141,8 @@ def ofbx():
         ofb.drop(c.inputs)
 
 
-def _online_features(user: str) -> dict | None:
-    key = f"fs:user_activity:v2:{user}"
+def _online_row(view: str, user: str) -> dict | None:
+    key = fv.online_key(view, user)
     cli = ofb.online()
     try:
         raw = cli.get(key)
@@ -166,23 +190,51 @@ def ofb_rows_carry_buyer(ofbx):
 
 
 # ── feature-materialization: A paid order becomes a user feature ─────────
-@when("a new buyer pays one order, the export cycle completes, and the materialisation job runs")
+@when(
+    "a new buyer who agreed to personalisation views a listing and pays one order, the export cycle "
+    "completes, and the materialisation job runs"
+)
 def ofb_paid_order_job(ofbx):
     ofbx.data["shared"] = _wait_export(_shared())
     ofbx.as_of = ""
     _materialize(ofbx, synthetic=False)
 
 
-@then(
-    "the online paid_orders_30d of that buyer under user_activity@v2 is 1, and that buyer has a row "
-    "although they posted no tracking event"
-)
+@then(f"the online paid_orders_30d of that buyer under {fv.label('user_activity')} is 1")
 def ofb_online_paid_orders(ofbx):
     uid = ofbx.data["shared"].buyer.user_id
-    f = _online_features(uid)
-    assert f is not None, f"fs:user_activity:v2:{uid} is not in Redis DB {ofb.REDIS_DB}"
+    f = _online_row("user_activity", uid)
+    assert f is not None, f"no user_activity row of the buyer in Redis DB {ofb.REDIS_DB}"
     assert f[FEATURE] == 1, f
-    assert f["views_7d"] == 0, f"the buyer posted no tracking event but has views: {f}"
+    assert f["views_7d"] == 1, f
+
+
+# ── feature-materialization: A buyer who refused personalisation has no user features ──
+@when(
+    "a buyer who refused personalisation views and favourites a listing and pays one order, the export "
+    "cycle completes, and the materialisation and dataset jobs run"
+)
+def ofb_refused_buyer_jobs(ofbx):
+    ofbx.data["shared"] = _wait_export(_shared())
+    ofbx.as_of = ""
+    _materialize(ofbx, synthetic=False)
+    r = ofb.run_job("dataset", ofbx.offline)
+    assert r.exit_code == 0, f"dataset exited {r.exit_code}:\n{r.output[-3000:]}"
+
+
+@then(
+    f"that buyer has no online {fv.label('user_activity')} or {fv.label('user_preferences')} row "
+    f"and no {fv.label('als_interactions')} row"
+)
+def ofb_refused_buyer_is_absent(ofbx):
+    s: Shared = ofbx.data["shared"]
+    refused, agreed = s.refused.user_id, s.buyer.user_id
+    for view in ("user_activity", "user_preferences"):
+        assert _online_row(view, agreed) is not None, f"no {view} row of the buyer who agreed"
+        assert _online_row(view, refused) is None, f"{view} has a row of the buyer who refused"
+    (built,) = fsd.inspect("datasets", ofbx.offline, users=[refused, agreed])["files"]
+    assert built["users"][agreed], "als_interactions has no row of the buyer who agreed"
+    assert built["users"][refused] == [], built["users"][refused]
 
 
 # ── Only orders in the 30 days before AS_OF count ────────────────────────
