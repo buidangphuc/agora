@@ -10,7 +10,6 @@ import (
 )
 
 const (
-	minFusionPool      = 50
 	maxRerankDocs      = 20
 	hybridEmbedTimeout = 1500 * time.Millisecond
 )
@@ -43,7 +42,7 @@ func (e *Engine) hybrid(ctx context.Context, params SearchParams) (index.SearchR
 }
 
 func (e *Engine) retrieveLegs(ctx context.Context, params SearchParams) (lex, sem leg) {
-	pool := min(max(params.From+params.Size, minFusionPool), e.cfg.HybridFusionWindow)
+	pool := e.cfg.HybridFusionWindow
 
 	var wg sync.WaitGroup
 	wg.Add(2)

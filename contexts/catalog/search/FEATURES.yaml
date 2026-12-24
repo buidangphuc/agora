@@ -703,6 +703,31 @@ features:
         - "contexts/catalog/search/internal/index/created_at_integration_test.go::TestIT_SortNewest_OrdersByCreationTimeMissingLast"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.price-sort-pages-hold-listings-of-one-price-once
+    title: "Pages of a price sort hold listings of one price once"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-stable-paging, capability search-query-correctness."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given 60 published listings of one price"
+      - "When a buyer reads a search sorted by price, ascending or descending, in pages of 10, and shown listings are updated without a new price between the pages"
+      - "Then the joined pages hold each of the 60 listings once, ordered by listing id"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/index/opensearch_test.go::TestSortPrice_BothLegsOrderByPrice"
+      integration:
+        - "contexts/catalog/search/internal/index/sort_price_integration_test.go::TestIT_SortPrice_PagesShowEveryListingOfOnePriceOnceWhileListingsAreUpdated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.srm-a-late-create-event-still-records-the-creation-time
     title: "A late create event still records the creation time"
     persona: buyer
@@ -1539,6 +1564,30 @@ features:
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
     notes: "needs modelserve overlay (e2e/compose/standing.yaml)."
+
+  - id: search.hybrid-pages-inside-the-fusion-window-never-repeat-or-skip
+    title: "Hybrid pages inside the fusion window never repeat or skip a listing"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-stable-paging, capability search-retrieval."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "When a client reads a hybrid search page by page while `from + size <= HYBRID_FUSION_WINDOW` and the index does not change"
+      - "Then the joined pages hold every listing at most once, in the order of the fused score, and no listing with a better score is missing"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/retrieval/paging_property_test.go::TestHybridPagesStayDisjointWhenBothLegsRankAListingBelowTheFirstFifty"
+      property:
+        - "contexts/catalog/search/internal/retrieval/paging_property_test.go::TestProperty_HybridPagesInsideTheFusionWindowShowEveryListingOnceBestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-deep-pagination-beyond-fusion-window-falls-back-to-bm25
     title: "Deep pagination beyond fusion window falls back to BM25"
