@@ -210,3 +210,7 @@ func TestUpdateOrderStatusCancelledDeniedOverWire(t *testing.T) {
 		})
 	}
 }
+
+func (m *mockOrderServiceRepo) ListCancellableOfBannedSellers(context.Context, int) ([]store.Order, error) {
+	return nil, nil
+}

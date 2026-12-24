@@ -131,6 +131,7 @@ type OrderRepository interface {
 	// Otherwise it returns ErrOrderNotFound or ErrStatusConflict and writes nothing.
 	MarkReminderSent(ctx context.Context, id string, now time.Time) (Order, error)
 	FindExpired(ctx context.Context, now time.Time, limit int) ([]Order, error)
+	ListCancellableOfBannedSellers(ctx context.Context, limit int) ([]Order, error)
 	ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error)
 	ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]Order, error)
 	ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error)

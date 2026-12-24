@@ -13,12 +13,18 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
 
+type sellerBan struct {
+	banned    bool
+	changedAt time.Time
+}
+
 // InMemoryOrderRepository for unit tests
 type InMemoryOrderRepository struct {
 	mu           sync.RWMutex
 	orders       map[string]store.Order
 	flashOwed    map[string]bool
 	noFlashHold  map[string]bool
+	bans         map[string]sellerBan
 	returnSource store.ReturnRepository
 	ships        *InMemoryShipmentRepository
 
@@ -36,6 +42,7 @@ func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...s
 		orders:            make(map[string]store.Order),
 		flashOwed:         make(map[string]bool),
 		noFlashHold:       make(map[string]bool),
+		bans:              make(map[string]sellerBan),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
 	}
 }
@@ -386,7 +393,7 @@ func (r *InMemoryOrderRepository) FindReminderDue(_ context.Context, now time.Ti
 	var res []store.Order
 	for _, o := range r.orders {
 		if o.Status != store.OrderStatusPending || o.PaymentMethod == store.CodPaymentMethod || o.PaymentDueAt == nil ||
-			o.PaymentReminderSentAt != nil {
+			o.PaymentReminderSentAt != nil || r.bans[o.SellerID].banned {
 			continue
 		}
 		due := *o.PaymentDueAt
@@ -398,6 +405,36 @@ func (r *InMemoryOrderRepository) FindReminderDue(_ context.Context, now time.Ti
 	sort.Slice(res, func(i, j int) bool {
 		if !res[i].PaymentDueAt.Equal(*res[j].PaymentDueAt) {
 			return res[i].PaymentDueAt.Before(*res[j].PaymentDueAt)
+		}
+		return res[i].ID < res[j].ID
+	})
+	if limit > 0 && len(res) > limit {
+		res = res[:limit]
+	}
+	return res, nil
+}
+
+func (r *InMemoryOrderRepository) SetSellerBanned(_ context.Context, sellerID string, banned bool, changedAt time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if cur, ok := r.bans[sellerID]; !ok || cur.changedAt.Before(changedAt) {
+		r.bans[sellerID] = sellerBan{banned: banned, changedAt: changedAt}
+	}
+	return nil
+}
+
+func (r *InMemoryOrderRepository) ListCancellableOfBannedSellers(_ context.Context, limit int) ([]store.Order, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var res []store.Order
+	for _, o := range r.orders {
+		if r.bans[o.SellerID].banned && (o.Status == store.OrderStatusPending || o.Status == store.OrderStatusPaid) {
+			res = append(res, o)
+		}
+	}
+	sort.Slice(res, func(i, j int) bool {
+		if !res[i].CreatedAt.Equal(res[j].CreatedAt) {
+			return res[i].CreatedAt.Before(res[j].CreatedAt)
 		}
 		return res[i].ID < res[j].ID
 	})
