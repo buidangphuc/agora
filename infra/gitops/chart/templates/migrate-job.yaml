@@ -27,10 +27,11 @@ spec:
           imagePullPolicy: {{ include "service.pullPolicy" . }}
           args:
             {{- toYaml .Values.migrate.args | nindent 12 }}
-          {{- if .Values.secrets.enabled }}
+          {{- $secret := ternary (printf "%s-env" .Values.name) .Values.secrets.existingSecret .Values.secrets.enabled }}
+          {{- if $secret }}
           envFrom:
             - secretRef:
-                name: {{ .Values.name }}-env
+                name: {{ $secret }}
           {{- end }}
           env:
             {{- $env := include "service.env" . | fromYaml }}
@@ -38,7 +39,7 @@ spec:
             - name: {{ $k }}
               value: {{ get $env $k | quote }}
             {{- end }}
-            {{- if not .Values.secrets.enabled }}
+            {{- if not $secret }}
             - name: DATABASE_URL
               value: {{ .Values.env.DATABASE_URL | quote }}
             {{- end }}

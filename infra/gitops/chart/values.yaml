@@ -158,6 +158,7 @@ networkPolicy:
 # reads only svc/<name>/* (+ shared/jwt), synced to Secret <name>-env, used via envFrom.
 secrets:
   enabled: false
+  existingSecret: ""     # with enabled: false, the pod reads this Secret; the environment creates it, not the chart
   jwtShared: false      # identity only: pull JWT_PRIVATE_KEY + JWT_KID from svc/shared/jwt (RS256, ADR-0006)
   vaultServer: http://vault.vault.svc:8200
   vaultKvPath: svc

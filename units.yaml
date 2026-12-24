@@ -381,7 +381,9 @@ units:
     calls: {}
     specs:
       - backup-dr
+      - context-releases
       - deploy-runtime
+      - local-ci-platform
       - local-cluster-image-wiring
   e2e:
     path: e2e

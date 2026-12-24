@@ -11,13 +11,16 @@ the cluster. `images.sh` pushes the images and bumps the tags in `infra/gitops`.
 | Registry | ECR | **registry:2** `localhost:5001` |
 | Edge / LB | ALB | **ingress-nginx** (host `*.localtest.me`) |
 | CD engine | ArgoCD | **ArgoCD** (ns `argocd`) |
-| Git host (desired state) | GitHub / CodeCommit | **Gitea** (`gitea.localtest.me`, repo `ci/gitops`) |
+| Git host (desired state) | GitHub / CodeCommit | **Gitea** (`http://localhost:3030`, repo `ci/gitops`), a container beside the registry |
+| CI | GitHub Actions | **Gitea Actions**, one runner on this machine for `ci/agora` |
 | Data infra | RDS / MSK / OpenSearch / S3 | Postgres / Redpanda / OpenSearch / MinIO (in-cluster) |
 
 ## Bring it up
 ```bash
+make -C infra/cluster ci-up          # Gitea, its runner and the poller of GitHub main (see CI)
 make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
 make -C infra/cluster preview-cluster-up   # same plane, but only the e2e preview ApplicationSets (tools/devenv/agora_env.py preview up)
+make -C infra/cluster dev-cluster-up     # same plane, but only the environment `dev` (see Releases per context)
 make -C infra/cluster images         # retag local images (agora-<name>:local) -> registry with a sha-<12> tag, bump gitops tags
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
 make -C infra/cluster status         # argocd apps + pods
@@ -26,13 +29,14 @@ make -C infra/cluster smoke          # e2e smoke against the cluster ingress (se
 make -C infra/cluster release-tag    # retag with the commit sha + bump the tags of envs/staging/values.yaml or envs/local.yaml (TAG=<sha> RELEASE_ENV=staging|local DRY_RUN=1)
 make -C infra/cluster status-staging # staging overlay on kind (ns marketplace-staging)
 make -C infra/cluster smoke-staging  # wait for the staging overlay to be Healthy, then e2e smoke
-make -C infra/cluster cluster-down
+make -C infra/cluster cluster-down   # deletes the cluster; Gitea and the registry stay
+make -C infra/cluster ci-down        # stops Gitea, the runner and the poller; the data stays
 ```
 
 ## Layout
 ```
 kind/          kind cluster + registry + ingress + argocd bootstrap
-gitea/         Gitea git host + repo/token/app-of-apps bootstrap
+gitea/         the Service that leads the cluster to Gitea + app-of-apps bootstrap
 argocd/        root app-of-apps Applications (cluster, e2e previews)
 images/        images.sh: retag, push and tag bump; reads the image list from ../gitops/envs/local.yaml
 smoke.sh       the e2e smoke run of `smoke` and `smoke-staging`
@@ -43,6 +47,35 @@ rollback.sh    one-line rollback of a service (docs/runbooks/rollback.md)
 Vault is configured declaratively by the `vault-config` ArgoCD app
 (`infra/gitops/platform/vault-config`, a PostSync Job); there is no manual
 bootstrap script. To add a service, see `infra/gitops/README.md`.
+
+## CI
+Gitea runs outside the cluster, so its history survives `cluster-down` and it works while the cluster is off. `tools/devenv/gitea.py`
+starts it and is the only program that writes to it (`write` retries when another write was faster).
+
+- `ci/gitops` is the desired state that ArgoCD reads. `gitops-push` replaces it with `infra/gitops`, except the preview files
+  (`envs/e2e/initiatives/<id>/`) and the release files (`envs/<env>/releases/`), which exist only in Gitea.
+- `ci/agora` is a copy of `main` of GitHub. A poller copies it every minute, only forward. Workflows are in `.gitea/workflows`.
+- `ci-up` needs `gitea-runner` (`brew install gitea-runner`) and the toolchains of the gate on `PATH`. It installs two launchd agents,
+  `local.agora.gitea-runner` and `local.agora.gitea-mirror`; run it again after a toolchain moved to another directory. State and logs: `~/.local/share/agora-ci`.
+- Jobs run on this machine without isolation, one at a time. So Gitea listens on 127.0.0.1 only, and its password is generated
+  (user `ci`, `~/.config/agora/gitea-password`) and never enters the cluster.
+
+## Releases per context
+`dev` runs in the namespace `agora-dev` with its own Postgres and Redpanda. Each context has one release file, `envs/dev/releases/<context>.yaml`,
+which exists only in Gitea: the image tag of each service, and the commit of the chart and settings (`configRevision`).
+
+```bash
+make -C infra/cluster dev-cluster-up
+e2e/.venv/bin/python tools/devenv/deploy.py dev platform audit growth identity edge
+curl http://api.dev.localtest.me/healthz
+```
+
+`deploy.py` pushes the local images (`agora-<service>:local`), publishes `infra/gitops`, writes the release files as one commit and waits until ArgoCD runs exactly that
+version. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
+
+- To add a service: a file in `infra/gitops/envs/dev/services/`; with a database, it names the Secret `<service>-dev`, then run `infra/cluster/dev-secrets.sh`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
+- The gateway gets ready only when `identity` runs, because it fetches the public keys there.
+- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the key of `identity`, so a new cluster makes old sessions invalid.
 
 ## Smoke
 `smoke` and `smoke-staging` run the `@smoke` scenarios of `e2e` through `smoke.sh`. They need:

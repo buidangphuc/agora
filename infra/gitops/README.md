@@ -18,11 +18,12 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 | `envs/e2e/initiatives/` | Preview files, written to the local Gitea only. |
 | `apps/` | Child ArgoCD Applications, synced by the root app-of-apps. `services.yaml` (ApplicationSet with a git files generator over `services/*.yaml`), `appset-staging-kind.yaml`, one App per raw-manifest or infra directory, and Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts). |
 | `chart/` | The **only** Helm chart. Renders Deployment (or Argo Rollout), Service, Ingress, NetworkPolicy, HPA or KEDA ScaledObject, and ServiceAccount + SecretStore + ExternalSecret. The knob surface is `chart/values.yaml`. A new service is not a new chart. |
+| `dev/` | The ApplicationSets of `dev`: they read the release files in Gitea and pin chart and settings to the commit named there (`infra/cluster/README.md` "Releases per context"). |
 | `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `images.sh` next to `envs/local.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus, Alertmanager, `webhook-logger`, OTel collector), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `analytics`, `vault-config`, `finetune`, `mlflow`, `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
 | `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and Vault keys agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
 
 The root app-of-apps (`marketplace-root`, path `apps`, recursive) is **not in this
-repo**: it is `infra/cluster/argocd/root-app.yaml`. Gitea (`gitea.localtest.me`, repo
+repo**: it is `infra/cluster/argocd/root-app.yaml`. Gitea (`http://localhost:3030`, repo
 `ci/gitops`) is created by `infra/cluster/gitea/`; Applications read it in-cluster at
 `http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git`, branch `main`.
 
