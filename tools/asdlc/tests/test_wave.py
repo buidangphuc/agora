@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -82,3 +83,57 @@ def test_the_gate_fails_when_one_job_fails(tmp_path, failing, code):
     result = subprocess.run(command, capture_output=True, text=True, env=env, timeout=30)
     assert result.returncode == code, result.stdout + result.stderr
     assert f"repo rc={code}" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("changed", "synced"),
+    [
+        ("contexts/ai/modelserve/x.py", ["contexts/ai/modelserve sync -q --frozen --python 3.12 --all-extras"]),
+        ("contexts/analytics/forecast/x.py", ["contexts/analytics/forecast sync -q --frozen --python 3.12 --extra dev"]),
+        (
+            "contexts/ai/recsys/x.py",
+            [
+                "contexts/ai/featurestore sync -q --frozen --python 3.12 --all-extras",
+                "contexts/ai/recsys sync -q --frozen --python 3.11 --all-extras",
+            ],
+        ),
+        ("docs/x.md", []),
+    ],
+)
+def test_the_tdd_job_gets_the_environment_of_each_changed_python_unit(tmp_path, changed, synced):
+    tree = tmp_path / "tree"
+    shutil.copytree(ROOT / "tools/asdlc", tree / "tools/asdlc", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    shutil.copy(ROOT / "units.yaml", tree)
+    (tree / "tools/asdlc/ci_local.sh").write_text("#!/usr/bin/env bash\n")
+    tools = tree / "e2e/.venv/bin"
+    tools.mkdir(parents=True)
+    scripts = {"python": f'exec "{sys.executable}" "$@"', "uv": 'echo "${PWD#"$TREE"/} $*" >> "$UV_LOG"'}
+    for name, body in scripts.items():
+        (tools / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+        (tools / name).chmod(0o755)
+    units = subprocess.run(
+        [sys.executable, str(ROOT / "tools/asdlc/units.py"), "--list", "--kind", "python"],
+        capture_output=True, text=True, check=True,
+    )
+    for line in units.stdout.splitlines():
+        (tree / line.split()[1]).mkdir(parents=True)
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    git = ["git", "-C", str(tree), *identity]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "base"], check=True)
+    subprocess.run([*git, "tag", "base"], check=True)
+    (tree / changed).parent.mkdir(parents=True, exist_ok=True)
+    (tree / changed).write_text("x")
+    subprocess.run([*git, "add", changed], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "change"], check=True)
+    log = tmp_path / "uv.log"
+    log.touch()
+    env = {**os.environ, "BASE": "base", "TREE": str(tree.resolve()), "UV_LOG": str(log),
+           "LOG_DIR": str(tmp_path / "logs"), "DOCKER_HOST": "unix:///none"}
+    gate = tmp_path / "gate"
+    gate.mkdir()
+    shutil.copy(SCRIPTS / "gate.sh", gate)
+    (gate / "buildlock.sh").write_text('#!/usr/bin/env bash\nexec "$@"\n')
+    (gate / "buildlock.sh").chmod(0o755)
+    result = subprocess.run([str(gate / "gate.sh"), str(tree.resolve()), "tdd"], capture_output=True, text=True, env=env, timeout=30)
+    assert sorted(log.read_text().splitlines()) == synced, result.stderr

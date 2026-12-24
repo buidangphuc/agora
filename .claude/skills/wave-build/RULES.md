@@ -35,7 +35,10 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 - Update the README and doc sections that list what you changed.
 - Update the e2e files for changed user behaviour and name the scenarios in `open`; the integrator runs them. Scenarios create their data
   through the API and check existence and flow. No direct writes to a store or topic, no seed scripts, no skips.
-- Small commits. End each message with the attribution line of your session.
+- Tag a scenario `@destructive` when it stops or restarts a shared service, because the parallel part reads that service at the same time.
+- A scenario creates every row that it asserts, and passes on an empty environment.
+- A repair of a flaky existing test is green at the base, so its commit needs a `Red-First-Exempt: <glob> -- <reason>` trailer.
+- Small commits. Add files by path, because `git add -A` also takes temporary files. End each message with the attribution line of your session.
 
 ## Shared machine
 - Iterate on single packages or files. Each heavy command (full suite, `next build`, `npm ci`, a gate job other than `specs`, `features`, `repo`, `proto`) goes through `tools/asdlc/wave/buildlock.sh <command>`.
@@ -44,6 +47,8 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 - `PYSPARK_PYTHON` and `PYSPARK_DRIVER_PYTHON` belong to the `tdd` job only.
 - After a `.proto` edit regenerate both sides: the Go stubs the way `ci_local.sh go` does, and `npm run proto` in one app.
 - Keep logs and scratch files in a directory from `mktemp -d`. Put greps with globs into a bash script, because zsh expands them.
+- In zsh `"$DIR:ro"` and `"$REF:tools"` lose their first letter to a modifier. Write `"${DIR}:ro"`, or run the command through bash.
+- A container that misses its start limit (60 s) and the 200 ms test `TestNextTaskP95_EB11` of `eval` point to a loaded machine. Rerun that test alone before you read the code.
 - A command over 10 minutes runs in the background.
 
 ## Review

@@ -41,7 +41,7 @@ All three hold, else stop and say which one does not:
    Split a package into a backend and a web stage when one agent cannot finish it. Write the `lens` per lane; it steers the review.
    Done when every lane returns `stopped: null`. Settle any other value yourself or with the owner; `rounds` means that findings are open after round 3.
 4. **Integrate.** Create `../agora-w<N>-int` on `feat/<id>-wave-<N>` from `origin/main`, run `setup.sh`, and merge the lanes with `--no-ff`
-   in the order of the plan. Merge manifests by entry id. Work through every `open` and `deviations` line of the reports. Raise the floor once:
+   in the order of the plan. Merge manifests by entry id. Every lane changes the feature counts in the unit READMEs, so recount them after the last merge. Work through every `open` and `deviations` line of the reports. Raise the floor once:
    `units.py --update-floor`.
    Done when every line has an outcome.
 5. **Gate** the merged tree, light jobs first:
@@ -53,7 +53,9 @@ All three hold, else stop and say which one does not:
    Done when all jobs pass on the commit that will be pushed. A later code change repeats the jobs that it affects.
 6. **Full e2e** on a feature env built from the integration worktree: `agora_env.py up <env> --src <int worktree> --services <every unit>`,
    then `tools/asdlc/wave/e2e.sh <int worktree> <env>`. Give the owner an estimated time first. Rerun a red scenario alone, then compare it with `main`,
-   and fix the cause. The script prints what it leaves out; run those by hand when the wave touches them.
+   and fix the cause. Run it while no heavy gate job runs.
+   The script prints what it leaves out. When the wave touches traces or `eval`, start `langfuse-worker` of the env first and run
+   `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m "langfuse or needs_langfuse"`: the overlay option alone starts the worker only for `needs_langfuse`.
    Done when each scenario is green or its failure is proven on `main` too.
 7. **Close the changes.** Tick `tasks.md`, `openspec archive <change> -y` for each finished change on the integration branch, run the
    `docs-sync` skill, then the gate jobs `specs features repo` again.

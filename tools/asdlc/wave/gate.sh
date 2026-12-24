@@ -22,12 +22,31 @@ fi
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
 unset PYSPARK_PYTHON PYSPARK_DRIVER_PYTHON
 
+prepare_python() {
+  local id=$1 path=$2 args
+  local -a watched=("$path")
+  case "$id" in
+    recsys) args="--python 3.11 --all-extras"; watched+=(contexts/ai/featurestore) ;;
+    featurestore) args="--python 3.12 --all-extras"; watched+=(contexts/ai/recsys) ;;
+    modelserve|langfuse-setup) args="--python 3.12 --all-extras" ;;
+    modelregistry) args="--python 3.10 --all-extras" ;;
+    forecast) args="--python 3.12 --extra dev" ;;
+    finetune) args="--python 3.11 --extra dev --extra cpu" ;;
+    ai) args="--python 3.12 --dev --all-extras" ;;
+    *) echo "gate.sh does not know the Python environment of $id" >&2; return 1 ;;
+  esac
+  git diff --quiet "$BASE...HEAD" -- "${watched[@]}" && return 0
+  (cd "$path" && uv sync -q --frozen $args)
+}
+
 case " $* " in
   *" tdd "*)
-    if ! git diff --quiet "$BASE...HEAD" -- contexts/ai/recsys contexts/ai/featurestore; then
-      (cd contexts/ai/recsys && uv sync -q --frozen --all-extras --python 3.11) || exit 2
-      (cd contexts/ai/featurestore && uv sync -q --frozen --all-extras --python 3.12) || exit 2
-    fi ;;
+    units=$(python tools/asdlc/units.py --list --kind python) || exit 2
+    registry=$(python tools/asdlc/units.py --path modelregistry) || exit 2
+    while read -r id path <&3; do
+      prepare_python "$id" "$path" || exit 2
+    done 3<<< "$units
+modelregistry $registry" ;;
 esac
 
 run_job() {
