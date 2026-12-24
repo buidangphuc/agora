@@ -517,6 +517,10 @@ features:
       - "Duplicate purchase counted once (unit-verified)"
     tags: [tracking, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_duplicate_purchase_counted_once"
+        - "contexts/ai/featurestore/tests/test_purchase_dedupe.py::test_purchase_rows_merge_only_for_the_same_buyer_listing_and_transaction"
     notes: "add-ga4-gtm-datalayer: unit-verified: contexts/ai/featurestore/tests/test_dataset.py. Not producible end to end."
 
   - id: tracking.unit-purchase-without-transaction-id-is-not-merged
@@ -1074,6 +1078,9 @@ features:
     tags: [user-erasure, analytics]
     status: automated
     covered_by: "analytics/user_erasure_stores.feature::AUE-33 End to end across the stores"
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_online_chunks.py"
     notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue24_a_user_erased_upstream_disappears_from_the_online_store)."
 
   - id: featurestore.aue-25-pseudonymised-rows-do-not-become-features-or-training-rows
