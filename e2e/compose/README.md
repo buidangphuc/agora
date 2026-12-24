@@ -65,7 +65,7 @@ installs the npm workspace. `@needs_git` names a mode the run does not give: the
 
 | Overlay | Used by | Effect |
 |---|---|---|
-| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature`, `analytics/ga4_relay_claim.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
+| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature`, `identity/account_email_erasure.feature`, `analytics/ga4_relay_claim.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
 | `legal-versions.override.yaml` | `identity/legal_consent.feature` stack-level scenarios | `identity` `LEGAL_TERMS_VERSIONS` from `E2E_LEGAL_TERMS_VERSIONS` (default `2026-12,2026-11`, set by the scenario step); applied by the scenario itself (restart of `identity`), restored in teardown (`tests/e2e/step_definitions/legal_consent_steps.py:29`) |
 | `llm-fake-langfuse.override.yaml` | `ai/llm_tracing.feature` only | turns Langfuse on in ai, pointed at the fake's ingestion endpoint, with the pseudonym key `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac` |
 | `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
