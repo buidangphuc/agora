@@ -66,7 +66,7 @@ func (r payoutRig) request(t *testing.T, key string, amount int64) string {
 	return p.ID
 }
 
-func (r payoutRig) resolve(id string, outcome store.PayoutStatus) (store.PayoutRequest, error) {
+func (r payoutRig) resolve(id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
 	return r.svc.ResolvePayout(context.Background(), id, outcome, "reviewed", "fp")
 }
 

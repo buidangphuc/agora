@@ -16,6 +16,9 @@ func TestPayoutQueueMessages(t *testing.T) {
 	monShape(t, fd, "PayoutQueueRow", map[string]string{
 		"payout": "1 message:" + monPkg + "PayoutRequest", "seller_balance": "2 int64", "can_complete": "3 bool",
 	})
+	monShape(t, fd, "ResolvePayoutResponse", map[string]string{
+		"payout": "1 message:" + monPkg + "PayoutRequest", "already_resolved": "2 bool",
+	})
 	monShape(t, fd, "PayoutRequest", map[string]string{
 		"id": "1 string", "seller_id": "2 string", "amount": "3 int64", "bank_code": "4 string",
 		"account_number": "5 string", "account_name": "6 string", "status": "7 enum:" + monPkg + "PayoutStatus",
@@ -28,7 +31,7 @@ func TestPayoutQueueRulesAreDocumented(t *testing.T) {
 	list := monComment(fd, monMethod(t, fd, "ListPayouts"))
 	monHas(t, "ListPayouts", list, "admin", "PERMISSION_DENIED", "oldest first", "PENDING", "masked", "INVALID_ARGUMENT")
 	resolve := monComment(fd, monMethod(t, fd, "ResolvePayout"))
-	monHas(t, "ResolvePayout", resolve, "admin", "SELLER_BALANCE_SHORT", "PAYOUT_NOT_PENDING", "FAILED_PRECONDITION", "INVALID_ARGUMENT")
+	monHas(t, "ResolvePayout", resolve, "admin", "SELLER_BALANCE_SHORT", "PAYOUT_NOT_PENDING", "FAILED_PRECONDITION", "INVALID_ARGUMENT", "already_resolved")
 	if strings.Contains(resolve, "NOT routed") {
 		t.Error("ResolvePayout comment still says that it is not routed at the gateway")
 	}
