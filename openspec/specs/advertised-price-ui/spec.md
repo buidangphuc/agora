@@ -44,40 +44,6 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 - **THEN** it returns free at 500000, a fee of 20000 for "Hà Nội" at 499999 and at 0, and 35000 for "Cần Thơ" at 499999, equal to `FREE_SHIPPING_THRESHOLD` and `SHIPPING_FEE_RANGE` in the PDP copy
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
 
-### Requirement: Checkout shipping and total come from the server
-
-The checkout page SHALL obtain the shipping fee from `CalculateShippingFee(address.city, cart.subtotal)` using the server cart subtotal, SHALL pass the same server cart subtotal to the voucher preview, and SHALL NOT contain a local shipping rule (`computeShippingFee` and `src/features/order/shipping.ts` SHALL NOT exist). For a single-shop cart the shown total SHALL equal `total_amount` of the placed order. IF the shipping call fails THEN the page SHALL fail to `error.tsx` and SHALL NOT show a total.
-
-#### Scenario: Advertised price: checkout shipping uses the server subtotal
-- **WHEN** a buyer with a default address in "Hà Nội" opens checkout with a cart whose server subtotal is 300000
-- **THEN** `CalculateShippingFee` is called with city "Hà Nội" and items subtotal 300000, and the summary shows the fee the server returned
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shipping comes from CalculateShippingFee on the cart subtotal`
-
-#### Scenario: Advertised price: free shipping at the threshold
-- **WHEN** the cart subtotal is 500000 and the server answers `is_free_shipping = true`, `shipping_fee = 0`
-- **THEN** the summary shows free shipping and the total equals the subtotal minus the discount
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `free shipping at the threshold`
-
-#### Scenario: Advertised price: voucher preview uses the server cart subtotal
-- **WHEN** the buyer applies voucher code "V1" on a cart whose server subtotal (flash prices included) is 400000
-- **THEN** `previewVoucher` is called with items subtotal 400000 and the discount shown is the server's `discountAmount`
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `voucher preview receives the server subtotal`
-
-#### Scenario: Advertised price: a failed shipping call does not show a made-up total
-- **WHEN** `CalculateShippingFee` returns an error during checkout render
-- **THEN** the page throws to the error boundary and no total or shipping fee is rendered
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shipping failure raises instead of inventing a fee`
-
-#### Scenario: Advertised price: a failed shipping call returns no fee
-- **WHEN** the gateway `CalculateShippingFee` call rejects or exceeds 2000 ms
-- **THEN** `calculateShippingFee` returns `null` and not a 20000 fee
-- **VERIFIED BY**: `apps/buyer/src/lib/gateway/orders.test.ts` `calculateShippingFee returns null on error`
-
-#### Scenario: Advertised price: shown checkout total equals the placed order total
-- **WHEN** a buyer with default address city "Hà Nội" and a single-shop cart with subtotal 350000 (one flash-priced line) opens the confirm step and places the order
-- **THEN** the confirm step shows shipping 20000 and total 370000, and the created order's `total_amount` is 370000
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: shown checkout total equals the placed order total`
-
 ### Requirement: A price change at checkout is explained and recoverable
 
 WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED` of domain `order`, the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. The message text SHALL NOT decide the outcome.
@@ -138,3 +104,17 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 - **WHEN** an anonymous caller (no token) requests `CalculateShippingFee(city "Cần Thơ", items_subtotal 100000)`
 - **THEN** the gateway forwards it with the anonymous principal and returns the quote, not 401 or 403, because the quote holds only the published shipping rule and no personal data
 - **VERIFIED BY**: `edge/gateway/internal/edge/order_test.go` TestOrderForwarderCalculateShippingFeeAnonymous
+
+### Requirement: Checkout shows the shipping and total of the preview
+
+The checkout page SHALL show the shipping fee, the discounts and the total that `OrderService.PreviewCheckout` returns, and SHALL NOT contain a local shipping rule (`computeShippingFee` and `src/features/order/shipping.ts` SHALL NOT exist). For a single-shop cart the shown total SHALL equal `total_amount` of the placed order. IF the preview fails THEN the page SHALL fail to `error.tsx` and SHALL NOT show a total.
+
+#### Scenario: Advertised price: a failed shipping call returns no fee
+- **WHEN** the gateway `CalculateShippingFee` call rejects or exceeds 2000 ms
+- **THEN** `calculateShippingFee` returns `null` and not a 20000 fee
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/orders.test.ts` `calculateShippingFee returns null on error`
+
+#### Scenario: Advertised price: shown checkout total equals the placed order total
+- **WHEN** a buyer with default address city "Hà Nội" and a single-shop cart with subtotal 350000 (one flash-priced line) opens the confirm step and places the order
+- **THEN** the confirm step shows shipping 20000 and total 370000, and the created order's `total_amount` is 370000
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: shown checkout total equals the placed order total`

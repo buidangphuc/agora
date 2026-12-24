@@ -51,7 +51,7 @@ Estimated delivery date on shipping quotes and fail-closed shipping address reso
 
 ### Requirement: CreateOrder resolves the shipping address fail closed
 
-`OrderService.CreateOrder` SHALL resolve the shipping address from the calling buyer's own addresses (`AddressService.ListAddresses` with the forwarded principal) before reserving anything: the address whose id equals `address_id`, or the buyer's default address when `address_id` is empty. It SHALL fail with `FAILED_PRECONDITION` "address not found" when no such address exists, the buyer has none, or the resolved address has an empty `city` (after trimming spaces), and with `UNAVAILABLE` when the address service errors or no address client is configured. In every failure case it SHALL NOT reserve stock, hold a voucher, create a saga or change the cart. The order SHALL store the resolved address as its delivery snapshot.
+`OrderService.CreateOrder` SHALL resolve the shipping address from the calling buyer's own addresses (`AddressService.ListAddresses` with the forwarded principal) before reserving anything: the address whose id equals `address_id`, or the buyer's default address when `address_id` is empty. It SHALL fail with `FAILED_PRECONDITION` "address not found" when no such address exists, the buyer has none, or the resolved address has an empty `city` (after trimming spaces), and with `UNAVAILABLE` when the address service errors. In every failure case it SHALL NOT reserve stock, hold a voucher, create a saga or change the cart. The order SHALL store the resolved address as its delivery snapshot.
 
 #### Scenario: Address and ETA: The picked address is the order's address
 - **WHEN** a buyer with addresses A (default) and B calls `CreateOrder` with `address_id` = B's id
@@ -94,9 +94,9 @@ Estimated delivery date on shipping quotes and fail-closed shipping address reso
 - **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderIdentityUnavailableRefused`
 
 #### Scenario: Address and ETA: A missing address client refuses the order
-- **WHEN** a buyer calls `CreateOrder` on an `order` started without an address client
-- **THEN** the call fails `UNAVAILABLE` and zero stock reservations exist
-- **VERIFIED BY**: `order` `internal/handler` `TestCreateOrderNilAddressClientRefused`
+- **WHEN** the order handler is built without an address client
+- **THEN** the constructor returns an error that names the address client and no handler, so `order` never serves `CreateOrder` without one
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/errors_test.go` `TestNewOrderHandlerRefusesNilDependencies`
 
 #### Scenario: Address and ETA: A non-user principal is refused before any identity call
 - **WHEN** a service principal calls `CreateOrder`

@@ -26,5 +26,5 @@
 
 ## 6. Verification with the langfuse profile
 
-- [ ] 6.1 Record one live CATEGORICAL v3 score row into `contexts/ai/langfuse-setup/tests/fixtures/score_rows_v3.json`
-- [ ] 6.2 Ask the assistant a question with a phone number, let eval poll: latency above 0, no cost, a masked question in Langfuse
+- [x] 6.1 Record one live CATEGORICAL v3 score row into `contexts/ai/langfuse-setup/tests/fixtures/score_rows_v3.json`
+- [x] 6.2 Ask the assistant a question with a phone number, let eval poll: latency above 0, no cost, a masked question in Langfuse

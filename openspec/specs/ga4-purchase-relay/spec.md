@@ -6,7 +6,7 @@ Sends one GA4 purchase event per paid order to Google, only for buyers who gave 
 ## Requirements
 
 ### Requirement: Client id mapping
-The relay SHALL keep, per `buyer_id`, the `ga_client_id` of the most recent `analytics.events` TrackingEvent whose `ga_client_id` is non-empty and whose `consent.analytics` is true, and SHALL NOT record events with empty `ga_client_id`, denied analytics consent or empty `buyer_id`. WHEN an event for a buyer has `consent.analytics=false`, THE SYSTEM SHALL delete that buyer's mapping. Mappings expire after a TTL of 30 days and are stored in a relay-owned table via the `analytics` warehouse adapter.
+The relay SHALL keep, per `buyer_id`, the `ga_client_id` of the most recent `analytics.events` TrackingEvent whose `ga_client_id` is non-empty and whose `consent.analytics` is true, and SHALL NOT record events with empty `ga_client_id`, denied analytics consent or empty `buyer_id`. WHEN an event for a buyer has `consent.analytics=false`, THE SYSTEM SHALL delete that buyer's mapping. WHEN the buyer was erased (capability `analytics-warehouse-erasure`), THE SYSTEM SHALL NOT record a mapping, whatever the consent of the event. Mappings expire after a TTL of 30 days and are stored in a relay-owned table via the `analytics` warehouse adapter.
 
 #### Scenario: Latest consented client id wins
 - **WHEN** buyer `b1` emits events with `ga_client_id` `111.1` then `222.2`, both with `consent.analytics=true`
@@ -27,6 +27,11 @@ The relay SHALL keep, per `buyer_id`, the `ga_client_id` of the most recent `ana
 - **WHEN** 30 days pass with no new consented event for `b1`
 - **THEN** a later `OrderPaidEvent` for `b1` finds no mapping and sends nothing
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4relay/mapping_test.go` "TestMappingExpiresAfter30Days" (Clarifications R1 Q1)
+
+#### Scenario: A late consented event of an erased buyer writes no mapping
+- **WHEN** `b1` is erased and then a `TrackingEvent` of `b1` with `ga_client_id` `222.2` and `consent.analytics=true` is consumed
+- **THEN** the event is acknowledged and `b1` has no mapping
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4relay/tombstone_test.go` `TestLateConsentedEventOfErasedBuyerWritesNoMapping`
 
 ### Requirement: One purchase per paid order
 WHEN the relay receives an `OrderPaidEvent` for a buyer with a mapping, THE SYSTEM SHALL send exactly one MP `purchase` with `client_id` = mapped id, `transaction_id` = `order_id`, `currency`, `value` = `total_amount` and one item per `OrderLineItemFact` with `item_id` = `listing_id` (`listing_id:variant_id` when `variant_id` is non-empty), `quantity`, `price` = `unit_price` and `currency`. `value` SHALL be the order `total_amount` and MAY differ from the sum of items. The relay SHALL NOT send `buyer_id`, GA4 `user_id` or any contact data (`user_id` is out of scope). WHEN `paid_at` is nil, THE SYSTEM SHALL still send the purchase without `timestamp_micros` and count `ga4_relay_paid_at_missing_total`.

@@ -35,5 +35,5 @@
 
 ## 8. Verification
 
-- [ ] 8.1 Go, web, proto, specs, features and repo jobs of `ci_local.sh`
-- [ ] 8.2 e2e green for the payout features on a stack with `e2e/compose/standing.yaml`
+- [x] 8.1 Go, web, proto, specs, features and repo jobs of `ci_local.sh`
+- [x] 8.2 e2e green for the payout features on a stack with `e2e/compose/standing.yaml`

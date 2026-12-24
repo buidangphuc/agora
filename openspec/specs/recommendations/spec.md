@@ -117,7 +117,7 @@ Qdrant ANN seeded from `seed_listing_id` when present, otherwise via a popularit
 
 ### Requirement: Recommend stays within the latency budget
 
-The system SHALL answer `Recommend` within a serve-path budget of under 15ms (p99, excluding network to the caller), making at most one datastore round trip on the hot path — all business-rule fields except live stock read from the Qdrant payload or the Redis value — and SHALL cap the Qdrant path with `RECS_RETRIEVE_TIMEOUT_MS`, returning the popularity fallback on timeout rather than exceeding budget. The `GetListingStock` call of an `in_stock_only` placement is a service call, not a datastore round trip, and is not counted in that one; it covers at most `limit` x 2 ids capped at 20 (at most 2 concurrent calls), plus refill calls, all within the same `RECS_RETRIEVE_TIMEOUT_MS`. On a lookup error or timeout the placement SHALL be empty (fail closed) rather than fall back to the popularity list. The stock-lookup tests do not assert the 15 ms p99; it is covered by the existing serve-path measurement.
+The system SHALL answer `Recommend` with at most one datastore round trip on the hot path — all business-rule fields except live stock read from the Qdrant payload or the Redis value — and SHALL cap the Qdrant path with `RECS_RETRIEVE_TIMEOUT_MS`, its latency budget, returning the popularity fallback on timeout rather than exceeding it. No latency percentile is promised until real traffic is measured. The `GetListingStock` call of an `in_stock_only` placement is a service call, not a datastore round trip, and is not counted in that one; it covers at most `limit` x 2 ids capped at 20 (at most 2 concurrent calls), plus refill calls, all within the same `RECS_RETRIEVE_TIMEOUT_MS`. On a lookup error or timeout the placement SHALL be empty (fail closed) rather than fall back to the popularity list.
 
 #### Scenario: Retrieval timeout yields a fallback, not an error
 
@@ -183,7 +183,7 @@ content and the serving layer hydrates cards from the owning services (Rule 3).
 ### Requirement: An offline batch job trains ALS from the behavioral warehouse
 
 The platform SHALL provide a `recsys` PySpark batch job that reads the behavioral
-warehouse (`tracking_events` — DuckDB/Parquet local, BigQuery prod), maps rows over a rolling
+warehouse (`tracking_events` — DuckDB, read through its Parquet export), maps rows over a rolling
 interaction window to implicit-feedback `(user, item, weight)` triples (user = `principal_id` when
 present else `anonymous_id`; item = `listing_id`; weight derived from `event_type`), and fits a
 Spark MLlib ALS model with `implicitPrefs=true`. The job SHALL read only the warehouse and write
