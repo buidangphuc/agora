@@ -11,7 +11,6 @@ import json
 import re
 import time
 from datetime import datetime
-from urllib.parse import unquote, urlparse
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -26,7 +25,6 @@ from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 CONFIRM_TEXT = "Tiếp tục với tài khoản"
-SELLER_COOKIES = ("seller_session", "seller_refresh")
 
 
 def X(world: World) -> dict:
@@ -77,25 +75,9 @@ def _new_session_owner(world: World, role: str, username: str | None = None) -> 
     return owner
 
 
-def _path(location: str) -> str:
-    parsed = urlparse(location)
-    return parsed.path + (f"?{parsed.query}" if parsed.query else "")
-
-
 def _expect_failure(out: ho.Outcome, code: str) -> None:
     assert not out.ok, f"expected failure {code}, call succeeded: {out.body}"
     assert out.code == code, f"expected {code}, got {out.status} {out.code} {out.message!r}"
-
-
-def _form_for(world: World, app: str, code: str, next_path: str) -> dict[str, str]:
-    x = X(world)
-    key = (app, code, next_path)
-    if x.get("fields_key") == key:
-        return dict(x["fields"])
-    fields = ho.confirmation_fields(app, code, next_path)
-    x["fields_key"] = key
-    x["fields"] = dict(fields)
-    return dict(fields)
 
 
 def _expires(out_body: dict) -> float:
@@ -329,7 +311,6 @@ def redeemed(world: World) -> None:
     raise AssertionError("code was never redeemed")
 
 
-# ── invalid code families ────────────────────────────────────────────────────
 # ── redeem ───────────────────────────────────────────────────────────────────
 @given("the code is redeemed for the seller app")
 @when("the code is redeemed for the seller app")
@@ -417,69 +398,6 @@ def get_handoff(world: World, app: str, next_path: str) -> None:
             x["fields"] = dict(forms[0]["fields"])
 
 
-def _submit(world: World, next_path: str, headers: dict[str, str], host: str | None = None) -> None:
-    x = X(world)
-    fields = _form_for(world, "seller", x["code"], next_path)
-    if "next" in fields:
-        fields["next"] = next_path
-    sent = dict(headers)
-    if host:
-        sent["Host"] = host
-    x["resp"] = ho.post_handoff("seller", fields, sent)
-
-
-@given(
-    parsers.parse(
-        'the confirmation form of the seller app is submitted from its own origin with next "{next_path}"'
-    )
-)
-@when(
-    parsers.parse(
-        'the confirmation form of the seller app is submitted from its own origin with next "{next_path}"'
-    )
-)
-@then(
-    parsers.parse(
-        'the confirmation form of the seller app is submitted from its own origin with next "{next_path}"'
-    )
-)
-def submit_own_origin(world: World, next_path: str) -> None:
-    _submit(world, next_path, ho.own_origin_headers("seller"))
-
-
-@given(parsers.parse('the response is a 303 to "{location}"'))
-@when(parsers.parse('the response is a 303 to "{location}"'))
-@then(parsers.parse('the response is a 303 to "{location}"'))
-def is_303(world: World, location: str) -> None:
-    resp = X(world)["resp"]
-    assert resp.status_code == 303, f"expected 303, got {resp.status_code}"
-    assert unquote(_path(ho.location_of(resp))) == location, ho.location_of(resp)
-
-
-@given("the response sets seller_session and seller_refresh cookies")
-@when("the response sets seller_session and seller_refresh cookies")
-@then("the response sets seller_session and seller_refresh cookies")
-def sets_seller_cookies(world: World) -> None:
-    cookies = ho.cookies_set(X(world)["resp"])
-    for name in SELLER_COOKIES:
-        assert cookies.get(name), f"{name} not set, got {list(cookies)}"
-
-
-@given(parsers.parse('the response has Referrer-Policy "{value}"'))
-@when(parsers.parse('the response has Referrer-Policy "{value}"'))
-@then(parsers.parse('the response has Referrer-Policy "{value}"'))
-def referrer_policy(world: World, value: str) -> None:
-    assert X(world)["resp"].headers.get("referrer-policy") == value
-
-
-@given("the Location contains no code")
-@when("the Location contains no code")
-@then("the Location contains no code")
-def location_no_code(world: World) -> None:
-    location = ho.location_of(X(world)["resp"])
-    assert X(world)["code"] not in location and "code=" not in location
-
-
 @given(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))
 @when(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))
 @then(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))
@@ -503,7 +421,6 @@ def admin_get(world: World, next_path: str) -> None:
     get_handoff(world, "admin", next_path)
 
 
-# ── access logs of the buyer app ─────────────────────────────────────────────
 # ── browser ──────────────────────────────────────────────────────────────────
 def _confirm_button(world: World):  # noqa: ANN202
     return world.page.locator("form button, form input[type=submit]").first
@@ -608,37 +525,3 @@ def buyer_cookie_set(world: World) -> None:
     names = {c["name"] for c in world.context.cookies(SETTINGS.base_url)}
     assert "session" in names
     assert "code=" not in world.page.url
-
-
-@given("the hand-off link is opened and confirmed in a browser")
-@when("the hand-off link is opened and confirmed in a browser")
-@then("the hand-off link is opened and confirmed in a browser")
-def open_and_confirm(world: World) -> None:
-    x = X(world)
-    world.page.goto(ho.handoff_url("seller", x["code"], "/seller"))
-    expect(world.page.get_by_text(re.compile(CONFIRM_TEXT))).to_be_visible(timeout=15_000)
-    _confirm_button(world).click()
-    _settle(world.page)
-
-
-@given("the same hand-off URL is opened in a fresh browser context")
-@when("the same hand-off URL is opened in a fresh browser context")
-@then("the same hand-off URL is opened in a fresh browser context")
-def open_fresh_context(world: World) -> None:
-    x = X(world)
-    ctx = world.context.browser.new_context()
-    world._cleanups.append(ctx.close)
-    page = ctx.new_page()
-    page.goto(ho.handoff_url("seller", x["code"], "/seller"))
-    _settle(page)
-    x["fresh_page"], x["fresh_ctx"] = page, ctx
-
-
-@given("the seller app shows its login form and sets no seller_session cookie")
-@when("the seller app shows its login form and sets no seller_session cookie")
-@then("the seller app shows its login form and sets no seller_session cookie")
-def shows_login(world: World) -> None:
-    x = X(world)
-    expect(_login_form(x["fresh_page"])).to_be_visible(timeout=15_000)
-    names = {c["name"]: c["value"] for c in x["fresh_ctx"].cookies(SETTINGS.seller_base_url)}
-    assert not names.get("seller_session"), "seller_session must not be set"

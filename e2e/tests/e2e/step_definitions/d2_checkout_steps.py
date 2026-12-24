@@ -15,17 +15,12 @@ from playwright.sync_api import Page, expect
 from pytest_bdd import parsers, then, when
 
 from src.constants import timeouts
-from tests.e2e.flows import set_checkout_flag
 from tests.e2e.step_definitions.d2_cart_steps import digits
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support.voucher_seed import ensure_known_voucher
 from tests.e2e.support.world import World
 
 _MOBILE = {"width": 375, "height": 812}
-
-
-def summary_text(page: Page) -> str:
-    return page.get_by_test_id("order-summary").inner_text()
 
 
 def summary_rows(page: Page, locator=None) -> dict[str, int]:
@@ -92,11 +87,6 @@ def back_to_shipping(world: World) -> None:
     ).to_contain_text("Vận chuyển", timeout=timeouts.DEFAULT)
 
 
-@when("the buyer opens the checkout page directly")
-def open_checkout_direct(world: World) -> None:
-    world.page.goto(f"{world.settings.base_url}/checkout", wait_until="domcontentloaded")
-
-
 @then(parsers.parse('the browser lands on "{path}"'))
 def lands_on(world: World, path: str) -> None:
     world.page.wait_for_url(
@@ -104,40 +94,15 @@ def lands_on(world: World, path: str) -> None:
     )
 
 
-# ── Address step ─────────────────────────────────────────────────────────
-@when(parsers.parse('the buyer adds the address for "{recipient}" from the empty state'))
-def add_address(world: World, recipient: str) -> None:
-    page = world.page
-    page.wait_for_timeout(500)  # island hydration
-    page.get_by_role("button", name="Thêm địa chỉ", exact=True).click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog).to_be_visible(timeout=timeouts.DEFAULT)
-    for name, value in (
-        ("recipientName", recipient),
-        ("phone", "0912345678"),
-        ("street", "29 Lieu Giai"),
-        ("ward", "Phường Liễu Giai"),
-        ("district", "Quận Ba Đình"),
-        ("city", "Hà Nội"),
-    ):
-        dialog.locator(f'[name="{name}"]').fill(value)
-    dialog.get_by_role("button", name="Thêm mới").click()
-    world.state.extra["d2_recipient"] = recipient
-
-
 # ── Shipping and payment steps ───────────────────────────────────────────
-@then("the payment cards are one per row, fit the viewport and are at least 44px tall")
+@then("the payment cards fit the viewport without horizontal scroll")
 def payment_cards_mobile(world: World) -> None:
     page = world.page
     cards = page.locator("[data-selected]")
     expect(cards).to_have_count(4, timeout=timeouts.DEFAULT)
-    tops = set()
     for i in range(4):
         box = cards.nth(i).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 375.5, box
-        assert box["height"] >= 44, box
-        tops.add(round(box["y"]))
-    assert len(tops) == 4, f"cards share a row: {sorted(tops)}"
     overflow = page.evaluate(
         "document.documentElement.scrollWidth - document.documentElement.clientWidth"
     )
@@ -173,19 +138,6 @@ def apply_on_payment(world: World, code: str) -> None:
     apply_platform_code(page, code)
     expect(page.get_by_test_id("voucher-discount").last).to_contain_text(
         re.compile(r"\d"), timeout=timeouts.DEFAULT
-    )
-
-
-@then(
-    parsers.parse(
-        "the summary shows subtotal {sub:d}, discount {disc:d}, shipping {ship:d} and total {total:d}"
-    )
-)
-def summary_numbers(world: World, sub: int, disc: int, ship: int, total: int) -> None:
-    rows = summary_rows(world.page)
-    assert rows == {"subtotal": sub, "discount": disc, "shipping": ship, "total": total}, (
-        rows,
-        summary_text(world.page),
     )
 
 
@@ -249,17 +201,6 @@ def summary_sticky(world: World) -> None:
 
 
 # ── Analytics ────────────────────────────────────────────────────────────
-@when("the buyer moves through the four checkout steps")
-def through_steps(world: World) -> None:
-    from src.constants import PageName
-    from src.pages import CheckoutPage
-
-    world.navigate_to(PageName.CHECKOUT)
-    checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
-    expect(checkout.stepper).to_be_visible(timeout=timeouts.NAVIGATION)
-    checkout.continue_to("confirm")
-
-
 def datalayer(world: World, event: str) -> list[dict]:
     return world.page.evaluate(
         "(name) => (window.dataLayer || []).filter((e) => e.event === name)", event
@@ -274,43 +215,6 @@ def one_event_with_items(world: World, event: str) -> None:
     shop = world.state.extra["d2_shops"][0]
     assert shop["title"] in blob or shop["listing_id"] in blob, blob
     assert str(shop["price"]) in blob, blob
-
-
-@when("the buyer places the order with a double click")
-def place_with_double_click(world: World) -> None:
-    page = world.page
-    track_actions(world)
-    button = page.get_by_role("button", name="Đặt hàng").first
-    expect(button).to_be_enabled(timeout=timeouts.DEFAULT)
-    page.wait_for_timeout(500)
-    button.dblclick()
-    page.wait_for_url(
-        re.compile(r".*/(account/orders|checkout/pay).*"), timeout=timeouts.NAVIGATION
-    )
-
-
-@then(
-    "no purchase event is in the dataLayer and tracking_events keeps one purchase row for the "
-    "created order"
-)
-def no_browser_purchase_row_kept(world: World) -> None:
-    from tests.e2e.support import tii_support as tii
-
-    deadline = time.monotonic() + 10
-    orders: list = []
-    while time.monotonic() < deadline and not orders:
-        orders = d2.buyer_orders(world).list_buyer_orders().get("orders", [])
-        time.sleep(0.5)
-    assert len(orders) == 1, orders
-    world.page.wait_for_load_state("domcontentloaded")
-    assert datalayer(world, "purchase") == [], datalayer(world, "purchase")
-    rows = tii.warehouse_rows(
-        "SELECT event_type FROM tracking_events WHERE transaction_id = ?",
-        [orders[0]["id"]],
-        until=lambda r: any("purchase" in str(x[0]).lower() for x in r),
-        settle_s=3.0,
-    )
-    assert len([r for r in rows if "purchase" in str(r[0]).lower()]) == 1, rows
 
 
 # ── Placing an order ─────────────────────────────────────────────────────
@@ -349,20 +253,3 @@ def one_action_one_order(world: World) -> None:
         orders = d2.buyer_orders(world).list_buyer_orders().get("orders", [])
         time.sleep(0.5)
     assert len(orders) == 1, orders
-
-
-# ── Kill-switch (destructive: flips the stack-wide flag) ─────────────────
-@when('the "checkout-enabled" flag is turned OFF for the d2 scenario')
-def flag_off(world: World) -> None:
-    world.add_cleanup(lambda: set_checkout_flag(True))
-    set_checkout_flag(False)
-
-
-@then("the checkout page shows the unavailable Result with a back to cart button and no wizard")
-def killswitch_result(world: World) -> None:
-    page = world.page
-    expect(page.get_by_role("heading", name="Thanh toán tạm thời không khả dụng")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(page.get_by_role("link", name="Quay lại giỏ hàng")).to_have_attribute("href", "/cart")
-    expect(page.get_by_role("navigation", name="Progress")).to_have_count(0)

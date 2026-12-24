@@ -32,6 +32,3 @@ class ShopFollowPage(BasePage):
 
     def open(self, shop_id: str) -> None:
         self.navigate(shop_id=shop_id)
-
-    def toggle_follow(self) -> None:
-        self.follow_toggle.click()

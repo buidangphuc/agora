@@ -21,7 +21,6 @@ from tests.e2e.step_definitions.d1_pdp_steps import (
     _sign_in,
     _x,
 )
-from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.support import review_order_support as ros
 from tests.e2e.support.world import World
 
@@ -53,16 +52,6 @@ def buyer_completed_order(world: World) -> None:
     buyer = world.state.current_user
     _x(world)["ri_order_id"] = ros.completed_order_for(
         world, buyer, _seller(world), _listing_id(world)
-    )
-
-
-@given("the buyer already reviewed that order item through the API")
-def buyer_already_reviewed(world: World) -> None:
-    buyer = world.state.current_user
-    ros.ok(
-        ros.create_review(
-            buyer.token, _listing_id(world), 5, "Đánh giá lần một", _x(world)["ri_order_id"]
-        )
     )
 
 
@@ -101,21 +90,3 @@ def review_listed_verified(world: World) -> None:
     expect(item.get_by_test_id("verified-purchase")).to_have_text("✓ Đã mua hàng")
     expect(item.get_by_test_id("unverified-purchase")).to_have_count(0)
     expect(_reviews(world).get_by_test_id("write-review")).to_have_count(0)
-
-
-@then(parsers.parse('the review modal stays open showing "{text}"'))
-def modal_error(world: World, text: str) -> None:
-    dialog = _x(world)["ri_dialog"]
-    expect(dialog.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(dialog).to_be_visible()
-
-
-@then("only one review by the buyer is stored for the listing")
-def one_review_stored(world: World) -> None:
-    buyer_id = _principal_id(world.state.current_user.token)
-    mine = [
-        r
-        for r in ros.list_reviews(_listing_id(world)).get("reviews", [])
-        if r.get("userId") == buyer_id
-    ]
-    assert len(mine) == 1, f"expected one stored review by the buyer, got {mine}"
