@@ -311,3 +311,30 @@ func TestAnUnreadableAnswerIsAnErrorAndNeverAnEmptyPage(t *testing.T) {
 		})
 	}
 }
+
+func TestEveryShapeOfATraceIsReadAsText(t *testing.T) {
+	type texts struct{ question, answer, cards, context, goldVerdict, goldCriterion string }
+	for body, want := range map[string]texts{
+		`{"output":"plain text"}`:              {answer: "plain text"},
+		`{"output":null}`:                      {},
+		`{}`:                                   {},
+		`{"output":{"answer":"a"}}`:            {answer: "a"},
+		`{"output":{"answer":"a","cards":[]}}`: {answer: "a", cards: "[]"},
+		`{"output":{"cards":[{"title":"A"}]}}`: {cards: `[{"title":"A"}]`},
+		`{"output":["a"]}`:                     {answer: `["a"]`},
+		`{"output":{"answer":{"text":"a"}}}`:   {answer: `{"text":"a"}`},
+		`{"input":{"role":"user"}}`:            {question: `{"role":"user"}`},
+		`{"input":"q","metadata":null}`:        {question: "q"},
+		`{"metadata":{"context":["c1","c2"]}}`: {context: `["c1","c2"]`},
+		`{"metadata":{"gold_verdict":"fail","gold_criterion":"relevance"}}`: {goldVerdict: "fail", goldCriterion: "relevance"},
+	} {
+		tr, err := answering(t, http.StatusOK, body).GetTrace(t.Context(), "t1")
+		if err != nil {
+			t.Errorf("%s: %v", body, err)
+			continue
+		}
+		if got := (texts{tr.Question, tr.Answer, string(tr.Cards), tr.Context, tr.GoldVerdict, tr.GoldCriterion}); got != want {
+			t.Errorf("%s is read as %+v, want %+v", body, got, want)
+		}
+	}
+}
