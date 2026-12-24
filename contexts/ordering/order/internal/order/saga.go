@@ -259,7 +259,7 @@ func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, key
 				"saga_id", sagaID, "err", rerr)
 		}
 	}
-	settled := s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) && flash.settled
+	settled := s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs, never) == nil && flash.settled
 	end, cancelEnd := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancelEnd()
 	if !settled {
@@ -456,6 +456,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 		s.logger.ErrorContext(ctx, "find stale pending sagas", "err", err)
 		return
 	}
+	promotionDown := false
 	for _, sg := range sagas {
 		reservations, err := s.sagaRepo.ListReservationsBySaga(ctx, sg.ID)
 		if err != nil {
@@ -477,8 +478,11 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 			next = store.SagaStatusCompleted
 		} else {
 			s.compensate(ctx, holding)
-			settled := s.releaseRecordedHolds(ctx, sg.ID, sg.VoucherHolds)
-			settled = s.releaseRecordedFlashHolds(ctx, sg.ID, sg.FlashHolds) && settled
+			settled := len(sg.VoucherHolds)+len(sg.FlashHolds) == 0
+			if !settled && !promotionDown {
+				err := s.releaseSagaHolds(ctx, sg)
+				settled, promotionDown = err == nil, isPromotionDown(err)
+			}
 			for _, res := range holding {
 				if got, gerr := s.sagaRepo.GetReservation(ctx, res.ID); gerr != nil || got.Status != store.ReservationStatusReleased {
 					settled = false
@@ -495,6 +499,17 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 		s.logger.WarnContext(ctx, "settled a stale pending checkout attempt",
 			"saga_id", sg.ID, "status", int(next))
 	}
+}
+
+func (s *OrderService) releaseSagaHolds(ctx context.Context, sg store.Saga) error {
+	voucherErr := s.releaseRecordedHolds(ctx, sg.ID, sg.VoucherHolds, isPromotionDown)
+	if isPromotionDown(voucherErr) {
+		return voucherErr
+	}
+	if err := s.releaseRecordedFlashHolds(ctx, sg.ID, sg.FlashHolds, isPromotionDown); err != nil {
+		return err
+	}
+	return voucherErr
 }
 
 func (s *OrderService) countReleased(ctx context.Context, reservations []store.Reservation) int {

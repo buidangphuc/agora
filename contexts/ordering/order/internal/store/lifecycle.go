@@ -108,6 +108,7 @@ func (r *PostgresOrderRepository) FindReminderDue(ctx context.Context, now time.
 		WHERE status = $1 AND payment_method <> $2 AND payment_due_at IS NOT NULL
 		  AND payment_reminder_sent_at IS NULL
 		  AND payment_due_at - make_interval(secs => $3) <= $4 AND payment_due_at > $4
+		  AND NOT EXISTS (SELECT 1 FROM seller_enforcement e WHERE e.seller_id = orders.seller_id AND e.banned)
 		ORDER BY payment_due_at, id LIMIT $5`
 	rows, err := r.pool.Query(ctx, q, int32(OrderStatusPending), CodPaymentMethod, before.Seconds(), now, limit)
 	if err != nil {

@@ -115,23 +115,26 @@ func (s *OrderService) settleVouchers(ctx context.Context) {
 	}
 }
 
-func (s *OrderService) releaseRecordedHolds(ctx context.Context, sagaID string, holds []string) bool {
+func (s *OrderService) releaseRecordedHolds(ctx context.Context, sagaID string, holds []string, stopOn func(error) bool) error {
 	if s.promo == nil {
-		return true
+		return nil
 	}
-	all := true
+	var failed error
 	for _, id := range holds {
 		if err := s.releaseVoucherHold(ctx, id); err != nil {
 			s.logger.WarnContext(ctx, "voucher hold release failed; the sweep retries it", "saga_id", sagaID, "err", err)
-			all = false
+			failed = err
+			if stopOn(err) {
+				return err
+			}
 			continue
 		}
 		if err := s.sagaRepo.ClearVoucherHold(ctx, sagaID, id); err != nil {
 			s.logger.WarnContext(ctx, "failed to clear a released voucher hold", "saga_id", sagaID, "err", err)
-			all = false
+			failed = err
 		}
 	}
-	return all
+	return failed
 }
 
 type voucherBind struct {

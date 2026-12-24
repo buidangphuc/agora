@@ -56,7 +56,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
-`OrderPaymentReminder`, `OrderCancelled` (unpaid-order expiry), `OrderCompleted`, `ReturnRequested` and
+`OrderPaymentReminder`, `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
 `ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline and the return deadline in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
