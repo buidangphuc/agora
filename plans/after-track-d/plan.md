@@ -81,7 +81,7 @@ Sizes: S one package, M one service or a migration, L several services or a cont
 
 ## 4. Order
 
-A wave starts when the one before it is merged. Packages in one wave can be coded in parallel worktrees. Heavy test runs stay one at a time.
+From wave 4 on, waves are built with the skill `wave-build`. A wave starts when the one before it is merged and its record is complete. Packages in one wave can be coded in parallel worktrees. Heavy test runs stay one at a time.
 
 **Wave 0 - before track D merges (nothing is committed to the repo)**: D1 (tag step only), OpenSpec drafts of wave 1, kept outside the repo. Track D moves or rewrites every path, and the units are still being moved, so no code, spec, compose or doc edit is free of conflict. Safe now: the local tag archive/pm-review-2026-10 on 1538115c, and draft proposal and delta texts for wave 1 in a scratch folder with the new paths. The e2e screenshot fix (W8 step 1) can be offered to the track D session; if it takes it, drop it here. Never use the heavy-suite slot that track D needs.
 

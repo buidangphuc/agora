@@ -1,5 +1,7 @@
 # metrics/
 
+The run events below come from the initiative route. A wave writes its results and lessons to `plans/<id>/run/wave-<N>.md` instead.
+
 | File | Written by | Purpose |
 |---|---|---|
 | `baseline.json` | `tools/asdlc/baseline.py` | "Before" numbers from git history, measured once |

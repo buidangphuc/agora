@@ -40,6 +40,10 @@ predictable ways:
 
 ## 2. The lifecycle (10 phases)
 
+Plans are built in **waves** by default (skill `wave-build`): packages in parallel worktrees, each built, reviewed and fixed, then one
+integrated branch with the gate, the full e2e, one PR and a record of lessons. The diagram, the table and the roles below show the
+older **initiative** route with a signed spec lock. [`ASDLC-v2.md`](ASDLC-v2.md) sections 1 and 5 compare the two.
+
 ```mermaid
 flowchart LR
   I["1 · Initiative<br/>plans/&lt;id&gt;/ slices.yaml"] --> S["2 · Specify<br/>one change per slice<br/>(team-spec-author ∥)"]
