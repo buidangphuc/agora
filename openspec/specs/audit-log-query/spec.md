@@ -19,7 +19,6 @@
 - **WHEN** an admin queries with action "kyc.review" while the log also holds "kyc.reviewed" and "review.hide"
 - **THEN** only events whose action is exactly "kyc.review" are returned
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogFilterByActionExact`
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "An admin filters the audit log by action"
 
 #### Scenario: Filters combine with AND
 - **WHEN** an admin queries with actor "adm-1", action "order.force_fail" and target_id "o-1" while other events match only one or two of those three
@@ -31,7 +30,6 @@
 - **WHEN** an admin queries a target holding events at 10:00:00, 11:00:00 and 12:00:00 with created_after 10:00:00 and created_before 12:00:00
 - **THEN** the events at 10:00:00 and 11:00:00 are returned and the event at 12:00:00 is not
 - **VERIFIED BY**: `audit` `internal/audit` `TestQueryTimeRangeBoundaries`
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "The time range includes created_after and excludes created_before"
 
 #### Scenario: One-sided time bounds
 - **WHEN** an admin queries with only created_after set, then with only created_before set, over events at 10:00:00 and 12:00:00 and bound 11:00:00
@@ -47,13 +45,11 @@
 - **WHEN** an admin queries with a target_id that no event has
 - **THEN** the call succeeds with an empty events list, total 0 and an empty next_cursor
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogNoMatchIsEmpty`
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "A filter with no match returns an empty list"
 
 #### Scenario: Paging walks a filtered result
 - **WHEN** an admin queries a target holding 25 events with page size 20 and then follows next_cursor
 - **THEN** page 1 holds 20 events with total 25 and a next_cursor, page 2 holds the 5 oldest and no next_cursor, newest first throughout
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogFilteredPaging`
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "A filtered result is paged newest first"
 
 #### Scenario: Requests without the new fields behave as before
 - **WHEN** an admin queries with only actor_id and target_type
@@ -63,7 +59,7 @@
 #### Scenario: Filter values are bound parameters
 - **WHEN** an admin queries with action `x' OR '1'='1`
 - **THEN** the call succeeds with no events
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "A quote in a filter value is matched literally"
+- **VERIFIED BY**: `contexts/audit/audit/internal/store/store_test.go` `TestQueryFilterValueIsBound`
 
 #### Scenario: Audit query: In-memory repository matches Postgres
 - **WHEN** the same table of filters runs against both repositories over the same seeded events
@@ -78,7 +74,6 @@ When both `created_after` and `created_before` are set and `created_before` is e
 - **WHEN** an admin queries with created_after 12:00:00 and created_before 10:00:00
 - **THEN** the call fails with InvalidArgument and the repository is not called
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogInvertedRangeInvalidArgument`
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "An inverted time range is refused"
 
 #### Scenario: Authorization precedes validation
 - **WHEN** a non-admin user queries with an inverted time range
@@ -92,12 +87,12 @@ When both `created_after` and `created_before` are set and `created_before` is e
 #### Scenario: Non-admin cannot query with filters
 - **WHEN** a seller (no admin scope) queries through the gateway with target_type "order" and target_id "o-1"
 - **THEN** the gateway answers HTTP 403 and no event is returned
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "Only an admin can query with filters"
+- **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnlyWithFilters`
 
 #### Scenario: Anonymous caller cannot query with filters
 - **WHEN** an anonymous client queries through the gateway with an action filter
 - **THEN** the gateway answers HTTP 401
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "Only an admin can query with filters"
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_edge_test.go` `TestQueryAuditLogAnonymousRejectedAtEdge`
 
 #### Scenario: Handler refuses a missing principal with any filter
 - **WHEN** a caller with no principal calls the `audit` handler with any filter
@@ -155,4 +150,4 @@ The `audit_events` table SHALL have the index `idx_audit_events_action_created` 
 #### Scenario: Helper query with a non-admin token is refused
 - **WHEN** the helper queries with a seller token
 - **THEN** the gateway answers HTTP 403 and the helper returns that response without events
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "Only an admin can query with filters"
+- **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnly`

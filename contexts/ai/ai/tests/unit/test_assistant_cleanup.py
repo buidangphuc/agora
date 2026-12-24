@@ -25,7 +25,14 @@ def test_build_ai_assistant_services_takes_no_rag_argument():
 
     assert "rag" not in params
     assert "rag_min_score" not in params
-    assert set(params) == {"grounding", "replier", "tracker", "guard", "arms"}
+    assert set(params) == {
+        "grounding",
+        "replier",
+        "tracker",
+        "token_prices",
+        "guard",
+        "arms",
+    }
 
 
 def test_no_source_file_names_the_removed_symbols():

@@ -1,7 +1,7 @@
 # sso-handoff Specification
 
 ## Purpose
-TBD - created by archiving change identity-sso-handoff. Update Purpose after archive.
+Mints, previews and redeems the one-time code that signs a user in to the other app, without exposing the code.
 
 ## Requirements
 

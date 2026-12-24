@@ -1,7 +1,7 @@
 # identity-consent Specification
 
 ## Purpose
-TBD - created by archiving change identity-legal-consent. Update Purpose after archive.
+Records which legal versions and consent purposes a user accepted, and lets the user read that history.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # payment-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change commerce-user-erasure. Update Purpose after archive.
+Masks the payout bank details of an erased user in `payment`.
 
 ## Requirements
 

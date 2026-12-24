@@ -22,8 +22,9 @@ export function parseConsent(raw: string | null | undefined): Consent {
   const fields = new Map<string, string>();
   for (const part of raw.split("&")) {
     const i = part.indexOf("=");
-    if (i <= 0) continue;
-    fields.set(part.slice(0, i), part.slice(i + 1));
+    const key = part.slice(0, i);
+    if (i < 0 || fields.has(key)) return denied();
+    fields.set(key, part.slice(i + 1));
   }
   const flag = (k: string): boolean | undefined => {
     const v = fields.get(k);

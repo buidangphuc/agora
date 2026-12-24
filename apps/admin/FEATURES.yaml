@@ -1400,6 +1400,24 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/app/admin/cockpit/page.test.tsx` `non-admin sees no users link`. Unit level; not producible end to end."
 
+  - id: frontend.ban-the-ban-form-warns-about-unshipped-orders
+    title: "Seller ban: The ban form warns about unshipped orders"
+    persona: admin
+    priority: P1
+    summary: "Seller ban: The ban form warns about unshipped orders (change banned-seller-orders)"
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an admin chooses \"Cấm\" in the status form of a user, then \"Tạm khóa\", and later submits a ban"
+      - "Then the form shows \"Cấm sẽ hủy mọi đơn chưa giao của người bán này và hoàn tiền các đơn đã thanh toán. Bỏ cấm không khôi phục đơn đã hủy.\" as the description of the status field only while \"Cấm\" is chosen"
+      - "And the warning does not stay after the form is submitted"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/Users.test.tsx::warns that a ban cancels orders (Seller ban: The ban form warns about unshipped orders)"
+    notes: "banned-seller-orders (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.listing-moderation-anonymous-visitor-is-redirected-to-login
     title: 'Moderation UI: Anonymous visitor is redirected to login'
     persona: admin
@@ -5306,3 +5324,158 @@ features:
     tags: [frontend-action-errors, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `packages/web/ui/src/adapters/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+
+  - id: admin-payout-queue.an-admin-completes-one-payout-and-rejects-the-other
+    title: "Payout queue: An admin completes one payout and rejects the other"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: An admin completes one payout and rejects the other (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given a verified seller requested payouts of 100000 and 150000 in the browser"
+      - "When an admin completes the first and rejects the second with a reason"
+      - "Then the ledger, the payout history and the audit log show both outcomes and a second completion changes nothing"
+    tags: [payout-queue, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
+    notes: "@destructive: needs e2e/compose/standing.yaml. Not run on a stack yet (task 8.2 of admin-payout-queue)."
+
+  - id: admin-payout-queue.complete-is-disabled-when-the-money-is-gone
+    title: "Payout queue: Complete is disabled when the money is gone"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Complete is disabled when the money is gone (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a PENDING row has can_complete false"
+      - "Then complete is disabled with an explanation and reject is enabled"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::disables complete with an explanation when the balance is short"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-payout-queue.the-reject-dialog-needs-a-reason
+    title: "Payout queue: The reject dialog needs a reason"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The reject dialog needs a reason (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin confirms a rejection without a reason"
+      - "Then the dialog shows an error and no request is sent"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::does not reject without a reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-payout-queue.a-payout-resolved-elsewhere-is-reported-as-handled
+    title: "Payout queue: A payout resolved elsewhere is reported as handled"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A payout resolved elsewhere is reported as handled (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a resolve is refused with PAYOUT_NOT_PENDING"
+      - "Then the list is read again and the page says that the payout was handled"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/payoutActions.test.ts::reports a payout resolved elsewhere and reloads the list"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::closes the dialog and says that the payout was handled elsewhere"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-payout-queue.a-second-admin-with-the-same-outcome-learns-that-the-payout-was-handled
+    title: "Payout queue: A second admin with the same outcome learns that the payout was handled"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A second admin with the same outcome learns that the payout was handled (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a second admin resolves a payout with the outcome it already has"
+      - "Then the page says that the payout was handled and shows no success"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/payouts.test.ts::reports a repeated %s as handled"
+        - "apps/admin/src/features/admin/payoutActions.test.ts::reports a payout resolved elsewhere and reloads the list"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-payout-queue.a-resolved-row-shows-the-account-number-of-the-server
+    title: "Payout queue: A resolved row shows the account number of the server"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A resolved row shows the account number of the server (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list of resolved payouts holds a masked number and the text of an erased seller"
+      - "Then the page shows both unchanged"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::shows the account number of a %s payout as the server sent it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-payout-queue.an-unavailable-audit-log-blocks-the-resolve
+    title: "Payout queue: An unavailable audit log blocks the resolve"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: An unavailable audit log blocks the resolve (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a resolve fails with UNAVAILABLE"
+      - "Then the dialog stays open with an error and the row stays"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/payoutActions.test.ts::an unavailable audit log keeps the payout pending"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::keeps the dialog open with the error when the resolve is unavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-payout-queue.a-caller-without-the-admin-scope-sees-no-payout
+    title: "Payout queue: A caller without the admin scope sees no payout"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A caller without the admin scope sees no payout (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a signed-in user without the scope admin opens /admin/payouts"
+      - "Then the page shows the forbidden result and ListPayouts is not called"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import type { FormEvent, ReactNode, RefObject } from "react";
 
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import { Button } from "@fe-platform/ui/adapters/Button";
 import { Image } from "@fe-platform/ui/adapters/Image";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { isListingCardMessage } from "./domain/messages";
@@ -33,6 +34,9 @@ export function ChatView({
   threads,
   activeThread,
   messages,
+  hasOlder,
+  loadingOlder,
+  olderFailed,
   currentUserId,
   isSeller,
   text,
@@ -47,6 +51,7 @@ export function ChatView({
   onSearchFilterChange,
   onSelectSearchResult,
   onSelectThread,
+  onLoadOlder,
   onCloseThread,
   onLoadCopilot,
   onInsertSuggestion,
@@ -57,6 +62,9 @@ export function ChatView({
   threads: ViewChatThread[];
   activeThread?: ViewChatThread;
   messages: ViewChatMessage[];
+  hasOlder: boolean;
+  loadingOlder: boolean;
+  olderFailed: boolean;
   currentUserId: string;
   isSeller: boolean;
   text: string;
@@ -71,6 +79,7 @@ export function ChatView({
   onSearchFilterChange: (value: string) => void;
   onSelectSearchResult: (message: ViewChatMessage) => void;
   onSelectThread: (thread: ViewChatThread) => void;
+  onLoadOlder: () => void;
   onCloseThread: () => void;
   onLoadCopilot: () => void;
   onInsertSuggestion: (suggestion: string) => void;
@@ -295,6 +304,23 @@ export function ChatView({
               ref={messagesContainerRef}
               className="flex-1 space-y-3.5 overflow-y-auto p-4 sm:p-6 bg-surface-page/50"
             >
+              {hasOlder && (
+                <div className="flex flex-col items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isLoading={loadingOlder}
+                    onClick={onLoadOlder}
+                  >
+                    Xem tin nhắn cũ hơn
+                  </Button>
+                  {olderFailed && (
+                    <p role="alert" className="text-xs text-danger">
+                      Không tải được tin nhắn cũ hơn. Vui lòng thử lại.
+                    </p>
+                  )}
+                </div>
+              )}
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center p-8 max-w-sm mx-auto">
                   <div className="w-14 h-14 rounded-2xl bg-primary-100/80 text-action-primary grid place-items-center text-2xl mb-3 shadow-xs">

@@ -71,7 +71,7 @@ features:
       - Then the payout appears in payout history
     tags: [seller]
     status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
+    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a bank payout"
     notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/standing.yaml (20s) or it fails fast naming it.
 
   - id: payment.refund
@@ -790,7 +790,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller's only entry is a 500000 credit written moments ago and the seller requests a wallet payout of 100000"
+      - "When a seller's only entry is a 500000 credit written moments ago and the seller requests a payout of 100000"
       - "Then the call fails with `FAILED_PRECONDITION`, the ledger has no `PAYOUT` entry, and both `GetWalletBalance` and `GetSellerWallet` still return 500000"
     tags: [fintech]
     status: automated
@@ -810,7 +810,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When the same seller waits until the credit is older than the hold window and requests a wallet payout of 500000"
+      - "When the same seller waits until the credit is older than the hold window and requests a payout of 500000"
       - "Then the payout is accepted with a `PENDING` `PAYOUT` entry of -500000 and the balance becomes 0"
     tags: [fintech, destructive]
     status: not-testable
@@ -832,7 +832,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and requests a wallet payout of 300000 and then one of 1"
+      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and requests a payout of 300000 and then one of 1"
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held"
     tags: [fintech, destructive]
     status: not-testable
@@ -878,7 +878,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller has 100000 withdrawable and a further 500000 held, and sends eight concurrent wallet payouts of 40000"
+      - "When a seller has 100000 withdrawable and a further 500000 held, and sends eight concurrent payouts of 40000"
       - "Then exactly two succeed, the others fail with `FAILED_PRECONDITION`, and the balance is 520000"
     tags: [fintech, destructive]
     status: not-testable
@@ -901,7 +901,7 @@ features:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and the recent sale is refunded in full"
-      - "Then a wallet payout of 300000 is accepted"
+      - "Then a payout of 300000 is accepted"
     tags: [fintech, destructive]
     status: not-testable
     tests:
@@ -923,7 +923,7 @@ features:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a seller's only credit is a 500000 sale older than the hold window and 200000 of it is refunded"
-      - "Then a wallet payout of 300001 fails with `FAILED_PRECONDITION` `insufficient wallet balance` and a payout of 300000 is accepted"
+      - "Then a payout of 300001 fails with `FAILED_PRECONDITION` `insufficient wallet balance` and a payout of 300000 is accepted"
     tags: [fintech, destructive]
     status: not-testable
     tests:
@@ -944,7 +944,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, the recent sale is refunded 200000 and then 100000 with two refund ids, and the seller requests a wallet payout of 300000 and then one of 1"
+      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, the recent sale is refunded 200000 and then 100000 with two refund ids, and the seller requests a payout of 300000 and then one of 1"
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held, because 200000 of the recent sale is still held"
     tags: [fintech, destructive]
     status: not-testable
@@ -966,7 +966,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller with a balance of 500000 requests a wallet payout of 500001"
+      - "When a seller with a balance of 500000 requests a payout of 500001"
       - "Then the call fails with `FAILED_PRECONDITION` and message `insufficient wallet balance`"
     tags: [fintech]
     status: not-testable
@@ -988,7 +988,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller whose 500000 credit was written at time T, inside a hold window W, requests a wallet payout of 100000"
+      - "When a seller whose 500000 credit was written at time T, inside a hold window W, requests a payout of 100000"
       - "Then the message starts with `amount is held until `, ends with ` (refund window)`, carries an RFC3339 timestamp within a few seconds of T + W, and contains neither 100000 nor 500000"
     tags: [fintech]
     status: not-testable
@@ -1290,9 +1290,9 @@ features:
       login: buyer
       data: Registers its own buyer through the gateway.
     api:
-      exercised: [payment.v1.RequestWalletPayout, payment.v1.ListPayoutHistory]
+      exercised: [payment.v1.RequestPayout, payment.v1.ListPayoutHistory]
     acceptance:
-      - "When a logged-in buyer, who holds no `listing.write`, calls `RequestWalletPayout` for their own id through the gateway"
+      - "When a logged-in buyer, who holds no `listing.write`, calls `RequestPayout` for their own id through the gateway"
       - "Then the call fails with `permission_denied` and the buyer's wallet ledger has no `PAYOUT` entry"
     tags: [fintech, security]
     status: not-testable
@@ -1311,13 +1311,13 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.RequestWalletPayout, payment.v1.ListPayoutHistory]
+      exercised: [payment.v1.RequestPayout, payment.v1.ListPayoutHistory]
     acceptance:
-      - "When a seller with an available balance calls `RequestWalletPayout` for part of it through the gateway"
+      - "When a seller with an available balance calls `RequestPayout` for part of it through the gateway"
       - "Then a `PAYOUT` entry for that amount appears in the seller's wallet ledger"
     tags: [fintech, destructive]
     status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
+    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a bank payout"
     notes: "Scenario: payment/payout_scope.feature::A seller can still request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Serial lane (@destructive): waits the payout hold window out, needs e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s); stops nothing."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until payment audits admin refunds.
@@ -1887,6 +1887,57 @@ features:
     tags: [payment, unpaid-cancel]
     status: not-testable
     notes: "payment-unpaid-cancel: verified by a unit test named on the spec scenario's VERIFIED BY line."
+
+  - id: payment.ban-a-paid-order-is-refunded-once
+    title: "Seller ban: A paid order is refunded once"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A paid order is refunded once (change banned-seller-orders)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `OrderCancelled` from `PAID` with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice"
+      - "Then the payment has one refund of the full amount and the seller one deduction of the same amount"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/seller_unavailable_test.go::TestSellerUnavailableRefundsAPaidOrderOnce"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.ban-a-payment-that-settled-just-before-the-cancel-is-refunded
+    title: "Seller ban: A payment that settled just before the cancel is refunded"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A payment that settled just before the cancel is refunded (change banned-seller-orders)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `OrderCancelled` from `PENDING` with this reason arrives for a payment that is already `PAID`"
+      - "Then the payment is refunded once in full and the seller gets no credit"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/seller_unavailable_test.go::TestSellerUnavailableRefundsAPaymentSettledJustBeforeAPendingCancel"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.ban-an-unpaid-or-cash-on-delivery-order-moves-no-money
+    title: "Seller ban: An unpaid or cash-on-delivery order moves no money"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: An unpaid or cash-on-delivery order moves no money (change banned-seller-orders)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `OrderCancelled` from `PENDING` with this reason arrives for an open payment and for an order without a payment"
+      - "Then the open payment is `CANCELLED` and no refund exists"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/seller_unavailable_test.go::TestSellerUnavailableMovesNoMoneyForAnUnpaidOrder"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.puc-buyer-cannot-trigger-the-late-payment-refund-by-rpc
     title: "Buyer cannot trigger the late-payment refund by RPC"
@@ -3583,16 +3634,16 @@ features:
     title: Payouts require a VERIFIED seller
     persona: seller
     priority: P0
-    summary: RequestPayout and RequestWalletPayout proceed only for a VERIFIED seller and fail closed when verification cannot be read.
+    summary: RequestPayout proceeds only for a VERIFIED seller and fail closed when verification cannot be read.
     entry_route: /seller/wallet
     services: [payment, verification, gateway]
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller whose KYC status is not VERIFIED"
-      - "When the seller requests a bank or wallet payout"
+      - "When the seller requests a payout"
       - "Then the call fails FAILED_PRECONDITION \"seller verification required\" and no ledger or payout row is written"
       - "And an unreadable status fails UNAVAILABLE (fail closed)"
     tags: [payment, seller, kyc]
@@ -3610,35 +3661,15 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller whose KYC status is VERIFIED with an available balance covering the amount"
       - "When the seller calls RequestPayout"
       - "Then the call succeeds and ListPayoutHistory returns the new payout with the requested amount"
     tags: [payment, seller, kyc]
     status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
+    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a bank payout"
     notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a bank payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_bank_payout); @destructive; needs compose/standing.yaml."
-
-  - id: payment.payout-kyc.verified-wallet
-    title: "Verified seller requests a wallet payout"
-    persona: seller
-    priority: P0
-    summary: "Scenario of change payment-payout-kyc-gate: Verified seller requests a wallet payout"
-    entry_route: /seller/wallet
-    services: [payment, verification, gateway]
-    preconditions:
-      login: seller
-    api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
-    acceptance:
-      - "Given a seller whose KYC status is VERIFIED with an available balance covering the amount"
-      - "When the seller calls RequestWalletPayout"
-      - "Then the call succeeds and ListLedgerEntries shows one pending payout entry of minus the requested amount"
-    tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a wallet payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_wallet_payout); @destructive; needs compose/standing.yaml."
 
   - id: payment.payout-kyc.never-submitted
     title: "Seller who never submitted is refused"
@@ -3650,7 +3681,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller with status NOT_SUBMITTED and a positive balance"
       - "When the seller calls RequestPayout"
@@ -3670,10 +3701,10 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller whose latest submission is PENDING"
-      - "When the seller calls RequestWalletPayout"
+      - "When the seller calls RequestPayout"
       - "Then the call fails FAILED_PRECONDITION and ListLedgerEntries contains 0 new entries"
     tags: [payment, seller, kyc]
     status: not-testable
@@ -3693,7 +3724,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller whose latest submission is REJECTED"
       - "When the seller calls RequestPayout"
@@ -3716,7 +3747,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller who completed one payout has a newer submission that is not VERIFIED"
       - "When the seller calls RequestPayout again"
@@ -3738,7 +3769,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given verification is stopped and a VERIFIED seller exists"
       - "When the seller calls RequestPayout"
@@ -3761,7 +3792,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given verification was stopped and is started again"
       - "When the VERIFIED seller repeats the payout"
@@ -3783,7 +3814,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller who is not verified"
       - "When the seller calls RequestPayout with amount 0"
@@ -3805,7 +3836,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a buyer and a seller who is not verified"
       - "When the buyer calls RequestPayout with the seller's seller_id"
@@ -3827,10 +3858,10 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a user token without listing.write"
-      - "When it calls RequestWalletPayout"
+      - "When it calls RequestPayout"
       - "Then the call fails PERMISSION_DENIED"
     tags: [payment, seller, kyc]
     status: not-testable
@@ -3849,7 +3880,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given an unverified seller and a verified seller"
       - "When the unverified seller calls RequestPayout with seller_id set to the verified seller's id"
@@ -3871,7 +3902,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given payment starts with UPSTREAM_VERIFICATION_ADDR unset or blank"
       - "When configuration loads"
@@ -3891,7 +3922,7 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given the marketplace seed has run"
       - "When a seeded shop seller requests a payout"
@@ -3913,10 +3944,10 @@ features:
     preconditions:
       login: seller
     api:
-      exercised: [payment.v1.RequestPayout, payment.v1.RequestWalletPayout, verification.v1.GetVerificationStatus]
+      exercised: [payment.v1.RequestPayout, verification.v1.GetVerificationStatus]
     acceptance:
       - "Given a seller registered after the seed and without a submission"
-      - "When the seller calls RequestWalletPayout"
+      - "When the seller calls RequestPayout"
       - "Then the call fails FAILED_PRECONDITION and GetVerificationStatus returns NOT_SUBMITTED"
     tags: [payment, seller, kyc]
     status: automated
@@ -5213,7 +5244,7 @@ features:
       - "Another seller reusing a key gets its own payout and cannot read the first"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, unique index (seller_id, idempotency_key); the same key with another amount is ALREADY_EXISTS. Decision R10: RequestWalletPayout requires the same key with the same format and replay rule. VERIFIED BY payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`, `TestRequestPayoutSameKeyOtherAmountIsRefused`, `TestRequestPayoutTxSameKeyOtherAmountIsConflict`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, unique index (seller_id, idempotency_key); the same key with another amount is ALREADY_EXISTS. Decision R10: RequestPayout requires the same key with the same format and replay rule. VERIFIED BY payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`, `TestRequestPayoutSameKeyOtherAmountIsRefused`, `TestRequestPayoutTxSameKeyOtherAmountIsConflict`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.pmi-resolve-payout
     title: "An administrator or service resolves a pending payout"
@@ -5241,6 +5272,231 @@ features:
     tags: [fintech, monetization, unit]
     status: not-testable
     notes: "Change payment-money-integrity; admin or a service with payment:write; columns resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.payout-queue.a-rejection-without-a-reason-is-refused
+    title: "Payout queue: A rejection without a reason is refused"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A rejection without a reason is refused (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an admin resolves a PENDING payout REJECTED with an empty or blank reason"
+      - "Then the call fails with INVALID_ARGUMENT, no audit event is written and the payout stays PENDING"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestResolvePayoutRejectedNeedsAReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.the-seller-reads-the-outcome-in-the-payout-history
+    title: "Payout queue: The seller reads the outcome in the payout history"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The seller reads the outcome in the payout history (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an admin rejects a payout with a reason and the seller calls ListPayoutHistory"
+      - "Then the payout reads REJECTED with that reason and a resolve time"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutHistoryShowsTheResolution"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.a-payout-whose-money-was-refunded-can-only-be-rejected
+    title: "Payout queue: A payout whose money was refunded can only be rejected"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A payout whose money was refunded can only be rejected (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the sale behind a PENDING payout is refunded and an admin resolves the payout"
+      - "Then COMPLETED fails with SELLER_BALANCE_SHORT and REJECTED brings the balance to 0"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutRefusesCompletedAfterTheMoneyWasRefunded"
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestResolvePayoutShortBalanceCarriesItsReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.a-new-sale-still-on-hold-does-not-hide-the-debt
+    title: "Payout queue: A new sale still on hold does not hide the debt"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A new sale still on hold does not hide the debt (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the seller in debt also has a new sale inside the hold window"
+      - "Then COMPLETED still fails with SELLER_BALANCE_SHORT"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutHeldSaleDoesNotCoverTheDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.rejecting-one-payout-makes-the-other-one-payable
+    title: "Payout queue: Rejecting one payout makes the other one payable"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Rejecting one payout makes the other one payable (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When half of the money of two PENDING payouts is refunded and one payout is rejected"
+      - "Then the other payout can be completed"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutRejectingOneMakesTheOtherCompletable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.repeating-a-completed-payout-is-never-refused
+    title: "Payout queue: Repeating a completed payout is never refused"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Repeating a completed payout is never refused (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a COMPLETED payout is resolved COMPLETED again after its sale was refunded"
+      - "Then the call returns the payout and the ledger does not change"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutRepeatOfCompletedIsNotChecked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.pages-stay-stable-while-payouts-are-resolved
+    title: "Payout queue: Pages stay stable while payouts are resolved"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Pages stay stable while payouts are resolved (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payout is resolved between two pages of ListPayouts"
+      - "Then every other payout is listed once, oldest first"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_queue_test.go::TestListPayoutsByStatusPagesOldestFirst"
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsPagesWithTheCursor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.each-row-says-whether-the-payout-can-be-completed
+    title: "Payout queue: Each row says whether the payout can be completed"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Each row says whether the payout can be completed (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an admin lists PENDING payouts of a covered seller and of a seller in debt"
+      - "Then each row has the seller balance, and can_complete is true only for the covered one"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_queue_test.go::TestSellerFundsMatchesTheResolveRule"
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsReturnsBalanceAndCanComplete"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.only-an-admin-may-list-payouts
+    title: "Payout queue: Only an admin may list payouts"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Only an admin may list payouts (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a seller, a service and an anonymous caller call ListPayouts"
+      - "Then they get PERMISSION_DENIED, PERMISSION_DENIED and UNAUTHENTICATED"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsNeedsAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.a-repeated-resolve-says-that-the-payout-was-already-resolved
+    title: "Payout queue: A repeated resolve says that the payout was already resolved"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A repeated resolve says that the payout was already resolved (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a second admin resolves a payout with the outcome it already has"
+      - "Then the answer has already_resolved true, and the first answer had it false"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestResolvePayoutRepeatSaysAlreadyResolved"
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutSameOutcomeTwiceIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.the-account-number-is-masked-once-a-payout-is-resolved
+    title: "Payout queue: The account number is masked once a payout is resolved"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The account number is masked once a payout is resolved (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an admin completes a payout and lists COMPLETED payouts"
+      - "Then the answer and the row show only the last 4 digits of the account number"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsMasksResolvedAccountNumbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.an-invalid-list-request-is-rejected
+    title: "Payout queue: An invalid list request is rejected"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: An invalid list request is rejected (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an admin calls ListPayouts without a status, with an unknown status or with a malformed cursor"
+      - "Then the call fails with INVALID_ARGUMENT"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsRejectsAnInvalidRequest"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-queue.the-queue-index-is-applied-and-reverted
+    title: "Payout queue: The queue index is applied and reverted"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The queue index is applied and reverted (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the migrations run up, down and up again"
+      - "Then payout_requests has the queue index after each up and not after the down"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestMigrationsApplyUpDownUp"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pmi-platform-voucher-clawback
     title: "A refund claws back the platform voucher share"
@@ -5354,7 +5610,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a recent 330000 credit (payment 320000, platform voucher 10000, no commission), the recent sale is refunded in full (deduction -320000, clawback -10000), and the seller requests a wallet payout of 300000 and then one of 1"
+      - "When a seller has a 300000 credit older than the hold window and a recent 330000 credit (payment 320000, platform voucher 10000, no commission), the recent sale is refunded in full (deduction -320000, clawback -10000), and the seller requests a payout of 300000 and then one of 1"
       - "Then the first payout is accepted"
       - "And the second fails with `FAILED_PRECONDITION` `insufficient wallet balance` because nothing of the recent sale is held and the balance is 0"
     tags: [fintech, unit]
@@ -5668,76 +5924,6 @@ features:
     tags: [fintech, unit]
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestResolvePayoutIsAuditedWithResolver`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-payout-holdback.a-first-wallet-payout-debits-once
-    title: "A first wallet payout debits once"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a seller sends `RequestWalletPayout` of 400000 with key \"key-1\""
-      - "Then the call returns a PENDING `PAYOUT` entry of -400000 and the balance is reduced by 400000"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/payment` `TestRequestWalletPayoutOnce_FirstCallDebits`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-payout-holdback.a-repeated-wallet-payout-key-returns-the-first-entry
-    title: "A repeated wallet payout key returns the first entry"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When the seller sends `RequestWalletPayout` of 250000 with key \"submit-1\" twice"
-      - "Then both calls return the same ledger entry id and the balance is reduced once"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/payment` `TestRequestWalletPayoutOnce_ReplayDebitsOnce`, payment `internal/rpc` `TestWalletPayoutHandler_ReplayReturnsFirstEntry`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-payout-holdback.a-missing-or-malformed-wallet-payout-key-is-rejected-before-anything-i
-    title: "A missing or malformed wallet payout key is rejected before anything is read"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a seller calls `RequestWalletPayout` with an empty key, a key of 65 characters, or a key containing a space or a slash"
-      - "Then each call fails with `INVALID_ARGUMENT` and the ledger is unchanged"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestWalletPayoutHandler_RejectsMissingOrMalformedKey`, payment `internal/payment` `TestRequestWalletPayoutOnce_RejectsBadKey`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-payout-holdback.twenty-concurrent-wallet-payouts-with-one-key-debit-once
-    title: "Twenty concurrent wallet payouts with one key debit once"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a seller sends twenty concurrent `RequestWalletPayout` calls with the same key"
-      - "Then every call returns the same ledger entry id and exactly one `PAYOUT` entry exists"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/payment` `TestRequestWalletPayoutOnce_ConcurrentSameKeyPostgres` (Postgres integration). Service-level only, no e2e scenario."
-
-  - id: payment.seller-payout-holdback.another-seller-reusing-a-wallet-payout-key-gets-its-own-entry
-    title: "Another seller reusing a wallet payout key gets its own entry"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When seller B calls `RequestWalletPayout` with the key seller A already used"
-      - "Then B receives a new entry owned by B and A's entry is unchanged"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/payment` `TestRequestWalletPayoutOnce_KeyScopedPerSeller`. Service-level only, no e2e scenario."
 
   - id: payment.seller-refund-deduction.a-40-refund-claws-back-40-of-the-platform-voucher
     title: "A 40% refund claws back 40% of the platform voucher"

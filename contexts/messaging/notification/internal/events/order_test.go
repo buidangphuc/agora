@@ -300,6 +300,41 @@ func TestCancelExpiredNotifiesBuyer(t *testing.T) {
 	}
 }
 
+func TestCancelOfAnUnavailableSellersOrderNotifiesTheBuyer(t *testing.T) {
+	const refund = "hoàn lại"
+	for previous, wantRefund := range map[orderv1.OrderStatus]bool{
+		orderv1.OrderStatus_ORDER_STATUS_PAID:    true,
+		orderv1.OrderStatus_ORDER_STATUS_PENDING: false,
+	} {
+		t.Run(previous.String(), func(t *testing.T) {
+			pool := newDB(t)
+			h := events.NewOrderHandler(pool, nil)
+			e := envelopeOf(t, "e1", orderCancelType, &orderv1.OrderCancelled{
+				OrderId: "O1", BuyerId: "B1", SellerId: "S1", PreviousStatus: previous,
+				ReasonCode: orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE,
+			})
+			mustDeliver(t, h, e)
+			mustDeliver(t, h, e)
+
+			n := one(t, pool, "B1")
+			if n.GetTitle() != "Đơn hàng đã bị hủy vì người bán không thể giao hàng" || n.GetLinkUrl() != "/account/orders/O1" {
+				t.Errorf("title = %q link = %q", n.GetTitle(), n.GetLinkUrl())
+			}
+			if got := strings.Contains(n.GetBody(), refund); got != wantRefund || !strings.Contains(n.GetBody(), "O1") {
+				t.Errorf("body = %q, want the order id and refund text = %v", n.GetBody(), wantRefund)
+			}
+			for _, word := range []string{"cấm", "khóa", "vi phạm"} {
+				if strings.Contains(strings.ToLower(n.GetTitle()+n.GetBody()), word) {
+					t.Errorf("the text tells the buyer about the enforcement: %q %q", n.GetTitle(), n.GetBody())
+				}
+			}
+			if got := totalNotifications(t, pool); got != 1 {
+				t.Errorf("notifications = %d, want 1 for the buyer only", got)
+			}
+		})
+	}
+}
+
 func TestCancelOtherReasonCreatesNothing(t *testing.T) {
 	pool := newDB(t)
 	h := events.NewOrderHandler(pool, nil)

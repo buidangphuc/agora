@@ -1,7 +1,7 @@
 # go-platform-sdk Specification
 
 ## Purpose
-TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after archive.
+Defines the shared Go SDK that every Go service uses for settings, logs, telemetry, authentication, gRPC, Postgres, Kafka, the outbox and tests.
 
 ## Requirements
 
@@ -339,8 +339,8 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 - claim up to `BatchSize` pending, available, unlocked rows with `FOR UPDATE SKIP LOCKED`, locking them for `ClaimLock`;
 - publish each row by key `aggregate_id`;
 - on success, mark the row published;
-- on failure, increment `attempts`, store the error and set `available_at` to now plus `min(base·2^(attempts-1), max)`;
-- once `attempts` reaches `MaxAttempts`, set status `failed` (parked).
+- on a record-level error (see "Outbox rows publish in aggregate order with headers"), set status `failed` (parked);
+- on any other failure, increment `attempts`, store the error, set `available_at` to now plus `min(base·2^(attempts-1), max)` and keep the row pending, without an attempt limit.
 
 #### Scenario: A published row is not relayed twice
 - **WHEN** a row is enqueued and two relayers poll concurrently
@@ -348,9 +348,9 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 - **VERIFIED BY**: `packages/go/pkg/outbox` `TestConcurrentRelayersPublishOnce`
 
 #### Scenario: A failing row backs off and is parked
-- **WHEN** publishing a row fails `MaxAttempts` times
-- **THEN** its `available_at` grows between attempts and its status ends as `failed`, while other rows still publish
-- **VERIFIED BY**: `TestFailingRowBacksOffThenParks`
+- **WHEN** publishing one row keeps failing with a transient error, and publishing another fails with a record-level error
+- **THEN** the first row's `available_at` grows between attempts up to the maximum backoff and its status stays `pending`, the second row's status is `failed` after one attempt, and rows of other aggregates still publish
+- **VERIFIED BY**: `packages/go/pkg/outbox/outbox_test.go` `TestTransientFailureBacksOffAndNeverParks`; `packages/go/pkg/outbox/outbox_test.go` `TestNonRetriableErrorParksAndRequeueResumes`
 
 #### Scenario: Enqueue rolls back with the business transaction
 - **WHEN** `EnqueueTx` runs in a transaction that is rolled back
@@ -677,7 +677,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 
 ### Requirement: Batch consumer
 
-`consume.NewBatchConsumer(client, h BatchHandler, dlq DLQProducer, o BatchOptions) (*BatchConsumer, error)` with `BatchHandler func(ctx, []Record) error` SHALL hand each fetched batch to h; on nil it SHALL commit; on an error wrapped with `Permanent` it SHALL send every record of the batch to the DLQ with the same headers as the per-record consumer and then commit; on any other error it SHALL retry the same batch after backoff and SHALL NOT commit, up to `BatchOptions.MaxAttempts` (default 5), after which the whole batch goes to the DLQ.
+`consume.NewBatchConsumer(client, h BatchHandler, dlq DLQProducer, o BatchOptions) (*BatchConsumer, error)` with `BatchHandler func(ctx, []Record) error` SHALL hand each fetched batch to h; on nil it SHALL commit; on an error wrapped with `Permanent` it SHALL send every record of the batch to the DLQ with the same headers as the per-record consumer and then commit; on any other error it SHALL retry the same batch after backoff and SHALL NOT commit, until `BatchOptions.MaxAttempts` or `BatchOptions.RetryBudget` is reached (same rule and default as in "Consumer never commits past an unhandled record"), after which the whole batch goes to the DLQ.
 
 #### Scenario: Transient batch failure is retried without commit
 - **WHEN** h fails transiently once and then succeeds
@@ -695,9 +695,9 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 - **VERIFIED BY**: `TestPoisonBatchGoesToDLQAfterMaxAttempts`
 
 #### Scenario: The attempt limit has a default
-- **WHEN** `BatchOptions.MaxAttempts` is zero
-- **THEN** the consumer uses 5 attempts
-- **VERIFIED BY**: `TestBatchDefaultMaxAttempts`
+- **WHEN** `BatchOptions.MaxAttempts` and `BatchOptions.RetryBudget` are zero
+- **THEN** the default is no attempt limit and a retry window of `consume.DefaultRetryBudget`
+- **VERIFIED BY**: `packages/go/pkg/consume/loop_test.go` `TestBatchDefaultRetryBudget`
 
 ### Requirement: Dedupe can be checked without writing
 
@@ -1298,7 +1298,7 @@ The shared Go packages SHALL be source of the root module under `packages/go`, a
 - **THEN** none exists and no workflow or `ci_local.sh` references them, otherwise the test fails
 - **VERIFIED BY**: `packages/go` `TestVendoringToolingIsRemoved`
 
-### Requirement: Outbox rows publish in order and carry headers
+### Requirement: Outbox rows publish in aggregate order with headers
 
 `outbox.Publisher` SHALL be `PublishRecord(ctx, *kgo.Record) error`. The relayer SHALL publish every row as a record keyed by `AggregateID`, on the row's `Topic` or else the relayer's `Topic`, with the `kafkax` headers `event-id`, `event-type`, `x-request-id` and the `traceparent` stored at enqueue. Order SHALL hold per aggregate: a row SHALL NOT be claimed while an older unpublished row of the same aggregate exists, whether it is backing off, leased or parked; other aggregates SHALL NOT be held back. One relay batch SHALL be bounded by half of `Outbox.ClaimLock` (`OUTBOX_CLAIM_LOCK`). `EnqueueTx` SHALL reject an empty `EventID` with `ErrEmptyEventID`, and `Store.Purge(ctx, olderThan)` SHALL delete only published rows older than the duration. Only record-level errors (`MessageTooLarge`, `RecordListTooLarge`, `CorruptMessage`, `InvalidRecord`, `InvalidTimestamp`, or an error wrapped with `outbox.Permanent`) SHALL park a row; every other error SHALL retry with capped backoff, logging at ERROR once attempts exceed `RelayerOptions.AlertAfter`. `Store.Requeue` and `Store.RequeueParked` SHALL return parked rows to pending with attempts reset. The head scan SHALL resume after the last claimed aggregate and wrap around, so every aggregate is served. `SchemaSQL` SHALL create the table of a service that has none.
 
@@ -1325,7 +1325,7 @@ The shared Go packages SHALL be source of the root module under `packages/go`, a
 #### Scenario: A parked row keeps blocking its aggregate
 - **WHEN** a row of aggregate A is parked as failed
 - **THEN** newer rows of A are not claimed
-- **VERIFIED BY**: `TestParkedRowBlocksItsAggregate`
+- **VERIFIED BY**: `packages/go/pkg/outbox/outbox_test.go` `TestNonRetriableErrorParksAndRequeueResumes`
 
 #### Scenario: Published records carry the headers
 - **WHEN** a row is enqueued in a context with a request id and a trace
@@ -1352,7 +1352,21 @@ The shared Go packages SHALL be source of the root module under `packages/go`, a
 - **THEN** only published rows older than the duration are deleted
 - **VERIFIED BY**: `TestPurgeDeletesOnlyOldPublishedRows`
 
-#### Scenario: The schema upgrades an old table
-- **WHEN** `SchemaSQL` is applied to a table created by v0.2.1
-- **THEN** the new columns and indexes exist and old rows keep working
-- **VERIFIED BY**: `TestSchemaSQLUpgradesTableFromOldSchema`
+### Requirement: A batch handler can dead-letter single records
+
+`consume.BatchConsumer` SHALL treat a handler error that is or wraps a `consume.PartialError` as "the batch is handled except for these records": it SHALL write each record that the error names by its index to the DLQ, with its own error in the `dlq-error` header and the other headers of the per-record consumer, SHALL NOT call the handler again and SHALL then commit the whole batch. The dead-letter write SHALL follow the rules of every other one: a transient broker error is retried without calling the handler, and any other error ends `Run` without a commit. The key of a record SHALL NOT appear in the `dlq-error` header or in a log. WHEN the error names an index outside the batch, THE SYSTEM SHALL dead-letter the whole batch, so that no record is lost.
+
+#### Scenario: Only the named records of a batch go to the DLQ
+- **WHEN** a batch of 2 records is handled and the handler returns a `PartialError` that names the second one, with an error text that contains its key
+- **THEN** the handler is called once, only the second record is on the DLQ, its `dlq-error` header has the fingerprint in place of the key, and the batch is committed once
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestPartialErrorDeadLettersOnlyTheNamedRecords`
+
+#### Scenario: A failed dead-letter write of a named record commits nothing
+- **WHEN** the handler names one record and its dead-letter write fails with an error that no retry can fix
+- **THEN** `Run` returns the error and nothing is committed
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestPartialErrorDeadLetterFailureCommitsNothing`
+
+#### Scenario: An index outside the batch dead-letters the whole batch
+- **WHEN** the handler returns a `PartialError` that names record 5 of a batch of 2
+- **THEN** both records are on the DLQ and the batch is committed
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestPartialErrorOutsideTheBatchDeadLettersAll`

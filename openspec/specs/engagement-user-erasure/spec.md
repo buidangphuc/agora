@@ -1,7 +1,7 @@
 # engagement-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change content-user-erasure. Update Purpose after archive.
+Removes the identity and the personal activity of an erased user from `engagement`, and keeps reviews and Q&A without their author.
 
 ## Requirements
 

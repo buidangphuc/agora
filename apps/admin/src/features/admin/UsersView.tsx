@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -54,24 +56,38 @@ function RowForm({
   userId: string;
   onSetStatus: (fd: FormData) => Promise<void>;
 }) {
+  const [banning, setBanning] = useState(false);
   const id = (n: string) => `users-${userId}-${n}`;
   return (
     <form
       data-testid="users-status-form"
       className="flex flex-col gap-2"
       action={onSetStatus}
+      onReset={() => setBanning(false)}
     >
       <input type="hidden" name="userId" value={userId} />
       <label htmlFor={id("status")} className="text-xs text-text-secondary">
         Trạng thái mới
       </label>
-      <select id={id("status")} name="status" className={inputClass}>
+      <select
+        id={id("status")}
+        name="status"
+        className={inputClass}
+        aria-describedby={banning ? id("ban-warning") : undefined}
+        onChange={(e) => setBanning(e.target.value === "banned")}
+      >
         {STATUS_ORDER.map((s) => (
           <option key={s} value={s}>
             {STATUS_LABEL[s]}
           </option>
         ))}
       </select>
+      {banning ? (
+        <p id={id("ban-warning")} className="text-xs text-text-primary">
+          Cấm sẽ hủy mọi đơn chưa giao của người bán này và hoàn tiền các đơn đã
+          thanh toán. Bỏ cấm không khôi phục đơn đã hủy.
+        </p>
+      ) : null}
       <label htmlFor={id("reason")} className="text-xs text-text-secondary">
         Mã lý do
       </label>

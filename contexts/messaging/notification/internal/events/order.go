@@ -117,14 +117,14 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
 			"/checkout/pay/"+e.GetOrderId()), nil
 	case *orderv1.OrderCancelled:
-		if e.GetReasonCode() != orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED {
+		title, body := cancelText(e)
+		if title == "" {
 			return nil, nil
 		}
 		if e.GetBuyerId() == "" {
 			return skip("OrderCancelled")
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng đã bị hủy do quá hạn thanh toán",
-			"Đơn "+e.GetOrderId()+" đã bị hủy vì không được thanh toán đúng hạn", "/account/orders/"+e.GetOrderId()), nil
+		return orderNotification(e.GetBuyerId(), title, body, "/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderCompleted:
 		if e.GetBuyerId() == "" {
 			return skip("OrderCompleted")
@@ -148,6 +148,21 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 			"/account/orders/"+e.GetOrderId()), nil
 	}
 	return nil, nil
+}
+
+func cancelText(e *orderv1.OrderCancelled) (title, body string) {
+	switch e.GetReasonCode() {
+	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
+		return "Đơn hàng đã bị hủy do quá hạn thanh toán",
+			"Đơn " + e.GetOrderId() + " đã bị hủy vì không được thanh toán đúng hạn"
+	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
+		body = "Đơn " + e.GetOrderId() + " đã bị hủy vì người bán không thể giao hàng"
+		if e.GetPreviousStatus() == orderv1.OrderStatus_ORDER_STATUS_PAID {
+			body += ". Số tiền đã thanh toán sẽ được hoàn lại"
+		}
+		return "Đơn hàng đã bị hủy vì người bán không thể giao hàng", body
+	}
+	return "", ""
 }
 
 func sellerNewOrder(seller, orderID string, amount int64, currency string) *notificationv1.Notification {

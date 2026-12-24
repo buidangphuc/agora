@@ -1112,7 +1112,7 @@ features:
     persona: seller
     priority: P1
     summary: >-
-      /seller/wallet shows the balance and a ledger Table; Rút tiền opens a confirm Modal, is disabled with an
+      /seller/wallet shows the balance and a ledger Table; Rút tiền opens a confirm Modal that asks for the bank details, is disabled with an
       explanation at zero balance and reports pending then a toast.
     entry_route: /seller/wallet
     services: [seller, payment]
@@ -1129,6 +1129,132 @@ features:
     tests:
       unit:
         - "apps/seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.the-dialog-sends-the-bank-details-to-requestpayout
+    title: "Seller payout: The dialog sends the bank details to RequestPayout"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: The dialog sends the bank details to RequestPayout (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "When a seller enters an amount, the bank, the account number and the account name and confirms"
+      - "Then RequestPayout gets them with one idempotency key"
+    tags: [payout-queue, destructive]
+    status: automated
+    covered_by: "frontend/ui_seller_orders_money.feature::Payout confirms, pends and toasts"
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
+        - "apps/seller/src/lib/gateway/payment.test.ts::sends the bank details and the idempotency key"
+    notes: "@destructive: needs e2e/compose/standing.yaml. Also exercised by admin/payout_queue.feature."
+
+  - id: seller-payout.missing-or-malformed-bank-details-are-rejected-in-the-form
+    title: "Seller payout: Missing or malformed bank details are rejected in the form"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: Missing or malformed bank details are rejected in the form (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "When a bank detail is missing or malformed"
+      - "Then the confirm button is disabled and the action calls no gateway"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::cannot be confirmed without valid bank details"
+        - "apps/seller/src/features/seller/actions.test.ts::rejects invalid bank details without calling the gateway: %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.an-attempt-without-an-answer-locks-the-fields
+    title: "Seller payout: An attempt without an answer locks the fields"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: An attempt without an answer locks the fields (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "When an attempt has no answer and the seller opens the dialog again"
+      - "Then the fields are locked with their first values and the same submission is sent again"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::locks the fields while an attempt has no answer and resends the same submission: %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.a-refused-retry-of-an-unanswered-attempt-stays-locked
+    title: "Seller payout: A refused retry of an unanswered attempt stays locked"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: A refused retry of an unanswered attempt stays locked (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "When the retry of an attempt without an answer is refused and the seller opens the dialog again"
+      - "Then the fields stay locked with their first values and the same submission is sent again"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::keeps the submission locked when the retry of an unanswered attempt is refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.a-refused-attempt-can-be-corrected
+    title: "Seller payout: A refused attempt can be corrected"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: A refused attempt can be corrected (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "When the payout is refused"
+      - "Then the dialog shows the reason and the fields stay editable"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::keeps the fields editable after a refusal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.the-history-shows-the-status-and-the-reject-reason
+    title: "Seller payout: The history shows the status and the reject reason"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: The history shows the status and the reject reason (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller with a completed and a rejected payout opens the wallet"
+      - "Then the history shows both rows, the second with its reason"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::lists the payouts with their status and reject reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.a-failed-history-leaves-the-wallet-usable
+    title: "Seller payout: A failed history leaves the wallet usable"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: A failed history leaves the wallet usable (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When ListPayoutHistory fails"
+      - "Then the page shows an error for the history and still shows the balance and the ledger"
+    tags: [payout-queue]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::a failed payout history leaves the balance and the ledger visible"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.route-states
@@ -1796,18 +1922,21 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `seller view has no receipt button`. Not producible end to end through the browser (unit level)."
 
-  - id: frontend.olc-the-to-ship-count-is-paid-plus-cod-pending
-    title: "Order lifecycle: the to-ship count is paid plus COD pending"
+  - id: frontend.olc-the-to-ship-count-is-pending-plus-paid
+    title: "Order lifecycle: the to-ship count is pending plus paid"
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change frontend-order-lifecycle."
     entry_route: /
     services: [seller]
     acceptance:
-      - "Order lifecycle: the to-ship count is paid plus COD pending"
+      - "Order lifecycle: the to-ship count is pending plus paid"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/domain/kpi.test.ts` `to-ship counts paid and cod pending`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/kpi.test.ts::[KPIs of a large catalogue] uses the counted totals and status_counts, not page lengths"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-overdue-shipments-are-highlighted
     title: "Order lifecycle: overdue shipments are highlighted"
@@ -1820,7 +1949,11 @@ features:
       - "Order lifecycle: overdue shipments are highlighted"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/domain/kpi.test.ts` `overdue is strictly past ship-by`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/shipBy.test.ts::an order is overdue only strictly after its ship-by time"
+        - "apps/seller/src/features/seller/domain/kpi.test.ts::[Order lifecycle: overdue shipments are highlighted] to-ship carries the overdue note only above zero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-the-to-ship-kpi-is-omitted-when-orders-fail-to-load
     title: "Order lifecycle: the to-ship KPI is omitted when orders fail to load"
@@ -1833,7 +1966,10 @@ features:
       - "Order lifecycle: the to-ship KPI is omitted when orders fail to load"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `to-ship KPI is omitted when orders fail`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-seller-orders-show-the-ship-by-deadline
     title: "Order lifecycle: seller orders show the ship-by deadline"

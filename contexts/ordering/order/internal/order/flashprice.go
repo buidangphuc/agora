@@ -278,24 +278,27 @@ func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, gro
 		s.logger.ErrorContext(ctx, "failed to record flash holds before releasing them",
 			"saga_id", sagaID, "err", err)
 	}
-	return flashReleaseOutcome{settled: s.releaseRecordedFlashHolds(ctx, sagaID, ids), recorded: err == nil}
+	return flashReleaseOutcome{settled: s.releaseRecordedFlashHolds(ctx, sagaID, ids, never) == nil, recorded: err == nil}
 }
 
-func (s *OrderService) releaseRecordedFlashHolds(ctx context.Context, sagaID string, ids []string) bool {
-	all := true
+func (s *OrderService) releaseRecordedFlashHolds(ctx context.Context, sagaID string, ids []string, stopOn func(error) bool) error {
+	var failed error
 	for _, id := range ids {
 		if err := s.releaseFlashHold(ctx, id); err != nil {
 			s.logger.ErrorContext(ctx, "flash hold release failed; the sweep retries it",
 				"reservation_id", id, "saga_id", sagaID, "err", err)
-			all = false
+			failed = err
+			if stopOn(err) {
+				return err
+			}
 			continue
 		}
 		if err := s.sagaRepo.ClearFlashHold(ctx, sagaID, id); err != nil {
 			s.logger.ErrorContext(ctx, "failed to clear a released flash hold", "saga_id", sagaID, "err", err)
-			all = false
+			failed = err
 		}
 	}
-	return all
+	return failed
 }
 
 func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
@@ -309,7 +312,7 @@ func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
 // the release; the mark is cleared only when every release succeeded, otherwise
 // SweepOwedFlashReleases repeats it.
 func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.Order) {
-	_ = s.settleOrderFlashHolds(context.WithoutCancel(ctx), order, func(error) bool { return false })
+	_ = s.settleOrderFlashHolds(context.WithoutCancel(ctx), order, never)
 }
 
 func (s *OrderService) settleOrderFlashHolds(ctx context.Context, order store.Order, stopOn func(error) bool) error {
@@ -347,6 +350,8 @@ func (s *OrderService) settleOrderFlashHolds(ctx context.Context, order store.Or
 	}
 	return nil
 }
+
+func never(error) bool { return false }
 
 func isPromotionDown(err error) bool {
 	switch status.Code(err) {

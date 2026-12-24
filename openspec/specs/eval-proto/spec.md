@@ -1,7 +1,7 @@
 # eval-proto Specification
 
 ## Purpose
-TBD - created by archiving change eval-contract. Update Purpose after archive.
+Defines the proto contract of the evaluation services: blind labeling tasks, labels and verdicts, and batch administration.
 
 ## Requirements
 

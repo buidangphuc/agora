@@ -2,6 +2,7 @@
 // Requirement "Consent cookie format".
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import cookieTable from "../testdata/consent-cookies.json";
 import {
   COOKIE_NAME,
   MAX_AGE_SECONDS,
@@ -173,6 +174,16 @@ describe("parseConsent", () => {
     expect(big.length).toBeGreaterThan(256);
     expect(parseConsent(big)).toEqual(DENIED);
   });
+  it("A repeated key or a part without a value is treated as denied", () => {
+    expect(parseConsent(`v=1&a=0&m=0&p=0&ts=${T}&a=1`)).toEqual(DENIED);
+    expect(parseConsent(`v=1&a=1&m=1&p=1&ts=${T}&x`)).toEqual(DENIED);
+  });
+  it.each(cookieTable)(
+    "The frontend and the gateway read a cookie the same way: $name",
+    ({ cookie, want }) => {
+      expect(parseConsent(cookie)).toEqual(want);
+    },
+  );
   it("malformed garbage is denied", () => {
     expect(parseConsent("%%%&&&===")).toEqual(DENIED);
   });

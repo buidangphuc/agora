@@ -19,18 +19,15 @@ import (
 const dateLayout = "2006-01-02"
 
 type Importer struct {
-	cfg       config.GA4
-	mocks     *mockdata.Set
-	w         *duckdb.Writer
-	bqProject string
-	mu        sync.Mutex
+	cfg   config.GA4
+	mocks *mockdata.Set
+	w     *duckdb.Writer
+	mu    sync.Mutex
 }
 
 func NewImporter(cfg config.GA4, mocks *mockdata.Set, w *duckdb.Writer) *Importer {
 	return &Importer{cfg: cfg, mocks: mocks, w: w}
 }
-
-func (g *Importer) SetBigQueryProject(project string) { g.bqProject = project }
 
 func (g *Importer) ImportDay(ctx context.Context, day time.Time) (int64, error) {
 	mock := g.mocks.Active("ga4export")
@@ -48,7 +45,7 @@ func (g *Importer) ImportDay(ctx context.Context, day time.Time) (int64, error) 
 	if mock {
 		src = NewFixtureSource(fixtureDir)
 	} else {
-		bq, err := NewBigQuerySource(ctx, g.bqProject, dataset)
+		bq, err := NewBigQuerySource(ctx, g.cfg.BigQueryProject, dataset)
 		if err != nil {
 			return 0, fmt.Errorf("ga4 export %s: bigquery source: %w", day.Format(dateLayout), err)
 		}

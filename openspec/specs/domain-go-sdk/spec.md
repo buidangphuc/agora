@@ -1,7 +1,7 @@
 # domain-go-sdk Specification
 
 ## Purpose
-TBD - created by archiving change domain-go-sdk-v1. Update Purpose after archive.
+Defines how `listing` runs on the Go SDK: settings, required dependencies, health, and the order in which components start and stop.
 
 ## Requirements
 

@@ -154,10 +154,13 @@ func TestReadmeDocumentsPayoutObligationsAndErasure(t *testing.T) {
 func TestReadmeDocumentsVerificationGate_BootFailsWithoutTheVerificationAddress(t *testing.T) {
 	md := read(t, "README.md")
 	contract := section(t, md, "Contract")
-	for _, want := range []string{"GetVerificationStatus", "FAILED_PRECONDITION", "RequestPayout", "RequestWalletPayout"} {
+	for _, want := range []string{"GetVerificationStatus", "FAILED_PRECONDITION", "RequestPayout"} {
 		if !strings.Contains(contract, want) {
 			t.Errorf("README Contract section does not mention %q", want)
 		}
+	}
+	if strings.Contains(md, "RequestWalletPayout") {
+		t.Error("README still mentions the removed RequestWalletPayout")
 	}
 	cfg := section(t, md, "Configuration")
 	var row string
@@ -202,5 +205,20 @@ func TestCommissionRateDocumentedInReadmeAndEnvExample(t *testing.T) {
 	}
 	if !strings.Contains(read(t, ".env.example"), "COMMISSION_RATE_BPS=") {
 		t.Error(".env.example does not list COMMISSION_RATE_BPS=")
+	}
+}
+
+func TestReadmeDocumentsThePayoutQueue(t *testing.T) {
+	md := read(t, "README.md")
+	contract := section(t, md, "Contract")
+	for _, want := range []string{"ListPayouts", "ResolvePayout", "SELLER_BALANCE_SHORT", "PAYOUT_NOT_PENDING"} {
+		if !strings.Contains(contract, want) {
+			t.Errorf("README Contract section does not mention %q", want)
+		}
+	}
+	for _, gone := range []string{"Nothing resolves a payout on its own", "one initial migration"} {
+		if strings.Contains(md, gone) {
+			t.Errorf("README still says %q", gone)
+		}
 	}
 }
