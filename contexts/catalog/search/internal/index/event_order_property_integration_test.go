@@ -199,3 +199,33 @@ func TestIT_Property_RedeliveredEventsKeepTheNewestStockOfEveryVariant(t *testin
 		return delivered
 	})
 }
+
+func TestIT_Property_ReorderedEventsEndAtTheNewestStockOfEveryVariant(t *testing.T) {
+	checkDelivery(t, []string{"V1", "V2"}, createdThenAnyOrder)
+}
+
+func TestIT_Stock_LateEventNeverLosesOrRollsBackAVariantStock(t *testing.T) {
+	created := listingEvent{kind: "created", at: 100, title: "a", price: 1, stock: 9, variants: map[string]int32{"V1": 5, "V2": 5}}
+	for name, history := range map[string][]listingEvent{
+		"late event of another variant": {
+			created,
+			{kind: "stock", at: 200, stock: 9, variants: map[string]int32{"V1": 0}},
+			{kind: "stock", at: 300, stock: 9, variants: map[string]int32{"V2": 3}},
+		},
+		"late listing edit": {
+			created,
+			{kind: "updated", at: 200, title: "b", price: 2, stock: 9, variants: map[string]int32{"V1": 5, "V2": 5}},
+			{kind: "stock", at: 300, stock: 9, variants: map[string]int32{"V1": 0}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			idx, url, index := readyIndex(t)
+			for _, i := range []int{0, 2, 1} {
+				deliver(t, idx, "l1", history[i])
+			}
+			if got, want := storedState(t, url, index, "l1"), newestState(history); !reflect.DeepEqual(got, want) {
+				t.Fatalf("stored %+v\nwant   %+v", got, want)
+			}
+		})
+	}
+}
