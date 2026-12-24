@@ -15,7 +15,6 @@ word, so the router's Redis cache (shared across runs) can never serve a previou
 from __future__ import annotations
 
 import os
-import uuid
 from typing import Any
 
 import httpx
@@ -33,14 +32,6 @@ def fake_url() -> str:
 
 def router_container() -> str:
     return os.getenv("MS_ROUTER_CONTAINER", "agora-modelserve-1")
-
-
-def uid() -> str:
-    return "zms" + uuid.uuid4().hex[:10]
-
-
-def router_post(path: str, body: dict[str, Any], timeout: float = 30.0) -> httpx.Response:
-    return httpx.post(router_url() + path, json=body, timeout=timeout)
 
 
 def fake_post(path: str, body: dict[str, Any]) -> httpx.Response:
@@ -62,20 +53,3 @@ def fake_vectors(texts: list[str]) -> list[list[float]]:
     resp = fake_post("/embed", {"inputs": texts})
     resp.raise_for_status()
     return resp.json()
-
-
-def conforms_to_ai_parser(data: Any, count: int, expected_dim: int = EMBED_DIM) -> None:
-    """The rules of ai `_extract_vectors` (app/modules/ai/rag/embeddings.py), raised as asserts."""
-    assert (
-        isinstance(data, dict) and "embeddings" in data
-    ), f"no 'embeddings' key: {str(data)[:200]}"
-    raw = data["embeddings"]
-    assert (
-        isinstance(raw, list) and len(raw) == count
-    ), f"expected {count} vectors, got {raw!r:.120}"
-    for vector in raw:
-        assert isinstance(vector, list) and vector, "a non-vector element"
-        assert all(
-            isinstance(x, (int, float)) and not isinstance(x, bool) for x in vector
-        ), "a non-numeric component"
-        assert len(vector) == expected_dim, f"dimension {len(vector)} != {expected_dim}"
