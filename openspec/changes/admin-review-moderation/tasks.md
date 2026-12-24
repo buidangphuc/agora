@@ -18,6 +18,6 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `npm run check` and `npm run build` green in `admin` and `buyer`
+- [x] 4.1 `npm run check` and `npm run build` green in `admin` and `buyer`
 - [x] 4.2 `openspec validate admin-review-moderation --strict`, `spec_sync.py admin-review-moderation --strict` and `features-check`
 - [ ] 4.3 e2e green on a stack
