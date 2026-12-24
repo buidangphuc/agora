@@ -1,4 +1,6 @@
 import json
+from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -6,8 +8,10 @@ import pytest
 
 from langfuse_setup import definitions as d
 from langfuse_setup.errors import StepError
-from langfuse_setup.experiment import request_id, run_experiment, summarize
+from langfuse_setup.experiment import collect_scores, request_id, run_experiment, summarize
 from tests.conftest import FakeLangfuse
+
+SCORE_ROWS = json.loads((Path(__file__).parent / "fixtures" / "score_rows_v3.json").read_text())
 
 
 class FakeGateway:
@@ -169,3 +173,35 @@ def test_pass_rate_ignores_numeric_legacy_scores(settings):
             fake.api(settings), sdk, FakeGateway().client(), "r5", sleep=lambda s: None, score_wait=0
         )
     assert raised.value.step == "scores"
+
+
+def collected(fake, settings, row, **changes):
+    waits = []
+    for name in d.EVALUATOR_NAMES:
+        fake.scores.append({**row, **changes, "name": name})
+    trace_id = row["subject"]["traceId"]
+    clock = iter(range(100))
+    since = datetime(2026, 12, 24, tzinfo=UTC)
+    scores = collect_scores(fake.api(settings), {trace_id}, since, 50, waits.append, lambda: next(clock))
+    return scores.get(trace_id, {}), waits
+
+
+@pytest.mark.parametrize(
+    ("kind", "changes", "verdict"),
+    [
+        ("categorical", {}, "pass"),
+        ("categorical", {"value": 1, "stringValue": "fail"}, "fail"),
+        ("boolean", {}, "fail"),
+        ("boolean", {"value": True}, "pass"),
+    ],
+)
+def test_a_verdict_is_read_without_waiting(settings, kind, changes, verdict):
+    scores, waits = collected(FakeLangfuse(), settings, SCORE_ROWS[kind], **changes)
+    assert scores == dict.fromkeys(d.EVALUATOR_NAMES, verdict)
+    assert waits == []
+
+
+def test_a_numeric_score_is_not_a_verdict(settings):
+    scores, waits = collected(FakeLangfuse(), settings, SCORE_ROWS["categorical"], value=1, dataType="NUMERIC")
+    assert scores == {}
+    assert waits
