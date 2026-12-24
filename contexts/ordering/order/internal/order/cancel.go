@@ -30,8 +30,7 @@ func (s *OrderService) CancelOrder(ctx context.Context, id string) (CancelResult
 }
 
 // CancelOrderWithReason is CancelOrder storing reason on the claimed row (and so on
-// the OrderCancelled fact). PAYMENT_EXPIRED is the system's reason and may claim
-// only from Pending; every other reason uses the buyer/admin set.
+// the OrderCancelled fact).
 func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, reason orderv1.CancelReason) (CancelResult, error) {
 	claimed, err := s.claimCancel(ctx, id, reason)
 	if err != nil {
