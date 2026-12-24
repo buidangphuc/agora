@@ -8621,141 +8621,23 @@ features:
         - "apps/buyer/src/features/review/ReviewSection.test.tsx::labels the count as verified purchases"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: frontend-review-integrity.admin-sees-the-hide-button-on-every-review
-    title: "Admin sees the hide button on every review"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Admin sees the hide button on every review"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `apps/buyer/src/features/review/ReviewList.test.tsx` `shows hide only to admins`"
-
-  - id: frontend-review-integrity.non-admins-never-see-the-hide-button
-    title: "Non-admins never see the hide button"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Non-admins never see the hide button"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `ReviewList.test.tsx` `shows hide only to admins`; `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `passes isAdmin only for the admin scope`"
-
-  - id: frontend-review-integrity.hide-succeeds-and-the-review-disappears
-    title: "Hide succeeds and the review disappears"
+  - id: admin-review-moderation.the-product-page-has-no-hide-control-for-an-admin-session
+    title: "Review moderation: The product page has no hide control for an admin session"
     persona: admin
-    priority: P2
-    entry_route: /
-    services: [buyer, engagement]
-    acceptance:
-      - "Hide succeeds and the review disappears"
-    tags: [review-integrity]
-    status: automated
-    covered_by: "frontend/review_integrity_ui.feature::Hide succeeds and the review disappears"
-    notes: "frontend-review-integrity: e2e-covered, green. VERIFIED BY: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Admin hides a review and it disappears for everyone`"
-
-  - id: frontend-review-integrity.hide-action-sends-one-call-and-revalidates
-    title: "Hide action sends one call and revalidates"
-    persona: guest
-    priority: P2
-    entry_route: /
+    priority: P1
+    summary: "Review moderation: The product page has no hide control for an admin session (change admin-review-moderation)"
+    entry_route: /listing/{id}
     services: [buyer]
+    preconditions:
+      login: admin
     acceptance:
-      - "Hide action sends one call and revalidates"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `apps/buyer/src/features/review/actions.test.ts` `hides and revalidates the listing`"
-
-  - id: frontend-review-integrity.empty-reason-is-blocked
-    title: "Empty reason is blocked"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Empty reason is blocked"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `apps/buyer/src/features/review/ReviewHideButton.test.tsx` `disables submit on empty reason`; `actions.test.ts` `rejects an empty reason locally`"
-
-  - id: frontend-review-integrity.hide-reason-length-is-checked-in-the-dialog
-    title: "Hide reason length is checked in the dialog"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Hide reason length is checked in the dialog"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `accepts 500 and rejects 501 characters`; `ReviewHideButton.test.tsx` `limits the textarea to 500`"
-
-  - id: frontend-review-integrity.a-forged-call-by-a-non-admin-is-refused
-    title: "A forged call by a non-admin is refused"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "A forged call by a non-admin is refused"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `surfaces PermissionDenied`"
-
-  - id: frontend-review-integrity.other-hide-errors-are-shown-and-the-review-stays
-    title: "Other hide errors are shown and the review stays"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Other hide errors are shown and the review stays"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `maps NotFound, Unavailable, Unauthenticated`; `ReviewHideButton.test.tsx` `keeps the dialog open on error`"
-
-  - id: frontend-review-integrity.hiding-an-already-hidden-review-is-a-quiet-success
-    title: "Hiding an already hidden review is a quiet success"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Hiding an already hidden review is a quiet success"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `treats an OK reply as success`"
-
-  - id: frontend-review-integrity.pending-state-blocks-a-double-submit
-    title: "Pending state blocks a double submit"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Pending state blocks a double submit"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `ReviewHideButton.test.tsx` `sends one request while pending`"
-
-  - id: frontend-review-integrity.a-non-admin-does-not-get-the-control-in-the-browser
-    title: "A non-admin does not get the control in the browser"
-    persona: buyer
-    priority: P2
-    entry_route: /
-    services: [buyer, engagement]
-    acceptance:
-      - "A non-admin does not get the control in the browser"
-    tags: [review-integrity]
+      - "When a session with the scope `admin` opens the product page of a listing with 3 reviews"
+      - "Then the 3 reviews are listed and none has a button \"Ẩn\" or an element with `data-testid=\"hide-review\"`"
+    tags: [review-moderation]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/review/ReviewList.test.tsx::shows hide only to admins"
-        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::passes isAdmin only for the admin scope"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::lists the reviews without a hide control for an admin session"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-review-integrity.seeded-reviews-are-verified
