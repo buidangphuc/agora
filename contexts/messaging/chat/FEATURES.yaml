@@ -1509,7 +1509,7 @@ features:
     tags: [chat-latest-page]
     status: automated
     covered_by: "chat/chat_latest_page.feature::A long conversation shows its newest messages and loads older ones on request"
-    notes: "chat-latest-page: the page order of chat and the paging of the buyer app meet only here; each lower test fakes its neighbour. Written, not yet run against a stack."
+    notes: "chat-latest-page: the page order of chat and the paging of the buyer app meet only here; each lower test fakes its neighbour."
 
   - id: chat.ctc-inbox-shows-product
     title: "A new thread shows the product's title and picture"

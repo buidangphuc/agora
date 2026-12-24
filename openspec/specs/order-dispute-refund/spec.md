@@ -46,7 +46,7 @@ The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RE
 
 ### Requirement: The dispute refund is audited before any change
 
-For every `DisputeResolved` event that would change a return, the consumer SHALL write one `audit` event before the first change, with `action=return.dispute_refund`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the event's `resolver_id`, and `metadata` keys `order_id`, `dispute_id`, `ruling` and `from_status` (the return status name read before the change). If the audit write errors, times out or no audit client is configured, the consumer SHALL return a transient error and SHALL NOT change the return or emit any event. The consume loop SHALL retry a transient error for the same record until it succeeds, with a per-attempt delay capped at `MaxBackoff` (default 5 s), SHALL NOT commit the record's offset meanwhile and SHALL NOT route it to the DLQ; only an error wrapping `ErrPermanent` goes to the DLQ.
+For every `DisputeResolved` event that would change a return, the consumer SHALL write one `audit` event before the first change, with `action=return.dispute_refund`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the event's `resolver_id`, and `metadata` keys `order_id`, `dispute_id`, `ruling` and `from_status` (the return status name read before the change). If the audit write errors or times out, the consumer SHALL return a transient error and SHALL NOT change the return or emit any event. The consume loop SHALL retry a transient error for the same record until it succeeds, with a per-attempt delay capped at `MaxBackoff` (default 5 s), SHALL NOT commit the record's offset meanwhile and SHALL NOT route it to the DLQ; only an error wrapping `ErrPermanent` goes to the DLQ.
 
 #### Scenario: Dispute refund: Audit event names the resolving admin
 - **WHEN** a BUYER_FAVOUR event with `resolver_id`="admin-1", `dispute_id`="d-1" names a REJECTED return "r-1" of order "o-1"
@@ -59,9 +59,9 @@ For every `DisputeResolved` event that would change a return, the consumer SHALL
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundAuditDownNoChangeRetried`
 
 #### Scenario: Dispute refund: Missing audit client refuses the change
-- **WHEN** the consumer runs without an audit writer and receives a BUYER_FAVOUR event
-- **THEN** the handler returns a non-permanent error and the return keeps its status
-- **VERIFIED BY**: `order` `internal/consumer` `TestDisputeRefundNilAuditWriterNoChange`
+- **WHEN** the dispute handler is built without an audit gate
+- **THEN** the constructor returns an error that names the gate and no handler, so no dispute event can change a return without an audit
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestNewDisputeHandlerRefusesNilGate`
 
 #### Scenario: Dispute refund: Recovery after audit comes back
 - **WHEN** `audit` is stopped, an admin resolves a BUYER_FAVOUR dispute on a REJECTED return of a Paid-online order, 20 s later the return is read as still REJECTED, then `audit` is started
@@ -172,7 +172,7 @@ The consumer SHALL record each processed `event_id` in `processed_events` under 
 
 ### Requirement: The consumer is configured and wired like the payment consumer
 
-`order` SHALL read `ENGAGEMENT_EVENTS_TOPIC` (default `engagement.events`), `ORDER_DISPUTE_CONSUMER_GROUP` (default `order.dispute`) and `ENGAGEMENT_EVENTS_DLQ_TOPIC` (default `engagement.events.order.dlq`), and SHALL start the dispute consumer only when Kafka is enabled and an audit client exists, with offsets committed only after a record is applied or dead-lettered.
+`order` SHALL read `ENGAGEMENT_EVENTS_TOPIC` (default `engagement.events`), `ORDER_DISPUTE_CONSUMER_GROUP` (default `order.dispute`) and `ENGAGEMENT_EVENTS_DLQ_TOPIC` (default `engagement.events.order.dlq`), and SHALL always start the dispute consumer, with offsets committed only after a record is applied or dead-lettered.
 
 #### Scenario: Dispute refund: Config exposes the consumer settings
 - **WHEN** `order` loads settings with none of the three variables set, then with all three set
@@ -180,9 +180,9 @@ The consumer SHALL record each processed `event_id` in `processed_events` under 
 - **VERIFIED BY**: `order` `internal/config` `TestKafkaEngagementConsumerSettings`
 
 #### Scenario: Dispute refund: Consumer does not start without an audit client
-- **WHEN** `order` starts with Kafka enabled and `UPSTREAM_AUDIT_ADDR` empty
-- **THEN** the dispute consumer is not started and the startup log names the reason
-- **VERIFIED BY**: `order` `internal/bootstrap` `TestDisputeConsumerSkippedWithoutAudit`
+- **WHEN** `order` starts with `UPSTREAM_AUDIT_ADDR` unset, in any `ENV`
+- **THEN** `config.Load()` returns an error that names `UPSTREAM_AUDIT_ADDR`, so neither the service nor the dispute consumer starts
+- **VERIFIED BY**: `contexts/ordering/order/internal/config/config_test.go` `TestUpstreamAddressesRequiredInEveryEnv`
 
 #### Scenario: Dispute refund: Offset is not committed when the DLQ write fails
 - **WHEN** a record fails permanently and the DLQ producer returns an error

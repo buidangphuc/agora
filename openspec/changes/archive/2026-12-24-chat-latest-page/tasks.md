@@ -1,6 +1,6 @@
 ## 1. E2e track
 
-- [ ] 1.1 `chat/chat_latest_page.feature`: a conversation of 60 messages, written; green against a stack
+- [x] 1.1 `chat/chat_latest_page.feature`: a conversation of 60 messages, written; green against a stack
 
 ## 2. Code track (chat)
 

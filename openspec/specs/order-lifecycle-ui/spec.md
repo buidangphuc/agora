@@ -226,14 +226,38 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 - **THEN** the detail shows "Đã hết thời hạn trả hàng" and no "Yêu cầu trả hàng", and a `CreateReturnRequest` for it through the gateway is refused with `FAILED_PRECONDITION`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
 
-### Requirement: Sellers see what they must ship and by when
+### Requirement: Lifecycle notifications open real pages
 
-The seller dashboard SHALL show a "Cần gửi" KPI counting orders PAID plus orders PENDING with payment method COD (never PENDING online-pay orders), SHALL show "Quá hạn: N" with the cell highlighted when N > 0 orders have `ship_by` strictly before now, and SHALL omit the KPI when the order list cannot be loaded. The seller order list and detail SHALL show "Hạn gửi: <date>" from `ship_by`, with a danger "Quá hạn" tag for a still-shippable order past it.
+The notification shown to a seller for a new order SHALL open `/seller/orders/{id}` of the seller's own order on the seller app, and the pay reminder shown to a buyer SHALL open `/checkout/pay/{id}` on that buyer's own unpaid order. The buyer app's notifications page SHALL render a `link_url` whose path is `/seller` or starts with `/seller/`, `/seller?` or `/seller#` as an absolute link to the seller app (`sellerAppUrl`, `NEXT_PUBLIC_SELLER_APP_URL`), and SHALL render every other `link_url` unchanged.
 
-#### Scenario: Order lifecycle: the to-ship count is paid plus COD pending
-- **WHEN** the dashboard KPIs are derived from orders: 2 PAID, 1 PENDING COD, 1 PENDING MOCK_BANK, 1 SHIPPED and 1 CANCELLED
-- **THEN** "Cần gửi" is 3 and "Đơn chờ xử lý" is no longer shown
-- **VERIFIED BY**: `apps/seller/src/features/seller/domain/kpi.test.ts` `to-ship counts paid and cod pending`
+#### Scenario: Order lifecycle: the new-order notification opens the seller order
+- **WHEN** a buyer places an order and the seller opens the notifications page and follows "Đơn hàng mới"
+- **THEN** the seller lands on `/seller/orders/{id}` of the seller app showing that order with status 200
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the new-order notification opens the seller order`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`
+
+#### Scenario: Order lifecycle: another seller cannot open the new-order link
+- **WHEN** a different seller opens `/seller/orders/{id}` of an order that is not theirs, taken from the first seller's notification
+- **THEN** the response is the not-found page (404) and shows no order data
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_GetOrder_Authz`
+
+#### Scenario: Order lifecycle: the payment reminder opens the pay page
+- **WHEN** the stack runs with the short reminder lead of the lifecycle overlay and a buyer's online order nears its deadline
+- **THEN** the buyer's notifications page shows one payment reminder whose link opens `/checkout/pay/{id}` with the payment simulator visible
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestPaymentReminderNotifiesBuyer`
+
+#### Scenario: A link that only looks like a seller path stays on the buyer app
+- **WHEN** a notification's `link_url` is `/sellers/x`, `/checkout/pay/{id}` or empty
+- **THEN** the item links to `/sellers/x`, `/checkout/pay/{id}` or `#` respectively, never to the seller app
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`
+
+### Requirement: The seller dashboard shows what to ship and by when
+
+The seller dashboard SHALL show a "Cần gửi" KPI equal to the `status_counts` of PENDING plus PAID, SHALL show "Quá hạn: N" with the cell highlighted when N > 0 orders that are PAID, or PENDING with payment method COD, have `ship_by` strictly before now, and SHALL omit the KPI when the order list cannot be loaded. The seller order list and detail SHALL show "Hạn gửi: <date>" from `ship_by`, with a danger "Quá hạn" tag for a still-shippable order past it.
+
+#### Scenario: Order lifecycle: the to-ship count is pending plus paid
+- **WHEN** `ListSellerOrders` answers `status_counts` of 7 PENDING, 5 PAID, 100 SHIPPED and 900 COMPLETED
+- **THEN** "Cần gửi" is 12
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/kpi.test.ts` `uses the counted totals and status_counts, not page lengths`
 
 #### Scenario: Order lifecycle: overdue shipments are highlighted
 - **WHEN** 3 to-ship orders have `ship_by` of 1 hour ago, exactly now and 1 hour ahead
@@ -259,27 +283,3 @@ The seller dashboard SHALL show a "Cần gửi" KPI counting orders PAID plus or
 - **WHEN** the stack runs with the short ship-by of the lifecycle overlay and a seller has a paid order left unshipped past it
 - **THEN** the seller dashboard shows "Cần gửi" with "Quá hạn: 1" and the seller order detail shows "Hạn gửi" with the "Quá hạn" tag
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Order lifecycle: overdue shipments are highlighted] counts overdue orders of the to-ship page`
-
-### Requirement: Lifecycle notifications open real pages
-
-The notification shown to a seller for a new order SHALL open `/seller/orders/{id}` of the seller's own order on the seller app, and the pay reminder shown to a buyer SHALL open `/checkout/pay/{id}` on that buyer's own unpaid order. The buyer app's notifications page SHALL render a `link_url` whose path is `/seller` or starts with `/seller/`, `/seller?` or `/seller#` as an absolute link to the seller app (`sellerAppUrl`, `NEXT_PUBLIC_SELLER_APP_URL`), and SHALL render every other `link_url` unchanged.
-
-#### Scenario: Order lifecycle: the new-order notification opens the seller order
-- **WHEN** a buyer places an order and the seller opens the notifications page and follows "Đơn hàng mới"
-- **THEN** the seller lands on `/seller/orders/{id}` of the seller app showing that order with status 200
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the new-order notification opens the seller order`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`
-
-#### Scenario: Order lifecycle: another seller cannot open the new-order link
-- **WHEN** a different seller opens `/seller/orders/{id}` of an order that is not theirs, taken from the first seller's notification
-- **THEN** the response is the not-found page (404) and shows no order data
-- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_GetOrder_Authz`
-
-#### Scenario: Order lifecycle: the payment reminder opens the pay page
-- **WHEN** the stack runs with the short reminder lead of the lifecycle overlay and a buyer's online order nears its deadline
-- **THEN** the buyer's notifications page shows one payment reminder whose link opens `/checkout/pay/{id}` with the payment simulator visible
-- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestPaymentReminderNotifiesBuyer`
-
-#### Scenario: A link that only looks like a seller path stays on the buyer app
-- **WHEN** a notification's `link_url` is `/sellers/x`, `/checkout/pay/{id}` or empty
-- **THEN** the item links to `/sellers/x`, `/checkout/pay/{id}` or `#` respectively, never to the seller app
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`
