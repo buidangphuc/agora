@@ -322,6 +322,25 @@ features:
         - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestRefundWithoutAGoodsValueIsADecodeFailure"
     notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
 
+  - id: analytics.net-facts-correction-without-sale-time-is-refused
+    title: "Net order facts: A correction without a sale time is refused"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A correction without a sale time is refused (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an `OrderCancelled` of a paid order or a `ReturnRefunded` has lines and no `paid_at`"
+      - "Then it fails to decode and no row is written"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCorrectionWithoutASaleTimeIsADecodeFailure"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.net-facts-correction-without-lines-is-skipped
     title: "Net order facts: A correction event without lines is skipped and counted"
     persona: seller

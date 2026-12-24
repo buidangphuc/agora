@@ -41,7 +41,8 @@ correction row SHALL carry the sale time as `occurred_at`, the buyer and seller 
   `cumulative_refunded_amount`, r is `refund_amount` and target(x) = floor(line value * min(x, `goods_amount`) / `goods_amount`).
   The quantity is reversed only by the event whose sum reaches `goods_amount`; before that it is 0.
 - A `ReturnRefunded` with `goods_amount` of 0 or less is a decode failure. A correction event without lines is skipped with a
-  warning and counted as a decode failure.
+  warning and counted as a decode failure. A correction event with lines but without `paid_at` is a decode failure, because its
+  rows would have no sale day.
 
 #### Scenario: Net order facts: A cancel appends the negative of the sale
 - **WHEN** `analytics` reads an `OrderCancelled` with `previous_status` PAID and two lines
@@ -67,6 +68,11 @@ correction row SHALL carry the sale time as `occurred_at`, the buyer and seller 
 - **WHEN** a `ReturnRefunded` with `goods_amount` 0 is read
 - **THEN** it fails to decode, nothing is divided and no row is written
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestRefundWithoutAGoodsValueIsADecodeFailure`
+
+#### Scenario: Net order facts: A correction without a sale time is refused
+- **WHEN** an `OrderCancelled` of a paid order or a `ReturnRefunded` has lines and no `paid_at`
+- **THEN** it fails to decode and no row is written
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCorrectionWithoutASaleTimeIsADecodeFailure`
 
 #### Scenario: Net order facts: A correction event without lines is skipped and counted
 - **WHEN** an `OrderCancelled` of a paid order carries no line
