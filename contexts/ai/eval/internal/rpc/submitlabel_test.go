@@ -193,9 +193,7 @@ func TestNextTaskP95_EB11(t *testing.T) {
 		}
 		return d
 	})
-	if got := p95(ds); got > 200*time.Millisecond {
-		t.Fatalf("p95 = %v, limit 200ms", got)
-	}
+	checkP95(t, ds, 200*time.Millisecond)
 }
 
 func TestSubmitLabelP95_EB22(t *testing.T) {
@@ -217,9 +215,7 @@ func TestSubmitLabelP95_EB22(t *testing.T) {
 		}
 		return d
 	})
-	if got := p95(ds); got > 300*time.Millisecond {
-		t.Fatalf("p95 = %v, limit 300ms", got)
-	}
+	checkP95(t, ds, 300*time.Millisecond)
 	if n := count(t, pool, `SELECT count(*) FROM eval_labels`); n != 50 {
 		t.Fatalf("labels = %d, want 50", n)
 	}

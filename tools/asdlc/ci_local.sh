@@ -183,7 +183,7 @@ check_go() {
   if [ -z "${OPENSEARCH_TEST_URL:-}" ] && git grep -q OPENSEARCH_TEST_URL -- '*_test.go'; then
     echo "SKIP real OpenSearch tests of $1: OPENSEARCH_TEST_URL is not set"
   fi
-  go test -p 2 ./...
+  go test -race -timeout 20m -p 2 ./...
 }
 check_contract_scans() {
   ( go_stubs )

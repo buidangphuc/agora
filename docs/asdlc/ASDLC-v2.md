@@ -162,7 +162,7 @@ Section 7 says which tests a scenario needs. This table says in which phase each
 | 2 | Specify | none run; every scenario gets its lowest test level and its `kind` in `FEATURES.yaml` | `specs` and `features` jobs green |
 | 3 | Plan | none run; every package or task names the tests that prove it | no package without a proof |
 | 4 | Build | unit, component, integration on a real store or broker, contract, permission probe, property for invariants, **accessibility** for a new or changed screen; the e2e files are written first | each new test red, then green |
-| 5 | Verify | all suites of the changed units, `buf breaking`, manifest and dashboard tests, AI and ML evals, security scan, **race detector** on Go units | `ci_local.sh` green |
+| 5 | Verify | all suites of the changed units, `buf breaking`, manifest and dashboard tests, AI and ML evals, security scan, race detector on Go units (part of the `go` job) | `ci_local.sh` green |
 | 6 | Review | no new suite; the reviewer looks for tests that pass without the change. Mutation on request, first for money, stock and access code | no open blocker or major finding |
 | 7 | Integrate | full e2e on the integrated tree (a wave runs it before its PR); then, alone on the machine, **load test** of the flows where users compete, when the change touches one | e2e green; data correct after the load |
 | 8 | Release | **smoke** on the deployed environment, canary analysis, rollback drill | smoke green, rollback tried once |
@@ -174,8 +174,7 @@ type deletes its row here.
 
 | Type | Today | Stand-in |
 |---|---|---|
-| Race detector | `make test UNIT=<unit>` has `-race`, the `go` job does not | run `make test` for a unit with changed concurrent code |
-| Accessibility | axe only in two test files of `packages/web` | component tests that query by role and label |
+| Accessibility | axe runs in component tests of the three apps and of `packages/web`; no real page is scanned yet, so contrast, heading order and the page as a whole are unchecked | an axe check in the component test of the new or changed screen, and queries by role and label |
 | Load test | nothing | concurrency tests on a real store, inside one service |
 | Smoke | few `@smoke` scenarios; one shared set comes with the deploy platform | the existing `@smoke` scenarios |
 
