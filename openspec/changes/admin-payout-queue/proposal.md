@@ -12,6 +12,7 @@ gateway and no screen lists payouts. The money of a seller who asks for a payout
 - `PayoutRequest` gains `resolution_reason` and `resolved_at`; the seller sees both in the payout history.
 - `ResolvePayout` refuses COMPLETED while the seller's money does not cover the payout (`SELLER_BALANCE_SHORT`), refuses
   REJECTED without a reason, and marks "not pending" with a reason code (`PAYOUT_NOT_PENDING`).
+- `ResolvePayoutResponse` gains `already_resolved`: a repeat with the same outcome stays a no-op, and the admin page says so.
 - The gateway routes `ListPayouts` and `ResolvePayout` for admins only.
 - The admin app gains `/admin/payouts`; the seller wallet gains the payout history.
 - The audit catalogue lists `payment.resolve_payout`, which was already written.
@@ -65,8 +66,13 @@ written to the audit log.
 - Abuse: a seller is refunded and paid out for the same sale. COMPLETED is refused while the balance minus the held money is
   below 0; the held part counts, or one new sale would hide the debt.
 - Abuse: two admins resolve one payout with different outcomes. The seller lock and the PENDING check let one win.
-- Abuse: a retried request creates two payouts. One key per submission, and the dialog locks its fields while an attempt has no answer.
+- Abuse: two admins send the same transfer by hand and both complete the payout. The ledger holds one debit, and the second
+  admin reads "đã được xử lý" (`already_resolved`) instead of a success.
+- Abuse: a retried request creates two payouts. One key per submission, and after an attempt
+  without an answer the dialog keeps its fields and key locked until the submission succeeds, also when a retry is refused.
 - Disclosure: an admin collects account numbers. Resolved rows are masked by the server.
+- Residual risk: `already_resolved` comes after the bank transfer, so it reveals a double transfer but does not prevent it; no
+  admin claims a payout before paying. An admin who repeats an own attempt without an answer reads the same message.
 - Residual risk: an admin who is also a seller can resolve an own payout. It is audited, but there is no second approval.
 - Residual risk: an admin still reads full account numbers of one seller through `ListPayoutHistory`, as before.
 - Residual risk: the audit event is written before the resolve, so a refused resolve also leaves an event.

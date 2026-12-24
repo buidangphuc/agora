@@ -46,7 +46,7 @@ confirm `Modal` that states the charge or the period end. Plans SHALL mark the c
 
 ### Requirement: One payout submission never becomes two payouts
 
-The payout dialog SHALL send one idempotency key per submission and SHALL reuse it when the same submission is sent again. An answer that is a definite refusal SHALL leave the fields editable. While an attempt has no definite answer (`UNAVAILABLE`, a timeout, a rate limit, an internal error or a lost connection), the dialog SHALL lock the amount and the bank details, also after it is closed and opened again, and SHALL offer only to send the same submission again, because a replay returns the first payout with its first bank details. The next submission after a success SHALL use a new key.
+The payout dialog SHALL send one idempotency key per submission and SHALL reuse it when the same submission is sent again. A definite refusal SHALL leave the fields editable as long as every attempt of the submission had an answer. Once an attempt has no definite answer (`UNAVAILABLE`, a timeout, a rate limit, an internal error or a lost connection), the dialog SHALL lock the amount, the bank details and the key until the submission succeeds, also after it is closed and opened again, and SHALL offer only to send the same submission again, because a replay returns the first payout with its first bank details. A definite refusal of such a retry SHALL show its reason and SHALL NOT unlock the dialog, because it says nothing about the first attempt. Loading the page again starts a new submission, with the payout history on the same page. The next submission after a success SHALL use a new key.
 
 #### Scenario: Seller payout: The dialog sends the bank details to RequestPayout
 - **WHEN** a seller enters 500000, the bank "VCB", an account number and an account name, and confirms
@@ -63,8 +63,13 @@ The payout dialog SHALL send one idempotency key per submission and SHALL reuse 
 - **THEN** the amount and the bank fields are disabled with their first values, and the second call carries the same key and values
 - **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `locks the fields while an attempt has no answer and resends the same submission`
 
+#### Scenario: Seller payout: A refused retry of an unanswered attempt stays locked
+- **WHEN** an attempt has no answer, its retry is definitely refused, and the seller closes the dialog, opens it again and confirms
+- **THEN** the dialog shows the reason of the refusal, the fields stay disabled with their first values, and every call carries the same key and values
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `keeps the submission locked when the retry of an unanswered attempt is refused`
+
 #### Scenario: Seller payout: A refused attempt can be corrected
-- **WHEN** the call is refused with `FAILED_PRECONDITION`
+- **WHEN** the first call of a submission is refused with `FAILED_PRECONDITION`
 - **THEN** the dialog shows the reason and the fields stay editable
 - **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `keeps the fields editable after a refusal`
 

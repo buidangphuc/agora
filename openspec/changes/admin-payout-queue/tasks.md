@@ -7,6 +7,7 @@
 - [x] 2.1 Red Postgres tests, then the balance rule of COMPLETED under the seller lock, with its reason codes
 - [x] 2.2 REJECTED needs a reason; the payout history shows the outcome
 - [x] 2.3 `ListPayouts`: keyset paging, one money query per page, admin only, masked account numbers, index migration
+- [x] 2.4 A repeated resolve answers `already_resolved`
 
 ## 3. Gateway
 
@@ -14,7 +15,7 @@
 
 ## 4. One payout path
 
-- [x] 4.1 Seller dialog with bank details, one key per submission, locked while an attempt has no answer
+- [x] 4.1 Seller dialog with bank details, one key per submission, locked from an attempt without an answer until the submission succeeds
 - [x] 4.2 Remove `RequestWalletPayout` from the contract, payment, the gateway, the seller app and e2e
 
 ## 5. Screens
