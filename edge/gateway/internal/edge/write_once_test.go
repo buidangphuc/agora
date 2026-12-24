@@ -120,6 +120,7 @@ var repeatableReads = []string{
 	"platform.search.v1.SearchService/RunSavedSearch",
 	"platform.search.v1.SearchService/SearchListings",
 	"platform.search.v1.SearchService/Suggest",
+	"platform.sharing.v1.SharingService/ResolveShareLink",
 	"platform.verification.v1.VerificationService/GetPublicBadges",
 	"platform.verification.v1.VerificationService/GetVerificationStatus",
 	"platform.verification.v1.VerificationService/ListKycSubmissions",
