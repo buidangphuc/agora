@@ -18,7 +18,7 @@ func TestCommissionIsTheNearestShareOfTheBaseAndGrowsWithIt(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		base := anyVND(0).Draw(t, "base")
 		smaller := rapid.Int64Range(0, base).Draw(t, "smaller base")
-		rate := rapid.Int64Range(0, 10000).Draw(t, "rate")
+		rate := rapid.OneOf(rapid.Int64Range(0, 10000), rapid.SampledFrom([]int64{500, 1250, 5000})).Draw(t, "rate")
 		got := store.CommissionAmount(base, rate)
 		if want := nearestHalfUp(base, rate, 10000); got != want {
 			t.Fatalf("commission of %d at %d bps = %d, want %d", base, rate, got, want)
