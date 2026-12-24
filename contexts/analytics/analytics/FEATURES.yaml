@@ -1636,6 +1636,120 @@ features:
 
   # ---- add-ga4-purchase-relay (planned until the e2e is green against the relay) ----
 
+  - id: analytics.retention.old-event-leaves-table-and-export
+    title: "An event past the retention period leaves the table and the next export"
+    persona: buyer
+    priority: P1
+    summary: "An event past the retention period leaves the table and the next export"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When events of 13 months and 1 day and of 12 months are stored and the retention job runs"
+      - "Then the table and the next export hold only the event of 12 months"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingDeletesOldEventsFromTableAndExport"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
+  - id: analytics.retention.business-facts-are-kept
+    title: "Business facts are not touched by the retention job"
+    persona: buyer
+    priority: P1
+    summary: "Business facts are not touched by the retention job"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the retention job runs with order and engagement facts of 14 months"
+      - "Then both are unchanged"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingKeepsBusinessFacts"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
+  - id: analytics.retention.runs-at-start
+    title: "The consumer deletes old events when it starts"
+    persona: buyer
+    priority: P1
+    summary: "The consumer deletes old events when it starts"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the consumer starts on a file with tracking data of 14 months and Kafka is unreachable"
+      - "Then the data is deleted and a later export does not hold it"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/retention_test.go::TestConsumerDeletesOldTrackingDataAtStart"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
+  - id: analytics.retention.failed-deletion-changes-nothing
+    title: "A failed deletion changes nothing"
+    persona: buyer
+    priority: P1
+    summary: "A failed deletion changes nothing"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the deletion of the sessions fails after that of the events"
+      - "Then every event is still in the table"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingRollsBackAsAWhole"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
+  - id: analytics.retention.period-must-be-above-0
+    title: "The retention period must be above 0"
+    persona: buyer
+    priority: P1
+    summary: "The retention period must be above 0"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When TRACKING_RETENTION_MONTHS is unset, 0 or -1"
+      - "Then the settings give 13 or refuse the value"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/config/retention_test.go::TestTrackingRetentionMonths"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
+  - id: analytics.retention.old-ga4-session-is-deleted
+    title: "A GA4 session past the retention period is deleted"
+    persona: buyer
+    priority: P1
+    summary: "A GA4 session past the retention period is deleted"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When sessions of 13 months and 1 day and of 12 months are stored and the retention job runs"
+      - "Then only the session of 12 months is left and the daily totals are unchanged"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingDeletesOldGA4Sessions"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
   - id: ga4-purchase-relay.latest-consented-client-id-wins
     title: "Latest consented client id wins"
     persona: guest
@@ -2222,6 +2336,25 @@ features:
     tags: [tracking, analytics, ga4-purchase-relay]
     status: automated
     covered_by: "tracking/ga4_purchase_browser.feature::Warehouse purchase still recorded"
+
+  - id: ga4-purchase-relay.late-event-of-an-erased-buyer
+    title: "A late consented event of an erased buyer writes no mapping"
+    persona: guest
+    priority: P1
+    summary: "A late consented event of an erased buyer writes no mapping"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer is erased and then a consented tracking event of that buyer is consumed"
+      - "Then the buyer has no mapping"
+    tags: [tracking, analytics, ga4-purchase-relay, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4relay/tombstone_test.go::TestLateConsentedEventOfErasedBuyerWritesNoMapping"
+    notes: "VERIFIED BY the tests above; an erased buyer has no session, so the API cannot create the late event."
 
   - id: ga4-purchase-relay.mapping-expires
     title: "Mapping expires"
@@ -3113,7 +3246,7 @@ features:
       login: guest
     acceptance:
       - "WHEN a batch holds one record of type `platform.analytics.v1.TrackingEvent` with a corrupt payload and 2 valid tracking records"
-      - "THEN the writer holds 2 rows, the decode-failure counter increases by 1 and the handler returns nil"
+      - "THEN the writer holds 2 rows, the decode-failure counter increases by 1 and the handler names only the corrupt record for the dead-letter topic"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUndecodableRecordIsCountedAndTheRestIsWritten. Not producible end to end; the migration runs the e2e suite once at the end."
@@ -3129,7 +3262,7 @@ features:
       login: guest
     acceptance:
       - "WHEN a batch holds one corrupt tracking record and 2 valid tracking records and `RecordDecodeFailures` returns an error"
-      - "THEN the error is logged with `key_fp`, the writer holds 2 rows and the handler returns nil"
+      - "THEN the error is logged, the writer holds 2 rows and the handler names only the corrupt record for the dead-letter topic"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestDecodeCounterFailureDoesNotFailTheBatch. Not producible end to end; the migration runs the e2e suite once at the end."
@@ -3145,10 +3278,67 @@ features:
       login: guest
     acceptance:
       - "WHEN the batch handler receives a corrupt record whose key is empty"
-      - "THEN the handler returns nil and the log line carries the `key_fp` of the empty key"
+      - "THEN the handler names that record for the dead-letter topic and the log line carries the `key_fp` of the empty key"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEmptyKeyRecordIsHandled. Not producible end to end; the migration runs the e2e suite once at the end."
+
+  - id: analytics.runtime-one-bad-record-among-100
+    title: "One bad record among 100 does not cost the other 99"
+    persona: guest
+    priority: P2
+    summary: "One bad record among 100 does not cost the other 99"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch of 99 valid tracking records and 1 undecodable record is handled twice"
+      - "Then the table holds 99 rows and each run names only the undecodable record"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/handlers_test.go::TestOneBadRecordAmong100IsNamedAndTheRestIsWrittenOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.runtime-a-failed-write-counts-no-decode-failure
+    title: "A failed write counts no decode failure"
+    persona: guest
+    priority: P2
+    summary: "A failed write counts no decode failure"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch holds an undecodable record and the write of the others fails"
+      - "Then the write error is returned for retry and the counter does not change"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/handlers_test.go::TestWriteFailureComesBeforeDecodeFailures"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.runtime-undecodable-records-land-on-their-dead-letter-topics
+    title: "Undecodable records of both topics land on their dead-letter topics"
+    persona: guest
+    priority: P2
+    summary: "Undecodable records of both topics land on their dead-letter topics"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a bad and then a valid record are produced to analytics.events and to listing.events"
+      - "Then each bad record is on the dead-letter topic of its consumer and both valid records are stored"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/kafka_test.go::TestUndecodableRecordsAreDeadLetteredAndLaterOnesStored"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.runtime-a-maximum-size-batch-is-handled-well-inside-the-rebalance-ti
     title: "A maximum-size batch is handled well inside the rebalance timeout"
@@ -3225,7 +3415,7 @@ features:
       login: guest
     acceptance:
       - "WHEN a listing batch holds 1 corrupt record and 2 valid `ListingChanged` records"
-      - "THEN the writer upserts 2 listing rows and the handler returns nil"
+      - "THEN the writer upserts 2 listing rows and the handler names only the corrupt record for the dead-letter topic"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingBatchSkipsUndecodableRecord. Not producible end to end; the migration runs the e2e suite once at the end."
@@ -5794,6 +5984,63 @@ features:
     status: automated
     covered_by: "analytics/ga4_relay_claim.feature::AUE-41 UserErased deletes the relay mapping"
     notes: "e2e deletes the account through the gateway and reads the relay mapping before and after; an erased buyer cannot buy, so the 0 requests of a later OrderPaidEvent are proved by the integration test; spec VERIFIED BY: analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
+
+  - id: analytics.user-erasure.aue-48-concurrent-write-and-erasure
+    title: "AUE-48 Erasure and a mapping write at the same time leave no mapping"
+    persona: buyer
+    priority: P1
+    summary: "AUE-48 Erasure and a mapping write at the same time leave no mapping"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the erasure of a user and a mapping write run at the same time, many times"
+      - "Then there is never a mapping of that user"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4relay/tombstone_test.go::TestConcurrentPutAndEraseLeaveNoMapping"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.user-erasure.aue-49-tombstone-survives-a-restart
+    title: "AUE-49 The tombstone survives a restart and holds no clear id"
+    persona: buyer
+    priority: P1
+    summary: "AUE-49 The tombstone survives a restart and holds no clear id"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a user is erased, the store is opened again and a mapping is written"
+      - "Then the user has no mapping and the tombstone does not contain the id"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4relay/tombstone_test.go::TestTombstoneSurvivesReopenAndHoldsNoClearID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.user-erasure.aue-50-late-event-through-kafka
+    title: "AUE-50 A late event through Kafka does not bring an erased buyer back"
+    persona: buyer
+    priority: P1
+    summary: "AUE-50 A late event through Kafka does not bring an erased buyer back"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the relay has erased a buyer and then a consented event and a paid order arrive"
+      - "Then the relay sends 0 requests to GA4"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/relay_test.go::TestLateConsentedEventOfErasedBuyerSendsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.user-erasure.aue-42-a-replayed-usererased-changes-nothing
     title: "AUE-42 A replayed UserErased changes nothing"

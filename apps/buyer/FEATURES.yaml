@@ -6804,6 +6804,45 @@ features:
     status: not-testable
     notes: "add-consent-mode: unit-verified: packages/web/analytics/src/consent.test.ts \"Oversized cookie is treated as denied\". Not producible end to end."
 
+  - id: consent.unit-a-repeated-key-is-denied
+    title: "A repeated key or a part without a value is treated as denied"
+    persona: guest
+    priority: P2
+    summary: "A repeated key or a part without a value is treated as denied"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the consent cookie repeats a key or has a part without an equals sign"
+      - "Then all three groups are denied with version 0"
+    tags: [tracking, consent, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/consent.test.ts::A repeated key or a part without a value is treated as denied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.unit-frontend-and-gateway-agree
+    title: "The frontend and the gateway read a cookie the same way"
+    persona: guest
+    priority: P2
+    summary: "The frontend and the gateway read a cookie the same way"
+    entry_route: /
+    services: [buyer, gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When both parsers read every value of the shared table"
+      - "Then both give the groups and the version of the table"
+    tags: [tracking, consent, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/consent.test.ts::The frontend and the gateway read a cookie the same way"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentCookie_SharedTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: consent.unit-boundary-at-the-180-day-lifetime
     title: "Boundary at the 180-day lifetime"
     persona: guest
@@ -7187,6 +7226,63 @@ features:
       unit:
         - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id"
         - "apps/buyer/src/app/api/analytics/identity/route.test.ts::same session: a=1 -> 200, then a=0 -> 204"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.withdrawal-clears-the-id
+    title: "A withdrawal after a push clears the id once"
+    persona: buyer
+    priority: P2
+    summary: "A withdrawal after a push clears the id once"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn after user_id was pushed"
+      - "Then one more ga4_identity entry with user_id null follows the denied consent update"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.consent-again-pushes-the-id-again
+    title: "Consent granted again pushes the id again"
+    persona: buyer
+    priority: P2
+    summary: "Consent granted again pushes the id again"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn after user_id was pushed and is then granted again"
+      - "Then the ga4_identity entries carry the id, null and the id"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] consent granted again after a withdrawal pushes the id again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.withdrawal-without-a-pushed-id
+    title: "A withdrawal without a pushed id clears nothing"
+    persona: buyer
+    priority: P2
+    summary: "A withdrawal without a pushed id clears nothing"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn before any user_id was pushed"
+      - "Then the dataLayer receives no ga4_identity entry"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] withdrawal while the identity fetch is in flight: late response is not pushed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-destination.configured-environment-allowlists-the-google-hosts

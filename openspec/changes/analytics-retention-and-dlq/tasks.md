@@ -1,26 +1,26 @@
 ## 1. Code track (packages/go)
 
-- [ ] 1.1 Red tests: only the named records go to the dead-letter topic, a failed write commits nothing, a wrong index
-- [ ] 1.2 `consume.PartialError` in the batch consumer, README and CHANGELOG
+- [x] 1.1 Red tests: only the named records go to the dead-letter topic, a failed write commits nothing, a wrong index
+- [x] 1.2 `consume.PartialError` in the batch consumer, README and CHANGELOG
 
 ## 2. Code track (analytics)
 
-- [ ] 2.1 Red tests: retention in the table, the export and at start; the setting
-- [ ] 2.2 `Writer.PurgeTracking`, `TRACKING_RETENTION_MONTHS` and the daily job
-- [ ] 2.3 Red tests: late event, simultaneous write and erasure, restart, the Kafka path
-- [ ] 2.4 `ga4_relay_erased` in the relay's store
-- [ ] 2.5 Red tests: undecodable records of both batch consumers
-- [ ] 2.6 The two batch handlers name undecodable records; the listing consumer uses the redacting producer
+- [x] 2.1 Red tests: retention in the table, the export and at start; the setting
+- [x] 2.2 `Writer.PurgeTracking`, `TRACKING_RETENTION_MONTHS` and the daily job
+- [x] 2.3 Red tests: late event, simultaneous write and erasure, restart, the Kafka path
+- [x] 2.4 `ga4_relay_erased` in the relay's store
+- [x] 2.5 Red tests: undecodable records of both batch consumers
+- [x] 2.6 The two batch handlers name undecodable records; the listing consumer uses the redacting producer
 
 ## 3. Code track (web, gitops)
 
-- [ ] 3.1 Red tests: the shared table of cookie values, the cleared id, the relay secret
-- [ ] 3.2 `parseConsent`, `AnalyticsProvider`, the relay manifest and the Vault seed
+- [x] 3.1 Red tests: the shared table of cookie values, the cleared id, the relay secret
+- [x] 3.2 `parseConsent`, `AnalyticsProvider`, the relay manifest and the Vault seed
 
 ## 4. Specs and docs
 
-- [ ] 4.1 FEATURES.yaml of `analytics`, `contracts`, `buyer` and `gitops`; the analytics README
-- [ ] 4.2 `openspec validate --strict` and `spec_sync.py --strict`
+- [x] 4.1 FEATURES.yaml of `analytics`, `contracts`, `buyer` and `gitops`; the analytics README
+- [x] 4.2 `openspec validate --strict` and `spec_sync.py --strict`
 
 ## 5. Verification
 
