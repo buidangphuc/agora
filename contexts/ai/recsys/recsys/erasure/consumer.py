@@ -110,13 +110,17 @@ class ErasureConsumer:
         return len(targets)
 
     def _poison(self, value: bytes, reason: str, key: bytes | None = None) -> None:
+        failures: list[str] = []
         self.producer.produce(
             self.settings.erasure_dlq_topic,
             value=value,
             key=key,
             headers=[("dlq-error", reason.encode("utf-8"))],
+            on_delivery=lambda err, _msg: failures.append(str(err)) if err else None,
         )
         self.producer.flush()
+        if failures:
+            raise RuntimeError(f"dead letter not stored on {self.settings.erasure_dlq_topic}: {failures[0]}")
         self.stats.poison += 1
         log.warning("poison record parked on %s: %s", self.settings.erasure_dlq_topic, reason)
 

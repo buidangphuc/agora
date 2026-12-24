@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 from typing import Any
 
@@ -75,6 +77,32 @@ async def test_model_callback_trace_is_masked(traced: Any):
     assert PHONE not in str(span)
     assert EMAIL not in str(span)
     assert "079123456789" not in str(span)
+
+
+async def test_chat_spans_carry_request_id_and_pseudonym_never_the_raw_id(
+    traced: Any,
+):
+    tracker, attributes = traced
+    model = FakeListChatModel(responses=["ok"])
+    await model.ainvoke(
+        "hello",
+        config=tracker.trace_config(
+            LLMTraceContext(
+                run_name="chat",
+                user_id="buyer-raw-id-7",
+                session_id="s1",
+                request_id=REQUEST_ID,
+                tags=("grpc", "chat"),
+            )
+        ),
+    )
+
+    (span,) = attributes()
+    pseudonym = hmac.new(b"k", b"buyer-raw-id-7", hashlib.sha256).hexdigest()
+    metadata = "langfuse.observation.metadata."
+    assert span[f"{metadata}langfuse_user_id"] == pseudonym
+    assert span[f"{metadata}request_id"] == REQUEST_ID
+    assert "buyer-raw-id-7" not in str(span)
 
 
 async def test_provider_error_text_is_masked(traced: Any):

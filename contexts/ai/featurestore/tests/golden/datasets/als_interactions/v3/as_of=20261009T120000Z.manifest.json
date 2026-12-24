@@ -1,0 +1,13 @@
+{
+  "name": "als_interactions",
+  "version": 3,
+  "as_of": "2026-10-09T12:00:00Z",
+  "window_days": 30,
+  "rows": 3,
+  "users": 2,
+  "items": 2,
+  "definition_sha256": "688f5dafeb0fbda9e1d34e3a8338ae5e5e7d695081474d5d5e7f5f21f2b2c887",
+  "input_watermark": "2026-10-09T11:00:00Z",
+  "file_sha256": "26e474d7db384a7371ef90d08247fd861f40778a0d688a0ee93cff687349c1f1",
+  "file": "as_of=20261009T120000Z.parquet"
+}

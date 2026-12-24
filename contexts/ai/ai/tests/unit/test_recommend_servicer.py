@@ -201,3 +201,19 @@ async def test_a_similar_items_request_reports_the_seed_tier_and_similarity_rank
         )
     assert [i.listing_id for i in reply.items] == ["n1", "n2"]
     assert reply.model_version == "g1/seed_vector_similarity/similarity/none"
+
+
+async def test_redis_down_answers_ok_with_the_serving_fallback_version():
+    redis = aioredis.FakeRedis(decode_responses=True, connected=False)
+    service = build_service(Source({"seed": [cand("n1", 0.9)]}), redis)
+    async with _serving(service) as stub:
+        call = stub.Recommend(
+            pb.RecommendRequest(context=pb.RECOMMENDATION_CONTEXT_HOMEPAGE),
+            metadata=_MD,
+        )
+        reply = await call
+        code = await call.code()
+
+    assert code == grpc.StatusCode.OK
+    assert list(reply.items) == []
+    assert reply.model_version.startswith("serving-fallback/serving-fallback/")
