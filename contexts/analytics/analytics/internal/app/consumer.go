@@ -28,7 +28,10 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
 )
 
-const metricsReadHeaderTimeout = 5 * time.Second
+const (
+	httpReadHeaderTimeout = 5 * time.Second
+	ga4CatchUpInterval    = time.Hour
+)
 
 func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (err error) {
 	rc := newRunConfig(runOpts)
@@ -162,20 +165,19 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 	}
 	workers = append(workers, retention)
 
-	mux := http.NewServeMux()
-	mux.Handle("/", observability.MetricsHandler(gauge))
 	imp := ga4import.NewImporter(s.GA4, mocks, dw)
-	mux.Handle("/internal/ga4import", ga4import.TriggerHandler(imp))
-	workers = append(workers, untilDone("ga4 import scheduler", logger, func(ctx context.Context) error {
-		imp.RunScheduler(ctx, logger)
-		return nil
-	}))
+	catchUp, err := lifecycle.Every(ga4CatchUpInterval, func(ctx context.Context) error {
+		return imp.CatchUp(ctx, logger)
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+	workers = append(workers, catchUp)
+	trigger := http.NewServeMux()
+	trigger.Handle(ga4import.TriggerPath, ga4import.TriggerHandler(imp))
+	workers = append(workers, httpServer(s.GA4.ImportTriggerAddr, trigger, s.ShutdownGrace))
 	if s.Metrics.Addr != "" {
-		workers = append(workers, lifecycle.HTTP(&http.Server{
-			Addr:              s.Metrics.Addr,
-			Handler:           mux,
-			ReadHeaderTimeout: metricsReadHeaderTimeout,
-		}, s.ShutdownGrace))
+		workers = append(workers, httpServer(s.Metrics.Addr, observability.MetricsHandler(gauge), s.ShutdownGrace))
 	}
 	if export.Enabled(s.Warehouse.ParquetExportPath, s.Warehouse.ParquetExportIntervalSeconds) {
 		interval := time.Duration(s.Warehouse.ParquetExportIntervalSeconds) * time.Second
@@ -200,6 +202,10 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
 	}, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), workers...), health)
+}
+
+func httpServer(addr string, h http.Handler, grace time.Duration) lifecycle.Component {
+	return lifecycle.HTTP(&http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: httpReadHeaderTimeout}, grace)
 }
 
 func newBatchConsumer(client *kgo.Client, h consume.BatchHandler, dlq consume.DLQProducer, opts consume.BatchOptions, fp *kafkax.Fingerprinter, logger *slog.Logger) (*consume.BatchConsumer, error) {

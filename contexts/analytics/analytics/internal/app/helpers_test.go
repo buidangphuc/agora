@@ -48,6 +48,7 @@ func baseSettings(t *testing.T, brokers string, extra map[string]string) config.
 		"SHUTDOWN_GRACE":                  "10s",
 		"SHUTDOWN_DRAIN_DELAY":            "0s",
 		"METRICS_ADDR":                    "",
+		"GA4_IMPORT_TRIGGER_ADDR":         net.JoinHostPort("127.0.0.1", strconv.Itoa(testkit.FreePort(t))),
 		"DUCKDB_PATH":                     filepath.Join(t.TempDir(), "analytics.duckdb"),
 		"KAFKA_BROKERS":                   brokers,
 		"BATCH_FLUSH_INTERVAL_SECONDS":    "1",
