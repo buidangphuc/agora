@@ -568,6 +568,56 @@ func TestNextCursorIsNextPageNumber(t *testing.T) {
 	}
 }
 
+func TestAPageThatEndsAtTheTotalHasNoNextCursor(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		total  int
+		cursor string
+		size   int32
+		rows   int
+		next   string
+	}{
+		{"second page ends at the total", 100, "2", 50, 50, ""},
+		{"first page ends at the total", 50, "", 50, 50, ""},
+		{"one row is left", 51, "", 50, 50, "2"},
+		{"no rows", 0, "", 50, 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, repo := setup(t)
+			seedMessageThread(repo, tc.total)
+			req := &commonv1.PageRequest{Cursor: tc.cursor, PageSize: tc.size}
+			search, err := h.SearchMessages(userCtx("buyer-1"), &chatv1.SearchMessagesRequest{Query: "m-", Page: req})
+			if err != nil {
+				t.Fatal(err)
+			}
+			read := getMsgs(t, h, tc.cursor, tc.size)
+			for rpcName, got := range map[string]interface {
+				GetMessages() []*chatv1.ChatMessage
+				GetPage() *commonv1.PageResponse
+			}{"GetThreadMessages": read, "SearchMessages": search} {
+				if len(got.GetMessages()) != tc.rows || got.GetPage().GetNextCursor() != tc.next || got.GetPage().GetTotal() != int64(tc.total) {
+					t.Errorf("%s: rows=%d next=%q total=%d, want %d, %q and %d", rpcName, len(got.GetMessages()),
+						got.GetPage().GetNextCursor(), got.GetPage().GetTotal(), tc.rows, tc.next, tc.total)
+				}
+			}
+		})
+	}
+}
+
+func TestADefaultThreadPageThatEndsAtTheTotalHasNoNextCursor(t *testing.T) {
+	h, repo := setup(t)
+	for i := 0; i < 20; i++ {
+		repo.seedThread(fmt.Sprintf("th-%03d", i), "u-1", fmt.Sprintf("s-%03d", i))
+	}
+	res, err := h.ListThreads(userCtx("u-1"), &chatv1.ListThreadsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.GetThreads()) != 20 || res.GetPage().GetNextCursor() != "" {
+		t.Fatalf("rows=%d next=%q, want 20 and no cursor", len(res.GetThreads()), res.GetPage().GetNextCursor())
+	}
+}
+
 // Scenario: Bad cursor and negative page size fall back
 func TestBadCursorAndNegativePageSizeFallBack(t *testing.T) {
 	h, repo := setup(t)
