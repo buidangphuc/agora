@@ -93,6 +93,7 @@ features:
     title: A client cannot spoof the forwarded IP
     persona: guest
     priority: P1
+    kind: invariant
     summary: >-
       The gateway builds x-client-ip / x-client-user-agent from what it observed and
       overwrites any inbound value; X-Forwarded-For is honoured only from a peer listed in
@@ -111,6 +112,9 @@ features:
     tags: [auth]
     status: not-testable
     tests:
+      property:
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestClientIPIsTheFirstUntrustedHopFromTheRightWhateverStandsLeftOfIt"
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestAnUnreadableHopHidesEverythingLeftOfIt"
       unit:
         - "edge/gateway/internal/edge/clientctx_test.go::TestClientContextDirectIgnoresSpoofedHeaders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -4113,6 +4117,7 @@ features:
     title: "A forwarded address from an untrusted peer is ignored (permission)"
     persona: guest
     priority: P1
+    kind: invariant
     summary: "Scenario of change gateway-edge-hardening: A forwarded address from an untrusted peer is ignored (permission)"
     entry_route: /
     services: [gateway]
@@ -4123,6 +4128,9 @@ features:
       - "Then every call is charged to the one bucket of the peer's own address and the 41st call is answered `resource_exhausted`"
     tags: [gateway-edge-hardening, security, unit]
     status: not-testable
+    tests:
+      property:
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestAnUntrustedPeerIsAlwaysItsOwnClient"
     notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A forwarded address from an untrusted peer is ignored (permission)\". VERIFIED BY gateway `internal/edge` `TestAnonymousLimitIgnoresForwardedForFromUntrustedPeer`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
 
   - id: gateway.heh-a-trusted-proxy-that-forwards-no-client-ip-falls-back-to-its-own-addre
