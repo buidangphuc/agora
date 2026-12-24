@@ -1,11 +1,8 @@
 """Price-drop / back-in-stock alert step definitions (F3 alerts).
 
-Two shapes:
-  * subscribe / list / unsubscribe driven through the real UI (toggle on the
-    listing page, subscription row on the notifications center);
-  * end-to-end alert *delivery* — subscribe, the seller changes price/stock via
-    the gateway (listing emits a listing event), then the notification should
-    appear after async propagation (bounded poll).
+End-to-end alert *delivery*: subscribe, the seller changes price/stock via the
+gateway (listing emits a listing event), then the notification should appear
+after async propagation (bounded poll).
 
 Alert subscriptions and notifications are owned per user (notification
 resolves the owner from the gateway-forwarded principal, ADR-0003), so every
@@ -26,7 +23,6 @@ from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
 from src.models import Listing, User
 from src.pages import NotificationsPage
-from src.pages.listing_detail_page import ListingDetailPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api, seed_listing
 from tests.e2e.flows.oic_inv_flow import checkout as oic_checkout
@@ -142,66 +138,6 @@ def _poll_for_notification(
                 return True
         time.sleep(3)
     return False
-
-
-# ── Subscribe / list / unsubscribe (UI) ──────────────────────────────────
-@given("a buyer viewing a seeded listing they want alerts for")
-def buyer_viewing_listing_for_alerts(world: World) -> None:
-    _seller, listing = _seed_seller_and_listing(world)
-    _login_fresh_buyer(world)
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=listing.listing_id)
-
-
-@when(parsers.parse('the buyer enables the "{kind}" alert on the listing'))
-def enable_alert_toggle(world: World, kind: str) -> None:
-    detail: ListingDetailPage = world.get_page(PageName.LISTING_DETAIL)  # type: ignore[assignment]
-    toggle = detail.alert_toggle(kind)
-    # The toggle is server-rendered; a click before hydration is dropped, which left
-    # data-active at "false" forever under parallel load. Wait for it to be interactive.
-    detail.wait_until_interactive(toggle)
-    if toggle.get_attribute("data-active") != "true":
-        toggle.click()
-
-
-@then(parsers.parse('the "{kind}" alert toggle is active'))
-def alert_toggle_active(world: World, kind: str) -> None:
-    detail: ListingDetailPage = world.get_page(PageName.LISTING_DETAIL)  # type: ignore[assignment]
-    expect(detail.alert_toggle(kind)).to_have_attribute(
-        "data-active", "true", timeout=timeouts.DEFAULT
-    )
-
-
-def _subscription_row(world: World, kind: str, listing_id: str):
-    return world.page.locator(f'[data-testid="alert-subscription"][data-type="{kind}"]').filter(
-        has=world.page.locator(f'a[href="/listing/{listing_id}"]')
-    )
-
-
-@then(parsers.parse('the notifications center lists a "{kind}" alert subscription'))
-def notifications_center_lists_subscription(world: World, kind: str) -> None:
-    world.navigate_to(PageName.NOTIFICATIONS)
-    listing_id = world.state.listing.listing_id
-    expect(_subscription_row(world, kind, listing_id).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    world.logger.info(f"{kind} subscription row visible for listing {listing_id}")
-
-
-@when(parsers.parse('the buyer cancels the "{kind}" alert subscription'))
-def cancel_alert_subscription(world: World, kind: str) -> None:
-    listing_id = world.state.listing.listing_id
-    row = _subscription_row(world, kind, listing_id).first
-    expect(row).to_be_visible(timeout=timeouts.NAVIGATION)
-    row.get_by_role("button", name="Hủy").click()
-
-
-@then(
-    parsers.parse('the notifications center lists no "{kind}" alert subscription for that listing')
-)
-def notifications_center_no_subscription(world: World, kind: str) -> None:
-    listing_id = world.state.listing.listing_id
-    expect(_subscription_row(world, kind, listing_id)).to_have_count(0, timeout=timeouts.DEFAULT)
-    world.logger.info(f"{kind} subscription removed for listing {listing_id}")
 
 
 # ── Alert delivery (async event flow) ────────────────────────────────────

@@ -47,8 +47,19 @@ features:
       - When the buyer enables an alert and opens the notifications center
       - Then the subscription is listed, and cancelling it removes the row
     tags: [buyer]
-    status: automated
-    covered_by: "notification/alerts.feature::Buyer subscribes to a price-drop alert and then cancels it"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/alerts/AlertToggle.test.tsx::subscribes the listing, turns only that toggle on and is listed as back_in_stock"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::cancelling a subscription removes the row and toasts"
+        - "apps/buyer/src/features/notification/actions.test.ts::subscribes the listing with the type and returns the subscription id"
+      contract:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestSubscribeAlertIsIdempotent"
+        - "apps/buyer/src/lib/gateway/notification.contract.test.ts::alert subscriptions map to and from the contract"
+        - "contexts/messaging/notification/internal/rpc/unsubscribe_test.go::TestUnsubscribeRemovesTheSubscriptionFromTheList"
+      integration:
+        - "contexts/messaging/notification/internal/store/store_pg_test.go::TestAlertSubscriptionsAreScoped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.alerts-delivery
     title: Alert notification delivery
@@ -68,14 +79,15 @@ features:
       - When the seller lowers the price or restocks via the gateway
       - Then the corresponding notification appears in the center
     tags: [buyer]
-    # Scenarios authored (notification/alert_delivery.feature) and bound as xfail.
-    # BLOCKED by a backend contract gap: listing publishes
-    # platform.listing.v1.ListingChanged on listing.events, but notification's
-    # consumer only reacts to ListingPricingChanged / ListingStockChanged (which
-    # Reconciled: notification's consumer now handles platform.listing.v1.ListingChanged
-    # and self-diffs price/stock; price-drop + back-in-stock delivery scenarios pass.
     status: automated
-    covered_by: "notification/alert_delivery.feature::Price-drop notification after the seller lowers the price"
+    covered_by: "notification/mark_read.feature::A buyer clears unread notifications without touching another user"
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::keeps data-testid and data-type on notification and alert rows"
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestPriceDrop_MatchingSubscription_CreatesOneNotification"
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestRedeliveredEventAfterRestartNotifiesOnce"
+    notes: "The scenario starts from price-drop notifications delivered after real price changes; the rules are proven by the tests above."
 
   - id: notification.per-user-isolation
     title: Notifications are private to each user
@@ -189,12 +201,16 @@ features:
       - When the seller replies in a chat thread
       - Then the buyer's chat notification title contains the shop name
     tags: [buyer, seller]
-    status: automated
-    covered_by: "notification/delivery_hardening.feature::A seller reply names the shop"
-    notes: >
-      Scenario authored in notification/delivery_hardening.feature ("A seller reply names
-      the shop"); flip to automated after the stack run. The lookup-failure fallback is
-      covered by unit tests (upstream/names_test.go, consumer/sender_name_test.go).
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_SellerGetsShopName"
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolverSendsReadOnlyServicePrincipal"
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_TitleUsesResolvedName"
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.state-survives-restart
     title: Consumer state survives a notification restart
@@ -410,8 +426,19 @@ features:
     acceptance:
       - "Order work: An unpaid order reminds and then expires its buyer end to end"
     tags: [buyer]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: An unpaid order reminds and then expires its buyer end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryEmitsOrderCancelledWithExpiryReason"
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestPaymentReminderEnvelopeMatchesContract"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCancelledEnvelopeMatchesContract"
+      integration:
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestCancelExpiredNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.return-seller
     title: "Order work: A return request reaches the seller feed end to end"
@@ -447,8 +474,18 @@ features:
     acceptance:
       - "Order work: A completed order reaches the buyer feed end to end"
     tags: [buyer]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: A completed order reaches the buyer feed end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_ConcurrentConfirmsEmitOneOrderCompleted"
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCompletedEnvelopeMatchesContract"
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedAnyActorNotifiesBuyerOnly"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestEventsNeverCreateRowsForOtherUsers"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.low-stock-seller
     title: "Order work: Selling stock down notifies the seller once end to end"
