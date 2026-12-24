@@ -56,6 +56,21 @@ def _mask_card(match: re.Match[str]) -> str:
     return match.group(0)
 
 
+def mask_secrets(value: str) -> str:
+    masked = _EMAIL.sub("[email]", value)
+    for pattern in _SECRET_PATTERNS:
+        masked = pattern.sub("[secret]", masked)
+    return masked
+
+
+def mask_numbers(value: str, *, national_id: bool) -> str:
+    masked = _CARD_CANDIDATE.sub(_mask_card, value)
+    masked = _PHONE.sub("[phone]", masked)
+    if national_id:
+        masked = _VN_NATIONAL_ID.sub(r"\1[id]", masked)
+    return masked
+
+
 class RedactionPolicy:
     def __init__(
         self, *, mode: TraceContentMode = "redacted", mask_national_id: bool = False
@@ -76,14 +91,7 @@ class RedactionPolicy:
         if self.mode == "off":
             return "[redacted]"
 
-        redacted = _EMAIL.sub("[email]", value)
-        for pattern in _SECRET_PATTERNS:
-            redacted = pattern.sub("[secret]", redacted)
-        redacted = _CARD_CANDIDATE.sub(_mask_card, redacted)
-        redacted = _PHONE.sub("[phone]", redacted)
-        if self.mask_national_id:
-            redacted = _VN_NATIONAL_ID.sub(r"\1[id]", redacted)
-        return redacted
+        return mask_numbers(mask_secrets(value), national_id=self.mask_national_id)
 
     def redact_mapping(self, payload: Mapping[str, object]) -> dict[str, object]:
         if self.mode == "full":

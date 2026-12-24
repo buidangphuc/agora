@@ -8,10 +8,9 @@ from typing import Any, Final
 from loguru import logger
 from pydantic import BaseModel
 
-from app.core.redaction import RedactionPolicy
+from app.core.redaction import mask_numbers, mask_secrets
 
 DROPPED: Final = "[redacted]"
-_POLICY: Final = RedactionPolicy(mode="redacted", mask_national_id=True)
 _DECIMAL: Final = re.compile(r"-?(?:0|[1-9]\d*)\.\d+")
 _ID: Final = re.compile(
     r"(?<![0-9A-Za-z])("
@@ -48,6 +47,6 @@ def _mask(value: Any) -> Any:
 def _mask_text(value: str) -> str:
     if _DECIMAL.fullmatch(value):
         return value
-    parts = _ID.split(value)
-    parts[::2] = [_POLICY.redact_text(part) for part in parts[::2]]
+    parts = _ID.split(mask_secrets(value))
+    parts[::2] = [mask_numbers(part, national_id=True) for part in parts[::2]]
     return "".join(parts)
