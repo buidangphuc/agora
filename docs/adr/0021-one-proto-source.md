@@ -11,14 +11,14 @@ committed plain copies. Measured on 2026-12-22: 223 copies, 21 of them older tha
 
 ## Decision
 
-- `platform-core/packages/proto` is the only place for `.proto` files.
+- `contracts` is the only place for `.proto` files.
 - Each consumer's `buf.gen.yaml` names that directory as its input and lists the packages it uses, and the ones they
   import, under `paths`. Generated code stays in the consumer, gitignored, with the consumer's own import prefix.
-  The three frontend apps are one consumer, `fe-platform/packages/contract` (`fe-platform/docs/ADR/0010-contract-and-gateway-server-packages.md`).
-- `team-ai` generates with `grpc_tools` from the same directory (`team-ai/scripts/gen_proto.py`). Its image generates its own
+  The three frontend apps are one consumer, `packages/web/contract` (`docs/frontend/adr/FE-0010-contract-and-gateway-server-packages.md`).
+- `team-ai` generates with `grpc_tools` from the same directory (`contexts/ai/ai/scripts/gen_proto.py`). Its image generates its own
   stubs, so it gets the contract as the named build context `contract`. All other images copy code generated before the build.
 - platform-core still never writes into another unit.
-- `scripts/repo_doctor.py` (CI job `repo`) fails on a `.proto` file elsewhere in a unit and on a codegen input that is not
+- `tools/asdlc/repo_doctor.py` (CI job `repo`) fails on a `.proto` file elsewhere in a unit and on a codegen input that is not
   the source. Lint and breaking checks on the source are unchanged.
 
 Rejected: one shared generated Go package. It rewrites the imports of 635 files and widens every Docker context, and drift is

@@ -5,7 +5,7 @@ Go gRPC service (`:50061`) for the **promotions** bounded context. It owns shop 
 **flash-sale campaigns** (sale price plus a stock meter), **seller subscription plans**
 (`FREE`/`PRO`/`PREMIUM`, entitlements lookup) and **sponsored ad slots**. It does discount
 arithmetic and quota bookkeeping only. It never moves money itself (AGENTS.md section 7): `Subscribe` and
-the renewal sweeper ask `payment` `ChargeSellerFee` to debit the seller wallet; `CreateAdCampaign` is a mock that charges nothing. Status: deployed in the root compose.
+the renewal sweeper ask `payment` `ChargeSellerFee` to debit the seller wallet; ad campaigns charge no wallet: a click only adds the bid to the campaign's `spent`. Status: deployed in the root compose.
 
 ## Contract
 
@@ -13,46 +13,46 @@ The contract is `contracts/platform/promotion/v1/promotion.proto`.
 Callers pass identity as gRPC metadata `x-principal-id`, `x-principal-type` (`user`, `service`,
 `anonymous`) and `x-principal-scopes` (comma-separated). The SDK auth interceptor (chained by `grpcx.NewServer`) only parses
 these into a principal; each RPC handler in `internal/rpc` enforces its own rule. `RequirePrincipal` rejects a missing,
-`anonymous` or ANONYMOUS-type principal. `RequireAdmin` needs scope `admin`; `RequireSeller` needs
-`listing.write` or `admin`.
+`anonymous` or ANONYMOUS-type principal. `requireAdmin` needs both scopes
+`admin` and `promotion.admin`; `requireSeller` needs `listing.write` or `promotion.admin`.
 
 Erasure is not an RPC: a user is erased only by the `UserErased` event on `identity.events` (see Events).
 
 | Service / RPC | Authorization (as implemented) |
 |---|---|
-| `VoucherService/CreateVoucher` | Principal required. Scope `PLATFORM` (and unspecified) needs `admin`. Scope `SHOP` needs `listing.write` or `admin`; `seller_id` is forced to the caller's id. `per_user_limit` outside 0..1000 is `InvalidArgument`; the voucher is always `VOUCHER_KIND_STANDARD` with no owner. |
+| `VoucherService/CreateVoucher` | Principal required. Scope `PLATFORM` (and unspecified) needs `admin` and `promotion.admin`. Scope `SHOP` needs `listing.write` or `promotion.admin`; `seller_id` is forced to the caller's id. `InvalidArgument` for: `per_user_limit` outside 0..1000, no `discount_type`, a `discount_value` that is not positive (or over 100 for a percent), a negative `quota` or `min_spend`, `ends_at` not after `starts_at`. A code already in use is `AlreadyExists`. The voucher is always `VOUCHER_KIND_STANDARD` with no owner. |
 | `VoucherService/GetVoucher` | None (public read by code). A user-bound voucher (`owner_user_id` set) is readable only by its owner; anyone else, anonymous included, gets `NotFound`. |
 | `VoucherService/ListVouchers` | None. Filters by `seller_id` from the request (empty = platform). User-bound vouchers are never listed. |
 | `VoucherService/ListMyVouchers` | Any signed-in principal, no scope; `Unauthenticated` for anonymous. The caller's own usable vouchers (active, started, not expired, not used up), soonest expiry first, at most 50. |
-| `VoucherService/DeactivateVoucher` | Scope `admin`. Writes a `voucher.deactivate` audit event first (fail-closed, `Unavailable` with `ErrorInfo` `promotion.platform/AUDIT_UNAVAILABLE`), then sets `active = false`; idempotent (keeps the first `deactivated_at`). An inactive voucher is refused by `ValidateAndReserve` (`internal/voucher/voucher_reserve.go:170`). |
-| `VoucherService/UpdateVoucher` | Scope `admin`. Only `ends_at` (must be in the future and after `starts_at`), `quota` (positive, never lowered, not on an unlimited voucher), `per_user_limit` (0..1000) and `new_user_only` change; the last two are `InvalidArgument` on a `VOUCHER_KIND_NEW_USER` voucher, and `owner_user_id` and `kind` are server-owned; all fields are written in one UPDATE, so a refused write changes none; nothing to change is `InvalidArgument`, an inactive voucher `FailedPrecondition`. Audited as `voucher.update` (fail-closed) (`internal/voucher/voucher_lifecycle.go:184`). |
+| `VoucherService/DeactivateVoucher` | Admin (scopes `admin` and `promotion.admin`). Writes a `voucher.deactivate` audit event first (fail-closed, `Unavailable` with `ErrorInfo` `promotion.platform/AUDIT_UNAVAILABLE`), then sets `active = false`; idempotent (keeps the first `deactivated_at`). An inactive voucher is refused by `ValidateAndReserve` (`internal/voucher/voucher_reserve.go:170`). |
+| `VoucherService/UpdateVoucher` | Admin (scopes `admin` and `promotion.admin`). Only `ends_at` (must be in the future and after `starts_at`), `quota` (positive, never lowered, not on an unlimited voucher), `per_user_limit` (0..1000) and `new_user_only` change; the last two are `InvalidArgument` on a `VOUCHER_KIND_NEW_USER` voucher, and `owner_user_id` and `kind` are server-owned; all fields are written in one UPDATE, so a refused write changes none; nothing to change is `InvalidArgument`, an inactive voucher `FailedPrecondition`. Audited as `voucher.update` (fail-closed) (`internal/voucher/voucher_lifecycle.go:184`). |
 | `VoucherService/ValidateAndReserve`, `CommitReservation`, `ReleaseReservation`, `BindReservation` | `Commit`/`Release`/`Bind`: SERVICE principal holding `promotion.reserve` only (user/admin tokens are `PermissionDenied`, anonymous is `Unauthenticated`). `ValidateAndReserve` is dual-mode: a SERVICE principal with `promotion.reserve` is trusted (request `buyer_id`/`seller_id` honoured) and takes a real hold, except under a `preview:` id, which is validate-only for every caller; any other authenticated principal gets `buyer_id` forced to its own id and `reservation_id` must start `preview:<its id>:` (else `PermissionDenied`), and the call is validate-only: it returns the discount and writes no hold, so nothing counts toward quota or the per-user limit. `BindReservation(reservation_id, order_id)` makes a live hold order-bound (`bound=true`); empty or over-128-character ids are `InvalidArgument`, an unknown id is `NotFound`, a released, expired-unbound, committed-unbound or other-order-bound hold is `FailedPrecondition`, and the same order again is `bound=true`. It does not look the order up (`internal/rpc/voucher.go`, `internal/voucher/voucher_reserve.go`). |
-| `FlashSaleService/ListMyCampaigns` | Requires `listing.write` (not `admin`); lists only campaigns whose `seller_id` is the caller's id, optional status filter, paged. Campaigns with an empty `seller_id` are never listed. |
-| `FlashSaleService/CancelMyCampaign` | Requires `listing.write`. Only a scheduled campaign owned by the caller can be cancelled; an unknown or foreign id is `NotFound`-like denial, a started campaign is refused, a repeat cancel is idempotent. Not audited. |
+| `FlashSaleService/ListMyCampaigns` | Requires `listing.write` (an admin scope does not replace it); lists only campaigns whose `seller_id` is the caller's id, optional status filter, paged. Campaigns with an empty `seller_id` are never listed. |
+| `FlashSaleService/CancelMyCampaign` | Requires `listing.write`. Only a scheduled campaign owned by the caller can be cancelled; an unknown or foreign id is `PermissionDenied` alike, a started campaign is `FailedPrecondition`, a repeat cancel is idempotent. Not audited. |
 | `VoucherService/ListMyShopVouchers` | Requires `listing.write`. Lists the caller's SHOP vouchers in every state (inactive included); user-bound and platform vouchers never appear. |
-| `VoucherService/DeactivateMyShopVoucher` | Requires `listing.write`. Only a SHOP voucher owned by the caller with no `owner_user_id`; unknown or foreign id is denied alike. Not audited. |
-| `FlashSaleService/CreateCampaign` | Principal required plus `listing.write` or `admin`. Non-admins must own the listing: `listing` `GetListing` (as the caller) must return `seller_id` equal to the caller id. Foreign listing is `PermissionDenied`, unknown listing `InvalidArgument`, lookup failure or `UPSTREAM_LISTING_ADDR` unset is `Unavailable` (fails closed, `ErrorInfo` `promotion.platform/LISTING_UNAVAILABLE`). `sale_price` and `stock_cap` must be positive, `ends_at` after `starts_at` and in the future, and `sale_price` below the listing price. Admins must send an `idempotency_key` (8-64 of `[A-Za-z0-9_-]`): a replay with the same payload returns the first campaign, a different payload is `AlreadyExists`; the admin path now also looks the listing up (no owner check) (`internal/flashsale/flashsale.go`, `internal/rpc/flashsale.go`). |
+| `VoucherService/DeactivateMyShopVoucher` | Requires `listing.write`. Only a SHOP voucher owned by the caller with no `owner_user_id`; unknown or foreign id is `PermissionDenied` alike. Not audited. |
+| `FlashSaleService/CreateCampaign` | Principal required plus `listing.write` or `promotion.admin`. Callers without `promotion.admin` must own the listing: `listing` `GetListing` (as the caller) must return `seller_id` equal to the caller id. Foreign listing is `PermissionDenied`, unknown listing `InvalidArgument`, lookup failure is `Unavailable` (fails closed, `ErrorInfo` `promotion.platform/LISTING_UNAVAILABLE`). `sale_price` and `stock_cap` must be positive, `ends_at` after `starts_at` and in the future, and `sale_price` below the listing price. Callers with `promotion.admin` must send an `idempotency_key` (8-64 of `[A-Za-z0-9_-]`, kept 24 hours): a replay with the same payload returns the first campaign, a different payload is `AlreadyExists`; the admin path also looks the listing up (no owner check) (`internal/flashsale/flashsale.go`, `internal/rpc/flashsale.go`). |
 | `FlashSaleService/GetActiveFlashSale`, `ListActiveCampaigns`, `GetFlashSaleStock` | None (public reads). `ListActiveCampaigns` sets `flash_sale_disabled` when the kill-switch is off. |
-| `FlashSaleService/ListCampaigns` | Scope `admin`. Every campaign, newest first, optional `statuses` filter (`SCHEDULED`, `ACTIVE`, `ENDED`, `CANCELLED`, derived from the window and `cancelled_at`), offset cursor; also returns `flash_sale_disabled` (`internal/flashsale/flashsale_list.go:66`). |
-| `FlashSaleService/CancelCampaign` | Scope `admin`. Scheduled or active only (ended is `FailedPrecondition`, unknown `NotFound`); audited as `campaign.cancel` (fail-closed); sets `cancelled_at`, after which reserve refuses the campaign and `GetActiveFlashSale` and `ListActiveCampaigns` no longer return it (`internal/flashsale/flashsale_cancel.go:21`). |
-| `FlashSaleService/UpdateCampaign` | Scope `admin`. Scheduled campaigns only (`FailedPrecondition` otherwise); same price, stock cap and window checks as create, price checked against the listing; audited as `campaign.update` (fail-closed) (`internal/flashsale/flashsale_update.go:33`). |
+| `FlashSaleService/ListCampaigns` | Admin (scopes `admin` and `promotion.admin`). Every campaign, newest first, optional `statuses` filter (`SCHEDULED`, `ACTIVE`, `ENDED`, `CANCELLED`, derived from the window and `cancelled_at`), offset cursor; also returns `flash_sale_disabled` (`internal/flashsale/flashsale_list.go:66`). |
+| `FlashSaleService/CancelCampaign` | Admin (scopes `admin` and `promotion.admin`). Scheduled or active only (ended is `FailedPrecondition`, unknown `NotFound`); audited as `campaign.cancel` (fail-closed); sets `cancelled_at`, after which reserve refuses the campaign and `GetActiveFlashSale` and `ListActiveCampaigns` no longer return it (`internal/flashsale/flashsale_cancel.go:21`). |
+| `FlashSaleService/UpdateCampaign` | Admin (scopes `admin` and `promotion.admin`). Scheduled campaigns only (`FailedPrecondition` otherwise); same price, stock cap and window checks as create, price checked against the listing; audited as `campaign.update` (fail-closed) (`internal/flashsale/flashsale_update.go:33`). |
 | `FlashSaleService/ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock` | SERVICE principal holding `promotion.reserve` only (user/admin tokens are `PermissionDenied`); see [Flash stock holds](#flash-stock-holds). |
 | `SubscriptionService/ListPlans` | None. |
 | `SubscriptionService/Subscribe` | Requires `listing.write` (buyer-only is `PermissionDenied`); seller id is the caller's id. Empty `plan_id` is `InvalidArgument`, unknown `NotFound`. Under a per-seller lock (`internal/subscription/billing.go`): an upgrade or a new paid plan charges the full plan price (no proration) through `ChargeSellerFee` with key `sub:<id>:<period_seq+1>:<plan_id>`, then starts a `term_days` period with `auto_renew` on; a lower tier while a paid plan is active is deferred as `pending_plan_id` (no charge); the current plan resumes `auto_renew` and clears a pending downgrade (no charge); FREE without an active paid plan changes nothing. Insufficient withdrawable balance is `FailedPrecondition`, any other payment error `Unavailable`; both leave the plan and period unchanged. The attempted plan, period and amount are committed before the charge (`internal/subscription/attempt.go`). If an earlier attempt for another plan or price is open, it is checked first, also when the request itself needs no charge (current plan, lower tier, FREE): already paid means that plan starts and is returned with no new charge (a lower requested plan becomes `pending_plan_id`), so compare the returned `plan_id` with the requested one; not paid means the attempt is replaced or removed, unknown is `Unavailable`. |
 | `SubscriptionService/GetMySubscription` | Requires `listing.write`; returns the caller's active subscription with `current_period_end` and `auto_renew`, or an empty response when there is none (`internal/rpc/subscription.go:74`). |
 | `SubscriptionService/CancelSubscription` | Requires `listing.write`; turns `auto_renew` off and clears `pending_plan_id`, the plan stays until `current_period_end`; no active paid plan is `FailedPrecondition` (`internal/subscription/billing.go`). |
 | `SubscriptionService/GetEntitlements` | Principal required. Only a `service` principal may read another seller; every other type (user, admin, unspecified) reads only its own id (fail closed). |
-| `SponsoredService/CreateAdCampaign` | Requires `listing.write`; non-admins must own the listing (same `listing` check as `CreateCampaign`, fails closed). `bid`/`budget` above `MAX_AD_BID`/`MAX_AD_BUDGET` are `InvalidArgument`. Seller id is the caller's id. |
+| `SponsoredService/CreateAdCampaign` | Requires `listing.write`; callers without `promotion.admin` must own the listing (same `listing` check as `CreateCampaign`, fails closed). A `bid`/`budget` above `MAX_AD_BID`/`MAX_AD_BUDGET`, a `bid` below `MIN_AD_BID` and a `budget` below the bid are `InvalidArgument`. Seller id is the caller's id. |
 | `SponsoredService/ListSponsoredSlots` | None (public). With `placement` `search` (needs `category_id`, else no slots) or `home` (all categories) it returns up to `limit` (default 2, max 4) `slots` of servable campaigns (active, budget left covers the bid), best bid first, oldest first on ties, one per listing, each with a single-use `impression_token`; tokens and impression counts are written in one transaction and a failed write is `Unavailable`. Unknown placement or `limit` outside 0..4 is `InvalidArgument`. Without `placement` it keeps the legacy `listing_ids` answer. |
-| `SponsoredService/ListMyAdCampaigns` | Requires `listing.write` (or admin); returns only the caller's campaigns, newest first (`created_at`, `id` descending) with a keyset cursor; `page_size` default 50, clamped to 100; a malformed cursor is `InvalidArgument` (`internal/sponsored/sponsored.go:323`). Each campaign carries `spent`, `impressions`, `clicks` and `category_id` (`internal/rpc/common.go:209`). |
-| `SponsoredService/PauseAdCampaign`, `ResumeAdCampaign` | Requires `listing.write` (or admin); empty `campaign_id` is `InvalidArgument`. One conditional `UPDATE` scoped to the caller's seller id (`internal/store/sponsored.go:37`): pause moves `ACTIVE`, `PAUSED` or `PAUSED_BUDGET` to `PAUSED`; resume moves `PAUSED` to `ACTIVE` only while `budget - spent >= bid`, and an `ACTIVE` campaign is returned unchanged. Any other state (ended, `PAUSED_BUDGET` on resume, budget left below the bid) is `FailedPrecondition`; an unknown id or another seller's campaign is `NotFound`. |
+| `SponsoredService/ListMyAdCampaigns` | Requires `listing.write` (or `promotion.admin`); returns only the caller's campaigns, newest first (`created_at`, `id` descending) with a keyset cursor; `page_size` default 50, clamped to 100; a malformed cursor is `InvalidArgument` (`ListMyAdCampaigns` in `internal/sponsored/sponsored.go`). Each campaign carries `spent`, `impressions`, `clicks` and `category_id` (`internal/rpc/common.go:209`). |
+| `SponsoredService/PauseAdCampaign`, `ResumeAdCampaign` | Requires `listing.write` (or `promotion.admin`); empty `campaign_id` is `InvalidArgument`. One conditional `UPDATE` scoped to the caller's seller id (`internal/store/sponsored.go:37`): pause moves `ACTIVE`, `PAUSED` or `PAUSED_BUDGET` to `PAUSED`; resume moves `PAUSED` to `ACTIVE` only while `budget - spent >= bid`, and an `ACTIVE` campaign is returned unchanged. Any other state (ended, `PAUSED_BUDGET` on resume, budget left below the bid) is `FailedPrecondition`; an unknown id or another seller's campaign is `NotFound`. |
 | `SponsoredService/RecordAdClick` | None (public). Empty `impression_token` is `InvalidArgument`, unknown `NotFound`. Consumes the token and charges the bid in one transaction; an expired or already clicked token, a click by the campaign's own seller, a non-active campaign or budget left below the bid is answered with `charged=false`; a charge that leaves less than one bid sets `PAUSED_BUDGET` (`internal/store/sponsored.go:270`). Store errors are `Unavailable`. |
 
-Also served: `grpc.health.v1.Health` (services `liveness` and `postgres`) and gRPC reflection (`GRPC_REFLECTION_ENABLED`, default false, only allowed when `ENV` is `local` or `test`).
+Also served: `grpc.health.v1.Health` (service `""` follows the `postgres` check, service `liveness` does not) and gRPC reflection (`GRPC_REFLECTION_ENABLED`, default false, only allowed when `ENV` is `local` or `test`).
 
-**Consumes:** `payment` `PaymentService/ChargeSellerFee` (service principal `service-promotion`, scope `payment:write`, `UPSTREAM_PAYMENT_ADDR`) for plan charges and renewals. `order` `OrderService/HasCompletedOrder` (service principal `service-promotion`, scope `order.read`, `UPSTREAM_ORDER_ADDR`) for `new_user_only` vouchers; any error, timeout or refusal is `Unavailable` (fail closed). Kafka `identity.events` (`UserRegistered`) and `referral.events` (`ReferralAttributed`, `ReferralRejected`) issue one `VOUCHER_KIND_NEW_USER` voucher per account (see [New-user vouchers](#new-user-vouchers)). `listing` `ListingService/GetListing` (vendored `platform/listing/v1`), called with the
-caller's forwarded principal, to verify listing ownership in `CreateCampaign` (`UPSTREAM_LISTING_ADDR`).
-It also reads the principal metadata and depends on Postgres, Kafka and Flipt (below). In the root compose, `order` and `gateway` set
+**Consumes:** `payment` `PaymentService/ChargeSellerFee` (service principal `service-promotion`, scope `payment:write`, `UPSTREAM_PAYMENT_ADDR`) for plan charges and renewals. `order` `OrderService/HasCompletedOrder` (service principal `service-promotion`, scope `order.read`, `UPSTREAM_ORDER_ADDR`) for `new_user_only` vouchers; any error, timeout or refusal is `Unavailable` (fail closed). Kafka `identity.events` (`UserRegistered`) and `referral.events` (`ReferralAttributed`, `ReferralRejected`) issue one `VOUCHER_KIND_NEW_USER` voucher per account (see [New-user vouchers](#new-user-vouchers)). `listing` `ListingService/GetListing`, called with the
+caller's forwarded principal (plus scope `listing.read`), to verify ownership and price in `CreateCampaign`, price in `UpdateCampaign` and ownership in `CreateAdCampaign` (`UPSTREAM_LISTING_ADDR`).
+It also reads the principal metadata and depends on Postgres, Kafka and Flipt (below). In the root compose, `order`, `listing` and `gateway` set
 `UPSTREAM_PROMOTION_ADDR=promotion:50061`.
 
 Redemption flow: `ValidateAndReserve` is idempotent on `reservation_id` (a retry returns the
@@ -117,7 +117,7 @@ and the voucher API has no erasure RPC.
 | `promotion.events` | `platform.promotion.v1.FlashSaleChanged` | campaign id | `CreateCampaign` succeeds |
 
 Value is a proto-marshalled `platform.events.v1.EventEnvelope` (event id, type, principal,
-`traceparent`, `request_id`, payload). Events are written to the `outbox` table in the same transaction as the change and relayed to Kafka
+`traceparent`, `request_id`, payload). Events are written to the `promotion_outbox` table in the same transaction as the change and relayed to Kafka
 by the SDK outbox relay, so a Kafka outage delays publication but never fails the RPC. See ADR-0002.
 
 ## Data
@@ -136,7 +136,7 @@ Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001
 | `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0) |
 | `seller_subscriptions` | unique `seller_id`; period, `auto_renew`, `pending_plan_id`, `period_seq`; nullable `attempt_plan_id`, `attempt_period_seq`, `attempt_amount`: the plan charge sent but not yet settled |
 | `ad_campaigns` | `spent`, `impressions`, `clicks`, `category_id`; indexes for bid order and serving |
-| `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at`, `clicked_at` |
+| `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at` (30 minutes after issue), `clicked_at`; the verdict sweeper purges rows older than 30 days |
 | `promotion_processed_events` | consumer dedupe ledger |
 | `promotion_outbox` | transactional event outbox used by the relay (SDK shape) |
 
@@ -155,7 +155,7 @@ Startup fails when a required key is missing or invalid.
 | `LOG_LEVEL` | `info` | |
 | `LOG_JSON` | `true` | JSON vs text slog |
 | `GRPC_HOST` | `0.0.0.0` | |
-| `GRPC_PORT` | none | required (the image sets `50061`) |
+| `GRPC_PORT` | none | required (`.env.example`, compose and the chart set `50061`) |
 | `GRPC_REFLECTION_ENABLED` | `false` | refused unless `ENV` is `local` or `test` |
 | `SHUTDOWN_GRACE` | `10s` | graceful stop deadline |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | delay before stopping after readiness fails |
@@ -168,11 +168,11 @@ Startup fails when a required key is missing or invalid.
 | `FEATURE_FLAGS_EVAL_TIMEOUT` | `500ms` | |
 | `KAFKA_BROKERS` | `localhost:9092` | comma-separated; required in staging and prod |
 | `PROMOTION_EVENTS_TOPIC` | `promotion.events` | |
-| `OUTBOX_POLL_INTERVAL` | SDK default | outbox relay poll interval |
-| `OUTBOX_BATCH_SIZE` | SDK default | rows per relay batch |
-| `OUTBOX_CLAIM_LOCK` | SDK default | relay row claim lock duration |
-| `UPSTREAM_LISTING_ADDR` (subcommand `backfill-campaign-sellers`) | none | `promotion backfill-campaign-sellers` with `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Run once per environment after migrate |
-| `UPSTREAM_AUDIT_ADDR` | none | required. `audit` gRPC address (`audit:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
+| `OUTBOX_POLL_INTERVAL` | `1s` | outbox relay poll interval |
+| `OUTBOX_BATCH_SIZE` | `100` | rows per relay batch |
+| `OUTBOX_CLAIM_LOCK` | `60s` | relay row claim lock duration |
+| `UPSTREAM_LISTING_ADDR` (subcommand `backfill-campaign-sellers`) | none | `server backfill-campaign-sellers` with `ENV`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` (all required) sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Run once per environment after migrate |
+| `UPSTREAM_AUDIT_ADDR` | none | required. `audit` gRPC address (`audit:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.platform_create`), `SHOP` `CreateVoucher` by a `promotion.admin` caller (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
 | `MAX_AD_BID` | `1000000` | Upper bound on a sponsored ad bid; larger is `InvalidArgument` |
 | `MAX_AD_BUDGET` | `1000000000` | Upper bound on an ad campaign budget; larger is `InvalidArgument` |
 | `MIN_AD_BID` | `500` | Lower bound on a sponsored ad bid (must be >= 1); a lower bid, or a budget below the bid, is `InvalidArgument` |
@@ -191,7 +191,7 @@ Startup fails when a required key is missing or invalid.
 | `VOUCHER_RESERVATION_TTL` | `15m` | lifetime of an unbound reserved hold for quota and per-user counting; an order-bound hold does not expire |
 
 The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, it makes
-`GetActiveFlashSale` and `ListActiveCampaigns` return nothing; `ListActiveCampaigns` and `ListCampaigns` report it in `flash_sale_disabled`.
+`GetActiveFlashSale` and `ListActiveCampaigns` return nothing and `ReserveFlashSaleStock` refuse new holds with `not_active`; `ListActiveCampaigns` and `ListCampaigns` report it in `flash_sale_disabled`.
 
 ## Run locally
 
@@ -207,9 +207,9 @@ at the shared `postgres:5432`. There is no `--profile jobs` component.
 Standalone, from the repository root:
 
 ```bash
-cp contexts/growth/promotion/.env.example contexts/growth/promotion/.env     # DATABASE_URL points at localhost:5438
+cp contexts/growth/promotion/.env.example contexts/growth/promotion/.env     # DATABASE_URL points at localhost:5438; the compose Postgres is on localhost:5432
 make proto   # writes packages/go/gen; once, and after a proto change
-(cd contexts/growth/promotion && go run ./cmd/server migrate up)   # needs a reachable Postgres
+(cd contexts/growth/promotion && go run ./cmd/server migrate up)   # needs ENV and a reachable DATABASE_URL
 make run UNIT=contexts/growth/promotion                 # go run ./cmd/server
 ```
 
@@ -228,15 +228,15 @@ grpcurl -plaintext localhost:50061 grpc.health.v1.Health/Check
 | Command | What it does |
 |---|---|
 | `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
-| `make check UNIT=contexts/growth/promotion` | merge gate: `gofmt`, `go vet ./...`, golangci-lint with the SDK config, race tests with `GO_SDK_REQUIRE_DOCKER=1` |
-| `make test UNIT=contexts/growth/promotion` | `go test ./...` |
+| `make check UNIT=contexts/growth/promotion` | merge gate: `go vet ./...`, golangci-lint with the SDK config, race tests with `GO_SDK_REQUIRE_DOCKER=1`, the `.env.example` check |
+| `make test UNIT=contexts/growth/promotion` | `go test -race ./...` |
 
 Database tests run against Docker Postgres and never skip; a skip is a gate failure. This repo has no hosted CI; `make check UNIT=contexts/growth/promotion` is the gate to run before merging.
 
 ## Spec and verification
 
-- `FEATURES.yaml` declares 548 features: 42 `automated` (each with a `covered_by` scenario, mostly in
-  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 504 `not-testable` and 2 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
+- `FEATURES.yaml` declares 561 features: 42 `automated` (each with a `covered_by` scenario, mostly in
+  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 517 `not-testable` and 2 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
 - Verify coverage with `make -C e2e features-check` and, per change,
   `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
@@ -258,7 +258,8 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 - A cancelled campaign is not active: `GetActiveFlashSale` returns `active=false` for it, `ListActiveCampaigns` omits it, and a non-cancelled campaign on the same listing is still returned. Holds taken before the cancel still commit and release.
 - Reserve holds units under a lock on the campaign row; a hold expires 15 minutes after reserve.
   It is idempotent on `reservation_id` and refuses with `not_active`, `price_changed` or
-  `insufficient_stock` (checked in that order).
+  `insufficient_stock` (checked in that order). A cancelled campaign, a listing or variant that does not match
+  and the `flash-sale-enabled` switch being off also give `not_active`.
 - Commit adds the held quantity to `stock_sold` (idempotent; refused once released or expired).
 - Release returns the units, also after commit (it then decrements `stock_sold` once).
 - `GetFlashSaleStock` reports `remaining = stock_cap - stock_sold - active holds`, floored at 0.
@@ -269,7 +270,7 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 - **`ListVouchers` and `GetVoucher` are public**, including by arbitrary `seller_id`.
 - **No event on redemption or release.** `VoucherChanged` fires only on create, not when `used` changes.
 - **No event on admin changes.** `DeactivateVoucher`, `UpdateVoucher`, `CancelCampaign` and `UpdateCampaign` write audit events but no `VoucherChanged`/`FlashSaleChanged` outbox row (`internal/voucher/voucher_lifecycle.go:161`, `internal/flashsale/flashsale_cancel.go:21`).
-- The `flash-sale-enabled` kill-switch only gates reads; it does not block `CreateCampaign`.
+- The `flash-sale-enabled` kill-switch gates the public reads and new stock holds; it does not block `CreateCampaign`.
 
 ## Links
 

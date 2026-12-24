@@ -43,7 +43,7 @@ that holds the change, before the pre-commit-ci skill.
    A mismatch you find but cannot fix in this change (code vs proto, code vs FEATURES.yaml, generated doc)
    goes under the owner README "Known gaps" with `path:line`, not only into chat or memory.
    Work to do later goes to `BACKLOG.md` instead (rule: `docs/agents/project.md`, Tracker).
-6. **Generated docs** (`docs/asdlc/baseline.md`): fix the generator input and
+6. **Generated docs** (e.g. `docs/frontend/agents/catalog.json`): fix the generator input and
    regenerate; never hand-edit.
 
 ## Output

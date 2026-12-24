@@ -26,7 +26,7 @@ task id, scenario ids, base ref, write-set, test command, optional `decide.py` t
 5. Security basics (OWASP ASVS 4.0.3): input validation (V5), authorization/ownership checks (V4),
    no secrets or PII in logs (V7/V8).
 6. Run the task tests and the repo's fast checks yourself and report results.
-7. If `tools/asdlc/decide.py --gate tools/gates/task.v1.yaml ...` exists, run it with `--mode advisory`
+7. If `tools/asdlc/decide.py` exists, run `e2e/.venv/bin/python tools/asdlc/decide.py --gate tools/gates/task.v1.yaml --units <units.json> --out <dir> --mode advisory`
    and paste its table; its answers are advisory. `ENGINE_DOWN` -> say so and rely on this checklist.
 
 ## Output contract (print exactly this, nothing after)

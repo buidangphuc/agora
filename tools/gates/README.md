@@ -20,8 +20,8 @@ only check a mock, a spec outcome no test can verify). A unit must stay under
 `max_state_tokens` (8000) or decide.py returns `ESCALATE_LLM` without asking Kev.
 
 Thresholds start at `threshold: 0.85` (noul) and `min_confidence: 0.6` (choice/score).
-They are placeholders: W3-6 recalibrates them from the precision/recall curve on the
-seeded-defect eval set (`tools/asdlc/kev_eval/`).
+They are placeholders: the experiment that was to recalibrate them from the precision/recall curve on the
+seeded-defect eval set (`tools/asdlc/kev_eval/`) will not be run (`plans/after-track-d/plan.md`).
 
 ## Versioning
 

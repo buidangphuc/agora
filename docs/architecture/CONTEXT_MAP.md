@@ -46,29 +46,30 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 
 | Caller | Callee and use |
 |---|---|
-| order | domain (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
-| promotion | domain (listing), order (completed order), payment (seller fee), audit |
-| domain | promotion (seller entitlements), ai (listing screening), audit |
+| order | listing (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
+| promotion | listing (listing), order (completed order), payment (seller fee), audit |
+| listing | promotion (seller entitlements), ai (listing screening), audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
 | engagement | order (order, return request), audit |
-| notification | domain (storefront names), identity (profile names) |
-| chat | domain (listing owner) |
+| notification | listing (storefront names), identity (profile names) |
+| chat | listing (listing owner) |
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
 | eval | identity (consent) |
-| ai | domain (listing), search (listings, stock), modelserve (embeddings), eval (run history, from an offline script) |
-| langfuse | gateway and ai (offline experiments) |
+| ai | listing (listing), search (listings, stock), modelserve (embeddings), eval (run history, from an offline script) |
+| langfuse-setup | gateway and ai (offline experiments) |
 
 The gateway calls every service, the web apps call only the gateway, and `e2e` calls the web apps and the gateway.
 
-The root compose does not set the address for search to modelserve, ai to eval, or the langfuse experiments; those calls
-run only where the setting is supplied.
+The root compose does not set the address for search to modelserve, ai to eval, or the langfuse-setup experiments; those calls
+run only where the setting is supplied. The GitOps manifests set the one from search to modelserve.
 
 Two facts follow:
 
-- The 27 calls that services make to each other while serving users or consuming events all cross a context
-  boundary. Merging services inside a context would remove none of them.
+- 28 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
+  a context are in AI: ai to modelserve, ai to eval, langfuse-setup to ai. Merging the services inside any other context
+  would remove none of the calls.
 - Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
   share one availability: if one is down, the flows that call it stop. The declared list keeps the cycle from growing.
   Reducing it needs its own design.
@@ -77,19 +78,19 @@ Two facts follow:
 
 | Topic | Producer | Consumers |
 |---|---|---|
-| `listing.events` | domain | search, engagement, notification, analytics, ai (listing indexer) |
+| `listing.events` | listing | search, engagement, notification, analytics, ai (listing indexer) |
 | `order.events` | order | payment, notification, referral, search, analytics |
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | promotion |
 | `chat.events` | chat | notification |
-| `identity.events` | identity | `UserErased`: ai, analytics, chat, domain, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: domain. `SessionRevoked`: gateway |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing. `SessionRevoked`: gateway |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 | `promotion.events` | promotion | none |
 
 One side is missing for these event types:
 
-- `UserRoleGranted` and `ReferralRewardReleased` are published and have no consumer.
+- `UserRoleGranted`, `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
 - `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
   handled and have no producer.
 
@@ -108,7 +109,7 @@ One side is missing for these event types:
 | Catalog & Discovery, Ordering | Messaging | Conformist consumer |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
-| Audit | order, promotion, domain, payment, identity, engagement, verification | Open host service; the caller fails closed |
+| Audit | order, promotion, listing, payment, identity, engagement, verification | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
 | Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
 

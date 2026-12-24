@@ -15,12 +15,12 @@ script: `e2e/.venv/bin/python` (`$PY` below). Agents and humans follow the same 
 | 6 | Review | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) | Feature gate: no veto |
 | 7 | Integrate | merge the branch `asdlc/<change>`; `openspec archive <change>` after features-check is green | converge check |
 | 8 | Release | image tag bump in `gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |
-| 9 | Operate | health, logs, alerts, runbooks (`gitops`) | alert reaches the local channel |
+| 9 | Operate | health, logs, alerts (`infra/gitops/platform/monitoring`), runbooks (`docs/runbooks/`) | alert reaches the local channel |
 | 10 | Learn | propose `AGENTS.md` / ADR diffs from incidents | human approves |
 
 Decision rule (no averaging): veto -> block; normal question -> pass above threshold; uncertain -> LLM reviewer;
 high risk -> human. Decision tables: `$PY tools/asdlc/decide.py --gate tools/gates/<gate>.v1.yaml --units units.json
---engine kev|mock --out DIR`. Kev is advisory only (never blocks, never runs in the gate) until the plan section 14 experiment.
+--engine kev|mock --out DIR`. Kev is advisory only (never blocks, never runs in the gate).
 
 ## Profiles
 
@@ -48,7 +48,7 @@ Do not start a new change when the WIP limit is reached; finish or archive one f
 | The gate (source of truth for checks) | `tools/asdlc/ci_local.sh`, jobs in `docs/asdlc/ci.md` |
 | Agents / skills / hooks | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` (implementer cannot edit tests) |
 | Config | `asdlc.config.yaml` |
-| Metrics | `metrics/` (`README.md`; `$PY tools/asdlc/metrics.py`), baseline `docs/asdlc/baseline.md` |
+| Metrics | `metrics/` (`README.md`; `$PY tools/asdlc/metrics.py`), baseline `metrics/baseline.json` |
 | Ownership | `CODEOWNERS` (review owner); unit -> context and spec -> unit in `units.yaml` |
 
 ## Rules that bite

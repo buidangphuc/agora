@@ -27,7 +27,7 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 | `ai` | `AIService` |
 | `analytics` | `AnalyticsQueryService` |
 | `recommendation` | `RecommendationService` |
-| `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `eval`; handlers exist in `contexts/ai/eval/internal/rpc` but are not yet registered on the server, see `eval` README Known gaps) |
+| `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `eval`) |
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
@@ -35,7 +35,7 @@ Authorization is **not** declared in the proto. Each serving repo enforces scope
 
 Lint and breaking rules (`contracts/buf.yaml`): `STANDARD` lint with
 `ENUM_ZERO_VALUE_SUFFIX` excepted; `FILE` breaking. Evolution is additive only: never
-remove or renumber a field (`docs/architecture/CONTRACT_VERSIONING_GUIDE.md`, written in Vietnamese).
+remove or renumber a field (`docs/architecture/CONTRACT_VERSIONING_GUIDE.md`).
 
 ## Events
 

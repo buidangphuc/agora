@@ -74,7 +74,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    Then ONE message: `feature-reviewer` per change (decide.py feature gate, advisory) and
    `privacy-reviewer` for each change routed `pii`.
 5. **Preview env (CI/CD stand-in), once the PR is open and before the human merges.** Same chart and
-   values as prod, deployed by ArgoCD on the local kind cluster into namespace `e2e-<id>` (own infra):
+   `services/<svc>.yaml` files as the `marketplace` cluster, with `envs/e2e.yaml` on top, deployed by ArgoCD on the local kind cluster into namespace `e2e-<id>` (own infra):
    ```bash
    $PY tools/devenv/agora_env.py down <id>                               # free RAM: the compose env is done
    $PY tools/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src $WT [--ui]
@@ -84,7 +84,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    Scenarios that need `docker exec`, container restarts or compose overlays stay on the compose env.
    A red preview (chart/values/env drift) blocks the merge like a red e2e.
 6. **STOP — human.** Present: wave table, per-slice task/round summary, converge gate table,
-   feature-reviewer tables, privacy verdicts, `NEEDS_HUMAN` tags (auth/payment/pii/proto routing),
+   feature-reviewer tables, privacy verdicts, `NEEDS_HUMAN` tags (auth/payment/pii/release routing),
    and the archive order (= build order). The human decides merge of `asdlc/<id>`, push, and
    `openspec archive <slice>` per slice. Never do these yourself. Log `run_done`.
 7. **After the human merged** (main env = compose project `agora`, like prod):

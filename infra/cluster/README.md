@@ -33,7 +33,7 @@ make -C infra/cluster cluster-down
 ```
 kind/          kind cluster + registry + ingress + argocd bootstrap
 gitea/         Gitea git host + repo/token/app-of-apps bootstrap
-argocd/        root app-of-apps Application
+argocd/        root app-of-apps Applications (cluster, e2e previews)
 images/        images.sh: retag, push and tag bump; reads the image list from ../gitops/envs/local.yaml
 smoke.sh       the e2e smoke run of `smoke` and `smoke-staging`
 rollback.sh    one-line rollback of a service (docs/runbooks/rollback.md)
@@ -49,7 +49,7 @@ bootstrap script. To add a service, see `infra/gitops/README.md`.
 
 - the kube context `kind-marketplace` with its API server on this machine; any other cluster is refused;
 - the applications Healthy (`status`);
-- for `smoke-staging`, also `gateway` and `buyer` Healthy in `marketplace-staging`, with images from `release-tag`; it uses the stores and backends of `marketplace`. The staging gateway does not start without `LOG_KEY_FP_SECRET`, which no manifest sets yet, so `smoke-staging` stops at its wait until an operator provides it;
+- for `smoke-staging`, also `gateway` and `buyer` Healthy in `marketplace-staging`, with images from `release-tag`; it uses the stores and backends of `marketplace`. The staging gateway does not start without `LOG_KEY_FP_SECRET`, which its manifests do not set (Vault secrets are off in staging), so `smoke-staging` stops at its wait until an operator provides it;
 - `localhost:8080` free: stop the compose gateway first. The script forwards the gateway there, because the buyer image sends its tracking to that address;
 - `e2e/.venv` with Chromium (`make -C e2e install`).
 
@@ -64,5 +64,5 @@ forward at the end. No admin account is needed: the first admin of a cluster is 
 ## GitOps flow
 `make -C infra/cluster images` (push to the local registry) → `release-tag` (bump the tag in
 `infra/gitops/envs/staging/values.yaml`) → `gitops-push` (local Gitea) → ArgoCD auto-sync →
-cluster (+ PostSync e2e smoke).
+cluster. The smoke run is a manual step (`smoke-staging`).
 Never `kubectl apply`/`helm upgrade` by hand — change `infra/gitops` instead.

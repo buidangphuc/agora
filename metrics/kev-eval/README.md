@@ -1,6 +1,6 @@
 # metrics/kev-eval
 
-Eval data and results for the Kev A/B/C experiment. Code: `scripts/asdlc/kev_eval/`.
+Eval data and results for the Kev A/B/C experiment, which will not be run (`plans/after-track-d/plan.md`). Code: `tools/asdlc/kev_eval/`.
 
 | Path | Content | Tracked |
 |---|---|---|
@@ -10,4 +10,4 @@ Eval data and results for the Kev A/B/C experiment. Code: `scripts/asdlc/kev_eva
 | `<set-id>/report.md`, `report.json` | per-question / per-standard recall, precision, F1; cost; threshold sweep | yes |
 
 A set is versioned by its id and by the gate version in `labels.json`. Changing a question means re-running on the stored
-set (`run.py ... --rerun`), never rebuilding it. See `scripts/asdlc/kev_eval/README.md`.
+set (`run.py ... --rerun`), never rebuilding it. See `tools/asdlc/kev_eval/README.md`.

@@ -3,10 +3,10 @@ name: release
 description: Release a built and reviewed change through the local GitOps plane (ASDLC v2 phase 8): gates green, tag images with the commit sha, bump the staging overlay, ArgoCD sync, smoke-staging, canary watch, human approval for prod, rollback path. Use after the Feature gate when the user says "release", "deploy to staging", "ship it", or after initiative-build converges. Needs the kind stack up; never runs against a stack that is not approved for this session.
 ---
 
-Read `docs/asdlc/release.md` first (details, commands, failure table). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull.
+Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull.
 
 ## Steps (stop at the first red; each line is `step -> check`)
-1. Gates green -> Feature gate decision table has no veto; `make check` and e2e per the repo's CI config are green; working tree committed (tags are commit shas). Say which checks were run.
+1. Gates green -> Feature gate decision table has no veto; `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`) and the full-stack e2e (`agora_env.py e2e`) are green; working tree committed (tags are commit shas). Say which checks were run.
 2. Confirm the stack with the human -> `make -C infra/cluster status`; do not start/stop the cluster or compose stacks unless the user approves.
 3. Build + tag -> images built from the commit; `make -C infra/cluster release-tag DRY_RUN=1` first, then `make -C infra/cluster release-tag` (TAG defaults to `git rev-parse --short=12 HEAD`, RELEASE_ENV=staging). Record the previous tag from `git diff infra/gitops/envs/staging/values.yaml`: that is the rollback target.
 4. Publish -> first check the order rules in `docs/asdlc/release.md` ("Before publishing"): a new required secret is in Vault and in the service Secret before the image goes out. Then `make -C infra/cluster gitops-push` (local Gitea only; never commits to the agora repo).

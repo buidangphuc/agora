@@ -17,7 +17,7 @@ change id, initiative id (optional).
 ## Procedure
 1. Run `openspec validate <id> --strict`; record result.
 2. Run `python3 tools/asdlc/spec_lint.py <id>` (if the script exists); record findings.
-3. Run `tools/asdlc/decide.py --gate tools/gates/spec.v1.yaml <state args> --mode advisory` when
+3. Run `e2e/.venv/bin/python tools/asdlc/decide.py --gate tools/gates/spec.v1.yaml --units <units.json> --out <dir> --mode advisory` when
    present and paste its table. Answers are advisory; `ENGINE_DOWN` or missing script -> say so.
 4. Do the checklist yourself (ISO/IEC/IEEE 29148 requirement quality + EARS):
    unambiguous, complete, singular, verifiable, feasible, consistent; trigger stated;

@@ -69,6 +69,7 @@ make buyer / make seller / make auth   # affected suites (stack must be up)
 ## Hybrid auth
 
 `tests/e2e/flows/auth_flow.py::login_via_api` logs in via the gateway and injects
-the JWT as the frontend `session` cookie (fast path). `login_via_ui` drives the
-real form (used only to test login itself). The `session` cookie value **is** the
-raw gateway JWT — if the frontend ever wraps it, switch the default to UI login.
+the JWT as the `session`, `seller_session` and `admin_session` cookies of the three
+apps (fast path). `login_via_ui` drives the real form (used only to test login
+itself). The cookie value **is** the raw gateway JWT — if a frontend ever wraps it,
+switch the default to UI login.

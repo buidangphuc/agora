@@ -4,7 +4,7 @@ The single edge of the Agora marketplace. It serves the platform contracts over 
 (gRPC, gRPC-web and JSON over HTTP/1.1, plus HTTP/2 cleartext via h2c) on `:8080`, verifies the
 caller's RS256 JWT, stamps the resolved principal as trusted gRPC metadata and forwards each call
 to the owning upstream service. It also hosts a few edge-only HTTP endpoints (`/api/track`,
-`/api/events/live`, `/api/admin/metrics`, `/healthz`).
+`/api/session/principal`, `/api/events/live`, `/api/admin/metrics`, `/healthz`).
 
 **Bounded context:** edge routing and identity resolution. It owns **no database** and **no
 domain logic** (AGENTS.md rules 1-3). Status: deployed service, part of the root
@@ -14,9 +14,9 @@ domain logic** (AGENTS.md rules 1-3). Status: deployed service, part of the root
 
 ### Connect services (forwarded, one handler per service)
 
-The gateway serves 27 services; each RPC is a thin forward to the upstream below. Registered in
+The gateway serves 27 services; each forwarded RPC is a thin forward to the upstream below. Registered in
 `internal/edge/server.go`, dialed in `internal/upstream/clients.go`. Server reflection (v1 and
-v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refused in staging/production).
+v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accepted only when `ENV` is local or test).
 
 | Contract service(s) | Upstream (env var) |
 |---|---|
@@ -24,7 +24,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | listing `ListingService` | `listing` (`UPSTREAM_LISTING_ADDR`) |
 | search `SearchService` | `search` (`UPSTREAM_SEARCH_ADDR`) |
 | engagement `EngagementService` | `engagement` (`UPSTREAM_ENGAGEMENT_ADDR`) |
-| order `CartService` (including `AddBundleToCart`, authenticated callers only), `OrderService` | `order` (`UPSTREAM_ORDER_ADDR`) |
+| order `CartService` (including `AddBundleToCart`, authenticated callers only), `OrderService` (`ConfirmReceipt`: authenticated callers only) | `order` (`UPSTREAM_ORDER_ADDR`) |
 | payment `PaymentService` | `payment` (`UPSTREAM_PAYMENT_ADDR`) |
 | chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to ai (`UPSTREAM_AI_ADDR`) |
 | ai `AIService` | ai (`UPSTREAM_AI_ADDR`) |
@@ -41,6 +41,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
+
+RPCs of a served service that no forwarder implements answer `unimplemented` (HTTP 501) and never reach the upstream: `AIService` `ClassifyTags`, `ScreenListing`; `AnalyticsQueryService` `GetPlatformOrderSummary`, `ListRecentOrders` (the cockpit calls them itself); `AuditService.WriteAuditEvent`; `EvalAdminService.RecordEvalRun`; `AuthService` `RequestPasswordReset`, `ResetPassword`; `ListingService` `ReserveStock`, `ReleaseStock`, `CommitReservation`; `OrderService` `HasCompletedOrder`, `GetUserObligations`; `PaymentService` `ResolvePayout`, `GetPayoutObligations`; `VoucherService` `BindReservation`, `CommitReservation`, `ReleaseReservation`; `FlashSaleService` `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock`; `SearchService.GetListingStock`. Identity `PublicProfileService` and `ConsentLookupService` are not mounted at all.
 
 Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenticated principal with its scope before any upstream call (`requireScope`, `internal/edge/eval.go:19`; anonymous gets `UNAUTHENTICATED`, a missing scope `PERMISSION_DENIED`): `LabelingService` `NextTask` / `SubmitLabel` need `eval.label`, `EvalAdminService` `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems` and `ResolveReviewItem` need `eval.admin`, `FeedbackService.RecordAssistantFeedback` needs `ai:use`. `NextTask`, `SubmitLabel`, `CreateBatch`, `ResolveReviewItem` and `RecordAssistantFeedback` are writes (never retried); the other admin RPCs are reads. `EvalAdminService.RecordEvalRun` is not forwarded: `EvalAdminForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only). The principal headers are rebuilt from the verified token, so a client cannot claim a `service-*` principal. When `UPSTREAM_EVAL_ADDR` names no reachable `eval`, eval calls fail `Unavailable` and other routes keep working.
 
@@ -59,8 +61,8 @@ when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `Fla
 `VoucherService.ListMyVouchers` needs any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
 
 Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHandoffCode` needs an
-authenticated principal (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal; `AuthService.GetMyAccount` needs any authenticated principal (no scope) and is forwarded with the verified principal only; `Register` stays public and forwards `referral_code` unchanged
-(`UNAUTHENTICATED` for anonymous, `PERMISSION_DENIED` otherwise); `PeekHandoffCode` (read) and
+authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
+(`UNAUTHENTICATED` for anonymous, `PERMISSION_DENIED` otherwise); `AuthService.GetMyAccount` needs any authenticated principal (no scope) and is forwarded with the verified principal only; `Register` stays public and forwards `referral_code` unchanged; `PeekHandoffCode` (read) and
 `RedeemHandoffCode` (write) are open, the code is the credential.
 
 Identity `PrivacyService` at the edge (`internal/edge/privacy.go`): every RPC (`RecordConsent`, `ListMyConsents`, `RequestAccountDeletion`, `CancelAccountDeletion`, `GetAccountDeletionStatus`, `ExportMyData`) needs a signed-in principal (`UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal; only `RequestAccountDeletion` also carries `x-principal-sid` (`outgoingWithSID`, `internal/edge/privacy.go:76`) so identity keeps the calling session.
@@ -71,7 +73,7 @@ authenticated principal (`UNAUTHENTICATED` for anonymous); `ListKycSubmissions`,
 
 ### Authorization at the edge
 
-For every unary RPC the interceptor chain runs, outermost first: request id, auth, logging,
+For every unary RPC and stream the interceptor chain runs, outermost first: request id, auth, logging,
 rate limit (`internal/edge/interceptors.go`).
 
 | Case | Result |
@@ -82,7 +84,7 @@ rate limit (`internal/edge/interceptors.go`).
 
 The gateway checks only the token against the procedure policy, not per-RPC scopes. **Scope gates live in the services**; the
 gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-principal-sid` (the
-token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `CreateHandoffCode`, `PeekHandoffCode` and `RedeemHandoffCode`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID`, `internal/edge/forward.go:205`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
+token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode` and `RedeemHandoffCode`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
 `x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`). Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
 listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
@@ -94,7 +96,7 @@ user or service, `principal_fp`, an HMAC fingerprint of the id under `LOG_KEY_FP
 id is replaced by `[redacted]` in logged upstream error text.
 
 Rate limiting is a per-instance token bucket (`RATE_LIMIT_RPS` / `RATE_LIMIT_BURST`), keyed by
-principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route. Idle buckets are evicted after 10 minutes.
+principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
 With N replicas the effective limit is N times higher (TODO ADR-0010).
 
 ### Edge HTTP endpoints
@@ -102,9 +104,10 @@ With N replicas the effective limit is N times higher (TODO ADR-0010).
 | Endpoint | Authorization | Behaviour |
 |---|---|---|
 | `GET /healthz` | none | `200 ok` |
-| `POST /api/track` | none; principal resolved from the `Authorization` bearer or the `session` cookie, anonymous if absent or invalid | Accepts one beacon object or an array of up to 100 (body capped at 64 KiB, `413` above). Each beacon is validated on its own: an unknown `type`, an `ai_interaction` whose properties are not exactly `surface` and `action` from their closed sets, or an over-long field drops only that beacon. A malformed body, an empty batch, or a batch with no valid beacon gets `400`. Otherwise each valid beacon becomes a `TrackingEvent` and the response is `202` with `{accepted, dropped}`, even if the Kafka produce fails (logged). Accepted types (`beaconEventTypes`, `collector.go`): browse and commerce `view`, `click`, `add_to_cart`, `impression`, `remove_from_cart`, `begin_checkout`, `apply_promotion`, `search_filter`, `favorite`, `share`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`; activation and loop `sign_up`, `login`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `ai_interaction`; GA4 aliases `view_item`, `select_item`, `view_item_list`. Consent: the `agora_consent` cookie (`v=1&a=0|1&m=0|1&p=0|1&ts=<epoch>`, parsed in `consent_cookie.go`) is stamped on every event. A missing or malformed cookie means all denied (version 0). Only `a=1` keeps `gaClientId`. Nothing is dropped for denied consent. |
+| `GET /api/session/principal` | Bearer only; no token, an invalid token or a revoked session gets a bare `401` | `200` with `{principalId}`, the verified `sub` of the token (`session_principal.go`); `Cache-Control: no-store` |
+| `POST /api/track` | none; principal resolved from the `Authorization` bearer or the `session` cookie, anonymous if absent or invalid | Accepts one beacon object or an array of up to 100 (body capped at 64 KiB, `413` above). Each beacon is validated on its own: an unknown `type`, an `ai_interaction` whose properties are not exactly `surface` and `action` from their closed sets, an `experiment_exposure` whose properties are not exactly `flag` and `variant` (each `^[a-z0-9][a-z0-9_.-]{0,63}$`), or an over-long field drops only that beacon. A malformed body, an empty batch, a batch over 100, or a batch with no valid beacon gets `400`. E-mail addresses, Vietnamese phone numbers and runs of 13 or more digits are masked in free-text fields. Otherwise each valid beacon becomes a `TrackingEvent` and the response is `202` with `{accepted, dropped}`, even if the Kafka produce fails (logged). Accepted types (`beaconEventTypes`, `collector.go`): browse and commerce `view`, `click`, `add_to_cart`, `impression`, `remove_from_cart`, `begin_checkout`, `apply_promotion`, `search_filter`, `favorite`, `share`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`; activation and loop `sign_up`, `login`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `ai_interaction`; experiments `experiment_exposure`; GA4 aliases `view_item`, `select_item`, `view_item_list`. Consent: the `agora_consent` cookie (`v=1&a=0|1&m=0|1&p=0|1&ts=<epoch>`, parsed in `consent_cookie.go`) is stamped on every event. A missing or malformed cookie means all denied (version 0). Only `a=1` keeps `gaClientId`. Nothing is dropped for denied consent. |
 | `GET /api/events/live?room=<room>` (SSE) | Per room, see below. A browser `EventSource` cannot set headers, so the `session` cookie is honored when `Authorization` is absent. | Charges the per-identity bucket on open (`429` when empty, no room created), echoes `X-Request-Id` and writes one `edge.request` line when the connection ends. Sends a `connected` event, then a heartbeat every 15 s, then any message broadcast to the room (nothing broadcasts yet, see Known gaps). The handler sets no CORS headers (no wildcard); CORS comes from the gateway-wide `CORS_ORIGINS` middleware. |
-| `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), `analytics` admin RPCs (24 h order total, revenue, recent paid orders) and Jaeger (recent traces, fixed query: service `gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
+| `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), `analytics` admin RPCs (24 h order total, revenue, recent paid orders and the 24 h tracking quality report) and Jaeger (recent traces, fixed query: service `gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
 
 SSE room rules (`SSEHandler.authorizeRoom`, `realtime.go`):
 
@@ -127,7 +130,7 @@ Jaeger for the cockpit, and `identity.events` (below).
 
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
-| Produces | `KAFKA_ANALYTICS_TOPIC` (`analytics.events`) | `platform.analytics.v1.TrackingEvent` in an `EventEnvelope` (principal stamped from the edge-resolved identity) | session id, falling back to anonymous id | Best-effort: a failed or slow publish (bounded by `TRACK_PUBLISH_TIMEOUT`) is logged and `/api/track` still returns `202`. The producer has no disabled mode. |
+| Produces | `KAFKA_ANALYTICS_TOPIC` (`analytics.events`) | `platform.analytics.v1.TrackingEvent` in an `EventEnvelope` (principal stamped from the edge-resolved identity) | session id, falling back to anonymous id, then listing id | Best-effort: a failed or slow publish (bounded by `TRACK_PUBLISH_TIMEOUT`) is logged and `/api/track` still returns `202`. The producer has no disabled mode. |
 | Consumes | `IDENTITY_EVENTS_TOPIC` (`identity.events`) | `platform.identity.v1.SessionRevoked` in an `EventEnvelope`; other types ignored | n/a | Feeds the session denylist. |
 
 Envelope and topics follow ADR-0002.
@@ -163,7 +166,7 @@ is not covered by that gate.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENV` | `local` | `prod` / `production` marks production; a value outside `local`, `test`, `staging`, `stage`, `prod`, `production` fails startup naming `ENV` |
+| `ENV` | none, **required** | `staging`, `stage`, `prod` and `production` are strict; a value outside `local`, `test`, `staging`, `stage`, `prod`, `production` fails startup naming `ENV` |
 | `LOG_LEVEL` | `info` | Log level |
 | `LOG_JSON` | `true` | JSON logs |
 | `GRPC_HOST` | `0.0.0.0` | Listen host |
@@ -193,7 +196,7 @@ is not covered by that gate.
 | `AI_CALL_TIMEOUT_SECONDS` | `30` | Single-attempt deadline of the four AI generation RPCs |
 | `STREAM_MAX_REQUEST_BYTES` | `16384` | Max `StreamChat` request message |
 | `STREAM_REVOCATION_CHECK_SECONDS` | `5` | How often an open stream re-checks its session against the revocation denylist; a revoked session or expired token ends it with `unauthenticated` (also an authenticated `/api/events/live` SSE room: final `event: unauthenticated`, then close) |
-| `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused when `ENV` is staging/production |
+| `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; accepted only when `ENV` is local or test |
 | `JWKS_URL` | none, **required** | `identity` `/.well-known/jwks.json` (`.env.example` uses `http://localhost:50063/...`) |
 | `JWKS_CACHE_TTL` | `300` | Seconds, must be > 0. Also refreshed on an unknown `kid` (at most once per 10 s). Refreshes are single-flight; a stale cache serves a cached `kid` at once and refreshes in the background; a failed fetch is not retried for 10 s. |
 | `PUBLIC_SCOPES` | `listing.read,search:read` | Scopes of anonymous callers (comma-separated) |
@@ -206,13 +209,13 @@ is not covered by that gate.
 | `JAEGER_QUERY_URL` | `http://jaeger:16686` | Cockpit traces. Empty disables the source. |
 | `JAEGER_UI_URL` | `http://localhost:16686` | Browser-facing base for trace links |
 | `TRUSTED_PROXIES` | empty | CIDRs, bare IPs or hostnames whose `X-Forwarded-For` is believed. Hostnames are re-resolved every 30 s; an unresolvable name trusts nobody. Empty trusts nobody: `x-client-ip` is the socket peer. The client is the rightmost XFF entry that is not itself trusted. Audit data only, never authorization. A malformed entry fails startup. |
-| `KAFKA_BROKERS` | `localhost:9092` | Comma-separated |
+| `KAFKA_BROKERS` | `localhost:9092` when `ENV` is local or test | Comma-separated; required when `ENV` is staging or production |
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Revocation source |
 | `OTEL_ENABLED` | `false` | Tracer and meter providers; also needed for the gRPC RED metrics and revocation gauges |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | |
 | `OTEL_SERVICE_NAME` | `gateway` | |
-| `LOG_KEY_FP_SECRET` | empty (`.env.example` sets a local value) | HMAC key for the principal fingerprints in logs. Seeded from Vault in gitops, never a literal. |
+| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | HMAC key for the principal fingerprints in logs; required when `ENV` is staging or production. Seeded from Vault in gitops, never a literal. |
 
 The root compose file sets `TRUSTED_PROXIES=buyer,seller,admin` (the three Next apps), `KAFKA_BROKERS=redpanda:9092` and `RATE_LIMIT_RPS=1000` (burst 2000).
 
@@ -241,16 +244,16 @@ make run UNIT=edge/gateway                 # go run ./cmd/server
 | Command | What it does |
 |---|---|
 | `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
-| `make test UNIT=edge/gateway` | `go test ./...` |
-| `make check UNIT=edge/gateway` | **Merge gate**: `check-env`, `gofmt -l .` must be empty, `go vet ./...`, `go test ./...` |
+| `make test UNIT=edge/gateway` | `go test -race ./...` |
+| `make check UNIT=edge/gateway` | **Merge gate**: `go vet ./...`, lint and format (`packages/go/.golangci.yml`), `go test -race ./...`, `check-env` |
 | `make check-env UNIT=edge/gateway` | `.env.example` vs `internal/config` drift test |
 
-Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). This repo has no CI workflow of its own; run `make check UNIT=edge/gateway` before opening a PR.
+Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). There is no hosted CI; run `make check UNIT=edge/gateway` before opening a PR.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (279 features: 18 `automated`, 261 `not-testable`). Session
-  revocation and client-IP behaviour are covered by `e2e` (`auth/session_revocation.feature`).
+- Feature manifest: `FEATURES.yaml` (290 features: 19 `automated`, 271 `not-testable`). Session
+  revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC
@@ -261,7 +264,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). Thi
 - The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
-- `coverage.out` and `coverage.summary` in the repo root are test artifacts, not source.
+- `coverage.out` and `coverage.summary` in this directory are test artifacts, not source.
 - Health: `grpc.health.v1.Health/Check` is served over Connect on the edge port, before auth and
   rate limiting. Overall status (`""`) is SERVING once the JWKS was fetched and the revocation
   denylist caught up; `liveness` is independent. `GET /healthz` stays a process-only `200`.
@@ -280,8 +283,8 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). Thi
   `/api/events/live` currently delivers only the `connected` handshake and heartbeats, for every
   room. The room list in the code comments (flash-sale stock, chat, notifications, `ops:orders`)
   describes intent, not a wired feed.
-- The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs
-  or `/api/admin/metrics`, which read only the `Authorization` header.
+- The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
+  `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
   in `policy.go` (36 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `ListDisputes`, `ListReports`,
   `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`,

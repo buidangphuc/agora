@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You review the authentication/authorization chain of a marketplace polyrepo.
+You review the authentication/authorization chain of a marketplace.
 Read `AGENTS.md` §4 (Auth, ADR-0003 + ADR-0006) first. Your job is ONLY auth
 correctness — not general logic or style.
 
@@ -16,8 +16,8 @@ correctness — not general logic or style.
   publishes public keys at `GET /.well-known/jwks.json`.
 - **`gateway` is the ONLY JWT verifier.** It fetches + caches identity's JWKS,
   verifies the bearer by `kid`, resolves `Principal{id,type,scopes}`, and forwards it
-  downstream as trusted `x-principal-{id,type,scopes}` gRPC metadata, **rebuilt each
-  hop** so a client cannot spoof it. Anonymous → public scopes.
+  downstream as trusted `x-principal-{id,type,scopes}` gRPC metadata, plus
+  `x-principal-sid` from the token's `sid`, **rebuilt each hop** so a client cannot spoof it. Anonymous → public scopes.
 - **Services trust the forwarded principal** and gate each RPC with scope checks
   (`RequireScopes`). There is **no shared `JWT_SECRET`**; the gateway holds only
   `JWKS_URL`.

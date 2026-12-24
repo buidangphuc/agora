@@ -20,7 +20,7 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | features | `make -C e2e features-check` | yes |
 | repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `check_gates.py`; the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
 | proto | `buf lint`; `buf breaking` against the base | yes |
-| tests-asdlc | pytest for `tools/asdlc/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
+| tests-asdlc | pytest for `tools/asdlc/tests`, `tools/asdlc/kev_eval/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
 | tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
 | security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH and CRITICAL, unfixed ignored, reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks and trivy yes; semgrep is advisory until its rule pack has a clean baseline |
 | go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test` with real containers; also the shared Go packages, and the tests of `contracts` when it changes (they generate the other languages with the remote BSR plugins, so they need network). `OPENSEARCH_TEST_URL` enables the search index tests | yes |
@@ -29,15 +29,16 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | mutation | not a default job. mutmut (ai), gremlins (Go), Stryker (buyer) on the changed files; read the scores | never |
 | security-review | not a default job. `claude -p "/security-review"` | never |
 
-A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing tool is a SKIP with a message.
+A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing `buf`, `claude`, or both `gitleaks` and `trivy`
+(without `--docker-tools`) is a SKIP with a message; without `uv` the python job is a FAIL.
 
 ## tdd
 
 `red_first.sh` runs the new tests at the base, where they must fail, and at the head, where they must pass, in two temporary worktrees.
 
 - It regenerates gitignored proto code in both, from a copy of `buf.gen.yaml` with the remote plugins rewritten to local ones
-  (`protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-connect-go`). A failure there is `FAIL: buf generate failed in <module>`, never "red at head".
-- Python tests run with the `.venv/bin/python` of the module, else `REDFIRST_PYTHON`, else `python3`.
+  (`protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-connect-go`, `protoc-gen-es`, `protoc-gen-connect-es`). A failure there is `FAIL: buf generate failed in <module>`, never "red at head".
+- Python tests run with the `.venv/bin/python` of the module or a directory above it, else `REDFIRST_PYTHON`, else `python3`.
 - A test changed only to follow a dependency or a move is declared with the commit trailer `Red-First-Exempt: <glob> -- <reason>`:
   it skips the base run, must pass at the head, and is reported EXEMPT.
 - It fails on uncommitted test or code changes (`--allow-dirty`) and on code changes without tests (`--allow-empty`).

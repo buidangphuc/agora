@@ -16,12 +16,12 @@ ai: the AI service of the agora platform. Redis and recommendations are mandator
 - `uv run --all-extras python -m scripts.gen_proto` (generates the git-ignored gRPC stubs; run before pyright/pytest)
 - `uv run ruff format --check app tests scripts`
 - `uv run ruff check app tests scripts`
-- `uv run --all-extras pyright`
+- `uv run --all-extras pyright --project pyproject.toml`
 - `uv run --all-extras python -m scripts.check_env_example` (`.env.example` matches Settings)
 - `uv run --all-extras pytest -q --cov=app --cov-report=term-missing --cov-fail-under=80`
 - `uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8`
-- `uv run --no-dev --env-file .env.example python -c "import main; print('ok')"` (after `uv sync --frozen --no-dev` and `uv run --isolated --frozen --only-group proto python -m scripts.gen_proto`)
-- `REAL_REDIS_URL=redis://localhost:6379/15 uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py` (needs a Redis on :6379)
+- `uv run --no-dev --env-file .env.example python -c "import main; print('ok')"` (in a throwaway Python 3.12 venv filled by `uv sync --frozen --no-dev`; the stubs come from the `gen_proto` step above)
+- `REAL_REDIS_URL=redis://localhost:6379/15 uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py` (without `REAL_REDIS_URL` the script starts a throwaway Redis container, and skips these tests when docker is missing)
 - Local only (not in CI): `SKIP=commitizen uv run pre-commit run --all-files --hook-stage pre-commit`
 
 ## Tracker

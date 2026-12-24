@@ -6,13 +6,13 @@ writes them to Redis DB 3 under `fc:v1:*`. It is not a server: no port, proto, e
 
 `analytics` serves `GetDemandForecast` by reading these keys (`FORECAST_REDIS_URL`, analytics-forecast-serving).
 
-Bounded context: platform capability (precedent: `featurestore`).
+Bounded context: Analytics, supporting subdomain (`units.yaml`).
 
 ## 1. Contract
 
 - Serves: nothing (no RPCs or endpoints, so no authorization rules).
 - Input: `${INPUT_DIR}/order_facts.parquet` (read-only) with `seller_id`, `listing_id`, `quantity`,
-  `occurred_at`, `status`. Only `status = 'PAID'` lines of complete days before `AS_OF` count; `buyer_id` is never read.
+  `occurred_at`, `status`. Only `status = 'PAID'` lines of the `HISTORY_DAYS` complete days before `AS_OF` count; `buyer_id` is never read.
 - Output (Redis, `SETEX`, never deletes a key):
   - `fc:v1:seller:{seller}:{listing}` = JSON `seller_id`, `listing_id`, `model_version`, `generated_at`,
     `is_cold_start`, `daily_forecasts[]` of `{date, p10, p50, p90}`; 14 days starting at `date(AS_OF)`,
@@ -20,7 +20,7 @@ Bounded context: platform capability (precedent: `featurestore`).
   - `fc:v1:meta`, written last: `model_version`, `generated_at`, `as_of`, `horizon_days`, `listings`,
     `cold_starts`, `wape`, `baseline_wape`, `status`. The same JSON is printed as one stdout line.
 - Models: global quantile LightGBM (`lgbm_quantile_v1`) when its backtest WAPE is strictly lower than the
-  seasonal-naive baseline's (`seasonal_naive_v1`); listings with fewer than `MIN_HISTORY_DAYS_FOR_ML` days are cold starts on the baseline.
+  seasonal-naive baseline's (`seasonal_naive_v1`), else the baseline for every listing; listings with fewer than `MIN_HISTORY_DAYS_FOR_ML` days are cold starts on the baseline.
 - Exit codes: 0 ok or `empty` export (nothing written), 2 missing/invalid input or config, 3 Redis failure.
 
 ## 2. Events

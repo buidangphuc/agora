@@ -15,7 +15,7 @@ default `referral:50062`).
 
 Services on one port: `platform.referral.v1.ReferralService` (`contracts/platform/referral/v1/referral.proto`)
 and `platform.sharing.v1.SharingService` (`contracts/platform/sharing/v1/sharing.proto`).
-Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTION_ENABLED=true` (refused in staging and production).
+Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTION_ENABLED=true` (refused unless `ENV` is `local` or `test`).
 
 ### ReferralService
 
@@ -92,18 +92,18 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 |---|---|---|
 | `REFERRAL_ERASURE_CONSUMER_GROUP` | `referral.erasure` | `UserErased` consumer group on `identity.events`. |
 | `REFERRAL_ERASURE_DLQ_TOPIC` | `identity.events.referral.dlq` | Dead-letter topic of the erasure consumer. |
-| `ENV` | `local` | Required. Deployment environment. |
+| `ENV` | none | Required: `local`, `test`, `staging` or `prod`. |
 | `LOG_LEVEL` | `info` | Log level. |
 | `LOG_JSON` | `true` | JSON logs. |
 | `GRPC_HOST` | `0.0.0.0` | gRPC bind host. |
-| `GRPC_PORT` | `50062` | Required. gRPC port. |
-| `GRPC_REFLECTION_ENABLED` | `true` | gRPC reflection. |
+| `GRPC_PORT` | none | Required. gRPC port (`.env.example`: `50062`). |
+| `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection (`.env.example` and compose set `true`). |
 | `SHUTDOWN_GRACE` | `10s` | Time running calls get to finish; the workers and the closers get up to 2 s each after it. |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay before draining on shutdown. |
-| `DATABASE_URL` | `postgres://referral_svc:referral_pass@localhost:5444/referral_db?sslmode=disable` | Required. Compose uses `@postgres:5432`. |
+| `DATABASE_URL` | none | Required. `.env.example` points at `localhost:5444`; the compose Postgres is `localhost:5432` from the host and `postgres:5432` inside compose. |
 | `DB_MAX_CONNS` | `10` | Postgres pool size. |
 | `OTEL_ENABLED` | `false` | Enable OpenTelemetry. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | OTLP endpoint. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | OTLP endpoint (`.env.example`: `localhost:4317`). |
 | `OTEL_SERVICE_NAME` | `referral` | OTel service name. |
 | `KAFKA_BROKERS` | `localhost:9092` | Broker list; required in staging and production. |
 | `OUTBOX_POLL_INTERVAL` | `1s` | Outbox relayer poll interval. |
@@ -122,7 +122,7 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 | `REFERRAL_ORDER_CONSUMER_GROUP` | `referral.order` | Consumer group for `order.events`. |
 | `REFERRAL_IDENTITY_DLQ_TOPIC` | `referral.identity.dlq` | Dead-letter topic for `identity.events`. |
 | `REFERRAL_ORDER_DLQ_TOPIC` | `referral.order.dlq` | Dead-letter topic for `order.events`. |
-| `LOG_KEY_FP_SECRET` | none (`.env.example`: `local-dev-log-key-fp-secret`) | Optional key of the fingerprints that replace record keys and principal ids in logs. Unset: a random key per process outside a local `ENV`. |
+| `LOG_KEY_FP_SECRET` | none (`.env.example`: `local-dev-log-key-fp-secret`) | Optional key of the fingerprints that replace record keys and principal ids in logs. Unset: a random key per process for record keys, and for principal ids outside a local `ENV`. |
 
 ## Health
 
@@ -136,7 +136,7 @@ Root stack (from the repo root):
 
 ```
 docker compose up -d --build            # whole stack incl. postgres, referral-migrate, referral
-docker compose up -d --build referral   # this service + its migrate job and Postgres
+docker compose up -d --build referral   # this service + its migrate job, Postgres and Redpanda
 ```
 
 `referral` has no published host port in compose; reach it via `gateway`. There is no
@@ -152,7 +152,7 @@ Layout follows ADR-0016 on `packages/go`, in the root module (ADR-0023): `cmd/se
 | Command | Does |
 |---|---|
 | `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
-| `make build UNIT=contexts/growth/referral` / `make test UNIT=contexts/growth/referral` | `go build ./...` / `go test ./...`. |
+| `make build UNIT=contexts/growth/referral` / `make test UNIT=contexts/growth/referral` | `go build ./...` / `go test -race ./...`. |
 | `make check UNIT=contexts/growth/referral` | vet + lint + test + check-env. |
 
 Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/growth/referral`.

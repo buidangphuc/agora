@@ -9,6 +9,7 @@
 <!-- read by: pre-commit-ci. No CI workflow exists; run these locally. -->
 - `pre-commit run --all-files` (the only hook is detect-secrets)
 - `make test`
+- Repo gate, from the repo root: `UNITS=finetune tools/asdlc/ci_local.sh python` (the same tests in a throwaway venv)
 
 ## Tracker
 <!-- read by: to-tickets -->

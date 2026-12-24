@@ -2,7 +2,7 @@
 
 Optional OpenTelemetry export of traces and GenAI metrics over OTLP/HTTP. Off until `OTEL_EXPORTER_OTLP_ENDPOINT` is set; when off, nothing is imported or built and completions emit only their structured log line.
 
-Separately from OTel, `GET /metrics` always serves one Prometheus counter, `ai_grpc_requests_total` (gRPC requests handled by this process). KEDA scales ai on its rate.
+Separately from OTel, `GET /metrics` always serves Prometheus text: `ai_grpc_requests_total` (gRPC requests handled by this process; KEDA scales ai on its rate), `chat_unverified_claim_total`, and the assistant series `eval_assistant_replies_total`, `eval_guard_decisions_total`, `eval_guard_skipped_total`, `eval_guard_duration_seconds` and `eval_guard_regenerate_duration_seconds` (each appears after its first event).
 
 ## Enable
 

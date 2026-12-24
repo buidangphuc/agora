@@ -3,8 +3,8 @@
 An AI-first marketplace in one repository: buyers shop, sellers run their shops, and admins keep the place safe.
 Search, recommendations, a shopping assistant and demand forecasts are part of the product, not add-ons.
 
-Agora is not in production and holds no real data. Payments, email and AI answers run on local stand-ins by default,
-so the whole system starts on one machine without any account or key.
+Agora is not in production and holds no real data. Payments and AI answers run on local stand-ins by default, and no email
+is sent, so the whole system starts on one machine without any account or key.
 
 ## What it does
 
@@ -52,7 +52,7 @@ Services call each other over gRPC and publish events to Kafka. No service reads
 
 ## Run it
 
-You need Docker with Compose, Go 1.26, [buf](https://buf.build) and Node.js 20 or newer. The full stack is 34
+You need Docker with Compose, Go 1.26, [buf](https://buf.build) and Node.js 22.12 or newer. The full stack is 34
 containers and uses about 6 GB of memory after the start; give Docker at least 10 GB. The first build uses every core
 for some minutes. Put `COMPOSE_PARALLEL_LIMIT=4` in front of the command to keep the machine usable.
 
@@ -109,7 +109,7 @@ There is no hosted CI: `ci_local.sh` is the gate. Commands for the Python units 
 | `infra/` | local stack, dashboards, Kubernetes manifests, local cluster |
 | `tools/` | the gate, local environments, demo data |
 | `openspec/` | the requirements of every capability, and the history of changes |
-| `plans/` | the plan that is being built |
+| `plans/` | one folder per initiative |
 | `docs/` | architecture, decisions, runbooks, process |
 
 Every service, job and app has its own README with its interface, settings and known gaps.

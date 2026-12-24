@@ -54,7 +54,8 @@ code and never fork/duplicate a message into a service to "fix it locally".
    `auth-scope-reviewer` subagent CLEAN if any RPC changed.
 
 5. **Ship as a versioned contract PR.** The contract change is one PR to
-   `contracts` that affects everyone; consumer regenerations are their own PRs.
+   `contracts` that affects everyone; generated code is gitignored, so
+   only call-site changes in the consumers are committed, in their own PRs.
    → verify: `contract-boundary-reviewer` subagent reports CLEAN (no forked/duplicated
    contract, no hand-edited generated code).
 

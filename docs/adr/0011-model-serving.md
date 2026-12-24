@@ -42,4 +42,4 @@ A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` 
 - Cache entries are invalidated by model-version bump, so `model_version` must be part of the key and surfaced in responses — the `platform-recsys` `model_version.py` convention carries over.
 - The mock backend stays: offline tests and CI must not require a model server.
 - Serving ports are internal. ADR-0010's NetworkPolicy must be extended so only `team-ai` may reach `:8100`; the runtimes accept no auth of their own.
-- No proto, no gateway forwarder, no change to `platform-core/packages/proto`.
+- No proto, no gateway forwarder, no change to `contracts`.

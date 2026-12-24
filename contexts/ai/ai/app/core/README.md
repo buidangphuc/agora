@@ -35,8 +35,8 @@ config/
 ├── runtime.py        # Environment enum, project metadata, logging, graceful shutdown
 ├── http.py           # CORS, trusted hosts, body limit, security headers, gzip, request timeout
 ├── infra.py          # Redis (REDIS_HOST required)
-├── ai.py             # LLM router + Langfuse + RAG + chat
-├── messaging.py      # Kafka listing indexer
+├── ai.py             # LLM router + Langfuse + RAG + chat + assistant + copilot + listing screen + taxonomy
+├── messaging.py      # Kafka listing indexer and user-erasure consumer
 ├── platform.py       # Auth, rate limit, quota
 ├── recommendations.py # Recommendations (always on; Qdrant)
 ├── telemetry.py      # OpenTelemetry settings
@@ -81,11 +81,12 @@ if settings.ENVIRONMENT.is_production:
 
 ### Production safety (`__init__.py::validate_runtime_safety`)
 
-`@model_validator(mode="after")` runs after all fields are validated. Refuses to start a production environment with:
+`@model_validator(mode="after")` runs after all fields are validated. The last two rules apply outside dev/local/test, the others in production only. Refuses to start with:
 - `DOCS_ENABLED=True` (it defaults to false in production)
 - `*` in `CORS_ALLOW_ORIGINS` / `TRUSTED_HOSTS`
 - An `AUTH_API_KEYS` entry whose digest is a known placeholder token (`WEAK_AUTH_DIGESTS`)
-- Missing `AUTH_API_KEYS` outside dev/local/test (a malformed entry fails in every environment)
+- Missing `AUTH_API_KEYS` (a malformed entry fails in every environment)
+- `RECS_FLIPT_URL` set without `RECS_EXPERIMENT_SALT`
 
 ---
 
@@ -96,7 +97,7 @@ if settings.ENVIRONMENT.is_production:
 | `AppError` | Base — carries `code`, `message`, `status_code`, `data`, optional `headers` |
 | `BadRequestError` (400), `UnauthorizedError` (401), `ForbiddenError` (403), `NotFoundError` (404), `MethodNotAllowedError` (405), `ConflictError` (409), `UnprocessableEntityError` (422), `RateLimitError` (429), `ServerError` (500), `ServiceUnavailableError` (503), `TokenError` | Concrete subclasses |
 | `_envelope(...)` | `{"error": {"code", "message", "request_id", "data?"}}` |
-| `register_exception_handlers(app)` | Wires `AppError`, `RequestValidationError`, `HTTPException` to JSONResponse |
+| `register_exception_handlers(app)` | Wires `AppError`, `RequestValidationError`, `HTTPException` and any other `Exception` (logged, 500 `internal_server_error`) to JSONResponse |
 | `format_validation_errors(errors)` | Maps Pydantic error codes (`missing`, `too_long`...) to user-friendly messages |
 | `PYDANTIC_ERROR_MESSAGES` | Lookup table for the formatter |
 
@@ -170,7 +171,7 @@ breaker.try_acquire() / record_success() / record_failure(error)
 TimeoutPolicy(timeout_seconds: float)  # Used by callers with asyncio.wait_for
 ```
 
-Used by: `ai/llm/router.py` (per-target circuit breakers for the ordered failover chain), `ai/rag/service.py` and `ai/rag/factory.py` (timeout), `ai/evals/runner.py` (timeout).
+Used by, under `app/modules/`: `ai/llm/router.py` (per-target circuit breakers for the ordered failover chain), `ai/rag/service.py` and `ai/rag/factory.py` (timeout), `ai/evals/runner.py` (timeout). `RetryPolicy` has no caller in `app/` yet.
 
 ---
 
@@ -181,7 +182,7 @@ Two functions only:
 - `build_redis_client(settings) -> Redis` — single async client with timeout config
 - `check_redis_connection(redis) -> None` — ping for health check
 
-The client is owned by `app.state.resources.redis` and shared across rate_limit, the chat session store, the recommendation stores and the readiness check. Don't close it from individual modules — bootstrap closes it on shutdown.
+The client is owned by `app.state.resources.redis` and shared across rate_limit, quota, the chat session store, the recommendation serving cache, the erasure consumer and the readiness check. Don't close it from individual modules — bootstrap closes it on shutdown.
 
 ---
 
@@ -214,16 +215,19 @@ The request_id flows through:
 
 ```python
 RedactionPolicy(*, mode: Literal["off", "redacted", "full"] = "redacted", mask_national_id: bool = False)
-policy.redact_text(text)       # "redacted": strip email/bearer/secret patterns
+policy.redact_text(text)       # "redacted": mask emails, secrets, card and phone numbers
 policy.redact_mapping(metadata) # redacts dict values, keeps keys
 ```
 
-Modes: `"full"` passes text through unchanged, `"redacted"` (default) strips
-email/bearer/secret patterns, `"off"` replaces content with `"[redacted]"`
+Modes: `"full"` passes text through unchanged, `"redacted"` (default) masks
+emails, bearer/`sk-`/AWS keys, Luhn-valid card numbers and phone numbers (plus CMND/CCCD
+numbers after an ID keyword when `mask_national_id` is true), `"off"` replaces content with `"[redacted]"`
 entirely. `RedactionPolicy.from_trace_content(value)` maps an unknown string to
-the safe `"redacted"` default.
+the safe `"redacted"` default. `RedactionPolicy.for_llm_input()` is the policy for text sent to a model:
+`"redacted"` with `mask_national_id`.
 
-Used by `app/modules/ai/rag/service.py` before indexing documents (so vector store never contains raw PII).
+Used by `app/modules/ai/rag/service.py` before indexing documents, and by `chat/service.py` and the
+`ai_assistant` services (under `app/modules/business/`) before user text reaches a model, a log or an exported trace.
 
 ---
 

@@ -109,10 +109,11 @@ erased meanwhile stay until the next accepted run or their TTL.
 | --- | --- |
 | `FEATURESTORE_INPUT_DIR` | `/data` |
 | `FEATURESTORE_OFFLINE_DIR` | `/features` |
-| `FEATURESTORE_REDIS_URL` | required |
+| `FEATURESTORE_REDIS_URL` | none; required by `materialize` and `parity` |
 | `FEATURESTORE_ONLINE_TTL_SECONDS` | `172800` |
 | `FEATURESTORE_PARITY_SAMPLE` | `200` |
 | `FEATURESTORE_MAX_ROW_DROP_PCT` | `50` (integer 0 to 100) |
+| `DATASET_WINDOW_DAYS` | `30` (read by `dataset`, must be positive) |
 | `AS_OF` | now (UTC) |
 
 ## Run locally
@@ -124,12 +125,15 @@ docker run --rm -v analytics_data:/data:ro -v featurestore_data:/features \
   -e FEATURESTORE_REDIS_URL=redis://host:6379/2 agora-featurestore materialize
 ```
 
-The compose `featurestore` service (profile `featurestore`) is owned by the root compose change.
+In the root compose (`infra/compose/services.yaml`, profile `featurestore`) `docker compose --profile featurestore run --rm featurestore` runs
+`materialize` and `docker compose --profile featurestore run --rm featurestore-dataset` runs `dataset`. On the cluster the nightly CronJob
+`infra/gitops/platform/featurestore` (02:15 UTC) runs `materialize`, `parity`, then `dataset`; a failed step stops the next ones.
 
 ## Build, test and lint
 
 `make test` runs pytest over pyarrow fixture Parquet files with fakeredis; `make lint` runs `ruff check .`
-(`make install` first: `uv sync --frozen --all-extras`). There is no CI workflow for this repo.
+(`make install` first: `uv sync --frozen --all-extras`). There is no hosted CI; the gate, `UNITS=featurestore tools/asdlc/ci_local.sh python`
+from the repo root, runs pytest only.
 
 ## Gotchas
 
