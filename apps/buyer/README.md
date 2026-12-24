@@ -11,9 +11,9 @@ Status: deployed (compose service `buyer`, port `:3000`). Stack: React 19, Tailw
 | Surface | What | Authorization |
 |---|---|---|
 | 24 pages under `src/app/(shop)` and `src/app/(checkout)` | Buyer, account, chat, assistant, checkout (route groups below); the seller centre is `apps/seller` and the admin screens are `apps/admin` | Per page/layout, from the gateway scopes in the session JWT |
-| `GET`/`HEAD`/`POST /auth/handoff` | SSO hand-off landing (`src/app/auth/handoff/route.ts`, `createHandoffHandler` from `@fe-platform/session`): `GET ?code=&next=` peeks the code (`PeekHandoffCode`, target `BUYER`) and renders a "Tiếp tục với tài khoản ..." confirmation form; `POST` (same-origin only) redeems it (`RedeemHandoffCode`), sets `session`/`agora_refresh` and redirects to `next`. Any failure redirects to `/login?next=`. The middleware adds `no-store`, a `default-src 'none'` CSP and `X-Frame-Options: DENY`, and the access log writes `code=REDACTED` (`src/lib/access-log.ts`) | Public; the code is the credential |
+| `GET`/`HEAD`/`POST /auth/handoff` | SSO hand-off landing (`src/app/auth/handoff/route.ts`, `createHandoffHandler` from `@fe-platform/session`): `GET ?code=&next=` peeks the code (`PeekHandoffCode`, target `BUYER`) and renders a "Tiếp tục với tài khoản ..." confirmation form; `POST` (same-origin only) redeems it (`RedeemHandoffCode`), sets `session`/`agora_refresh` and redirects to `next`. A failure redirects to `/login?next=` (a cross-origin `POST` to plain `/login`). The middleware adds `no-store`, a `default-src 'none'` CSP and `X-Frame-Options: DENY`, and the access log writes `code=REDACTED` (`src/lib/access-log.ts`) | Public; the code is the credential |
 | `GET /robots.txt` | `src/app/robots.ts`: allows `/`, disallows `/account`, `/cart`, `/checkout`, `/seller`, `/admin`, `/login`, `/register`, `/chat`, `/notifications`, `/favorites`, `/dev`, `/api/`; points at `/sitemap.xml`. The private routes also set `robots: noindex, nofollow` in their layouts | Public |
-| `GET /sitemap.xml` | `src/app/sitemap.ts` (`revalidate = 3600`): `/`, `/search?category=<id>` per category, `/listing/<id>` for up to 5000 published listings (`src/lib/gateway/sitemap.ts`, newest first, pages of 50) and `/shop/<sellerId>` for their sellers; a failed read yields a shorter sitemap, not an error | Public; anonymous fallback |
+| `GET /sitemap.xml` | `src/app/sitemap.ts` (`revalidate = 3600`): `/`, the legal pages, `/search?category=<id>` per category, `/listing/<id>` for up to 5000 published listings (`src/lib/gateway/sitemap.ts`, newest first, pages of 50) and `/shop/<sellerId>` for their sellers; a failed read yields a shorter sitemap, not an error | Public; anonymous fallback |
 | `GET /api/suggest?q=` | Search type-ahead, proxies `suggest` | Public; errors return empty suggestions |
 | `GET /api/listings?status=&cursor=` | "Load more" for the consumer feed | Public; errors return an empty page |
 | `POST /api/ads/click` | Sponsored-slot click beacon (`src/app/api/ads/click/route.ts`, sent by `src/features/ads/SponsoredClickGuard.tsx` via `sendBeacon`): body `{token}` is the slot's impression token, forwarded to `SponsoredService.RecordAdClick` (`recordAdClick` in `src/lib/gateway/promotion.ts`); always 204 for a well-formed body, charged or not; `GET` returns 405 | Public; session forwarded so the server skips a seller's own click; 400 on a missing or malformed token |
@@ -24,7 +24,7 @@ Route groups and page-level gates:
 | Group | Routes | Gate |
 |---|---|---|
 | `(shop)` public | `/`, `/search`, `/listing/[id]`, `/shop/[id]`, `/vouchers`, `/s/[code]` (share-link redirect; referral links set the `agora_ref` cookie and go to `/register?ref=`), `/login`, `/register`, `/cart`, `/assistant`, `/[slug]` legal pages (`(legal)/[slug]`, one per `content/legal/*.md`: `dieu-khoan-su-dung`, `chinh-sach-bao-mat`, `dieu-khoan-nguoi-ban`, `chinh-sach-doi-tra`, `giai-quyet-khieu-nai`, `hang-cam-kinh-doanh`, `quy-che-hoat-dong`; any other slug is `notFound()`) | no page-level redirect (the gateway still scopes the data) |
-| `(shop)` signed-in | `/favorites`, `/chat`, `/notifications`, `/account/{orders,orders/[id],addresses,following,referral,security,verification,privacy}` | redirect to `/login` without a session |
+| `(shop)` signed-in | `/favorites`, `/chat`, `/notifications`, `/account/{orders,orders/[id],addresses,following,referral,security,privacy}` | redirect to `/login` without a session |
 | `(shop)` | `/chat/[id]` | redirects to `/chat?thread=<id>` |
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
 | `(checkout)` | `/checkout`, `/checkout/pay/[id]` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty |
@@ -33,7 +33,7 @@ There is no `/admin` route and no link to one (FE-0006): the admin screens live 
 
 **Consumes**: only `gateway` (`GATEWAY_URL`), through `@connectrpc/connect-node` clients over HTTP/1.1. All RPC code lives in `src/lib/gateway/*` (`server-only`); pages and `src/features/*` import from there. Clients are built per request with the caller's token (`makeClients(token)`), so the bearer is never a process singleton and never reaches the browser. Public reads retry once without the bearer (`anonymousFallback`) so a stale session degrades to anonymous browsing. `src/middleware.ts` refreshes an unusable `session` cookie once via the `agora_refresh` cookie before render; if the refresh fails with `Unauthenticated` or `PermissionDenied` both cookies are cleared, and a transient failure renders anonymous while keeping the refresh cookie.
 
-Generated services in use (`@fe-platform/contract/platform/*`, from `contracts`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. `@fe-platform/contract` also holds the audit and analytics clients; this app does not use them (the admin and seller apps do). The gateway forwards each RPC to the owning service.
+Generated services in use (`@fe-platform/contract/platform/*`, from `contracts`): search, listing, identity (Auth, Address, Privacy, Session), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing and verification in their own `src/lib/gateway/*.ts` modules. `@fe-platform/contract` also holds the audit and analytics clients; this app does not use them (the admin and seller apps do). The gateway forwards each RPC to the owning service.
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
@@ -41,7 +41,7 @@ Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateT
 
 Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of an `order` refusal by its `ErrorInfo` reason (`@fe-platform/contract/order-errors`; the generic reader is `errorReason` in `@fe-platform/contract/errors`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as `promotion` or `order` wrote it (mostly English), except `inactive`.
 
-Login/register forward the browser IP and user agent to the gateway (`@fe-platform/gateway-server`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=buyer` in compose).
+Login/register forward the browser IP and user agent to the gateway (`@fe-platform/gateway-server`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from the frontend servers (`TRUSTED_PROXIES`: `buyer,seller,admin` in compose, `buyer` in `infra/gitops/services/gateway.yaml`).
 
 Session (`@fe-platform/session`, preset `buyer`): login stores the JWT in cookie `session` (`httpOnly`, `sameSite=lax`, `path=/`, `maxAge=3600`) and the rotating refresh token in cookie `agora_refresh` (`maxAge=2592000`, 30 days; `src/features/auth/actions.ts`, `src/lib/gateway/session-cookie.ts`). The server attaches the access token as `Authorization: Bearer`. Both cookies are `secure` when `COOKIE_SECURE=true`, or else only when the request carries `X-Forwarded-Proto: https`; the names never carry a `__Host-` prefix. `src/middleware.ts` is `createSessionMiddleware` from the package: it refreshes an unusable access cookie once through the gateway, clears both cookies on `Unauthenticated`/`PermissionDenied`, and renders anonymous on a transient failure.
 
@@ -71,13 +71,13 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 | `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` | `src/lib/media.ts` |
 | `NEXT_PUBLIC_SELLER_APP_URL` | `http://localhost:3001` (build-time); every link to the seller app goes through `src/domain/apps.ts`. "Kênh Người Bán" (`SellerChannelLink`) first mints a hand-off code for the seller app (`CreateHandoffCode`) and opens its `/auth/handoff`; without a usable session or on any error it falls back to `sellerEntryUrl()`, the seller `/login?next=/seller` | `src/domain/apps.ts`, `src/features/handoff/` |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` (build-time, inlined at build because `/robots.txt` is static; set it per environment as a build arg, a runtime value has no effect); public origin for canonical, Open Graph, `robots.txt` and `sitemap.xml` URLs; trailing slash removed; never taken from the `Host` header | `src/lib/seo.ts` |
-| `NEXT_PUBLIC_LEGAL_TERMS_VERSION` | `2026-11` (build arg, 1-32 chars); must equal a value in identity `LEGAL_TERMS_VERSIONS` and the `version` of `content/legal/dieu-khoan-su-dung.md` | `content/legal` |
-| `NEXT_PUBLIC_PRIVACY_POLICY_VERSION` | `2026-11` (build arg, 1-32 chars); must equal a value in identity `PRIVACY_POLICY_VERSIONS` and the `version` of `content/legal/chinh-sach-bao-mat.md` | `content/legal` |
-| `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (build-time); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
+| `NEXT_PUBLIC_LEGAL_TERMS_VERSION` | `2026-11` (build arg, 1-32 chars); must equal a value in identity `LEGAL_TERMS_VERSIONS` and the `version` of `content/legal/dieu-khoan-su-dung.md` | `src/features/auth/actions.ts`, `src/features/legal/` |
+| `NEXT_PUBLIC_PRIVACY_POLICY_VERSION` | `2026-11` (build arg, 1-32 chars); must equal a value in identity `PRIVACY_POLICY_VERSIONS` and the `version` of `content/legal/chinh-sach-bao-mat.md` | `src/features/auth/actions.ts`, `src/features/legal/` |
+| `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (read at runtime, because the Dockerfile has no build arg for it); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
 | `NEXT_PUBLIC_APP_ENV` | unset; `staging` turns on GA4 `debug_mode` (build-time) | `src/lib/analytics/destinations/gtm.ts` |
 | `GA4_USER_ID_HMAC_KEY` | unset (server-only secret from Vault): `user_id` disabled, `/api/analytics/identity` returns 204 | `src/lib/analytics/ga4/userId.ts` |
 
-`NEXT_PUBLIC_*` values are baked in at `next build`; changing them at runtime has no effect. `NEXT_PUBLIC_MEDIA_BASE_URL` is not in `.env.example`. Feature flags are evaluated server-side only.
+`NEXT_PUBLIC_*` values that are set at `next build` are baked in; changing them at runtime has no effect. `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, `NEXT_PUBLIC_BUYER_APP_URL`, `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_APP_ENV`, the two legal versions and `GA4_USER_ID_HMAC_KEY`. Feature flags are evaluated server-side only.
 
 ### GA4 via GTM
 
@@ -116,9 +116,9 @@ npm run dev          # http://localhost:3000
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
-| `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `vitest run` |
+| `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `fe-checks boundaries` + `vitest run` |
 
-`UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses); CI and the Dockerfile use node 22.
+`UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses); the Dockerfile uses node 22.
 
 ### UI system
 
@@ -148,7 +148,7 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 - `/seller*` and `/sell` moved to `apps/seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
 - `/listing/[id]` still shows the admin review-moderation controls when the buyer session carries scope `admin`.
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
-- `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `tools/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`src/lib/seo.ts:9`), and the runtime `environment` entry (`infra/compose/services.yaml:899`) has no effect on them.
+- `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `tools/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`siteUrl` in `src/lib/seo.ts`), and the runtime `environment` entry (service `buyer` in `infra/compose/services.yaml`) has no effect on them.
 - `NEXT_PUBLIC_BUYER_APP_URL` is not in `.env.example` and not a Dockerfile build arg. It is read at runtime and defaults to `http://localhost:3000`: any other host must set it in the container environment, or every hand-off `POST` is refused (`src/features/handoff/config.ts`; `tools/devenv/agora_env.py` sets it for feature environments).
 
 ## 10. Links
