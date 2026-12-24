@@ -142,9 +142,11 @@ features:
     tags:
     - security
     - edge
-    status: automated
-    covered_by: security/edge_route_policy.feature::Internal stock and voucher saga RPCs answer 501 at the
-      edge
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.audit-write-not-routed
     title: Writing an audit event is not exposed at the edge
@@ -169,8 +171,11 @@ features:
     tags:
     - security
     - edge
-    status: automated
-    covered_by: "security/edge_route_policy.feature::Internal stock and voucher saga RPCs answer 501 at the edge"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.admin-rpc-anonymous-401
     title: Anonymous callers are refused on admin-only RPCs
@@ -252,8 +257,12 @@ features:
     tags:
     - security
     - edge
-    status: automated
-    covered_by: security/edge_route_policy.feature::Admin may query the audit log
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
+        - "edge/gateway/internal/edge/audit_test.go::TestQueryAuditLogForwardsFilters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.upstream-unavailable-no-detail
     title: An unreachable upstream is reported without internal detail
@@ -777,9 +786,14 @@ features:
       - "When a logged-in buyer opens a StreamChat the model provider holds open on a gateway that checks revocation every second, then revokes that session"
       - "Then the stream ends with unauthenticated within 4 seconds of the revoke"
     tags: [security]
-    status: automated
-    covered_by: "security/ar2_stream_lifetime.feature::A stream is ended when its session is revoked"
-    notes: "green after rebuild: security/ar2_stream_lifetime.feature::A stream is ended when its session is revoked"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/stream_lifetime_test.go::TestStreamEndsUnauthenticatedWhenSessionRevoked"
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerFeedsDenylistFromTopic"
+        - "edge/gateway/internal/app/stream_revocation_test.go::TestRevocationEventEndsOpenStreams"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.ar2-stream-finishing-before-expiry-unaffected
     title: "A stream that finishes before expiry is unaffected"
@@ -838,9 +852,14 @@ features:
       - "When a logged-in buyer opens /api/events/live for their own user:{id} room on a gateway that checks revocation every second, then revokes that session"
       - "Then the gateway sends an unauthenticated event and closes the connection within 4 seconds of the revoke"
     tags: [security]
-    status: automated
-    covered_by: "security/ssl_sse_lifetime.feature::An SSE connection is ended when its session is revoked"
-    notes: "needs rebuild (security/ssl_sse_lifetime.feature::An SSE connection is ended when its session is revoked)"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/sse_lifetime_test.go::TestSSEEndsWithUnauthenticatedWhenSessionRevoked"
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerFeedsDenylistFromTopic"
+        - "edge/gateway/internal/app/stream_revocation_test.go::TestRevocationEventEndsOpenStreams"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.sse-public-room-unaffected-by-expiry
     title: "A public SSE room is unaffected by token expiry"
@@ -1255,8 +1274,11 @@ features:
     acceptance:
       - "See spec scenario: Anonymous caller reaches identity"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/session_refresh.feature::Successful rotation keeps the session id"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/auth_refresh_test.go::TestRefreshSessionForwardedPublic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-unit-upstream-unavailable-is-not-retried
     title: "Upstream Unavailable is not retried"
@@ -2975,9 +2997,15 @@ features:
       - "And that line has no principal key"
       - "And the gateway log since the scenario started does not contain the user's id"
     tags: [security, gateway]
-    kind: invariant
-    status: automated
-    covered_by: "security/gateway_principal_log_fingerprint.feature::GW-FP-14 e2e-observable gateway log check"
+    kind: contract
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/lintcfg/principal_forbidden_test.go::TestGWFP13b_NoPrincipalFindingsInGateway"
+      contract:
+        - "edge/gateway/internal/edge/principal_log_test.go::TestGWFP1_GRPCUserLogsFingerprintAndKind"
+        - "edge/gateway/internal/edge/edge_logging_test.go::TestEdgeRequestLineKeepsFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.fp-2-http-user
     title: "GW-FP-2 HTTP request by a user logs fingerprint and kind"
@@ -3347,7 +3375,7 @@ features:
     title: "Promotion admin edge: the seeded admin lists campaigns"
     persona: admin
     priority: P0
-    kind: authz
+    kind: contract
     summary: "Promotion admin edge: the seeded admin lists campaigns (promotion-admin-scope)."
     entry_route: /
     services: [gateway, promotion]
@@ -3357,8 +3385,13 @@ features:
       - "When the seeded admin calls `ListCampaigns` through the gateway"
       - "Then the request succeeds with a campaigns list"
     tags: [security, edge]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: the admin deactivates a platform voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
+      contract:
+        - "edge/gateway/internal/edge/promotion_campaigns_test.go::TestAdminListCampaignsForwarded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.ccs-gateway-rejects-51-ids
     title: "Gateway rejects 51 ids"
@@ -3597,10 +3630,13 @@ features:
       - "When a logged-in labeler calls NextTask through the gateway"
       - "Then the gateway answers HTTP 200 with a task envelope"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::A labeler gets a task through the gateway"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler gets a task through the gateway"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestLabelingForwardsPrincipal"
+        - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestNextTaskStableUntilAnswered_EB08"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-anonymous-refused-task
     title: "An anonymous caller is refused a task"
     persona: guest
@@ -3716,10 +3752,16 @@ features:
       - "When the seeded admin calls CreateBatch through the gateway"
       - "Then the gateway answers HTTP 200 with a batch id readable through GetBatchReport"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::The seeded admin creates a batch"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The seeded admin creates a batch"
+    kind: contract
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/labeler_role_test.go::TestAdminTokenCarriesEvalScopes"
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestEvalAdminForwardsPrincipal"
+      integration:
+        - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchDrawsEqualQuotaPerStratum_EB01"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-labeler-refused-admin-rpc
     title: "A labeler cannot call an admin procedure"
     persona: admin
@@ -3852,10 +3894,14 @@ features:
       - "When a logged-in buyer calls RecordAssistantFeedback with a request id and helpful true"
       - "Then the gateway answers HTTP 200"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::A buyer records thumbs through the gateway"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A buyer records thumbs through the gateway"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestFeedbackForwardsPrincipal"
+      integration:
+        - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentingBuyerThumbStored_ER09"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-anonymous-refused-thumbs
     title: "An anonymous caller is refused thumbs"
     persona: guest
@@ -3951,10 +3997,14 @@ features:
       - "When eval is stopped and an anonymous client calls SearchListings"
       - "Then the gateway answers HTTP 200"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::Other routes keep working while eval is down"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Other routes keep working while eval is down"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestEvalUpstreamDownUnavailable"
+      integration:
+        - "edge/gateway/internal/app/run_test.go::TestRevocationCheckWaitsForCatchUp"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-admin-creates-labeler
     title: "An admin creates a labeler through the gateway"
     persona: admin

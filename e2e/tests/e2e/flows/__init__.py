@@ -24,7 +24,7 @@ from .session_flow import (
     status_of,
     wait_until_rejected,
 )
-from .stack_flow import restart_container, stop_container, wait_for_gateway, wait_for_search
+from .stack_flow import stop_container, wait_for_gateway, wait_for_search
 from .tracking_flow import consume_tracking_events, tracking_event_type
 from .wallet_flow import request_seller_payout_via_api, settle_seeded_order_to_seller
 
@@ -49,7 +49,6 @@ __all__ = [
     "tracking_event_type",
     "set_checkout_flag",
     "stop_container",
-    "restart_container",
     "wait_for_gateway",
     "wait_for_search",
     "login_with_headers",

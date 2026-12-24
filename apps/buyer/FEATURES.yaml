@@ -8177,9 +8177,11 @@ features:
       - "When a new buyer signs up through the register form"
       - "Then the browser holds session (3600 s) and agora_refresh (httpOnly, lax, path /, 2592000 s) cookies"
     tags: [auth, session]
-    status: automated
-    covered_by: "auth/register.feature::Visitor registers a new buyer account"
-    notes: "frontend-session-continuity S2: planned scenario auth/session_continuity.feature::Register sets the session and refresh cookies"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::S2: register sets both cookies with the same attributes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-continuity-s4
     title: "S4 Failed login sets nothing (error)"
@@ -8291,9 +8293,14 @@ features:
       - "When the visitor loads the home page"
       - "Then both cookies are deleted and the page is anonymous"
     tags: [auth, session]
-    status: automated
-    covered_by: "auth/session_continuity.feature::S9 Refresh rejected (error) revoked cookie"
-    notes: "frontend-session-continuity S9: planned scenario auth/session_continuity.feature::Revoked refresh cookie clears both cookies / Garbage refresh cookie clears both cookies"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::S9: Unauthenticated clears both cookies in browser and render"
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshRevokedSession"
+      contract:
+        - "packages/web/gateway-server/src/refresh.test.ts::S9/S10: Unauthenticated is surfaced (not retried anonymously)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-continuity-s10
     title: "S10 Gateway unavailable (error)"
@@ -8387,9 +8394,14 @@ features:
       - "When the old cookies are put back and the page is loaded"
       - "Then the page is anonymous and agora_refresh is cleared"
     tags: [auth, session]
-    status: automated
-    covered_by: "auth/session_continuity.feature::S9 Refresh rejected (error) revoked cookie"
-    notes: "frontend-session-continuity S16: planned scenario auth/session_continuity.feature::A revoked session cannot refresh through the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::S9: Unauthenticated clears both cookies in browser and render"
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshRevokedSession"
+      contract:
+        - "packages/web/gateway-server/src/refresh.test.ts::S9/S10: Unauthenticated is surfaced (not retried anonymously)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-continuity-s18
     title: "S18 Parallel requests share one refresh cookie"
@@ -8404,9 +8416,15 @@ features:
       - "When 2 requests carry the same agora_refresh and no session at once"
       - "Then both render signed in and the session is not revoked"
     tags: [auth, session]
-    status: automated
-    covered_by: "auth/session_continuity.feature::S18 Parallel requests share one refresh cookie"
-    notes: "frontend-session-continuity S18: planned scenario auth/session_continuity.feature::Parallel requests sharing one refresh cookie both render signed in"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::S21: missing session case also shows the new access to the render"
+      contract:
+        - "contexts/identity/identity/internal/rpc/auth_refresh_test.go::TestRefreshSessionHandlerGraceReplay_SameSuccessor"
+      integration:
+        - "contexts/identity/identity/internal/store/session_refresh_pg_test.go::TestRefreshConcurrentSameToken_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-continuity-s19
     title: "S19 Grace replay keeps the refresh cookie"
@@ -8440,8 +8458,13 @@ features:
       - "Given agora_refresh is the previous (graced) token and no session cookie"
       - "Then the page is signed in, session is set and agora_refresh holds the live refresh token"
     tags: [auth, session]
-    status: automated
-    covered_by: "auth/session_continuity.feature::S27 Grace replay renews the refresh cookie"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::S6: missing session + refresh cookie behaves as S5"
+      contract:
+        - "contexts/identity/identity/internal/rpc/auth_refresh_test.go::TestRefreshSessionHandlerGraceReplay_SameSuccessor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-continuity-s20
     title: "S20 Access token expiring exactly now (boundary)"
@@ -8542,7 +8565,7 @@ features:
       - "S12 Refresh call carries no bearer (unit-verified)"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-continuity S12: VERIFIED BY apps/buyer/src/middleware.test.ts middleware.test.ts (refresh request has no Authorization header). The server-side request is not observable from the browser; the gateway offers no capture hook. Public-route behaviour is already e2e-covered by auth/session_refresh.feature."
+    notes: "frontend-session-continuity S12: VERIFIED BY apps/buyer/src/middleware.test.ts middleware.test.ts (refresh request has no Authorization header). The server-side request is not observable from the browser; the gateway offers no capture hook. Public-route behaviour is covered by edge/gateway/internal/edge/auth_refresh_test.go TestRefreshSessionForwardedPublic."
 
   - id: auth.session-continuity-s17
     title: "S17 Logout only affects own session (permission)"
@@ -8733,8 +8756,12 @@ features:
       - "When a user submits valid credentials on `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`"
       - "Then the browser lands on `/listing/abc?variant=v2`"
     tags: [auth, login-return]
-    status: automated
-    covered_by: "auth/login_return.feature::Successful login returns to the requested page"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::login redirects to returnUrl"
+        - "apps/buyer/src/app/(shop)/login/page.test.tsx::passes a safe searchParams.returnUrl to the form"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.login-return.login-without-returnurl-goes-home
     title: "Login without returnUrl goes home"

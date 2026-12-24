@@ -46,7 +46,7 @@ its file.
 
 | Tag | Services | Together with |
 |---|---|---|
-| `@overlay_account_deletion` | `identity` | every overlay below; not the `@deletion_default` scenarios |
+| `@overlay_account_deletion` | `identity` | every overlay below |
 | `@overlay_eval_labeling` | `eval` (`langfuse-worker` when it runs) | every overlay here |
 | `@overlay_ga4_fixture` | `analytics` | every overlay here |
 | `@overlay_ga4_relay_e2e` | `ga4-relay` | every overlay here |
@@ -54,8 +54,7 @@ its file.
 | `@overlay_referral_reward` | `referral`, `order` | every overlay here; not the return-window scenarios, which need the standing 20 s |
 | `@overlay_eval_dashboards` | `prometheus` | every overlay here; not the metrics scenarios, because it drops the `ai` scrape job |
 
-`handoff-ttl` and `legal-versions` both set `identity`, like `account-deletion`: no scenario
-uses either of the two today. `assistant-guard`, `llm-fake-langfuse` and `langfuse-local` all set
+`assistant-guard`, `llm-fake-langfuse` and `langfuse-local` all set
 `ai`, conflict with each other and are applied by their own scenarios.
 
 `@needs_langfuse` marks the eval scenarios that post traces to the local Langfuse: the same run starts the `langfuse`
@@ -65,8 +64,7 @@ installs the npm workspace. `@needs_git` names a mode the run does not give: the
 
 | Overlay | Used by | Effect |
 |---|---|---|
-| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature`, `identity/account_email_erasure.feature`, `analytics/ga4_relay_claim.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
-| `legal-versions.override.yaml` | no scenario today (`legal_consent_steps.py` still names it in an unused constant) | `identity` `LEGAL_TERMS_VERSIONS` from `E2E_LEGAL_TERMS_VERSIONS` (default `2026-12,2026-11`) |
+| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature`, `identity/account_email_erasure.feature`, `analytics/ga4_relay_claim.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s` |
 | `llm-fake-langfuse.override.yaml` | `ai/llm_tracing.feature` only | turns Langfuse on in ai, pointed at the fake's ingestion endpoint, with the pseudonym key `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac` |
 | `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
 | `eval-labeling.override.yaml` | `eval/*.feature` and `frontend/admin_eval_labeling_ui.feature` (`@overlay_eval_labeling`; `@eval_analytics` needs its Parquet export mount) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, mounts `${EVAL_ANALYTICS_EXPORT_HOST_DIR:-/tmp/agora-eval-export}` read-only at `/exports/analytics`, and sets short `EVAL_*` worker intervals |
@@ -75,7 +73,6 @@ installs the npm workspace. `@needs_git` names a mode the run does not give: the
 | `ga4-fixture.override.yaml` | `test_ga4_export_import.py` | `analytics` `MOCK_DATA=ga4export` with the fixture dataset |
 | `ga4-user-id.override.yaml` | `tracking/ga4_destination.feature` (`@overlay_ga4_user_id`) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
 | `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
-| `handoff-ttl.override.yaml` | no scenario today | `identity` `ENV=test`, `HANDOFF_TTL_OVERRIDE=5s`; the other hand-off scenarios need the 60 s default |
 | `referral-reward.override.yaml` | `referral/referral_reward.feature` | `referral` 1 s sweep and a daily cap of 2, `order` `RETURN_WINDOW=3s` (replaces the standing 20 s) |
 
 ## The LLM fake (change ai-path-resilience)

@@ -6,13 +6,11 @@ log through QueryAuditLog, and read-only SQL on identity_db for the persisted ro
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import os
 import re
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -20,21 +18,14 @@ from html.parser import HTMLParser
 import httpx
 
 from config.settings import get_settings
-from tests.e2e.support import audit_support as aud
 from tests.e2e.support import user_enforcement_support as ue
 
 PKG = "/platform.identity.v1.AuthService"
 MINT = f"{PKG}/CreateHandoffCode"
-PEEK = f"{PKG}/PeekHandoffCode"
 REDEEM = f"{PKG}/RedeemHandoffCode"
 REFRESH = f"{PKG}/RefreshSession"
 SELLER = "HANDOFF_APP_SELLER"
 BUYER = "HANDOFF_APP_BUYER"
-UNSPECIFIED = "HANDOFF_APP_UNSPECIFIED"
-TTL_S = 60
-CODE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
-MINT_ACTION = "auth.handoff_mint"
-REDEEM_ACTION = "auth.handoff_redeem"
 
 
 @dataclass
@@ -85,10 +76,6 @@ def mint(token: str | None, app: str = SELLER) -> Outcome:
     return rpc(MINT, {"targetApp": app}, token)
 
 
-def peek(code: str, app: str = SELLER) -> Outcome:
-    return rpc(PEEK, {"code": code, "targetApp": app})
-
-
 def redeem(code: str, app: str = SELLER) -> Outcome:
     return rpc(REDEEM, {"code": code, "targetApp": app})
 
@@ -98,33 +85,12 @@ def minted_code(out: Outcome) -> str:
     return out.body.get("code", "")
 
 
-def result_of(out: Outcome) -> dict:
-    assert out.ok, f"redeem failed: {out.status} {out.body}"
-    return out.body.get("result") or {}
-
-
 def new_user(role: str = "buyer", prefix: str = "ho") -> dict:
     return ue.register_user(role, prefix)
 
 
-def revoke_source(user: dict) -> None:
-    from src.api.services import SessionService
-    from tests.e2e.flows import session_id_of
-
-    svc = SessionService(token=user["token"])
-    try:
-        svc.revoke_session(session_id_of(user["token"]))
-    finally:
-        svc.close()
-
-
 def refresh(refresh_token: str) -> Outcome:
     return rpc(REFRESH, {"refreshToken": refresh_token})
-
-
-def concurrently(n: int, fn) -> list:
-    with ThreadPoolExecutor(max_workers=n) as pool:
-        return list(pool.map(lambda _: fn(), range(n)))
 
 
 def _psql(sql: str) -> str:
@@ -153,21 +119,6 @@ def _psql(sql: str) -> str:
     return proc.stdout.strip()
 
 
-def rows_for(user_id: str) -> int:
-    return int(_psql(f"SELECT count(*) FROM handoff_codes WHERE user_id::text = '{user_id}';"))
-
-
-def rows_with_hash(code: str) -> int:
-    digest = hashlib.sha256(code.encode()).hexdigest()
-    return int(
-        _psql(f"SELECT count(*) FROM handoff_codes WHERE code_hash = decode('{digest}', 'hex');")
-    )
-
-
-def rows_containing_plaintext(code: str) -> int:
-    return int(_psql(f"SELECT count(*) FROM handoff_codes t WHERE t::text LIKE '%{code}%';"))
-
-
 def redeemed_at_is_null(code: str) -> bool:
     digest = hashlib.sha256(code.encode()).hexdigest()
     return (
@@ -176,24 +127,6 @@ def redeemed_at_is_null(code: str) -> bool:
         )
         == "t"
     )
-
-
-def audit_entries(world, user_id: str, action: str) -> list[dict]:
-    resp = aud.query_events(aud.admin_token(world), actor_id=user_id, action=action)
-    assert resp.status_code == 200, f"QueryAuditLog failed: {resp.status_code} {resp.text[:200]}"
-    return [e for e in resp.json().get("events", []) if e.get("action") == action]
-
-
-def forbidden_forms(code: str, user_id: str, sid: str) -> list[str]:
-    digest = hashlib.sha256(code.encode())
-    return [
-        code,
-        digest.hexdigest(),
-        base64.b64encode(digest.digest()).decode(),
-        base64.urlsafe_b64encode(digest.digest()).decode().rstrip("="),
-        user_id,
-        sid,
-    ]
 
 
 def container_logs(container: str, since_epoch: float) -> str:
@@ -248,10 +181,6 @@ def parse_page(html: str) -> _FormParser:
     parser = _FormParser()
     parser.feed(html)
     return parser
-
-
-def page_text(html: str) -> str:
-    return re.sub(r"\s+", " ", " ".join(parse_page(html)._text)).strip()
 
 
 def app_client() -> httpx.Client:

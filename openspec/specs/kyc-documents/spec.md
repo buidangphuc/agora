@@ -20,7 +20,7 @@ from 1 to 5 MiB, and SHALL allow at most 10 open grants per user.
 #### Scenario: Upload that differs from the signature is refused by storage
 - **WHEN** the seller PUTs a body of a different content type or length than the one requested to `upload_url`
 - **THEN** the storage endpoint refuses the request with 403 and no object exists under `doc_ref`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Upload that differs from the signature is refused by storage
+- **VERIFIED BY**: `contexts/identity/verification/internal/objects/objects_test.go` `TestMinioStorageBehaviour`; `contexts/identity/verification/internal/objects/objects_test.go` `TestPresignPutSignsContentTypeAndLength`
 
 #### Scenario: Invalid type or size is rejected
 - **WHEN** a seller calls `CreateKycUploadUrl` with `image/gif`, or with `size_bytes` 0, or with `size_bytes` 5242881
@@ -51,7 +51,7 @@ unused, unexpired and uploaded with the granted size and content type, and keys 
 #### Scenario: Submit with one uploaded document
 - **WHEN** a seller uploads one image to a granted `doc_ref` and calls `SubmitKyc` with `doc_type` `national_id` and that `doc_ref`
 - **THEN** the call returns status `PENDING` and `GetVerificationStatus` for the seller returns `PENDING`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Submit with one uploaded document
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestSubmitKycWithOneUploadedDocument`; `contexts/identity/verification/internal/store/documents_test.go` `TestSubmitWithDocumentsHappyPath`
 
 #### Scenario: Submit with three documents
 - **WHEN** a seller uploads three granted objects and calls `SubmitKyc` with one `doc_ref` and two `additional_doc_refs`
@@ -193,7 +193,7 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Audit outage blocks the document
 - **WHEN** `audit` is unavailable and an admin calls `GetKycDocumentUrl`
 - **THEN** the call fails `UNAVAILABLE` and the response contains no `url`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Audit outage blocks the document
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetKycDocumentUrlAuditOutageBlocksDocument`
 
 #### Scenario: Index out of range or unknown submission
 - **WHEN** an admin calls `GetKycDocumentUrl` with index 3 on a submission with 3 documents, or with an unknown submission id
@@ -213,7 +213,7 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Bucket is not publicly readable
 - **WHEN** an anonymous client requests an object in `kyc-documents` without a signature
 - **THEN** the storage endpoint refuses the request with 403 and the bucket is configured with default server-side encryption
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Bucket is not publicly readable
+- **VERIFIED BY**: `contexts/identity/verification/internal/objects/objects_test.go` `TestMinioStorageBehaviour`; `contexts/identity/verification/internal/objects/compose_init_test.go` `TestComposeInitMakesPrivateEncryptedBucket`
 
 ### Requirement: Public badge exposes only a boolean
 
@@ -245,7 +245,7 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 #### Scenario: Rejected documents are deleted after 90 days
 - **WHEN** the sweeper runs on a submission rejected 91 days ago
 - **THEN** its objects no longer exist in the bucket, `GetKycDocumentUrl` for it fails `NOT_FOUND`, and its status remains `REJECTED`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Rejected documents are deleted after 90 days
+- **VERIFIED BY**: `contexts/identity/verification/internal/retention/sweeper_test.go` `TestScenarioRejectedDocumentsAreDeletedAfter90Days`; `contexts/identity/verification/internal/verification/verification_test.go` `TestDocumentKeyOfSweptDocumentIsNotFound`; `contexts/identity/verification/internal/app/retention_run_test.go` `TestRunSweepsRejectedDocumentsAfterRetention`
 
 #### Scenario: Documents inside the window are kept
 - **WHEN** the sweeper runs on a submission rejected 89 days ago, and on a verified unsuperseded submission

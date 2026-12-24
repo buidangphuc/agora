@@ -137,8 +137,7 @@ Lint config comes from `packages/go/.golangci.yml`.
 
 - `FEATURES.yaml` (in this directory) has 128 features: 15 `automated` (self-approval, approval, rejection, KYC documents and audit
   scenarios) and 113 `not-testable` unit-level entries.
-- E2E coverage: `verification_access.feature` and `verification_kyc_audit.feature` in
-  `e2e/tests/e2e/features/services/`, and `e2e/tests/e2e/features/verification/kyc_documents.feature`.
+- E2E coverage: `e2e/tests/e2e/features/services/verification_kyc_audit.feature` and `e2e/tests/e2e/features/verification/kyc_documents.feature`.
   Verify with `make -C e2e features-check`, and for a change
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.

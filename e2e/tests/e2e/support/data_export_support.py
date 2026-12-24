@@ -16,17 +16,7 @@ from src.constants import legal_versions as legal
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import user_enforcement_support as ue
 
-EXPORT = "/platform.identity.v1.PrivacyService/ExportMyData"
-CREATE_ADDRESS = "/platform.identity.v1.AddressService/CreateAddress"
 RECORD_CONSENT = "/platform.identity.v1.PrivacyService/RecordConsent"
-LIST_CONSENTS = "/platform.identity.v1.PrivacyService/ListMyConsents"
-
-MAX_BYTES = 1048576
-LOGIN_CAP = 1000
-
-
-def export(token: str | None) -> httpx.Response:
-    return ue.call(EXPORT, {}, token)
 
 
 def document(resp: httpx.Response) -> dict:
@@ -37,20 +27,6 @@ def document(resp: httpx.Response) -> dict:
 def raw_bytes(resp: httpx.Response) -> bytes:
     data = ue.body_of(resp).get("data", "")
     return base64.b64decode(data + "=" * (-len(data) % 4))
-
-
-def add_addresses(user: dict, n: int) -> list[str]:
-    ids = []
-    for i in range(n):
-        body = {
-            "recipientName": f"Export Probe {i}", "phone": "0912345678",
-            "street": f"{i + 1} Lieu Giai", "ward": "Phuong Lieu Giai",
-            "district": "Quan Ba Dinh", "city": "Ha Noi", "isDefault": i == 0,
-        }  # fmt: skip
-        resp = ue.call(CREATE_ADDRESS, body, user["token"])
-        assert resp.status_code == 200, f"CreateAddress {resp.status_code}: {resp.text[:300]}"
-        ids.append(ue.body_of(resp)["address"]["id"])
-    return ids
 
 
 def record_consents(user: dict, purposes: list[str]) -> None:
@@ -65,19 +41,6 @@ def record_consents(user: dict, purposes: list[str]) -> None:
     ]
     resp = ue.call(RECORD_CONSENT, {"records": records}, user["token"])
     assert resp.status_code == 200, f"RecordConsent {resp.status_code}: {resp.text[:300]}"
-
-
-def consent_total(user: dict) -> int:
-    resp = ue.call(LIST_CONSENTS, {"page": {"pageSize": 100}}, user["token"])
-    assert resp.status_code == 200, f"ListMyConsents {resp.status_code}: {resp.text[:300]}"
-    return len(ue.body_of(resp).get("records", []))
-
-
-def extra_logins(user: dict, ok: int, failed: int = 0) -> None:
-    for _ in range(ok):
-        ue.login(user)
-    for _ in range(failed):
-        assert ue.login_raw(user["username"], "wrong-" + user["password"]).status_code != 200
 
 
 def password_hash(user_id: str) -> str:

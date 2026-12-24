@@ -32,7 +32,6 @@ DLQ_TOPIC = "identity.events.verification.dlq"
 IDENTITY_TOPIC = "identity.events"
 USER_ERASED_TYPE = "platform.identity.v1.UserErased"
 PASSWORD = "Sup3r-secret-pass!"
-MIB = 1024 * 1024
 
 
 def s3_endpoint() -> str:
@@ -187,32 +186,6 @@ def poll(predicate, timeout_s: float, what: str, interval_s: float = 2.0):
         if time.monotonic() >= deadline:
             raise AssertionError(f"timed out after {timeout_s:.0f}s waiting for {what}")
         time.sleep(interval_s)
-
-
-def verification_container() -> str:
-    return os.getenv("VERIFICATION_CONTAINER", "agora-verification-1")
-
-
-def _reachable_through_gateway() -> bool:
-    resp = httpx.post(
-        f"{get_settings().gateway_url}/platform.verification.v1.VerificationService/GetPublicBadges",
-        json={"userIds": [str(uuid.uuid4())]},
-        timeout=30,
-    )
-    return resp.status_code == httpx.codes.OK
-
-
-def trigger_sweep() -> None:
-    from tests.e2e.support import apr_support as apr
-    from tests.e2e.support import pear_edge_support as pe
-
-    apr.dc("restart", "verification")
-    pe.wait_healthy(verification_container(), 120)
-    poll(_reachable_through_gateway, 60, "the gateway to reach verification again", 1.0)
-
-
-def sweep_wait_s() -> float:
-    return float(os.getenv("KYC_SWEEP_WAIT_S", "150"))
 
 
 def erasure_wait_s() -> float:

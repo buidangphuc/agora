@@ -1604,8 +1604,13 @@ features:
   - And the resolved link has click count 1
   tags:
   - sharing
-  status: automated
-  covered_by: services/new_services.feature::A created share link resolves back to its target with OG meta
+  status: not-testable
+  tests:
+    contract:
+    - "contexts/growth/referral/internal/rpc/sharing_test.go::TestSharingHandlerCreateThenResolve_HandlerRoundTrip"
+    integration:
+    - "contexts/growth/referral/internal/app/share_access_test.go::TestShareLinkAccessPerForwardedPrincipal"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: sharing-runtime.handler-round-trip-returns-the-stored-link
   title: Handler round trip returns the stored link
   persona: seller
@@ -2234,10 +2239,13 @@ features:
   acceptance:
     - "When user U created 3 links, user W created 1, and a `UserErased` for U is consumed"
     - "Then the 3 links of U have `created_by` `''` and still resolve with their original targets and `click_count`, and the link of W keeps `created_by` `W`"
-  tags: [sharing, user-erasure, e2e]
-  status: automated
-  covered_by: "services/share_link_user_erasure.feature::The creator is blanked and the link keeps working"
-  notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `contexts/growth/referral/internal/store` `TestEraseUserBlanksTheCreatorAndKeepsTheLinks` (Postgres)"
+  tags: [sharing, user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/app/erasure_test.go::TestErasureConsumerWiredOnIdentityTopic"
+      - "contexts/growth/referral/internal/store/erasure_share_links_test.go::TestEraseUserBlanksTheCreatorAndKeepsTheLinks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 
 - id: sharing.user-erasure.a-user-with-no-links-is-a-no-op
   title: "A user with no links is a no-op"

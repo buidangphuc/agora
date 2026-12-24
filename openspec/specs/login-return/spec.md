@@ -53,7 +53,7 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Successful login returns to the requested page
 - **WHEN** a user submits valid credentials on `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
 - **THEN** the browser lands on `/listing/abc?variant=v2`
-- **VERIFIED BY**: e2e `e2e/tests/e2e/features/auth/login_return.feature` `Successful login returns to the requested page`; unit `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`; `apps/buyer/src/app/(shop)/login/page.test.tsx` `passes a safe searchParams.returnUrl to the form`
 
 #### Scenario: Login without returnUrl goes home
 - **WHEN** a user submits valid credentials with no `returnUrl` field

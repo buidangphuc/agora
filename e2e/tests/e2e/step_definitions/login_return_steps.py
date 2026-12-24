@@ -78,12 +78,6 @@ def _sign_in_form(world: World) -> None:
     world.get_page(PageName.LOGIN).login(x["rr_username"], x["rr_password"])  # type: ignore[attr-defined]
 
 
-@when(parsers.parse('the buyer opens the login page with returnUrl "{target}" and signs in'))
-def open_login_and_sign_in(world: World, target: str) -> None:
-    world.page.goto(f"{BASE}/login?returnUrl={_enc(target)}", wait_until="domcontentloaded")
-    _sign_in_form(world)
-
-
 @when(parsers.parse('an anonymous visitor requests "{path}"'))
 def visitor_requests(world: World, path: str) -> None:
     _x(world)["rr_host"] = app_base(SETTINGS, path)
