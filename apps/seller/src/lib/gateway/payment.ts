@@ -13,8 +13,13 @@ export {
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { PayoutStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+
 import { formatDate } from "@/domain/dateTime";
-import type { PayoutDetails } from "@/features/seller/domain/payout";
+import type {
+  PayoutDetails,
+  PayoutStatusName,
+} from "@/features/seller/domain/payout";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -114,6 +119,37 @@ export async function requestPayout(
     accountName: details.accountName,
     idempotencyKey,
   });
+}
+
+export interface ViewPayout {
+  id: string;
+  amount: number;
+  bankCode: string;
+  status: PayoutStatusName;
+  reason: string;
+  createdAt: string;
+}
+
+function payoutStatusName(status: PayoutStatus): PayoutStatusName {
+  if (status === PayoutStatus.COMPLETED) return "COMPLETED";
+  if (status === PayoutStatus.REJECTED) return "REJECTED";
+  return "PENDING";
+}
+
+export async function listPayoutHistory(
+  sellerId: string,
+): Promise<ViewPayout[]> {
+  const res = await gateway().payment.listPayoutHistory({ sellerId });
+  return res.payouts.map((p) => ({
+    id: p.id,
+    amount: Number(p.amount),
+    bankCode: p.bankCode,
+    status: payoutStatusName(p.status),
+    reason: p.resolutionReason,
+    createdAt: p.createdAt
+      ? formatDate(Number(p.createdAt.seconds) * 1000)
+      : "",
+  }));
 }
 
 export interface ViewOrderSettlement {

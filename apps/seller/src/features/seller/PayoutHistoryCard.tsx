@@ -1,0 +1,96 @@
+import { formatPrice } from "@/components/ui/format";
+import type { ViewPayout } from "@/lib/gateway/payment";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { LinkButton } from "./LinkButton";
+import { SellerPagination } from "./SellerPagination";
+import { slicePage } from "./domain/listParams";
+import { PAYOUT_STATUS_TAGS, bankName } from "./domain/payout";
+
+const PAGE_SIZE = 10;
+
+const columns: TableColumn<ViewPayout>[] = [
+  {
+    key: "amount",
+    title: "Số tiền",
+    align: "right",
+    render: (p) => (
+      <span className="font-semibold tabular-nums">
+        {formatPrice(p.amount)}
+      </span>
+    ),
+  },
+  { key: "bank", title: "Ngân hàng", render: (p) => bankName(p.bankCode) },
+  { key: "createdAt", title: "Ngày yêu cầu", dataIndex: "createdAt" },
+  {
+    key: "status",
+    title: "Trạng thái",
+    render: (p) => {
+      const { label, color } = PAYOUT_STATUS_TAGS[p.status];
+      return (
+        <div className="space-y-1">
+          <Tag color={color}>{label}</Tag>
+          {p.status === "REJECTED" && p.reason ? (
+            <p className="text-sm text-text-secondary">{p.reason}</p>
+          ) : null}
+        </div>
+      );
+    },
+  },
+];
+
+export function PayoutHistoryCard({
+  payouts,
+  page,
+  hrefFor,
+  retryHref,
+}: {
+  payouts: ViewPayout[] | null;
+  page: number;
+  hrefFor: (page: number) => string;
+  retryHref: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Lịch sử rút tiền</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {payouts === null ? (
+          <Alert
+            type="error"
+            description="Không tải được lịch sử rút tiền."
+            action={
+              <LinkButton href={retryHref} size="sm">
+                Thử lại
+              </LinkButton>
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            <Table
+              caption="Lịch sử rút tiền"
+              columns={columns}
+              dataSource={slicePage(payouts, page, PAGE_SIZE)}
+              rowKey="id"
+              emptyText="Chưa có yêu cầu rút tiền nào"
+            />
+            <SellerPagination
+              current={page}
+              total={payouts.length}
+              pageSize={PAGE_SIZE}
+              hrefFor={hrefFor}
+            />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

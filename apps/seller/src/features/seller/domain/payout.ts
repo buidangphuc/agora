@@ -9,6 +9,17 @@ export type PayoutResult =
   | { ok: true }
   | { ok: false; error: string; unanswered?: true };
 
+export type PayoutStatusName = "PENDING" | "COMPLETED" | "REJECTED";
+
+export const PAYOUT_STATUS_TAGS: Record<
+  PayoutStatusName,
+  { label: string; color: "warning" | "success" | "danger" }
+> = {
+  PENDING: { label: "Đang chờ", color: "warning" },
+  COMPLETED: { label: "Đã chuyển tiền", color: "success" },
+  REJECTED: { label: "Bị từ chối", color: "danger" },
+};
+
 export const PAYOUT_BANKS = [
   { value: "VCB", label: "Vietcombank" },
   { value: "CTG", label: "VietinBank" },
@@ -21,6 +32,12 @@ export const PAYOUT_BANKS = [
   { value: "TPB", label: "TPBank" },
   { value: "STB", label: "Sacombank" },
 ];
+
+export function bankName(bankCode: string): string {
+  return (
+    PAYOUT_BANKS.find((bank) => bank.value === bankCode)?.label ?? bankCode
+  );
+}
 
 const ACCOUNT_NAME_MAX = 128;
 

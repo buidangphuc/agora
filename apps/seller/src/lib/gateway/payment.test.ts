@@ -26,6 +26,7 @@ function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   const payment = {
     getOrderSettlement: vi.fn(),
     getPayment: vi.fn(),
+    listPayoutHistory: vi.fn(),
     requestPayout: vi.fn(),
     ...rpcs,
   };
