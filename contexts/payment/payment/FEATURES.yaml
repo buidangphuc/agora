@@ -1014,6 +1014,8 @@ features:
         - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_MessageNamesReleaseInstantWithoutAmounts"
       unit:
         - "contexts/payment/payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
+      property:
+        - "contexts/payment/payment/internal/store/holdback_property_test.go::TestAHeldPayoutPassesAtTheNamedInstantAndNotBefore"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-an-invalid-hold-window-refuses-to-start
@@ -4485,6 +4487,12 @@ features:
     - monetization
     - unit
     status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/commission_math_test.go::TestCommissionAmount_RoundsHalfUpToWholeVND"
+      property:
+        - "contexts/payment/payment/internal/store/commission_property_test.go::TestCommissionIsTheNearestShareOfTheBaseAndGrowsWithIt"
     notes: "VERIFIED BY `contexts/payment/payment/internal/store/commission_math_test.go` `TestCommissionAmount_RoundsHalfUpToWholeVND`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.psc-a-redelivered-paid-event-books-no-second-commission
@@ -4697,6 +4705,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/commission_math_test.go::TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact"
       property:
+        - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheNearestShareAndEndsAtTheTotal"
         - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
       integration:
         - "contexts/payment/payment/internal/store/refund_order_pg_test.go::TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther"
@@ -5060,6 +5069,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AServiceOrAnUnidentifiedCallerNeverReadsIt"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-a-buyer-gets-not-found
@@ -5565,6 +5575,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsMasksResolvedAccountNumbers"
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestAResolvedPayoutShowsAtMostTheLastFourOfALongerAccountNumber"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.an-invalid-list-request-is-rejected
@@ -6096,6 +6107,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/clawback_test.go::TestClawback_CumulativeNeverExceedsShareAndEndsExact"
       property:
+        - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheNearestShareAndEndsAtTheTotal"
         - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
     notes: "VERIFIED BY payment `internal/store` `TestClawback_CumulativeNeverExceedsShareAndEndsExact`. Service-level only, no e2e scenario."
 
