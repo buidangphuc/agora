@@ -1185,6 +1185,23 @@ features:
         - "apps/seller/src/features/seller/PayoutButton.test.tsx::locks the fields while an attempt has no answer and resends the same submission: %s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-payout.a-refused-retry-of-an-unanswered-attempt-stays-locked
+    title: "Seller payout: A refused retry of an unanswered attempt stays locked"
+    persona: seller
+    priority: P1
+    summary: "Seller payout: A refused retry of an unanswered attempt stays locked (change admin-payout-queue)"
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "When the retry of an attempt without an answer is refused and the seller opens the dialog again"
+      - "Then the fields stay locked with their first values and the same submission is sent again"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::keeps the submission locked when the retry of an unanswered attempt is refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-payout.a-refused-attempt-can-be-corrected
     title: "Seller payout: A refused attempt can be corrected"
     persona: seller

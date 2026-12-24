@@ -44,8 +44,9 @@ export function validatePayoutAmount(
 /**
  * "Rút tiền": opens a confirm Modal (amount defaults to the whole balance) that
  * asks for the bank account. Disabled with an explanation while the balance is 0.
- * While an attempt has no answer the fields keep its values and stay locked: a
- * retry with the same key returns the first payout with its first bank details.
+ * After an attempt without an answer the fields keep its values and stay locked
+ * until a retry succeeds: the first attempt may be booked even if a retry is
+ * refused, and the same key returns that payout with its first bank details.
  * The Server Action revalidates /seller/wallet, so balance and ledger refresh.
  */
 export function PayoutButton({
@@ -101,12 +102,13 @@ export function PayoutButton({
     );
     if (!ran.ok) return;
     const res = ran.value;
-    setUnanswered(!res.ok && res.unanswered === true);
     if (res.ok) {
+      setUnanswered(false);
       submissionKey.current = "";
       setOpen(false);
       toast.success("Đã tạo lệnh rút tiền");
     } else {
+      if (res.unanswered) setUnanswered(true);
       setError(res.error);
       toast.error(res.error);
     }
