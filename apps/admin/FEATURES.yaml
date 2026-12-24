@@ -47,6 +47,9 @@ features:
     tags: [admin, observability]
     status: not-testable
     tests:
+      contract:
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
       unit:
         - "apps/admin/src/features/admin/Cockpit.test.tsx::shows no request rate for a service reporting NO_DATA"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -139,6 +142,9 @@ features:
     tags: [admin, observability]
     status: not-testable
     tests:
+      contract:
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows no figure of a degraded answer"
       unit:
         - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitDegradedNoPrometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
