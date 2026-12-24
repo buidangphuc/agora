@@ -18,5 +18,5 @@
 ## 4. Verification
 
 - [x] 4.1 Suites of the unit and the local gate
-- [ ] 4.2 On a feature env with `ga4-fixture.override.yaml`: `tracking/ga4_export_import.feature`, then a fixture for the day
+- [x] 4.2 On a feature env with `ga4-fixture.override.yaml`: `tracking/ga4_export_import.feature`, then a fixture for the day
   before yesterday is imported after a restart without the CLI
