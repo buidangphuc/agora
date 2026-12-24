@@ -651,6 +651,13 @@ features:
       - "Redelivered and stale events change nothing (unit-verified)"
     tags: [recsys, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_nearline.py::test_a_redelivered_event_is_applied_once"
+        - "contexts/ai/recsys/tests/test_nearline.py::test_events_older_than_the_window_are_ignored"
+        - "contexts/ai/recsys/tests/test_nearline_faults.py::test_an_event_cut_by_a_redis_failure_is_applied_once_by_its_redelivery"
+      integration:
+        - "contexts/ai/recsys/tests/test_consumers_real_broker.py::test_a_restarted_nearline_consumer_applies_the_records_the_crash_left"
     notes: "add-recsys-nearline-signals: VERIFIED BY contexts/ai/recsys/tests/test_nearline.py. Not verifiable end to end: the gateway stamps every event's id and time, so no public-edge call can redeliver an envelope or produce an old one."
 
   - id: recsys.mlr-nearline-undecodable
@@ -3048,6 +3055,11 @@ features:
       - "Then the process exits non-zero with the offset uncommitted and the restart replays the event to completion"
     tags: [user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_erasure.py::test_aue20_redis_failure_exits_without_commit_and_restart_replays"
+      integration:
+        - "contexts/ai/recsys/tests/test_consumers_real_broker.py::test_a_restarted_erasure_consumer_replays_only_the_unhandled_records"
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/recsys/tests/test_erasure.py test_aue20_redis_failure_exits_without_commit_and_restart_replays. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
 
   - id: recsys.aue-21-redelivery-and-missing-keys-are-no-ops
