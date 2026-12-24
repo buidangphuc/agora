@@ -1,6 +1,6 @@
 # Backlog: plan for every point
 
-Status: FINAL, 2026-12-24. Built: K6 and F1 (wave 4a, 2026-12-25). This continues [plan.md](plan.md): waves 2 to 8 stay as they are, a few packages here are pulled into them, and the rest runs as waves 9 to 19. Details: [backlog-packages.md](backlog-packages.md). Rules, sizes and the definition of done are those of plan.md.
+Status: FINAL, 2026-12-24. Built: K6 and F1 (wave 4a, 2026-12-25), V1 (PR 166) and V2 (with the test rework); V3 is reduced to a scan of real pages. This continues [plan.md](plan.md): waves 2 to 8 stay as they are, a few packages here are pulled into them, and the rest runs as waves 9 to 19. Details: [backlog-packages.md](backlog-packages.md). Rules, sizes and the definition of done are those of plan.md.
 
 ## 1. Owner decisions, 2026-12-24
 
@@ -28,7 +28,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | K6 | Days are cut at midnight in Vietnam | M | high | 4 | N-04 |
 | V2 | Property tests for money and stock | M | high | 5 | N-21 |
 | C8 | One Vietnamese document with all questions for the DPO and legal | M | high | 7 | - |
-| V3 | Accessibility check of the main pages | M | medium | 8 | N-22 |
+| V3 | Accessibility scan of the real main pages | M | medium | 8 | N-22 |
 | K1 | Checkout shows only the payment methods the payment service can serve | S | medium | 8 | X-35 |
 | C1 | The staging gateway starts with its own secret and runs one canary | S | low | 9 | N-06 |
 | C9 | A backup can be restored, and the restore is timed | M | medium | 9 | N-12 |
@@ -83,7 +83,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 - **C8** into wave 7. Checked again, still right. Legal and the DPO need the longest time. All packages it waits for (T1, T2, T5, W5, M4, M8) are merged after wave 6. It edits only docs/legal and its own lines in BACKLOG.md. The xu decisions are final, so their questions go into the first version.
 - **K1** into wave 8. New entry. It includes change C of K2 (method read from the order). M3 (wave 2), M7 (wave 6) and W8 (wave 7, gaps.md) are merged. D6 and D7 do not touch payment, payment.proto, gateway payment.go or the checkout screens. With K1 here, the payment chain and the policy.go chain each move up one wave, so K8a starts in wave 13 and the whole plan ends one wave earlier. Merge it before the full e2e run that closes wave 8.
 
-- **V1 to V4** are the missing test types of `docs/asdlc/ASDLC-v2.md` section 7a. The owner approved their scope and order on 2026-12-24. V1 is a small PR of its own between waves 3 and 4, because T8 (wave 4) also edits tools/asdlc and every later wave gains from it. V2 goes into wave 5 and adds only new test files. V3 goes into wave 8, where no other package except K1 edits a screen. V4 waits for package A5 of the deploy platform plan (`plans/context-deploy`, not merged yet), whose stop gives the measured memory. It should be done by wave 12, before the xu chain. The fifth missing type, smoke, is not a package here: one shared set is part of A4 of that plan.
+- **V1 to V4** are the missing test types of `docs/asdlc/ASDLC-v2.md` section 7a. The owner approved their scope and order on 2026-12-24. V1 is built (PR 166). V2 is built ahead of its wave, with the rework of the test suite. The component tests of the three apps run axe since then, so V3 keeps only the scan of real pages. V3 goes into wave 8, where no other package except K1 edits a screen. V4 waits for package A5 of the deploy platform plan (`plans/context-deploy`, not merged yet), whose stop gives the measured memory. It should be done by wave 12, before the xu chain. The fifth missing type, smoke, is not a package here: one shared set is part of A4 of that plan.
 
 ### New waves
 
@@ -130,10 +130,10 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 - Gateway and web values in GitOps: C1 (9), C2 (10), C3 (11), C4 (12). The cluster Makefile: C9 (9), C2, C3, C4, C5 (13), C6 (14). Cluster packages share one kind cluster, so only one runs its proof at a time.
 - C2 makes the caller lists exact, so a later call without its policy entry turns the test red. This concerns K7 (referral to audit) and C6 (gateway and ai to eval).
 - F7 (10) then F9 (11) edit e2e/fakes/llm_fake. F9 (11) comes before P5 (12) in the seller listing form.
-- V2 against later packages: a package that changes a money or stock rule updates its property in the same PR. K8b to K8f change most of them.
+- V2 against later packages: a package that changes a money or stock rule updates its property (`*_property*_test.go`) in the same PR. K8b to K8f change most of them.
 - V3 against K1 (wave 8): K1 edits the checkout screens. V3 scans them after K1 is merged, in the integration branch.
 - V4 against K15 (wave 13): V4 has its own checks through the API. When K15 exists, the load test runs the K15 comparison instead of repeating its rules.
-- V1, V2, V3 and V4 each delete their row under "Not in place yet" in ASDLC-v2.md section 7a and in the same PR change the phase table if needed.
+- V3 and V4 each delete their row under "Not in place yet" in ASDLC-v2.md section 7a and in the same PR change the phase table if needed. V1 and V2 have done so.
 - K6 against P9: K6 cuts weeks at Monday in Vietnam, while the P9 design says Monday in UTC. P9 must follow K6.
 - F6 against its own decision 'one review after the last planned change': nine later packages change referral or promotion. The review still comes first, because K7 and K8a extend the handlers with the suspected defect; each later package gets its own privacy review.
 - K9, K11 (wave 10) both work in apps/seller/src/features/seller, but in different files (AdCampaignTable against ProductTable and ProductList). Merge K9 first.

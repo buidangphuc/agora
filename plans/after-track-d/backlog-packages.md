@@ -88,7 +88,9 @@ Wave 3, size S, value low. Covers C-19.
 
 Before wave 4, size S, value high. Covers N-20.
 
-**Goal.** A data race inside a Go service turns the gate red. Today `make test UNIT=<unit>` has `-race`, but the job `go` of tools/asdlc/ci_local.sh runs `go test -p 2 ./...` without it.
+**Built** in PR 166: the `go` job and `red_first.sh` run with `-race`, a package may take 20 minutes, and latency limits do not count under the detector.
+
+**Goal.** A data race inside a Go service turns the gate red. Before the package, `make test UNIT=<unit>` had `-race`, but the job `go` of tools/asdlc/ci_local.sh ran `go test -p 2 ./...` without it.
 
 **Steps**
 
@@ -154,7 +156,9 @@ Wave 4, size M, value high. Covers N-04.
 
 Wave 5, size M, value high. Covers N-21.
 
-**Goal.** The rules that must always hold for money and stock are tested with generated input, not only with chosen examples. ASDLC-v2.md section 7 asks for this today, and no such test exists.
+**Built** ahead of its wave, with the rework of the test suite: `rapid` properties in order, payment, promotion and listing as listed below, and also in referral, engagement, identity, verification, search, chat, notification, eval and the gateway. The row in section 7a is gone.
+
+**Goal.** The rules that must always hold for money and stock are tested with generated input, not only with chosen examples. ASDLC-v2.md section 7 asks for this, and before the package no such test existed.
 
 **Steps**
 
@@ -225,18 +229,18 @@ Wave 7, size M, value high. Covers no single point.
 
 **Waits for.** The answers of legal and the DPO. They also supply the seven legal texts, the operator details, the KYC consent wording and the list of prohibited goods, which nobody here can write.
 
-## V3. Accessibility check of the main pages
+## V3. Accessibility scan of the real main pages
 
 Wave 8, size M, value medium. Covers N-22.
 
-**Goal.** The main pages of the three apps have no serious accessibility error that a tool can find, and a new one turns a test red. Today axe-core runs only in two test files of packages/web, so no real page is checked.
+**Goal.** The main pages of the three apps have no serious accessibility error that a tool can find, and a new one turns a test red. Today axe-core runs in component tests of the three apps and of packages/web, without the rules for contrast, heading order and landmarks, so no real page is checked.
 
 **Steps**
 
 1. A step "the page has no serious accessibility violation" in e2e: it loads axe-core from the root node_modules into the page and fails on impact serious or critical, with rule, element and page in the message -> verify: a planted input without a label is reported
 2. One read-only scenario per app that visits its main pages. Buyer: home, search, product, cart, checkout, login. Seller: product list, product form, orders. Admin: moderation, users. Each at desktop width, and the buyer pages also at 375 px -> verify: the first run gives the list of findings
 3. Fix the findings, first in packages/web, then in the apps -> verify: green without a list of exceptions; a finding that needs a design decision goes to the owner
-4. Move the axe helper that the two test files of packages/web copy into one shared test helper -> verify: `npm run check` in packages/web
+4. The shared helper `packages/web/ui/src/testing/axe.ts` exists. Move the two test files that still call axe-core themselves to it (`packages/web/ui/src/ui.test.tsx`, `packages/web/template/components/error-boundaries.test.tsx`) -> verify: `npm run check` in packages/web
 5. FEATURES.yaml entries, the page list in e2e/README.md, and the row in section 7a -> verify: `make -C e2e features-check`
 
 **Proof.** The scenarios are red on the pages of today where they have findings, and green after the fixes. If a page has none, a planted error proves the check.
@@ -249,7 +253,7 @@ Wave 8, size M, value medium. Covers N-22.
 
 **Decisions**
 
-- Real pages in e2e, not each component. Reason: labels, heading order and contrast depend on the whole page, and the shared components are covered already.
+- Real pages in e2e, not each component. Reason: heading order, landmarks and contrast depend on the whole page, and the forms and shared components are covered already.
 - Only serious and critical count. Reason: a check with many small findings is soon ignored.
 
 ## K1. Checkout shows only the payment methods the payment service can serve
