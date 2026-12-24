@@ -122,7 +122,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` is in this repo: 10 entries, all `not-testable`
+- `FEATURES.yaml` is in this repo: 11 entries, all `not-testable`
   (verified by the tests they name). The e2e runs of its callers use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
   overlay `e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
   `e2e/compose/README.md`). `search/hybrid_retrieval.feature` and `ai/assistant_grounding.feature` in `e2e/tests/e2e/features/` go through it.

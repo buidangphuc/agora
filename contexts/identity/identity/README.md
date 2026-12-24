@@ -255,7 +255,7 @@ Postgres-backed tests start a throwaway container through the SDK `testkit` and 
 
 ## Spec and verification
 
-`FEATURES.yaml` (523 features: 15 `automated`, 508 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
+`FEATURES.yaml` (537 features: 15 `automated`, 522 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
 set including key rotation, session revocation/device+IP, SSO hand-off and seller onboarding) maps each feature to its e2e
 scenario in `covered_by` or to its lower tests in `tests`. Verify with `make -C e2e features-check`, and for an OpenSpec
 change `make -C e2e spec-check CHANGE=<id>`. Changes go through OpenSpec

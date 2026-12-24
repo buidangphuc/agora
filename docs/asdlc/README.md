@@ -5,14 +5,14 @@ maintain a large multi-service system without the system drifting, breaking its 
 prove nothing. The marketplace in this repository ([overview](../../README.md)) is its testbed. It is big and coupled
 enough that unstructured "prompt and hope" development fails quickly.
 
-State on 2026-12-24:
+State on 2026-12-25:
 
 | | |
 |---|---|
 | System | **29** units in [`units.yaml`](../../units.yaml), 21 of them in **10** bounded contexts |
-| Commits | **5,975**, of which **4,807** are co-authored by an agent |
-| Requirement changes run through the lifecycle | **373** archived OpenSpec changes, **282** capability specs |
-| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **8,232**: 309 `automated` end to end, 7,912 `not-testable` end to end (proven by unit or integration tests), 11 `planned` |
+| Commits | **6,643**, of which **5,417** are co-authored by an agent |
+| Requirement changes run through the lifecycle | **392** archived OpenSpec changes, **285** capability specs |
+| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **8,279**: 310 `automated` end to end, 7,958 `not-testable` end to end (proven by unit or integration tests), 11 `planned` |
 | End-to-end suite | **170** `.feature` files, run in a parallel and a serial part |
 | Gates | **4** question sets (`spec`, `task`, `feature`, `release`) with 32 questions, each traced to a standard; **10** default gate jobs and two on request |
 
