@@ -90,24 +90,12 @@ class CheckoutPage(BasePage):
         return self.page.get_by_test_id(f"shop-voucher-{seller_id}")
 
     @property
-    def voucher_input(self) -> Locator:
-        return self.platform_voucher.locator('input[name="voucher_code"]')
-
-    @property
-    def apply_voucher_button(self) -> Locator:
-        return self.platform_voucher.get_by_role("button", name="Áp dụng")
-
-    @property
     def voucher_discount(self) -> Locator:
         return self.page.get_by_test_id("voucher-discount").last
 
     @property
     def order_total(self) -> Locator:
         return self.page.get_by_test_id("order-total")
-
-    @property
-    def voucher_error(self) -> Locator:
-        return self.platform_voucher.get_by_role("alert")
 
     # ── Confirm step ──────────────────────────────────────────────────────
     @property

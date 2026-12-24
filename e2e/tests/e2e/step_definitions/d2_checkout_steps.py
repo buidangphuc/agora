@@ -200,23 +200,6 @@ def summary_sticky(world: World) -> None:
     assert box["x"] > main["x"] + main["width"] / 2, (box, main)
 
 
-# ── Analytics ────────────────────────────────────────────────────────────
-def datalayer(world: World, event: str) -> list[dict]:
-    return world.page.evaluate(
-        "(name) => (window.dataLayer || []).filter((e) => e.event === name)", event
-    )
-
-
-@then(parsers.parse('exactly one "{event}" event was pushed with the cart items and value'))
-def one_event_with_items(world: World, event: str) -> None:
-    events = datalayer(world, event)
-    assert len(events) == 1, events
-    blob = str(events[0])
-    shop = world.state.extra["d2_shops"][0]
-    assert shop["title"] in blob or shop["listing_id"] in blob, blob
-    assert str(shop["price"]) in blob, blob
-
-
 # ── Placing an order ─────────────────────────────────────────────────────
 @when("the buyer places the order while the server is slow")
 def place_slow(world: World) -> None:

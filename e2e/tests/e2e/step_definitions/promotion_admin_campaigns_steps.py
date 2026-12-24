@@ -53,9 +53,6 @@ def active_campaign(world: World) -> None:
     st["campaign"] = ac.seller_campaign(st["seller"], st["listing"])
 
 
-# ── Whens ────────────────────────────────────────────────────────────────
-
-
 # ── Thens ────────────────────────────────────────────────────────────────
 
 

@@ -7,7 +7,6 @@ support/kyc_documents_support. Sellers are named ("A", "B", ...) per scenario; t
 
 from __future__ import annotations
 
-import time
 import uuid
 
 import httpx
@@ -74,10 +73,6 @@ def _body(world: World) -> dict:
     return _json(_x(world)["resp"])
 
 
-def _last_sub(person: dict) -> str:
-    return person["subs"][-1]
-
-
 def _submit(person: dict, docs: int = 1) -> str:
     sub_id, refs, bodies = kyc.submit_with_uploads(person["svc"], docs)
     person["subs"].append(sub_id)
@@ -91,11 +86,6 @@ def _review(world: World, sub_id: str, decision: str, reason: str | None = None)
 
 
 # ── Givens ────────────────────────────────────────────────────────────────
-
-
-@given(parsers.parse('seller "{name}" is registered'))
-def seller_registered(world: World, name: str) -> None:
-    _person(world, name)
 
 
 @given(parsers.parse('seller "{name}" has a pending KYC submission'))
@@ -134,16 +124,6 @@ def seller_has_rejected_second(world: World, name: str, reason: str) -> None:
 # ── Whens ─────────────────────────────────────────────────────────────────
 
 
-@when(parsers.parse('the admin requests document {idx:d} of the submission of seller "{name}"'))
-def admin_requests_doc(world: World, idx: int, name: str) -> None:
-    resp = _set(
-        world, _admin_svc(world).get_kyc_document_url_response(_last_sub(_person(world, name)), idx)
-    )
-    _x(world)["doc_asked_at"] = time.monotonic()
-    if resp.status_code == 200:
-        _x(world)["doc_url"] = resp.json().get("url")
-
-
 @when(
     parsers.parse(
         'an anonymous caller asks for the public badges of sellers "{a}", "{b}", "{c}" and an unknown id'
@@ -179,38 +159,6 @@ def seller_reads_status(world: World, name: str, status: str) -> None:
 @then(parsers.parse('the reject_reason_code is "{code}"'))
 def reject_reason(world: World, code: str) -> None:
     assert _x(world)["status_res"].get("rejectReasonCode") == code, _x(world)["status_res"]
-
-
-@then("the document link expires in 5 minutes")
-def doc_link_expiry(world: World) -> None:
-    ahead = kyc.seconds_ahead(_body(world)["expiresAt"])
-    assert abs(ahead - 5 * 60) <= 30, f"expires_at is {ahead:.0f}s ahead, want 300 +-30"
-
-
-@then("a GET of the document link returns the uploaded bytes")
-def doc_link_bytes(world: World) -> None:
-    p = _person(world, "A")
-    got = kyc.http_get(_x(world)["doc_url"])
-    assert got.status_code == 200, f"GET answered {got.status_code}: {got.text[:200]}"
-    assert got.content == p["sub_bodies"][-1][0], "the document link must serve the uploaded bytes"
-
-
-@then(
-    parsers.parse(
-        'exactly one kyc.document_view audit event exists for the submission of seller "{name}" by the admin'
-    )
-)
-def one_view_event(world: World, name: str) -> None:
-    event = aud.assert_one_event(
-        world,
-        target_type=TARGET,
-        target_id=_last_sub(_person(world, name)),
-        action="kyc.document_view",
-        actor_id=kyc.jwt_sub(_x(world)["kyc_admin_token"]),
-    )
-    assert "kyc/" not in str(
-        event.get("metadata")
-    ), f"audit metadata must not hold the key: {event}"
 
 
 @then(parsers.parse('{n:d} badge entries are returned with verified true only for seller "{name}"'))

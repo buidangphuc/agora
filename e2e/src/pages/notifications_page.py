@@ -33,10 +33,6 @@ class NotificationsPage(BasePage):
     def notification_items(self) -> Locator:
         return self.page.get_by_test_id("notification-item")
 
-    def notifications_of_type(self, notif_type: str) -> Locator:
-        """Notification rows by data-type, e.g. "price_drop" | "back_in_stock"."""
-        return self.page.locator(f'[data-testid="notification-item"][data-type="{notif_type}"]')
-
     @property
     def unread_items(self) -> Locator:
         return self.notification_items.filter(has_text="Chưa đọc")

@@ -97,10 +97,6 @@ def get_dispute(w: OicWorld, actor: Actor, dispute_id: str) -> dict:
     )
 
 
-def list_order_disputes(w: OicWorld, actor: Actor | None, order_id: str) -> httpx.Response:
-    return post(w, actor, ENGAGEMENT, "ListOrderDisputes", {"orderId": order_id})
-
-
 def audit_events(w: OicWorld, dispute_id: str) -> list[dict]:
     token = admin(w).token
     resp = aud.query_events(

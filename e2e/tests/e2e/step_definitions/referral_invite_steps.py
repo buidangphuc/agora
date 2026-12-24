@@ -7,14 +7,13 @@ the referral page itself renders (GetMyReferral, ListReferralRewards).
 
 from __future__ import annotations
 
-import re
 import time
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 from zoneinfo import ZoneInfo
 
-from playwright.sync_api import Locator, expect
+from playwright.sync_api import Locator
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
@@ -31,7 +30,6 @@ from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 BASE = SETTINGS.base_url.rstrip("/")
-CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 ATTRIBUTION_WAIT_S = 45
 SETTLE_S = 4
 HCM = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -143,9 +141,6 @@ def seller_with_listing(world: World) -> None:
 
 
 # ── S1 / S4 ────────────────────────────────────────────────────────────────────
-@then(parsers.parse('the toast "{text}" is shown'))
-def toast_shown(world: World, text: str) -> None:
-    expect(_toast(world, text).first).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 @then(parsers.parse('the visitor is on the login page with returnUrl "{expected}"'))

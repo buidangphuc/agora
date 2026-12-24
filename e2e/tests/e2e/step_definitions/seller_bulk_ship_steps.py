@@ -110,12 +110,6 @@ def no_failure(world: World) -> None:
     expect(results).not_to_contain_text(CANCELLED_REASON)
 
 
-def _statuses(world: World) -> dict[str, str]:
-    seller = _st(world)["seller"]
-    svc = OrderService(token=seller["token"])
-    return {o: svc.get_order(o).get("order", {}).get("status", "") for o in _st(world)["orders"]}
-
-
 @then(parsers.parse('{count:d} of the bulk-ship orders show "Đang giao" on the order list'))
 def shipped_on_list(world: World, count: int) -> None:
     _open_list(world)

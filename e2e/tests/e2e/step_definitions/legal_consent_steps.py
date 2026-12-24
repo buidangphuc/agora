@@ -5,7 +5,6 @@ Black box through the gateway (Connect JSON).
 
 from __future__ import annotations
 
-import subprocess
 import time
 
 from config.settings import get_settings
@@ -17,7 +16,6 @@ from tests.e2e.support.world import World
 
 TERMS = "CONSENT_PURPOSE_TERMS"
 PRIVACY = "CONSENT_PURPOSE_PRIVACY_POLICY"
-PERSONALIZATION = "CONSENT_PURPOSE_PERSONALIZATION"
 
 
 def _x(world: World) -> dict:
@@ -72,5 +70,3 @@ def _all_records(token: str, page_size: int = 100) -> list[dict]:
         if not cursor:
             return out
     raise AssertionError("ListMyConsents never ended the cursor chain")
-
-

@@ -22,7 +22,6 @@ FLASH = "/platform.promotion.v1.FlashSaleService/"
 FLAG_KEY = "flash-sale-enabled"
 LISTING_PRICE = 5_000_000
 SALE_PRICE = 4_000_000
-SCHEDULED = "CAMPAIGN_STATUS_SCHEDULED"
 CANCELLED = "CAMPAIGN_STATUS_CANCELLED"
 
 iso = av.iso

@@ -16,7 +16,7 @@ from pytest_bdd import given, parsers, then, when
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
-from tests.e2e.support.oic_order_support import Actor, OicWorld, ok
+from tests.e2e.support.oic_order_support import Actor, OicWorld
 
 _STATUS = {
     "PENDING": r.PENDING,
@@ -101,11 +101,6 @@ def seller_approves(prm, name):
 def seller_refunds(prm, name):
     prm.responses["last"] = r.set_return_status(prm, _seller(prm), _rid(prm, name), r.REFUNDED)
     prm.data["refunded_at"] = time.time()
-
-
-@any_step(parsers.parse("the seller refunds {amount:d} of the payment directly"))
-def seller_direct_refund(prm, amount):
-    ok(r.seller_refund(prm, _seller(prm), prm.data["tx_id"], amount))
 
 
 @then(parsers.re(r'the return "(?P<name>\w+)" reads (?P<status>[A-Z]+)$'))

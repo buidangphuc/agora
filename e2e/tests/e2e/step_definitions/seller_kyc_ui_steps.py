@@ -98,11 +98,6 @@ def seller_no_submission(world: World) -> None:
     assert k.status_of(_token(world)) == k.NOT_SUBMITTED
 
 
-@given("the seller was approved by an admin through ReviewKyc")
-def seller_approved(world: World) -> None:
-    k.verify_seller(_token(world))
-
-
 @given("another seller was approved by an admin through ReviewKyc")
 def other_seller_approved(world: World) -> None:
     token, _ = kyc.register(world, "seller")
@@ -223,13 +218,6 @@ def confirm_payout(world: World) -> None:
     page.fill_bank_details()
     time.sleep(plp_stack.require_hold_wait() + 4)
     page.confirm_payout.click()
-
-
-@then(parsers.parse('the toast "{text}" is shown'))
-def toast_shown(world: World, text: str) -> None:
-    expect(_wallet(world).page.get_by_text(text, exact=True)).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
 
 
 # ── Buyer app and shop page ──────────────────────────────────────────────

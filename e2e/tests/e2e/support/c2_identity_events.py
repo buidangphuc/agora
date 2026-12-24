@@ -7,8 +7,6 @@ gateway's `gateway_revocation_denylist_size` gauge through the stack's Prometheu
 
 from __future__ import annotations
 
-import os
-
 TOPIC = "identity.events"
 
 
@@ -31,7 +29,3 @@ def _ld(field: int, data: bytes) -> bytes:
 def _timestamp(epoch_s: float) -> bytes:
     secs = int(epoch_s)
     return _varint(1 << 3 | 0) + _varint(secs)
-
-
-def prometheus_url() -> str:
-    return os.getenv("PROMETHEUS_URL", "http://localhost:9090").rstrip("/")

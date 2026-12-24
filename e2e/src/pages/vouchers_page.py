@@ -13,11 +13,6 @@ class VouchersPage(BasePage):
     name = "vouchers"
 
     @property
-    def voucher_cards(self) -> Locator:
-        """Real vouchers from promotion, one card each (`data-code` = voucher code)."""
-        return self.page.get_by_test_id("voucher-card")
-
-    @property
     def tabs(self) -> Locator:
         return self.page.get_by_role("navigation", name="Tabs")
 

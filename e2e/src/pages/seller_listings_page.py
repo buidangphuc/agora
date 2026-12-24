@@ -86,9 +86,6 @@ class SellerListingsPage(BasePage):
     def product_row(self, title: str) -> Locator:
         return self.page.locator("tbody tr", has_text=title)
 
-    def delete_button(self, title: str) -> Locator:
-        return self.page.get_by_role("button", name=f"Xoá {title}")
-
     @property
     def delete_dialog(self) -> Locator:
         return self.page.get_by_role("dialog")

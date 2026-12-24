@@ -28,10 +28,6 @@ def _buyer(w: OicWorld, name: str) -> Actor:
 
 
 # ── Given ────────────────────────────────────────────────────────────────
-@given(parsers.parse('a seller with {n:d} published listing "{name}"'))
-def seller_one(efe, n, name):
-    e.seller_with_listings(efe, n)
-    efe.listings[name] = efe.listings.pop("L1")
 
 
 @given(parsers.re(r"a seller with (?P<n>\d+) published listings"))

@@ -72,14 +72,7 @@ def _new_session_owner(world: World, role: str, username: str | None = None) -> 
     return owner
 
 
-
-
 # ── users and codes ──────────────────────────────────────────────────────────
-@given("a signed-in buyer")
-@when("a signed-in buyer")
-@then("a signed-in buyer")
-def signed_in_buyer(world: World) -> None:
-    _new_session_owner(world, "buyer")
 
 
 def _settle(page) -> None:
@@ -113,13 +106,6 @@ def bob(world: World) -> None:
     owner = ho.new_user("seller", "bob")
     X(world)["bob"] = owner
     X(world)["bob_cookies"] = {"seller_session": owner["token"], "seller_refresh": owner["refresh"]}
-
-
-@given("a fresh seller-target code of the buyer")
-@when("a fresh seller-target code of the buyer")
-@then("a fresh seller-target code of the buyer")
-def fresh_seller_code(world: World) -> None:
-    _fresh(world, ho.SELLER)
 
 
 # ── peek ─────────────────────────────────────────────────────────────────────

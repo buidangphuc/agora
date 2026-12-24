@@ -9,13 +9,11 @@ cart/address. Mirrors the seeding + api-login pattern used by buyer/order steps.
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, timedelta
 
 from playwright.sync_api import expect
-from pytest_bdd import given, then, when
+from pytest_bdd import given, then
 
 from config.settings import get_settings
-from src.api.services import BaseService
 from src.constants import PageName, timeouts
 from src.models import Listing, User
 from src.pages import CheckoutPage
@@ -28,8 +26,6 @@ SETTINGS = get_settings()
 # Platform voucher already present in the promotion DB: 10% off, no min-spend.
 _SAVE10_PERCENT = 10
 _QUALIFYING_SUBTOTAL = 1_000_000  # >= 500k -> free shipping, so total = subtotal - discount
-_FLASH_SALE_PRICE = 499_000
-_FLASH_STOCK_CAP = 50
 
 
 def _vnd(text: str) -> int:
@@ -39,18 +35,6 @@ def _vnd(text: str) -> int:
     m = re.search(r"([\d.]+)\s*VND", text or "")
     cleaned = re.sub(r"[^\d]", "", m.group(1) if m else (text or ""))
     return int(cleaned) if cleaned else -1
-
-
-def _promotion_api(world: World, token: str | None = None) -> BaseService:
-    """A gateway client for promotion RPCs (no wrapper service exists yet).
-
-    The gateway rejects unauthenticated FlashSaleService/CreateCampaign with 401, so
-    callers pass the seeding seller's token."""
-    svc = world.state.extra.get("_promo_api")
-    if svc is None:
-        svc = BaseService(token=token)
-        world.state.extra["_promo_api"] = svc
-    return svc
 
 
 def _seed_seller_listing(world: World, price: int) -> Listing:
@@ -123,28 +107,3 @@ def voucher_discount_shown(world: World) -> None:
     ), f"order total {total} != {subtotal - expected_discount}"
     assert total < subtotal, "order total was not reduced by the voucher"
     world.logger.info(f"Discount {expected_discount} applied; total {total} (< {subtotal})")
-
-
-# ── Flash-sale storefront ────────────────────────────────────────────────
-@given("a listing with an active flash-sale campaign")
-def listing_with_flash_sale(world: World) -> None:
-    listing = _seed_seller_listing(world, 5_000_000)
-    resp = _promotion_api(world, world.state.seeded_seller.token).post(
-        "/platform.promotion.v1.FlashSaleService/CreateCampaign",
-        {
-            "listingId": listing.listing_id,
-            "salePrice": _FLASH_SALE_PRICE,
-            "stockCap": _FLASH_STOCK_CAP,
-            "startsAt": "2026-09-01T00:00:00Z",
-            "endsAt": (datetime.now(UTC) + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        },
-    )
-    campaign_id = (resp.get("campaign") or {}).get("id", "")
-    assert campaign_id, f"CreateCampaign returned no id: {resp}"
-    world.state.extra["campaign_id"] = campaign_id
-    world.logger.info(f"Active flash-sale campaign {campaign_id} for listing {listing.listing_id}")
-
-
-@when("a visitor views that listing")
-def visitor_views_listing(world: World) -> None:
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=world.state.listing.listing_id)

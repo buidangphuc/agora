@@ -47,10 +47,6 @@ class CartPage(BasePage):
         return self.page.get_by_text("Giỏ hàng của bạn đang trống", exact=False)
 
     @property
-    def continue_shopping_link(self) -> Locator:
-        return self.page.get_by_role("link", name="Tiếp tục mua sắm")
-
-    @property
     def checkout_unavailable_notice(self) -> Locator:
         # Shown (server-side) when the `checkout-enabled` kill-switch is OFF.
         return self.page.get_by_text("Thanh toán tạm thời không khả dụng", exact=False)

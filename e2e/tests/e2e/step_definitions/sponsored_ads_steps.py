@@ -132,25 +132,6 @@ def buyer_lists(world: World, placement: str, limit: int) -> None:
     st["ad_resp"] = _list(_buyer_token(world), placement, st["ad_category"], limit)
 
 
-@when("the buyer records a click for the served token")
-def buyer_clicks(world: World) -> None:
-    st = _x(world)
-    st["ad_click"] = _call(
-        _buyer_token(world), "RecordAdClick", {"impressionToken": st["ad_token"]}
-    )
-
-
 @then("the slots do not contain that listing")
 def slots_absent(world: World) -> None:
     assert _slot_for(world) is None, f"listing still served: {_x(world)['ad_resp'].text}"
-
-
-def _click(world: World, charged: bool) -> None:
-    body = _ok(_x(world)["ad_click"])
-    assert body.get("listingId") == _x(world)["ad_listing"], body
-    assert bool(body.get("charged", False)) is charged, body
-
-
-@then("the click is charged and names the listing")
-def click_charged(world: World) -> None:
-    _click(world, True)

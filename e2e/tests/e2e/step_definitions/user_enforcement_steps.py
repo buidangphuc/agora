@@ -8,7 +8,6 @@ on the rendered page, plus the stored status read back through the gateway.
 from __future__ import annotations
 
 import re
-from datetime import timedelta, timezone
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -18,8 +17,6 @@ from src.pages.admin_users_page import AdminUsersPage
 from src.pages.login_page import LoginPage
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
-
-VN = timezone(timedelta(hours=7))
 
 
 def _x(world: World) -> dict:

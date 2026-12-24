@@ -14,15 +14,12 @@ from __future__ import annotations
 
 import time
 
-from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.api.services import BaseService
-from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
 from src.models import Listing, User
-from src.pages import NotificationsPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api, seed_listing
 from tests.e2e.flows.oic_inv_flow import checkout as oic_checkout
@@ -141,15 +138,6 @@ def _poll_for_notification(
 
 
 # ── Alert delivery (async event flow) ────────────────────────────────────
-@given(parsers.parse('a buyer subscribed to a "{kind}" alert on a seeded listing'))
-def buyer_subscribed_for_delivery(world: World, kind: str) -> None:
-    # Back-in-stock only fires on a 0 -> positive transition the consumer has a
-    # prior 0 baseline for; seed such a listing with positive stock, subscribe,
-    # then the When step drops stock to 0 before restocking.
-    _seller, listing = _seed_seller_and_listing(world, price=2_000_000, stock=5)
-    buyer = _login_fresh_buyer(world)
-    _subscribe_alert(world, buyer.token, listing.listing_id, kind)
-    world.state.extra["alert_kind"] = kind
 
 
 @given(
@@ -200,28 +188,6 @@ def buyer_receives_exactly_one(world: World, kind: str) -> None:
         if str(n.get("type")) == _NOTIF_ENUM[kind] and n.get("linkUrl") == f"/listing/{listing_id}"
     ]
     assert len(matching) == 1, f"expected one {kind} notification, got {len(matching)}: {matching}"
-
-
-@when("the seller lowers the listing price")
-def seller_lowers_price(world: World) -> None:
-    seller = world.state.seeded_seller
-    listing_id = world.state.listing.listing_id
-    _update_listing(world, seller.token, listing_id, price=500_000)
-    world.logger.info(f"Seller lowered price for {listing_id} to 500000")
-
-
-@then(parsers.parse('a "{kind}" notification appears in the notifications center'))
-def notification_appears(world: World, kind: str) -> None:
-    listing_id = world.state.listing.listing_id
-    found = _poll_for_notification(world, kind, listing_id, _DELIVERY_POLL_SECONDS)
-    assert found, (
-        f"no {kind} notification for listing {listing_id} within "
-        f"{_DELIVERY_POLL_SECONDS}s — check the listing outbox relayed the listing's "
-        f"ListingChanged events in order and notification consumed them"
-    )
-    world.navigate_to(PageName.NOTIFICATIONS)
-    page: NotificationsPage = world.get_page(PageName.NOTIFICATIONS)  # type: ignore[assignment]
-    expect(page.notifications_of_type(kind).first).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 # ── Per-user isolation ───────────────────────────────────────────────────

@@ -17,7 +17,6 @@ from tests.e2e.step_definitions.pear_authz_payout_steps import *  # noqa: F401,F
 from tests.e2e.step_definitions.plp_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.plp_steps import _seller
 
-REFUSAL = "seller verification required"
 SEED_SCRIPT = Path(__file__).resolve().parents[4] / "tools/seed/seed-marketplace.sh"
 
 

@@ -8,12 +8,8 @@ from __future__ import annotations
 from pytest_bdd import parsers, then
 
 from tests.e2e.step_definitions.sponsored_ads_steps import *  # noqa: F401,F403
-from tests.e2e.step_definitions.sponsored_ads_steps import _call, _my_campaign, _x
+from tests.e2e.step_definitions.sponsored_ads_steps import _my_campaign
 from tests.e2e.support.world import World
-
-
-def _manage(world: World, token: str, method: str) -> None:
-    _x(world)["mgmt_resp"] = _call(token, method, {"campaignId": _x(world)["ad_campaign"]})
 
 
 @then(parsers.parse('the seller\'s listed campaign reads status "{status}" and spent {spent:d}'))

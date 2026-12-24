@@ -16,7 +16,6 @@ from src.core.base_page import BasePage
 
 VOUCHER_TAB = "Voucher của shop"
 FLASH_TAB = "Flash sale"
-FORBIDDEN_TITLE = "Không có quyền"
 VOUCHER_STATES = ("Đang chạy", "Sắp diễn ra", "Đã kết thúc", "Đã tắt")
 DUPLICATE_CODE = "Mã voucher đã tồn tại"
 STARTED_MEANWHILE = "Flash sale đã bắt đầu, không thể huỷ"
@@ -50,10 +49,6 @@ class SellerMarketingPage(BasePage):
     @property
     def nav_link(self) -> Locator:
         return self.page.get_by_role("link", name="Marketing", exact=True).first
-
-    @property
-    def forbidden(self) -> Locator:
-        return self.page.get_by_text(FORBIDDEN_TITLE).first
 
     @property
     def data_rows(self) -> Locator:

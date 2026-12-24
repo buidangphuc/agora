@@ -15,7 +15,6 @@ from src.core.base_page import BasePage
 TAB_NAME = "Xác minh người bán"
 NEXT_LINK = "Trang sau"
 EMPTY_TEXT = "Không có hồ sơ nào đang chờ duyệt."
-FORBIDDEN_TITLE = "Không có quyền"
 OPEN_LINK = "Mở tài liệu"
 APPROVE = "Duyệt"
 REJECT = "Từ chối"
@@ -50,10 +49,6 @@ class AdminKycQueuePage(BasePage):
     @property
     def next_link(self) -> Locator:
         return self.page.get_by_role("link", name=NEXT_LINK)
-
-    @property
-    def forbidden(self) -> Locator:
-        return self.page.get_by_text(FORBIDDEN_TITLE)
 
     def view_button(self, row: Locator, n: int) -> Locator:
         return row.get_by_role("button", name=f"Xem tài liệu {n}", exact=True)

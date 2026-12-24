@@ -10,7 +10,6 @@ scenario can assert the Connect error code (``resource_exhausted`` ...) and send
 from __future__ import annotations
 
 import json
-import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -37,10 +36,6 @@ CANCELLED = "ORDER_STATUS_CANCELLED"
 
 # Short-TTL overlay (e2e/compose/standing.yaml): RESERVATION_TTL=20s,
 # RESERVATION_SWEEP_INTERVAL=2s. TTL scenarios wait TTL + 2 x interval + margin.
-
-
-def domain_container() -> str:
-    return os.getenv("LISTING_CONTAINER", "agora-listing-1")
 
 
 @dataclass

@@ -103,12 +103,6 @@ def forget(listing_ids: Iterable[str]) -> None:
     )
 
 
-def set_stock(listing_ids: Iterable[str], stock: int) -> None:
-    """Change the projected stock of already indexed listings (ListingStockChanged) and wait."""
-    now = ev.now_ns()
-    _publish_all([(lid, ev.stock_changed(lid, stock, now)) for lid in sorted(set(listing_ids))])
-
-
 def serving_listing_ids() -> list[str]:
     """Every listing id of the serving item collection (the alias), empty when there is none."""
     found: list[str] = []

@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import struct
 import subprocess
 import time
@@ -77,27 +76,6 @@ def container_env(name: str) -> dict[str, str]:
         key, _, value = item.partition("=")
         env[key] = value
     return env
-
-
-def compose_env(service: str) -> dict[str, str]:
-    """The environment the root compose file gives `service` (a map or KEY=VALUE entries)."""
-    import yaml
-
-    compose = yaml.safe_load((REPO_ROOT / "infra/compose/services.yaml").read_text())
-    entries = compose["services"][service]["environment"]
-    if isinstance(entries, dict):
-        pairs = [(key, str(value)) for key, value in entries.items() if value is not None]
-    else:
-        pairs = [tuple(e.split("=", 1)) for e in entries if isinstance(e, str) and "=" in e]
-    return {key: _expand_compose_vars(value) for key, value in pairs}
-
-
-_COMPOSE_VAR = re.compile(r"\$\{(\w+)(?::-([^}]*))?\}")
-
-
-def _expand_compose_vars(value: str) -> str:
-    """Resolve `${NAME:-default}` the way compose does (environment first, then the default)."""
-    return _COMPOSE_VAR.sub(lambda m: os.environ.get(m[1]) or m[2] or "", value)
 
 
 def wait_healthy(name: str, timeout_s: float = 120.0) -> None:

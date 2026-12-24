@@ -74,18 +74,3 @@ def _new_voucher(world: World, quota: int, used: int, **kw) -> None:
 @given(parsers.parse("an active platform voucher with quota {quota:d} and {used:d} used"))
 def active_voucher(world: World, quota: int, used: int) -> None:
     _new_voucher(world, quota, used)
-
-
-@given("the admin has stopped the voucher")
-def admin_has_stopped(world: World) -> None:
-    st = _x(world)
-    resp = av.deactivate(st["admin"], st["voucher_id"])
-    av.voucher_of(resp)
-    st["stopped_events"] = av.audit_count(world, st["code"], "voucher.deactivate")
-    _record(world)
-
-
-# ── Whens ────────────────────────────────────────────────────────────────
-
-
-# ── Thens: call outcome ──────────────────────────────────────────────────

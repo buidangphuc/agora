@@ -4,13 +4,10 @@ import hashlib
 import hmac
 import json
 import os
-import re
 import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-
-import httpx
 
 from tests.e2e.support import langfuse_support as lf
 from tests.e2e.support import plp_stack as stack
@@ -103,37 +100,8 @@ def unique_past_day() -> date:
     return (datetime.now(timezone.utc) - timedelta(days=offset)).date()
 
 
-def metrics_url() -> str:
-    return os.getenv("EVAL_METRICS_URL", "http://127.0.0.1:18067/metrics")
-
-
 def health_url() -> str:
     return os.getenv("EVAL_HEALTH_URL", "http://127.0.0.1:18067/healthz")
-
-
-_SAMPLE = re.compile(r"^([a-zA-Z_:][\w:]*)(\{[^}]*\})?\s+(\S+)$")
-
-
-def scrape() -> dict[str, float]:
-    text = httpx.get(metrics_url(), timeout=15).text
-    out: dict[str, float] = {}
-    for line in text.splitlines():
-        m = _SAMPLE.match(line.strip())
-        if m and not line.startswith("#"):
-            out[m.group(1) + (m.group(2) or "")] = float(m.group(3))
-    return out
-
-
-def metric(name: str, **labels: str) -> float | None:
-    want = {f'{k}="{v}"' for k, v in labels.items()}
-    for key, value in scrape().items():
-        base, _, rest = key.partition("{")
-        if base != name:
-            continue
-        have = set(re.findall(r'\w+="[^"]*"', rest))
-        if want <= have:
-            return value
-    return None
 
 
 def identity_container() -> str:

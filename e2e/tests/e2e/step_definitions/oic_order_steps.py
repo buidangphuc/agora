@@ -130,11 +130,6 @@ def then_order_count(oic, buyer, count):
     assert len(got) == count, f"{buyer} has {len(got)} orders, expected {count}: {got}"
 
 
-@then(parsers.parse('the stock of "{listing}" is {stock:d}'))
-def then_stock(oic, listing, stock):
-    s.wait_stock(oic, listing, stock, timeout=15, stay=3)
-
-
 @then(parsers.parse('the stock of "{listing}" is back to {stock:d}'))
 def then_stock_back(oic, listing, stock):
     s.wait_stock(oic, listing, stock, timeout=30, stay=5)

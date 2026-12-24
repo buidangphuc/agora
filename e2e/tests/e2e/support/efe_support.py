@@ -25,7 +25,6 @@ from tests.e2e.support.oic_order_support import (
 ENGAGEMENT = "/platform.engagement.v1.EngagementService"
 TOPIC = "engagement.events"
 DLQ_TOPIC = "engagement.events.analytics.dlq"
-TYPE_PREFIX = "platform.engagement.v1."
 DEFAULT_WRAPPER = os.path.expanduser("~/Library/Caches/ai-first-runs/agora-stack/dc-agora-ov.sh")
 
 
@@ -51,10 +50,6 @@ def favorite(w: OicWorld, buyer: Actor, listing: str) -> None:
 
 def unfavorite(w: OicWorld, buyer: Actor, listing: str) -> None:
     ok(post(w, buyer, ENGAGEMENT, "RemoveFavorite", {"listingId": listing_id(w, listing)}))
-
-
-def follow(w: OicWorld, buyer: Actor, seller: Actor) -> None:
-    ok(post(w, buyer, ENGAGEMENT, "FollowSeller", {"sellerId": seller.user_id}))
 
 
 def review(w: OicWorld, buyer: Actor, listing: str, rating: int, comment: str, order: str) -> None:

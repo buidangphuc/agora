@@ -260,6 +260,3 @@ class StatusEventTap:
 
     def close(self) -> None:
         self._consumer.close()
-
-
-STATUS_ENUM = {"active": 1, "restricted": 2, "suspended": 3, "banned": 4}

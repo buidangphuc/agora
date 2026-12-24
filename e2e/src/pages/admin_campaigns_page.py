@@ -99,15 +99,6 @@ class AdminCampaignsPage(BasePage):
         kind = (box.get_attribute("type") or "text").lower()
         box.fill(value_iso[:16] if kind == "datetime-local" else value_iso[:10])
 
-    def fill_create_form(
-        self, listing_id: str, price: int, stock: int, start_iso: str, end_iso: str
-    ) -> None:
-        self.field("listing").first.fill(listing_id)
-        self.field("price").first.fill(str(price))
-        self.field("stock").first.fill(str(stock))
-        self.fill_date("start", start_iso)
-        self.fill_date("end", end_iso)
-
     def submit_form(self) -> None:
         confirm = self.page.get_by_role("button", name=_REVIEW_CONFIRM)
         if confirm.count() == 0:

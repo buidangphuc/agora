@@ -10,8 +10,6 @@ from playwright.sync_api import Locator
 
 from src.core.base_page import BasePage, wait_streamed
 
-FORBIDDEN_TITLE = "Không có quyền"
-
 
 class AdminUsersPage(BasePage):
     path = "/admin/users"
@@ -32,10 +30,6 @@ class AdminUsersPage(BasePage):
     @property
     def rows(self) -> Locator:
         return self.page.get_by_test_id("users-row")
-
-    @property
-    def flash(self) -> Locator:
-        return self.page.get_by_test_id("users-flash")
 
     @property
     def table(self) -> Locator:

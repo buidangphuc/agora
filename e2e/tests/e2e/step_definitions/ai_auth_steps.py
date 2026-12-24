@@ -81,5 +81,3 @@ def served_is_a(world: World) -> None:
     own = _recommend_as_a(world, "")
     assert named.status_code == own.status_code, f"{named.text} / {own.text}"
     assert recs.listing_ids(named) == recs.listing_ids(own)
-
-

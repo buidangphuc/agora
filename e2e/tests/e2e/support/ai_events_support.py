@@ -13,48 +13,10 @@ import time
 
 from tests.e2e.support import loop_events_support as lp
 
-ALLOWED_KEYS = {"surface", "action"}
 SETTLE_S = 6.0  # the tracking queue flushes after ~2 s idle; leave margin
 POSITIVE_WAIT_S = 15.0
 
 _TAP = lp._TAP.replace("__e2eLoopRecord", "__e2eAiRecord")
-
-
-def start_recording(world) -> None:  # noqa: ANN001
-    """Record every /api/track batch (body + gateway status). Call before navigating."""
-    batches: list[list[dict]] = []
-    statuses: list[dict] = []
-    seen: set[str] = set()
-
-    def collect(body: str | None) -> None:
-        if not body or body in seen:
-            return
-        try:
-            payload = json.loads(body)
-        except ValueError:
-            return
-        seen.add(body)
-        batches.append(payload if isinstance(payload, list) else [payload])
-
-    def on_request(request) -> None:  # noqa: ANN001
-        if "/api/track" in request.url:
-            collect(request.post_data)
-
-    def on_response(response) -> None:  # noqa: ANN001
-        if "/api/track" not in response.url:
-            return
-        try:
-            body = response.request.post_data or ""
-        except Exception:  # noqa: BLE001
-            body = ""
-        statuses.append({"status": response.status, "has_ai": "ai_interaction" in body, "body": body})
-
-    world.page.on("request", on_request)
-    world.page.on("response", on_response)
-    world.page.expose_function("__e2eAiRecord", collect)
-    world.page.add_init_script(_TAP)
-    world.state.extra["ai_batches"] = batches
-    world.state.extra["ai_statuses"] = statuses
 
 
 def all_beacons(world) -> list[dict]:  # noqa: ANN001

@@ -21,14 +21,8 @@ import httpx
 EMBED_DIM = 384
 
 
-def router_url() -> str:
-    return os.getenv("MODELSERVE_URL", "http://localhost:18100").rstrip("/")
-
-
 def fake_url() -> str:
     return os.getenv("TEI_FAKE_URL", "http://localhost:18110").rstrip("/")
-
-
 
 
 def fake_calls(contains: str, kind: str = "") -> list[dict[str, Any]]:
@@ -39,5 +33,3 @@ def fake_calls(contains: str, kind: str = "") -> list[dict[str, Any]]:
     resp = httpx.get(fake_url() + "/_requests", params=params, timeout=15.0)
     resp.raise_for_status()
     return resp.json()["requests"]
-
-

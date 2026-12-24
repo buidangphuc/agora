@@ -19,9 +19,7 @@ from tests.e2e.flows import srm_events_flow as ev
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
-ORDER_TOPIC = "order.events"
 ENGAGEMENT_TOPIC = "engagement.events"
-SALES_TYPE = "platform.order.v1.ListingSalesChanged"
 RATING_TYPE = "platform.engagement.v1.ListingRatingChanged"
 _BASE_NS = time.time_ns() - 7_200 * 1_000_000_000
 
@@ -60,15 +58,6 @@ def _record(world: World, kind: str, topic: str, key: str, raw: bytes, event_id:
     _facts(world).append(fact)
     s.ctx(world).extra[f"last:{kind}"] = fact
     return fact
-
-
-def send_sales(world: World, listing_id: str, sold: int, changed_ns: int | None) -> Fact:
-    event_id = str(uuid.uuid4())
-    payload = (ev._str(1, listing_id) if listing_id else b"") + ev._int(2, sold)
-    if changed_ns is not None:
-        payload += ev._bytes(3, ev.timestamp(changed_ns))
-    raw = _envelope(SALES_TYPE, payload, event_id, time.time_ns())
-    return _record(world, "sales", ORDER_TOPIC, listing_id, raw, event_id)
 
 
 def send_rating(

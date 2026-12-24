@@ -84,11 +84,6 @@ def http_put(url: str, body: bytes, content_type: str) -> httpx.Response:
     return httpx.put(target, content=body, headers=headers, timeout=60)
 
 
-def http_get(url: str) -> httpx.Response:
-    target, headers = reach(url)
-    return httpx.get(target, headers=headers, timeout=60)
-
-
 def jwt_sub(token: str) -> str:
     payload = token.split(".")[1]
     payload += "=" * (-len(payload) % 4)
@@ -97,10 +92,6 @@ def jwt_sub(token: str) -> str:
 
 def parse_ts(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-
-def seconds_ahead(value: str) -> float:
-    return (parse_ts(value) - datetime.now(timezone.utc)).total_seconds()
 
 
 def register(world, role: str = "seller") -> tuple[str, str]:

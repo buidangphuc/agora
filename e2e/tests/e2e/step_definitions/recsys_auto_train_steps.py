@@ -111,4 +111,3 @@ def three_decided(world: World) -> None:
         assert int(version["version"]) != seeded.get(model), f"the job registered no new version of {model}"
         tags = _registry(world).tags(version)
         assert tags.get("gate.outcome") in ("promoted", "rejected"), f"{model} v{version['version']} tags: {tags}"
-

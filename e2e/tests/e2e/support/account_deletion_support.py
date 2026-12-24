@@ -27,8 +27,6 @@ from tests.e2e.support import user_enforcement_support as ue
 PRIVACY = "/platform.identity.v1.PrivacyService"
 REQUEST = f"{PRIVACY}/RequestAccountDeletion"
 STATUS = f"{PRIVACY}/GetAccountDeletionStatus"
-ORDER_OBLIGATIONS = "/platform.order.v1.OrderService/GetUserObligations"
-PAYMENT_OBLIGATIONS = "/platform.payment.v1.PaymentService/GetPayoutObligations"
 REFRESH = ue.REFRESH
 
 DEFAULT_WINDOW_S = 48 * 3600.0

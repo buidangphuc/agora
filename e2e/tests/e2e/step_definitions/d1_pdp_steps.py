@@ -218,23 +218,6 @@ def question_asked(world: World) -> None:
 
 
 # ── Not found, loading, similar items ────────────────────────────────────
-@when(parsers.parse('the visitor requests the unknown listing "{listing_id}"'))
-def request_unknown(world: World, listing_id: str) -> None:
-    _x(world)["last_response"] = world.page.goto(
-        f"{BASE}/listing/{listing_id}", wait_until="domcontentloaded"
-    )
-
-
-@then(
-    parsers.parse('the response status is 404 and the Result offers "{primary}" and "{secondary}"')
-)
-def not_found_result(world: World, primary: str, secondary: str) -> None:
-    assert _x(world)["last_response"].status == 404
-    expect(world.page.get_by_role("heading", name="Không tìm thấy sản phẩm")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(world.page.get_by_role("link", name=primary)).to_have_attribute("href", "/")
-    expect(world.page.get_by_role("link", name=secondary)).to_have_attribute("href", "/search")
 
 
 @when("the buyer loads the listing over a throttled network")

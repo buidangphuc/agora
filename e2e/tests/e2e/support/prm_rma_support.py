@@ -92,24 +92,6 @@ def requested(refund: dict) -> int:
     return int(refund.get("requestedAmount", 0) or 0)
 
 
-def seller_refund(
-    w: OicWorld, seller: Actor, tx_id: str, amount: int, refund_id: str | None = None
-) -> httpx.Response:
-    """The order's seller refunds `amount` of the payment directly (explicit refund id)."""
-    return post(
-        w,
-        seller,
-        PAYMENT,
-        "RefundPayment",
-        {
-            "paymentId": tx_id,
-            "amount": amount,
-            "reason": "e2e direct refund",
-            "refundId": refund_id or f"e2e-{uuid.uuid4().hex[:12]}",
-        },
-    )
-
-
 def wait_refunded(
     w: OicWorld,
     actor: Actor,

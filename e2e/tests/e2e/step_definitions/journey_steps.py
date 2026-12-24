@@ -278,8 +278,6 @@ def seller_funnel_counts_one_purchase(world: World) -> None:
 # Shared seller, buyer, chat and notification helpers
 # ============================================================================
 
-_NOTIFICATION_POLL_SECONDS = 30
-
 
 def _buyer(world: World):
     buyer = world.state.extra.get("seeded_buyer")
@@ -375,17 +373,3 @@ def _find_notifications(world: World, user, kind: str, needle: str) -> list[dict
         if n.get("type") == kind
         and needle in f"{n.get('title', '')} {n.get('body', '')} {n.get('linkUrl', '')}"
     ]
-
-
-def _poll_notification(world: World, user, kind: str, needle: str) -> list[dict]:
-    """Bounded poll for a `kind` notification of `user` mentioning `needle`."""
-    deadline = time.time() + _NOTIFICATION_POLL_SECONDS
-    while True:
-        found = _find_notifications(world, user, kind, needle)
-        if found or time.time() >= deadline:
-            return found
-        time.sleep(2)
-
-
-def _poll_buyer_notification(world: World, kind: str, needle: str) -> list[dict]:
-    return _poll_notification(world, _buyer(world), kind, needle)
