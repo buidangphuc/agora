@@ -13,7 +13,7 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 // AnalyticsQueryService serves aggregated read-model queries over the warehouse
-// (DuckDB local / BigQuery prod) for seller dashboards. It never writes; the
+// (DuckDB) for seller dashboards. It never writes; the
 // TrackingEvent pipeline above feeds the tables it reads.
 service AnalyticsQueryService {
   // Conversion funnel counts for a seller over [from, to].
@@ -366,7 +366,7 @@ enum EventType {
 
 // TrackingEvent is the behavioral event payload carried inside
 // platform.events.v1.EventEnvelope on the `analytics.events` topic. It is the
-// single shape feeding the data warehouse (DuckDB local / BigQuery prod) and,
+// single shape feeding the data warehouse (DuckDB) and,
 // later, the recommendation engine.
 message TrackingEvent {
   // What kind of behavioral signal this is.
