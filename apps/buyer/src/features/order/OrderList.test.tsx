@@ -225,6 +225,20 @@ describe("OrderList lifecycle", () => {
     ).toBeInTheDocument();
   });
 
+  it("a cancelled order shows Đã hủy and no pay link", () => {
+    render(
+      list([
+        makeOrder("o1", OrderStatus.CANCELLED, {
+          paymentMethod: PaymentMethod.MOCK_MOMO,
+          paymentDueAt: iso(NOW.getTime() + HOUR),
+        }),
+      ]),
+    );
+    expect(screen.getByTestId("order-status")).toHaveTextContent("Đã hủy");
+    expect(screen.queryByRole("link", { name: "Thanh toán lại" })).toBeNull();
+    expect(screen.queryByText(/Hạn thanh toán/)).toBeNull();
+  });
+
   it("Order lifecycle: a shipped order row offers receipt on the buyer list - shipped row offers receipt", async () => {
     render(
       <OrderList

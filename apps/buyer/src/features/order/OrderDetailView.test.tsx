@@ -117,6 +117,38 @@ describe("OrderDetailView", () => {
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
   });
 
+  it("a completed order reads Đã hoàn thành", () => {
+    render(view(makeOrder("o1", OrderStatus.COMPLETED)));
+    expect(screen.getByTestId("order-status")).toHaveTextContent(
+      "Đã hoàn thành",
+    );
+  });
+
+  it("shows the breadcrumb link, the recipient and the payment figures", () => {
+    render(
+      view(
+        makeOrder("order-1234-abcd", OrderStatus.SHIPPED, {
+          recipientName: "Nguyen Van A",
+        }),
+      ),
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+        "link",
+        { name: "Đơn hàng của tôi" },
+      ),
+    ).toHaveAttribute("href", "/account/orders");
+    const value = (label: string) =>
+      screen.getByText(label, { selector: "dt" }).nextElementSibling;
+    expect(value("Người nhận")).toHaveTextContent("Nguyen Van A");
+    expect(value("Hình thức thanh toán")).toHaveTextContent(
+      "Thanh toán khi nhận hàng",
+    );
+    expect(value("Tổng tiền hàng")).toHaveTextContent("100.000");
+    expect(value("Phí vận chuyển")).toHaveTextContent("20.000");
+    expect(value("Tổng thanh toán")).toHaveTextContent("120.000");
+  });
+
   it("replaces the Stepper by an Alert on a cancelled order", () => {
     render(view(makeOrder("o1", OrderStatus.CANCELLED)));
     expect(screen.getByText("Đơn hàng đã hủy")).toBeInTheDocument();
