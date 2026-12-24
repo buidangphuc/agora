@@ -84,6 +84,32 @@ Wave 3, size S, value low. Covers C-19.
 
 **Waits for.** A later version needs real sessions with campaigns, a fixed campaign vocabulary stored with the model, and a request field that carries the campaign to the serving ranker.
 
+## V1. The gate runs Go tests with the race detector
+
+Before wave 4, size S, value high. Covers N-13.
+
+**Goal.** A data race inside a Go service turns the gate red. Today `make test UNIT=<unit>` has `-race`, but the job `go` of tools/asdlc/ci_local.sh runs `go test -p 2 ./...` without it.
+
+**Steps**
+
+1. Run every Go unit and packages/go once with `-race`, through the build lock. Record the races found, and the time and peak memory next to a run without the flag -> verify: a table in the PR
+2. Fix each race in its own commit, with the test that shows it. A race that needs a larger change goes to the owner before the gate changes -> verify: the unit is green with `-race -count=3`
+3. Red test in tools/asdlc/tests/test_ci_local_units.py: the command of the Go job has `-race`. Then add the flag to check_go -> verify: red, then green
+4. If the time or memory of step 1 is too much for this machine, lower `-p` before anything else. Leaving units out needs the owner's yes -> verify: `UNITS=all ci_local.sh go` ends green
+5. docs/asdlc/ci.md, docs/agents/project.md, and the row in ASDLC-v2.md section 7a -> verify: the job `repo`
+
+**Proof.** A planted race in a scratch branch passes the gate today and fails it after the change.
+
+**Depends on.** The PR of `docs/wave-process` (section 7a)
+
+**Touches.** tools/asdlc/ci_local.sh, tools/asdlc/tests, docs/asdlc, docs/agents/project.md, and Go units only where step 1 finds a race
+
+**Risks.** The gate gets slower. The detector sees only races that a test runs into, and it says nothing about overselling between two transactions; V2 and V4 do that.
+
+**Decisions**
+
+- The flag goes into the existing job, not into a second one. Reason: two runs of the same suite cost more than one slower run.
+
 ## K6. Days are cut at midnight in Vietnam
 
 Wave 4, size M, value high. Covers N-04.
@@ -123,6 +149,37 @@ Wave 4, size M, value high. Covers N-04.
 - No setting for the time zone: the marketplace is VND and Vietnam only.
 
 **Waits for.** The GA4 comparison day needs a real GA4 property with a known time zone.
+
+## V2. Property tests for money and stock
+
+Wave 5, size M, value high. Covers N-14.
+
+**Goal.** The rules that must always hold for money and stock are tested with generated input, not only with chosen examples. ASDLC-v2.md section 7 asks for this today, and no such test exists.
+
+**Steps**
+
+1. Read the rules in the current code and specs and list them in the design, one line each, with the function that carries them. Start from the list in step 3 -> verify: every rule names a spec scenario or gets one
+2. Add `pgregory.net/rapid` as a test dependency of the root module and write the first property -> verify: a planted off-by-one is found and shrunk to a small example
+3. Pure rules, one test file per unit:
+   - order, allocateBundleDiscount (bundle.go): the shares add up to the discount, and no share is negative or above its price
+   - promotion, computeDiscount (voucher_reserve.go): between 0 and the subtotal, and never above the cap of the voucher
+   - payment, CommissionEntry (commission.go) and the reversal in refund.go: any sequence of partial refunds reverses at most the commission, and exactly the commission after a full refund
+   -> verify: each property fails when its rule is broken by hand
+4. Rules over a sequence of calls, on a real Postgres with a small number of steps: listing (reserve, commit, release, stock change) never has negative stock, and free plus held plus sold stays equal to what was put in; payment (settle, refund, payout, reject) keeps the balance equal to the sum of the ledger -> verify: as in step 3
+5. The kind `invariant` and `tests.property` for these entries in FEATURES.yaml; remove the row in section 7a -> verify: `make -C e2e features-check`
+
+**Proof.** For each property the PR names the hand-made mistake that turned it red. A real defect found on the way is fixed with its own test, or goes to the owner when it changes behaviour.
+
+**Depends on.** nothing; merge after W4 (promotion) in this wave
+
+**Touches.** go.mod, go.sum, new test files in contexts/ordering/order, contexts/payment/payment, contexts/growth/promotion, contexts/catalog/listing, their FEATURES.yaml, docs/asdlc/ASDLC-v2.md
+
+**Risks.** A property that repeats the formula of the code proves nothing; it must state a rule. Generated tests on Postgres are slow, so the number of cases stays low in the gate. A failure must print its seed.
+
+**Decisions**
+
+- `rapid`, not `testing/quick`. Reason: it shrinks a failing input and can test sequences of calls. It is a new test dependency and is not part of any image.
+- Go only. Prices in the web apps are display; the services decide.
 
 ## C8. One Vietnamese document with all questions for the DPO and legal
 
@@ -167,6 +224,33 @@ Wave 7, size M, value high. Covers no single point.
 - The owner sends it. Agents send nothing outside.
 
 **Waits for.** The answers of legal and the DPO. They also supply the seven legal texts, the operator details, the KYC consent wording and the list of prohibited goods, which nobody here can write.
+
+## V3. Accessibility check of the main pages
+
+Wave 8, size M, value medium. Covers N-15.
+
+**Goal.** The main pages of the three apps have no serious accessibility error that a tool can find, and a new one turns a test red. Today axe-core runs only in two test files of packages/web, so no real page is checked.
+
+**Steps**
+
+1. A step "the page has no serious accessibility violation" in e2e: it loads axe-core from the root node_modules into the page and fails on impact serious or critical, with rule, element and page in the message -> verify: a planted input without a label is reported
+2. One read-only scenario per app that visits its main pages. Buyer: home, search, product, cart, checkout, login. Seller: product list, product form, orders. Admin: moderation, users. Each at desktop width, and the buyer pages also at 375 px -> verify: the first run gives the list of findings
+3. Fix the findings, first in packages/web, then in the apps -> verify: green without a list of exceptions; a finding that needs a design decision goes to the owner
+4. Move the axe helper that the two test files of packages/web copy into one shared test helper -> verify: `npm run check` in packages/web
+5. FEATURES.yaml entries, the page list in e2e/README.md, and the row in section 7a -> verify: `make -C e2e features-check`
+
+**Proof.** The scenarios are red on the pages of today where they have findings, and green after the fixes. If a page has none, a planted error proves the check.
+
+**Depends on.** W8 (web configuration); K1 for the checkout pages
+
+**Touches.** e2e, packages/web, apps/buyer, apps/seller, apps/admin (only the screens with findings), docs/asdlc/ASDLC-v2.md
+
+**Risks.** A tool finds only a part of the problems; a green run is not a statement of conformance. Contrast findings can touch the tokens and so every screen.
+
+**Decisions**
+
+- Real pages in e2e, not each component. Reason: labels, heading order and contrast depend on the whole page, and the shared components are covered already.
+- Only serious and critical count. Reason: a check with many small findings is soon ignored.
 
 ## K1. Checkout shows only the payment methods the payment service can serve
 
@@ -1265,6 +1349,41 @@ Wave 13, size M, value medium. Covers S-09.
 - OTEL_ENABLED is an existing setting of the shared config; no new flag is added.
 
 **Waits for.** Delivery to a person needs a shared environment and a real receiver (mail or chat) in Alertmanager. Today the only route is the webhook-logger.
+
+## V4. Load test: data stays correct when buyers compete
+
+After A5 of the deploy platform plan and by wave 12, size L, value high. Covers N-16.
+
+**Goal.** One command puts many buyers on the same item through the gateway and then proves that orders, stock, payments and vouchers agree. Each service has tests for its own races (more than 60), but only one e2e scenario sends two requests at the same time, so races between services are open. It is a shared frame like `e2e/`, to which a context adds a scenario.
+
+**Steps**
+
+1. Choose the tool with a half-day trial on the first scenario. Needs: Connect/JSON calls to the gateway, sign-in per virtual user, a fixed number of requests at the same moment, an exit code. First candidate: k6 -> verify: the choice and its reasons in an ADR draft for the owner
+2. Folder `load/` with the shared frame: accounts, listings and vouchers made through the API, sign-in, the two levels, the report. Light: a few dozen users go through the flow once. Contention: all of them want the same item -> verify: the light level passes on a feature env
+3. Wait until the system is quiet before any check: no unsent outbox row and no consumer lag, with a time limit. Reaching the limit is a failure with its own message -> verify: a stopped consumer gives that message, not "lost event"
+4. Checks after the load, through the API where it can answer. Read-only database queries only for what it cannot -> verify: a planted wrong row turns each check red
+5. Scenarios, one at a time:
+   - (1) many buyers check out an item with little stock: units sold equal the stock at most, and each accepted order has its stock and its payment
+   - (2) a flash sale with a voucher: neither the sale limit nor the quota is passed, and refused buyers keep their voucher
+   - (3) payment, cancel and expiry of the same order at once: one ending, and money and stock match it
+   - (4) the same payment request many times: one payment, one entry in the seller's ledger
+   -> verify: each passes three times in a row on clean data
+6. A Make target, load/README.md (how to add a scenario), and the row in section 7a -> verify: a second person or agent adds a scenario from the README alone
+
+**Proof.** In a scratch branch, remove one guard between services (for example the idempotency key of the reservation): the matching scenario turns red. Restore it: green three times in a row.
+
+**Depends on.** A5 of plans/context-deploy (its stop with the measured memory); K10 changes scenario 2 if it lands first
+
+**Touches.** load/ (new), Makefile, docs/adr, docs/asdlc, docs/agents/project.md. Services only where a scenario finds a defect
+
+**Risks.** The laptop is the limit (Docker has 12.6 GB): run it alone, without staging or e2e. A timeout under load is not a wrong result, so the checks compare states, not answers. The rate limit of the gateway can hide the race: read the limits of the env first.
+
+**Decisions**
+
+- Correct data, not capacity. Latency is written to the report and never decides the result. Reason: numbers from a laptop vary with the machine.
+- Only flows across services. Reason: single-service races are tested already.
+- Not in the gate of a PR. It runs on request, after the full e2e, when a change touches one of the flows.
+- Later, with a stronger environment: long runs, load until failure, comparison of latency between runs, Grafana.
 
 ## K15. Orders, payments, seller balances and stock are compared every day
 
