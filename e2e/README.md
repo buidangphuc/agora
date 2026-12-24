@@ -140,7 +140,6 @@ shortens them, and it points the services at the fakes the tests control:
   Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
 - `payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
 - `search-indexer`: 30s tombstone TTL, 2s purge interval.
-- `promotion`: 2s new-user verdict timeout.
 - `ai`: the `llm-fake` provider, RAG off, a 200 ms recommendation budget.
 - `search` and its indexer: `modelserve` in front of `tei-fake`.
 

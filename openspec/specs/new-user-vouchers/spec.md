@@ -35,7 +35,7 @@ Gives each new account exactly one welcome voucher, whose value depends on the r
 - **VERIFIED BY**: unit `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestRedeliveryIdempotent`, `TestLateVerdictIgnored`; Postgres `contexts/growth/promotion/internal/store/migration_test.go` `TestNewUserUniqueIndex`
 
 #### Scenario: Missing verdict falls back to the welcome voucher after the timeout
-- **WHEN** `UserRegistered{user_id: U, referral_code: "C"}` is consumed, no verdict arrives, and `NEW_USER_VERDICT_TIMEOUT` (30m; 2s in the e2e override) elapses, then `ReferralAttributed{referee_id: U}` arrives
+- **WHEN** `UserRegistered{user_id: U, referral_code: "C"}` is consumed, no verdict arrives, and `NEW_USER_VERDICT_TIMEOUT` (30m) elapses, then `ReferralAttributed{referee_id: U}` arrives
 - **THEN** U owns exactly one voucher with discount_value 20000 issued no later than timeout + 2 x sweep interval after the registration, and the late verdict changes nothing (still one voucher, 20000)
 - **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestVerdictTimeoutFallback`, `TestSweeperTimeoutBoundary`, `TestLateAttributedDoesNotUpgrade`; `contexts/growth/promotion/internal/app/verdict_timeout_test.go` `TestRunIssuesTheWelcomeVoucherAfterTheVerdictTimeout`
 

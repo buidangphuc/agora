@@ -51,7 +51,7 @@ The consumer SHALL persist the `properties` map, `listing_id`, session and anony
 
 #### Scenario: Loop storage: a replayed event is stored once
 - **WHEN** the same `login` envelope (same event id) is produced to analytics.events twice
-- **THEN** the warehouse holds exactly one row for that event id after a 10 second settle (same pattern as `features/tracking/ingest_idempotency.feature`)
+- **THEN** the warehouse holds exactly one row for that event id after a 10 second settle
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestWriteIsIdempotentOnEventID`
 
 ### Requirement: Non-tracking envelopes are still skipped

@@ -17,8 +17,3 @@ services:
     extends:
       file: e2e/compose/standing.yaml
       service: payment
-
-  promotion:
-    extends:
-      file: e2e/compose/standing.yaml
-      service: promotion

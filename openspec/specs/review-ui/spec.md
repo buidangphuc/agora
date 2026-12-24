@@ -96,11 +96,11 @@ The frontend routes review writing through completed orders, and labels verified
 
 ### Requirement: Existing UI e2e features seed reviews through completed orders
 
-UI e2e features under `e2e/tests/e2e/features/frontend/` SHALL create reviews only through the shared completed-order fixture (a verified review tied to a completed order), and SHALL NOT call CreateReview without an `order_id`. The scenario "Submitting a review shows pending then success" SHALL submit from `/account/orders` instead of from the PDP. The fixture file is owned by engagement-review-integrity and SHALL NOT be edited by this slice.
+UI e2e features under `e2e/tests/e2e/features/frontend/` SHALL create reviews only through the shared completed-order fixture (a verified review tied to a completed order), and SHALL NOT call CreateReview without an `order_id`. The scenario "Review from a completed order still works" SHALL submit from `/account/orders` instead of from the PDP. The fixture file is owned by engagement-review-integrity and SHALL NOT be edited by this slice.
 
 #### Scenario: Seeded reviews are verified
-- **WHEN** the scenarios of `product_detail_ui.feature`, `rvp_reviews_pagination_ui.feature` and `uif_product_detail.feature` and `uif_foundation.feature` seed reviews
-- **THEN** every seeded review is created with a completed order and the PDP shows "✓ Đã mua hàng" on it; the suites pass with the 23, 105, 1 and 2 review seeds unchanged in count
+- **WHEN** a UI scenario under `e2e/tests/e2e/features/frontend/` seeds reviews
+- **THEN** every seeded review is created with a completed order and the PDP shows "✓ Đã mua hàng" on it
 - **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsPagesNewestFirst`
 
 #### Scenario: Submit-review scenario runs from the orders page
