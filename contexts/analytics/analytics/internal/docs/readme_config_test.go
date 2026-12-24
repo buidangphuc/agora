@@ -29,7 +29,7 @@ func TestReadmeDocumentsNewKeys(t *testing.T) {
 	text := string(b)
 	for _, want := range []string{
 		"SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "LOG_KEY_FP_SECRET", "MOCK_DATA",
-		"KAFKA_DLQ_TOPIC", "KAFKA_LISTING_DLQ_TOPIC", "GA4_IMPORT_TRIGGER_URL", "OTEL_SERVICE_NAME",
+		"KAFKA_DLQ_TOPIC", "KAFKA_LISTING_DLQ_TOPIC", "GA4_IMPORT_TRIGGER_URL", "OTEL_SERVICE_NAME", "TRACKING_RETENTION_MONTHS",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("README does not document %s", want)

@@ -257,6 +257,12 @@ func (w *recWriter) rowCount() int {
 	return len(w.rows)
 }
 
+func (w *recWriter) listingCount() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return len(w.listing)
+}
+
 func (w *recWriter) engagementCount() int {
 	w.mu.Lock()
 	defer w.mu.Unlock()

@@ -36,6 +36,26 @@ func mappingContract(t *testing.T, mk func(t *testing.T, clk *fakeClock) Mapping
 			t.Fatalf("deleting absent mapping: %v", err)
 		}
 	})
+	t.Run("erase deletes and blocks later writes", func(t *testing.T) {
+		s := mk(t, &fakeClock{t: start})
+		_ = s.Put(ctx, "b1", "111.1")
+		_ = s.Put(ctx, "b2", "222.2")
+		for range 2 {
+			if err := s.Erase(ctx, "b1"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := s.Put(ctx, "b1", "333.3"); err != nil {
+			t.Fatalf("Put for an erased buyer: %v", err)
+		}
+		if _, ok := mustGet(ctx, t, s, "b1"); ok {
+			t.Fatal("erased buyer has a mapping again")
+		}
+		_ = s.Put(ctx, "b2", "444.4")
+		if id, ok := mustGet(ctx, t, s, "b2"); !ok || id != "444.4" {
+			t.Fatalf("other buyer got %q,%v", id, ok)
+		}
+	})
 	t.Run("expires after 30 days", func(t *testing.T) {
 		clk := &fakeClock{t: start}
 		s := mk(t, clk)
@@ -74,7 +94,7 @@ func TestMappingStoreContract_DuckDB(t *testing.T) { // Scenarios: Latest consen
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = w.Close() })
-		s, err := NewSQLMappingStore(ctx, w.DB(), clk.Now)
+		s, err := NewSQLMappingStore(ctx, w.DB(), clk.Now, "test-secret")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +110,7 @@ func TestMappingStoreDuckDB_SurvivesReopen(t *testing.T) { // Scenario: Latest c
 	if err != nil {
 		t.Fatal(err)
 	}
-	s1, err := NewSQLMappingStore(ctx, w1.DB(), clk.Now)
+	s1, err := NewSQLMappingStore(ctx, w1.DB(), clk.Now, "test-secret")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +121,7 @@ func TestMappingStoreDuckDB_SurvivesReopen(t *testing.T) { // Scenario: Latest c
 		t.Fatal(err)
 	}
 	defer w2.Close()
-	s2, err := NewSQLMappingStore(ctx, w2.DB(), clk.Now)
+	s2, err := NewSQLMappingStore(ctx, w2.DB(), clk.Now, "test-secret")
 	if err != nil {
 		t.Fatal(err)
 	}
