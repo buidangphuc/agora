@@ -9,7 +9,7 @@ Flow: `commit sha -> make -C infra/cluster release-tag -> gitops-push -> ArgoCD 
 | Tag + push images + bump `envs/staging/values.yaml` | `make -C infra/cluster release-tag [TAG=<sha>] [RELEASE_ENV=staging\|local]` (needs the images built locally; dirty tree refused unless `ALLOW_DIRTY=1`) |
 | Publish desired state to local Gitea | `make -C infra/cluster gitops-push` |
 | Status | `make -C infra/cluster status-staging` |
-| Smoke | `make -C infra/cluster smoke-staging` (frontend `http://marketplace-staging.localtest.me`, gateway `http://api.staging.localtest.me`) |
+| Smoke | `make -C infra/cluster smoke-staging` (frontend `https://marketplace-staging.localtest.me`, gateway `http://api.staging.localtest.me`); needs `localhost:8080` free, see `infra/cluster/README.md` "Smoke" |
 | Rollback | `infra/cluster/rollback.sh <svc> [--env staging] [--abort] [--to <revision\|tag>]` |
 | Alerts | `kubectl -n marketplace logs deploy/webhook-logger` |
 

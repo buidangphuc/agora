@@ -8,6 +8,7 @@ from pytest_bdd import scenario
 from tests.e2e.step_definitions.buyer_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.cart_checkout_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.common_steps import *  # noqa: F401,F403
+from tests.e2e.step_definitions.ga4_purchase_browser_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.journey_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.promo_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.recommendation_flow_steps import *  # noqa: F401,F403

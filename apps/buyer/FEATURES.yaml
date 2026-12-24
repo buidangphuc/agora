@@ -3813,7 +3813,7 @@ features:
       login: buyer
       data: Qualifying cart and a saved address (promo seeding).
     acceptance:
-      - Given a buyer applies the voucher code "SAVE10" and places the order
+      - Given a buyer applies the seller's shop voucher and places the order
       - Then the page dataLayer holds exactly one begin_checkout, at least one apply_promotion and no purchase (purchase goes to GA4 server-side)
     tags: [buyer, checkout, tracking]
     status: automated
