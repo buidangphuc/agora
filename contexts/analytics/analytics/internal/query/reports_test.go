@@ -90,6 +90,53 @@ func TestRetention_WeeklyActiveOnlyElapsedWeeks(t *testing.T) {
 	}
 }
 
+func TestRetention_SundayEveningSignUpBelongsToMonday(t *testing.T) {
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		ev("s1", "sign_up", "u1", aug(9, 18)),
+		ev("e1", "view", "u1", day(time.August, 10, 17, 30)),
+	})
+	got := retention(t, repo, aug(10, 12), 1, sep(14, 12))
+	if len(got) != 1 || got[0].CohortWeek != "2026-08-10" || got[0].CohortSize != 1 {
+		t.Fatalf("got %+v, want one cohort 2026-08-10 of 1", got)
+	}
+	if got[0].D1Active != 1 || got[0].WeeklyActive[0] != 1 {
+		t.Fatalf("got %+v, want the member active on day 1 and in week 0", got[0])
+	}
+	if before := retention(t, repo, aug(3, 12), 1, sep(14, 12)); len(before) != 0 {
+		t.Fatalf("got %+v, want no member in the week before", before)
+	}
+}
+
+func TestRetention_WindowStartsAtTheVietnamMonday(t *testing.T) {
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		ev("s1", "sign_up", "before", day(time.August, 9, 16, 59)),
+		ev("s2", "sign_up", "first", aug(9, 17)),
+		ev("s3", "sign_up", "last", day(time.August, 16, 16, 59)),
+		ev("s4", "sign_up", "after", aug(16, 17)),
+	})
+	for _, from := range []time.Time{aug(9, 17), aug(12, 8), day(time.August, 16, 16, 59)} {
+		got := retention(t, repo, from, 1, sep(14, 12))
+		if len(got) != 1 || got[0].CohortWeek != "2026-08-10" || got[0].CohortSize != 2 {
+			t.Errorf("from %s: got %+v, want one cohort 2026-08-10 of 2", from, got)
+		}
+	}
+}
+
+func TestRetention_DayAndWeekEndAtMidnightInVietnam(t *testing.T) {
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		ev("s1", "sign_up", "u1", aug(8, 10)),
+		ev("e1", "view", "u1", aug(9, 5)),
+	})
+	before := retention(t, repo, aug(8, 0), 1, day(time.August, 9, 16, 59))
+	if len(before) != 1 || before[0].D1Eligible != 0 || len(before[0].WeeklyActive) != 0 {
+		t.Fatalf("one minute before midnight: got %+v, want nothing counted", before)
+	}
+	at := retention(t, repo, aug(8, 0), 1, aug(9, 17))
+	if len(at) != 1 || at[0].D1Eligible != 1 || at[0].D1Active != 1 || !reflect.DeepEqual(at[0].WeeklyActive, []int64{1}) {
+		t.Fatalf("at midnight: got %+v, want day 1 and week 0 counted", at)
+	}
+}
+
 func TestRetention_RepeatPurchaseWithin30Days(t *testing.T) {
 	recs := signUps("u", 3, aug(5, 10))
 	repo := searchRepo(t, recs,
