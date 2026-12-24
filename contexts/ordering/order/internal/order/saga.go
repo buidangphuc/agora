@@ -175,11 +175,10 @@ func (s *OrderService) reserveStock(ctx context.Context, res store.Reservation) 
 		}
 		return nil
 	}
+	next := store.ReservationStatusFailed
 	if rerr == nil {
 		rerr = fmt.Errorf("reserve stock declined: %s", resp.GetMessage())
-	}
-	next := store.ReservationStatusFailed
-	if isTransportError(rerr) {
+	} else if isTransportError(rerr) {
 		next = store.ReservationStatusReleaseFailed
 	}
 	s.logger.WarnContext(ctx, "stock reservation failed",
