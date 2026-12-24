@@ -252,7 +252,7 @@ describe("AnalyticsProvider user_id", () => {
     expect(userIds()).toHaveLength(0);
   });
 
-  it("[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) clears the id once and re-apply adds nothing", async () => {
+  it("[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id", async () => {
     setCookie("v=1&a=1&m=0&p=0&ts=1760000000");
     render(<AnalyticsProvider>x</AnalyticsProvider>);
     await waitFor(() => expect(userIds()).toHaveLength(1));
@@ -288,7 +288,7 @@ describe("AnalyticsProvider user_id", () => {
     expect(fetchMock.mock.calls.length).toBe(calls);
   });
 
-  it("[A withdrawal without a pushed id clears nothing] withdrawal while the identity fetch is in flight: late response is not pushed", async () => {
+  it("[Consent withdrawal stops user_id] withdrawal while the identity fetch is in flight: late response is not pushed", async () => {
     let resolve!: (r: Response) => void;
     fetchMock.mockImplementation(
       () =>
