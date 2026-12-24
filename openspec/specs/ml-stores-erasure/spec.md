@@ -1,7 +1,7 @@
 # ml-stores-erasure Specification
 
 ## Purpose
-TBD - created by archiving change analytics-user-erasure. Update Purpose after archive.
+Removes the data of an erased user from the machine-learning stores: recsys, featurestore and ai.
 
 ## Requirements
 

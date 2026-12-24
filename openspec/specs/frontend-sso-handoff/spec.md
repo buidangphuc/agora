@@ -1,7 +1,7 @@
 # frontend-sso-handoff Specification
 
 ## Purpose
-TBD - created by archiving change identity-sso-handoff. Update Purpose after archive.
+Lets a signed-in user move between the buyer and seller apps without a second login, through a one-time code that is never logged.
 
 ## Requirements
 

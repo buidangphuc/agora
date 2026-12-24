@@ -1,7 +1,7 @@
 # flash-sale-admin Specification
 
 ## Purpose
-TBD - created by archiving change promotion-admin-campaigns. Update Purpose after archive.
+Lets an admin list, create, edit and cancel flash-sale campaigns, with validation on the server, an audit entry for each change, and creation that is safe to retry.
 
 ## Requirements
 

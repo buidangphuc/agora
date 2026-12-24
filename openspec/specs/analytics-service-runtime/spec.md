@@ -1,7 +1,7 @@
 # analytics-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change analytics-go-sdk-v1. Update Purpose after archive.
+Defines how the binaries of `analytics` start, load their settings, use their dependencies and run on mock data.
 
 ## Requirements
 

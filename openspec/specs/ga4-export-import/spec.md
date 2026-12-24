@@ -1,7 +1,7 @@
 # ga4-export-import Specification
 
 ## Purpose
-TBD - created by archiving change add-ga4-export-import. Update Purpose after archive.
+Imports the daily GA4 export into the warehouse and joins GA4 sessions to first-party tracking events.
 
 ## Requirements
 

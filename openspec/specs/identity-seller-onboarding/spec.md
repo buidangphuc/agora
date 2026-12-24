@@ -1,7 +1,7 @@
 # identity-seller-onboarding Specification
 
 ## Purpose
-TBD - created by archiving change identity-seller-onboarding. Update Purpose after archive.
+Lets a signed-in buyer accept the seller terms and become a seller at once, with an audit entry and one event.
 
 ## Requirements
 

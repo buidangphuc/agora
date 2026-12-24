@@ -1,7 +1,7 @@
 # model-publish-gate Specification
 
 ## Purpose
-TBD - created by archiving change add-model-registry. Update Purpose after archive.
+Decides whether a trained model may replace the champion, by comparing its metrics with the policy and the current champion.
 
 ## Requirements
 

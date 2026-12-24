@@ -1,7 +1,7 @@
 # search-bestseller-rating Specification
 
 ## Purpose
-TBD - created by archiving change search-bestseller-rating. Update Purpose after archive.
+Brings sold counts and ratings into the search index, for the best-selling sort, the minimum-rating filter and the ratings facet.
 
 ## Requirements
 

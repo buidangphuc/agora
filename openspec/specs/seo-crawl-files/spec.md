@@ -1,7 +1,7 @@
 # seo-crawl-files Specification
 
 ## Purpose
-TBD - created by archiving change frontend-seo. Update Purpose after archive.
+Tells search engines which pages to crawl through `robots.txt` and `sitemap.xml`, and keeps demo branding out of public pages.
 
 ## Requirements
 

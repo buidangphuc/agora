@@ -1,7 +1,7 @@
 # frontend-welcome-checklist Specification
 
 ## Purpose
-TBD - created by archiving change frontend-welcome-checklist. Update Purpose after archive.
+Helps a new buyer start: shows their own vouchers, a welcome banner and a short activation checklist in the first 14 days.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # referral-service Specification
 
 ## Purpose
-TBD - created by archiving change referral-go-sdk-v1. Update Purpose after archive.
+Defines how `referral` runs and how it serves referral codes and rewards to the signed-in user.
 
 ## Requirements
 

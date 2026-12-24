@@ -1,7 +1,7 @@
 # go-platform-sdk Specification
 
 ## Purpose
-TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after archive.
+Defines the shared Go SDK that every Go service uses for settings, logs, telemetry, authentication, gRPC, Postgres, Kafka, the outbox and tests.
 
 ## Requirements
 

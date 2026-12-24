@@ -1,7 +1,7 @@
 # consent Specification
 
 ## Purpose
-TBD - created by archiving change add-consent-mode. Update Purpose after archive.
+Asks a visitor for cookie consent, stores the choice in a first-party cookie, and loads Google tags only after consent.
 
 ## Requirements
 

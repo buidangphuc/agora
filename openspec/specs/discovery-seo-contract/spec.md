@@ -1,7 +1,7 @@
 # discovery-seo-contract Specification
 
 ## Purpose
-TBD - created by archiving change discovery-seo-contract. Update Purpose after archive.
+Defines the additive proto contract for best-selling sort, search attribution, and sold and rating numbers in search results.
 
 ## Requirements
 

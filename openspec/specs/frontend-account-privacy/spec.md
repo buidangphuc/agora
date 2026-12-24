@@ -1,7 +1,7 @@
 # frontend-account-privacy Specification
 
 ## Purpose
-TBD - created by archiving change frontend-account-privacy. Update Purpose after archive.
+Gives a signed-in user one page to see and change consent, download their data, and request or cancel account deletion.
 
 ## Requirements
 

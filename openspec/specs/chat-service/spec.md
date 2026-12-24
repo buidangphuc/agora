@@ -1,7 +1,7 @@
 # chat-service Specification
 
 ## Purpose
-TBD - created by archiving change chat-go-sdk-v1. Update Purpose after archive.
+Defines how `chat` starts and migrates, and how its RPCs serve threads, messages and quick replies to the participants of a thread only.
 
 ## Requirements
 

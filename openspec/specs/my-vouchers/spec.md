@@ -1,7 +1,7 @@
 # my-vouchers Specification
 
 ## Purpose
-TBD - created by archiving change promotion-new-user-vouchers. Update Purpose after archive.
+Lets a buyer list the vouchers issued to them, and keeps those vouchers out of public reads.
 
 ## Requirements
 

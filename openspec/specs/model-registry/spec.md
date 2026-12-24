@@ -1,7 +1,7 @@
 # model-registry Specification
 
 ## Purpose
-TBD - created by archiving change add-model-registry. Update Purpose after archive.
+Provides the MLflow server and the library that store model versions, for local use and in the cluster.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # order-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change commerce-user-erasure. Update Purpose after archive.
+Removes the contact data of an erased user from `order`.
 
 ## Requirements
 

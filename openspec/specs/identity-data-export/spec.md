@@ -1,7 +1,7 @@
 # identity-data-export Specification
 
 ## Purpose
-TBD - created by archiving change identity-data-export. Update Purpose after archive.
+Lets a user download the data that `identity` holds about them, in one bounded JSON document.
 
 ## Requirements
 

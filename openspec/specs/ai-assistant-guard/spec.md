@@ -1,7 +1,7 @@
 # ai-assistant-guard Specification
 
 ## Purpose
-TBD - created by archiving change ai-safety-integrity. Update Purpose after archive.
+Keeps the replies of the shopping assistant honest and safe: a judge checks each reply against the grounding cards, untrusted text stays delimited data, and every reply gets one feature class.
 
 ## Requirements
 

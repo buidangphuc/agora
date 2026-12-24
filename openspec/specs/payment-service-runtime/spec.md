@@ -1,7 +1,7 @@
 # payment-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archive.
+Defines how `payment` starts, loads its settings, uses its dependencies, limits mock payments and reports health.
 
 ## Requirements
 
