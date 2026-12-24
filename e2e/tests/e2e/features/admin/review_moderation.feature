@@ -16,3 +16,5 @@ Feature: Review moderation in the admin app (admin-review-moderation)
     And the audit log holds one "review.hide" event by the admin with the reason "Spam quảng cáo"
     When a guest opens that listing page
     Then the page shows the other 2 reviews and an average of "4.0"
+    When the admin opens that listing page
+    Then the 2 reviews are listed without a hide control

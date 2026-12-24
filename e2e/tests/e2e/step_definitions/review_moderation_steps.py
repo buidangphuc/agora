@@ -35,6 +35,7 @@ from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import report_support as rs
 from tests.e2e.support import review_order_support as ros
+from tests.e2e.support.data_export_support import record_consents
 from tests.e2e.support.world import World
 
 
@@ -147,3 +148,19 @@ def buyer_page_shows_rest(world: World, count: int, average: str) -> None:
     summary = world.page.get_by_test_id("review-summary")
     expect(summary).to_contain_text(average)
     expect(summary).to_contain_text(f"từ {count} đánh giá đã mua hàng")
+
+
+@when("the admin opens that listing page")
+def admin_opens(world: World) -> None:
+    admin = login_via_api(world, get_test_data_manager().get_user_by_role("admin"))
+    record_consents(
+        {"token": admin.token}, ["CONSENT_PURPOSE_TERMS", "CONSENT_PURPOSE_PRIVACY_POLICY"]
+    )
+    goto_streamed(world.page, f"{BASE}/listing/{_listing_id(world)}")
+
+
+@then(parsers.parse("the {count:d} reviews are listed without a hide control"))
+def no_hide_control(world: World, count: int) -> None:
+    expect(_buyer_items(world)).to_have_count(count, timeout=timeouts.NAVIGATION)
+    expect(world.page.get_by_test_id("hide-review")).to_have_count(0)
+    expect(_buyer_items(world).get_by_role("button", name=ui.HIDE, exact=True)).to_have_count(0)
