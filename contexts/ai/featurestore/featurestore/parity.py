@@ -127,7 +127,9 @@ def emptied_user_views(manifest: dict, previous: dict | None) -> list[str]:
     return [
         f"{v['name']}@v{v['version']} has no rows, the previous run had {prev}"
         for v in manifest["views"]
-        if v.get("entity") == USER_ENTITY and v["rows"] == 0 and (prev := before.get((v["name"], v["version"])))
+        if v.get("entity") == USER_ENTITY
+        and v["rows"] == 0
+        and (prev := before.get((v["name"], v["version"])))
     ]
 
 
