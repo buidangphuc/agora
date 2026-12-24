@@ -2,6 +2,7 @@ package ga4import
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,20 +14,31 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/mockdata"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
 )
 
-const dateLayout = "2006-01-02"
+const (
+	TriggerPath = "/internal/ga4import"
+
+	dateLayout  = "2006-01-02"
+	catchUpDays = 7
+)
 
 type Importer struct {
 	cfg   config.GA4
 	mocks *mockdata.Set
 	w     *duckdb.Writer
+	now   func() time.Time
 	mu    sync.Mutex
 }
 
 func NewImporter(cfg config.GA4, mocks *mockdata.Set, w *duckdb.Writer) *Importer {
-	return &Importer{cfg: cfg, mocks: mocks, w: w}
+	return &Importer{cfg: cfg, mocks: mocks, w: w, now: time.Now}
+}
+
+func (g *Importer) configured() bool {
+	return g.mocks.Active("ga4export") || strings.TrimSpace(g.cfg.ExportDataset) != ""
 }
 
 func (g *Importer) ImportDay(ctx context.Context, day time.Time) (int64, error) {
@@ -36,7 +48,7 @@ func (g *Importer) ImportDay(ctx context.Context, day time.Time) (int64, error) 
 	if mock && fixtureDir == "" {
 		return 0, fmt.Errorf("ga4 export %s: GA4_EXPORT_FIXTURE_DIR is required when mock data enables ga4export", day.Format(dateLayout))
 	}
-	if !mock && dataset == "" {
+	if !g.configured() {
 		return 0, nil
 	}
 	g.mu.Lock()
@@ -72,6 +84,10 @@ func TriggerHandler(imp *Importer) http.Handler {
 			http.Error(w, fmt.Sprintf("invalid date %q: want YYYY-MM-DD", raw), http.StatusBadRequest)
 			return
 		}
+		if day.After(ImportDate(imp.now())) {
+			http.Error(w, fmt.Sprintf("date %s is not over yet (UTC)", raw), http.StatusBadRequest)
+			return
+		}
 		rows, err := imp.ImportDay(r.Context(), day)
 		if err != nil {
 			msg := err.Error()
@@ -86,42 +102,74 @@ func TriggerHandler(imp *Importer) http.Handler {
 	})
 }
 
-func NextRun(now time.Time, at string) (time.Time, error) {
-	t, err := time.Parse("15:04", at)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("GA4_IMPORT_AT %q: want HH:MM: %w", at, err)
-	}
-	now = now.UTC()
-	next := time.Date(now.Year(), now.Month(), now.Day(), t.Hour(), t.Minute(), 0, 0, time.UTC)
-	if !next.After(now) {
-		next = next.AddDate(0, 0, 1)
-	}
-	return next, nil
-}
-
 func ImportDate(now time.Time) time.Time {
 	n := now.UTC()
 	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
 }
 
-func (g *Importer) RunScheduler(ctx context.Context, logger *slog.Logger) {
-	for {
-		next, err := NextRun(time.Now(), g.cfg.ImportAt)
-		if err != nil {
-			logger.ErrorContext(ctx, "ga4 import scheduler disabled", "err", err)
-			return
+func (g *Importer) MissingDays(ctx context.Context, now time.Time) ([]time.Time, error) {
+	at, err := time.Parse("15:04", g.cfg.ImportAt)
+	if err != nil {
+		return nil, fmt.Errorf("GA4_IMPORT_AT %q: want HH:MM: %w", g.cfg.ImportAt, err)
+	}
+	yesterday := ImportDate(now)
+	first := yesterday.AddDate(0, 0, 1-catchUpDays)
+	rows, err := g.w.DB().QueryContext(ctx,
+		fmt.Sprintf("SELECT export_date FROM %s WHERE export_date BETWEEN ? AND ?", warehouse.GA4ImportRunsTableName), first, yesterday)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", warehouse.GA4ImportRunsTableName, err)
+	}
+	defer func() { _ = rows.Close() }()
+	imported := map[string]bool{}
+	for rows.Next() {
+		var day time.Time
+		if err := rows.Scan(&day); err != nil {
+			return nil, fmt.Errorf("read %s: %w", warehouse.GA4ImportRunsTableName, err)
 		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Until(next)):
+		imported[day.Format(dateLayout)] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read %s: %w", warehouse.GA4ImportRunsTableName, err)
+	}
+
+	last := yesterday
+	n := now.UTC()
+	if n.Hour()*60+n.Minute() < at.Hour()*60+at.Minute() {
+		last = yesterday.AddDate(0, 0, -1)
+	}
+	var missing []time.Time
+	for day := first; !day.After(last); day = day.AddDate(0, 0, 1) {
+		if !imported[day.Format(dateLayout)] {
+			missing = append(missing, day)
 		}
-		day := ImportDate(time.Now())
+	}
+	return missing, nil
+}
+
+func (g *Importer) CatchUp(ctx context.Context, logger *slog.Logger) error {
+	if !g.configured() {
+		return nil
+	}
+	days, err := g.MissingDays(ctx, g.now())
+	if err != nil {
+		return fmt.Errorf("ga4 import catch-up: %w", err)
+	}
+	var missing []string
+	var failures []error
+	for _, day := range days {
 		rows, err := g.ImportDay(ctx, day)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if err != nil {
-			logger.ErrorContext(ctx, "ga4 import failed", "date", day.Format(dateLayout), "err", err)
+			missing = append(missing, day.Format(dateLayout))
+			failures = append(failures, err)
 			continue
 		}
 		logger.InfoContext(ctx, "ga4 import done", "date", day.Format(dateLayout), "rows", rows)
 	}
+	if len(missing) > 0 {
+		logger.WarnContext(ctx, "ga4 import days still missing", "dates", missing, "err", errors.Join(failures...))
+	}
+	return nil
 }
