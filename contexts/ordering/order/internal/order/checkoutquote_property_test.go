@@ -43,6 +43,9 @@ func requirePlatformDiscountFollowsTheSubtotals(t *rapid.T, svc *OrderService, i
 		if g.platformDiscount < 0 {
 			t.Fatalf("%s has a negative platform share %d", g.sellerID, g.platformDiscount)
 		}
+		if g.platformDiscount > want.itemsSubtotal {
+			t.Fatalf("%s platform share %d exceeds its items %d", g.sellerID, g.platformDiscount, want.itemsSubtotal)
+		}
 		if cart > 0 {
 			exact := new(big.Rat).SetFrac(new(big.Int).Mul(big.NewInt(in.platformDiscount), big.NewInt(want.itemsSubtotal)), big.NewInt(cart))
 			diff := new(big.Rat).Sub(new(big.Rat).SetInt64(g.platformDiscount), exact)
@@ -74,5 +77,25 @@ func TestPlatformDiscountFollowsTheSubtotalsUpTo600MillionVNDPerShop(t *testing.
 	svc := quoteSvc(t)
 	rapid.Check(t, func(t *rapid.T) {
 		requirePlatformDiscountFollowsTheSubtotals(t, svc, drawQuoteInput(t, 600_000_000))
+	})
+}
+
+func TestPlatformDiscountFollowsTheSubtotalsForEveryCart(t *testing.T) {
+	svc := quoteSvc(t)
+	rapid.Check(t, func(t *rapid.T) {
+		requirePlatformDiscountFollowsTheSubtotals(t, svc, drawQuoteInput(t, 10_000_000_000_000))
+	})
+}
+
+func TestPlatformDiscountNearTheCartTotalStaysWithinEveryShop(t *testing.T) {
+	svc := quoteSvc(t)
+	rapid.Check(t, func(t *rapid.T) {
+		in := drawQuoteInput(t, 1_000)
+		var cart int64
+		for _, g := range in.groups {
+			cart += g.itemsSubtotal
+		}
+		in.platformDiscount = max(0, cart-rapid.Int64Range(0, 20).Draw(t, "below the total"))
+		requirePlatformDiscountFollowsTheSubtotals(t, svc, in)
 	})
 }

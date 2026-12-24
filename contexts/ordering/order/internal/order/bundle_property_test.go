@@ -52,3 +52,20 @@ func TestBundleDiscountSharesFollowThePricesUpTo90MillionVND(t *testing.T) {
 		requireBundleSharesFollowThePrices(t, drawBundleSplit(t, 90_000_000))
 	})
 }
+
+func TestBundleDiscountSharesFollowThePricesForEveryListingPrice(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		requireBundleSharesFollowThePrices(t, drawBundleSplit(t, 1_000_000_000_000))
+	})
+}
+
+func TestBundleDiscountShareNeverExceedsItsLineValue(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		b := drawBundleSplit(t, 90_000_000)
+		for i, share := range allocateBundleDiscount(b.prices, b.sum, b.bundlePrice, b.qty) {
+			if line := b.prices[i] * int64(b.qty); share > line {
+				t.Fatalf("share %d = %d exceeds its line value %d", i, share, line)
+			}
+		}
+	})
+}
