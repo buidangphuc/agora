@@ -155,7 +155,7 @@ func checkFlashStock(t *testing.T, e flashHoldEnv, cancel func(ctx context.Conte
 			},
 			"cancel": func(rt *rapid.T) {
 				if rapid.IntRange(0, 3).Draw(rt, "one in four") != 0 {
-					rt.SkipNow()
+					return
 				}
 				c := m.campaigns[drawCampaign(rt)]
 				if err := cancel(ctx, c.ID, m.now); err != nil {

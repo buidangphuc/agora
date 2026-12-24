@@ -63,7 +63,7 @@ func checkAdBudget(t *testing.T, repo store.AdCampaignRepository) {
 		var tokens []string
 		click := func(rt *rapid.T, by string, at time.Time, billable bool) {
 			if len(tokens) == 0 {
-				rt.SkipNow()
+				return
 			}
 			token := rapid.SampledFrom(tokens).Draw(rt, "token")
 			got, err := repo.RecordClick(ctx, token, by, at)
