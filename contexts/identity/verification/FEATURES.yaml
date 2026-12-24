@@ -42,8 +42,11 @@ features:
       - When the admin approves the seller's KYC submission
       - Then the gateway returns 200 and the seller's status is verified
     tags: [admin, security]
-    status: automated
-    covered_by: "services/verification_access.feature::An admin approves a seller's KYC"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycWritesAuditEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-approval-audited
     title: "An admin's KYC approval is audited"
@@ -61,8 +64,12 @@ features:
       - "When the admin approves the seller's KYC submission"
       - "Then the gateway returns 200, the seller is verified and QueryAuditLog returns exactly one kyc.review event for the submission"
     tags: [admin, security, audit]
-    status: automated
-    covered_by: "services/verification_access.feature::An admin approves a seller's KYC"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycWritesAuditEvent"
+        - "contexts/identity/verification/internal/upstream/audit_test.go::TestAuditClientUsesServicePrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-rejection-audited
     title: "An admin's KYC rejection is audited"
@@ -103,8 +110,12 @@ features:
       - "When audit is stopped and the admin approves the seller's KYC submission"
       - "Then the gateway returns 503 unavailable and the seller is not verified; after audit restarts the approval returns 200 with exactly one kyc.review event"
     tags: [admin, security, audit, destructive]
-    status: automated
-    covered_by: "services/verification_kyc_audit.feature::KYC approval is refused while the audit service is down (Audit down blocks approval end to end)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditErrorUnavailableNoChange"
+        - "contexts/identity/verification/internal/rpc/verification_audit_recovery_test.go::TestReviewKycSucceedsAfterAuditRecovers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.refused-review-writes-no-event
     title: "A refused KYC review writes no audit event"
@@ -1113,8 +1124,13 @@ features:
       - "When the seller PUTs a body of a different content type or length than the one requested to upload_url"
       - "Then the storage endpoint refuses the request with 403 and no object exists under doc_ref"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Upload that differs from the signature is refused by storage"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestPresignPutSignsContentTypeAndLength"
+      integration:
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestMinioStorageBehaviour"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.invalid-type-or-size-is-rejected
     title: "Invalid type or size is rejected"
@@ -1197,8 +1213,13 @@ features:
       - "When a seller uploads one image to a granted doc_ref and calls SubmitKyc with doc_type national_id and that doc_ref"
       - "Then the call returns status PENDING and GetVerificationStatus for the seller returns PENDING"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Submit with one uploaded document"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestSubmitKycWithOneUploadedDocument"
+      integration:
+        - "contexts/identity/verification/internal/store/documents_test.go::TestSubmitWithDocumentsHappyPath"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.submit-with-three-documents
     title: "Submit with three documents"
@@ -1615,8 +1636,12 @@ features:
       - "When audit is unavailable and an admin calls GetKycDocumentUrl"
       - "Then the call fails UNAVAILABLE and the response contains no url"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Audit outage blocks the document"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlAuditOutageBlocksDocument"
+        - "contexts/identity/verification/internal/upstream/audit_test.go::TestAuditClientTimeoutBounded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.document-audit.index-out-of-range-or-unknown-submission
     title: "Index out of range or unknown submission"
@@ -1680,8 +1705,12 @@ features:
       - "When an anonymous client requests an object in kyc-documents without a signature"
       - "Then the storage endpoint refuses the request with 403 and the bucket is configured with default server-side encryption"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Bucket is not publicly readable"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestMinioStorageBehaviour"
+        - "contexts/identity/verification/internal/objects/compose_init_test.go::TestComposeInitMakesPrivateEncryptedBucket"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.public-badge.verified-seller-shows-a-badge
     title: "Verified seller shows a badge"
@@ -1742,8 +1771,15 @@ features:
       - "When the sweeper runs on a submission rejected 91 days ago"
       - "Then its objects no longer exist in the bucket, GetKycDocumentUrl for it fails NOT_FOUND, and its status remains REJECTED"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Rejected documents are deleted after 90 days"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/verification/verification_test.go::TestDocumentKeyOfSweptDocumentIsNotFound"
+      integration:
+        - "contexts/identity/verification/internal/retention/sweeper_test.go::TestScenarioRejectedDocumentsAreDeletedAfter90Days"
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestMinioStorageBehaviour"
+        - "contexts/identity/verification/internal/app/retention_run_test.go::TestRunSweepsRejectedDocumentsAfterRetention"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.documents-inside-the-window-are-kept
     title: "Documents inside the window are kept"

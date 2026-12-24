@@ -63,7 +63,7 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 - **THEN** the system SHALL delete both `session` and `agora_refresh` in the browser response
 - **AND** the system SHALL delete both cookies in the request the render sees
 - **AND** the page SHALL render anonymous
-- **VERIFIED BY**: `e2e/tests/e2e/features/auth/session_continuity.feature` `S9 Refresh rejected (error) revoked cookie`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S9: Unauthenticated clears both cookies in browser and render`; `packages/web/gateway-server/src/refresh.test.ts` `S9/S10: Unauthenticated is surfaced (not retried anonymously)`; `contexts/identity/identity/internal/identity/auth_refresh_test.go` `TestRefreshRevokedSession`
 
 #### Scenario: S10 Gateway unavailable (error)
 - **WHEN** `RefreshSession` times out after 3 s or fails with any error other than Unauthenticated
@@ -92,7 +92,7 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 - **WHEN** the browser still holds the previous refresh token because the response of its rotation was lost, and `RefreshSession` answers the replay with an access token and the same successor `refresh_token`
 - **THEN** the system SHALL set the `session` cookie and store the successor in `agora_refresh` (same attributes as S1)
 - **AND** the browser SHALL hold the live refresh token of the session again
-- **VERIFIED BY**: `e2e/tests/e2e/features/auth/session_continuity.feature` `S27 Grace replay renews the refresh cookie`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/auth_refresh_test.go` `TestRefreshSessionHandlerGraceReplay_SameSuccessor`; `apps/buyer/src/middleware.test.ts` `S6: missing session + refresh cookie behaves as S5`
 
 #### Scenario: S20 Access token expiring exactly now (boundary)
 - **WHEN** a request carries a `session` cookie whose `exp` equals the current time (or is within the 5 s skew) and a valid `agora_refresh`

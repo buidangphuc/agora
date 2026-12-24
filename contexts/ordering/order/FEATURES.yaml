@@ -1769,9 +1769,13 @@ features:
       - "When the seeded admin calls `GetSagaState` on a buyer's order"
       - "Then the call succeeds and returns that order's saga view"
     tags: [security]
-    status: automated
-    covered_by: "security/ar2_order_admin.feature::The admin can still read another user's saga"
-    notes: "green after rebuild: security/ar2_order_admin.feature::The admin can still read another user's saga"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
+      contract:
+        - "contexts/ordering/order/internal/rpc/order_admin_scope_test.go::TestBareAdminDoesNotOpenOrders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ar2-buyer-cannot-force-fail-other-buyer
     title: "A buyer cannot force-fail another buyer's order"

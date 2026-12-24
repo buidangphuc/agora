@@ -252,10 +252,13 @@ features:
       - When the buyer of an order opens a dispute naming the order's seller
       - Then the dispute is created and both the buyer and the seller can read it
     tags: [engagement, authz]
-    status: automated
-    covered_by: "security/dispute_access.feature::The buyer opens a dispute against the order's seller"
-    notes: >
-      port-security-hardening dispute-and-qa-access: disputes are tied to a real order and its parties.
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/community/engagement/internal/rpc/authz_test.go::TestCreateDisputeVerifiesTheOrder"
+        - "contexts/community/engagement/internal/rpc/authz_test.go::TestGetDisputeOnlyForPartiesAndAdmin"
+        - "contexts/community/engagement/internal/upstream/order_timeout_test.go::TestGetOrderParties"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-wrong-defendant-denied
     title: A buyer cannot name a different defendant

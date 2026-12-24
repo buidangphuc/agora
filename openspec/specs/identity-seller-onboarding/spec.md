@@ -17,7 +17,7 @@ Lets a signed-in buyer accept the seller terms and become a seller at once, with
 #### Scenario: Seller onboarding: acceptance is recorded
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` with version `V` at time `T`
 - **THEN** the user row holds `seller_terms_version = V` and `seller_terms_accepted_at = T` (within 1 s)
-- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerFirstGrantEmitsOneEvent`; `e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: a signed-in buyer becomes a seller through the gateway`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerFirstGrantEmitsOneEvent`
 
 #### Scenario: Seller onboarding: the refresh token is unchanged
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` and then `RefreshSession` with the refresh token issued at login
@@ -106,7 +106,7 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 #### Scenario: Seller onboarding: audit unavailable is refused through the gateway
 - **WHEN** `audit` is stopped and a signed-in buyer calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with the current terms version
 - **THEN** the response is Connect `unavailable` with `ErrorInfo` reason `AUDIT_UNAVAILABLE` and a follow-up token refresh still shows no `listing.write`
-- **VERIFIED BY**: `e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: audit unavailable is refused through the gateway`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCAuditUnavailableErrorInfo`; `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerAuditUnavailablePassesErrorInfo`; `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerAuditFailureRollsBack`; `contexts/identity/identity/internal/identity/auth_refresh_test.go` `TestRefreshRederivesScopes`
 
 ### Requirement: BecomeSeller meets its latency budget
 
@@ -129,7 +129,7 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 #### Scenario: Seller onboarding: a signed-in buyer becomes a seller through the gateway
 - **WHEN** a registered buyer signs in on the seller app, calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with its bearer token and the current terms version
 - **THEN** the response is 200 with a token whose `scopes` contain `listing.write`, and a follow-up `CreateListing` with that token no longer fails `PERMISSION_DENIED`
-- **VERIFIED BY**: `e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: a signed-in buyer becomes a seller through the gateway`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCReturnsSellerToken`; `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerUserForwardedWithSid`; `contexts/catalog/listing/internal/rpc/server_test.go` `TestCreateListing_RequiresWriteScope`
 
 #### Scenario: Seller onboarding: an admin restriction after onboarding still applies
 - **WHEN** a buyer has become a seller and an admin then calls `SetUserStatus` RESTRICTED for that user and the user refreshes the session

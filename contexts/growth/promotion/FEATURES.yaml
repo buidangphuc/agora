@@ -116,8 +116,13 @@ features:
       - Then both previews return the discount and no hold exists
       - And the buyer redeems it in a paid order
     tags: [promotion]
-    status: automated
-    covered_by: "security/promotion_access.feature::A preview never counts toward the per-user limit"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestPreviewDoesNotCountTowardPerUserLimit"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_bind_test.go::TestValidateAndReservePreviewWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.buyer-cannot-reserve-outside-preview
     title: A buyer cannot hold a reservation outside the preview namespace
@@ -5336,7 +5341,7 @@ features:
     title: "Promotion admin scope: the admin deactivates a platform voucher"
     persona: admin
     priority: P0
-    kind: authz
+    kind: contract
     summary: "Promotion admin scope: the admin deactivates a platform voucher (promotion-admin-scope)."
     entry_route: /
     services: [gateway, promotion]
@@ -5346,8 +5351,12 @@ features:
       - "When the seeded admin creates a PLATFORM voucher and then calls `DeactivateVoucher` on it through the gateway"
       - "Then the call succeeds and the returned voucher is inactive"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: the admin deactivates a platform voucher"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherReturnsInactiveWithTimestamp_V1"
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-promotion-admin-without-admin-is-denied-by-the-service
     title: "Promotion admin scope: promotion.admin without admin is denied by the service"
     persona: admin

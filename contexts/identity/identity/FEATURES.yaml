@@ -47,8 +47,13 @@ features:
       - When the user logs in with invalid credentials
       - Then a login error is shown
     tags: [auth]
-    status: automated
-    covered_by: "auth/login.feature::Invalid credentials are rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::maps Unauthenticated to an invalid-credentials error"
+        - "apps/buyer/src/features/auth/forms.test.tsx::shows wrong credentials in an alert and keeps the form on the page"
+        - "contexts/identity/identity/internal/identity/auth_login_events_test.go::TestLoginRecordsEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.register
     title: Register a new account
@@ -72,8 +77,11 @@ features:
       - When the visitor registers with a unique username and a role
       - Then the visitor is signed in and lands on home
     tags: [auth]
-    status: automated
-    covered_by: "auth/register.feature::Visitor registers a new buyer account"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::S2: register sets both cookies with the same attributes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.password-reset
     title: Password reset token lifecycle
@@ -309,11 +317,12 @@ features:
       - When the gateway container is restarted
       - Then the revoked token is rejected with 401 once the topic has been replayed
     tags: [auth, buyer, destructive]
-    status: automated
-    covered_by: "auth/session_revocation.feature::Revocations survive a gateway restart"
-    notes: >-
-      @destructive: restarts the container named by GATEWAY_CONTAINER (default
-      gateway); run serially. Scenario "Revocations survive a gateway restart".
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerReplaysFromEarliestOnRestart"
+        - "edge/gateway/internal/app/run_test.go::TestRevocationCheckWaitsForCatchUp"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-device-and-ip
     title: A new session shows the device and IP it was created from
@@ -355,8 +364,11 @@ features:
       - When the buyer logs in
       - Then the token's sid equals the id of a session ListSessions returns for the buyer
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/session_revocation.feature::A revoked session's token stops working"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/server_test.go::TestLoginRecordsSession_ListAndRevoke"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.denylist-entry-expires
     title: Expired denylist entries are dropped
@@ -432,7 +444,7 @@ features:
       - Then the e2e admin login with those credentials succeeds
     tags: [auth, admin]
     status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: the admin deactivates a platform voucher"
+    covered_by: "order/admin_audit.feature::Order audit: Admin force-fail appears in the audit log end to end"
 
   - id: auth.admin-seed-not-in-gitops
     title: Deployment manifests never enable seeding
@@ -487,8 +499,15 @@ features:
       - When a user logs in once with a wrong password and then with the right one, and lists their login history through the gateway
       - Then the history contains a failure entry followed by a success entry
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/login_history.feature::Login history shows a failed and a successful attempt"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/auth_login_events_test.go::TestLoginRecordsEvents"
+      contract:
+        - "contexts/identity/identity/internal/rpc/session_test.go::TestSessionHandler_ListLoginHistoryPaginationAndScope"
+      integration:
+        - "contexts/identity/identity/internal/store/login_history_pg_test.go::TestRecordLoginRoundTripPostgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.identity-boot-guard-dev-key
     title: identity refuses the development signing key in production
@@ -680,8 +699,13 @@ features:
     acceptance:
       - "See spec scenario: Successful rotation"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/session_refresh.feature::Successful rotation keeps the session id"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshRotatesAndKeepsSid"
+      contract:
+        - "contexts/identity/identity/internal/rpc/auth_refresh_test.go::TestRefreshSessionHandlerRotates_CallableWithoutPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-unit-expiry-slides-on-use
     title: "Expiry slides on use"
@@ -979,8 +1003,13 @@ features:
     acceptance:
       - "See spec scenario: Reuse after the grace window revokes"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/session_refresh.feature::Reuse after the grace window revokes the session"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshReuseRevokesSession"
+      integration:
+        - "contexts/identity/identity/internal/store/session_refresh_pg_test.go::TestReuseWritesSessionRevokedOutbox"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-unit-sessionrevoked-is-published-on-reuse
     title: "SessionRevoked is published on reuse"
@@ -2582,9 +2611,13 @@ features:
     acceptance:
       - "Session client context: rotation updates device and IP"
     tags: [auth, session]
-    status: automated
-    covered_by: "auth/session_revocation.feature::A new session records device and IP"
-    notes: "frontend-session-client-context: e2e in auth/session_client_context.feature"
+    status: not-testable
+    tests:
+      contract:
+        - "packages/web/gateway-server/src/refresh.test.ts::Session client context: middleware refresh forwards IP and UA, no Authorization"
+      integration:
+        - "contexts/identity/identity/internal/store/session_client_context_test.go::TestSessionClientContext_RotationRecordsIPViaRepository_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-client-context-unit-rotation-records-ip-via-repository
     title: "Session client context: rotation records IP via repository"
@@ -3346,8 +3379,14 @@ features:
     acceptance:
       - "Authenticated user mints a code for the seller app"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Authenticated user mints a code for the seller app"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestMintReturnsCodeAndTTL"
+      integration:
+        - "contexts/identity/identity/internal/app/handoff_test.go::TestAppDefaultHandoffTTLWithoutOverride"
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffInsertStoresHashOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.mint-writes-its-audit-entry-and-the-row-commits-together
     title: "Mint writes its audit entry and the row commits together"
     persona: buyer
@@ -3442,8 +3481,15 @@ features:
     acceptance:
       - "Audit down blocks the mint"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Audit down blocks the mint"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestMintAuditDownUnavailable"
+      contract:
+        - "contexts/identity/identity/internal/upstream/audit_test.go::TestAuditWriterReturnsUpstreamError"
+      integration:
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffCapRefusalAndCallbackFailureWriteNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.eleventh-live-code-is-refused
     title: "Eleventh live code is refused"
     persona: buyer
@@ -3591,8 +3637,13 @@ features:
     acceptance:
       - "Valid code opens a new session for the target app"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Valid code opens a new session for the target app"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemOpensNewSession"
+      contract:
+        - "edge/gateway/internal/edge/auth_handoff_test.go::TestAuthForwarderRedeemPublicHandoff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.redeem-at-the-ttl-boundary
     title: "Redeem at the TTL boundary"
     persona: buyer
@@ -3633,8 +3684,11 @@ features:
     acceptance:
       - "Derived session survives source logout"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Valid code opens a new session for the target app"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemSessionIndependentOfSource"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.reused-code-is-refused
     title: "Reused code is refused"
     persona: buyer
@@ -3647,8 +3701,13 @@ features:
     acceptance:
       - "Reused code is refused"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Reused code is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemReuseRefused"
+      integration:
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffRedeemIsAtomic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.concurrent-redeems-create-one-session
     title: "Concurrent redeems create one session"
     persona: buyer
@@ -3763,8 +3822,13 @@ features:
     acceptance:
       - "Audit down blocks the redeem and keeps the code usable (accepted oracle)"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Audit down blocks the redeem and keeps the code usable (accepted oracle)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemAuditDownKeepsCodeUsable"
+      integration:
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffRedeemCallbackFailureKeepsCodeUsable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.redeem-audit-entry
     title: "Redeem audit entry"
     persona: buyer
@@ -3777,8 +3841,13 @@ features:
     acceptance:
       - "Redeem audit entry"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Valid code opens a new session for the target app"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemAuditEntry"
+      contract:
+        - "contexts/identity/identity/internal/upstream/audit_test.go::TestAuditUsesServicePrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.code-absent-from-logs-even-on-failure
     title: "Code absent from logs even on failure"
     persona: buyer
@@ -3968,8 +4037,11 @@ features:
     acceptance:
       - "Redeem needs no token"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "auth/sso_handoff_api.feature::Valid code opens a new session for the target app"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/auth_handoff_test.go::TestAuthForwarderRedeemPublicHandoff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.peek-needs-no-token-at-the-gateway
     title: "Peek needs no token at the gateway"
     persona: buyer
@@ -4664,9 +4736,15 @@ features:
     acceptance:
       - "Seller onboarding: a signed-in buyer becomes a seller through the gateway"
     tags: [auth, seller]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: a signed-in buyer becomes a seller through the gateway"
-    notes: "identity-seller-onboarding: e2e written red-first (BecomeSeller answered 501 unimplemented), now green"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCReturnsSellerToken"
+        - "edge/gateway/internal/edge/auth_become_seller_test.go::TestBecomeSellerUserForwardedWithSid"
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_RequiresWriteScope"
+      integration:
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.a-buyer-becomes-a-seller
     title: "Seller onboarding: a buyer becomes a seller"
     persona: buyer
@@ -4681,9 +4759,13 @@ features:
     acceptance:
       - "Seller onboarding: a buyer becomes a seller"
     tags: [auth, seller]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: a signed-in buyer becomes a seller through the gateway"
-    notes: "identity-seller-onboarding: e2e written red-first (BecomeSeller answered 501 unimplemented), now green"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCReturnsSellerToken"
+      integration:
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.acceptance-is-recorded
     title: "Seller onboarding: acceptance is recorded"
     persona: buyer
@@ -4698,9 +4780,11 @@ features:
     acceptance:
       - "Seller onboarding: acceptance is recorded"
     tags: [auth, seller]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: a signed-in buyer becomes a seller through the gateway"
-    notes: "identity-seller-onboarding: e2e written red-first (BecomeSeller answered 501 unimplemented), now green"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.the-refresh-token-is-unchanged
     title: "Seller onboarding: the refresh token is unchanged"
     persona: buyer
@@ -4815,9 +4899,14 @@ features:
     acceptance:
       - "Seller onboarding: a revoked session cannot mint a token"
     tags: [auth, seller]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: a revoked session cannot mint a token"
-    notes: "identity-seller-onboarding: e2e written red-first (BecomeSeller answered 501 unimplemented), now green"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/become_seller_test.go::TestBecomeSellerRevokedSession"
+      contract:
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCRevokedSessionUnauthenticated"
+        - "edge/gateway/internal/edge/bearer_test.go::TestRevokedSessionIsRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.an-anonymous-caller-is-refused-at-the-edge
     title: "Seller onboarding: an anonymous caller is refused at the edge"
     persona: buyer
@@ -4851,9 +4940,15 @@ features:
     acceptance:
       - "Seller onboarding: the first grant emits one event"
     tags: [auth, seller]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: the first grant emits one event"
-    notes: "identity-seller-onboarding: e2e written red-first (BecomeSeller answered 501 unimplemented), now green"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/events/userrolegranted_test.go::TestBuildUserRoleGrantedEnvelope"
+      integration:
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentOneEvent"
+        - "contexts/identity/identity/internal/app/outbox_test.go::TestRelayedRecordCarriesKeyTopicAndHeaders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.a-second-call-is-idempotent
     title: "Seller onboarding: a second call is idempotent"
     persona: buyer
@@ -4969,9 +5064,11 @@ features:
     acceptance:
       - "Seller onboarding: a first grant writes one audit entry"
     tags: [auth, seller]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: the first grant emits one event"
-    notes: "identity-seller-onboarding: e2e written red-first 2026-11-05 (reopen for converge fixes); unit VERIFIED BY identity `internal/identity` `TestBecomeSellerWritesAuditEntry`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/become_seller_test.go::TestBecomeSellerWritesAuditEntry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.audit-unavailable-refuses-the-grant
     title: "Seller onboarding: audit unavailable refuses the grant"
     persona: buyer
@@ -5028,9 +5125,16 @@ features:
     acceptance:
       - "Seller onboarding: audit unavailable is refused through the gateway"
     tags: [auth, seller, destructive]
-    status: automated
-    covered_by: "identity/seller_onboarding.feature::Seller onboarding: audit unavailable is refused through the gateway"
-    notes: "identity-seller-onboarding: e2e written red-first 2026-11-05 (reopen for converge fixes); @destructive, stops audit and restarts it in teardown"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshRederivesScopes"
+      contract:
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCAuditUnavailableErrorInfo"
+        - "edge/gateway/internal/edge/auth_become_seller_test.go::TestBecomeSellerAuditUnavailablePassesErrorInfo"
+      integration:
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerAuditFailureRollsBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # promotion-admin-scope
   - id: auth.pas-an-admin-token-carries-promotion-admin
@@ -5086,8 +5190,12 @@ features:
       - "When a visitor registers a new username with referral code `AB12cd_-`"
       - "Then Register returns the same success response shape as without a code and the UserRegistered event carries `AB12cd_-`"
     tags: [auth, referral]
-    status: automated
-    covered_by: "identity/register_referral.feature::Register with a well-formed code succeeds"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/register_referral_test.go::TestHandlerRegisterResponseShapeIndependentOfCode"
+        - "contexts/identity/identity/internal/events/userregistered_test.go::TestBuildUserRegisteredEnvelopeTypeAndPayload"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.q7-register-without-code
     title: "Register without a code succeeds"
@@ -5295,8 +5403,11 @@ features:
       - "When a visitor registers successfully"
       - "Then exactly one UserRegistered event exists for the new user id and its registered_at is within 5 seconds of the user's created_at"
     tags: [auth, referral]
-    status: automated
-    covered_by: "identity/register_referral.feature::Register with a well-formed code succeeds"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/users_registered_pg_test.go::TestCreateRegisteredWritesUserAndEventTogether"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.q7-register-duplicate-no-event
     title: "A duplicate username writes no event"
@@ -5334,8 +5445,13 @@ features:
       - "When a visitor registers while referral, promotion and Kafka are stopped"
       - "Then Register returns success within the latency budget and the event is delivered once Kafka is up"
     tags: [auth, referral, destructive]
-    status: automated
-    covered_by: "identity/register_referral.feature::Register does not depend on downstream services"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/app/outbox_test.go::TestKafkaOutageKeepsReadinessAndAuth"
+        - "contexts/identity/identity/internal/app/outbox_test.go::TestTransientPublishFailuresNeverPark"
+        - "contexts/identity/identity/internal/app/register_outage_test.go::TestRegisterDuringBrokerOutageDeliversReferralCodeLater"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.q7-register-logs-no-raw-ids
     title: "Register logs contain no raw identifiers"
@@ -5394,8 +5510,11 @@ features:
       - "When a client calls Register at the gateway with referral code `AB12cd`"
       - "Then the UserRegistered event for the new user carries `AB12cd`"
     tags: [auth, referral]
-    status: automated
-    covered_by: "identity/register_referral.feature::Register with a well-formed code succeeds"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/q7_identity_test.go::TestQ7RegisterForwardsReferralCodeUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.q7-register-public-at-edge
     title: "Register stays public at the edge"
@@ -5433,8 +5552,12 @@ features:
       - "When a registered buyer calls GetMyAccount through the gateway"
       - "Then the response user_id is that buyer's id and created_at is within 5 seconds of the registration time"
     tags: [auth, referral]
-    status: automated
-    covered_by: "identity/get_my_account.feature::A signed-in user reads their own account"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/get_my_account_test.go::TestGetMyAccountReturnsOwnAccount"
+        - "edge/gateway/internal/edge/q7_identity_test.go::TestQ7GetMyAccountForwardsVerifiedPrincipalOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.q7-account-anonymous-refused
     title: "An anonymous call is refused"
@@ -5566,8 +5689,13 @@ features:
     acceptance:
       - "See spec scenario: Register with the current versions stores two consent records"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/legal_consent.feature::Banner choice stores one row per changed purpose"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/register_consent_test.go::TestRegisterWithCurrentVersionsStoresTwoConsentRecords"
+      integration:
+        - "contexts/identity/identity/internal/store/consents_pg_test.go::TestConsentRegisteredWritesUserAndConsentsTogether"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.legal-consent-register-without-versions-is-rejected
     title: "Register without versions is rejected"
@@ -5665,8 +5793,12 @@ features:
     acceptance:
       - "See spec scenario: Boot fails without a configured version"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/legal_consent.feature::Boot fails without a configured version"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/config/legal_versions_test.go::TestLegalVersionsEmptyFailsFast"
+        - "contexts/identity/identity/cmd/server/dev_signing_key_test.go::TestServerExitsNonZeroOnDevSigningKey"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.legal-consent-first-entry-is-the-current-version
     title: "First entry is the current version"
@@ -5702,8 +5834,11 @@ features:
     acceptance:
       - "See spec scenario: Banner choice stores one row per changed purpose"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/legal_consent.feature::Banner choice stores one row per changed purpose"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_test.go::TestPrivacyRecordConsentBannerStoresOneRowPerPurpose"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.legal-consent-re-accepting-a-new-terms-version-appends-a-row
     title: "Re-accepting a new Terms version appends a row"
@@ -5925,8 +6060,11 @@ features:
     acceptance:
       - "See spec scenario: Consent is reachable through the gateway"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/legal_consent.feature::Banner choice stores one row per changed purpose"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/privacy_test.go::TestPrivacyForwarderRecordConsentForwarded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.legal-consent-anonymous-edge-call-is-refused
     title: "Anonymous edge call is refused"
@@ -5963,8 +6101,13 @@ features:
     acceptance:
       - "See spec scenario: Buyer with no obligations schedules deletion"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_request.feature::Buyer with no obligations schedules deletion"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/config/account_deletion_test.go::TestAccountDeletionDefaults"
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionBuyerWithNoObligationsSchedules"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-wrong-password-schedules-nothing
     title: "Wrong password schedules nothing"
@@ -5980,8 +6123,11 @@ features:
     acceptance:
       - "See spec scenario: Wrong password schedules nothing"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_request.feature::Wrong password schedules nothing"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionWrongPasswordSchedulesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-empty-password-is-rejected
     title: "Empty password is rejected"
@@ -6096,8 +6242,16 @@ features:
     acceptance:
       - "See spec scenario: Non-zero wallet balance blocks deletion"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_obligations.feature::Non-zero wallet balance blocks deletion"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionWalletBalanceBlocks"
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionEveryNonZeroCounterBlocks"
+        - "contexts/payment/payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsReportsMoney"
+        - "contexts/identity/identity/internal/upstream/obligations_test.go::TestObligationsClientMapsCountersAndUserID"
+      integration:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsBalances"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-pending-payout-blocks-deletion
     title: "Pending payout blocks deletion"
@@ -6195,8 +6349,16 @@ features:
     acceptance:
       - "See spec scenario: Other sessions are revoked, current stays"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_sessions.feature::Other sessions are revoked, current stays"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshRevokedSession"
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionOtherSessionsRevokedCurrentStays"
+        - "edge/gateway/internal/edge/privacy_deletion_test.go::TestIdentityAccountDeletionRequestForwardsSessionID"
+      integration:
+        - "contexts/identity/identity/internal/store/account_deletion_pg_test.go::TestScheduleDeletionRevokesOtherSessionsKeepsCurrent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-failed-scheduling-revokes-nothing
     title: "Failed scheduling revokes nothing"
@@ -6232,8 +6394,15 @@ features:
     acceptance:
       - "See spec scenario: Cancel within the window"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_request.feature::Cancel within the window"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/deleted_account_test.go::TestPendingDeletionDoesNotBlockSignIn"
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestCancelAccountDeletionWithinWindow"
+      integration:
+        - "contexts/identity/identity/internal/store/account_deletion_pg_test.go::TestEraseDueIgnoresCancelledAccount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-cancel-with-nothing-pending-is-rejected
     title: "Cancel with nothing pending is rejected"
@@ -6331,8 +6500,11 @@ features:
     acceptance:
       - "See spec scenario: Status with pending deletion"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_request.feature::Buyer with no obligations schedules deletion"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionBuyerWithNoObligationsSchedules"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-anonymous-status-is-unauthenticated
     title: "Anonymous status is unauthenticated"
@@ -6368,9 +6540,11 @@ features:
     acceptance:
       - "See spec scenario: Due account is erased"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_erasure.feature::Due account is erased"
-    notes: "Runs on the short-window stack (compose/account-deletion.override.yaml)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_deletion_pg_test.go::TestEraseDueErasesDueAccount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-usererased-is-written-in-the-same-transaction
     title: "UserErased is written in the same transaction"
@@ -6404,9 +6578,11 @@ features:
     acceptance:
       - "See spec scenario: Consent and seller-terms proof survive erasure"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_erasure.feature::Consent and seller-terms proof survive erasure"
-    notes: "Runs on the short-window stack (compose/account-deletion.override.yaml)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_deletion_pg_test.go::TestEraseDueKeepsConsentAndSellerTermsProof"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-account-not-yet-due-is-untouched
     title: "Account not yet due is untouched"
@@ -6517,9 +6693,13 @@ features:
     acceptance:
       - "See spec scenario: Login to an erased account fails"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_erasure.feature::Due account is erased"
-    notes: "Runs on the short-window stack (compose/account-deletion.override.yaml)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/deleted_account_test.go::TestLoginToDeletedAccountFailsLikeUnknownUsername"
+      integration:
+        - "contexts/identity/identity/internal/store/account_deletion_pg_test.go::TestErasedUsernameIsNotFoundByLookup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-former-username-is-not-reusable-by-lookup
     title: "Former username is not reusable by lookup"
@@ -6575,8 +6755,11 @@ features:
     acceptance:
       - "See spec scenario: Signed-in user reaches the RPC"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/account_deletion_request.feature::Buyer with no obligations schedules deletion"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/privacy_deletion_test.go::TestIdentityAccountDeletionSignedInUserReachesTheRpc"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion-anonymous-request-is-rejected-at-the-edge
     title: "Anonymous deletion request is rejected at the edge"
@@ -6663,8 +6846,14 @@ features:
     acceptance:
       - "E1: Export lists every identity-held record of the caller"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "identity/data_export.feature::Export lists every identity-held record of the caller"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/export_test.go::TestExportMyDataListsAllRecords"
+        - "edge/gateway/internal/edge/privacy_export_test.go::TestExportMyDataSetsNoStore"
+      integration:
+        - "contexts/identity/identity/internal/store/export_pg_test.go::TestExportStoreE1ListsAllRecordsNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.data-export-export-never-contains-credentials
     title: "E2 Export never contains credentials"
@@ -7505,8 +7694,15 @@ features:
     acceptance:
       - "Admin creates a labeler"
     tags: [auth, labeler_role]
-    status: automated
-    covered_by: "identity/labeler_role.feature::Admin creates a labeler"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/create_labeler_test.go::TestCreateLabelerSuccessWritesOneAuditEntry"
+      contract:
+        - "contexts/identity/identity/internal/rpc/create_labeler_wire_test.go::TestCreateLabelerRPC_AdminCreatesLabeler"
+      integration:
+        - "contexts/identity/identity/internal/store/labeler_store_pg_test.go::TestCreateLabelerPersistsRoleStatusFlagAndHash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-the-one-time-password-has-the-pinned-shape
     title: "The one-time password has the pinned shape"
     persona: admin
@@ -7732,8 +7928,11 @@ features:
     acceptance:
       - "Login with the one-time password signals a forced change"
     tags: [auth, labeler_role]
-    status: automated
-    covered_by: "identity/labeler_role.feature::Login with the one-time password signals a forced change"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/forced_password_change_test.go::TestForcedChange_LoginWithOneTimePasswordSignalsForcedChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-every-other-call-is-denied-until-the-password-is-changed
     title: "Every other call is denied until the password is changed"
     persona: admin
@@ -7806,8 +8005,12 @@ features:
     acceptance:
       - "ChangePassword is allowed while a change is forced"
     tags: [auth, labeler_role]
-    status: automated
-    covered_by: "identity/labeler_role.feature::Login with the one-time password signals a forced change"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/forced_password_change_wire_test.go::TestForcedChangeWire_ChangePasswordReachableWithEmptyScopesThenScopeRestored"
+        - "edge/gateway/internal/edge/auth_change_password_test.go::TestChangePasswordForwardsAForcedChangeToken_LR15"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-the-new-password-must-differ-from-the-one-time-password
     title: "The new password must differ from the one-time password"
     persona: admin
@@ -7860,8 +8063,11 @@ features:
     acceptance:
       - "After the change the labeler gets the labeler scope"
     tags: [auth, labeler_role]
-    status: automated
-    covered_by: "identity/labeler_role.feature::Login with the one-time password signals a forced change"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/forced_password_change_test.go::TestForcedChange_AfterChangeLabelerGetsLabelerScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-normal-accounts-never-get-the-flag
     title: "Normal accounts never get the flag"
     persona: admin
@@ -7895,8 +8101,13 @@ features:
     acceptance:
       - "A successful call writes one audit entry"
     tags: [auth, labeler_role]
-    status: automated
-    covered_by: "identity/labeler_role.feature::Admin creates a labeler"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/create_labeler_test.go::TestCreateLabelerSuccessWritesOneAuditEntry"
+      contract:
+        - "contexts/identity/identity/internal/upstream/audit_test.go::TestAuditUsesServicePrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-the-audit-entry-holds-no-secret
     title: "The audit entry holds no secret"
     persona: admin
@@ -7931,8 +8142,11 @@ features:
     acceptance:
       - "Audit store down refuses the creation"
     tags: [auth, labeler_role]
-    status: automated
-    covered_by: "identity/labeler_role.feature::Audit store down refuses the creation"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/create_labeler_test.go::TestCreateLabelerAuditDownRefusesCreation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-a-rejected-call-writes-no-audit-entry
     title: "A rejected call writes no audit entry"
     persona: admin
@@ -8675,9 +8889,14 @@ features:
     acceptance:
       - "See spec scenario: Changing the password revokes other sessions and keeps the current one"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/password_reset_privacy.feature::Changing the password revokes the other sessions"
-    notes: "Unit level: contexts/identity/identity/internal/rpc/auth_test.go TestChangePasswordRevokesOtherSessionsKeepsCaller."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/auth_test.go::TestChangePasswordRevokesOtherSessionsKeepsCaller"
+        - "edge/gateway/internal/edge/change_password_sid_test.go::TestChangePasswordForwardsOnlyTheSidOfTheToken"
+      integration:
+        - "contexts/identity/identity/internal/store/password_pg_test.go::TestUpdatePasswordTxKeepsCallerSession"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.auth.a-lookup-failure-is-not-masked-as-success
     title: "A lookup failure is not masked as success"

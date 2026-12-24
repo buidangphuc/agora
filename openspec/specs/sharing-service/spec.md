@@ -12,7 +12,7 @@ Creates and resolves share links, served by `referral`.
 #### Scenario: A created share link resolves back to its target
 - **WHEN** `CreateShareLink` is called with target `listing` / `listing_001` and then `ResolveShareLink` is called with the returned code
 - **THEN** the resolve response carries target `listing` / `listing_001` and the OG meta defaults, and `click_count` is 1
-- **VERIFIED BY**: `e2e/tests/e2e/features/services/new_services.feature` `A created share link resolves back to its target with OG meta`
+- **VERIFIED BY**: `contexts/growth/referral/internal/rpc/sharing_test.go` `TestSharingHandlerCreateThenResolve_HandlerRoundTrip`; `contexts/growth/referral/internal/app/share_access_test.go` `TestShareLinkAccessPerForwardedPrincipal`
 
 #### Scenario: Handler round trip returns the stored link
 - **WHEN** the `rpc` handler creates a link for `listing` / `abc` and resolves the returned code
