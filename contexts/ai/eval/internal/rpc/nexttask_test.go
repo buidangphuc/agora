@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -41,6 +42,42 @@ func TestNextTaskStableUntilAnswered_EB08(t *testing.T) {
 	}
 	if first.Task.GetTaskId() != second.GetTask().GetTaskId() {
 		t.Fatalf("task ids differ: %q vs %q", first.Task.GetTaskId(), second.GetTask().GetTaskId())
+	}
+}
+
+func TestParallelNextTaskCallsBuildOneQueue(t *testing.T) {
+	const calls = 20
+	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
+	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
+	ctx := labelerCtx("lab-a")
+
+	served, errs := make([]string, calls), make([]error, calls)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range calls {
+		wg.Go(func() {
+			<-start
+			r, err := svc.NextTask(ctx, &evalv1.NextTaskRequest{})
+			served[i], errs[i] = r.GetTask().GetTaskId(), err
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	for i := range calls {
+		if errs[i] != nil {
+			t.Fatalf("call %d: %v", i, errs[i])
+		}
+	}
+	if served[0] == "" || len(slices.Compact(slices.Clone(served))) != 1 {
+		t.Errorf("parallel calls served the tasks %v, want one", served)
+	}
+	var rows, positions int
+	if err := pool.QueryRow(ctx, `SELECT count(*), count(DISTINCT position) FROM eval_tasks`).Scan(&rows, &positions); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 8 || positions != 8 {
+		t.Errorf("queue holds %d tasks at %d positions, want 8 at 8", rows, positions)
 	}
 }
 
