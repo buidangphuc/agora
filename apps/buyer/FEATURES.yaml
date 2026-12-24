@@ -336,7 +336,7 @@ features:
       login: guest
     acceptance:
       - "When a component uses `bg-primary-500`"
-      - "Then the computed background colour is `rgb(238, 77, 45)`"
+      - "Then the computed background colour is the `primary-500` value of `@fe-platform/tokens`"
     tags: [buyer]
     status: not-testable
     tests:
@@ -3045,14 +3045,14 @@ features:
     priority: P2
     summary: >-
       A primary action on the storefront renders the brand colour from the Tier 1
-      primary scale (rgb(238, 77, 45)).
+      primary scale of @fe-platform/tokens.
     entry_route: /
     services: [buyer]
     preconditions:
       login: guest
     acceptance:
       - Given the home page is open
-      - Then the header search button's computed background colour is rgb(238, 77, 45)
+      - Then the header search button's computed background colour is the primary-600 value of @fe-platform/tokens
       - And the --color-action-primary alias resolves to the same colour
     tags: [buyer]
     status: not-testable
