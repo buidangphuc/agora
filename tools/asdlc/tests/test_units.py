@@ -156,6 +156,11 @@ def test_the_shared_consent_cookie_table_is_an_input_of_the_gateway():
     assert "gateway" in {u.id for u in REAL.affected([table], "go")}
 
 
+def test_the_cockpit_answer_of_the_gateway_is_an_input_of_the_admin_app():
+    golden = REAL.expand("{gateway}/internal/edge/testdata/cockpit.golden.json")
+    assert {u.id for u in REAL.affected([golden], "web")} == {"admin"}
+
+
 def test_a_glob_that_matches_no_tracked_file_fails():
     cfg = asdlc_config.load()
     cfg["routing"] = {**cfg["routing"], "pii": [*cfg["routing"]["pii"], "team-ghost/**"]}
