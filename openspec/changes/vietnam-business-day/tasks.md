@@ -28,5 +28,5 @@
 ## 7. Docs and verification
 
 - [x] 7.1 READMEs, the table of days that stay UTC, `FEATURES.yaml`, `BACKLOG.md` without N-24
-- [ ] 7.2 `openspec validate vietnam-business-day --strict` and `spec_sync.py vietnam-business-day --strict`
-- [ ] 7.3 Suites of `packages/go`, `contracts`, `analytics`, `forecast`, `engagement` and `apps/seller`
+- [x] 7.2 `openspec validate vietnam-business-day --strict` and `spec_sync.py vietnam-business-day --strict`
+- [x] 7.3 Suites of `packages/go`, `contracts`, `analytics`, `forecast`, `engagement` and `apps/seller`
