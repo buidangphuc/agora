@@ -177,6 +177,8 @@ func notListening(t *testing.T, addr string) {
 }
 
 type recWriter struct {
+	app.Sink
+
 	mu          sync.Mutex
 	fail        atomic.Bool
 	trackCalls  atomic.Int32
@@ -248,7 +250,7 @@ func (w *recWriter) Close() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.events = append(w.events, "close")
-	return nil
+	return w.Sink.Close()
 }
 
 func (w *recWriter) rowCount() int {

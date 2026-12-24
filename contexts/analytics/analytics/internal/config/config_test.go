@@ -14,6 +14,7 @@ import (
 
 var legacyKeys = []string{
 	"KAFKA_ENABLED", "SHUTDOWN_GRACE_SECONDS", "GA4_EXPORT_SOURCE", "GA4_RELAY_PROBE_PORT",
+	"WAREHOUSE_DRIVER", "BIGQUERY_DATASET", "BIGQUERY_TABLE",
 }
 
 func cleanEnv(t *testing.T) {
@@ -172,24 +173,28 @@ func TestValidateRejectsNonPositiveBatchSize(t *testing.T) {
 // Scenario: A missing DuckDB path is rejected
 func TestValidateRejectsEmptyDuckDBPath(t *testing.T) {
 	localEnv(t)
-	t.Setenv("WAREHOUSE_DRIVER", "duckdb")
 	t.Setenv("DUCKDB_PATH", "   ")
 	_, err := config.Load()
 	mustErrNaming(t, err, "DUCKDB_PATH")
 }
 
-// Scenario: A missing DuckDB path is rejected (driver rules are kept)
-func TestValidateRejectsUnknownDriverAndIncompleteBigQuery_AMissingDuckDBPathIsRejected(t *testing.T) {
+// Scenario: The removed driver settings have no effect
+func TestRemovedWarehouseDriverSettingsAreIgnored(t *testing.T) {
 	localEnv(t)
-	t.Setenv("WAREHOUSE_DRIVER", "sqlite")
-	_, err := config.Load()
-	mustErrNaming(t, err, "WAREHOUSE_DRIVER")
-
-	localEnv(t)
-	t.Setenv("WAREHOUSE_DRIVER", "bigquery")
-	t.Setenv("BIGQUERY_PROJECT", "   ")
-	_, err = config.Load()
-	mustErrNaming(t, err, "BIGQUERY_PROJECT")
+	want := mustLoad(t)
+	for _, v := range []string{"bigquery", "sqlite", "duckdb"} {
+		t.Setenv("WAREHOUSE_DRIVER", v)
+		t.Setenv("BIGQUERY_DATASET", "other")
+		t.Setenv("BIGQUERY_TABLE", "other")
+		got, err := config.Load()
+		if err != nil {
+			t.Errorf("WAREHOUSE_DRIVER=%s: %v", v, err)
+			continue
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("WAREHOUSE_DRIVER=%s changed the settings", v)
+		}
+	}
 }
 
 // Scenario: Only the allowed enable flags are declared
@@ -358,8 +363,8 @@ func TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults(t *testing.T) {
 	if s.GA4.ImportTriggerURL != "http://localhost:9109/internal/ga4import" {
 		t.Errorf("GA4_IMPORT_TRIGGER_URL = %q", s.GA4.ImportTriggerURL)
 	}
-	if s.Warehouse.Driver != config.DriverDuckDB {
-		t.Errorf("WAREHOUSE_DRIVER = %q, want duckdb", s.Warehouse.Driver)
+	if s.Warehouse.DuckDBPath != "/data/analytics.duckdb" {
+		t.Errorf("DUCKDB_PATH = %q", s.Warehouse.DuckDBPath)
 	}
 	if s.Warehouse.ParquetExportIntervalSeconds != 0 {
 		t.Errorf("PARQUET_EXPORT_INTERVAL_SECONDS = %d, want 0 (export off)", s.Warehouse.ParquetExportIntervalSeconds)

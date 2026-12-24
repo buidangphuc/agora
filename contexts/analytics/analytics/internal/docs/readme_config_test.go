@@ -13,7 +13,7 @@ func TestReadmeDoesNotDocumentRemovedKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(b)
-	for _, gone := range []string{"KAFKA_ENABLED", "SHUTDOWN_GRACE_SECONDS", "GA4_EXPORT_SOURCE", "GA4_RELAY_PROBE_PORT"} {
+	for _, gone := range []string{"KAFKA_ENABLED", "SHUTDOWN_GRACE_SECONDS", "GA4_EXPORT_SOURCE", "GA4_RELAY_PROBE_PORT", "WAREHOUSE_DRIVER", "BIGQUERY_DATASET", "BIGQUERY_TABLE"} {
 		if strings.Contains(text, gone) {
 			t.Errorf("README still mentions removed key %s", gone)
 		}

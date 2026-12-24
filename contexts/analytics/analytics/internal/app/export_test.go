@@ -2,7 +2,10 @@ package app
 
 import "testing"
 
-type Hooks = testHooks
+type (
+	Hooks = testHooks
+	Sink  = sink
+)
 
 func SetHooks(t testing.TB, h Hooks) {
 	t.Helper()

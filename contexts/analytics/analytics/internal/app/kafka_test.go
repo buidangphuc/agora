@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -14,8 +13,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -30,7 +27,10 @@ const (
 func useWriter(t *testing.T, w *recWriter) {
 	t.Helper()
 	app.SetHooks(t, app.Hooks{
-		OpenWarehouse: func(context.Context, config.Settings) (warehouse.WarehouseWriter, error) { return w, nil },
+		WrapSink: func(s app.Sink) app.Sink {
+			w.Sink = s
+			return w
+		},
 	})
 }
 
