@@ -6305,6 +6305,45 @@ features:
         - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::shows no invented numbers for a listing with no reviews and no sale"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.pdp-flash-stock-failed-lookup
+    title: "A failed lookup keeps the last known stock"
+    persona: guest
+    priority: P1
+    summary: "A failed lookup keeps the last known stock (change web-exact-amounts-and-stock)"
+    entry_route: /listing/[id]
+    services: [buyer, gateway, promotion]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a lookup reports 6 of 10 left and the next lookup fails"
+      - "Then the banner still shows \"Còn 6 sản phẩm\" and not \"ĐÃ BÁN HẾT\", and a later lookup of 5 shows \"Còn 5 sản phẩm\""
+    tags: [ui-product-detail, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/LiveFlashSaleStock.test.tsx::keeps the last known stock while the lookup fails and recovers after it"
+        - "apps/buyer/src/features/listing/LiveFlashSaleStock.test.tsx::keeps the stock of the page when the first lookup fails"
+    notes: "web-exact-amounts-and-stock (ui-product-detail): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: listing.pdp-flash-stock-reported-zero
+    title: "A reported zero is sold out"
+    persona: guest
+    priority: P1
+    summary: "A reported zero is sold out (change web-exact-amounts-and-stock)"
+    entry_route: /listing/[id]
+    services: [buyer, gateway, promotion]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a lookup reports 0 left"
+      - "Then the banner shows \"ĐÃ BÁN HẾT\" and \"Còn 0 sản phẩm\""
+    tags: [ui-product-detail, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/LiveFlashSaleStock.test.tsx::shows sold out when the service reports no stock left"
+    notes: "web-exact-amounts-and-stock (ui-product-detail): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
   - id: listing.pdp-not-found
     title: An unknown listing and a failed fetch have recoverable states
     persona: guest
@@ -6812,6 +6851,45 @@ features:
     tags: [tracking, unit]
     status: not-testable
     notes: "add-ga4-gtm-datalayer: unit-verified: packages/web/analytics/src/fanout.test.ts. Not producible end to end."
+
+  - id: tracking.unit-large-buffer-leaves-in-accepted-requests
+    title: "A large buffer leaves in requests the collector accepts"
+    persona: guest
+    priority: P1
+    summary: "A large buffer leaves in requests the collector accepts (change web-exact-amounts-and-stock)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When 19 beacons wait and a list of 182 more is enqueued"
+      - "Then the queue sends requests of 100, 100 and 1 beacons in order, and each beacon once"
+    tags: [tracking, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/queue.limits.test.ts::a buffer of %i events leaves in requests of %j"
+    notes: "web-exact-amounts-and-stock (tracking): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: tracking.unit-long-texts-never-push-a-request-over-64-kib
+    title: "Long texts never push a request over 64 KiB"
+    persona: guest
+    priority: P1
+    summary: "Long texts never push a request over 64 KiB (change web-exact-amounts-and-stock)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When 119 beacons with paths of 512 characters are flushed, in ASCII and in Vietnamese"
+      - "Then no request body is over 65536 bytes and each beacon is sent once"
+    tags: [tracking, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/queue.limits.test.ts::%s never push a request over 64 KiB"
+        - "packages/web/analytics/src/queue.limits.test.ts::a request of exactly 64 KiB stays whole and one more byte splits it"
+    notes: "web-exact-amounts-and-stock (tracking): VERIFIED BY the tests above. Unit level; no e2e scenario."
 
   - id: tracking.unit-page-hidden-flushes-pending-beacons
     title: "Page hidden flushes pending beacons"
