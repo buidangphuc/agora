@@ -25,7 +25,6 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-17 | Show which searches return nothing, and how often. The search report counts only searches that showed a result. | Owner | Real buyers search every day. |
 | N-18 | Measure how fast the pages load and respond for real visitors (LCP, INP, CLS). | Owner | The owner plans a public launch. |
 | N-19 | Delete old carts and uploaded images that no listing uses. Nothing removes them today. | Owner | The tables or the bucket grow noticeably, or a retention period is set. |
-| N-24 | Revenue days are cut at midnight UTC, which is 07:00 in Vietnam, and not at midnight in Vietnam (package K6). | Owner | Package K6 starts, in wave 4. |
 
 ## Questions for the DPO and legal
 

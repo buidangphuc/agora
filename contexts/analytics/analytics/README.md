@@ -17,14 +17,14 @@ Served: `platform.analytics.v1.AnalyticsQueryService` (`contracts/platform/analy
 | `GetTrackingQualityReport` | `admin` scope only |
 | `GetChannelFunnel` | `admin` scope only, enforced even when `seller_id` is set |
 | `GetSearchPerformance` | Admin only, enforced before the window is validated or the repository is read |
-| `GetRetentionCohorts`, `GetExperimentReadout`, `GetAiSurfaceReport` | Admin only. Retention takes `weeks` (default 12, max 26, else InvalidArgument) and returns per-cohort ratios; the readout needs `flag` (1 to 64 chars) and returns a per-variant rate with a 95% Wilson interval over a 7-day conversion window; the AI report returns per-surface and model counts. Windows default to the last 30 days and span at most 366 days; an inverted window is InvalidArgument; a warehouse without the capability answers `Unavailable`; responses carry no identifiers |
+| `GetRetentionCohorts`, `GetExperimentReadout`, `GetAiSurfaceReport` | Admin only. Retention takes `weeks` (default 12, max 26, else InvalidArgument) and returns ratios per sign-up week, cut on Monday in Vietnam (`from` may be any moment of the first week); the readout needs `flag` (1 to 64 chars) and returns a per-variant rate with a 95% Wilson interval over a 7-day conversion window; the AI report returns per-surface and model counts. Windows default to the last 30 days and span at most 366 days; an inverted window is InvalidArgument; a warehouse without the capability answers `Unavailable`; responses carry no identifiers |
 
 Trust model (ADR-0003): the gateway verifies the token and forwards a resolved Principal as gRPC metadata `x-principal-id`, `x-principal-type` (`user`/`service`/`anonymous`), `x-principal-scopes` (comma-separated). `packages/go/pkg/auth` (installed by `grpcx.NewServer`) reads these headers and does no verification, so the service trusts any caller that can reach `:50059` (see Known gaps).
 
 | RPC | Behavior |
 |---|---|
 | `GetSellerFunnel` | Returns `impressions`, `views`, `adds`, `begin_checkouts`, `purchases` (counts from `tracking_events`, joined to `listing_sellers` so only events on the seller's own listings count; events on listings with no known seller are excluded, including events with no `listing_id` such as a cart-level `begin_checkout`; `begin_checkouts` and `purchases` count distinct `transaction_id` values plus the events without one) and `orders` (distinct `order_id` from `order_facts_net` for the seller, so a fully cancelled or refunded order does not count). Window: optional `from`/`to`, open-ended when omitted. |
-| `GetRevenueBreakdown` | Per-day revenue and order count, plus the top 10 SKUs by revenue (`SUM(line_amount)`), from `order_facts_net`. A cancel or a refund lowers the figures of the day of the sale. |
+| `GetRevenueBreakdown` | Revenue and order count per Vietnam day, plus the top 10 SKUs by revenue (`SUM(line_amount)`), from `order_facts_net`. A cancel or a refund lowers the figures of the day of the sale. |
 | `GetDemandForecast` | Reads one Redis key `fc:v1:seller:<seller_id>:<listing_id>` written by `forecast` (`internal/forecaststore`, `FORECAST_REDIS_URL`); no warehouse query. `seller_id` and `listing_id` must match `^[A-Za-z0-9_-]{1,128}$`, else `InvalidArgument` with no Redis read. Returns the stored points, `model_version`, `generated_at` and `is_cold_start` unchanged, truncated to the horizon (default 14, capped at 28; never padded). No key -> `is_cold_start` true with no points, reorder point 0, safety stock 0 and no `generated_at`. An unset store, a failed or timed-out read (`FORECAST_READ_TIMEOUT_MS`) or a payload that fails validation (bad JSON, trailing data, over 64 KiB, unparseable `generated_at`, missing/negative/non-finite quantity, `p10 > p50` or `p50 > p90`) -> `Unavailable` with no numbers. Defaults: lead time 3 days, service level 0.95. `z` is 2.33 for service level >= 0.99, 1.28 for 0.90 to below 0.95, else 1.65. `safety_stock = z * mean(P90 - P50 over lead time)`, `reorder_point = sum(P50 over lead time) + safety_stock`. |
 | `GetPlatformOrderSummary` | Distinct paid orders and GMV over the trailing window (default 24h), all sellers, net of cancelled and refunded sales. |
 | `ListRecentOrders` | Latest orders with their net total, newest first, without fully cancelled or refunded ones; default 10, max 100 (a larger limit falls back to 10); no buyer PII. |
@@ -87,6 +87,19 @@ Database-per-service; there are no SQL migration files.
 | `ga4_sessions`, `ga4_events_daily`, `ga4_import_runs` | GA4 export import tables, written by the import that runs inside `cmd/consumer`. `ga4_import_runs` gets its row only when a day succeeded, also for an empty export |
 | `tracking_events_attributed` | View: each tracking event joined to the GA4 session window of its `ga_client_id`, giving `source`, `medium`, `campaign` and `landing_page` (`(none)` when unmatched) |
 | `ga4_relay_sent`, `ga4_relay_client_map` | Tables of the GA4 relay in its own DuckDB file: the send ledger (90 days) and the buyer to GA client id mapping (30 days after the last consented event; deleted on an event without analytics consent). |
+
+### Days
+
+Times are stored in UTC. A business day is a calendar day in Vietnam (UTC+7 all year): the revenue days, and the days and weeks of the
+retention cohorts. In SQL `vietnamTime` (`internal/query/vietnam_time.go`) shifts the column, in Go `packages/go/pkg/vntime` gives the day and
+the Monday. `forecast`, the check-in of `engagement` and the reward caps of `referral` use Vietnam days too. These days stay UTC:
+
+| Day | Where | Why it stays UTC |
+|---|---|---|
+| GA4 import day and comparison day | `internal/ga4import/importer.go`, `internal/query/ga4_reconcile.go`, `internal/rpc/ga4_reconcile.go` | A GA4 export day follows the time zone of the property, and there is no real property yet. Read the zone from the property when there is one. |
+| Ingest counters (per hour) and the retention cutoff | `internal/warehouse/duckdb/tracking_events.go`, `internal/app/retention.go` | Technical: an hour is the same in both, and the cutoff is a moment months ago. |
+| Daily charts and judge agreement of `eval` | `contexts/ai/eval` | Technical charts, read next to traces that are in UTC. |
+| Training snapshots of `featurestore` and `recsys` | `contexts/ai/featurestore`, `contexts/ai/recsys` | They are cut at a moment (`AS_OF`), not at a day. |
 
 - Schema is applied at boot by the writer: `CREATE TABLE IF NOT EXISTS`, then `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for every schema column (additive only), then `CREATE OR REPLACE VIEW` for each view. `warehouse.Schema` and `OrderFactsSchema` are the single source of the columns.
 - DuckDB is an embedded file (`DUCKDB_PATH`, default `/data/analytics.duckdb`) on the `analytics_data` volume in the root compose. The query service reuses the writer's `*sql.DB` because DuckDB holds an exclusive file lock.

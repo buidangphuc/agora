@@ -35,7 +35,7 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
-| `CheckIn` | `engagement:write` | Idempotent per UTC calendar day; advances streak, awards 10 coins. |
+| `CheckIn` | `engagement:write` | Idempotent per calendar day in Vietnam (`packages/go/pkg/vntime`); advances streak, awards 10 coins. |
 | `GetLoyalty` | `engagement:read` | |
 
 Verified purchase (`CreateReview`): an empty `order_id` is `InvalidArgument`. The service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). A review is accepted only when the order's `buyer_id` equals the caller, its status is `ORDER_STATUS_COMPLETED` and it contains the listing; otherwise the call is `FailedPrecondition`. A failed upstream call is `Unavailable` (logged as a warning) and nothing is saved. Every new review has `verified_purchase = true` and the order's `seller_id`.

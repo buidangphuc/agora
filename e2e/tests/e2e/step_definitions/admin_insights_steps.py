@@ -14,6 +14,7 @@ from tests.e2e.step_definitions.experiment_reports_steps import *  # noqa: F401,
 from tests.e2e.support import experiment_reports_support as x
 from tests.e2e.support import roe_support as roe
 from tests.e2e.support import tii_support as tii
+from tests.e2e.support.vietnam_time import vietnam_monday
 from tests.e2e.support.world import World
 
 PANELS = (
@@ -85,7 +86,7 @@ def seed_signups(world: World) -> None:
     for _ in range(3):
         token, _ = tii.register_buyer()
         x.post_beacons([x.beacon("sign_up")], token)
-    _bag(world)["week"] = x.monday(x.now()).date().isoformat()
+    _bag(world)["week"] = vietnam_monday(x.now()).date().isoformat()
 
 
 @when("the admin opens the insights cockpit")

@@ -9,18 +9,26 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 import pytest
+from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
+from src.constants import PageName, timeouts
+from src.core.base_page import wait_streamed
+from src.pages.seller_analytics_page import SellerAnalyticsPage
 from tests.e2e.flows import fnj_job_flow as job
 from tests.e2e.flows import ofb_flow as ofb
+from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.step_definitions.ofb_steps import EXPORT_WAIT_S, POLL_S
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
+from tests.e2e.support.apps import app_url
 from tests.e2e.support.oic_order_support import OicWorld, ok, post
+from tests.e2e.support.vietnam_time import vietnam_today
+from tests.e2e.support.world import World
 
 ANALYTICS = "/platform.analytics.v1.AnalyticsQueryService"
 FIGURES_WAIT_S = 60.0
@@ -66,8 +74,9 @@ def another_listing(nof, name, price):
 @given(parsers.re(r'"(?P<b>\w+)" pays an order of (?P<qty>\d+) units? of "(?P<name>\w+)"'))
 @when(parsers.re(r'"(?P<b>\w+)" pays an order of (?P<qty>\d+) units? of "(?P<name>\w+)"'))
 def pays(nof, b, qty, name):
-    nof.data.setdefault("sale_day", datetime.now(timezone.utc).date())
+    nof.data.setdefault("sale_day", vietnam_today())
     order_id, _ = p.place_and_pay(nof, p.buyer(nof, b), name, int(qty))
+    nof.data["last_sale_day"] = vietnam_today()
     nof.orders[b] = nof.data["last"] = order_id
     nof.data["paid"].append(order_id)
 
@@ -107,6 +116,31 @@ def figures_reach(nof, revenue, units, orders):
     assert got == want, (
         f"(revenue, units, orders) is {got} after {FIGURES_WAIT_S:.0f}s, want {want}"
     )
+
+
+@when("the seller opens the revenue by day of the last 7 days")
+def open_revenue_by_day(world: World, nof):
+    seller = nof.actors["seller"]
+    world.context.add_cookies(session_cookies(world.settings, seller.token))
+    world.page.goto(app_url(world.settings, "/seller/analytics?range=7d"))
+    wait_streamed(world.page, timeout=timeouts.NAVIGATION)
+
+
+@then(
+    parsers.parse(
+        "the revenue table has one row, the Vietnam date of the sale, with {revenue:d} revenue "
+        "and {orders:d} order"
+    )
+)
+def revenue_row_of_the_sale(world: World, nof, revenue, orders):
+    page: SellerAnalyticsPage = world.get_page(PageName.SELLER_ANALYTICS)  # type: ignore[assignment]
+    rows = page.revenue_table.get_by_role("row").filter(has=world.page.get_by_role("cell"))
+    expect(rows).to_have_count(1, timeout=timeouts.NAVIGATION)
+    day, count, amount = rows.first.get_by_role("cell").all_inner_texts()
+    sale_days = {nof.data["sale_day"].isoformat(), nof.data["last_sale_day"].isoformat()}
+    assert day.strip() in sale_days, (day, sale_days)
+    assert int(count) == orders, count
+    assert int("".join(c for c in amount if c.isdigit())) == revenue, amount
 
 
 @when("the export holds the sales and their corrections and the forecast job runs for the next day")

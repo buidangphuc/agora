@@ -306,7 +306,8 @@ func TestAiData_ReportSemanticsDocumented(t *testing.T) { // scenario: Window an
 	fd, _ := dsFile(t, dsAnalyticsProto)
 	dsCheck(t, "GetRetentionCohortsRequest.weeks", dsFieldComment(t, fd, "GetRetentionCohortsRequest", "weeks"),
 		"1..26", "0 = 12", "INVALID_ARGUMENT")
-	dsCheck(t, "RetentionCohort", dsComment(fd, dsMsg(t, fd, "RetentionCohort")), "UTC Monday", "0..1")
+	dsCheck(t, "RetentionCohort", dsComment(fd, dsMsg(t, fd, "RetentionCohort")), "Monday in Vietnam", "0..1")
+	dsCheck(t, "DayRevenue.day", dsFieldComment(t, fd, "DayRevenue", "day"), "date in Vietnam")
 	dsCheck(t, "ExperimentVariantRow", dsComment(fd, dsMsg(t, fd, "ExperimentVariantRow")), "95% Wilson", "0..1")
 	dsCheck(t, "GetExperimentReadoutResponse.window_days", dsFieldComment(t, fd, "GetExperimentReadoutResponse", "window_days"),
 		"paid order", "7 days", "first exposure")
