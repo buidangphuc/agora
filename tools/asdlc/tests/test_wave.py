@@ -63,6 +63,11 @@ def test_a_blocked_build_is_not_reviewed():
     assert json.loads(result.stdout) == {"stopped": ["build"], "calls": ["build:A"]}
 
 
+def test_a_lane_that_is_built_goes_on_with_its_review():
+    lane = {**LANE, "built": LANE["stages"], "reports": [{"status": "done"}], "stages": []}
+    assert json.loads(run_wave([lane], [CLEAN]).stdout) == {"stopped": [None], "calls": ["review:A.1"]}
+
+
 @pytest.mark.parametrize("lanes", [[], [LANE, LANE], [{**LANE, "lens": ""}]])
 def test_a_wave_with_wrong_lanes_is_refused(lanes):
     assert run_wave(lanes, []).returncode == 3
