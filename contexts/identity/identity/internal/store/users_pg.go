@@ -377,6 +377,9 @@ func (r *PostgresUserRepository) SetStatus(ctx context.Context, userID, status, 
 	if err != nil {
 		return StatusResult{}, err
 	}
+	if prev == StatusDeleted {
+		return StatusResult{}, ErrUserErased
+	}
 	revoked := 0
 	if status != StatusActive {
 		if revoked, err = r.revokeSessions(ctx, tx, userID, "", revoke); err != nil {

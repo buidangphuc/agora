@@ -17,8 +17,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
-// ErrStatusPrecondition: self target or admin target.
+// ErrStatusPrecondition: self target, admin target or erased account.
 var ErrStatusPrecondition = errors.New("status precondition failed")
+
+var errErasedTarget = fmt.Errorf("%w: account is erased", ErrStatusPrecondition)
 
 // statusWriter is the optional repository surface for enforcement.
 type statusWriter interface {
@@ -102,6 +104,9 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 	if actorID == target.ID {
 		return store.StatusResult{}, fmt.Errorf("%w: cannot change own status", ErrStatusPrecondition)
 	}
+	if target.Status == store.StatusDeleted {
+		return store.StatusResult{}, errErasedTarget
+	}
 	for _, r := range target.Roles {
 		if r == authz.RoleAdmin {
 			return store.StatusResult{}, fmt.Errorf("%w: cannot change an admin", ErrStatusPrecondition)
@@ -125,6 +130,9 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 			res, serr = sw.SetStatus(ctx, userID, status, reasonCode, untilT, now, s.revokedEvent(ctx, now), s.statusEvent(ctx, ""))
 			return serr
 		})
+	if errors.Is(err, store.ErrUserErased) {
+		return store.StatusResult{}, errErasedTarget
+	}
 	if err != nil {
 		return store.StatusResult{}, err
 	}
