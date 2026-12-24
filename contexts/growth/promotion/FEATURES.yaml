@@ -1018,6 +1018,7 @@ features:
     title: "Concurrent commits and reserves keep the invariant"
     persona: admin
     priority: P2
+    kind: invariant
     summary: Unit-verified scenario of change promotion-flash-stock-hold.
     entry_route: /
     services: [promotion]
@@ -1025,6 +1026,12 @@ features:
       - "Concurrent commits and reserves keep the invariant"
     tags: [promotion, flash-stock-hold, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestFlashHoldConcurrentCommitAndReserve"
+      property:
+        - "contexts/growth/promotion/internal/store/flashsale_hold_property_test.go::TestFlashStockSoldAndHeldNeverExceedTheCap"
+        - "contexts/growth/promotion/internal/store/flashsale_hold_property_test.go::TestPostgresFlashStockSoldAndHeldNeverExceedTheCap"
     notes: "VERIFIED BY promotion `internal/flashsale` `TestFlashHoldConcurrentCommitAndReserve`. Not producible end to end through the gateway (unit level)."
   - id: promotion.flash-stock-hold-commit-adds-the-quantity-to-stock-sold
     title: "Commit adds the quantity to stock_sold"
@@ -6600,6 +6607,7 @@ features:
     title: "Concurrent clicks never overspend"
     persona: seller
     priority: P2
+    kind: invariant
     summary: "Concurrent clicks never overspend (promotion-ads-serving)."
     entry_route: /
     services: [promotion]
@@ -6609,6 +6617,12 @@ features:
       - "Concurrent clicks never overspend (unit-verified)"
     tags: [promotion, ads, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksNeverOverspend"
+      property:
+        - "contexts/growth/promotion/internal/store/sponsored_property_test.go::TestAdSpendIsBidTimesClicksWithinTheBudget"
+        - "contexts/growth/promotion/internal/store/sponsored_property_test.go::TestPostgresAdSpendIsBidTimesClicksWithinTheBudget"
     notes: "promotion-ads-serving: VERIFIED BY promotion `internal/store` TestConcurrentClicksNeverOverspend. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.ads-unit-concurrent-clicks-on-one-token-charge-once
