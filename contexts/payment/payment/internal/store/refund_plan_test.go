@@ -63,3 +63,94 @@ func TestARefundWithoutAModeMovesNoMoney(t *testing.T) {
 	}
 	wantRefunds(t, s, tx.ID, 0, store.PaymentStatusPaid, 0)
 }
+
+func TestPlanDecidesWhatEachModeWritesForEachPaymentStatus(t *testing.T) {
+	const (
+		pending   = store.PaymentStatusPending
+		paid      = store.PaymentStatusPaid
+		failed    = store.PaymentStatusFailed
+		refunded  = store.PaymentStatusRefunded
+		partly    = store.PaymentStatusPartiallyRefunded
+		cancelled = store.PaymentStatusCancelled
+	)
+	type plan struct {
+		requested, applied int64
+		write              bool
+		err                error
+	}
+	refused := func(err error) plan { return plan{err: err} }
+	cases := []struct {
+		name     string
+		mode     store.RefundMode
+		status   store.PaymentStatus
+		refunded int64
+		request  int64
+		want     plan
+	}{
+		{"strict up to the remainder", store.RefundStrict, paid, 200, 300, plan{300, 300, true, nil}},
+		{"strict above the remainder", store.RefundStrict, paid, 200, 301, refused(store.ErrExceedsRemainder)},
+		{"strict partly refunded", store.RefundStrict, partly, 200, 300, plan{300, 300, true, nil}},
+		{"strict pending", store.RefundStrict, pending, 0, 1, refused(store.ErrNotRefundable)},
+		{"strict failed", store.RefundStrict, failed, 0, 1, refused(store.ErrNotRefundable)},
+		{"strict refunded", store.RefundStrict, refunded, 500, 1, refused(store.ErrNotRefundable)},
+		{"strict cancelled", store.RefundStrict, cancelled, 0, 1, refused(store.ErrNotRefundable)},
+		{"clamp below the remainder", store.RefundClamp, paid, 0, 300, plan{300, 300, true, nil}},
+		{"clamp above the remainder", store.RefundClamp, partly, 400, 300, plan{300, 100, true, nil}},
+		{"clamp refunded records zero", store.RefundClamp, refunded, 500, 300, plan{300, 0, true, nil}},
+		{"clamp over-refunded is never negative", store.RefundClamp, paid, 600, 10, plan{10, 0, true, nil}},
+		{"clamp pending", store.RefundClamp, pending, 0, 1, refused(store.ErrNotRefundable)},
+		{"clamp failed", store.RefundClamp, failed, 0, 1, refused(store.ErrNotRefundable)},
+		{"clamp cancelled", store.RefundClamp, cancelled, 0, 1, refused(store.ErrNotRefundable)},
+		{"remainder ignores the request", store.RefundRemainder, partly, 200, 7, plan{300, 300, true, nil}},
+		{"remainder of nothing", store.RefundRemainder, paid, 500, 0, plan{}},
+		{"remainder refunded", store.RefundRemainder, refunded, 500, 0, plan{}},
+		{"remainder pending", store.RefundRemainder, pending, 0, 0, plan{}},
+		{"remainder failed", store.RefundRemainder, failed, 0, 0, plan{}},
+		{"remainder cancelled", store.RefundRemainder, cancelled, 0, 0, plan{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var got plan
+			got.requested, got.applied, got.write, got.err = store.Plan(
+				store.PaymentTransaction{Amount: 500, RefundedAmount: tc.refunded, Status: tc.status}, refundRequest(tc.mode, tc.request))
+			if got != tc.want {
+				t.Fatalf("got %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestAStoredRefundIsAReplayOnlyForTheSamePaymentAndRequestedAmount(t *testing.T) {
+	stored := store.Refund{PaymentID: "p1", RequestedAmount: 300, Amount: 100}
+	cases := []struct {
+		name    string
+		payment string
+		mode    store.RefundMode
+		request int64
+		want    error
+	}{
+		{"strict same amount", "p1", store.RefundStrict, 300, nil},
+		{"clamp same amount", "p1", store.RefundClamp, 300, nil},
+		{"strict with the applied amount", "p1", store.RefundStrict, 100, store.ErrRefundIDConflict},
+		{"clamp with the applied amount", "p1", store.RefundClamp, 100, store.ErrRefundIDConflict},
+		{"remainder with another amount", "p1", store.RefundRemainder, 0, nil},
+		{"strict on another payment", "p2", store.RefundStrict, 300, store.ErrRefundIDConflict},
+		{"remainder on another payment", "p2", store.RefundRemainder, 0, store.ErrRefundIDConflict},
+	}
+	for _, tc := range cases {
+		req := refundRequest(tc.mode, tc.request)
+		req.PaymentID = tc.payment
+		if err := store.ReplayOf(stored, req); !errors.Is(err, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.name, err, tc.want)
+		}
+	}
+}
+
+func TestAPaymentIsRefundedOnlyOnceItsWholeAmountIs(t *testing.T) {
+	if got := store.RefundedStatus(500, 499); got != store.PaymentStatusPartiallyRefunded {
+		t.Errorf("499 of 500: status %d, want partially refunded", got)
+	}
+	if got := store.RefundedStatus(500, 500); got != store.PaymentStatusRefunded {
+		t.Errorf("500 of 500: status %d, want refunded", got)
+	}
+}
