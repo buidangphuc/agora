@@ -15,7 +15,7 @@ import agora_env as ae
 import gitea
 
 PLATFORM = "platform"
-DOCS = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$")
+NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**"]
 
 
@@ -45,8 +45,9 @@ def history(tree, env, name):
     path = f"envs/{env}/releases/{name}.yaml"
     for commit in gitea.run(["git", "log", "--format=%H", "--", path], check=False, cwd=tree).stdout.split():
         shown = gitea.run(["git", "show", f"{commit}:{path}"], check=False, cwd=tree)
-        if shown.returncode == 0:
-            yield yaml.safe_load(shown.stdout)
+        if shown.returncode != 0:
+            return
+        yield yaml.safe_load(shown.stdout)
 
 
 def healthy(docs):
@@ -74,7 +75,7 @@ def changed_services(root, services, base):
     if diff.returncode != 0:
         return list(services)
     units = ae.unit_map(root)
-    touched = {u.name or u.id for u in units.affected([f for f in diff.stdout.splitlines() if not DOCS.search(f)])}
+    touched = {u.name or u.id for u in units.affected([f for f in diff.stdout.splitlines() if not NOT_CODE.search(f)])}
     released = {s["name"] for s in base.get("services", [])}
     return [s for s in services if s in touched or s not in released]
 
@@ -99,6 +100,10 @@ def build(root, services, commit):
     tags = {service: ae.push_image(ref, f"agora-{service}") for service, ref in refs.items()}
     ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
     return tags
+
+
+def running(env):
+    return ae.kube("-n", "argocd", "get", "applicationset", f"{env}-services", check=False).returncode == 0
 
 
 def refresh(env):
@@ -233,7 +238,9 @@ def deploy(env, names, root=ae.REPO, timeout=240):
     write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
 
 
-def rollback(env, names, timeout=240):
+def rollback(env, names, root=ae.REPO, timeout=240):
+    head = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
+
     def find(tree):
         found = {}
         for name in names:
@@ -242,7 +249,7 @@ def rollback(env, names, timeout=240):
             if not older:
                 sys.exit(f"deploy: {name} has no earlier healthy release")
             newest = {s["name"]: s["migrateTag"] for s in docs[0].get("services", [])}
-            found[name] = {**with_migrations(older[0], newest), "status": "pending"}
+            found[name] = {**with_migrations(older[0], newest), "status": "pending", "rolledBackAt": head}
         return found
 
     docs = gitea.read(find)
@@ -253,11 +260,17 @@ def rollback(env, names, timeout=240):
     write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("env")
     parser.add_argument("context", nargs="+", help=f"a context of units.yaml, edge, an app, or {PLATFORM}")
     parser.add_argument("--rollback", action="store_true", help="return to the healthy release before the current one")
     parser.add_argument("--timeout", type=int, default=240)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if not running(args.env):
+        sys.exit(f"deploy: {args.env} does not run on this machine (make -C infra/cluster {args.env}-cluster-up)")
     (rollback if args.rollback else deploy)(args.env, args.context, timeout=args.timeout)
+
+
+if __name__ == "__main__":
+    main()
