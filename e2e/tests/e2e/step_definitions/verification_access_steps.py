@@ -34,8 +34,6 @@ def buyer_with_pending_kyc(world: World) -> None:
     _register_and_submit(world, "buyer")
 
 
-
-
 @when("the buyer approves their own KYC submission")
 def buyer_approves_own(world: World) -> None:
     world.state.extra["kyc_resp"] = VerificationService(
@@ -43,13 +41,7 @@ def buyer_approves_own(world: World) -> None:
     ).review_kyc_response(world.state.extra["kyc_id"], "approve")
 
 
-
-
 @then(parsers.parse("the verification gateway call returns {status:d}"))
 def verification_returns_status(world: World, status: int) -> None:
     resp: httpx.Response = world.state.extra["kyc_resp"]
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-
-
-
-

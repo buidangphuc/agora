@@ -55,8 +55,6 @@ def gateway_boot_image() -> str:
     return os.getenv("GATEWAY_BOOT_IMAGE", "agora-gateway:local")
 
 
-
-
 def stack_network() -> str:
     return get_settings().stack_network
 
@@ -183,11 +181,6 @@ class StreamResult:
         return bool(self.deltas)
 
 
-def _envelope(message: dict) -> bytes:
-    payload = json.dumps(message).encode()
-    return b"\x00" + struct.pack(">I", len(payload)) + payload
-
-
 def parse_stream(resp_status: int, headers: httpx.Headers, raw: bytes) -> StreamResult:
     result = StreamResult(http_status=resp_status, headers=headers, raw=raw)
     if "application/connect+json" not in headers.get("content-type", ""):
@@ -213,9 +206,3 @@ def parse_stream(resp_status: int, headers: httpx.Headers, raw: bytes) -> Stream
         elif data.get("delta"):
             result.deltas.append(data["delta"])
     return result
-
-
-
-
-
-

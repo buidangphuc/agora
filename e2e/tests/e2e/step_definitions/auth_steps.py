@@ -22,10 +22,6 @@ def login_seeded_buyer(world: World) -> None:
     page.login(buyer.username, buyer.password)
 
 
-
-
 @then("the user lands on the home page")
 def landed_on_home(world: World) -> None:
     world.page.wait_for_url(f"{world.settings.base_url}/", timeout=timeouts.NAVIGATION)
-
-

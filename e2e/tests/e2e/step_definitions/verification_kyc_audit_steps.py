@@ -29,16 +29,6 @@ def _sub(token: str) -> str:
     return json.loads(base64.urlsafe_b64decode(payload))["sub"]
 
 
-
-
-
-
-
-
-
-
-
-
 @then("no audit event exists for the submission")
 def no_event(world: World) -> None:
     aud.assert_no_event(world, target_type=KYC_TARGET, target_id=_x(world)["kyc_id"])

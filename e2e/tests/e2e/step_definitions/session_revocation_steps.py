@@ -88,8 +88,6 @@ def current_token_works(world: World) -> None:
     assert status_of(world.state.extra["current_token"]) == httpx.codes.OK
 
 
-
-
 @when("the buyer logs in through the login form")
 def login_through_form(world: World) -> None:
     extra = world.state.extra

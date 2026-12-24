@@ -33,8 +33,6 @@ from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
 _VOUCHER = "/platform.promotion.v1.VoucherService/"
-_SUBSCRIPTION = "/platform.promotion.v1.SubscriptionService/"
-_SPONSORED = "/platform.promotion.v1.SponsoredService/"
 _PAID_STATES = ("ORDER_STATUS_PAID", "ORDER_STATUS_SHIPPED", "ORDER_STATUS_COMPLETED")
 _SETTLE_TIMEOUT_S = 25.0
 
@@ -74,12 +72,6 @@ def _save_address(token: str) -> None:
         district="Quan Ba Dinh",
         is_default=True,
     )
-
-
-def _stock(world: World) -> int:
-    seller = _x(world)["seller"]["token"]
-    listing = ListingService(token=seller).get_listing(_x(world)["listing_id"])
-    return int(listing.get("stock") or 0)
 
 
 def _voucher_used(token: str, code: str) -> int:
@@ -135,8 +127,6 @@ def admin_creates_voucher(world: World, percent: int, quota: int) -> None:
     _create_voucher(world, percent, quota)
 
 
-
-
 def _create_voucher(world: World, percent: int, quota: int, **extra: int) -> None:
     admin = get_test_data_manager().get_user_by_role("admin")
     token = AuthService().login(admin.username, admin.password)
@@ -160,29 +150,6 @@ def _create_voucher(world: World, percent: int, quota: int, **extra: int) -> Non
     assert _voucher_used(token, code) == 0, "fresh voucher already redeemed"
 
 
-# ── voucher saga RPCs ────────────────────────────────────────────────────
-def _preview(world: World, code: str, subtotal: int) -> httpx.Response:
-    buyer = _x(world)["buyer"]
-    _x(world)["preview_id"] = f"preview:{buyer['id']}:{code}"
-    return _call(
-        buyer["token"],
-        _VOUCHER + "ValidateAndReserve",
-        {
-            "reservationId": _x(world)["preview_id"],
-            "code": code,
-            "buyerId": buyer["id"],
-            "cartSubtotal": subtotal,
-        },
-    )
-
-
-
-
-
-
-
-
-# ── plans, ads, entitlements ─────────────────────────────────────────────
 # ── checkout through the saga ────────────────────────────────────────────
 def _checkout(world: World, quantity: int, voucher: bool) -> None:
     x = _x(world)
@@ -252,9 +219,6 @@ def voucher_committed_once(world: World) -> None:
         time.sleep(0.5)
         used = _voucher_used(token, x["voucher_code"])
     assert used == 1, f"voucher {x['voucher_code']} redeemed {used} times, expected exactly 1"
-
-
-# ── a seller buying their own listing ────────────────────────────────────
 
 
 # ── boot guard (black-box docker run) ────────────────────────────────────

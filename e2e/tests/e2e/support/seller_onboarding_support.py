@@ -23,14 +23,8 @@ def current_terms() -> str:
     return os.getenv("SELLER_TERMS_VERSION", "2026-11-02")
 
 
-
-
-
-
 def code(resp: httpx.Response) -> str:
     return ue.code_of(resp).lower()
-
-
 
 
 def roles_of(world, user_id: str) -> list[str]:
@@ -42,12 +36,8 @@ def scopes_of(token: str) -> list[str]:
     return raw.split() if isinstance(raw, str) else list(raw)
 
 
-
-
 def create_listing(token: str) -> httpx.Response:
     body = {"listing": {"title": f"so e2e {time.time_ns()}", "categoryId": "cat-laptop", "price": 100000,
                         "stock": 1, "status": "LISTING_STATUS_PUBLISHED", "currency": "VND",
                         "description": "seller onboarding e2e"}}
     return ue.call(CREATE_LISTING, body, token)
-
-

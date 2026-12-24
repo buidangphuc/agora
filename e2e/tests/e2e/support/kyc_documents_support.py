@@ -32,7 +32,6 @@ DLQ_TOPIC = "identity.events.verification.dlq"
 IDENTITY_TOPIC = "identity.events"
 USER_ERASED_TYPE = "platform.identity.v1.UserErased"
 PASSWORD = "Sup3r-secret-pass!"
-MIB = 1024 * 1024
 
 
 def s3_endpoint() -> str:
@@ -187,16 +186,6 @@ def poll(predicate, timeout_s: float, what: str, interval_s: float = 2.0):
         if time.monotonic() >= deadline:
             raise AssertionError(f"timed out after {timeout_s:.0f}s waiting for {what}")
         time.sleep(interval_s)
-
-
-
-
-
-
-
-
-def sweep_wait_s() -> float:
-    return float(os.getenv("KYC_SWEEP_WAIT_S", "150"))
 
 
 def erasure_wait_s() -> float:

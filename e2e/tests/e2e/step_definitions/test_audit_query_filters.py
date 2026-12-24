@@ -35,21 +35,10 @@ def _ts(clock: str) -> str:
     return f"{DAY}{clock}Z"
 
 
-def _events(resp) -> list[dict]:
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
-    return resp.json().get("events", [])
-
-
-def _total(resp) -> int:
-    return int((resp.json().get("page") or {}).get("total", 0))
-
-
 # ── Givens ───────────────────────────────────────────────────────────────
 @given("the seeded admin")
 def seeded_admin(world: World) -> None:
     _x(world)["aud_admin"] = aud.admin_token(world)
-
-
 
 
 @given('a fresh target "A" with 2 events and a fresh target "B" with 1 event')
@@ -103,8 +92,6 @@ def teardown_now(world: World) -> None:
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
-
-
 
 
 @then("a later admin QueryAuditLog through the gateway returns HTTP 200")

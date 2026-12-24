@@ -11,8 +11,6 @@ from __future__ import annotations
 import os
 import subprocess
 import time
-from datetime import datetime, timezone
-
 
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
@@ -25,8 +23,6 @@ from tests.e2e.support.world import World
 OVERLAY = pe.REPO_ROOT / "e2e" / "compose" / "legal-versions.override.yaml"
 TERMS = "CONSENT_PURPOSE_TERMS"
 PRIVACY = "CONSENT_PURPOSE_PRIVACY_POLICY"
-ANALYTICS = "CONSENT_PURPOSE_ANALYTICS"
-MARKETING = "CONSENT_PURPOSE_MARKETING"
 PERSONALIZATION = "CONSENT_PURPOSE_PERSONALIZATION"
 
 
@@ -65,12 +61,6 @@ def _register(world: World, terms: str, privacy: str, extra: dict | None = None)
     return reg
 
 
-
-
-def _user(world: World) -> dict:
-    return _x(world)["user"]
-
-
 def _list(token: str | None, page: dict | None = None):
     body = {"page": page} if page else {}
     return ue.call(ep.PRIVACY_LIST_MY_CONSENTS, body, token)
@@ -90,19 +80,6 @@ def _all_records(token: str, page_size: int = 100) -> list[dict]:
     raise AssertionError("ListMyConsents never ended the cursor chain")
 
 
-def _record(purpose: str, granted: bool, version: str, source: str, **extra) -> dict:
-    return {"purpose": purpose, "granted": granted, "version": version, "source": source, **extra}
-
-
-
-
-def _ts(value: str) -> float:
-    base, _, rest = value.rstrip("Z").partition(".")
-    frac = rest[:6].ljust(6, "0") if rest else "000000"
-    dt = datetime.strptime(f"{base}.{frac}", "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=timezone.utc)
-    return dt.timestamp()
-
-
 def _psql(sql: str) -> str:
     proc = subprocess.run(
         ["docker", "exec", "-i", os.getenv("POSTGRES_CONTAINER", "agora-postgres-1"),
@@ -111,30 +88,3 @@ def _psql(sql: str) -> str:
     )  # fmt: skip
     assert proc.returncode == 0, f"identity_db statement failed: {proc.stderr.strip()[:300]}"
     return proc.stdout.strip()
-
-
-def _assert_invalid(resp, what: str) -> None:
-    assert ue.code_of(resp) == "invalid_argument", f"{what}: {resp.status_code} {resp.text[:300]}"
-
-
-# ── Register ─────────────────────────────────────────────────────────────────
-
-
-# ── Consent insert failure ───────────────────────────────────────────────────
-# ── Boot validation ──────────────────────────────────────────────────────────
-
-
-
-
-# ── Changed versions stack ───────────────────────────────────────────────────
-# ── RecordConsent ────────────────────────────────────────────────────────────
-
-
-
-
-
-
-# ── ListMyConsents ───────────────────────────────────────────────────────────
-
-
-# ── Gateway ──────────────────────────────────────────────────────────────────

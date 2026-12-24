@@ -79,8 +79,6 @@ def _path(location: str) -> str:
     return parsed.path + (f"?{parsed.query}" if parsed.query else "")
 
 
-
-
 def _form_for(world: World, app: str, code: str, next_path: str) -> dict[str, str]:
     x = X(world)
     key = (app, code, next_path)
@@ -90,8 +88,6 @@ def _form_for(world: World, app: str, code: str, next_path: str) -> dict[str, st
     x["fields_key"] = key
     x["fields"] = dict(fields)
     return dict(fields)
-
-
 
 
 # ── users and codes ──────────────────────────────────────────────────────────
@@ -152,35 +148,6 @@ def fresh_seller_code(world: World) -> None:
     _fresh(world, ho.SELLER)
 
 
-
-
-
-
-
-
-# ── mint ─────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # ── peek ─────────────────────────────────────────────────────────────────────
 
 
@@ -204,22 +171,6 @@ def redeemed(world: World) -> None:
             return
         time.sleep(0.3)
     raise AssertionError("code was never redeemed")
-
-
-# ── invalid code families ────────────────────────────────────────────────────
-# ── redeem ───────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 # ── handler over HTTP ────────────────────────────────────────────────────────
@@ -329,7 +280,6 @@ def admin_get(world: World, next_path: str) -> None:
     get_handoff(world, "admin", next_path)
 
 
-# ── access logs of the buyer app ─────────────────────────────────────────────
 # ── browser ──────────────────────────────────────────────────────────────────
 def _confirm_button(world: World):  # noqa: ANN202
     return world.page.locator("form button, form input[type=submit]").first

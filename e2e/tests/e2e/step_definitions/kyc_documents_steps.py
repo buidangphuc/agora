@@ -98,8 +98,6 @@ def seller_registered(world: World, name: str) -> None:
     _person(world, name)
 
 
-
-
 @given(parsers.parse('seller "{name}" has a pending KYC submission'))
 def seller_has_pending(world: World, name: str) -> None:
     _submit(_person(world, name))
@@ -133,17 +131,7 @@ def seller_has_rejected_second(world: World, name: str, reason: str) -> None:
     assert resp.status_code == 200, resp.text
 
 
-
-
-
-
 # ── Whens ─────────────────────────────────────────────────────────────────
-
-
-
-
-
-
 
 
 @when(parsers.parse('the admin requests document {idx:d} of the submission of seller "{name}"'))
@@ -156,12 +144,6 @@ def admin_requests_doc(world: World, idx: int, name: str) -> None:
         _x(world)["doc_url"] = resp.json().get("url")
 
 
-
-
-
-
-
-
 @when(
     parsers.parse(
         'an anonymous caller asks for the public badges of sellers "{a}", "{b}", "{c}" and an unknown id'
@@ -171,8 +153,6 @@ def anon_badges_named(world: World, a: str, b: str, c: str) -> None:
     ids = [_person(world, n)["id"] for n in (a, b, c)] + [str(uuid.uuid4())]
     _x(world)["badge_ids"] = ids
     _set(world, _anon().get_public_badges_response(ids))
-
-
 
 
 @when('UserErased for seller "A" is published on identity.events')
@@ -187,14 +167,6 @@ def publish_erased(world: World) -> None:
 def call_succeeds(world: World) -> None:
     resp: httpx.Response = _x(world)["resp"]
     assert resp.status_code == 200, f"expected 200, got {resp.status_code}: {resp.text}"
-
-
-
-
-
-
-
-
 
 
 @then(parsers.parse('seller "{name}" reads verification status "{status}"'))
@@ -241,20 +213,12 @@ def one_view_event(world: World, name: str) -> None:
     ), f"audit metadata must not hold the key: {event}"
 
 
-
-
-
-
 @then(parsers.parse('{n:d} badge entries are returned with verified true only for seller "{name}"'))
 def badges_only_verified(world: World, n: int, name: str) -> None:
     badges = _body(world).get("badges", [])
     assert len(badges) == n, badges
     verified = {b["userId"] for b in badges if b.get("verified")}
     assert verified == {_person(world, name)["id"]}, badges
-
-
-
-
 
 
 @then('within the erasure window no object exists under the key prefix of seller "A"')

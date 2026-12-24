@@ -11,7 +11,6 @@ import os
 import re
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -23,15 +22,10 @@ from tests.e2e.support import user_enforcement_support as ue
 
 PKG = "/platform.identity.v1.AuthService"
 MINT = f"{PKG}/CreateHandoffCode"
-PEEK = f"{PKG}/PeekHandoffCode"
 REDEEM = f"{PKG}/RedeemHandoffCode"
 REFRESH = f"{PKG}/RefreshSession"
 SELLER = "HANDOFF_APP_SELLER"
 BUYER = "HANDOFF_APP_BUYER"
-UNSPECIFIED = "HANDOFF_APP_UNSPECIFIED"
-TTL_S = 60
-MINT_ACTION = "auth.handoff_mint"
-REDEEM_ACTION = "auth.handoff_redeem"
 
 
 @dataclass
@@ -82,10 +76,6 @@ def mint(token: str | None, app: str = SELLER) -> Outcome:
     return rpc(MINT, {"targetApp": app}, token)
 
 
-def peek(code: str, app: str = SELLER) -> Outcome:
-    return rpc(PEEK, {"code": code, "targetApp": app})
-
-
 def redeem(code: str, app: str = SELLER) -> Outcome:
     return rpc(REDEEM, {"code": code, "targetApp": app})
 
@@ -95,21 +85,12 @@ def minted_code(out: Outcome) -> str:
     return out.body.get("code", "")
 
 
-
-
 def new_user(role: str = "buyer", prefix: str = "ho") -> dict:
     return ue.register_user(role, prefix)
 
 
-
-
 def refresh(refresh_token: str) -> Outcome:
     return rpc(REFRESH, {"refreshToken": refresh_token})
-
-
-def concurrently(n: int, fn) -> list:
-    with ThreadPoolExecutor(max_workers=n) as pool:
-        return list(pool.map(lambda _: fn(), range(n)))
 
 
 def _psql(sql: str) -> str:
@@ -138,12 +119,6 @@ def _psql(sql: str) -> str:
     return proc.stdout.strip()
 
 
-
-
-
-
-
-
 def redeemed_at_is_null(code: str) -> bool:
     digest = hashlib.sha256(code.encode()).hexdigest()
     return (
@@ -152,10 +127,6 @@ def redeemed_at_is_null(code: str) -> bool:
         )
         == "t"
     )
-
-
-
-
 
 
 def container_logs(container: str, since_epoch: float) -> str:
@@ -210,10 +181,6 @@ def parse_page(html: str) -> _FormParser:
     parser = _FormParser()
     parser.feed(html)
     return parser
-
-
-def page_text(html: str) -> str:
-    return re.sub(r"\s+", " ", " ".join(parse_page(html)._text)).strip()
 
 
 def cookie_header(cookies: dict[str, str]) -> str:

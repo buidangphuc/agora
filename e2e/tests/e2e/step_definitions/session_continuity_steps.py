@@ -19,8 +19,8 @@ from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.constants import timeouts
 from src.constants import legal_versions as legal
+from src.constants import timeouts
 from src.utils import data as fake
 from tests.e2e.flows import session_id_of, status_of, wait_until_rejected
 from tests.e2e.support.world import World
@@ -118,10 +118,6 @@ def live_session(world: World) -> None:
     )
 
 
-
-
-
-
 # ── givens: browser state ────────────────────────────────────────────────────
 @given("the browser holds a session cookie that expired a minute ago and the refresh cookie")
 def expired_and_refresh(world: World) -> None:
@@ -129,8 +125,6 @@ def expired_and_refresh(world: World) -> None:
     ex["session_cookie"] = _forged_token(ex["sid"], int(time.time()) - 60)
     _put(world, SESSION_COOKIE, ex["session_cookie"])
     _put(world, REFRESH_COOKIE, ex["refresh"])
-
-
 
 
 @given("the browser holds the real session cookie and the refresh cookie")
@@ -141,7 +135,6 @@ def real_and_refresh(world: World) -> None:
     _put(world, REFRESH_COOKIE, ex["refresh"])
 
 
-# ── identity outage ──────────────────────────────────────────────────────────
 # ── whens ────────────────────────────────────────────────────────────────────
 
 
@@ -182,8 +175,6 @@ def click_logout(world: World) -> None:
     expect(world.page.get_by_role("link", name=LOGIN_LINK)).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
-
-
 
 
 # ── thens: cookies ───────────────────────────────────────────────────────────
@@ -236,8 +227,6 @@ def no_refresh_cookie(world: World) -> None:
     assert REFRESH_COOKIE not in _cookies(world)
 
 
-
-
 @then("the browser session cookie is a usable token of the same session")
 def session_usable(world: World) -> None:
     ex = _ex(world)
@@ -275,11 +264,7 @@ def landed_anonymous(world: World) -> None:
     anonymous(world)
 
 
-
-
 # ── thens: persisted state at the gateway ────────────────────────────────────
-
-
 
 
 @then("the gateway rejects the old access token")

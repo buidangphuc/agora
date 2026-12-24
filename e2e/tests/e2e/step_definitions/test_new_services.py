@@ -49,8 +49,6 @@ def authenticated_buyer(ctx: dict, buyer_token: str) -> None:
     ctx["token"] = buyer_token
 
 
-
-
 # ── Referral ──────────────────────────────────────────────────────────────
 @when("the buyer creates a referral code")
 def create_referral_code(ctx: dict) -> None:
@@ -73,15 +71,6 @@ def list_referral_rewards_ok(ctx: dict) -> None:
     resp = ReferralService(token=ctx["token"]).list_referral_rewards()
     # A fresh account may have zero rewards; the RPC must still return a list field.
     assert isinstance(resp.get("rewards", []), list), f"unexpected ListReferralRewards: {resp}"
-
-
-# ── Sharing ───────────────────────────────────────────────────────────────
-
-
-
-
-
-
 
 
 # ── Verification ──────────────────────────────────────────────────────────

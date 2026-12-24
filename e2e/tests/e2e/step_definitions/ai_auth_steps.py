@@ -57,10 +57,6 @@ def _extra(world: World) -> dict[str, Any]:
 # ── ai-access-control ──────────────────────────────────────────────────────
 
 
-
-
-
-
 @given("two registered buyers")
 def two_buyers(world: World) -> None:
     extra = _extra(world)
@@ -90,15 +86,6 @@ def served_is_a(world: World) -> None:
     own = _recommend_as_a(world, "")
     assert named.status_code == own.status_code, f"{named.text} / {own.text}"
     assert recs.listing_ids(named) == recs.listing_ids(own)
-
-
-# ── auth ───────────────────────────────────────────────────────────────────
-
-
-
-
-
-
 
 
 # ── deploy-runtime: identity boot guard ────────────────────────────────────

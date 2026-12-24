@@ -78,8 +78,6 @@ def _sign_in_form(world: World) -> None:
     world.get_page(PageName.LOGIN).login(x["rr_username"], x["rr_password"])  # type: ignore[attr-defined]
 
 
-
-
 @when(parsers.parse('an anonymous visitor requests "{path}"'))
 def visitor_requests(world: World, path: str) -> None:
     _x(world)["rr_host"] = app_base(SETTINGS, path)
@@ -141,8 +139,6 @@ def on_login_with_return(world: World, login_url: str) -> None:
 @then("the guest is on the login page for the listing with the selected variant")
 def on_pdp_login(world: World) -> None:
     _wait_url(world, _expected_pdp_login(world), "purchase button redirect")
-
-
 
 
 @then("no add-to-cart call was issued after login")

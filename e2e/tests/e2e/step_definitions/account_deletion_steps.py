@@ -80,14 +80,6 @@ def buyer_open_order(world: World, name: str) -> None:
     _buyer_with_open_order(world, name)
 
 
-
-
-
-
-
-
-
-
 # ── stack configuration ──────────────────────────────────────────────────────
 
 
@@ -101,8 +93,6 @@ def short_window(world: World) -> None:
     tap = ad.ErasedTap()
     _x(world)["tap"] = tap
     world.add_cleanup(tap.close)
-
-
 
 
 @given(parsers.parse('a signed-in seller "{name}" with an address and two sessions'))
@@ -133,18 +123,10 @@ def _address_and_sessions(world: World, name: str, user: dict) -> None:
     _x(world)["roles_before"] = ad.user_row(user["id"])["roles"]
 
 
-
-
 # ── when: calls ──────────────────────────────────────────────────────────────
 @when(parsers.parse('"{name}" requests account deletion with the correct password'))
 def request_correct(world: World, name: str) -> None:
     _request(world, name)
-
-
-
-
-
-
 
 
 # ── when: time and sweeper ───────────────────────────────────────────────────
@@ -173,10 +155,6 @@ def request_and_wait(world: World, name: str) -> None:
     _wait_erased(world, name)
 
 
-
-
-
-
 # ── then: responses ──────────────────────────────────────────────────────────
 @then(parsers.parse('the call fails with code "{expected}"'))
 def call_fails(world: World, expected: str) -> None:
@@ -189,15 +167,9 @@ def call_fails(world: World, expected: str) -> None:
     assert ad.code(resp) == expected, f"expected {expected}, got {ad.code(resp)}: {resp.text[:300]}"
 
 
-
-
 @then(parsers.parse('the deletion status of "{name}" is not pending'))
 def status_not_pending(world: World, name: str) -> None:
     assert not ad.is_pending(_user(world, name)["token"]), f"{name} has a pending deletion"
-
-
-
-
 
 
 # ── then: obligations ────────────────────────────────────────────────────────
@@ -207,21 +179,12 @@ def names_orders(world: World) -> None:
     assert ad.names_category(msg, "open orders"), f"message does not name open orders: {msg!r}"
 
 
-
-
-# ── then: sessions ───────────────────────────────────────────────────────────
-
-
-
-
 # ── then: sweeper ────────────────────────────────────────────────────────────
 
 
 @then(parsers.parse('the user row of "{name}" has status deleted'))
 def user_row_deleted(world: World, name: str) -> None:
     assert ad.user_row(_user(world, name)["id"])["status"] == "deleted"
-
-
 
 
 @then(
@@ -236,7 +199,3 @@ def one_event_with_roles(world: World, name: str) -> None:
     assert events[0]["key"] == uid and events[0]["has_erased_at"], events[0]
     before = {r for r in _x(world)["roles_before"].split(",") if r}
     assert before and set(events[0]["roles"]) == before, (events[0]["roles"], before)
-
-
-
-

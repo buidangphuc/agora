@@ -78,8 +78,6 @@ def request_deletion(token: str | None, password: str) -> httpx.Response:
     return ue.call(REQUEST, {"password": password}, token)
 
 
-
-
 def status_of(token: str | None) -> httpx.Response:
     return ue.call(STATUS, {}, token)
 
@@ -122,13 +120,6 @@ def message_of(resp: httpx.Response) -> str:
 
 def names_category(message: str, category: str) -> bool:
     return re.search(CATEGORY_WORDS[category], message, re.I) is not None
-
-
-
-
-
-
-# ── service principal, direct on the identity service ───────────────────────────────
 
 
 # ── identity_db (read-only) ──────────────────────────────────────────────────
@@ -184,8 +175,6 @@ def erased_table_counts(user_id: str) -> dict[str, int]:
             int(psql(f"SELECT count(*) FROM {t} WHERE user_id = {lit(user_id)};")) for t in tables
         )
     return counts
-
-
 
 
 # ── identity.events: UserErased ──────────────────────────────────────────────

@@ -63,8 +63,6 @@ def second_buyer(world: World) -> None:
     )
 
 
-
-
 @when("a buyer who did not place the order opens a dispute on it")
 def stranger_opens_dispute(world: World) -> None:
     world.state.extra["resp"] = _create_dispute(
@@ -72,14 +70,7 @@ def stranger_opens_dispute(world: World) -> None:
     )
 
 
-
-
-
-
 @then(parsers.parse("the gateway answers HTTP {status:d}"))
 def gateway_answers(world: World, status: int) -> None:
     resp: httpx.Response = world.state.extra["resp"]
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-
-
-# ── Shop reply ───────────────────────────────────────────────────────────

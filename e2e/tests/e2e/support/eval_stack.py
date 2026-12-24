@@ -29,10 +29,6 @@ COLS = {
 }
 
 
-def eval_container() -> str:
-    return os.getenv("EVAL_CONTAINER", "agora-eval-1")
-
-
 def sql_lit(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
