@@ -18,8 +18,8 @@ none
 
 ## Impact
 
-`promotion`: `internal/voucher`. The admin form already refuses the value; direct API callers now get the error. Rollback is
-a code revert.
+`promotion`: `internal/voucher`. The admin form already refuses the value. The seller form sends it and now shows its
+generic error instead of creating an uncapped voucher. Rollback is a code revert.
 
 ## Non-goals
 
