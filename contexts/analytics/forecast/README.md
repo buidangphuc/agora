@@ -1,6 +1,6 @@
 # forecast
 
-Nightly batch job (ADR-0013): reads the paid order lines that `analytics` exports to
+Nightly batch job (ADR-0013): reads the order lines and their corrections that `analytics` exports to
 `order_facts.parquet`, forecasts 14 days of p10/p50/p90 units per `(seller_id, listing_id)` and
 writes them to Redis DB 3 under `fc:v1:*`. It is not a server: no port, proto, events or database.
 
@@ -12,7 +12,9 @@ Bounded context: Analytics, supporting subdomain (`units.yaml`).
 
 - Serves: nothing (no RPCs or endpoints, so no authorization rules).
 - Input: `${INPUT_DIR}/order_facts.parquet` (read-only) with `seller_id`, `listing_id`, `quantity`,
-  `occurred_at`, `status`. Only `status = 'PAID'` lines of the `HISTORY_DAYS` complete days before `AS_OF` count; `buyer_id` is never read.
+  `occurred_at`, `status`. Lines with status `PAID`, `CANCELLED` or `REFUNDED` of the `HISTORY_DAYS` complete days before `AS_OF`
+  are summed per sale day (a correction has a negative quantity and the time of the sale). A day is never below 0, and a listing with a
+  total of 0 has no key; `buyer_id` is never read.
 - Output (Redis, `SETEX`, never deletes a key):
   - `fc:v1:seller:{seller}:{listing}` = JSON `seller_id`, `listing_id`, `model_version`, `generated_at`,
     `is_cold_start`, `daily_forecasts[]` of `{date, p10, p50, p90}`; 14 days starting at `date(AS_OF)`,
@@ -69,14 +71,14 @@ Gate: `UNITS=forecast tools/asdlc/ci_local.sh python`. No lint tooling is config
 
 ## 7. Spec and verification
 
-OpenSpec change `forecast-nightly-job`; behaviours are listed in `FEATURES.yaml` and verified by
+OpenSpec changes `forecast-nightly-job` and `order-facts-corrections`; behaviours are listed in `FEATURES.yaml` and verified by
 `tests/` and `e2e/tests/e2e/features/forecast/nightly_forecast.feature`.
 
 ## 8. Gotchas
 
 - `publisher.py` imports pandas at the bottom of the file (`# noqa: E402`).
 - The Redis client uses protocol 2.
-- Series are zero-filled from each listing's first sale to the last complete day.
+- Series are zero-filled from each listing's first paid day to the last complete day.
 
 ## 9. Links
 

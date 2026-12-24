@@ -1,8 +1,46 @@
 import { describe, expect, it } from "vitest";
 
-import { validateRegister } from "./credentials";
+import { validateEmail, validateRegister } from "./credentials";
 
-const base = { username: "alice", password: "pass1234" };
+const base = {
+  username: "alice",
+  password: "pass1234",
+  email: "alice@example.com",
+};
+
+describe("validateEmail", () => {
+  it.each([
+    "a@b.vn",
+    " alice.b+tag@Mail.Example.com ",
+    `${"a".repeat(64)}@example.com`,
+  ])("accepts %j", (email) => {
+    expect(validateEmail(email)).toBeUndefined();
+  });
+
+  it.each([
+    "",
+    "alice",
+    "alice@example",
+    "a@b@example.com",
+    "Alice <alice@example.com>",
+    "a\nb@example.com",
+    "á@example.com",
+    `${"a".repeat(65)}@example.com`,
+    `a@${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(60)}.${"e".repeat(60)}.${"f".repeat(12)}`,
+  ])("refuses %j", (email) => {
+    expect(validateEmail(email)).toBeTruthy();
+  });
+
+  it("a missing address counts as invalid on register", () => {
+    const e = validateRegister({
+      ...base,
+      email: undefined,
+      acceptTerms: true,
+      acceptPrivacy: true,
+    });
+    expect(Object.keys(e)).toEqual(["email"]);
+  });
+});
 
 describe("validateRegister acceptance", () => {
   it("[Registering with both boxes checked records two consents] no error when both are accepted", () => {

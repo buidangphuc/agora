@@ -52,6 +52,7 @@ func schemaSteps() []schemaStep {
 			{"ensure engagement facts schema", engagementFactsReviewIDDDL},
 			{"ensure engagement facts schema", favoritesCurrentDDL},
 			{"ensure engagement facts schema", followsCurrentDDL},
+			{"ensure order_facts_net view", orderFactsNetViewDDL},
 			{"ensure ga4_events view", ga4EventsViewDDL},
 			{"ensure stitching view", identityViewDDL},
 			{"ensure stitching view", resolvedViewDDL},
@@ -96,6 +97,20 @@ var listingSellersAddedColumns = []warehouse.Column{
 	{Name: "price", DuckDBType: "BIGINT"},
 	{Name: "status", DuckDBType: "VARCHAR"},
 }
+
+var orderFactsNetViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW %s AS
+SELECT
+  order_id,
+  listing_id,
+  variant_id,
+  max(seller_id)                    AS seller_id,
+  max(buyer_id)                     AS buyer_id,
+  min(occurred_at)                  AS occurred_at,
+  CAST(sum(quantity) AS BIGINT)     AS quantity,
+  CAST(sum(line_amount) AS BIGINT)  AS line_amount
+FROM %s
+GROUP BY order_id, listing_id, variant_id
+HAVING sum(quantity) > 0 OR sum(line_amount) > 0`, warehouse.OrderFactsNetViewName, warehouse.OrderFactsTableName)
 
 //nolint:gosec // only fixed identifiers are interpolated
 var ga4EventsViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW ga4_events AS

@@ -41,7 +41,9 @@ export function ProductsView({ query, products, nextHref }: ProductsViewProps) {
                   <h2 className="text-xl font-semibold">
                     <Link href={`/products/${p.id}`}>{p.title}</Link>
                   </h2>
-                  <p className="text-text-secondary">{p.description}</p>
+                  {p.description ? (
+                    <p className="text-text-secondary">{p.description}</p>
+                  ) : null}
                   <p className="text-xl font-semibold">{p.price}</p>
                 </div>
               </Card>

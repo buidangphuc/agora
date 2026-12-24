@@ -3589,6 +3589,30 @@ features:
         - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.the-sellers-screens-read-their-titles-once
+    title: "The seller's screens read their titles once"
+    persona: seller
+    priority: P1
+    summary: "The seller's screens read their titles once."
+    entry_route: /seller/ads
+    services: [seller, gateway, listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When the ads, shop profile and flash-sale pages show the titles of several listings"
+      - "Then each makes one batch call, and shows the listing id when the read fails"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/ads/page.test.tsx::reads the titles of a page of campaigns with one batch call"
+        - "apps/seller/src/app/seller/shop/page.test.tsx::reads the titles of the featured listings with one batch call"
+        - "apps/seller/src/app/seller/marketing/page.test.tsx::reads the titles of all campaigns with one batch call"
+        - "apps/seller/src/app/seller/marketing/page.test.tsx::Listing title lookup failure does not hide the row: the listing id stands in for the title"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-marketing-hub.seller-opens-the-hub-from-the-navigation
     title: "Seller opens the hub from the navigation"
     persona: seller

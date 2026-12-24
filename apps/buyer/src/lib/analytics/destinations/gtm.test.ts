@@ -517,3 +517,27 @@ describe("page_location items stripping (Cart selection)", () => {
     },
   );
 });
+
+describe("page_location fragment (Referrer hygiene)", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("[Referrer hygiene: page_location never holds a fragment] page_location drops the fragment on every path", () => {
+    const pushed = (url: string) => {
+      Reflect.deleteProperty(window, "dataLayer");
+      window.history.replaceState(null, "", url);
+      applyConsent(ALL);
+      return ((window.dataLayer ?? []) as unknown[])
+        .map((e) => (e as { page_location?: unknown } | null)?.page_location)
+        .filter((v) => typeof v === "string");
+    };
+    const origin = window.location.origin;
+    expect(pushed("/verify-email#token=abc")).toEqual([
+      `${origin}/verify-email`,
+    ]);
+    expect(JSON.stringify(window.dataLayer)).not.toContain("abc");
+    expect(pushed("/search?q=1#top")).toEqual([`${origin}/search?q=1`]);
+    expect(pushed("/login?returnUrl=%2Fx#top")).toEqual([`${origin}/login`]);
+  });
+});

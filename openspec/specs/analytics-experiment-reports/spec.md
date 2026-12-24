@@ -6,7 +6,7 @@ Defines the admin-only retention-cohort, experiment-readout and AI-surface repor
 ## Requirements
 
 ### Requirement: Retention cohorts report
-WHEN an admin calls `AnalyticsQueryService.GetRetentionCohorts`, THE SYSTEM SHALL return one `RetentionCohort` per non-empty weekly cohort, anchored on the UTC Monday of each user's first `sign_up` event, with `cohort_size`, `d1`, `d7`, `d30`, `weekly_active` and `repeat_purchase_30d` computed from `tracking_events_resolved` and PAID `order_facts`. `weeks` SHALL default to 12 and be at most 26.
+WHEN an admin calls `AnalyticsQueryService.GetRetentionCohorts`, THE SYSTEM SHALL return one `RetentionCohort` per non-empty weekly cohort, anchored on the UTC Monday of each user's first `sign_up` event, with `cohort_size`, `d1`, `d7`, `d30`, `weekly_active` and `repeat_purchase_30d` computed from `tracking_events_resolved` and `order_facts_net`, so a fully cancelled or refunded order is not a purchase. `weeks` SHALL default to 12 and be at most 26.
 
 #### Scenario: Cohort is anchored on the first sign_up week
 - **WHEN** an admin calls `GetRetentionCohorts` and 3 users have a first `sign_up` on Wednesday of week W, one of them with a second `sign_up` two weeks later
@@ -63,8 +63,13 @@ WHEN an admin calls `AnalyticsQueryService.GetRetentionCohorts`, THE SYSTEM SHAL
 - **THEN** the call fails with `Unavailable` and returns no cohorts
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestReports_UnsupportedIsUnavailable"
 
+#### Scenario: A cancelled second order is not a repeat purchase
+- **WHEN** a cohort has 1 buyer with a paid order over 30 days old and a second paid order 10 days later that was cancelled
+- **THEN** `repeat_purchase_30d` equals 0
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/net_orders_test.go` `TestCancelledSecondOrderIsNoRepeatPurchase`
+
 ### Requirement: Experiment readout
-WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, THE SYSTEM SHALL return one `ExperimentVariantRow` per variant exposed in `[from, to]`, counting each visitor once in the variant of their first exposure, `converted` as visitors with a PAID order within 7 days after that exposure, `rate = converted / exposed` and a 95% Wilson interval computed in `analytics`, and `window_days` 7. The variant `unassigned` SHALL be excluded.
+WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, THE SYSTEM SHALL return one `ExperimentVariantRow` per variant exposed in `[from, to]`, counting each visitor once in the variant of their first exposure, `converted` as visitors with a paid order within 7 days after that exposure that is still in `order_facts_net`, `rate = converted / exposed` and a 95% Wilson interval computed in `analytics`, and `window_days` 7. The variant `unassigned` SHALL be excluded.
 
 #### Scenario: A visitor is counted once in the first variant
 - **WHEN** one visitor has exposures to flag F as variant `a` and later as variant `b`
@@ -125,6 +130,11 @@ WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, 
 - **WHEN** a caller without scope `admin` calls `GetExperimentReadout`
 - **THEN** the call fails with `PermissionDenied`
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestReports_NonAdminDenied"
+
+#### Scenario: A cancelled order does not convert
+- **WHEN** a logged-in visitor is exposed at T, pays an order at T + 1 day and cancels it
+- **THEN** the variant has `exposed` 1 and `converted` 0
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/net_orders_test.go` `TestCancelledOrderDoesNotConvert`
 
 ### Requirement: AI-surface report
 WHEN an admin calls `AnalyticsQueryService.GetAiSurfaceReport`, THE SYSTEM SHALL return one `AiSurfaceRow` per (surface, `model_version`) pair with `ai_interaction` events in `[from, to]`, counting `shown`, `accepted`, `edited` and `dismissed` events. An event whose action is not one of those four SHALL be ignored.

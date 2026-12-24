@@ -1,0 +1,64 @@
+package mail_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/mail"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+)
+
+const testToken = "tok_ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789ab"
+
+func issued() mail.Issued {
+	return mail.Issued{
+		Purpose:   identityv1.AccountMailPurpose_ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL,
+		UserID:    "user-1",
+		To:        "an.nguyen@example.com",
+		Token:     testToken,
+		ExpiresAt: time.Date(2026, 12, 24, 18, 5, 0, 0, time.UTC),
+	}
+}
+
+// Scenario: Account email: The verification text holds the link and no user-supplied text
+func TestVerifyEmailTemplate(t *testing.T) {
+	for _, base := range []string{"https://shop.example", "https://shop.example/"} {
+		m, err := mail.Render(issued(), base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.UserID != "user-1" || m.To != "an.nguyen@example.com" {
+			t.Fatalf("recipient = %q, %q", m.UserID, m.To)
+		}
+		if m.Subject != "Xác nhận địa chỉ email cho tài khoản Agora" || strings.ContainsAny(m.Subject, "\r\n") {
+			t.Errorf("subject = %q", m.Subject)
+		}
+		for _, want := range []string{
+			"\nhttps://shop.example/verify-email#token=" + testToken + "\n",
+			"01:05 25/12/2026",
+			"giờ Việt Nam",
+			"thư mới nhất",
+			"bỏ qua thư này",
+		} {
+			if !strings.Contains(m.Body, want) {
+				t.Errorf("body lacks %q:\n%s", want, m.Body)
+			}
+		}
+		for _, leaked := range []string{"an.nguyen", "user-1"} {
+			if strings.Contains(m.Subject+m.Body, leaked) {
+				t.Errorf("the text contains %q", leaked)
+			}
+		}
+	}
+}
+
+// Scenario: Account email: A malformed mail request is dead-lettered
+func TestRenderRefusesAPurposeWithoutATemplate(t *testing.T) {
+	in := issued()
+	in.Purpose = 99
+	if _, err := mail.Render(in, "https://shop.example"); !errors.Is(err, mail.ErrNoTemplate) {
+		t.Fatalf("err = %v, want ErrNoTemplate", err)
+	}
+}

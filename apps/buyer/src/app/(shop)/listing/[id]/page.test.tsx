@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FABRICATED_PDP_TEXT } from "@/features/listing/domain/fabricatedText";
+import { makeReviews } from "@/features/review/domain/reviewFixtures";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { isFavorite } from "@/lib/gateway/engagement";
 import { getCategory, getListing, getStorefront } from "@/lib/gateway/listings";
@@ -84,10 +85,12 @@ vi.mock("@/features/listing/LiveFlashSaleStock", () => ({
 vi.mock("@/features/recommendations/RecommendationsRow", () => ({
   RecommendationsRow: () => null,
 }));
+const reviewList = vi.hoisted(() => vi.fn());
 vi.mock("@/features/review/ReviewList", () => ({
-  ReviewList: ({ isAdmin }: { isAdmin?: boolean }) => (
-    <div data-testid="review-list-stub" data-is-admin={String(isAdmin)} />
-  ),
+  ReviewList: (props: object) => {
+    reviewList(props);
+    return null;
+  },
 }));
 vi.mock("@/features/review/AiReviewSummary", () => ({
   AiReviewSummary: () => null,
@@ -446,27 +449,28 @@ describe("ProductDetailPage: saved favorite", () => {
   });
 });
 
-describe("ProductDetailPage: review admin plumbing", () => {
-  it.each([
-    ["a guest", null, "false"],
-    ["a buyer", { id: "u1", name: "B", scopes: ["buyer"] }, "false"],
-    ["a seller", { id: "u2", name: "S", scopes: ["seller"] }, "false"],
-    ["an admin", { id: "u3", name: "A", scopes: ["buyer", "admin"] }, "true"],
-  ])(
-    "passes isAdmin only for the admin scope (%s)",
-    async (_who, principal, want) => {
-      vi.mocked(getPrincipal).mockReturnValue(principal as never);
-      try {
-        await renderPage();
-        expect(screen.getByTestId("review-list-stub")).toHaveAttribute(
-          "data-is-admin",
-          want,
-        );
-      } finally {
-        vi.mocked(getPrincipal).mockReturnValue(null);
-      }
-    },
-  );
+describe("ProductDetailPage: review moderation", () => {
+  it("lists the reviews without a hide control for an admin session", async () => {
+    vi.mocked(getPrincipal).mockReturnValueOnce({
+      id: "u3",
+      name: "A",
+      scopes: ["buyer", "admin"],
+    } as never);
+    vi.mocked(listReviewsPage).mockResolvedValue({
+      reviews: makeReviews(3),
+      total: 3,
+      page: 1,
+      pages: 1,
+    });
+    const { ReviewList } = await vi.importActual<
+      typeof import("@/features/review/ReviewList")
+    >("@/features/review/ReviewList");
+    await renderPage();
+    render(await ReviewList(reviewList.mock.lastCall?.[0]));
+    expect(screen.getAllByTestId("review-item")).toHaveLength(3);
+    expect(screen.queryByTestId("hide-review")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ẩn" })).toBeNull();
+  });
 });
 
 describe("ProductDetailPage: report control", () => {
