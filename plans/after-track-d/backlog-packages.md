@@ -238,6 +238,38 @@ Wave 9, size S, value low. Covers N-06.
 - No key literal in envs/staging, although it would be one line. Reason: a secret never goes into the repo.
 - The automatic rollback drill and the rollback to a tag are not repeated. Reason: both are in the drill log of 2026-10-11.
 
+## C9. A backup can be restored, and the restore is timed
+
+Wave 9, size M, value medium. Covers N-12.
+
+**Goal.** One command restores the newest dump of any service database, and a drill has recorded how long it takes and how much data is lost. Today a CronJob writes a dump every night (infra/gitops/platform/backup), but there is no restore command, no runbook and no test. The follow-up `add-postgres-restore-runbook`, named in the archived change of 2026-09-04, was never made.
+
+**Steps**
+
+1. OpenSpec change restore-drill: a delta on backup-dr with the requirements that a dump can be restored beside the live database, that a restore never overwrites it, and that a drill is recorded. The same delta corrects the text that names eight databases; the list in infra/gitops/platform/postgres/postgres.yaml has twelve -> verify: openspec validate --strict
+2. Red test with throwaway Postgres and MinIO containers: create two service databases with the init.sh of postgres.yaml, write rows, run the real backup.sh from the ConfigMap, then restore -> verify: red, because there is no restore script
+3. restore.sh beside backup.sh, arguments database and optional timestamp (default: the newest dump). It checks the file with gzip -t, creates `<db>_restore_<timestamp>` with the owner role of the service, and loads the dump with ON_ERROR_STOP -> verify: a cut-off dump, an unknown database and an unknown timestamp each exit non-zero and leave no database behind
+4. Check after the load: the rows of every table equal the COPY rows in the dump, and the migration version is present and not dirty -> verify: the test removes one row from a restored table and the check names that table
+5. Putting the copy in place is a second command with its own flag: it refuses while the service has open connections, renames the live database to `<db>_before_<timestamp>` and the copy to the live name. It deletes nothing -> verify: test, the old database is still there and the service role can read and write the new one
+6. Remove the fallback list DATABASES from the backup ConfigMap and from backup.sh. It names eight databases, so using it would silently skip four -> verify: a test with an empty SERVICES exits non-zero; a GitOps test compares SERVICES with the units in units.yaml that have a db and are deployed on the cluster
+7. Make target restore-drill in infra/cluster: start a backup job by hand, restore every database into a copy, check it, print the seconds per database, drop only the copies it made -> verify: run it on kind after the proof of C1
+8. docs/runbooks/restore.md: when to restore, the two commands, the order (stop the service, restore, start), what is lost (up to 24 hours), and a drill log. It says that the dumps are taken one after another, so order, payment and listing can disagree after a restore: run the comparison of K15 when it exists. Events already sent to Kafka are not taken back -> verify: follow the page word for word in the drill
+9. First-deploy checklist (D7): Postgres and MinIO of the cluster use emptyDir (postgres.yaml:61, minio.yaml:24), so today the dumps disappear with the pod. A real environment needs volumes and a bucket outside the cluster. Uploaded files (listing images, KYC documents) and their encryption key are not in any backup -> verify: read against the files
+
+**Proof.** Red first: the restore test. End to end on kind: create an order through the API, back up, change the order, restore order_db into a copy and find the first state there, while the live database still has the second. The drill log has a time for each database.
+
+**Depends on.** D7 (runbooks, first-deploy checklist); C1 only for the use of the one kind cluster
+
+**Touches.** infra/gitops/platform/backup, infra/gitops/tests, infra/gitops/FEATURES.yaml, infra/cluster/Makefile, docs/runbooks/restore.md, docs/asdlc/release.md, openspec/specs/backup-dr
+
+**Risks.** The local databases are small, so the measured time says nothing about real volumes; the drill proves the steps. The plan for a deploy platform per context (plans/context-deploy) changes the database roles, passwords and volumes. Whichever lands second adapts the owner role in restore.sh and the test.
+
+**Decisions**
+
+- Restore into a copy first, always. Reason: a wrong restore over a live database is the second accident.
+- The drill is a command, not a CronJob. Reason: the cluster is not always on, and nobody would read a failed job yet.
+- No point-in-time recovery. Reason: it needs WAL archiving and a real environment; a loss of up to 24 hours is accepted until there is real data.
+
 ## F5. An erased seller cannot create new shop data
 
 Wave 9, size S, value low. Covers P2-TL-CREATEAFTER.
@@ -1234,6 +1266,40 @@ Wave 13, size M, value medium. Covers S-09.
 
 **Waits for.** Delivery to a person needs a shared environment and a real receiver (mail or chat) in Alertmanager. Today the only route is the webhook-logger.
 
+## K15. Orders, payments, seller balances and stock are compared every day
+
+Wave 13, size L, value high. Covers N-11.
+
+**Goal.** A difference between an order, its payment, the seller's ledger and the reserved stock is found within a day, with the ids of both sides. Today each step is safe on its own (outbox, idempotent consumers, database checks), but nothing compares the results, so a parked event or a bug stays unseen until somebody complains. K5 is a different comparison, with the provider's own list, and still waits for a merchant account.
+
+**Steps**
+
+1. Two OpenSpec changes that merge one after the other: A money-reconciliation (payment, with one read call in order) and B stock-reconciliation (order, with one read call in listing). Each writes its rules as a table in the spec; read the rules below against the code of that day first, because K1 to K4 change it -> verify: openspec validate --strict
+2. A: order.proto gets ListOrderMoney(updated_from, updated_to, cursor) for a service principal with scope order.internal.read: order id, status, payment method, total amount, seller, refunded returns with their amounts. No buyer id and no address. Order gets an index on updated_at -> verify: rpc tests for a user, an admin and a service without the scope, all refused; a paging test with equal timestamps
+3. A: payment migration: reconciliation_items(rule, subject_id, ours, theirs, first_seen, last_seen, resolved_at), unique on rule and subject_id. K5 later adds its kinds to this table instead of its own -> verify: migration test
+4. A, rules across the services: (1) an online order that is PAID, SHIPPED or COMPLETED has one settled payment with the same amount; (2) a settled payment has an order that is not PENDING, and a CANCELLED order is refunded in full; (3) every REFUNDED return has its payment_refunds row. Cash-on-delivery orders are left out until K8f writes entries for them -> verify: one red Postgres test per rule with a planted difference, and one clean run without items
+5. A, rules inside payment: (4) every settled payment has one ORDER_SETTLEMENT entry with its id as reference, and the commission of its rate; (5) the payment_refunds of a payment add up to refunded_amount, and each has its REFUND_DEDUCTION once the seller was credited; (6) a payout that is pending or completed has one debit, a rejected one also has its reversal -> verify: as in step 4
+6. A: the job runs with lifecycle.Every at 02:30 Vietnam time under an advisory lock and reads orders changed in the last 3 days plus all open items. A difference counts only when two runs at least 15 minutes apart see it, so an event still on its way is not reported. A difference that is gone gets resolved_at. If order cannot be reached, the run fails and resolves nothing -> verify: tests with a fixed clock for a late event, two replicas, a repeated run and an order service that is down
+7. B: listing.proto gets BatchGetReservations(ids, at most 200) for a service principal. A job in order compares both sides, which share the reservation id (order/internal/order/saga.go, ReservationID): a cancelled order holds no committed stock, and a live order has no released reservation. Same table shape and same two-run rule -> verify: red Postgres tests for lost stock and for stock sold twice
+8. A one-time full run by command, with -from and -to, for use after a restore (C9) -> verify: it finds a planted difference that is older than 3 days
+9. Gauge reconciliation_open_items{rule} in payment and order, a last-success time, and two alert rules in the file of F3: open items above 0, and no successful run for 26 hours -> verify: promtool tests
+10. docs/runbooks/reconciliation.md: one short section per rule with the likely cause and the existing tool that repairs it (outbox-requeue of F3, cmd/dlq-redrive, the admin refund) -> verify: plant one difference, follow the page, and the item is resolved in the next run
+
+**Proof.** Red first: on a stack, park the PaymentSettled row of one payment; the order stays PENDING although the money was taken, and nothing reports it. After the change the command lists that payment under rule 2, the gauge is 1, and after the requeue the next run sets it to 0. A full e2e run on clean volumes ends with no open item; a remaining one is a finding, not noise to filter.
+
+**Depends on.** K4 (last change of refunds before the xu chain); K10 (order.proto); F3 (metrics export, alert file and requeue command)
+
+**Touches.** contracts/platform/{order,listing}/v1, contexts/payment/payment, contexts/ordering/order, contexts/catalog/listing, packages/go/gen, infra/observability/prometheus, infra/gitops/platform/monitoring, docs/runbooks, openspec
+
+**Risks.** A rule that is slightly wrong reports good orders, and people stop reading it; the full e2e run without items is the guard. K2 adds states in which money waits on purpose (unmatched_money), which are not differences. The xu chain changes the amounts, so a stale rule would block it; see the rules between packages.
+
+**Decisions**
+
+- It reports and never repairs. Reason: an automatic repair of money hides the bug that caused it.
+- Each service compares what it owns by asking the other through a call, not by reading its database, and not in the warehouse, which receives the same events and would miss the same ones.
+- No admin screen. Reason: the reader is an operator, and edge/gateway policy.go is taken by K8a in this wave. K5 can add the screen.
+- Before the xu chain, not after it. Reason: K8c, K8d and K8f rewrite the money arithmetic, and this check is what shows a mistake there.
+
 ## K8a. One xu account in promotion, with lots that expire after 12 months
 
 Wave 13, size L, value high. Covers P2-Q30 (first part), Owner decisions 2 and 4.
@@ -1651,7 +1717,7 @@ Not built now, size M, value low. Covers no single point.
 
 **Steps**
 
-1. OpenSpec change payment-reconciliation: port method Statement(day) and table reconciliation_items(day, kind MISSING_HERE|MISSING_THERE|AMOUNT|REFUND, provider transaction or refund id, ours, theirs, resolved_at, note), unique on day, kind and id -> verify: validate --strict, migration test
+1. OpenSpec change payment-reconciliation: port method Statement(day) and table reconciliation_items (K15 made one with this name; extend it) (day, kind MISSING_HERE|MISSING_THERE|AMOUNT|REFUND, provider transaction or refund id, ours, theirs, resolved_at, note), unique on day, kind and id -> verify: validate --strict, migration test
 2. A job at 03:00 Vietnam time compares payments and refunds of the previous Vietnam day. Two replicas run it once (advisory lock). A re-run updates the open items of that day and keeps resolved ones. A payment that is missing here goes through ApplyProviderResult of K2, with the statement as proof -> verify: tests for each kind, a payment at 23:59 and 00:01 Vietnam time, and a second run changes nothing
 3. Admin list and a resolve action with a note, audited, in the refund tab of K3; both in adminProcedures; a metric counts open items -> verify: rpc, policy and vitest tests
 4. Go-live checklist in docs: account, keys in Vault, callback address, test payments of every kind, first daily comparison, K3 merged -> verify: docs-sync
