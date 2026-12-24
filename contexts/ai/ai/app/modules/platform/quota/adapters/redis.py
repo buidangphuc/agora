@@ -30,7 +30,9 @@ if TYPE_CHECKING:
 _RESERVE = """
 if ARGV[7] == '1' then
     local existing = redis.call('GET', KEYS[3])
-    if existing then return {1, existing} end
+    if existing and redis.call('HGET', ARGV[10] .. existing, 'status') ~= 'refunded' then
+        return {1, existing}
+    end
 end
 local cost = tonumber(ARGV[1])
 local limit = tonumber(ARGV[2])
@@ -110,6 +112,7 @@ class RedisQuotaStore:
                 "1" if idempotency else "0",
                 command.window_key,
                 command.reservation_id,
+                self._key("r", ""),
             ],
         )
         if code == 0:
