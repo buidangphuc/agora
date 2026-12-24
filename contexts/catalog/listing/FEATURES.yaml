@@ -76,6 +76,7 @@ features:
     title: Atomic stock reservation
     persona: buyer
     priority: P1
+    kind: invariant
     summary: Reserve/release stock holds during the purchase saga.
     entry_route: /checkout
     services: [listing, order]
@@ -92,6 +93,14 @@ features:
     tags: [buyer]
     status: not-testable
     covered_by: null
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestProperty_StockIsSupplyMinusHeldReservations_Postgres"
+      integration:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestPG_SweepReleasesEveryExpiredReservationWhenAListingOfTheBatchIsGone"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ConcurrentReservationsNeverOversell"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused"
+        - "contexts/catalog/listing/internal/rpc/reserve_variant_pg_test.go::TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres"
     notes: >
       Backend invariant; assert via order.saga-compensation rather than directly.
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
@@ -467,6 +476,7 @@ features:
     title: A checkout announces the listing's new stock
     persona: buyer
     priority: P1
+    kind: async_event
     summary: >-
       A reserve writes a ListingStockChanged envelope (stock after the change) to listing.events keyed by listing id.
     entry_route: /cart
@@ -481,6 +491,11 @@ features:
     tags: [order]
     status: automated
     covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout holds the ordered quantity exactly once"
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/app/stock_events_test.go::TestRunAnnouncesEveryStockChangeOnListingEvents"
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_VariantReserveDuringABaseReserveAnnouncesTheCommittedBaseStock"
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_NewestEventOfParallelReservesAndBaseReleasesHoldsTheStoredStock"
     notes: >-
       Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
       (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
@@ -489,6 +504,7 @@ features:
     title: A cancel announces the restored stock
     persona: buyer
     priority: P1
+    kind: async_event
     summary: >-
       A release writes a later ListingStockChanged envelope with the restored stock.
     entry_route: /account/orders
@@ -503,6 +519,9 @@ features:
     tags: [order]
     status: automated
     covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/app/stock_events_test.go::TestRunAnnouncesEveryStockChangeOnListingEvents"
     notes: >-
       Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
       (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
