@@ -1,4 +1,4 @@
-"""AI capability settings: LLM router, Langfuse observability, RAG."""
+"""AI capability settings: LLM router, Langfuse observability, chat, assistant, taxonomy."""
 
 from __future__ import annotations
 
@@ -80,19 +80,6 @@ class AISettingsMixin(BaseModel):
             raise ValueError("Langfuse requires LANGFUSE_USER_ID_HMAC_KEY")
         return self
 
-    # RAG: on, it uses the Qdrant store and the model_server embeddings, and the
-    # listing indexer feeds it from Kafka.
-    RAG_ENABLED: bool = False
-    RAG_CHUNK_SIZE: int = Field(default=512, gt=0)
-    RAG_CHUNK_OVERLAP: int = Field(default=50, ge=0)
-    RAG_DEFAULT_TOP_K: int = Field(default=5, gt=0)
-    RAG_QDRANT_URL: str = "http://localhost:6333"
-    RAG_QDRANT_COLLECTION: str = Field(default="rag_documents", min_length=1)
-    RAG_EMBED_SERVER_URL: str = ""
-    RAG_EMBED_SERVER_PATH: str = "/embed"
-    RAG_EMBED_DIM: int = Field(default=384, gt=0)
-    RAG_EMBED_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
-    RAG_RETRIEVE_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
     ASSISTANT_BACKEND: AssistantBackend = "mock"
     COPILOT_BACKEND: CopilotBackend = "mock"
     COPILOT_TIMEOUT_SECONDS: float = Field(default=3.0, gt=0)
@@ -110,7 +97,6 @@ class AISettingsMixin(BaseModel):
     ASSISTANT_ARM_TIMEOUT_MS: int = Field(default=50, gt=0)
     ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS: float | None = Field(default=None, gt=0)
     ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS: float | None = Field(default=None, gt=0)
-    SEARCH_RANKER_VERSION: str = Field(default="v1", min_length=1)
 
     @field_validator(
         "ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS",
@@ -162,14 +148,6 @@ class AISettingsMixin(BaseModel):
                 raise ValueError(
                     f"ASSISTANT_GUARD_CONFIG[{feature}] hold mode requires a safe_answer"
                 )
-        return self
-
-    @model_validator(mode="after")
-    def _rag_needs_its_backends(self) -> AISettingsMixin:
-        if self.RAG_ENABLED and not self.RAG_QDRANT_URL:
-            raise ValueError("RAG_ENABLED requires RAG_QDRANT_URL")
-        if self.RAG_ENABLED and not self.RAG_EMBED_SERVER_URL:
-            raise ValueError("RAG_ENABLED requires RAG_EMBED_SERVER_URL")
         return self
 
     # Curated tags live in Redis on their own database, never the shared

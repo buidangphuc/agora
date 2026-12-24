@@ -4,16 +4,16 @@ The AI service of the agora platform. It serves the gRPC contract on `GRPC_PORT`
 
 ## Scope
 
-- **gRPC** (always on once the app opens its resources): `AIService` (shopping assistant, magic listing, chat copilot, review summary, `ClassifyTags`, `ScreenListing`), `ChatService` (`StreamChat`), `RecommendationService` (`Recommend`) and `SearchService` (`SearchListings` only).
+- **gRPC** (always on once the app opens its resources): `AIService` (shopping assistant, magic listing, chat copilot, review summary, `ClassifyTags`, `ScreenListing`), `ChatService` (`StreamChat`) and `RecommendationService` (`Recommend`).
 - The chat copilot is rules-based by default (`COPILOT_BACKEND=mock`); `llm_router` (needs the `ai` extra) drafts with the LLM within `COPILOT_TIMEOUT_SECONDS` and falls back to the rules when the output is unusable, contradicts the listing facts or promises a delivery time.
-- **HTTP**: `/api/v1/ai/*` (assistant and tag routes), `/api/v1/completions` (sync and SSE), `/healthz`, `/readyz` and `/metrics` (`ai_grpc_requests_total`, which KEDA scales on, the assistant series and `chat_unverified_claim_total`).
+- **HTTP**: `/api/v1/ai/*` (assistant and tag routes), `/healthz`, `/readyz` and `/metrics` (`ai_grpc_requests_total`, which KEDA scales on, the assistant series and `chat_unverified_claim_total`).
 - **LLM calls**: every call goes through `LLMInstance.ainvoke(input, *, timeout=None, ...)`, or `LLMInstance.astream` for the chat stream. An `ainvoke` `timeout` is the caller's budget: on expiry the attempted target counts a timeout failure against its breaker, its probe lease is released and `TimeoutError` is raised; an outside cancellation releases the lease without counting. Buyer text, listing titles and tool output are wrapped as delimited data (field cap, delimiter tags stripped, a data rule appended to every system prompt, managed prompts included) in the assistant, judge and copilot prompts.
 - **Always on**: Redis, recommendations (Qdrant), the per-principal rate limit (Redis), the chat reply quota (Redis), taxonomy persistence (Redis database `TAXONOMY_REDIS_DATABASE`), gRPC reflection, graceful drain and the request timeout. Settings fail fast without `REDIS_HOST`.
-- **Listing screen**: the `ScreenListing` RPC screens a listing for trust enforcement. `SCREEN_BACKEND` selects the backend (`mock` by default, or `llm_router`). The Kafka listing indexer indexes only listings in the `PUBLISHED` state (and an empty status from legacy producers).
+- **Listing screen**: the `ScreenListing` RPC screens a listing for trust enforcement. `SCREEN_BACKEND` selects the backend (`mock` by default, or `llm_router`).
 - **Tag classification**: `ClassifyTags` (scope `ai.classify`) returns the canonical tags of a listing and of each variant from the taxonomy. Its caller is the `search` indexer: the `listing` service writes a listing event through its outbox, and the indexer classifies that listing and indexes `facet_tags` and nested `skus`. The gateway does not forward the RPC, and no step asks the seller to approve the tags. On HTTP the same classifier answers `POST /api/v1/ai/tags/classify` and `POST /api/v1/ai/tags/classify-sku-hierarchy` (scope `ai.classify`); `/api/v1/ai/tags/explore` and `/api/v1/ai/tags/promote` (scope `admin`) curate the taxonomy. Details: [tag classifier and search filters](../../../docs/architecture/TAG_CLASSIFIER_AND_FILTER_ENRICHMENT.md).
 - **Recommendation cache failures**: an unreadable serving pointer keeps the last known generation (retried at most every 5 s); an outage that leaves nothing to serve reports `serving-fallback/serving-fallback/...`. Logs name the kind of the key and the error type, never the key.
 - **User erasure**: a Kafka consumer (needs the `kafka` extra and `KAFKA_BROKERS`) on `ERASURE_TOPIC` (default `identity.events`, group `ERASURE_GROUP`) deletes an erased user's chat sessions, quota counters and rate-limit keys from Redis on `UserErased`. A Redis failure retries the same record without committing; undecodable or id-less events park on `ERASURE_DLQ_TOPIC` (default `identity.events.ai.dlq`). Chat quota counters and idempotency keys are keyed by the principal key (`user:<id>`), so the erasure removes them; reservation hashes `QUOTA_REDIS_PREFIX:r:*` are not scanned and expire by their TTL (end of the quota window plus a margin, at most 25 hours by default). Logs carry only a fingerprint of the user id.
-- **Four switches**: `CHAT_BACKEND` (`mock` or `llm_router`), `RAG_ENABLED` (Qdrant, model_server embeddings and the Kafka listing indexer), `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED`. The backends `SCREEN_BACKEND`, `ASSISTANT_BACKEND` and `COPILOT_BACKEND` (each `mock` by default) and the answer guard `ASSISTANT_GUARD_ENABLED` are set separately, see [docs/usage.md](docs/usage.md#switches-and-features). OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, Langfuse when both Langfuse keys are set.
+- **Three switches**: `CHAT_BACKEND` (`mock` or `llm_router`), `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED`. The backends `SCREEN_BACKEND`, `ASSISTANT_BACKEND` and `COPILOT_BACKEND` (each `mock` by default) and the answer guard `ASSISTANT_GUARD_ENABLED` are set separately, see [docs/usage.md](docs/usage.md#switches-and-features). OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, Langfuse when both Langfuse keys are set.
 - API-key Bearer auth for HTTP, gateway-forwarded principal metadata for gRPC, and the app shell: request IDs, error envelope, graceful drain.
 
 Deployment manifests live in `gitops`, not here.
@@ -22,13 +22,13 @@ Deployment manifests live in `gitops`, not here.
 
 ```text
 app/
-  api/                  Versioned FastAPI routers (ai, completions, health)
+  api/                  Versioned FastAPI routers (ai, health)
   bootstrap/            App factory, platform resources, service composition, gRPC startup
   core/                 Settings, Redis, errors, logging, health, middleware, gRPC metrics
   modules/
-    ai/                 llm/ (LangChain + Langfuse), rag/ (LlamaIndex), evals/
-    business/           ai_assistant/, chat/, completions/, listing_screen/, recommendation/, tag_classifier/
-    messaging/          kafka/, listing_indexer/, erasure/
+    ai/                 llm/ (LangChain + Langfuse), evals/
+    business/           ai_assistant/, chat/, listing_screen/, recommendation/, tag_classifier/
+    messaging/          kafka/, erasure/
     platform/           identity/, rate_limit/, quota/, model_server/
   transport/grpc/       Servicers, interceptors, error mapping, scopes
 docs/                   usage.md, adr/, agents/

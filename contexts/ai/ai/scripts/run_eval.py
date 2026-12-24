@@ -1,12 +1,12 @@
-"""Eval gate for the completions surface.
+"""Eval gate for the shopping assistant and the chat copilot.
 
-Runs the JSONL dataset against the real CompletionService (echo handler by
-default — swap in your product handler when you fork) and FAILS (exit != 0)
-when the pass rate drops below --min-score.
+Runs a JSONL dataset against the real service with its mock backend and FAILS
+(exit != 0) when the pass rate drops below --min-score.
 
-Per-case evaluator selection via metadata.evaluator: exact | contains |
-judge. Judge cases need JUDGE_CHAT_MODEL (+ the [ai] extra); without it they
-are SKIPPED so the gate stays hermetic in CI.
+Per-case evaluator selection via metadata.evaluator: grounded | l1 |
+copilot_grounded | exact | contains | judge. The last three grade the reply
+text of the assistant. Judge cases need JUDGE_CHAT_MODEL (+ the [ai] extra);
+without it they are SKIPPED so the gate stays hermetic in CI.
 
     python -m scripts.run_eval                    # default dataset + 0.8 gate
     python -m scripts.run_eval --cases evals/x.jsonl --min-score 0.9
@@ -61,12 +61,9 @@ from app.modules.business.ai_assistant.shopping import (
     MockAssistantReplier,
     ShoppingAssistantService,
 )
-from app.modules.business.completions.handlers.echo import EchoCompletionHandler
-from app.modules.business.completions.schemas import CompletionRequest
-from app.modules.business.completions.service import CompletionService
 from scripts.run_history import record_eval_run
 
-DEFAULT_CASES = "evals/completions_smoke.jsonl"
+DEFAULT_CASES = "evals/assistant_grounding.jsonl"
 FEATURES = ("price", "stock", "returns", "cod", "general")
 SCENARIOS = ("one_match", "many_matches", "no_match", "out_of_scope")
 NO_RESULT_SCENARIOS = ("no_match", "out_of_scope")
@@ -74,10 +71,6 @@ NO_RESULT_SCENARIOS = ("no_match", "out_of_scope")
 
 class ConfigError(Exception):
     pass
-
-
-# The eval target — swap the handler for your product's when you fork.
-_completion_service = CompletionService(EchoCompletionHandler())
 
 
 class _CaseGrounding:
@@ -177,12 +170,13 @@ def _is_grounded(output: dict, expected: object) -> bool:
 
 
 async def _target(case: EvalCase) -> EvalTargetResult:
-    if case.metadata.get("evaluator") in ("grounded", "l1"):
-        return await _assistant_target(case)
-    if case.metadata.get("evaluator") == "copilot_grounded":
+    kind = case.metadata.get("evaluator")
+    if kind == "copilot_grounded":
         return await _copilot_target(case)
-    result = await _completion_service.complete(CompletionRequest(**case.input))
-    return EvalTargetResult(output=result.content)
+    result = await _assistant_target(case)
+    if kind in ("grounded", "l1"):
+        return result
+    return EvalTargetResult(output=result.output["reply_text"])
 
 
 def _build_evaluators(settings=None) -> dict[str, Evaluator | None]:

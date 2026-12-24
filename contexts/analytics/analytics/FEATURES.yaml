@@ -168,6 +168,79 @@ features:
     status: automated
     covered_by: "analytics/net_order_facts.feature::Net order facts: A partial return lowers the revenue and keeps the units"
 
+  - id: analytics.net-facts-sale-under-todays-vietnam-date
+    title: "Net order facts: A sale stands under today's date in Vietnam"
+    persona: seller
+    priority: P1
+    summary: "The revenue table dates a new sale on the current day in Vietnam (change vietnam-business-day)"
+    entry_route: /seller/analytics
+    services: [order, analytics, gateway, seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer pays an order and the seller opens the revenue by day of the last 7 days"
+      - "Then the table has one row, dated on the current day in Vietnam, with the revenue of the order"
+    tags: [analytics, order, seller, integration]
+    status: automated
+    covered_by: "analytics/net_order_facts.feature::Net order facts: A sale stands under today's date in Vietnam"
+
+  - id: analytics.net-facts-sale-day-changes-at-vietnam-midnight
+    title: "Net order facts: The sale day changes at midnight in Vietnam"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The sale day changes at midnight in Vietnam (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has a sale at 2026-09-01T16:59:00Z and another at 2026-09-01T17:00:00Z"
+      - "Then `GetRevenueBreakdown` returns 2026-09-01 with the first sale and 2026-09-02 with the second"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestTheSaleDayChangesAtMidnightInVietnam"
+    notes: "vietnam-business-day (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.vietnam-day-changes-at-17-utc
+    title: "Vietnam day: The day changes at 17:00 UTC and not at midnight UTC"
+    persona: seller
+    priority: P1
+    summary: "Vietnam day: The day changes at 17:00 UTC and not at midnight UTC (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [analytics, engagement]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the day is taken of 2026-09-01T16:59:59Z, 2026-09-01T17:00:00Z and 2026-09-02T00:00:00Z"
+      - "Then the days are 2026-09-01, 2026-09-02 and 2026-09-02, also when the same instants are given in another time zone"
+    tags: [analytics, engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/vntime/vntime_test.go::TestDayChangesAtMidnightInVietnam"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.vietnam-week-starts-on-monday
+    title: "Vietnam day: The week starts on Monday in Vietnam"
+    persona: admin
+    priority: P1
+    summary: "Vietnam day: The week starts on Monday in Vietnam (change vietnam-business-day)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the Monday is taken of Sunday 2026-08-09T16:59:59Z and of Sunday 2026-08-09T17:00:00Z"
+      - "Then the results are 2026-08-03 and 2026-08-10"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/vntime/vntime_test.go::TestMondayStartsTheWeekInVietnam"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.net-facts-repeat-purchase-ignores-a-cancelled-order
     title: "A cancelled second order is not a repeat purchase"
     persona: admin
@@ -1948,7 +2021,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "The internal trigger is not exposed through the gateway (unit-verified)"
+      - "No gateway route maps to /internal/ga4import and port 9110 is in no Service, container port or Ingress (unit-verified)"
     tags: [tracking, analytics, ga4, unit]
     status: not-testable
     notes: "add-ga4-export-import: unit-verified: e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end."
@@ -1982,6 +2055,196 @@ features:
     tags: [tracking, analytics, ga4, unit]
     status: not-testable
     notes: "add-ga4-export-import: unit-verified: contexts/analytics/analytics/internal/ga4import/importer_test.go TestTriggerReturns5xxWithDateWhenExportTableMissing_AFailedImportReturns5xxWithTheDate. Not producible end to end."
+
+  - id: ga4-export-import.the-metrics-address-does-not-serve-the-import-trigger
+    title: "The metrics address does not serve the import trigger"
+    persona: guest
+    priority: P2
+    summary: "The metrics address does not serve the import trigger"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `POST /internal/ga4import?date=2024-03-05` is sent to `METRICS_ADDR`"
+      - "Then the response is 404, and `GET /metrics` on the same address is 200"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/ga4_import_test.go::TestImportTriggerIsNotServedOnTheMetricsAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.the-cli-imports-through-the-loopback-listener
+    title: "The CLI imports through the loopback listener"
+    persona: guest
+    priority: P2
+    summary: "The CLI imports through the loopback listener"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `METRICS_ADDR` is empty and the CLI runs for a fixture date in the environment of the consumer"
+      - "Then the CLI exits 0 and the date has its sessions and one import run"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/ga4_import_test.go::TestCLIImportsThroughTheLoopbackListenerWithoutAMetricsAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.an-import-trigger-address-that-is-not-loopback-is-refused
+    title: "An import trigger address that is not loopback is refused"
+    persona: guest
+    priority: P2
+    summary: "An import trigger address that is not loopback is refused"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the service starts with `GA4_IMPORT_TRIGGER_ADDR` empty, `:9110`, `0.0.0.0:9110` or `10.0.0.5:9110`"
+      - "Then it exits with an error that names the setting"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/config/ga4_import_test.go::TestImportTriggerAddressMustBeALoopbackAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.an-invalid-import-time-is-refused
+    title: "An invalid import time is refused"
+    persona: guest
+    priority: P2
+    summary: "An invalid import time is refused"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the service starts with `GA4_IMPORT_AT=25:00`"
+      - "Then it exits with an error that names the setting"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/config/ga4_import_test.go::TestInvalidImportTimeIsRefusedAtStartup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.the-trigger-refuses-a-day-that-is-not-over
+    title: "The trigger refuses a day that is not over"
+    persona: guest
+    priority: P2
+    summary: "The trigger refuses a day that is not over"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the trigger is called for today and for tomorrow (UTC), with an export for both"
+      - "Then both responses are 400 with the date, no import run is recorded, and a call for yesterday returns 200"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestTriggerRefusesADayThatIsNotOver"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.missing-days-are-the-days-without-a-run
+    title: "Missing days are the days without a run"
+    persona: guest
+    priority: P2
+    summary: "Missing days are the days without a run"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the 7 days before today have runs except the days 5, 3, 2 and 1 days ago"
+      - "Then the missing days are these four, oldest first, and before `GA4_IMPORT_AT` yesterday is not one of them"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestMissingDaysAreTheDaysWithoutARunOldestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.a-failed-day-is-imported-by-a-later-pass
+    title: "A failed day is imported by a later pass"
+    persona: guest
+    priority: P2
+    summary: "A failed day is imported by a later pass"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the export of one missing day does not exist in the first pass and exists in the second"
+      - "Then the first pass imports the other days and logs one WARN with the failed date, and after the second pass that day has its sessions and one import run"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestAFailedDayIsImportedByALaterPass"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.a-day-that-hangs-does-not-stop-the-other-days
+    title: "A day that hangs does not stop the other days"
+    persona: guest
+    priority: P2
+    summary: "A day that hangs does not stop the other days"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the source of the oldest missing day answers nothing until the time limit of the day, and the later days have an export"
+      - "Then the pass imports the later days and logs one WARN that lists only the hanging day"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestADayThatHangsDoesNotStopTheOtherDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.a-restart-imports-the-days-of-the-downtime
+    title: "A restart imports the days of the downtime"
+    persona: guest
+    priority: P2
+    summary: "A restart imports the days of the downtime"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the consumer starts and two days of the last week have an export and no import run"
+      - "Then both days are imported without the CLI"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/ga4_import_test.go::TestARestartImportsTheDaysOfTheDowntime"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-export-import.a-pass-does-nothing-when-unconfigured
+    title: "A pass does nothing when unconfigured"
+    persona: guest
+    priority: P2
+    summary: "A pass does nothing when unconfigured"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a pass runs with no dataset and no mock data, while the fixture directory holds a day"
+      - "Then nothing is imported or recorded and nothing is logged"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestAPassDoesNothingWhenUnconfigured_TheJobIsANoOpWhenUnconfigured"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- add-ga4-purchase-relay (planned until the e2e is green against the relay) ----
 
@@ -4409,11 +4672,11 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the CLI runs with `GA4_IMPORT_TRIGGER_URL` set to a stub that answers 200"
+      - "WHEN the CLI runs with `GA4_IMPORT_TRIGGER_ADDR` set to the address of a stub that answers 200"
       - "THEN the stub receives one POST and the CLI exits 0"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer. Not producible end to end; the migration runs the e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestCLIReadsTriggerAddressFromSettings_TheCLIReadsTheTriggerAddressFromSettings. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-deployed-manifest-does-not-set-mock-data
     title: "The deployed manifest does not set mock data"
@@ -5081,6 +5344,101 @@ features:
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-listing-status-export: unit-verified, contexts/analytics/analytics/internal/app/listing_replay_test.go TestListingReplay_SkipsMalformedRecord. Not producible end to end."
+
+  - id: analytics.listing-replay-replay-ends-behind-a-transaction-marker
+    title: "Replay ends behind a transaction marker"
+    persona: guest
+    priority: P2
+    summary: "Replay ends behind a transaction marker"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the last offset of `listing.events` is the marker of a committed transaction with 2 events and `listing-replay` runs"
+      - "Then both events are applied, the command exits 0, and one WARN names the partition, its last offset seen and its end offset"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/listing_replay_test.go::TestListingReplay_EndsBehindATransactionMarker"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.listing-replay-silence-before-the-assignment-does-not-end-the-replay
+    title: "Silence before the assignment does not end the replay"
+    persona: guest
+    priority: P2
+    summary: "Silence before the assignment does not end the replay"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an unfinished partition is not assigned and no record comes"
+      - "Then the replay goes on until 2 minutes have passed and then fails"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/listing_replay_progress_test.go::TestReplayProgress_SilenceBeforeTheAssignmentIsNotTheEnd"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.listing-replay-silence-after-the-assignment-ends-the-replay
+    title: "Silence after the assignment ends the replay"
+    persona: guest
+    priority: P2
+    summary: "Silence after the assignment ends the replay"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When all unfinished partitions are assigned and no record comes for 20 s"
+      - "Then the replay asks the broker once and ends"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/listing_replay_progress_test.go::TestReplayProgress_SilenceAfterTheAssignmentIsTheEnd"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.listing-replay-a-broker-that-does-not-answer-fails-a-silent-replay
+    title: "A broker that does not answer fails a silent replay"
+    persona: guest
+    priority: P2
+    summary: "A broker that does not answer fails a silent replay"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When no record comes for 20 s and the broker does not answer the offset request"
+      - "Then the command exits non-zero with that error"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/listing_replay_progress_test.go::TestReplayProgress_AFailingLookupIsAnError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.listing-replay-a-lost-group-session-fails-the-replay
+    title: "A lost group session fails the replay"
+    persona: guest
+    priority: P2
+    summary: "A lost group session fails the replay"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the broker becomes unreachable after the assignment and the group session ends in a dial timeout"
+      - "Then the command exits non-zero with that error, and the lost partitions do not count as assigned"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/listing_replay_poll_test.go::TestReplayPoll_ALostGroupSessionIsAnError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-deleted
     title: "A deleted listing is exported as DELETED"
@@ -5824,11 +6182,11 @@ features:
         - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_AnchorIsFirstSignUpWeek"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: analytics.aer-day-n-retention-counts-the-exact-utc-day
-    title: "Day-N retention counts the exact UTC day"
+  - id: analytics.aer-day-n-retention-counts-the-exact-vietnam-day
+    title: "Day-N retention counts the exact Vietnam day"
     persona: admin
     priority: P1
-    summary: "Scenario of change analytics-experiment-reports: Day-N retention counts the exact UTC day"
+    summary: "Scenario of change analytics-experiment-reports: Day-N retention counts the exact Vietnam day"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
     services: [analytics]
     preconditions:
@@ -5839,6 +6197,44 @@ features:
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/query/reports_test.go TestRetention_DayNIsExactDay. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+
+  - id: analytics.aer-sunday-evening-sign-up-belongs-to-monday
+    title: "A sign-up on Sunday evening UTC belongs to the Monday in Vietnam"
+    persona: admin
+    priority: P1
+    summary: "A sign-up on Sunday evening UTC belongs to the Monday in Vietnam (change vietnam-business-day)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a user signs up on Sunday 2026-08-09 at 18:00 UTC and is active on 2026-08-10 at 17:30 UTC"
+      - "Then the user is in the cohort 2026-08-10, `d1` is 1 and week 0 counts the user"
+    tags: [analytics, experiment-reports, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_SundayEveningSignUpBelongsToMonday"
+    notes: "vietnam-business-day (analytics-experiment-reports): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.aer-day-and-week-end-at-vietnam-midnight
+    title: "A day and a week end at midnight in Vietnam"
+    persona: admin
+    priority: P1
+    summary: "A day and a week end at midnight in Vietnam (change vietnam-business-day)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the report is read one minute before and exactly at Monday 00:00 in Vietnam, 17:00 UTC on Sunday"
+      - "Then the week and the day that end there are not counted before that moment and are counted from it"
+    tags: [analytics, experiment-reports, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_DayAndWeekEndAtMidnightInVietnam"
+    notes: "vietnam-business-day (analytics-experiment-reports): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.aer-weekly-activity-lists-elapsed-weeks-only
     title: "Weekly activity lists elapsed weeks only"
@@ -5934,10 +6330,10 @@ features:
       login: admin
     acceptance:
       - "When an admin calls `GetRetentionCohorts` with `weeks` 0, then with `weeks` 26"
-      - "Then the first call considers 12 consecutive cohort weeks and the second 26, each starting at the UTC Monday"
+      - "Then the first call considers 12 consecutive cohort weeks and the second 26, each starting at the Monday in Vietnam"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
-    notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/rpc/reports_test.go TestRetention_WeeksDefaultAndBoundary. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+    notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/rpc/reports_test.go TestRetention_WeeksDefaultAndBoundary and contexts/analytics/analytics/internal/query/reports_test.go TestRetention_WindowStartsAtTheVietnamMonday. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
 
   - id: analytics.aer-weeks-above-26-is-rejected
     title: "Weeks above 26 is rejected"

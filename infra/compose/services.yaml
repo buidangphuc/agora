@@ -550,8 +550,7 @@ services:
       additional_contexts:
         contract: ./contracts
       args:
-        # qdrant-client is core (trained-recommendations reader + RAG store).
-        # ai: llama-index + the qdrant vector store. kafka: aiokafka (+ snappy) for the listing indexer.
+        # ai: LangChain and Langfuse. kafka: aiokafka (+ snappy) for the user-erasure consumer.
         UV_EXTRAS: "ai kafka"
     image: agora-ai:local
     restart: on-failure:5
@@ -560,8 +559,6 @@ services:
         condition: service_started
       listing:
         condition: service_started
-      modelserve:
-        condition: service_healthy
       qdrant:
         condition: service_healthy
       redpanda:
@@ -606,21 +603,12 @@ services:
       - RECS_SEARCH_PRINCIPAL_SCOPES=search:read
       - ASSISTANT_BACKEND=mock
       - ASSISTANT_LISTING_ADDR=listing:50051
-      # Shopping assistant grounding (assistant-rag-default-on): ON by default. RAG_ENABLED also starts the Kafka
-      # listing indexer and requires RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS. The indexer feeds a
-      # Qdrant RAG collection (embedded through modelserve -> tei-fake, below) and ShoppingAssistant
-      # answers with real listings. The e2e stack turns it off (e2e/compose/standing.yaml).
-      - RAG_ENABLED=true
-      - RAG_QDRANT_URL=http://qdrant:6333
-      - RAG_QDRANT_COLLECTION=rag_documents
-      - RAG_EMBED_SERVER_URL=http://modelserve:8100
-      - RAG_EMBED_DIM=384
       - KAFKA_BROKERS=redpanda:9092
     ports:
       - "${AI_HOST_PORT:-8001}:8000"   # override when 8001 is taken on the host
       - "50060:50060"
 
-  # Embedding path for ai's RAG store (assistant-rag-default-on). tei-fake is a lightweight deterministic
+  # Embedding and reranking path of search (e2e/compose/standing.yaml sets its address). tei-fake is a lightweight deterministic
   # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
   # No host ports here; e2e/compose/standing.yaml publishes them for the tests.
   tei-fake:

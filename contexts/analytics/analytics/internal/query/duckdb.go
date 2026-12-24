@@ -77,15 +77,15 @@ func (r *DuckDBRepository) RevenueBreakdown(ctx context.Context, sellerID string
 	//nolint:gosec // only fixed identifiers are interpolated
 	dayQ := fmt.Sprintf(`
 SELECT
-  strftime(occurred_at, '%%Y-%%m-%%d') AS day,
-  COALESCE(SUM(line_amount), 0)       AS revenue,
-  COUNT(DISTINCT order_id)            AS order_count
+  strftime(%s, '%%Y-%%m-%%d')   AS day,
+  COALESCE(SUM(line_amount), 0) AS revenue,
+  COUNT(DISTINCT order_id)      AS order_count
 FROM %s
 WHERE seller_id = ?
   AND occurred_at >= ? AND occurred_at <= ?
 GROUP BY 1
 ORDER BY 1`,
-		warehouse.OrderFactsNetViewName)
+		vietnamTime("occurred_at"), warehouse.OrderFactsNetViewName)
 
 	dayRows, err := r.db.QueryContext(ctx, dayQ, sellerID, from.UTC(), to.UTC())
 	if err != nil {

@@ -51,7 +51,7 @@ def test_no_source_file_names_the_removed_symbols():
 
 
 async def test_assistant_without_grounding_returns_no_demo_cards():
-    """Scenario: No demo cards with RAG disabled."""
+    """Scenario: No demo cards when nothing is grounded."""
     from app.modules.business.ai_assistant.schemas import ShoppingAssistantRequest
 
     services = build_ai_assistant_services()

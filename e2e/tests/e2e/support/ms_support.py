@@ -65,7 +65,7 @@ def fake_vectors(texts: list[str]) -> list[list[float]]:
 
 
 def conforms_to_ai_parser(data: Any, count: int, expected_dim: int = EMBED_DIM) -> None:
-    """The rules of ai `_extract_vectors` (app/modules/ai/rag/embeddings.py), raised as asserts."""
+    """The answer shape that a client of `/embed` parses, raised as asserts."""
     assert (
         isinstance(data, dict) and "embeddings" in data
     ), f"no 'embeddings' key: {str(data)[:200]}"

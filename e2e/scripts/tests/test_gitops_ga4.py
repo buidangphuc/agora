@@ -103,6 +103,19 @@ def test_trigger_not_exposed__no_gateway_route_maps_internal_ga4import():
     assert hits == [], f"gateway must not route the internal trigger: {hits}"
 
 
+def test_trigger_not_exposed__loopback_port_is_in_no_service_and_no_container_port():
+    docs = _render()
+    ports = [p for d in docs if d["kind"] == "Service" for p in d["spec"]["ports"]]
+    assert ports, "the render has no Service port"
+    exposed = [p for p in ports if 9110 in (p.get("port"), p.get("targetPort"))]
+    for d in docs:
+        if d["kind"] == "Deployment":
+            for c in d["spec"]["template"]["spec"]["containers"]:
+                exposed += [p for p in c.get("ports", []) if p.get("containerPort") == 9110]
+    assert exposed == [], f"the import trigger listens on loopback only: {exposed}"
+    assert _env(_consumer()).get("GA4_IMPORT_TRIGGER_ADDR", "127.0.0.1:9110").startswith("127.0.0.1:")
+
+
 # --- consumer exposes metrics ------------------------------------------------------------
 
 

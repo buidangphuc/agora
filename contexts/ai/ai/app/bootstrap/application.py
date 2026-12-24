@@ -13,13 +13,7 @@ from app.bootstrap.grpc import (
 )
 from app.bootstrap.middleware import install_core_middlewares
 from app.bootstrap.resources import ApplicationResources, build_health_service
-from app.bootstrap.services import (
-    CompletionGuardsFactory,
-    CompletionHandlerFactory,
-    default_completion_guards_factory,
-    default_completion_handler_factory,
-    open_runtime,
-)
+from app.bootstrap.services import open_runtime
 from app.bootstrap.state import get_in_flight_tracker
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
@@ -32,12 +26,6 @@ from app.core.telemetry import require_otel
 def create_app(
     *,
     settings: Settings | None = None,
-    completion_handler_factory: CompletionHandlerFactory = (
-        default_completion_handler_factory
-    ),
-    completion_guards_factory: CompletionGuardsFactory = (
-        default_completion_guards_factory
-    ),
     grpc_services_factory: GrpcServicesFactory = default_grpc_services_factory,
     init_resources: bool = True,
     resource_addons: tuple[BootstrapAddon, ...] = (),
@@ -60,8 +48,6 @@ def create_app(
             resolved_settings,
             init_resources=init_resources,
             addons=addons,
-            completion_handler_factory=completion_handler_factory,
-            completion_guards_factory=completion_guards_factory,
             grpc_services_factory=grpc_services_factory,
         ),
         docs_url=docs_url,
@@ -86,8 +72,6 @@ def _build_lifespan(
     *,
     init_resources: bool,
     addons: tuple[BootstrapAddon, ...],
-    completion_handler_factory: CompletionHandlerFactory,
-    completion_guards_factory: CompletionGuardsFactory,
     grpc_services_factory: GrpcServicesFactory = default_grpc_services_factory,
 ):
     @asynccontextmanager
@@ -96,8 +80,6 @@ def _build_lifespan(
             settings,
             init_resources=init_resources,
             addons=addons,
-            completion_handler_factory=completion_handler_factory,
-            completion_guards_factory=completion_guards_factory,
         ) as resources:
             app.state.resources = resources
             health_service = build_health_service(

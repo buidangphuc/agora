@@ -16,7 +16,6 @@ from app.transport.grpc.servicers.chat import chat_service_registration
 from app.transport.grpc.servicers.recommendation import (
     recommendation_service_registration,
 )
-from app.transport.grpc.servicers.search import search_service_registration
 
 GrpcServicesFactory = Callable[
     [ApplicationResources, Settings], tuple[GrpcServiceRegistration, ...]
@@ -37,7 +36,6 @@ def default_grpc_services_factory(
             resources.chat, require_ai_use=settings.AI_USE_SCOPE_REQUIRED
         ),
         recommendation_service_registration(resources.recommendation),
-        search_service_registration(resources.rag_service),
     )
 
 

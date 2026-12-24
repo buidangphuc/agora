@@ -5183,6 +5183,44 @@ features:
     covered_by: "engagement/user_erasure.feature::An erased seller loses their followers"
     notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_an_erased_seller_loses_their_followers)."
 
+  - id: engagement.check-in-once-per-vietnam-morning
+    title: "Vietnam day: A second check-in of one Vietnam morning earns no coins"
+    persona: buyer
+    priority: P1
+    summary: "Vietnam day: A second check-in of one Vietnam morning earns no coins (change vietnam-business-day)"
+    entry_route: "/"
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer checks in at 2026-09-03T23:30:00Z and at 2026-09-04T00:30:00Z, 06:30 and 07:30 of one day in Vietnam"
+      - "Then the second check-in earns 0 coins, the streak does not change from 1 and the stored date is 2026-09-04"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/loyalty_test.go::TestCheckInCountsOncePerVietnamDay"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
+  - id: engagement.check-in-streak-over-vietnam-midnight
+    title: "Vietnam day: The streak continues over midnight in Vietnam"
+    persona: buyer
+    priority: P1
+    summary: "Vietnam day: The streak continues over midnight in Vietnam (change vietnam-business-day)"
+    entry_route: "/"
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer checks in at 2026-09-04T16:59:00Z and at 2026-09-04T17:00:00Z"
+      - "Then both check-ins earn coins and the streak is 2"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/loyalty_test.go::TestCheckInStreakContinuesOverVietnamMidnight"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
   - id: engagement.cue-collections-history-check-ins-and-loyalty-are-deleted
     title: "Collections, history, check-ins and loyalty are deleted"
     persona: buyer

@@ -457,7 +457,6 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
              and any(re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", v) for h in absent)]
     assert wrong == []
     assert env["ai"]["CHAT_BACKEND"] == "mock"
-    assert env["ai"]["RAG_ENABLED"] == "false"
     assert env["order"]["PAYMENT_DEADLINE"] == "45s"
     assert env["payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
 

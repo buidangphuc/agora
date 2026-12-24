@@ -6,8 +6,10 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"strings"
+	"time"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 )
@@ -111,13 +113,13 @@ type Recs struct {
 	AttributionWindowHours int `env:"RECS_ATTRIBUTION_WINDOW_HOURS" default:"24"`
 }
 
-// GA4 configures the daily GA4 export import and the purchase relay.
+// GA4 configures the GA4 export import and the purchase relay.
 type GA4 struct {
 	BigQueryProject       string  `env:"BIGQUERY_PROJECT" default:""`
 	ExportDataset         string  `env:"GA4_EXPORT_DATASET" default:""`
 	FixtureDir            string  `env:"GA4_EXPORT_FIXTURE_DIR" default:""`
 	ImportAt              string  `env:"GA4_IMPORT_AT" default:"03:30"`
-	ImportTriggerURL      string  `env:"GA4_IMPORT_TRIGGER_URL" default:"http://localhost:9109/internal/ga4import"`
+	ImportTriggerAddr     string  `env:"GA4_IMPORT_TRIGGER_ADDR" default:"127.0.0.1:9110" keepempty:"true"`
 	ReconcileMaxDiffRatio float64 `env:"GA4_RECONCILE_MAX_DIFF_RATIO" default:"0.35"`
 
 	APISecret          string `env:"GA4_API_SECRET" default:""`
@@ -201,6 +203,12 @@ func (s Settings) Validate() error {
 	}
 	if s.Kafka.ListingReplayGroup == s.Kafka.ListingConsumerGroup {
 		return errors.New("KAFKA_LISTING_REPLAY_GROUP must differ from KAFKA_LISTING_CONSUMER_GROUP")
+	}
+	if _, err := time.Parse("15:04", s.GA4.ImportAt); err != nil {
+		return fmt.Errorf("GA4_IMPORT_AT %q: want HH:MM: %w", s.GA4.ImportAt, err)
+	}
+	if ap, err := netip.ParseAddrPort(s.GA4.ImportTriggerAddr); err != nil || !ap.Addr().IsLoopback() || ap.Port() == 0 {
+		return fmt.Errorf("GA4_IMPORT_TRIGGER_ADDR %q: want a loopback IP address with a port, such as 127.0.0.1:9110", s.GA4.ImportTriggerAddr)
 	}
 	if s.GA4.ReconcileMaxDiffRatio < 0 {
 		return fmt.Errorf("GA4_RECONCILE_MAX_DIFF_RATIO must be >= 0: %v", s.GA4.ReconcileMaxDiffRatio)

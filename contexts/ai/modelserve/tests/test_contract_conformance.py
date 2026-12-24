@@ -1,4 +1,4 @@
-"""Contract conformance tests against ai's _extract_vectors parser."""
+"""Contract conformance tests: a client parses the vectors of every reply shape."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from httpx import ASGITransport
 
 from tests.test_router import get_test_app
 
-# The exact conformance function from contexts/ai/ai/app/modules/ai/rag/embeddings.py
 Vector = list[float]
 
 

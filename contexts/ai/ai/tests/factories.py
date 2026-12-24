@@ -2,16 +2,14 @@ import hashlib
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
-from app.core.redaction import RedactionPolicy
-from app.modules.ai.rag.service import (
-    KnowledgeRetrievalService,
-    build_rag_node_parser,
-)
+from app.modules.platform.identity.auth import require_principal
 from app.modules.platform.rate_limit.service import InMemoryRateLimiter
+
+ECHO_PATH = "/test/echo"
 
 
 def sha256_hex(token: str) -> str:
@@ -38,6 +36,16 @@ def build_test_settings(**overrides: object) -> Settings:
     return Settings(**values)
 
 
+def add_echo_route(app: FastAPI) -> FastAPI:
+    """Add a test-only route behind the bearer auth, to exercise the app shell."""
+
+    @app.post(ECHO_PATH, dependencies=[Depends(require_principal)])
+    async def echo(payload: dict[str, str]) -> dict[str, str]:
+        return payload
+
+    return app
+
+
 @asynccontextmanager
 async def api_client_for(app: FastAPI) -> AsyncIterator[AsyncClient]:
     """Client for an app with its lifespan running, as in production."""
@@ -54,21 +62,6 @@ async def open_addon(addon, resources, settings: Settings) -> AsyncExitStack:
     stack = AsyncExitStack()
     await addon.open(resources, settings, stack)
     return stack
-
-
-def build_memory_rag_service(settings: Settings) -> KnowledgeRetrievalService:
-    """The RAG test seam: in-memory vector store and mock embeddings."""
-    from llama_index.core.embeddings import MockEmbedding
-
-    return KnowledgeRetrievalService(
-        embed_model=MockEmbedding(embed_dim=16),
-        node_parser=build_rag_node_parser(
-            chunk_size=settings.RAG_CHUNK_SIZE,
-            chunk_overlap=settings.RAG_CHUNK_OVERLAP,
-        ),
-        redaction_policy=RedactionPolicy(mode="redacted"),
-        default_top_k=settings.RAG_DEFAULT_TOP_K,
-    )
 
 
 def allow_all_limiter() -> InMemoryRateLimiter:

@@ -57,7 +57,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
 | eval | identity (consent) |
-| ai | listing (listing), search (listings, stock), modelserve (embeddings), eval (run history, from an offline script) |
+| ai | listing (listing), search (listings, stock), eval (run history, from an offline script) |
 | langfuse-setup | gateway and ai (offline experiments) |
 
 The gateway calls every service, the web apps call only the gateway, and `e2e` calls the web apps and the gateway.
@@ -68,8 +68,8 @@ run only where the setting is supplied. The GitOps manifests set the one from se
 Two facts follow:
 
 - 28 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
-  a context are in AI: ai to modelserve, ai to eval, langfuse-setup to ai. Merging the services inside any other context
-  would remove none of the calls.
+  a context are in AI: ai to eval, langfuse-setup to ai. Merging the services inside any other context would remove
+  none of the calls.
 - Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
   share one availability: if one is down, the flows that call it stop. The declared list keeps the cycle from growing.
   Reducing it needs its own design.
@@ -78,7 +78,7 @@ Two facts follow:
 
 | Topic | Producer | Consumers |
 |---|---|---|
-| `listing.events` | listing | search, engagement, notification, analytics, ai (listing indexer) |
+| `listing.events` | listing | search, engagement, notification, analytics |
 | `order.events` | order | payment, notification, referral, search, analytics |
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
