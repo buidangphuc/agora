@@ -130,7 +130,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 - Gateway and web values in GitOps: C1 (9), C2 (10), C3 (11), C4 (12). The cluster Makefile: C9 (9), C2, C3, C4, C5 (13), C6 (14). Cluster packages share one kind cluster, so only one runs its proof at a time.
 - C2 makes the caller lists exact, so a later call without its policy entry turns the test red. This concerns K7 (referral to audit) and C6 (gateway and ai to eval).
 - F7 (10) then F9 (11) edit e2e/fakes/llm_fake. F9 (11) comes before P5 (12) in the seller listing form.
-- V2 against later packages: a package that changes a money or stock rule updates its property (`*_property*_test.go`) in the same PR. K8b to K8f change most of them.
+- V2 against later packages: a package that changes a money or stock rule updates its property (`git grep -l pgregory.net/rapid`) in the same PR. K8b to K8f change most of them.
 - V3 against K1 (wave 8): K1 edits the checkout screens. V3 scans them after K1 is merged, in the integration branch.
 - V4 against K15 (wave 13): V4 has its own checks through the API. When K15 exists, the load test runs the K15 comparison instead of repeating its rules.
 - V3 and V4 each delete their row under "Not in place yet" in ASDLC-v2.md section 7a and in the same PR change the phase table if needed. V1 and V2 have done so.

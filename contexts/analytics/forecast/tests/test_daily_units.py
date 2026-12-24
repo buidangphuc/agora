@@ -9,8 +9,8 @@ from forecast.extract import ConfigError, read_paid_series
 AS_OF = dt.datetime(2026, 11, 10, 2, 45, tzinfo=dt.timezone.utc)
 
 
-def _days_ago(days: int, hour: int = 12) -> dt.datetime:
-    return dt.datetime(2026, 11, 10, hour) - dt.timedelta(days=days)
+def _days_ago(days: int, vietnam_hour: int = 12) -> dt.datetime:
+    return dt.datetime(2026, 11, 10, vietnam_hour) - dt.timedelta(days=days, hours=7)
 
 
 def _series(df) -> dict[tuple[str, str], list[tuple[int, int]]]:
