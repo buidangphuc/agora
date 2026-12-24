@@ -137,3 +137,32 @@ def test_the_tdd_job_gets_the_environment_of_each_changed_python_unit(tmp_path, 
     (gate / "buildlock.sh").chmod(0o755)
     result = subprocess.run([str(gate / "gate.sh"), str(tree.resolve()), "tdd"], capture_output=True, text=True, env=env, timeout=30)
     assert sorted(log.read_text().splitlines()) == synced, result.stderr
+
+
+@pytest.mark.parametrize(("stamp", "generated"), [("current", False), ("older", True), (None, True)])
+def test_a_worktree_never_gets_the_go_stubs_of_another_contract(tmp_path, stamp, generated):
+    source, work, tools = tmp_path / "source", tmp_path / "work", tmp_path / "bin"
+    tools.mkdir()
+    for name, body in {"make": 'mkdir -p "$2/packages/go/gen"\necho made > "$2/packages/go/gen/stub"', "npm": "exit 0"}.items():
+        (tools / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+        (tools / name).chmod(0o755)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-C", str(source)]
+    for folder in ("contracts", "apps/buyer", "e2e/tests"):
+        (source / folder).mkdir(parents=True)
+        (source / folder / "file").write_text("x")
+    (source / ".gitignore").write_text("gen/\nnode_modules/\n.venv\n")
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)
+    subprocess.run([*git, "worktree", "add", "-q", "-b", "work", str(work)], check=True)
+    contract = subprocess.run([*git, "rev-parse", "HEAD:contracts"], capture_output=True, text=True, check=True).stdout.strip()
+    for folder in ("e2e/.venv", "node_modules", "packages/go/gen"):
+        (source / folder).mkdir(parents=True)
+    (source / "packages/go/gen/stub").write_text("copied\n")
+    if stamp:
+        (source / "packages/go/gen/.contract").write_text((contract if stamp == "current" else "0" * 40) + "\n")
+    env = {**os.environ, "SRC": str(source), "PATH": f"{tools}:{os.environ['PATH']}"}
+    result = subprocess.run([str(SCRIPTS / "setup.sh"), str(work)], capture_output=True, text=True, env=env, cwd=source, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (work / "packages/go/gen/stub").read_text() == ("made\n" if generated else "copied\n")
+    assert (work / "packages/go/gen/.contract").read_text().strip() == contract

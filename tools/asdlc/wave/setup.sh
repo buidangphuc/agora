@@ -12,18 +12,23 @@ for need in e2e/.venv node_modules packages/go/gen; do
   fi
 done
 VENV=$(cd "$SRC/e2e/.venv" && pwd -P)
-contract() { git -C "$1" rev-parse "HEAD:contracts"; }
+contract() {
+  if [ -n "$(git -C "$1" status --porcelain -- contracts)" ]; then echo dirty; return; fi
+  git -C "$1" rev-parse "HEAD:contracts"
+}
 
 for arg in "$@"; do
   WT=$(cd "$arg" && pwd -P)
   [ -e "$WT/e2e/.venv" ] || ln -s "$VENV" "$WT/e2e/.venv"
 
-  if [ "$(contract "$SRC")" = "$(contract "$WT")" ] && [ -z "$(git -C "$SRC" status --porcelain -- contracts)" ]; then
+  want=$(contract "$WT")
+  if [ "$want" != dirty ] && [ "$(cat "$SRC/packages/go/gen/.contract" 2>/dev/null)" = "$want" ]; then
     mkdir -p "$WT/packages/go/gen"
     cp -cR "$SRC/packages/go/gen/." "$WT/packages/go/gen/"
   else
-    echo "the contract differs from $SRC: generating the Go stubs"
+    echo "the Go stubs of $SRC are not known to match the contract of $WT: generating them"
     make -C "$WT" proto
+    echo "$want" > "$WT/packages/go/gen/.contract"
   fi
 
   if [ ! -d "$WT/node_modules" ]; then
