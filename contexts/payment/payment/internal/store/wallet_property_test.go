@@ -123,9 +123,9 @@ func (r *walletRun) refund(t *rapid.T) {
 			t.Fatalf("refund %s: %v", key, err)
 		}
 	}
-	d0, r0, c0 := x.sale.entries(x.refunded)
+	d0, r0, c0 := x.entries(x.refunded)
 	x.refunded += amount
-	d1, r1, c1 := x.sale.entries(x.refunded)
+	d1, r1, c1 := x.entries(x.refunded)
 	r.book(store.LedgerTypeRefundDeduction, key, d1-d0)
 	r.book(store.LedgerTypeCommissionReversal, key, r1-r0)
 	r.book(store.LedgerTypePlatformVoucherClawback, key, c1-c0)
