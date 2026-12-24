@@ -78,6 +78,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/app/migrate_test.go::TestMigrateUpFailsOnUnreachableDatabase"
+        - "contexts/messaging/chat/internal/app/migrate_secret_test.go::TestAFailedMigrationNeverShowsTheDatabasePassword"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/app` `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.service-boot-never-migrates
@@ -422,6 +426,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestAThreadWithoutMessagesHasNoLastMessage"
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestEveryThreadTimeAndUnreadCountHasItsOwnField"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListThreads`; `contexts/messaging/chat/internal/store` `TestUnreadCounts`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.the-same-thread-is-returned-for-the-same-triple
@@ -630,6 +638,7 @@ features:
 
   - id: chat-runtime.the-event-carries-the-caller-and-request-id
     title: "The event carries the caller and request id"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -643,6 +652,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/events/publisher_test.go::TestEnvelopeCarriesPrincipalAndRequestID"
+        - "contexts/messaging/chat/internal/events/publisher_test.go::TestEnvelopeNamesTheKindAndScopesOfItsCaller"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.the-outbox-table-matches-the-sdk-schema
