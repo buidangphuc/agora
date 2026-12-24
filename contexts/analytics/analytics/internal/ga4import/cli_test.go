@@ -17,7 +17,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/ga4import"
 )
 
-func cliEnv(t *testing.T, url string) {
+func cliEnv(t *testing.T, addr string) {
 	t.Helper()
 	for _, k := range sdkconfig.DeclaredEnvKeys(config.Settings{}) {
 		t.Setenv(k, "")
@@ -27,9 +27,7 @@ func cliEnv(t *testing.T, url string) {
 	}
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50059")
-	if url != "" {
-		t.Setenv("GA4_IMPORT_TRIGGER_URL", url)
-	}
+	t.Setenv("GA4_IMPORT_TRIGGER_ADDR", addr)
 }
 
 func runCLI(args ...string) (int, string, string) {
@@ -48,7 +46,7 @@ func TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer(t *test
 		_, _ = w.Write([]byte(`{"rows":4}`))
 	}))
 	defer srv.Close()
-	cliEnv(t, srv.URL+"/internal/ga4import")
+	cliEnv(t, srv.Listener.Addr().String())
 	code, _, stderr := runCLI("--date", "2024-03-05")
 	if code != 0 {
 		t.Fatalf("exit %d, stderr %q", code, stderr)
@@ -64,7 +62,7 @@ func TestCLIDefaultsDateToYesterdayUTC_TheImportRunsInsideTheConsumer(t *testing
 		gotDate = r.URL.Query().Get("date")
 	}))
 	defer srv.Close()
-	cliEnv(t, srv.URL)
+	cliEnv(t, srv.Listener.Addr().String())
 	before := time.Now().UTC().AddDate(0, 0, -1).Format("2006-01-02")
 	code, _, stderr := runCLI()
 	after := time.Now().UTC().AddDate(0, 0, -1).Format("2006-01-02")
@@ -81,7 +79,7 @@ func TestCLIExitsNonZeroWithErrorTextOn5xx_AFailedImportReturns5xxWithTheDate(t 
 		http.Error(w, "ga4 export 2024-03-06: events_20240306 not found", http.StatusInternalServerError)
 	}))
 	defer srv.Close()
-	cliEnv(t, srv.URL)
+	cliEnv(t, srv.Listener.Addr().String())
 	code, _, stderr := runCLI("--date", "2024-03-06")
 	if code == 0 {
 		t.Fatal("want non-zero exit")
@@ -96,7 +94,7 @@ func TestCLIExitsNonZeroOn4xx_AnInvalidDateIsRejectedByTheTrigger(t *testing.T) 
 		http.Error(w, "invalid date \"x\"", http.StatusBadRequest)
 	}))
 	defer srv.Close()
-	cliEnv(t, srv.URL)
+	cliEnv(t, srv.Listener.Addr().String())
 	code, _, stderr := runCLI("--date", "2024-03-06")
 	if code == 0 {
 		t.Fatal("want non-zero exit")
@@ -108,9 +106,9 @@ func TestCLIExitsNonZeroOn4xx_AnInvalidDateIsRejectedByTheTrigger(t *testing.T) 
 
 func TestCLIExitsNonZeroWhenTriggerUnreachable_AFailedImportReturns5xxWithTheDate(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
-	url := srv.URL
+	addr := srv.Listener.Addr().String()
 	srv.Close()
-	cliEnv(t, url)
+	cliEnv(t, addr)
 	code, _, stderr := runCLI("--date", "2024-03-06")
 	if code == 0 || stderr == "" {
 		t.Fatalf("want non-zero exit with stderr text, got %d %q", code, stderr)
@@ -122,7 +120,7 @@ func TestCLIExitsZeroWhenTriggerReportsNoOp_TheJobIsANoOpWhenUnconfigured(t *tes
 		_, _ = w.Write([]byte(`{"rows":0}`))
 	}))
 	defer srv.Close()
-	cliEnv(t, srv.URL)
+	cliEnv(t, srv.Listener.Addr().String())
 	code, _, stderr := runCLI("--date", "2024-03-05")
 	if code != 0 {
 		t.Fatalf("exit %d, stderr %q", code, stderr)
@@ -131,12 +129,19 @@ func TestCLIExitsZeroWhenTriggerReportsNoOp_TheJobIsANoOpWhenUnconfigured(t *tes
 
 func TestCLIReadsTriggerAddressFromSettings_TheCLIReadsTheTriggerAddressFromSettings(t *testing.T) {
 	var calls atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { calls.Add(1) }))
+	var path atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		path.Store(r.URL.Path)
+	}))
 	defer srv.Close()
-	cliEnv(t, srv.URL+"/custom/path")
+	cliEnv(t, srv.Listener.Addr().String())
 	code, _, stderr := runCLI("--date", "2024-03-05")
 	if code != 0 || calls.Load() != 1 {
 		t.Fatalf("exit %d calls %d stderr %q, want exit 0 and one POST to the configured address", code, calls.Load(), stderr)
+	}
+	if path.Load() != "/internal/ga4import" {
+		t.Errorf("path = %v, want /internal/ga4import", path.Load())
 	}
 }
 
@@ -144,7 +149,7 @@ func TestInvalidThresholdIsRejectedAtStartup(t *testing.T) {
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { calls.Add(1) }))
 	defer srv.Close()
-	cliEnv(t, srv.URL)
+	cliEnv(t, srv.Listener.Addr().String())
 	t.Setenv("GA4_RECONCILE_MAX_DIFF_RATIO", "-1")
 	code, _, stderr := runCLI("--date", "2024-03-05")
 	if code == 0 {

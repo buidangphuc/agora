@@ -344,7 +344,7 @@ func TestOTelServiceNameIsAcceptedKey(t *testing.T) {
 	}
 }
 
-// Scenario: A local ENV fills the defaults (new topics, trigger URL, keepempty metrics address)
+// Scenario: A local ENV fills the defaults (new topics, trigger address, keepempty metrics address)
 func TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults(t *testing.T) {
 	localEnv(t)
 	s := mustLoad(t)
@@ -360,8 +360,8 @@ func TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults(t *testing.T) {
 	if s.Kafka.ListingDLQTopic != "listing.events.analytics.dlq" {
 		t.Errorf("KAFKA_LISTING_DLQ_TOPIC = %q, want listing.events.analytics.dlq", s.Kafka.ListingDLQTopic)
 	}
-	if s.GA4.ImportTriggerURL != "http://localhost:9109/internal/ga4import" {
-		t.Errorf("GA4_IMPORT_TRIGGER_URL = %q", s.GA4.ImportTriggerURL)
+	if s.GA4.ImportTriggerAddr != "127.0.0.1:9110" {
+		t.Errorf("GA4_IMPORT_TRIGGER_ADDR = %q, want 127.0.0.1:9110", s.GA4.ImportTriggerAddr)
 	}
 	if s.Warehouse.DuckDBPath != "/data/analytics.duckdb" {
 		t.Errorf("DUCKDB_PATH = %q", s.Warehouse.DuckDBPath)
