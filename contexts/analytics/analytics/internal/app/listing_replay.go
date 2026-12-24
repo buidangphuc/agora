@@ -100,6 +100,7 @@ func replayGroupOpts(topic string, progress *replayProgress) []kgo.Opt {
 		kgo.RetryTimeout(replayRetryTimeout),
 		kgo.OnPartitionsAssigned(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.assign(parts[topic]) }),
 		kgo.OnPartitionsRevoked(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.revoke(parts[topic]) }),
+		kgo.OnPartitionsLost(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.revoke(parts[topic]) }),
 	}
 }
 
@@ -115,6 +116,10 @@ func replayPoll(ctx context.Context, client *kgo.Client, progress *replayProgres
 		return 0, err
 	}
 	for _, e := range fetches.Errors() {
+		var lost *kgo.ErrGroupSession
+		if errors.As(e.Err, &lost) {
+			return 0, fmt.Errorf("listing replay lost its group session: %w", e.Err)
+		}
 		if e.Topic == "" && errors.Is(e.Err, context.DeadlineExceeded) {
 			continue
 		}
