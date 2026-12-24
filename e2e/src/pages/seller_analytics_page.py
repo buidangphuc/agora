@@ -21,5 +21,9 @@ class SellerAnalyticsPage(BasePage):
     def impressions_card(self) -> Locator:
         return self.kpi_row.get_by_text("Lượt hiển thị", exact=True).first
 
+    @property
+    def revenue_table(self) -> Locator:
+        return self.page.get_by_role("table", name="Doanh thu theo ngày")
+
     def is_displayed(self) -> bool:
         return "/seller/analytics" in self.page.url
