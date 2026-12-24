@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -245,5 +246,68 @@ func TestAFigureThatIsNoNumberIsUnset(t *testing.T) {
 		if tr.LatencyMS != nil || tr.TokenCost != nil {
 			t.Errorf("value %s: latency = %v, cost = %v, want both unset", v, tr.LatencyMS, tr.TokenCost)
 		}
+	}
+}
+
+func answering(t *testing.T, status int, body string) *langfuse.Client {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	return newClient(srv.URL, 5*time.Second)
+}
+
+func TestAScoreWithoutStringValueIsReadFromItsValue(t *testing.T) {
+	for score, want := range map[string]string{
+		`{"value":true}`:                        "pass",
+		`{"value":false}`:                       "fail",
+		`{"value":1}`:                           "pass",
+		`{"value":0.99}`:                        "fail",
+		`{"value":0}`:                           "fail",
+		`{"value":null}`:                        "",
+		`{}`:                                    "",
+		`{"stringValue":"fail","value":true}`:   "fail",
+		`{"stringValue":"","value":true}`:       "pass",
+		`{"stringValue":null,"value":0.999999}`: "fail",
+	} {
+		page, err := answering(t, http.StatusOK, `{"data":[`+score+`],"meta":{"totalPages":1}}`).
+			ListScores(t.Context(), langfuse.ScoresQuery{TraceID: "t1", Page: 1, Limit: 50})
+		if err != nil || len(page.Scores) != 1 {
+			t.Errorf("%s: page = %+v, err = %v", score, page, err)
+			continue
+		}
+		if got := page.Scores[0].Value; got != want {
+			t.Errorf("%s is read as %q, want %q", score, got, want)
+		}
+	}
+}
+
+func TestAnUnreadableAnswerIsAnErrorAndNeverAnEmptyPage(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status int
+		body   string
+		want   string
+	}{
+		"a login page":                {http.StatusOK, "<html>login</html>", "invalid character"},
+		"truncated JSON":              {http.StatusOK, `{"data":[`, "unexpected end of JSON input"},
+		"an empty body":               {http.StatusOK, "", "unexpected end of JSON input"},
+		"a redirect without location": {http.StatusFound, "", "status 302"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := answering(t, tc.status, tc.body)
+			scores, scoresErr := c.ListScores(t.Context(), langfuse.ScoresQuery{TraceID: "t1", Page: 1, Limit: 50})
+			traces, tracesErr := c.ListTraces(t.Context(), langfuse.TracesQuery{Tag: "assistant", Page: 1, Limit: 50})
+			trace, traceErr := c.GetTrace(t.Context(), "t1")
+			for call, err := range map[string]error{"ListScores": scoresErr, "ListTraces": tracesErr, "GetTrace": traceErr} {
+				if err == nil || !strings.Contains(err.Error(), tc.want) {
+					t.Errorf("%s: err = %v, want %q", call, err, tc.want)
+				}
+			}
+			if len(scores.Scores) != 0 || scores.TotalPages != 0 || len(traces.Traces) != 0 || traces.TotalPages != 0 || trace.ID != "" {
+				t.Errorf("results beside the error: %+v, %+v, %+v", scores, traces, trace)
+			}
+		})
 	}
 }
