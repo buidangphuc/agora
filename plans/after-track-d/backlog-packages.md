@@ -86,7 +86,7 @@ Wave 3, size S, value low. Covers C-19.
 
 ## V1. The gate runs Go tests with the race detector
 
-Before wave 4, size S, value high. Covers N-13.
+Before wave 4, size S, value high. Covers N-20.
 
 **Goal.** A data race inside a Go service turns the gate red. Today `make test UNIT=<unit>` has `-race`, but the job `go` of tools/asdlc/ci_local.sh runs `go test -p 2 ./...` without it.
 
@@ -152,7 +152,7 @@ Wave 4, size M, value high. Covers N-04.
 
 ## V2. Property tests for money and stock
 
-Wave 5, size M, value high. Covers N-14.
+Wave 5, size M, value high. Covers N-21.
 
 **Goal.** The rules that must always hold for money and stock are tested with generated input, not only with chosen examples. ASDLC-v2.md section 7 asks for this today, and no such test exists.
 
@@ -227,7 +227,7 @@ Wave 7, size M, value high. Covers no single point.
 
 ## V3. Accessibility check of the main pages
 
-Wave 8, size M, value medium. Covers N-15.
+Wave 8, size M, value medium. Covers N-22.
 
 **Goal.** The main pages of the three apps have no serious accessibility error that a tool can find, and a new one turns a test red. Today axe-core runs only in two test files of packages/web, so no real page is checked.
 
@@ -1352,7 +1352,7 @@ Wave 13, size M, value medium. Covers S-09.
 
 ## V4. Load test: data stays correct when buyers compete
 
-After A5 of the deploy platform plan and by wave 12, size L, value high. Covers N-16.
+After A5 of the deploy platform plan and by wave 12, size L, value high. Covers N-23.
 
 **Goal.** One command puts many buyers on the same item through the gateway and then proves that orders, stock, payments and vouchers agree. Each service has tests for its own races (more than 60), but only one e2e scenario sends two requests at the same time, so races between services are open. It is a shared frame like `e2e/`, to which a context adds a scenario.
 

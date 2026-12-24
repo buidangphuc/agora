@@ -24,11 +24,11 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 |---|---|---|---|---|---|
 | P2 | Live chat push through the gateway | M | medium | 2, 10 | S-08 |
 | P11 | Remove the session-context evaluation from ranker training | S | low | 3 | C-19 |
-| V1 | The gate runs Go tests with the race detector | S | high | before 4 | N-13 |
+| V1 | The gate runs Go tests with the race detector | S | high | before 4 | N-20 |
 | K6 | Days are cut at midnight in Vietnam | M | high | 4 | N-04 |
-| V2 | Property tests for money and stock | M | high | 5 | N-14 |
+| V2 | Property tests for money and stock | M | high | 5 | N-21 |
 | C8 | One Vietnamese document with all questions for the DPO and legal | M | high | 7 | - |
-| V3 | Accessibility check of the main pages | M | medium | 8 | N-15 |
+| V3 | Accessibility check of the main pages | M | medium | 8 | N-22 |
 | K1 | Checkout shows only the payment methods the payment service can serve | S | medium | 8 | X-35 |
 | C1 | The staging gateway starts with its own secret and runs one canary | S | low | 9 | N-06 |
 | C9 | A backup can be restored, and the restore is timed | M | medium | 9 | N-12 |
@@ -52,7 +52,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | P1 | One request id and one trace from the web apps to the AI service | M | medium | 11 | C-21, N-03 |
 | C4 | On the cluster the gateway sees the buyer's address, not a pod's | S | medium | 12 | S-24 |
 | F2 | Warehouse looks up a batch once, not once per event | S | low | 12 | P2-AN-HARDEN |
-| V4 | Load test: data stays correct when buyers compete | L | high | after A5, by 12 | N-16 |
+| V4 | Load test: data stays correct when buyers compete | L | high | after A5, by 12 | N-23 |
 | K10 | A flash sale can limit units per buyer | M | medium | 12 | P1-34 |
 | K7 | Referral rewards: fraud check, admin review and notifications | L | medium | 12 | P1-42 |
 | P4 | Seller replies and a check on review text | M | low | 12 | P1-13, Owner decision 6 |
