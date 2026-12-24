@@ -17,12 +17,20 @@ describe("AdminShell", () => {
       "/admin/cockpit",
       "/admin/listings",
       "/admin/cases",
+      "/admin/payouts",
       "/admin/users",
       "/admin/audit",
       "/admin/vouchers",
       "/admin/campaigns",
       "/admin/plans",
     ]);
+  });
+
+  it("names the payout queue", () => {
+    render(<AdminShell userName="root">x</AdminShell>);
+    expect(
+      screen.getByRole("link", { name: "Yêu cầu rút tiền" }),
+    ).toHaveAttribute("href", "/admin/payouts");
   });
 
   it("has no hidden placeholder left", () => {

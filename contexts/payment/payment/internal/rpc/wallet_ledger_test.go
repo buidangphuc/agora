@@ -2,7 +2,6 @@ package rpc_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -47,16 +46,9 @@ func TestPaymentHandler_WalletLedger(t *testing.T) {
 		t.Errorf("want balance 1000000, got %d", balResp.GetBalance())
 	}
 
-	// RequestWalletPayout books a PENDING debit.
-	payoutResp, err := h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 250000, IdempotencyKey: "k-51"})
-	if err != nil {
-		t.Fatalf("RequestWalletPayout failed: %v", err)
-	}
-	if payoutResp.GetEntry().GetStatus() != store.LedgerStatusPending {
-		t.Errorf("want PENDING entry, got %s", payoutResp.GetEntry().GetStatus())
-	}
-	if payoutResp.GetEntry().GetAmount() != -250000 {
-		t.Errorf("want debit -250000, got %d", payoutResp.GetEntry().GetAmount())
+	// RequestPayout books a PENDING debit.
+	if _, err := h.RequestPayout(ctx, bankReq("", 250000)); err != nil {
+		t.Fatalf("RequestPayout failed: %v", err)
 	}
 
 	// ListLedgerEntries returns both entries with a total.
@@ -70,7 +62,10 @@ func TestPaymentHandler_WalletLedger(t *testing.T) {
 		t.Errorf("want total 2, got %d", listResp.GetPage().GetTotal())
 	}
 	if len(listResp.GetEntries()) != 2 {
-		t.Errorf("want 2 entries, got %d", len(listResp.GetEntries()))
+		t.Fatalf("want 2 entries, got %d", len(listResp.GetEntries()))
+	}
+	if e := listResp.GetEntries()[0]; e.GetType() != store.LedgerTypePayout || e.GetStatus() != store.LedgerStatusPending || e.GetAmount() != -250000 {
+		t.Errorf("newest entry = %v, want a PENDING PAYOUT of -250000", e)
 	}
 }
 
@@ -83,7 +78,7 @@ func TestPaymentHandler_WalletLedger_AnonymousRejected(t *testing.T) {
 		t.Errorf("want Unauthenticated, got %v", err)
 	}
 
-	_, err = h.RequestWalletPayout(context.Background(), &paymentv1.RequestWalletPayoutRequest{Amount: 100, IdempotencyKey: "k-86"})
+	_, err = h.RequestPayout(context.Background(), bankReq("", 100))
 	if status.Code(err) != codes.Unauthenticated {
 		t.Errorf("want Unauthenticated for payout, got %v", err)
 	}
@@ -145,56 +140,5 @@ func TestListLedgerEntriesOtherSellerDenied(t *testing.T) {
 	_, err := f.h.ListLedgerEntries(userCtx("seller-X"), &paymentv1.ListLedgerEntriesRequest{SellerId: "seller-S"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("want PermissionDenied, got %v", err)
-	}
-}
-
-func TestWalletPayoutHandler_RejectsMissingOrMalformedKey(t *testing.T) {
-	h, ledger := setupLedgerHandler(t)
-	ctx := authCtx("seller-1")
-	if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 1000000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	for _, key := range []string{"", "has space", "bad/slash", strings.Repeat("k", 65)} {
-		_, err := h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 1000, IdempotencyKey: key})
-		if status.Code(err) != codes.InvalidArgument {
-			t.Errorf("key %q: want InvalidArgument, got %v", key, err)
-		}
-	}
-	bal, err := h.GetWalletBalance(ctx, &paymentv1.GetWalletBalanceRequest{})
-	if err != nil || bal.GetBalance() != 1000000 {
-		t.Fatalf("balance = %v (%v), want 1000000", bal, err)
-	}
-}
-
-func TestWalletPayoutHandler_ReplayReturnsFirstEntry(t *testing.T) {
-	h, ledger := setupLedgerHandler(t)
-	ctx := authCtx("seller-1")
-	if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 1000000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	req := &paymentv1.RequestWalletPayoutRequest{Amount: 250000, IdempotencyKey: "submit-1"}
-	first, err := h.RequestWalletPayout(ctx, req)
-	if err != nil {
-		t.Fatalf("first: %v", err)
-	}
-	second, err := h.RequestWalletPayout(ctx, req)
-	if err != nil {
-		t.Fatalf("replay: %v", err)
-	}
-	if second.GetEntry().GetId() != first.GetEntry().GetId() {
-		t.Fatalf("replay entry %s, want first %s", second.GetEntry().GetId(), first.GetEntry().GetId())
-	}
-	bal, _ := h.GetWalletBalance(ctx, &paymentv1.GetWalletBalanceRequest{})
-	if bal.GetBalance() != 750000 {
-		t.Fatalf("balance = %d, want 750000 (debited once)", bal.GetBalance())
-	}
-
-	_, err = h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 1, IdempotencyKey: "submit-1"})
-	if status.Code(err) != codes.AlreadyExists {
-		t.Fatalf("same key other amount: want AlreadyExists, got %v", err)
 	}
 }

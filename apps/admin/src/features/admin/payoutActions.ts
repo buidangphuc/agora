@@ -1,0 +1,82 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import {
+  type PayoutOutcomeName,
+  type ResolvePayoutStatus,
+  resolvePayout,
+} from "@/lib/gateway/payouts";
+import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+
+import { rejectReasonError } from "./domain/payoutParams";
+
+export type ResolvePayoutActionResult =
+  | { ok: true; message: string }
+  | { ok: false; error: string; handled?: true };
+
+const PATH = "/admin/payouts";
+const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const REFUSED = "Dữ liệu không hợp lệ; yêu cầu rút tiền không thay đổi.";
+
+const DONE: Record<PayoutOutcomeName, string> = {
+  COMPLETED: "Đã hoàn tất yêu cầu rút tiền.",
+  REJECTED: "Đã từ chối yêu cầu rút tiền.",
+};
+
+const FAILED: Record<
+  Exclude<ResolvePayoutStatus, "ok" | "unauthenticated">,
+  string
+> = {
+  handled: "Yêu cầu rút tiền này đã được xử lý.",
+  balance_short:
+    "Số dư của người bán không đủ cho yêu cầu này, chỉ có thể từ chối.",
+  refused: REFUSED,
+  not_found: "Không tìm thấy yêu cầu rút tiền này.",
+  forbidden: PERM,
+  unavailable:
+    "Hệ thống thanh toán hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại sau.",
+  unknown:
+    "Chưa nhận được kết quả. Vui lòng thử lại; gửi lại không xử lý hai lần.",
+};
+
+async function resolve(
+  payoutId: string,
+  outcome: PayoutOutcomeName,
+  reason: string,
+): Promise<ResolvePayoutActionResult> {
+  const principal = getPrincipal();
+  if (!principal) return redirectGuestToLogin(PATH);
+  if (!principal.scopes.includes("admin")) return { ok: false, error: PERM };
+  if (typeof payoutId !== "string" || !payoutId) {
+    return { ok: false, error: REFUSED };
+  }
+  if (outcome === "REJECTED") {
+    const invalid =
+      typeof reason === "string" ? rejectReasonError(reason) : REFUSED;
+    if (invalid) return { ok: false, error: invalid };
+  }
+  const status = await resolvePayout(payoutId, outcome, reason.trim());
+  if (status === "unauthenticated") return redirectGuestToLogin(PATH);
+  if (status === "ok" || status === "handled" || status === "balance_short") {
+    revalidatePath(PATH);
+  }
+  if (status === "ok") return { ok: true, message: DONE[outcome] };
+  return status === "handled"
+    ? { ok: false, handled: true, error: FAILED.handled }
+    : { ok: false, error: FAILED[status] };
+}
+
+export async function completePayoutAction(
+  payoutId: string,
+): Promise<ResolvePayoutActionResult> {
+  return resolve(payoutId, "COMPLETED", "");
+}
+
+export async function rejectPayoutAction(
+  payoutId: string,
+  reason: string,
+): Promise<ResolvePayoutActionResult> {
+  return resolve(payoutId, "REJECTED", reason);
+}

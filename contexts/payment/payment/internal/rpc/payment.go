@@ -56,7 +56,6 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrPaymentCancelled, Code: codes.FailedPrecondition},
 		grpcx.Rule{Target: payment.ErrOrderNotAwaitingPayment, Code: codes.FailedPrecondition, Message: "order is not awaiting payment"},
 		grpcx.Rule{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
-		grpcx.Rule{Target: payment.ErrPayoutNotResolvable, Code: codes.FailedPrecondition, Message: "payout is not pending"},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
 		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
@@ -87,6 +86,12 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 	}
 	if errors.Is(err, payment.ErrInsufficientBalance) {
 		return rpcerr.New(codes.FailedPrecondition, "insufficient wallet balance", rpcerr.ReasonInsufficientBalance)
+	}
+	if errors.Is(err, payment.ErrPayoutNotResolvable) {
+		return rpcerr.New(codes.FailedPrecondition, "payout is not pending", rpcerr.ReasonPayoutNotPending)
+	}
+	if errors.Is(err, payment.ErrSellerBalanceShort) {
+		return rpcerr.New(codes.FailedPrecondition, "seller balance does not cover the payout", rpcerr.ReasonSellerBalanceShort)
 	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
 }
@@ -344,7 +349,7 @@ func toWireWallet(w store.SellerWallet) *paymentv1.SellerWallet {
 }
 
 func toWirePayout(p store.PayoutRequest) *paymentv1.PayoutRequest {
-	return &paymentv1.PayoutRequest{
+	wire := &paymentv1.PayoutRequest{
 		Id:            p.ID,
 		SellerId:      p.SellerID,
 		Amount:        p.Amount,
@@ -353,5 +358,11 @@ func toWirePayout(p store.PayoutRequest) *paymentv1.PayoutRequest {
 		AccountName:   p.AccountName,
 		Status:        paymentv1.PayoutStatus(p.Status),
 		CreatedAt:     timestamppb.New(p.CreatedAt),
+
+		ResolutionReason: p.ResolutionReason,
 	}
+	if !p.ResolvedAt.IsZero() {
+		wire.ResolvedAt = timestamppb.New(p.ResolvedAt)
+	}
+	return wire
 }

@@ -41,29 +41,38 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 	return v
 }
 
-func TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp(t *testing.T) {
+func TestMigrationsApplyUpDownUp(t *testing.T) {
 	names, err := fs.Glob(store.Migrations(), "*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	pool := migratedPool(t)
 	tables := func() int {
 		return scalar[int](t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
 	}
+	queueIndexes := func() int {
+		return scalar[int](t, pool, `SELECT count(*) FROM pg_indexes WHERE schemaname = current_schema()
+			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
+	}
 	want := tables()
-	if want != 7 {
-		t.Fatalf("tables after up = %d, want 7", want)
+	if want != 7 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 7 and 1", want, queueIndexes())
+	}
+	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.down.sql"))
+	if queueIndexes() != 0 || tables() != want {
+		t.Fatalf("after down of 0002: queue indexes = %d tables = %d, want 0 and %d", queueIndexes(), tables(), want)
 	}
 	mustExec(t, pool, migrationSQL(t, "0001_init.down.sql"))
 	if got := tables(); got != 0 {
 		t.Fatalf("tables after down = %d, want 0", got)
 	}
 	mustExec(t, pool, migrationSQL(t, "0001_init.up.sql"))
-	if got := tables(); got != want {
-		t.Fatalf("tables after the second up = %d, want %d", got, want)
+	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.up.sql"))
+	if got := tables(); got != want || queueIndexes() != 1 {
+		t.Fatalf("after the second up: tables = %d queue indexes = %d, want %d and 1", got, queueIndexes(), want)
 	}
 }
 

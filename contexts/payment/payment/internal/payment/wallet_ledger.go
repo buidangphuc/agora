@@ -2,11 +2,8 @@ package payment
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -23,20 +20,8 @@ var (
 	// ErrLedgerNotConfigured is returned when the ledger store was not wired.
 	ErrLedgerNotConfigured = errors.New("wallet ledger repository not configured")
 	// ErrInvalidPageToken is returned for a malformed (non-empty) pagination cursor.
-	ErrInvalidPageToken       = errors.New("invalid page token")
-	ErrInvalidWalletPayoutKey = errors.New("idempotency key must be 1-64 characters of [A-Za-z0-9._:-]")
+	ErrInvalidPageToken = errors.New("invalid page token")
 )
-
-var walletPayoutKeyPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,64}$`)
-
-func ValidWalletPayoutKey(key string) bool {
-	return walletPayoutKeyPattern.MatchString(key)
-}
-
-func walletPayoutReference(sellerID, key string) string {
-	sum := sha256.Sum256([]byte(sellerID + "\x00" + key))
-	return "wp:" + hex.EncodeToString(sum[:])
-}
 
 // GetWalletBalance returns the seller's mock wallet balance = SUM(ledger.amount).
 func (s *Service) GetWalletBalance(ctx context.Context, sellerID string) (int64, error) {
@@ -87,34 +72,6 @@ func (s *Service) ListLedgerEntries(
 		next = encodeCursor(offset + len(entries))
 	}
 	return entries, next, total, nil
-}
-
-func (s *Service) RequestWalletPayoutOnce(
-	ctx context.Context,
-	sellerID string,
-	key string,
-	amount int64,
-) (store.LedgerEntry, error) {
-	if sellerID == "" {
-		return store.LedgerEntry{}, errors.New("seller id is required")
-	}
-	if !ValidWalletPayoutKey(key) {
-		return store.LedgerEntry{}, ErrInvalidWalletPayoutKey
-	}
-	if amount <= 0 {
-		return store.LedgerEntry{}, store.ErrInvalidAmount
-	}
-	if s.ledgerRepo == nil {
-		return store.LedgerEntry{}, ErrLedgerNotConfigured
-	}
-	entry, _, err := s.ledgerRepo.AppendDebitOnce(ctx, store.LedgerEntry{
-		SellerID:    sellerID,
-		Type:        store.LedgerTypePayout,
-		Amount:      -amount,
-		Status:      store.LedgerStatusPending,
-		ReferenceID: walletPayoutReference(sellerID, key),
-	}, store.Holdback{Window: s.holdWindow, Now: s.now()})
-	return entry, err
 }
 
 // CreditWallet records an unreferenced COMPLETED credit ledger entry for a seller.

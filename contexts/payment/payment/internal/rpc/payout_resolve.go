@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -33,7 +34,10 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "outcome must be COMPLETED or REJECTED")
 	}
-	var payout store.PayoutRequest
+	if outcome == store.PayoutStatusRejected && strings.TrimSpace(req.GetReason()) == "" {
+		return nil, status.Error(codes.InvalidArgument, "reason is required to reject a payout")
+	}
+	var resolved store.PayoutResolution
 	ev := auditx.Event{
 		ActorID:    principal.ID,
 		Action:     "payment.resolve_payout",
@@ -43,11 +47,11 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	}
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var rerr error
-		payout, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason(), logx.PrincipalFP(principal.ID))
+		resolved, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason(), logx.PrincipalFP(principal.ID))
 		return rerr
 	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.ResolvePayoutResponse{Payout: toWirePayout(payout)}, nil
+	return &paymentv1.ResolvePayoutResponse{Payout: toAdminPayout(resolved.PayoutRequest), AlreadyResolved: resolved.AlreadyResolved}, nil
 }

@@ -77,23 +77,23 @@ func (s *Service) RequestPayout(
 	})
 }
 
-func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
+func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutResolution, error) {
 	if payoutID == "" {
-		return store.PayoutRequest{}, ErrPayoutNotFound
+		return store.PayoutResolution{}, ErrPayoutNotFound
 	}
 	if outcome != store.PayoutStatusCompleted && outcome != store.PayoutStatusRejected {
-		return store.PayoutRequest{}, ErrInvalidPayoutOutcome
+		return store.PayoutResolution{}, ErrInvalidPayoutOutcome
 	}
 	if utf8.RuneCountInString(reason) > maxResolutionReason {
-		return store.PayoutRequest{}, ErrResolutionReasonTooLong
+		return store.PayoutResolution{}, ErrResolutionReasonTooLong
 	}
 	if s.walletRepo == nil {
-		return store.PayoutRequest{}, errors.New("wallet repository not configured")
+		return store.PayoutResolution{}, errors.New("wallet repository not configured")
 	}
 	if s.ledgerRepo == nil {
-		return store.PayoutRequest{}, ErrLedgerNotConfigured
+		return store.PayoutResolution{}, ErrLedgerNotConfigured
 	}
-	return s.walletRepo.ResolvePayoutTx(ctx, payoutID, outcome, reason, resolver)
+	return s.walletRepo.ResolvePayoutTx(ctx, store.Holdback{Window: s.holdWindow, Now: s.now()}, payoutID, outcome, reason, resolver)
 }
 
 func (s *Service) ListPayoutHistory(ctx context.Context, sellerID string) ([]store.PayoutRequest, error) {

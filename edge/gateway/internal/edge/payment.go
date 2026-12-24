@@ -134,6 +134,38 @@ func (f *PaymentForwarder) ListPayoutHistory(
 	return connect.NewResponse(out), nil
 }
 
+func (f *PaymentForwarder) ListPayouts(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ListPayoutsRequest],
+) (*connect.Response[paymentv1.ListPayoutsResponse], error) {
+	var out *paymentv1.ListPayoutsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListPayouts(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *PaymentForwarder) ResolvePayout(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ResolvePayoutRequest],
+) (*connect.Response[paymentv1.ResolvePayoutResponse], error) {
+	var out *paymentv1.ResolvePayoutResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ResolvePayout(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── Wallet & Ledger ──
 
 func (f *PaymentForwarder) GetWalletBalance(
@@ -160,22 +192,6 @@ func (f *PaymentForwarder) ListLedgerEntries(
 	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.ListLedgerEntries(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
-func (f *PaymentForwarder) RequestWalletPayout(
-	ctx context.Context,
-	req *connect.Request[paymentv1.RequestWalletPayoutRequest],
-) (*connect.Response[paymentv1.RequestWalletPayoutResponse], error) {
-	var out *paymentv1.RequestWalletPayoutResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.RequestWalletPayout(c, req.Msg)
 		return e
 	})
 	if err != nil {
