@@ -15,13 +15,9 @@ class HttpSettingsMixin(BaseModel):
     REQUEST_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
     REQUEST_TIMEOUT_EXCLUDE_PATTERNS: str = "/stream,/sse"
 
-    # Server-sent events (completions stream). The heartbeat keeps proxies from
-    # closing an idle connection; the deadlines bound how long a stream may wait
-    # on the model: before the first chunk (JSON 504) and between chunks (an
-    # ``event: error`` with code ``stream_timeout``).
+    # Server-sent events: the heartbeat keeps proxies from closing an idle
+    # connection.
     SSE_HEARTBEAT_SECONDS: float = Field(default=15, gt=0)
-    STREAM_FIRST_TOKEN_TIMEOUT_SECONDS: float = Field(default=30, gt=0)
-    STREAM_IDLE_TIMEOUT_SECONDS: float = Field(default=30, gt=0)
 
     # Upper bound for each readiness dependency check; checks run concurrently,
     # so the probe takes at most about this long however many are registered.

@@ -1,10 +1,10 @@
 """Server-sent events for feature streams.
 
 Contract: the first event is awaited before the response exists, so an error
-before it (guard violation, handler startup failure, first-token timeout) is a
-normal JSON error. After that the status is already 200, so a failure becomes an
-``event: error`` frame carrying a safe code (never exception text) and the
-stream closes. ``: ping`` comments keep proxies from idling out while waiting.
+before it is a normal JSON error. After that the status is already 200, so a
+failure becomes an ``event: error`` frame carrying a safe code (never exception
+text) and the stream closes. ``: ping`` comments keep proxies from idling out
+while waiting.
 """
 
 import asyncio

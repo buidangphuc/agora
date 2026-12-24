@@ -19,7 +19,7 @@ core/
 ├── redis.py          # build_redis_client + check_redis_connection (Redis is mandatory)
 ├── request_context.py # RequestIdMiddleware + ContextVar accessor
 ├── resilience.py     # RetryPolicy, CircuitBreaker, TimeoutPolicy
-├── telemetry.py      # completion observation handle (no OTel import)
+├── telemetry.py      # guard for the optional `otel` extra (no OTel import)
 └── telemetry_otel.py # OpenTelemetry export (optional `otel` extra)
 ```
 
