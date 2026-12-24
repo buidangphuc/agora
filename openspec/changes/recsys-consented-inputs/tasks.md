@@ -25,4 +25,4 @@
 
 ## 5. Verification
 
-- [ ] 5.1 `featurestore/*.feature` and `analytics/user_erasure_stores.feature` green on a feature env
+- [x] 5.1 `featurestore/*.feature` and `analytics/user_erasure_stores.feature` green on a feature env
