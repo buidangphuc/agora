@@ -64,6 +64,9 @@ func checkTerms(p CreateVoucherParams) error {
 	if p.MinSpend < 0 {
 		return fmt.Errorf("%w: min_spend must not be negative", ErrInvalidVoucher)
 	}
+	if p.MaxDiscount < 0 {
+		return fmt.Errorf("%w: max_discount must not be negative", ErrInvalidVoucher)
+	}
 	if !p.StartsAt.IsZero() && !p.EndsAt.IsZero() && !p.EndsAt.After(p.StartsAt) {
 		return fmt.Errorf("%w: ends_at must be after starts_at", ErrInvalidVoucher)
 	}

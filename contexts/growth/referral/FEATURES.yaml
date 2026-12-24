@@ -315,6 +315,13 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/referral_test.go::TestRedeemRejectsSelfAndUnknown"
+    - "contexts/growth/referral/internal/referral/referral_test.go::TestRedeemRejectsSecondRedeem"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRejectsSelfAndUnknown` and `contexts/growth/referral/internal/referral` `TestRedeemRejectsSecondRedeem`, both asserting no reward and one referral. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.the-second-redeem-is-refused-by-the-database-too
   title: The second redeem is refused by the database too
@@ -375,6 +382,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/referral_test.go::TestListRewardsPagination"
+    - "contexts/growth/referral/internal/referral/page_boundary_test.go::TestRewardPageHasACursorOnlyWhenMoreRewardsFollow"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestListRewardsPagination`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.page-size-is-clamped
   title: Page size is clamped
@@ -634,6 +645,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesOldAccount"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesOldAccount`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.an-account-exactly-at-the-age-limit-is-refused-and-one-just-under-is-accepted
   title: An account exactly at the age limit is refused and one just under is accepted
@@ -649,6 +664,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemAgeBoundary"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemAgeBoundary`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.an-account-with-a-completed-order-cannot-redeem
   title: An account with a completed order cannot redeem
@@ -664,6 +684,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesAfterCompletedOrder"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesAfterCompletedOrder`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.an-account-with-no-stored-registration-cannot-redeem
   title: An account with no stored registration cannot redeem
@@ -679,6 +703,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesUnknownRegistration"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesUnknownRegistration`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-code-owner-at-the-lifetime-cap-refuses-a-manual-redeem
   title: A code owner at the lifetime cap refuses a manual redeem
@@ -694,6 +724,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesCappedReferrer"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesCappedReferrer`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-valid-code-creates-an-attributed-referral
   title: A valid code creates an attributed referral
@@ -739,6 +775,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredSelfReferral"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleSignupIsRejectedOnceWithItsReasonAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredSelfReferral`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-capped-inviter-is-rejected-with-a-verdict-event
   title: A capped inviter is rejected with a verdict event
@@ -754,6 +795,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredCappedReferrer"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleSignupIsRejectedOnceWithItsReasonAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredCappedReferrer`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-signup-without-a-code-stores-the-registration-and-emits-nothing
   title: A signup without a code stores the registration and emits nothing
@@ -814,6 +860,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestMalformedUserRegisteredIsDeadLettered"
+    - "contexts/growth/referral/internal/consumer/required_fields_test.go::TestEventWithoutRequiredFieldIsPermanentAndWritesNothing"
+    integration:
+    - "contexts/growth/referral/internal/app/order_kafka_test.go::TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestMalformedUserRegisteredIsDeadLettered`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.referral-rows-are-committed-atomically-with-the-event
   title: Referral rows are committed atomically with the event
@@ -864,6 +916,7 @@ features:
   title: A second order of a qualified invitee creates nothing
   persona: buyer
   priority: P2
+  kind: invariant
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
@@ -874,6 +927,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/order_test.go::TestSecondOrderDoesNotCreateSecondReward"
+    property:
+    - "contexts/growth/referral/internal/store/reward_property_test.go::TestRewardsStayWithinCapsAndMatchTheirReleaseEvents"
+    - "contexts/growth/referral/internal/store/reward_property_test.go::TestPostgresRewardsStayWithinCapsAndMatchTheirReleaseEvents"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestSecondOrderDoesNotCreateSecondReward`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-redelivered-order-event-creates-one-reward
   title: A redelivered order event creates one reward
@@ -1054,6 +1113,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/sweeper_test.go::TestDailyCapUsesConfiguredTimezone"
+    - "contexts/growth/referral/internal/store/day_bounds_test.go::TestCapDayIsTheCalendarDayOfTheZone"
+    integration:
+    - "contexts/growth/referral/internal/store/release_caps_pg_test.go::TestPostgresDailyCapFollowsTheCalendarDayOfTheConfiguredZone"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestDailyCapUsesConfiguredTimezone`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-lowered-lifetime-cap-stops-releases
   title: A lowered lifetime cap stops releases
@@ -1069,6 +1134,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepLifetimeCap"
+    integration:
+    - "contexts/growth/referral/internal/store/release_caps_pg_test.go::TestPostgresSweepReleasesNothingAtALoweredLifetimeCap"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepLifetimeCap`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.two-sweepers-release-a-reward-once
   title: Two sweepers release a reward once
@@ -1715,6 +1785,10 @@ features:
   - sharing
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/sharelink/sharelink_test.go::TestCreateGivesUpAfterFiveCollisions"
+    - "contexts/growth/referral/internal/sharelink/retry_test.go::TestCollisionIsRetriedWithANewCode"
   notes: "VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestCreateGivesUpAfterFiveCollisions`. Not producible end to end through the gateway (unit, database, log or boot level)."
 - id: sharing-runtime.a-non-domain-error-hides-its-cause
   title: A non-domain error hides its cause

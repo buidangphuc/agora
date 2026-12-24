@@ -3613,7 +3613,7 @@ features:
     status: not-testable
     tests:
       contract:
-        - "contexts/growth/promotion/internal/rpc/entitlements_contract_test.go::TestEveryPlanAnswersItsListingLimitsAsIntegersOfAtLeastMinusOne"
+        - "contexts/growth/promotion/internal/rpc/entitlements_contract_test.go::TestEntitlementsOfEveryPlanCarryTheLimitsTheListingServiceReads"
       unit:
         - "contexts/catalog/listing/internal/listing/entitlements_test.go::TestCreateFailsClosedOnMalformedLimits"
     notes: "VERIFIED BY listing `internal/listing` `TestCreateFailsClosedOnMalformedLimits`. Not producible end to end through the gateway (unit level)."
