@@ -189,26 +189,10 @@ def poll(predicate, timeout_s: float, what: str, interval_s: float = 2.0):
         time.sleep(interval_s)
 
 
-def verification_container() -> str:
-    return os.getenv("VERIFICATION_CONTAINER", "agora-verification-1")
 
 
-def _reachable_through_gateway() -> bool:
-    resp = httpx.post(
-        f"{get_settings().gateway_url}/platform.verification.v1.VerificationService/GetPublicBadges",
-        json={"userIds": [str(uuid.uuid4())]},
-        timeout=30,
-    )
-    return resp.status_code == httpx.codes.OK
 
 
-def trigger_sweep() -> None:
-    from tests.e2e.support import apr_support as apr
-    from tests.e2e.support import pear_edge_support as pe
-
-    apr.dc("restart", "verification")
-    pe.wait_healthy(verification_container(), 120)
-    poll(_reachable_through_gateway, 60, "the gateway to reach verification again", 1.0)
 
 
 def sweep_wait_s() -> float:

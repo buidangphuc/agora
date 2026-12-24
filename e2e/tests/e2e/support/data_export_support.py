@@ -16,17 +16,13 @@ from src.constants import legal_versions as legal
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import user_enforcement_support as ue
 
-EXPORT = "/platform.identity.v1.PrivacyService/ExportMyData"
 CREATE_ADDRESS = "/platform.identity.v1.AddressService/CreateAddress"
 RECORD_CONSENT = "/platform.identity.v1.PrivacyService/RecordConsent"
 LIST_CONSENTS = "/platform.identity.v1.PrivacyService/ListMyConsents"
 
 MAX_BYTES = 1048576
-LOGIN_CAP = 1000
 
 
-def export(token: str | None) -> httpx.Response:
-    return ue.call(EXPORT, {}, token)
 
 
 def document(resp: httpx.Response) -> dict:

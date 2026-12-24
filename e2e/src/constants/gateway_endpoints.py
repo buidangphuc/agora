@@ -16,14 +16,12 @@ PROM_RAW_QUERY = "/api/v1/query"  # raw Prometheus query path — must NOT be ex
 # platform.identity.v1
 AUTH_REGISTER = "/platform.identity.v1.AuthService/Register"
 AUTH_LOGIN = "/platform.identity.v1.AuthService/Login"
-PRIVACY_RECORD_CONSENT = "/platform.identity.v1.PrivacyService/RecordConsent"
 PRIVACY_LIST_MY_CONSENTS = "/platform.identity.v1.PrivacyService/ListMyConsents"
 PRIVACY_EXPORT_MY_DATA = "/platform.identity.v1.PrivacyService/ExportMyData"
 ADDRESS_CREATE = "/platform.identity.v1.AddressService/CreateAddress"
 ADDRESS_LIST = "/platform.identity.v1.AddressService/ListAddresses"
 SESSION_LIST = "/platform.identity.v1.SessionService/ListSessions"
 SESSION_REVOKE = "/platform.identity.v1.SessionService/RevokeSession"
-SESSION_LOGIN_HISTORY = "/platform.identity.v1.SessionService/ListLoginHistory"
 
 # platform.ai.v1 (authorization: port-security-hardening / ai-access-control)
 AI_MAGIC_LISTING = "/platform.ai.v1.AIService/MagicListing"
@@ -40,8 +38,6 @@ LISTING_GET = "/platform.listing.v1.ListingService/GetListing"
 LISTING_LIST = "/platform.listing.v1.ListingService/ListListings"
 LISTING_LIST_MINE = "/platform.listing.v1.ListingService/ListMyListings"
 LISTING_CATEGORIES = "/platform.listing.v1.ListingService/ListCategories"
-LISTING_RESERVE_STOCK = "/platform.listing.v1.ListingService/ReserveStock"
-LISTING_RELEASE_STOCK = "/platform.listing.v1.ListingService/ReleaseStock"
 LISTING_UPSERT_STOREFRONT = "/platform.listing.v1.ListingService/UpsertStorefront"
 LISTING_GET_IMAGE_UPLOAD_URL = "/platform.listing.v1.ListingService/GetImageUploadUrl"
 LISTING_GET_STOREFRONT = "/platform.listing.v1.ListingService/GetStorefront"

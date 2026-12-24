@@ -12,7 +12,6 @@ from __future__ import annotations
 import time
 from urllib.parse import quote, urlsplit
 
-from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
@@ -79,10 +78,6 @@ def _sign_in_form(world: World) -> None:
     world.get_page(PageName.LOGIN).login(x["rr_username"], x["rr_password"])  # type: ignore[attr-defined]
 
 
-@when(parsers.parse('the buyer opens the login page with returnUrl "{target}" and signs in'))
-def open_login_and_sign_in(world: World, target: str) -> None:
-    world.page.goto(f"{BASE}/login?returnUrl={_enc(target)}", wait_until="domcontentloaded")
-    _sign_in_form(world)
 
 
 @when(parsers.parse('an anonymous visitor requests "{path}"'))
@@ -148,9 +143,6 @@ def on_pdp_login(world: World) -> None:
     _wait_url(world, _expected_pdp_login(world), "purchase button redirect")
 
 
-@then(parsers.parse('the page shows "{text}"'))
-def page_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 @then("no add-to-cart call was issued after login")

@@ -11,10 +11,8 @@ from __future__ import annotations
 import os
 import subprocess
 import time
-import uuid
 from datetime import datetime, timezone
 
-from pytest_bdd import given, then, when
 
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
@@ -30,7 +28,6 @@ PRIVACY = "CONSENT_PURPOSE_PRIVACY_POLICY"
 ANALYTICS = "CONSENT_PURPOSE_ANALYTICS"
 MARKETING = "CONSENT_PURPOSE_MARKETING"
 PERSONALIZATION = "CONSENT_PURPOSE_PERSONALIZATION"
-SKEW_S = 5.0
 
 
 def _x(world: World) -> dict:
@@ -68,11 +65,6 @@ def _register(world: World, terms: str, privacy: str, extra: dict | None = None)
     return reg
 
 
-def _registered_user(world: World) -> dict:
-    reg = _register(world, "CURRENT", "CURRENT_PRIVACY")
-    assert reg["resp"].status_code == 200, reg["resp"].text
-    _x(world)["user"] = reg
-    return reg
 
 
 def _user(world: World) -> dict:
@@ -102,8 +94,6 @@ def _record(purpose: str, granted: bool, version: str, source: str, **extra) -> 
     return {"purpose": purpose, "granted": granted, "version": version, "source": source, **extra}
 
 
-def _record_consent(token: str | None, records: list[dict]):
-    return ue.call(ep.PRIVACY_RECORD_CONSENT, {"records": records}, token)
 
 
 def _ts(value: str) -> float:
@@ -128,82 +118,20 @@ def _assert_invalid(resp, what: str) -> None:
 
 
 # ── Register ─────────────────────────────────────────────────────────────────
-@then(
-    "Register succeeds and ListMyConsents for the new user returns exactly the TERMS and "
-    "PRIVACY_POLICY records at the current versions"
-)
-def register_two_rows(world: World) -> None:
-    reg = _x(world)["reg"]
-    assert reg["resp"].status_code == 200, reg["resp"].text
-    finished = time.time()
-    rows = _all_records(reg["token"])
-    assert len(rows) == 2, rows
-    by_purpose = {r["purpose"]: r for r in rows}
-    assert set(by_purpose) == {TERMS, PRIVACY}, rows
-    assert by_purpose[TERMS]["version"] == legal.CURRENT_TERMS, rows
-    assert by_purpose[PRIVACY]["version"] == legal.CURRENT_PRIVACY, rows
-    for row in rows:
-        assert row.get("granted") is True, row
-        assert row["source"] == "register", row
-        at = _ts(row["recordedAt"])
-        assert reg["started"] - SKEW_S <= at <= finished + SKEW_S, (row, reg["started"], finished)
 
 
 # ── Consent insert failure ───────────────────────────────────────────────────
 # ── Boot validation ──────────────────────────────────────────────────────────
-@when("the identity image is started with PRIVACY_POLICY_VERSIONS empty")
-def boot_without_privacy_versions(world: World) -> None:
-    name = f"e2e-legal-boot-{uuid.uuid4().hex[:8]}"
-    world.add_cleanup(lambda: pe.docker("rm", "-f", name, check=False))
-    env = pe.compose_env("identity")
-    env.update(LEGAL_TERMS_VERSIONS=legal.CURRENT_TERMS, PRIVACY_POLICY_VERSIONS="")
-    cmd = ["docker", "run", "--rm", "--name", name, "--network", pe.stack_network()]
-    for key, value in env.items():
-        cmd += ["-e", f"{key}={value}"]
-    cmd.append(pe.identity_boot_image())
-    try:
-        _x(world)["boot"] = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-    except subprocess.TimeoutExpired as exc:
-        pe.docker("rm", "-f", name, check=False)
-        raise AssertionError(
-            f"identity kept running without PRIVACY_POLICY_VERSIONS: {exc.stdout}"
-        ) from exc
 
 
-@then("the identity process exits non-zero and its log names PRIVACY_POLICY_VERSIONS")
-def boot_refused(world: World) -> None:
-    proc: subprocess.CompletedProcess[str] = _x(world)["boot"]
-    log = proc.stdout + proc.stderr
-    assert proc.returncode != 0, f"exit 0 with empty PRIVACY_POLICY_VERSIONS:\n{log}"
-    assert "PRIVACY_POLICY_VERSIONS" in log, log
 
 
 # ── Changed versions stack ───────────────────────────────────────────────────
 # ── RecordConsent ────────────────────────────────────────────────────────────
-@given("a signed-in buyer who registered with the current versions")
-def signed_in_buyer(world: World) -> None:
-    _registered_user(world)
-    _x(world)["baseline"] = len(_all_records(_user(world)["token"]))
 
 
-@when("the buyer records ANALYTICS granted and MARKETING denied from the banner")
-def record_banner(world: World) -> None:
-    recs = [
-        _record(ANALYTICS, True, "1", "banner"),
-        _record(MARKETING, False, "1", "banner"),
-    ]
-    _x(world)["resp"] = _record_consent(_user(world)["token"], recs)
 
 
-@then("RecordConsent succeeds and exactly 2 banner records were added for ANALYTICS and MARKETING")
-def banner_rows(world: World) -> None:
-    assert _x(world)["resp"].status_code == 200, _x(world)["resp"].text
-    rows = _all_records(_user(world)["token"])
-    new = [r for r in rows if r["source"] == "banner"]
-    assert len(rows) == _x(world)["baseline"] + 2, rows
-    got = {r["purpose"]: r.get("granted", False) for r in new}
-    assert got == {ANALYTICS: True, MARKETING: False}, new
-    assert all(r["purpose"] != PERSONALIZATION for r in rows), rows
 
 
 # ── ListMyConsents ───────────────────────────────────────────────────────────

@@ -10,10 +10,8 @@ from __future__ import annotations
 import base64
 import json
 
-import httpx
-from pytest_bdd import parsers, then, when
+from pytest_bdd import then
 
-from src.api.services.verification_service import VerificationService
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support.world import World
 
@@ -31,46 +29,14 @@ def _sub(token: str) -> str:
     return json.loads(base64.urlsafe_b64decode(payload))["sub"]
 
 
-@when("audit is stopped")
-def audit_stopped(world: World) -> None:
-    aud.stop_audit(world)
 
 
-@when("audit is started again")
-def audit_started(world: World) -> None:
-    aud.start_audit(world)
 
 
-@then(parsers.parse("the verification gateway call returns {status:d} with code {code}"))
-def returns_status_code(world: World, status: int, code: str) -> None:
-    resp: httpx.Response = _x(world)["kyc_resp"]
-    assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-    assert resp.json().get("code") == code, resp.text
 
 
-@then("the seller's verification status is still not verified")
-def seller_still_not_verified(world: World) -> None:
-    res = VerificationService(token=_x(world)["kyc_owner_token"]).get_verification_status()
-    assert not res.get("badge"), f"no badge expected while the audit is down: {res}"
-    assert res.get("status") == "VERIFICATION_STATUS_PENDING", res
 
 
-@then(
-    parsers.parse(
-        'exactly one kyc.review audit event exists for the submission with decision "{decision}"'
-    )
-)
-def one_event(world: World, decision: str) -> None:
-    x = _x(world)
-    admin_id = _sub(x.get("kyc_admin_token") or world.state.current_user.token)
-    aud.assert_one_event(
-        world,
-        target_type=KYC_TARGET,
-        target_id=x["kyc_id"],
-        action="kyc.review",
-        actor_id=admin_id,
-        metadata={"decision": decision, "user_id": _sub(x["kyc_owner_token"])},
-    )
 
 
 @then("no audit event exists for the submission")

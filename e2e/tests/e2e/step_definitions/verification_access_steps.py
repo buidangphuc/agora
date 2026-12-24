@@ -34,9 +34,6 @@ def buyer_with_pending_kyc(world: World) -> None:
     _register_and_submit(world, "buyer")
 
 
-@given("a seller with a pending KYC submission")
-def seller_with_pending_kyc(world: World) -> None:
-    _register_and_submit(world, "seller")
 
 
 @when("the buyer approves their own KYC submission")
@@ -46,12 +43,6 @@ def buyer_approves_own(world: World) -> None:
     ).review_kyc_response(world.state.extra["kyc_id"], "approve")
 
 
-@when("the admin approves the seller's KYC submission")
-def admin_approves_seller(world: World) -> None:
-    admin_token = world.state.current_user.token
-    world.state.extra["kyc_resp"] = VerificationService(token=admin_token).review_kyc_response(
-        world.state.extra["kyc_id"], "approve"
-    )
 
 
 @then(parsers.parse("the verification gateway call returns {status:d}"))
@@ -60,11 +51,5 @@ def verification_returns_status(world: World, status: int) -> None:
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
 
 
-def _owner_badge(world: World) -> bool:
-    res = VerificationService(token=world.state.extra["kyc_owner_token"]).get_verification_status()
-    return bool(res.get("badge"))
 
 
-@then("the seller's verification status is verified")
-def seller_verified(world: World) -> None:
-    assert _owner_badge(world), "admin approval should verify the seller"

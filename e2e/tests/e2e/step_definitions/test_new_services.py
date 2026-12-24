@@ -15,7 +15,6 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from src.api.services.auth_service import AuthService
 from src.api.services.base_service import GatewayError
 from src.api.services.referral_service import ReferralService
-from src.api.services.sharing_service import SharingService
 
 SEED_PASSWORD = "pass123"
 
@@ -50,9 +49,6 @@ def authenticated_buyer(ctx: dict, buyer_token: str) -> None:
     ctx["token"] = buyer_token
 
 
-@given("an authenticated seller")
-def authenticated_seller(ctx: dict, seller_token: str) -> None:
-    ctx["token"] = seller_token
 
 
 # ── Referral ──────────────────────────────────────────────────────────────
@@ -80,37 +76,12 @@ def list_referral_rewards_ok(ctx: dict) -> None:
 
 
 # ── Sharing ───────────────────────────────────────────────────────────────
-@when(parsers.parse('the seller creates a share link for target "{target_type}" "{target_id}"'))
-def create_share_link(ctx: dict, target_type: str, target_id: str) -> None:
-    ctx["share_target_type"] = target_type
-    ctx["share_target_id"] = target_id
-    resp = SharingService(token=ctx["token"]).create_share_link(
-        target_type, target_id, utm={"utm_source": "e2e"}
-    )
-    short_code = resp.get("shortCode", "")
-    assert short_code, f"CreateShareLink returned no shortCode: {resp}"
-    ctx["short_code"] = short_code
 
 
-@then(parsers.parse('resolving the short code returns target "{target_type}" "{target_id}"'))
-def resolve_share_link(ctx: dict, target_type: str, target_id: str) -> None:
-    resp = SharingService(token=ctx["token"]).resolve_share_link(ctx["short_code"])
-    assert resp.get("targetType") == target_type, f"targetType mismatch: {resp}"
-    assert resp.get("targetId") == target_id, f"targetId mismatch: {resp}"
-    ctx["resolved"] = resp
 
 
-@then("the resolved link carries OG meta")
-def resolved_has_og_meta(ctx: dict) -> None:
-    og = ctx["resolved"].get("ogMeta") or {}
-    assert og, f"ResolveShareLink returned no ogMeta: {ctx['resolved']}"
-    assert og.get("title"), f"ogMeta has no title: {og}"
 
 
-@then("the resolved link has click count 1")
-def resolved_click_count_one(ctx: dict) -> None:
-    count = int(ctx["resolved"].get("clickCount", 0))
-    assert count == 1, f"first resolve must report click_count 1: {ctx['resolved']}"
 
 
 # ── Verification ──────────────────────────────────────────────────────────

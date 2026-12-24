@@ -29,7 +29,6 @@ from src.api.services import (
 )
 from src.models import Listing
 from src.utils import get_test_data_manager
-from tests.e2e.support import flash_hold_support as fh
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -136,14 +135,6 @@ def admin_creates_voucher(world: World, percent: int, quota: int) -> None:
     _create_voucher(world, percent, quota)
 
 
-@given(
-    parsers.parse(
-        "an admin created a {percent:d} percent voucher with a quota of {quota:d}"
-        " and a limit of {limit:d} per buyer"
-    )
-)
-def admin_creates_limited_voucher(world: World, percent: int, quota: int, limit: int) -> None:
-    _create_voucher(world, percent, quota, perUserLimit=limit)
 
 
 def _create_voucher(world: World, percent: int, quota: int, **extra: int) -> None:
@@ -185,32 +176,10 @@ def _preview(world: World, code: str, subtotal: int) -> httpx.Response:
     )
 
 
-@when(
-    parsers.parse(
-        "the buyer previews the created voucher {times:d} times for a {subtotal:d} subtotal"
-    )
-)
-def buyer_previews_created(world: World, times: int, subtotal: int) -> None:
-    code = _x(world)["voucher_code"]
-    _x(world)["previews"] = [_preview(world, code, subtotal) for _ in range(times)]
 
 
-@then(parsers.parse("every preview is valid with a discount of {amount:d}"))
-def every_preview_valid(world: World, amount: int) -> None:
-    for resp in _x(world)["previews"]:
-        assert resp.status_code == 200, f"{resp.status_code}: {resp.text}"
-        body = resp.json()
-        assert body.get("valid") is True, body
-        assert int(body.get("discountAmount") or 0) == amount, body
 
 
-@then("no voucher hold exists for the buyer's preview")
-def no_preview_hold(world: World) -> None:
-    rows = fh.psql(
-        "SELECT count(*) FROM voucher_reservations "
-        f"WHERE reservation_id = {fh.sql_lit(_x(world)['preview_id'])}"
-    ).stdout.strip()
-    assert rows == "0", f"{rows} hold rows for a preview"
 
 
 # ── plans, ads, entitlements ─────────────────────────────────────────────

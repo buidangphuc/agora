@@ -98,15 +98,6 @@ def seller_registered(world: World, name: str) -> None:
     _person(world, name)
 
 
-@given(parsers.parse('seller "{name}" has uploaded {n:d} documents'))
-def seller_uploaded(world: World, name: str, n: int) -> None:
-    p = _person(world, name)
-    p["refs"] = []
-    p["bodies"] = []
-    for _ in range(n):
-        ref, body = kyc.upload_doc(p["svc"])
-        p["refs"].append(ref)
-        p["bodies"].append(body)
 
 
 @given(parsers.parse('seller "{name}" has a pending KYC submission'))
@@ -142,50 +133,17 @@ def seller_has_rejected_second(world: World, name: str, reason: str) -> None:
     assert resp.status_code == 200, resp.text
 
 
-def _mark_sweep(world: World, name: str, sub_idx: int, days: int) -> None:
-    p = _person(world, name)
-    if days > 90:
-        _x(world).setdefault("sweep_keys", []).extend(p["sub_refs"][sub_idx])
 
 
-@given(parsers.parse('the rejection of seller "{name}" happened {days:d} days ago'))
-def rejection_ago(world: World, name: str, days: int) -> None:
-    p = _person(world, name)
-    kyc.psql(
-        f"UPDATE kyc_submissions SET reviewed_at = now() - interval '{days} days' "
-        f"WHERE id = {kyc.lit(_last_sub(p))}"
-    )
-    _mark_sweep(world, name, -1, days)
 
 
 # ── Whens ─────────────────────────────────────────────────────────────────
 
 
-@when(parsers.parse('seller "{name}" requests an upload URL for "{ctype}" of {size:d} bytes'))
-def seller_requests_url(world: World, name: str, ctype: str, size: int) -> None:
-    p = _person(world, name)
-    resp = _set(world, p["svc"].create_kyc_upload_url_response(ctype, size))
-    if resp.status_code == 200:
-        p["grant"] = resp.json()
-        p["grant_size"] = size
 
 
-@when(parsers.parse('seller "{name}" uploads {size:d} bytes of "{ctype}" to the upload URL'))
-def seller_uploads(world: World, name: str, size: int, ctype: str) -> None:
-    grant = _person(world, name).get("grant")
-    assert (
-        grant
-    ), f"no upload grant was issued: {_x(world)['resp'].status_code} {_x(world)['resp'].text}"
-    _x(world)["storage_resp"] = kyc.http_put(grant["uploadUrl"], b"x" * size, ctype)
 
 
-@when(parsers.parse('seller "{name}" submits KYC with the uploaded documents'))
-def seller_submits(world: World, name: str) -> None:
-    p = _person(world, name)
-    resp = _set(world, p["svc"].submit_kyc_response("national_id", p["refs"][0], p["refs"][1:]))
-    if resp.status_code == 200:
-        p["subs"].append(resp.json()["id"])
-        p["sub_refs"].append(list(p["refs"]))
 
 
 @when(parsers.parse('the admin requests document {idx:d} of the submission of seller "{name}"'))
@@ -198,24 +156,10 @@ def admin_requests_doc(world: World, idx: int, name: str) -> None:
         _x(world)["doc_url"] = resp.json().get("url")
 
 
-@when("audit is stopped")
-def audit_stopped(world: World) -> None:
-    aud.stop_audit(world)
 
 
-@when("audit is started again")
-def audit_started(world: World) -> None:
-    aud.start_audit(world)
 
 
-@when(
-    parsers.parse(
-        'an anonymous client requests the first object of seller "{name}" without a signature'
-    )
-)
-def anon_object(world: World, name: str) -> None:
-    key = _person(world, name)["sub_refs"][0][0]
-    _x(world)["storage_resp"] = httpx.get(f"{kyc.s3_endpoint()}/{kyc.BUCKET}/{key}", timeout=30)
 
 
 @when(
@@ -229,15 +173,6 @@ def anon_badges_named(world: World, a: str, b: str, c: str) -> None:
     _set(world, _anon().get_public_badges_response(ids))
 
 
-@when("the retention sweeper has run")
-def sweeper_has_run(world: World) -> None:
-    keys = _x(world)["sweep_keys"]
-    kyc.trigger_sweep()
-    kyc.poll(
-        lambda: not any(kyc.object_exists(k) for k in keys),
-        kyc.sweep_wait_s(),
-        "the retention sweeper to delete the 91 day old objects",
-    )
 
 
 @when('UserErased for seller "A" is published on identity.events')
@@ -254,29 +189,12 @@ def call_succeeds(world: World) -> None:
     assert resp.status_code == 200, f"expected 200, got {resp.status_code}: {resp.text}"
 
 
-@then(parsers.parse('the call fails with code "{code}"'))
-def call_fails(world: World, code: str) -> None:
-    resp: httpx.Response = _x(world)["resp"]
-    assert resp.status_code >= 400, f"expected failure {code}, got {resp.status_code}: {resp.text}"
-    got = _json(resp).get("code")
-    assert got == code, f"expected code {code}, got {got}: {resp.status_code} {resp.text}"
 
 
-@then(parsers.parse("the storage endpoint answers {status:d}"))
-def storage_answers(world: World, status: int) -> None:
-    resp: httpx.Response = _x(world)["storage_resp"]
-    assert resp.status_code == status, f"storage answered {resp.status_code}: {resp.text[:300]}"
 
 
-@then("no object exists under the doc_ref")
-def no_object_under_doc_ref(world: World) -> None:
-    ref = _person(world, "A")["grant"]["docRef"]
-    assert not kyc.object_exists(ref), f"object {ref} must not exist"
 
 
-@then(parsers.parse('the submission status is "{status}"'))
-def submission_status(world: World, status: str) -> None:
-    assert _body(world).get("status") == status, _body(world)
 
 
 @then(parsers.parse('seller "{name}" reads verification status "{status}"'))
@@ -323,16 +241,8 @@ def one_view_event(world: World, name: str) -> None:
     ), f"audit metadata must not hold the key: {event}"
 
 
-@then("the response contains no url")
-def no_url(world: World) -> None:
-    assert not _body(world).get("url"), _body(world)
 
 
-@then("the kyc-documents bucket has default server-side encryption")
-def bucket_encrypted(world: World) -> None:
-    conf = kyc.s3().get_bucket_encryption(Bucket=kyc.BUCKET)
-    rules = conf["ServerSideEncryptionConfiguration"]["Rules"]
-    assert rules and rules[0]["ApplyServerSideEncryptionByDefault"]["SSEAlgorithm"], rules
 
 
 @then(parsers.parse('{n:d} badge entries are returned with verified true only for seller "{name}"'))
@@ -343,22 +253,8 @@ def badges_only_verified(world: World, n: int, name: str) -> None:
     assert verified == {_person(world, name)["id"]}, badges
 
 
-@then(parsers.parse('no object of the submission of seller "{name}" exists'))
-def no_objects_of_sub(world: World, name: str) -> None:
-    for key in _person(world, name)["sub_refs"][-1]:
-        assert not kyc.object_exists(key), f"{key} should have been swept"
 
 
-@then(
-    parsers.parse(
-        'the admin requesting document {idx:d} of the submission of seller "{name}" fails with code "{code}"'
-    )
-)
-def admin_doc_fails(world: World, idx: int, name: str, code: str) -> None:
-    resp = _admin_svc(world).get_kyc_document_url_response(_last_sub(_person(world, name)), idx)
-    assert (
-        resp.status_code >= 400 and _json(resp).get("code") == code
-    ), f"{resp.status_code} {resp.text}"
 
 
 @then('within the erasure window no object exists under the key prefix of seller "A"')

@@ -13,14 +13,13 @@ import json
 import os
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.constants import PageName, timeouts
+from src.constants import timeouts
 from src.constants import legal_versions as legal
 from src.utils import data as fake
 from tests.e2e.flows import session_id_of, status_of, wait_until_rejected
@@ -119,20 +118,8 @@ def live_session(world: World) -> None:
     )
 
 
-@given("the buyer's session has been revoked")
-def session_revoked(world: World) -> None:
-    ex = _ex(world)
-    _result(_post(SESSION_REVOKE, {"sessionId": ex["sid"]}, ex["access"]))
 
 
-@given("the session already rotated its refresh token once")
-def rotated_once(world: World) -> None:
-    ex = _ex(world)
-    result = _result(_refresh(ex["chain"][-1]))
-    assert result.get("refreshToken"), result
-    ex["chain"].append(result["refreshToken"])
-    ex["rotated"] = True
-    ex["access"] = result["token"]
 
 
 # ── givens: browser state ────────────────────────────────────────────────────
@@ -144,12 +131,6 @@ def expired_and_refresh(world: World) -> None:
     _put(world, REFRESH_COOKIE, ex["refresh"])
 
 
-@given("the browser holds only the refresh cookie")
-@given("the browser holds the first refresh token and no session cookie")
-def only_refresh(world: World) -> None:
-    ex = _ex(world)
-    ex.pop("session_cookie", None)
-    _put(world, REFRESH_COOKIE, ex["chain"][0] if "rotated" in ex else ex["refresh"])
 
 
 @given("the browser holds the real session cookie and the refresh cookie")
@@ -162,11 +143,6 @@ def real_and_refresh(world: World) -> None:
 
 # ── identity outage ──────────────────────────────────────────────────────────
 # ── whens ────────────────────────────────────────────────────────────────────
-@when("the buyer signs in through the login form")
-def sign_in(world: World) -> None:
-    page = world.navigate_to(PageName.LOGIN)
-    page.login(_ex(world)["username"], _ex(world)["password"])  # type: ignore[attr-defined]
-    world.page.wait_for_url(f"{SETTINGS.base_url}/", timeout=timeouts.NAVIGATION)
 
 
 @given("the visitor loads the home page")
@@ -208,24 +184,6 @@ def click_logout(world: World) -> None:
     )
 
 
-@when(
-    parsers.parse(
-        "{n:d} requests for the home page carry the same refresh cookie and no session cookie at once"
-    )
-)
-def parallel_requests(world: World, n: int) -> None:
-    ex = _ex(world)
-
-    def hit() -> httpx.Response:
-        return httpx.get(
-            f"{SETTINGS.base_url}/",
-            headers={"Cookie": f"{REFRESH_COOKIE}={ex['refresh']}"},
-            follow_redirects=True,
-            timeout=30,
-        )
-
-    with ThreadPoolExecutor(max_workers=n) as pool:
-        ex["responses"] = [f.result() for f in [pool.submit(hit) for _ in range(n)]]
 
 
 # ── thens: cookies ───────────────────────────────────────────────────────────
@@ -278,11 +236,6 @@ def no_refresh_cookie(world: World) -> None:
     assert REFRESH_COOKIE not in _cookies(world)
 
 
-@then("the agora_refresh cookie holds the live refresh token of the session")
-def refresh_renewed(world: World) -> None:
-    value = _cookies(world).get(REFRESH_COOKIE, {}).get("value", "")
-    assert value == _ex(world)["chain"][-1], "the browser did not get the successor token back"
-    assert _result(_refresh(value)).get("refreshToken")
 
 
 @then("the browser session cookie is a usable token of the same session")
@@ -322,33 +275,11 @@ def landed_anonymous(world: World) -> None:
     anonymous(world)
 
 
-@then("every response renders signed in")
-def every_signed_in(world: World) -> None:
-    for r in _ex(world)["responses"]:
-        assert r.status_code == 200, r.status_code
-        assert LOGOUT in r.text, "a parallel request rendered anonymous"
-        assert LOGIN_LINK not in r.text
 
 
 # ── thens: persisted state at the gateway ────────────────────────────────────
-@then("the buyer's session is still active")
-def session_active(world: World) -> None:
-    ex = _ex(world)
-    time.sleep(2)  # revocation reaches the gateway asynchronously; give it a window to show
-    assert status_of(ex["access"]) == httpx.codes.OK, "session was revoked"
 
 
-@then("a refresh token handed back to the browser still works")
-def handed_back_works(world: World) -> None:
-    ex = _ex(world)
-    handed = []
-    for r in ex["responses"]:
-        for line in r.headers.get_list("set-cookie"):
-            m = re.match(rf"{REFRESH_COOKIE}=([^;]+)", line)
-            if m:
-                handed.append(m.group(1))
-    for token in handed or [ex["refresh"]]:
-        assert _result(_refresh(token)).get("token")
 
 
 @then("the gateway rejects the old access token")

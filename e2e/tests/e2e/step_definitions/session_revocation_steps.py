@@ -22,10 +22,8 @@ from src.utils import data as fake
 from tests.e2e.flows import (
     login_via_ui,
     public_status_of,
-    restart_container,
     session_id_of,
     status_of,
-    wait_for_gateway,
     wait_until_rejected,
 )
 from tests.e2e.support.world import World
@@ -90,13 +88,6 @@ def current_token_works(world: World) -> None:
     assert status_of(world.state.extra["current_token"]) == httpx.codes.OK
 
 
-@when("the gateway is restarted")
-def restart_gateway(world: World) -> None:
-    """Restart the real gateway container: its in-memory denylist starts empty and must
-    be rebuilt by replaying identity.events. Scenario is `@destructive` (serial only)."""
-    world.add_cleanup(lambda: wait_for_gateway(SETTINGS.gateway_url))
-    restart_container(SETTINGS.gateway_container)
-    wait_for_gateway(SETTINGS.gateway_url)
 
 
 @when("the buyer logs in through the login form")

@@ -9,7 +9,6 @@ import httpx
 from tests.e2e.support import eval_grpc
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import pear_edge_support as pe
-from tests.e2e.support.edge_tokens import sign_dev_token
 
 LABELING = "/platform.eval.v1.LabelingService"
 EVAL_ADMIN = "/platform.eval.v1.EvalAdminService"
@@ -43,22 +42,6 @@ def identity_container() -> str:
     return os.getenv("IDENTITY_CONTAINER", "agora-identity-1")
 
 
-def labeler_actor(w: s.OicWorld, name: str = "labeler") -> s.Actor:
-    sub = f"e2e-egw-{uuid.uuid4().hex[:10]}"
-    now = int(time.time())
-    token = sign_dev_token(
-        {
-            "sub": sub,
-            "typ": "user",
-            "name": "e2e-egw-labeler",
-            "scopes": ["eval.label"],
-            "iat": now,
-            "exp": now + 600,
-        }
-    )
-    actor = s.Actor(sub, token, "labeler", sub)
-    w.actors[name] = actor
-    return actor
 
 
 def call(
@@ -127,10 +110,6 @@ def restore_containers(w: s.OicWorld) -> None:
         w.data["egw_stopped"].remove(name)
 
 
-def utc_now() -> str:
-    from datetime import datetime, timezone
-
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def message_of(resp: httpx.Response) -> str:

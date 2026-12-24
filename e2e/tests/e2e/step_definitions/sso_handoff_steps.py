@@ -7,10 +7,8 @@ the real pages. Persisted state is read back from identity_db (read only) and Qu
 
 from __future__ import annotations
 
-import json
 import re
 import time
-from datetime import datetime
 from urllib.parse import unquote, urlparse
 
 from playwright.sync_api import expect
@@ -19,7 +17,6 @@ from pytest_bdd import given, parsers, then, when
 from config.settings import get_settings
 from src.constants import legal_versions as legal
 from src.core.base_page import wait_streamed
-from tests.e2e.support import audit_support as aud
 from tests.e2e.support import handoff_support as ho
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
@@ -82,9 +79,6 @@ def _path(location: str) -> str:
     return parsed.path + (f"?{parsed.query}" if parsed.query else "")
 
 
-def _expect_failure(out: ho.Outcome, code: str) -> None:
-    assert not out.ok, f"expected failure {code}, call succeeded: {out.body}"
-    assert out.code == code, f"expected {code}, got {out.status} {out.code} {out.message!r}"
 
 
 def _form_for(world: World, app: str, code: str, next_path: str) -> dict[str, str]:
@@ -98,10 +92,6 @@ def _form_for(world: World, app: str, code: str, next_path: str) -> dict[str, st
     return dict(fields)
 
 
-def _expires(out_body: dict) -> float:
-    raw = out_body.get("expiresAt")
-    assert raw, f"expiresAt missing: {out_body}"
-    return datetime.fromisoformat(raw.replace("Z", "+00:00")).timestamp()
 
 
 # ── users and codes ──────────────────────────────────────────────────────────
@@ -162,149 +152,36 @@ def fresh_seller_code(world: World) -> None:
     _fresh(world, ho.SELLER)
 
 
-@given("audit is stopped")
-@when("audit is stopped")
-@then("audit is stopped")
-def audit_stopped(world: World) -> None:
-    aud.stop_audit(world)
 
 
-@given("audit is started again")
-@when("audit is started again")
-@then("audit is started again")
-def audit_started(world: World) -> None:
-    aud.start_audit(world)
 
 
-@given("the source session is logged out")
-@when("the source session is logged out")
-@then("the source session is logged out")
-def source_logout(world: World) -> None:
-    ho.revoke_source(user(world))
 
 
 # ── mint ─────────────────────────────────────────────────────────────────────
-@given("the buyer mints a code for the seller app")
-@when("the buyer mints a code for the seller app")
-@then("the buyer mints a code for the seller app")
-@given("the buyer mints a code for the seller app with the still-valid access token")
-@when("the buyer mints a code for the seller app with the still-valid access token")
-@then("the buyer mints a code for the seller app with the still-valid access token")
-def mint_seller(world: World) -> None:
-    out = ho.mint(user(world)["token"])
-    _remember_mint(world, out)
-    X(world)["out"] = out
-    if out.ok:
-        X(world)["code"] = out.body.get("code", "")
 
 
-@given("the mint succeeds with a 43-character base64url code")
-@when("the mint succeeds with a 43-character base64url code")
-@then("the mint succeeds with a 43-character base64url code")
-def mint_ok(world: World) -> None:
-    out = X(world)["out"]
-    assert out.ok, f"mint failed: {out.status} {out.body}"
-    assert ho.CODE_RE.match(out.body.get("code", "")), f"bad code shape: {out.body}"
 
 
-@given("the code expires 60 seconds after the gateway clock")
-@when("the code expires 60 seconds after the gateway clock")
-@then("the code expires 60 seconds after the gateway clock")
-def ttl_60(world: World) -> None:
-    out = X(world)["out"]
-    assert out.date, "gateway sent no Date header"
-    delta = _expires(out.body) - out.date
-    assert abs(delta - ho.TTL_S) <= 2, f"expires_at is {delta}s after the gateway clock"
 
 
-@given(
-    "the hand-off table holds one row keyed by the SHA-256 of the code and no row contains the plaintext"
-)
-@when(
-    "the hand-off table holds one row keyed by the SHA-256 of the code and no row contains the plaintext"
-)
-@then(
-    "the hand-off table holds one row keyed by the SHA-256 of the code and no row contains the plaintext"
-)
-def table_hash_only(world: World) -> None:
-    code = X(world)["code"]
-    assert ho.rows_with_hash(code) == 1
-    assert ho.rows_containing_plaintext(code) == 0
 
 
-@given("the hand-off table holds no row for the buyer")
-@when("the hand-off table holds no row for the buyer")
-@then("the hand-off table holds no row for the buyer")
-def no_row(world: World) -> None:
-    assert ho.rows_for(user(world)["id"]) == 0
 
 
-@given(parsers.parse('audit holds one "{action}" entry for the buyer'))
-@when(parsers.parse('audit holds one "{action}" entry for the buyer'))
-@then(parsers.parse('audit holds one "{action}" entry for the buyer'))
-def one_entry(world: World, action: str) -> None:
-    found = ho.audit_entries(world, user(world)["id"], action)
-    assert len(found) == 1, f"expected one {action} entry, got {found}"
-    X(world)["entry"] = found[0]
 
 
-def _entry_is_clean(world: World) -> dict:
-    entry = X(world)["entry"]
-    blob = json.dumps(entry.get("metadata") or {})
-    from tests.e2e.flows import session_id_of
-
-    for secret in ho.forbidden_forms(X(world)["code"], "", session_id_of(user(world)["token"])):
-        if secret:
-            assert secret not in blob, f"audit metadata leaks a secret: {blob}"
-    return entry
 
 
-@given('that entry names the seller app with result "ok" and carries no code, hash or sid')
-@when('that entry names the seller app with result "ok" and carries no code, hash or sid')
-@then('that entry names the seller app with result "ok" and carries no code, hash or sid')
-def entry_redeem(world: World) -> None:
-    entry = _entry_is_clean(world)
-    values = [str(v).lower() for v in (entry.get("metadata") or {}).values()]
-    assert any("seller" in v for v in values), f"target app missing from metadata: {entry}"
-    assert "ok" in values, f"result ok missing from metadata: {entry}"
-    assert entry.get("actorId") == user(world)["id"]
 
 
-@given(parsers.parse('the call fails with "{code}"'))
-@when(parsers.parse('the call fails with "{code}"'))
-@then(parsers.parse('the call fails with "{code}"'))
-def call_fails(world: World, code: str) -> None:
-    _expect_failure(X(world)["out"], code)
 
 
-@given(parsers.parse('the last call is 401 "{code}"'))
-@when(parsers.parse('the last call is 401 "{code}"'))
-@then(parsers.parse('the last call is 401 "{code}"'))
-def last_call_401(world: World, code: str) -> None:
-    out = X(world)["out"]
-    assert out.status == 401 and out.code == code, f"got {out.status} {out.code} {out.message!r}"
 
 
-@given("a mint for the seller app by the same buyer then succeeds")
-@when("a mint for the seller app by the same buyer then succeeds")
-@then("a mint for the seller app by the same buyer then succeeds")
-def mint_control(world: World) -> None:
-    ho.minted_code(ho.mint(user(world)["token"]))
 
 
 # ── peek ─────────────────────────────────────────────────────────────────────
-@given("the code then redeems successfully")
-@when("the code then redeems successfully")
-@then("the code then redeems successfully")
-@given("the code redeems successfully within its TTL")
-@when("the code redeems successfully within its TTL")
-@then("the code redeems successfully within its TTL")
-@given("the code still redeems through the gateway")
-@when("the code still redeems through the gateway")
-@then("the code still redeems through the gateway")
-def code_redeems(world: World) -> None:
-    out = ho.redeem(X(world)["code"], X(world).get("code_app", ho.SELLER))
-    assert out.ok, f"redeem failed: {out.status} {out.body}"
 
 
 @given("the code is still unredeemed in the table")
@@ -331,69 +208,18 @@ def redeemed(world: World) -> None:
 
 # ── invalid code families ────────────────────────────────────────────────────
 # ── redeem ───────────────────────────────────────────────────────────────────
-@given("the code is redeemed for the seller app")
-@when("the code is redeemed for the seller app")
-@then("the code is redeemed for the seller app")
-@given("an anonymous caller redeems the code through the gateway")
-@when("an anonymous caller redeems the code through the gateway")
-@then("an anonymous caller redeems the code through the gateway")
-def redeem_seller(world: World) -> None:
-    x = X(world)
-    out = ho.redeem(x["code"])
-    x["out"] = out
-    if out.ok:
-        x["derived"] = out.body.get("result") or {}
 
 
-@given("the code is redeemed for the seller app again")
-@when("the code is redeemed for the seller app again")
-@then("the code is redeemed for the seller app again")
-def redeem_again(world: World) -> None:
-    X(world)["out"] = ho.redeem(X(world)["code"])
 
 
-@given("the redeem returns an access token and a refresh token")
-@when("the redeem returns an access token and a refresh token")
-@then("the redeem returns an access token and a refresh token")
-def redeem_tokens(world: World) -> None:
-    out = X(world)["out"]
-    result = ho.result_of(out)
-    assert result.get("token") and result.get("refreshToken"), f"tokens missing: {list(result)}"
 
 
-@given("the new session's sid differs from the source sid")
-@when("the new session's sid differs from the source sid")
-@then("the new session's sid differs from the source sid")
-def sid_differs(world: World) -> None:
-    from tests.e2e.flows import session_id_of
-
-    derived = session_id_of(X(world)["derived"]["token"])
-    assert derived and derived != session_id_of(user(world)["token"])
 
 
-@given("the source session still refreshes normally")
-@when("the source session still refreshes normally")
-@then("the source session still refreshes normally")
-def source_refreshes(world: World) -> None:
-    assert ho.refresh(user(world)["refresh"]).ok
 
 
-@given("the derived session still refreshes successfully")
-@when("the derived session still refreshes successfully")
-@then("the derived session still refreshes successfully")
-def derived_refreshes(world: World) -> None:
-    out = ho.refresh(X(world)["derived"]["refreshToken"])
-    assert out.ok, f"derived session cannot refresh: {out.status} {out.body}"
 
 
-@given(parsers.parse("the buyer's active sessions changed by {delta:d}"))
-@when(parsers.parse("the buyer's active sessions changed by {delta:d}"))
-@then(parsers.parse("the buyer's active sessions changed by {delta:d}"))
-def sessions_delta(world: World, delta: int) -> None:
-    now = ue.active_session_count(X(world)["obs"])
-    assert (
-        now - X(world)["baseline"] == delta
-    ), f"active sessions {X(world)['baseline']} -> {now}, want {delta:+d}"
 
 
 # ── handler over HTTP ────────────────────────────────────────────────────────
