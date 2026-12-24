@@ -1,7 +1,7 @@
 # promotion-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change commerce-user-erasure. Update Purpose after archive.
+Releases the vouchers of an erased user and removes their state from `promotion`.
 
 ## Requirements
 

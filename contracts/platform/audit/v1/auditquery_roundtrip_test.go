@@ -262,6 +262,7 @@ var catalogue = []string{
 	"listing.moderate", "user.set_status", "report.resolve", "return.dispute_refund",
 	"voucher.admin_create", "voucher.deactivate", "voucher.update", "campaign.cancel", "campaign.update",
 	"auth.handoff_mint", "auth.handoff_redeem", "auth.become_seller", "kyc.document_view", "labeler.create",
+	"payment.resolve_payout",
 }
 
 // checkCatalogue reports every catalogue action missing from the comment and a wrong heading count.
@@ -272,8 +273,8 @@ func checkCatalogue(c string) error {
 			missing = append(missing, s)
 		}
 	}
-	if !strings.Contains(c, "Action catalogue (27)") {
-		missing = append(missing, "heading 'Action catalogue (27)'")
+	if !strings.Contains(c, "Action catalogue (28)") {
+		missing = append(missing, "heading 'Action catalogue (28)'")
 	}
 	if len(missing) > 0 {
 		return fmt.Errorf("catalogue missing %s", strings.Join(missing, ", "))
@@ -283,8 +284,8 @@ func checkCatalogue(c string) error {
 
 // Scenario: Trust contract: Catalogue test rejects a missing action
 func TestWriteAuditEventRequest_Catalogue_Scenario_TrustContractCatalogueTestRejectsAMissingAction(t *testing.T) {
-	if len(catalogue) != 27 {
-		t.Fatalf("catalogue fixture has %d actions, want 27", len(catalogue))
+	if len(catalogue) != 28 {
+		t.Fatalf("catalogue fixture has %d actions, want 28", len(catalogue))
 	}
 	original13 := "Action catalogue (13): " + strings.Join(catalogue[:13], ", ")
 	err := checkCatalogue(original13)
@@ -294,7 +295,7 @@ func TestWriteAuditEventRequest_Catalogue_Scenario_TrustContractCatalogueTestRej
 	if !strings.Contains(err.Error(), "listing.moderate") {
 		t.Errorf("helper error must name listing.moderate, got %v", err)
 	}
-	if err := checkCatalogue("Action catalogue (27): " + strings.Join(catalogue, ", ")); err != nil {
+	if err := checkCatalogue("Action catalogue (28): " + strings.Join(catalogue, ", ")); err != nil {
 		t.Errorf("helper rejected a complete catalogue: %v", err)
 	}
 }

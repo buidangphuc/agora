@@ -1,7 +1,7 @@
 # ai-assistant-guard Specification
 
 ## Purpose
-TBD - created by archiving change ai-safety-integrity. Update Purpose after archive.
+Keeps the replies of the shopping assistant honest and safe: a judge checks each reply against the grounding cards, untrusted text stays delimited data, and every reply gets one feature class.
 
 ## Requirements
 
@@ -326,7 +326,12 @@ the `request_id` metadata of the trace.
 
 THE SYSTEM SHALL trace every unary `ShoppingAssistant` call through `LangfuseLLMTracker` with tag `assistant`, tag
 `feature:<id>` and tag `arm:<id>` (the variant key, or `control`), plus `guard_fail` and `guard_error` as decided by the
-guard, and metadata `request_id`, `feature`, `arm` and `guard_verdict`. The trace SHALL NOT set `scenario:<id>` or
+guard, and metadata `request_id`, `feature`, `arm`, `guard_verdict` and `latency_ms`: the time
+from the call to the reply in whole milliseconds, rounded up, without a deferred `flag` check. The metadata SHALL also hold
+`token_cost`, rounded to 6 decimals, when `ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS` and
+`ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS` are set, `CHAT_MODEL` answered every model call that wrote a reply and
+each of them reported its usage; judge calls are not included. The two prices belong to `CHAT_MODEL`: a reply of a fallback
+model or of another model target of the arm has no known cost. An unknown cost SHALL be left out, never sent as 0. The trace SHALL NOT set `scenario:<id>` or
 `gold_verdict`; those belong to the runner. The trace input SHALL be the redacted question and the trace output SHALL be
 the object `{answer, cards}`: `answer` is the reply after the existing `RedactionPolicy`, and `cards` lists, for each
 grounding card the reply was composed from, exactly `listing_id`, `title` (through the same `RedactionPolicy`), `price`,
@@ -391,6 +396,37 @@ price and currency of each card.
 - **WHEN** a `hold` feature reply is checked
 - **THEN** the judge input SHALL name the listing id, title and price of each grounding card
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_inline_judge_input_holds_the_exported_card_facts`
+
+#### Scenario: A reply carries its measured latency
+- **WHEN** a buyer gets a reply whose model call took 1.2341 s, and a `flag` check runs after it
+- **THEN** the trace metadata `latency_ms` SHALL be 1235, without the time of the `flag` check
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_latency_excludes_the_deferred_guard`
+
+#### Scenario: Reported token usage becomes a cost
+- **WHEN** the prices are 100 and 1000 per million tokens and the model reports 200 input and 100 output tokens
+- **THEN** the trace metadata `token_cost` SHALL be 0.12
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_reported_usage_becomes_a_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_reply_of_the_first_model_of_the_chain_has_a_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_the_configured_prices_belong_to_the_chat_model`
+
+#### Scenario: A rejected model answer still costs
+- **WHEN** the model answers with a product that is not in the catalog facts, so the template reply is returned
+- **THEN** the trace SHALL carry the cost of that model answer
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_rejected_model_answer_still_costs`
+
+#### Scenario: A regenerated answer adds its usage
+- **WHEN** the judge fails the first reply and the reply is generated again
+- **THEN** `token_cost` SHALL be the cost of both model answers
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_regenerated_answer_adds_its_usage`
+
+#### Scenario: An unknown cost is not exported
+- **WHEN** no price is set, or the mock backend answers, or a model call failed or reported no usage, or a fallback
+  model or another model target of the arm answered one of the calls
+- **THEN** the trace SHALL have no `token_cost`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_mock_reply_carries_latency_and_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_no_price_leaves_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_provider_without_usage_leaves_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_failed_model_call_makes_the_cost_unknown`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_another_model_target_has_no_known_price`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_reply_of_a_fallback_model_has_no_known_price`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_one_fallback_answer_makes_the_cost_unknown`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_an_answer_of_an_unnamed_model_has_no_known_price`
+
+#### Scenario: One token price alone stops startup
+- **WHEN** only one of the two price settings is set, or a price is 0
+- **THEN** loading the settings SHALL fail and name the setting
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_assistant_settings.py` `test_one_token_price_alone_or_a_zero_price_stops_startup`
 
 ### Requirement: Guard decisions and arm replies are exported as Prometheus metrics
 

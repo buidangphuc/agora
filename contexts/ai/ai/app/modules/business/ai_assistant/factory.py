@@ -17,6 +17,7 @@ from app.modules.business.ai_assistant.shopping import (
     AssistantReplier,
     MockAssistantReplier,
     ShoppingAssistantService,
+    TokenPrices,
 )
 
 
@@ -42,6 +43,7 @@ def build_ai_assistant_services(
     tracker: Any = None,
     guard: Any = None,
     arms: Any = None,
+    token_prices: TokenPrices | None = None,
 ) -> AIAssistantServices:
     redaction = RedactionPolicy(mode="redacted", mask_national_id=True)
     return AIAssistantServices(
@@ -52,6 +54,7 @@ def build_ai_assistant_services(
             guard=guard,
             arms=arms,
             tracker=tracker,
+            token_prices=token_prices,
         ),
         listing=ListingCopywriter(redaction=redaction),
         copilot=ChatCopilotService(redaction=redaction),

@@ -56,8 +56,24 @@ export interface OrderDetailState {
   returnable: boolean;
   isOnlinePending: boolean;
   payable: boolean;
-  expiredCancel: boolean;
+  cancelNote: string;
   steps: StepItem[];
+}
+
+function cancelNote(order: ViewOrder): string {
+  switch (order.cancelReason) {
+    case CancelReason.PAYMENT_EXPIRED:
+      return "Đơn hàng đã hết hạn thanh toán và được hệ thống hủy tự động.";
+    case CancelReason.SELLER_UNAVAILABLE: {
+      const note =
+        "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.";
+      return order.paidAt
+        ? `${note} Số tiền đã thanh toán sẽ được hoàn lại.`
+        : note;
+    }
+    default:
+      return "Tồn kho sản phẩm đã được hoàn lại cho người bán.";
+  }
 }
 
 export function orderDetailState(
@@ -77,8 +93,7 @@ export function orderDetailState(
     returnable: canReturn(order, now),
     isOnlinePending,
     payable: isOnlinePending && canPayAgain(order, now),
-    expiredCancel:
-      cancelled && order.cancelReason === CancelReason.PAYMENT_EXPIRED,
+    cancelNote: cancelled ? cancelNote(order) : "",
     steps: orderSteps(order.status),
   };
 }

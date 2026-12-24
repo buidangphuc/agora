@@ -1,7 +1,7 @@
 # order-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change order-go-sdk-v1. Update Purpose after archive.
+Defines how `order` starts, loads its settings, refuses missing dependencies, reports health, audits admin actions and names the reason of each refusal.
 
 ## Requirements
 

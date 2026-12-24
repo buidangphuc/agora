@@ -16,6 +16,7 @@ from src.pages import (
     SellerListingsPage,
     SellerNewListingPage,
     SellerOrderDetailPage,
+    SellerWalletPage,
 )
 from tests.e2e.step_definitions.d2_cart_steps import toast
 from tests.e2e.step_definitions.d2_checkout_steps import slow_actions, track_actions
@@ -237,6 +238,7 @@ def payout_slow(world: World) -> None:
     world.state.extra["d2_balance_before"] = page.locator("main").inner_text()
     button.click()
     expect(page.get_by_role("dialog")).to_be_visible(timeout=timeouts.DEFAULT)
+    SellerWalletPage(page).fill_bank_details()
     slow_actions(world, 1.5, "**/seller/wallet**")
     page.get_by_role("dialog").get_by_role("button", name="Xác nhận rút tiền").click()
 

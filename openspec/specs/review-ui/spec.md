@@ -23,7 +23,7 @@ The frontend routes review writing through completed orders, labels verified and
 #### Scenario: Following the hint reaches the orders page
 - **WHEN** a signed-in buyer clicks the hint link on a PDP
 - **THEN** the browser lands on `/account/orders`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `PDP offers no write button and links to the orders page`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewSection.test.tsx` `renders the orders hint and no write button`
 
 #### Scenario: Review from a completed order still works
 - **WHEN** a buyer with a completed order containing the listing clicks "Đánh giá" on that item at `/account/orders`, picks 5 stars, types a comment and submits
@@ -34,7 +34,7 @@ The frontend routes review writing through completed orders, labels verified and
 - **WHEN** a guest clicks the hint link on a PDP
 - **THEN** the guest is redirected to `/login` (the orders page guard), no review modal opens and no CreateReview call is made
 - **AND** if a guest's session has expired and CreateReview is called, the gateway answers `Unauthenticated` and the action shows "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `PDP offers no write button and links to the orders page`; `apps/buyer/src/features/review/actions.test.ts` `maps Unauthenticated on create`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewSection.test.tsx` `renders the orders hint and no write button`; `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `redirects a guest to /login`; `apps/buyer/src/features/review/actions.test.ts` `maps Unauthenticated on create`
 
 ### Requirement: Review submission errors are shown in Vietnamese
 
@@ -92,7 +92,7 @@ The frontend routes review writing through completed orders, labels verified and
 #### Scenario: Stars exclude the legacy review end to end
 - **WHEN** a PDP has 2 verified reviews (5 and 3 stars) and 1 legacy unverified 1-star review
 - **THEN** the summary shows "4.0" and "từ 2 đánh giá đã mua hàng", the list shows 3 reviews, and exactly one carries "Chưa xác minh mua hàng"
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Legacy unverified review is listed but not counted`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGRatingSummaryVerifiedOnly`; `apps/buyer/src/features/review/ReviewSection.test.tsx` `labels the count as verified purchases`; `apps/buyer/src/features/review/ReviewList.test.tsx` `badges verified and unverified reviews`
 
 ### Requirement: Admins can hide a review with a reason; others cannot see the control
 
@@ -153,7 +153,7 @@ The frontend routes review writing through completed orders, labels verified and
 #### Scenario: A non-admin does not get the control in the browser
 - **WHEN** a signed-in buyer and a guest open a PDP that has reviews
 - **THEN** no "Ẩn" button is visible to either
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Buyers and guests do not see the hide control`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `shows hide only to admins`; `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `passes isAdmin only for the admin scope (%s)`
 
 ### Requirement: Existing UI e2e features seed reviews through completed orders
 
@@ -162,7 +162,7 @@ UI e2e features under `e2e/tests/e2e/features/frontend/` SHALL create reviews on
 #### Scenario: Seeded reviews are verified
 - **WHEN** the scenarios of `product_detail_ui.feature`, `rvp_reviews_pagination_ui.feature` and `uif_product_detail.feature` and `uif_foundation.feature` seed reviews
 - **THEN** every seeded review is created with a completed order and the PDP shows "✓ Đã mua hàng" on it; the suites pass with the 23, 105, 1 and 2 review seeds unchanged in count
-- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`; `e2e/tests/e2e/features/frontend/rvp_reviews_pagination_ui.feature` `A listing with 105 reviews shows 11 pages`; `e2e/tests/e2e/features/frontend/uif_product_detail.feature` `The reviews section renders with its reviews and no AI summary, error text or leftover skeleton`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`; `e2e/tests/e2e/features/frontend/rvp_reviews_pagination_ui.feature` `A listing with 105 reviews shows 11 pages`
 
 #### Scenario: Submit-review scenario runs from the orders page
 - **WHEN** a buyer with a completed order opens `/account/orders` with the form submission slowed, clicks "Đánh giá", picks 5 stars, types a comment and submits

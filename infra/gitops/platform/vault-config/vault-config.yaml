@@ -122,7 +122,11 @@ data:
         if [ "$svc" = "ga4-relay" ]; then
           ga4_secret="$(vault kv get -field=GA4_API_SECRET "svc/${svc}/config" 2>/dev/null || true)"
           ga4_id="$(vault kv get -field=GA4_MEASUREMENT_ID "svc/${svc}/config" 2>/dev/null || true)"
-          set -- GA4_API_SECRET="$ga4_secret" GA4_MEASUREMENT_ID="$ga4_id"
+          tombstone_key="$(vault kv get -field=ERASURE_TOMBSTONE_SECRET "svc/${svc}/config" 2>/dev/null || true)"
+          if [ -z "$tombstone_key" ]; then
+            tombstone_key="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
+          fi
+          set -- GA4_API_SECRET="$ga4_secret" GA4_MEASUREMENT_ID="$ga4_id" ERASURE_TOMBSTONE_SECRET="$tombstone_key"
         else
           set --
         fi

@@ -1,7 +1,7 @@
 # chat-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change content-user-erasure. Update Purpose after archive.
+Removes the messages of an erased user, and the product shown on the threads of an erased seller, from `chat`.
 
 ## Requirements
 

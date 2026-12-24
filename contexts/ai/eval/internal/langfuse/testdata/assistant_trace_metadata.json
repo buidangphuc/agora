@@ -1,0 +1,12 @@
+{
+  "llm_instance_id": "grpc-assistant",
+  "service_name": "ai.assistant",
+  "arm": "control",
+  "arm_status": "none",
+  "arm_flag": "",
+  "feature": "price",
+  "guard_verdict": "none",
+  "request_id": "0123456789abcdef0123456789abcdef",
+  "latency_ms": "1235",
+  "token_cost": "0.123457"
+}

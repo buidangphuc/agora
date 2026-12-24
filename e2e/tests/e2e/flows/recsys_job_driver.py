@@ -280,7 +280,6 @@ def main() -> int:
         registry.reset()  # a namespace plan starts without a champion, so its first run promotes
     base_env = {
         **os.environ,
-        "WAREHOUSE_DRIVER": "duckdb",
         "REDIS_DATABASE": str(DB),
         "QDRANT_ITEM_COLLECTION": ITEMS,
         "QDRANT_USER_COLLECTION": USERS,

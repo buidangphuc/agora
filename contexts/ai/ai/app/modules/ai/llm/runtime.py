@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import aclosing, suppress
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from app.core.config import Settings
 from app.core.errors import AppError, ServiceUnavailableError
@@ -19,6 +19,8 @@ from app.modules.ai.llm.router import ModelBuilder, ModelRole, ModelRouter
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
     from langchain_core.messages import BaseMessage, BaseMessageChunk
+
+ANSWERING_TARGET: Final = "llm_target"
 
 
 class LLMDeadlineExceeded(AppError):
@@ -314,10 +316,15 @@ class LLMInstance:
         input: Any,
         context: LLMTraceContext | None,
     ) -> BaseMessage:
-        return await self.router.model_for(target).ainvoke(
+        message = await self.router.model_for(target).ainvoke(
             input,
             config=self.tracker.trace_config(context),  # type: ignore[arg-type]
         )
+        message.response_metadata = {
+            **message.response_metadata,
+            ANSWERING_TARGET: target,
+        }
+        return message
 
 
 def chunk_text(chunk: BaseMessageChunk) -> str:

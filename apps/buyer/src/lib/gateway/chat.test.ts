@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getImageUrl } from "../media.js";
 import {
+  getOlderMessages,
   getOrCreateThread,
   getThreadMessages,
   listThreads,
@@ -110,15 +111,42 @@ describe("chat gateway wrapper", () => {
     expect(res).toMatchObject({ id: "m1", senderName: "Người dùng" });
   });
 
-  it("getThreadMessages maps a list of messages", async () => {
+  it("getThreadMessages maps the newest page and its cursor", async () => {
     const chat = stubChat({
-      getThreadMessages: vi
-        .fn()
-        .mockResolvedValue({ messages: [protoMessage] }),
+      getThreadMessages: vi.fn().mockResolvedValue({
+        messages: [protoMessage],
+        page: { nextCursor: "2", total: 60n },
+      }),
     });
     const res = await getThreadMessages("t1");
     expect(chat.getThreadMessages).toHaveBeenCalledWith({ threadId: "t1" });
-    expect(res).toHaveLength(1);
+    expect(res.messages.map((m) => m.id)).toEqual(["m1"]);
+    expect(res.olderCursor).toBe("2");
+  });
+
+  it("getThreadMessages normalizes errors to an empty page", async () => {
+    stubChat({ getThreadMessages: vi.fn().mockRejectedValue(new Error("x")) });
+    await expect(getThreadMessages("t1")).resolves.toEqual({
+      messages: [],
+      olderCursor: "",
+    });
+  });
+
+  it("getOlderMessages asks for the page of the cursor and lets errors through", async () => {
+    const chat = stubChat({
+      getThreadMessages: vi
+        .fn()
+        .mockResolvedValueOnce({ messages: [protoMessage] })
+        .mockRejectedValueOnce(new Error("x")),
+    });
+    const res = await getOlderMessages("t1", "2");
+    expect(chat.getThreadMessages).toHaveBeenCalledWith({
+      threadId: "t1",
+      page: { cursor: "2" },
+    });
+    expect(res.messages).toHaveLength(1);
+    expect(res.olderCursor).toBe("");
+    await expect(getOlderMessages("t1", "2")).rejects.toThrow("x");
   });
 
   it("searchMessages forwards the query and maps matching messages", async () => {

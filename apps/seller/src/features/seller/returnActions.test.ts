@@ -16,7 +16,7 @@ import {
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({ updateReturnStatus: vi.fn() }));
 // A payment refund call must never be reachable from these actions.
-vi.mock("@/lib/gateway/payment", () => ({ requestWalletPayout: vi.fn() }));
+vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({}));
 vi.mock("@/lib/gateway/promotion", () => ({}));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));

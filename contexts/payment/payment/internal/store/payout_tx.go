@@ -17,6 +17,7 @@ var (
 	ErrPayoutKeyRequired    = errors.New("payout idempotency key is required")
 	ErrPayoutKeyConflict    = errors.New("payout idempotency key was already used with a different amount")
 	ErrPayoutEntryMissing   = errors.New("payout has no pending ledger entry")
+	ErrSellerBalanceShort   = errors.New("seller balance does not cover the payout")
 )
 
 const payoutRejectReferencePrefix = "payout-reject:"
@@ -106,7 +107,7 @@ func payoutByKey(ctx context.Context, q DBTX, sellerID, key string) (PayoutReque
 	return p, nil
 }
 
-func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutRequest, error) {
+func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, hold Holdback, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error) {
 	entryStatus := ""
 	switch outcome {
 	case PayoutStatusCompleted:
@@ -114,43 +115,48 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 	case PayoutStatusRejected:
 		entryStatus = LedgerStatusRejected
 	default:
-		return PayoutRequest{}, ErrInvalidPayoutOutcome
+		return PayoutResolution{}, ErrInvalidPayoutOutcome
 	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return PayoutRequest{}, fmt.Errorf("begin resolve tx: %w", err)
+		return PayoutResolution{}, fmt.Errorf("begin resolve tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var sellerID string
 	if err := tx.QueryRow(ctx, `SELECT seller_id FROM payout_requests WHERE id = $1`, id).Scan(&sellerID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return PayoutRequest{}, ErrPayoutNotFound
+			return PayoutResolution{}, ErrPayoutNotFound
 		}
-		return PayoutRequest{}, fmt.Errorf("find payout seller: %w", err)
+		return PayoutResolution{}, fmt.Errorf("find payout seller: %w", err)
 	}
 	if err := lockSeller(ctx, tx, sellerID); err != nil {
-		return PayoutRequest{}, err
+		return PayoutResolution{}, err
 	}
 	var cur PayoutRequest
 	if err := scanPayout(tx.QueryRow(ctx, `SELECT `+payoutColumns+` FROM payout_requests WHERE id = $1 FOR UPDATE`, id), &cur); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return PayoutRequest{}, ErrPayoutNotFound
+			return PayoutResolution{}, ErrPayoutNotFound
 		}
-		return PayoutRequest{}, fmt.Errorf("lock payout: %w", err)
+		return PayoutResolution{}, fmt.Errorf("lock payout: %w", err)
 	}
 	if cur.Status == outcome {
-		return cur, nil
+		return PayoutResolution{PayoutRequest: cur, AlreadyResolved: true}, nil
 	}
 	if cur.Status != PayoutStatusPending {
-		return PayoutRequest{}, ErrPayoutNotResolvable
+		return PayoutResolution{}, ErrPayoutNotResolvable
+	}
+	if outcome == PayoutStatusCompleted {
+		if err := checkPayoutCovered(ctx, tx, cur.SellerID, hold); err != nil {
+			return PayoutResolution{}, err
+		}
 	}
 	tag, err := tx.Exec(ctx, `UPDATE wallet_ledger SET status = $1 WHERE id = $2 AND type = 'PAYOUT' AND status = 'PENDING'`, entryStatus, cur.LedgerEntryID)
 	if err != nil {
-		return PayoutRequest{}, fmt.Errorf("move payout ledger entry: %w", err)
+		return PayoutResolution{}, fmt.Errorf("move payout ledger entry: %w", err)
 	}
 	if outcome == PayoutStatusRejected && tag.RowsAffected() != 1 {
-		return PayoutRequest{}, ErrPayoutEntryMissing
+		return PayoutResolution{}, ErrPayoutEntryMissing
 	}
 	if outcome == PayoutStatusRejected {
 		reversal := NormalizeEntry(LedgerEntry{
@@ -161,16 +167,31 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 			ReferenceID: PayoutReversalReference(cur.ID),
 		})
 		if err := insertLedger(ctx, tx, reversal); err != nil {
-			return PayoutRequest{}, fmt.Errorf("insert payout reversal: %w", err)
+			return PayoutResolution{}, fmt.Errorf("insert payout reversal: %w", err)
 		}
 	}
 	const upd = `UPDATE payout_requests SET status = $1, resolution_reason = NULLIF($2, ''), resolved_by = NULLIF($3, ''), resolved_at = NOW() WHERE id = $4 RETURNING ` + payoutColumns
 	var out PayoutRequest
 	if err := scanPayout(tx.QueryRow(ctx, upd, int32(outcome), reason, resolver, id), &out); err != nil {
-		return PayoutRequest{}, fmt.Errorf("resolve payout: %w", err)
+		return PayoutResolution{}, fmt.Errorf("resolve payout: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return PayoutRequest{}, fmt.Errorf("commit resolve: %w", err)
+		return PayoutResolution{}, fmt.Errorf("commit resolve: %w", err)
 	}
-	return out, nil
+	return PayoutResolution{PayoutRequest: out}, nil
+}
+
+func checkPayoutCovered(ctx context.Context, q DBTX, sellerID string, hold Holdback) error {
+	var balance int64
+	if err := q.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0) FROM wallet_ledger WHERE seller_id = $1`, sellerID).Scan(&balance); err != nil {
+		return fmt.Errorf("sum ledger balance: %w", err)
+	}
+	credits, err := loadHeldCredits(ctx, q, sellerID, hold)
+	if err != nil {
+		return err
+	}
+	if computeWithdrawal(balance, credits).Short() {
+		return ErrSellerBalanceShort
+	}
+	return nil
 }

@@ -102,6 +102,7 @@ type Order struct {
 	PlatformVoucherCode    string
 	PlatformDiscountAmount int64
 	VoucherSettleState     int32
+	FlashReleaseOwed       bool
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
 	// Completed; it is set on the row that write returns and is not persisted.
 	CompletedBy int32
@@ -130,6 +131,7 @@ type OrderRepository interface {
 	// Otherwise it returns ErrOrderNotFound or ErrStatusConflict and writes nothing.
 	MarkReminderSent(ctx context.Context, id string, now time.Time) (Order, error)
 	FindExpired(ctx context.Context, now time.Time, limit int) ([]Order, error)
+	ListCancellableOfBannedSellers(ctx context.Context, limit int) ([]Order, error)
 	ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error)
 	ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]Order, error)
 	ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error)
@@ -267,7 +269,7 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 }
 
 const (
-	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state`
+	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed`
 	orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
 )
 
@@ -275,7 +277,7 @@ func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
 	var statusInt int32
 	var paidAt, dueAt, remindedAt *time.Time
-	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState); err != nil {
+	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed); err != nil {
 		return err
 	}
 	o.PaidAt = paidAt

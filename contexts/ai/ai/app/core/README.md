@@ -227,7 +227,7 @@ the safe `"redacted"` default. `RedactionPolicy.for_llm_input()` is the policy f
 `"redacted"` with `mask_national_id`.
 
 Used by `app/modules/ai/rag/service.py` before indexing documents, and by `chat/service.py` and the
-`ai_assistant` services (under `app/modules/business/`) before user text reaches a model, a log or an exported trace.
+`ai_assistant` services (under `app/modules/business/`) before user text reaches a model, a log or an exported trace. `app/modules/ai/llm/trace_mask.py` applies it to every Langfuse trace.
 
 ---
 

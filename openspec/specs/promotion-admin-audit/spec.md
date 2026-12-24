@@ -12,12 +12,12 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 #### Scenario: Admin creates a flash sale with an audit event
 - **WHEN** an admin creates a flash-sale campaign on a listing owned by seller S through the gateway
 - **THEN** the call returns OK and QueryAuditLog for target_type `flash_sale` and target_id equal to the returned campaign id returns exactly one event with action `flash_sale.admin_create`, the admin's id as actor_id and metadata `listing_id` equal to the listing
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "An admin creates a flash sale with an audit event"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateCampaignAdminAudited`
 
 #### Scenario: Seller creates a flash sale on their own listing
 - **WHEN** seller S creates a flash-sale campaign on their own listing, including while `audit` is stopped
 - **THEN** the call returns OK and QueryAuditLog returns no `flash_sale.admin_create` event for the returned campaign id
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "A seller's own promotions are not audited"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateCampaignSellerNotAudited`
 
 #### Scenario: Admin flash sale makes no owner lookup
 - **WHEN** an admin creates a flash-sale campaign and the listing client returns an error
@@ -27,7 +27,7 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 #### Scenario: Audit down blocks an admin flash sale
 - **WHEN** `audit` is stopped and an admin creates a flash-sale campaign
 - **THEN** the call returns `unavailable`, and GetActiveFlashSale for that listing reports `active` false
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "Admin promotions are refused while audit is down"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateCampaignAuditDownUnavailable`
 
 #### Scenario: Promotion audit precedes the campaign insert and carries the final id
 - **WHEN** an admin creates a flash-sale campaign
@@ -56,17 +56,17 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 #### Scenario: Admin creates an ad campaign with an audit event
 - **WHEN** an admin creates an ad campaign with budget 50000 and bid 1000 on a listing through the gateway
 - **THEN** the call returns OK and QueryAuditLog for target_type `ad_campaign` and the returned campaign id returns exactly one event with action `ad_campaign.admin_create`, the admin's id as actor_id and metadata `seller_id` equal to the returned campaign's seller_id, `listing_id` equal to the listing, `budget`=`50000`
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "An admin creates an ad campaign with an audit event"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateAdCampaignAdminAudited`
 
 #### Scenario: Seller creates an ad campaign on their own listing
 - **WHEN** seller S creates an ad campaign on their own listing, including while `audit` is stopped
 - **THEN** the call returns OK and QueryAuditLog returns no `ad_campaign.admin_create` event for the returned campaign id
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "A seller's own promotions are not audited"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateAdCampaignSellerNotAudited`
 
 #### Scenario: Audit down blocks an admin ad campaign
 - **WHEN** `audit` is stopped and an admin creates an ad campaign on a listing
 - **THEN** the call returns `unavailable` and ListSponsoredSlots (routed by the gateway, `SponsoredForwarder`) does not contain that listing
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "Admin promotions are refused while audit is down"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateAdCampaignAuditDownUnavailable`
 
 #### Scenario: Promotion audit precedes the ad campaign insert and carries the final id
 - **WHEN** an admin creates an ad campaign
@@ -120,7 +120,7 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 #### Scenario: Shop voucher by a seller writes no event
 - **WHEN** a seller creates a SHOP voucher with `audit` stopped
 - **THEN** the call returns OK and QueryAuditLog returns no `voucher.platform_create` event for that code
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_audit.feature` "A seller's own promotions are not audited"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopSellerWritesNoAudit`
 
 #### Scenario: Non-admin cannot create a platform voucher and nothing is audited
 - **WHEN** a seller or a buyer calls CreateVoucher with PLATFORM scope, and an anonymous caller does the same

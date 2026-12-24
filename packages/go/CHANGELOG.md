@@ -6,6 +6,7 @@
 - A failed attempt of such a write is logged at WARN, and at ERROR after the tenth.
 - New `Consumer.Check` and `BatchConsumer.Check`, with the shape of `healthx.Check`: an error while a commit or dead-letter write is failing, for 30 s after a fetch error, and when no broker answers a ping.
 - New `kafkax.Closer(client)`, a lifecycle closer for a consumer client. It allows rebalances, leaves the group and closes the client, and stops waiting when the shutdown context ends, or after `kafkax.CloseTimeout` (10 s). Before, `client.Close()` waited for the group join or for a hanging broker, whatever was left of the shutdown grace.
+- New `consume.PartialError`: a `BatchHandler` that returns it names the records of the batch to dead-letter. The others count as handled and the batch is committed. Before, one record that could not be decoded either took its whole batch to the dead-letter topic or had to be dropped.
 - `healthx` reports the overall status NOT_SERVING until the first probe has passed. Before, it was SERVING from `New`, so a pod could get traffic before its dependencies had answered once. `liveness` is SERVING from `New`, as before.
 - New in `testkit`: `RestartableRedpanda`, a broker that a test can stop and start again on the same address, and `WaitServing`.
 

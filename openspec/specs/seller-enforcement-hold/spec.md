@@ -86,7 +86,7 @@ WHEN `listing` consumes `UserStatusChanged` with `status` ACTIVE or RESTRICTED, 
 #### Scenario: Seller hold: Suspension lifted at login restores listings
 - **WHEN** a suspension passes its end time and the seller logs in, so `identity` emits `UserStatusChanged(ACTIVE)`
 - **THEN** within 60 s of that login the seller's held listing is `published` again
-- **VERIFIED BY**: e2e `seller_enforcement_hold.feature` "Expired suspension lifts the hold at login"
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/enforcement_test.go` `TestLoginLiftsExpiredSuspension`; `contexts/catalog/listing/internal/events/identity_test.go` `TestUserStatusChangedActiveRestores`; `contexts/catalog/listing/internal/store/seller_hold_test.go` `TestRestoreSellerListingsReturnsPriorStatus`
 
 #### Scenario: Seller hold: Restore does not touch other sellers' listings
 - **WHEN** seller A is reinstated while seller B's listing is `held`

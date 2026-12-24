@@ -1,6 +1,6 @@
 # analytics warehouse writer (cmd/consumer) — a Kafka-consumer WORKER that
 # reads analytics.events from Redpanda and appends TrackingEvents to the analytics
-# warehouse (DuckDB local / BigQuery prod) behind the WarehouseWriter seam.
+# warehouse, a DuckDB file on the analytics-data volume.
 # Worker variant: Deployment + a ClusterIP Service for the gRPC read API (the gateway
 # cockpit's real orders, ops-cockpit-real-data); no Ingress/NetworkPolicy — otherwise
 # mirrors the platform/search-indexer consumer precedent. A CPU request is declared so the
@@ -45,7 +45,6 @@ spec:
             - { name: ENGAGEMENT_DLQ_TOPIC, value: "engagement.events.analytics.dlq" }
             - { name: ENGAGEMENT_CONSUMER_GROUP, value: "analytics.engagement" }
             - { name: KAFKA_CONSUMER_GROUP, value: "analytics.tracking" }
-            - { name: WAREHOUSE_DRIVER, value: "duckdb" }
             - { name: DUCKDB_PATH, value: "/data/analytics.duckdb" }
             # Parquet exports (tracking_events_resolved, engagement_facts, order_facts) land
             # beside this path on the analytics-data PVC; the featurestore CronJob reads them.

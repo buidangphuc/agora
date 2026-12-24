@@ -4647,14 +4647,14 @@ features:
     services:
     - contracts
     acceptance:
-    - When publishing a row fails MaxAttempts times
-    - Then its available_at grows between attempts and its status ends as failed, while other rows still
-      publish
+    - When publishing one row keeps failing with a transient error, and another fails with a record-level error
+    - Then the first backs off up to the maximum and stays pending, the second is parked as failed, and rows of
+      other aggregates still publish
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by TestFailingRowBacksOffThenParks.
+    notes: Platform library behaviour with no user journey; verified by TestTransientFailureBacksOffAndNeverParks and TestNonRetriableErrorParksAndRequeueResumes.
 
   - id: go-sdk.enqueue-rolls-back-with-the-business-transaction
     title: Enqueue rolls back with the business transaction
@@ -5475,6 +5475,63 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by TestCloseKeepsOtherClientWorking"
 
+  - id: go-sdk.only-the-named-records-of-a-batch-go-to-the-dlq
+    title: "Only the named records of a batch go to the DLQ"
+    persona: guest
+    priority: P2
+    summary: "Only the named records of a batch go to the DLQ"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch handler returns a PartialError that names one of two records"
+      - "Then only that record is on the DLQ and the batch is committed once"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorDeadLettersOnlyTheNamedRecords"
+    notes: "Platform library behaviour with no user journey."
+
+  - id: go-sdk.a-failed-dead-letter-write-of-a-named-record-commits-nothing
+    title: "A failed dead-letter write of a named record commits nothing"
+    persona: guest
+    priority: P2
+    summary: "A failed dead-letter write of a named record commits nothing"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the dead-letter write of a named record fails with an error that no retry can fix"
+      - "Then Run returns the error and nothing is committed"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorDeadLetterFailureCommitsNothing"
+    notes: "Platform library behaviour with no user journey."
+
+  - id: go-sdk.an-index-outside-the-batch-dead-letters-the-whole-batch
+    title: "An index outside the batch dead-letters the whole batch"
+    persona: guest
+    priority: P2
+    summary: "An index outside the batch dead-letters the whole batch"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a PartialError names a record outside the batch"
+      - "Then every record of the batch is on the DLQ"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorOutsideTheBatchDeadLettersAll"
+    notes: "Platform library behaviour with no user journey."
+
   - id: go-sdk.a-poison-batch-is-dead-lettered-after-the-attempt-limit
     title: "A poison batch is dead-lettered after the attempt limit"
     persona: guest
@@ -5499,13 +5556,13 @@ features:
     services:
     - contracts
     acceptance:
-    - "When BatchOptions.MaxAttempts is zero"
-    - "Then the consumer uses 5 attempts"
+    - "When BatchOptions.MaxAttempts and BatchOptions.RetryBudget are zero"
+    - "Then the default is no attempt limit and a retry window of consume.DefaultRetryBudget"
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestBatchDefaultMaxAttempts"
+    notes: "Platform library behaviour with no user journey; verified by TestBatchDefaultRetryBudget"
 
   - id: go-sdk.an-invalid-table-name-is-rejected-at-construction
     title: "An invalid table name is rejected at construction"
@@ -5601,7 +5658,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestParkedRowBlocksItsAggregate"
+    notes: "Platform library behaviour with no user journey; verified by TestNonRetriableErrorParksAndRequeueResumes"
 
   - id: go-sdk.published-records-carry-the-headers
     title: "Published records carry the headers"
@@ -5682,22 +5739,6 @@ features:
     - unit
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by TestPurgeDeletesOnlyOldPublishedRows"
-
-  - id: go-sdk.the-schema-upgrades-an-old-table
-    title: "The schema upgrades an old table"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - contracts
-    acceptance:
-    - "When SchemaSQL is applied to a table created by v0.2.1"
-    - "Then the new columns and indexes exist and old rows keep working"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestSchemaSQLUpgradesTableFromOldSchema"
 
   - id: go-sdk.trace-and-request-id-reach-the-handler
     title: "Trace and request id reach the handler"
@@ -11073,6 +11114,40 @@ features:
     status: not-testable
     notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY TestTrustLegal_PayoutRequestFieldsAreUnchanged"
 
+  - id: payout-queue-contract.the-catalogue-lists-payment-resolve-payout
+    title: "Payout queue: The catalogue lists payment.resolve_payout"
+    persona: guest
+    priority: P1
+    summary: "Payout queue: The catalogue lists payment.resolve_payout (change admin-payout-queue)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the WriteAuditEventRequest comment is read"
+      - "Then it says 28 actions and lists payment.resolve_payout"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
+    title: "Payout queue: A catalogue without the payout resolve is rejected"
+    persona: guest
+    priority: P1
+    summary: "Payout queue: A catalogue without the payout resolve is rejected (change admin-payout-queue)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the catalogue helper reads a comment without payment.resolve_payout"
+      - "Then it reports the missing action"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: trust-legal-contract.missing-internal-note-is-caught
     title: "Trust legal contract: Missing internal note is caught"
     persona: guest
@@ -12786,6 +12861,21 @@ features:
     tests:
       unit:
         - "infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: eval-dashboards.an-unmeasured-figure-is-no-data
+    title: "An unmeasured figure is no data"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [grafana, postgres, eval, ai]
+    acceptance:
+      - "eval-dashboards::An unmeasured figure is no data"
+    tags: [eval_dashboards]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_dashboard_queries.py::test_an_unmeasured_figure_is_no_data_and_not_zero"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-arm-with-0-replies

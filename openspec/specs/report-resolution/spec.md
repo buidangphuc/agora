@@ -136,7 +136,7 @@ Admins list listing reports oldest first and close them with an audited note.
 #### Scenario: Listing reports: Audit outage blocks closing end to end
 - **WHEN** `audit` is stopped and an admin closes a report through the gateway, then `audit` is started and the admin retries
 - **THEN** the first call returns `unavailable` and the report is still `OPEN`; the retry returns `ACTIONED`
-- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "Closing a report fails closed when audit is down"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reports_test.go` `TestResolveReportSentinelMapping`
 
 #### Scenario: Listing reports: Buyer cannot work the queue end to end
 - **WHEN** a buyer calls ListReports and ResolveReport through the gateway

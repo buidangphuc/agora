@@ -1,7 +1,7 @@
 # identity-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change identity-go-sdk-v1. Update Purpose after archive.
+Defines how `identity` starts, loads its settings, refuses unsafe ones, applies migrations and reports health.
 
 ## Requirements
 

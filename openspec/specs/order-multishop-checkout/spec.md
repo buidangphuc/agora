@@ -191,60 +191,6 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 - **THEN** failAndCompensate releases both shop holds under their order ids and the platform hold under platform:<checkout_id>
 - **VERIFIED BY**: `order` `internal/order` `TestFailAndCompensateReleasesAllVoucherHolds_MultishopCheckout`
 
-### Requirement: The legacy voucher_code is the platform-voucher slot only
-
-When `voucher_code` is set, the system SHALL treat it exactly as `platform_voucher_code` (one `ValidateAndReserve` with an empty `seller_id`, the selection subtotal and reservation id `platform:<checkout_id>`), with no SHOP auto-routing and no probe. A code whose echoed `scope` is not PLATFORM (a SHOP voucher, whatever seller it names, inside or outside the selection) and a code promotion does not know (it answers `valid=false`) SHALL be refused like any platform-slot refusal: `PreviewCheckout` SHALL report it `valid=false` with the reason and quote the totals without it; `CreateOrder` SHALL fail `FAILED_PRECONDITION` with the reason, place no order and leave no hold. A `ValidateAndReserve` call whose reply is lost SHALL fail `CreateOrder` with `UNAVAILABLE` and SHALL release the hold it may have taken. `voucher_code` set together with `platform_voucher_code`, or repeating a `shop_vouchers` code, is a malformed request: both RPCs SHALL fail `INVALID_ARGUMENT` before any promotion call.
-
-#### Scenario: Multishop checkout: A legacy platform code becomes the platform voucher
-- **WHEN** a client sends only voucher_code with a platform voucher on a two-shop selection
-- **THEN** the discount is split across both groups as a platform voucher
-- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodePlatformScopeRouted_MultishopCheckout`
-
-#### Scenario: Multishop checkout: A legacy shop code is refused as a platform voucher
-- **WHEN** a client sends only voucher_code with shop B's voucher on a two-shop selection, once to PreviewCheckout and once to CreateOrder, and again with the voucher of a shop that has no group in the selection
-- **THEN** the preview reports the code valid=false because the echoed scope is not PLATFORM with no shop discount on any group, CreateOrder fails FAILED_PRECONDITION with no order placed and no hold left, and no second ValidateAndReserve is made for a seller group
-- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeShopScopeRefused_MultishopCheckout`
-
-#### Scenario: Multishop checkout: An unknown legacy code is refused
-- **WHEN** a client sends voucher_code with a code promotion does not know, once to PreviewCheckout and once to CreateOrder
-- **THEN** the preview reports it valid=false with promotion's reason and the totals carry no discount, and CreateOrder fails FAILED_PRECONDITION with that reason, places no order and leaves no hold
-- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeUnknownRefused_MultishopCheckout`
-
-#### Scenario: Multishop checkout: A voucher named twice is rejected
-- **WHEN** a client sends the same code in voucher_code and in shop_vouchers, to PreviewCheckout and to CreateOrder
-- **THEN** both calls fail INVALID_ARGUMENT and no promotion call is made
-- **VERIFIED BY**: `order` `internal/rpc` `TestVoucherCodeNamedTwiceInvalidArgument`
-
-#### Scenario: Multishop checkout: Legacy and platform voucher fields together are rejected
-- **WHEN** a client sets both voucher_code and platform_voucher_code, to PreviewCheckout and to CreateOrder
-- **THEN** both calls fail INVALID_ARGUMENT and no promotion call is made
-- **VERIFIED BY**: `order` `internal/rpc` `TestLegacyAndPlatformVoucherTogetherInvalidArgument`
-
-#### Scenario: Multishop checkout: Vouchers are ignored without a promotion client
-- **WHEN** CreateOrder runs in an `order` started without `UPSTREAM_PROMOTION_ADDR` with vouchers in the request, and PreviewCheckout is called the same way
-- **THEN** the order is placed with no discount and the preview reports every voucher valid=false with the reason "vouchers unavailable"
-- **VERIFIED BY**: `order` `internal/service` `TestVouchersIgnoredWithoutPromotionClient`
-
-#### Scenario: Multishop checkout: A promotion outage blocks a voucher checkout
-- **WHEN** `ValidateAndReserve` fails with a transport error during CreateOrder or PreviewCheckout
-- **THEN** the call fails UNAVAILABLE, no order is placed and every hold of the attempt is released
-- **VERIFIED BY**: `order` `internal/order` `TestVoucherTransportErrorUnavailable_MultishopCheckout`, `TestPreviewReleasesHoldsTakenBeforeResolutionError`, `TestSweepReleasesVoucherHoldsLeftByCompensation`
-
-#### Scenario: Multishop checkout: CreateOrder books voucher_code as the platform voucher
-- **WHEN** a buyer calls CreateOrder with only `voucher_code` naming a platform voucher, for items of 6000 from one shop and 4000 from another and a discount of 1000
-- **THEN** promotion is asked once with `cart_subtotal` 10000, the orders carry platform discounts of 600 and 400 with `platform_voucher_code` set, and both have an empty `voucher_code`
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderVoucherCodeIsThePlatformVoucher`
-
-#### Scenario: Multishop checkout: CreateOrder refuses a shop code in voucher_code
-- **WHEN** a buyer calls CreateOrder with a shop voucher in `voucher_code`
-- **THEN** the call fails with `FAILED_PRECONDITION`, no order exists and no voucher hold is left
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderVoucherCodeRefusesAShopVoucher`
-
-#### Scenario: Multishop checkout: A lost voucher reply leaves no hold
-- **WHEN** promotion takes the hold for `voucher_code` but its reply is lost
-- **THEN** CreateOrder fails with `UNAVAILABLE`, no order exists and the hold is released
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderVoucherCodeLostReplyReleasesTheHold`
-
 ### Requirement: Preview releases its voucher holds and never commits
 
 `PreviewCheckout` SHALL validate each applied voucher under a reservation id `preview:<buyer id>:<random>` as `order`'s service principal and SHALL call `ReleaseReservation` for each right after quoting, best effort. It SHALL never call `CommitReservation` and never `BindReservation`. When voucher resolution fails after some holds were taken, the holds taken so far, and the hold of the call that failed, SHALL be released before the error is returned. A release failure SHALL be logged and SHALL NOT fail the preview.
@@ -421,7 +367,7 @@ Before `PlaceOrders` runs, once stock is committed and the quote is fixed, `orde
 
 ### Requirement: Voucher holds of a checkout that placed no order are released durably
 
-Before the first `BindReservation` call, `order` SHALL record the reservation ids of every voucher hold the checkout took on the saga row. A recorded hold SHALL stay recorded until a `ReleaseReservation` call for it succeeds or the checkout's orders are placed. When compensation cannot release a recorded hold, or the process stops between binding and placement, or placement ends with an unknown outcome and no order row exists, the lifecycle sweep SHALL release the recorded holds of every saga that is not completed and has no order row, and SHALL clear each hold only after its release succeeded. A promotion answer of `released=false` for a hold already released or committed SHALL count as released.
+Before the first `BindReservation` call, `order` SHALL record the reservation ids of every voucher hold the checkout took on the saga row. A recorded hold SHALL stay recorded until a `ReleaseReservation` call for it succeeds or the checkout's orders are placed. When compensation cannot release a recorded hold, or the process stops between binding and placement, or placement ends with an unknown outcome and no order row exists, the lifecycle sweep SHALL release the recorded holds of every saga that is not completed and has no order row, and SHALL clear each hold only after its release succeeded. A sweep tick SHALL stop these calls at the first `UNAVAILABLE` or `DEADLINE_EXCEEDED` (`order-advertised-price`). A promotion answer of `released=false` for a hold already released or committed SHALL count as released.
 
 #### Scenario: Fulfilment: A failed release at compensation is retried by the sweep
 - **WHEN** a bind failure triggers compensation and `ReleaseReservation` fails for the shop hold
@@ -446,3 +392,52 @@ When `CommitReservation` answers `committed=false` or `ReleaseReservation` answe
 - **WHEN** the sweep commits an order's voucher and promotion answers `committed=false`
 - **THEN** the order's `voucher_settle_state` is 0 and a warning is logged
 - **VERIFIED BY**: `order` `internal/order` `TestSweepTreatsRefusedCommitAsSettled`
+
+### Requirement: A legacy voucher_code fills only the platform-voucher slot
+
+When `voucher_code` is set, the system SHALL treat it exactly as `platform_voucher_code` (one `ValidateAndReserve` with an empty `seller_id`, the selection subtotal and reservation id `platform:<checkout_id>`), with no SHOP auto-routing and no probe. A code whose echoed `scope` is not PLATFORM (a SHOP voucher, whatever seller it names, inside or outside the selection) and a code promotion does not know (it answers `valid=false`) SHALL be refused like any platform-slot refusal: `PreviewCheckout` SHALL report it `valid=false` with the reason and quote the totals without it; `CreateOrder` SHALL fail `FAILED_PRECONDITION` with the reason, place no order and leave no hold. A `ValidateAndReserve` call whose reply is lost SHALL fail `CreateOrder` with `UNAVAILABLE` and SHALL release the hold it may have taken. `voucher_code` set together with `platform_voucher_code`, or repeating a `shop_vouchers` code, is a malformed request: both RPCs SHALL fail `INVALID_ARGUMENT` before any promotion call.
+
+#### Scenario: Multishop checkout: A legacy platform code becomes the platform voucher
+- **WHEN** a client sends only voucher_code with a platform voucher on a two-shop selection
+- **THEN** the discount is split across both groups as a platform voucher
+- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodePlatformScopeRouted_MultishopCheckout`
+
+#### Scenario: Multishop checkout: A legacy shop code is refused as a platform voucher
+- **WHEN** a client sends only voucher_code with shop B's voucher on a two-shop selection, once to PreviewCheckout and once to CreateOrder, and again with the voucher of a shop that has no group in the selection
+- **THEN** the preview reports the code valid=false because the echoed scope is not PLATFORM with no shop discount on any group, CreateOrder fails FAILED_PRECONDITION with no order placed and no hold left, and no second ValidateAndReserve is made for a seller group
+- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeShopScopeRefused_MultishopCheckout`
+
+#### Scenario: Multishop checkout: An unknown legacy code is refused
+- **WHEN** a client sends voucher_code with a code promotion does not know, once to PreviewCheckout and once to CreateOrder
+- **THEN** the preview reports it valid=false with promotion's reason and the totals carry no discount, and CreateOrder fails FAILED_PRECONDITION with that reason, places no order and leaves no hold
+- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeUnknownRefused_MultishopCheckout`
+
+#### Scenario: Multishop checkout: A voucher named twice is rejected
+- **WHEN** a client sends the same code in voucher_code and in shop_vouchers, to PreviewCheckout and to CreateOrder
+- **THEN** both calls fail INVALID_ARGUMENT and no promotion call is made
+- **VERIFIED BY**: `order` `internal/rpc` `TestVoucherCodeNamedTwiceInvalidArgument`
+
+#### Scenario: Multishop checkout: Legacy and platform voucher fields together are rejected
+- **WHEN** a client sets both voucher_code and platform_voucher_code, to PreviewCheckout and to CreateOrder
+- **THEN** both calls fail INVALID_ARGUMENT and no promotion call is made
+- **VERIFIED BY**: `order` `internal/rpc` `TestLegacyAndPlatformVoucherTogetherInvalidArgument`
+
+#### Scenario: Multishop checkout: A promotion outage blocks a voucher checkout
+- **WHEN** `ValidateAndReserve` fails with a transport error during CreateOrder or PreviewCheckout
+- **THEN** the call fails UNAVAILABLE, no order is placed and every hold of the attempt is released
+- **VERIFIED BY**: `order` `internal/order` `TestVoucherTransportErrorUnavailable_MultishopCheckout`, `TestPreviewReleasesHoldsTakenBeforeResolutionError`, `TestSweepReleasesVoucherHoldsLeftByCompensation`
+
+#### Scenario: Multishop checkout: CreateOrder books voucher_code as the platform voucher
+- **WHEN** a buyer calls CreateOrder with only `voucher_code` naming a platform voucher, for items of 6000 from one shop and 4000 from another and a discount of 1000
+- **THEN** promotion is asked once with `cart_subtotal` 10000, the orders carry platform discounts of 600 and 400 with `platform_voucher_code` set, and both have an empty `voucher_code`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderVoucherCodeIsThePlatformVoucher`
+
+#### Scenario: Multishop checkout: CreateOrder refuses a shop code in voucher_code
+- **WHEN** a buyer calls CreateOrder with a shop voucher in `voucher_code`
+- **THEN** the call fails with `FAILED_PRECONDITION`, no order exists and no voucher hold is left
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderVoucherCodeRefusesAShopVoucher`
+
+#### Scenario: Multishop checkout: A lost voucher reply leaves no hold
+- **WHEN** promotion takes the hold for `voucher_code` but its reply is lost
+- **THEN** CreateOrder fails with `UNAVAILABLE`, no order exists and the hold is released
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderVoucherCodeLostReplyReleasesTheHold`

@@ -51,6 +51,8 @@ type Withdrawal struct {
 	Withdrawable int64 // max(0, Balance-Held)
 }
 
+func (w Withdrawal) Short() bool { return w.Balance < w.Held }
+
 // computeWithdrawal derives the split (design D7). Each credit is held for its
 // unrefunded remainder only (never below 0), so refunding a held sale consumes the money
 // held for it instead of free money; payouts never lower Held.

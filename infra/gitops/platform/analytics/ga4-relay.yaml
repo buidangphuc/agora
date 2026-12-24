@@ -43,6 +43,8 @@ spec:
   data:
     - secretKey: LOG_KEY_FP_SECRET
       remoteRef: { key: ga4-relay/config, property: LOG_KEY_FP_SECRET }
+    - secretKey: ERASURE_TOMBSTONE_SECRET
+      remoteRef: { key: ga4-relay/config, property: ERASURE_TOMBSTONE_SECRET }
     - secretKey: GA4_API_SECRET
       remoteRef: { key: ga4-relay/config, property: GA4_API_SECRET }
     - secretKey: GA4_MEASUREMENT_ID
@@ -96,12 +98,13 @@ spec:
             - { name: IDENTITY_EVENTS_TOPIC, value: "identity.events" }
             - { name: GA4_RELAY_ERASURE_CONSUMER_GROUP, value: "analytics.ga4-relay-erasure" }
             - { name: GA4_RELAY_ERASURE_DLQ_TOPIC, value: "identity.events.analytics-relay.dlq" }
-            - { name: WAREHOUSE_DRIVER, value: "duckdb" }
             - { name: DUCKDB_PATH, value: "/data/ga4-relay.duckdb" }
             - { name: ENV, value: "local" }
             - { name: GRPC_PORT, value: "50059" }
             - name: LOG_KEY_FP_SECRET
               valueFrom: { secretKeyRef: { name: ga4-relay-env, key: LOG_KEY_FP_SECRET } }
+            - name: ERASURE_TOMBSTONE_SECRET
+              valueFrom: { secretKeyRef: { name: ga4-relay-env, key: ERASURE_TOMBSTONE_SECRET } }
             - name: GA4_API_SECRET
               valueFrom: { secretKeyRef: { name: ga4-relay-env, key: GA4_API_SECRET } }
             - name: GA4_MEASUREMENT_ID

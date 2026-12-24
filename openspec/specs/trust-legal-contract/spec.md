@@ -1,7 +1,7 @@
 # trust-legal-contract Specification
 
 ## Purpose
-TBD - created by archiving change trust-legal-contract. Update Purpose after archive.
+Defines the additive proto contract for legal versions, privacy requests, account erasure, open obligations and KYC documents.
 
 ## Requirements
 
@@ -100,7 +100,7 @@ TBD - created by archiving change trust-legal-contract. Update Purpose after arc
 
 ### Requirement: Order and payment expose internal obligation RPCs
 
-`OrderService` in `platform/order/v1/order.proto` SHALL gain `rpc GetUserObligations(GetUserObligationsRequest) returns (GetUserObligationsResponse)` with `GetUserObligationsRequest {string user_id=1}` and `GetUserObligationsResponse {int32 open_buyer_orders=1, int32 open_seller_orders=2, int32 open_returns=3}`. `PaymentService` in `platform/payment/v1/payment.proto` SHALL gain `rpc GetPayoutObligations(GetPayoutObligationsRequest) returns (GetPayoutObligationsResponse)` with `GetPayoutObligationsRequest {string user_id=1}` and `GetPayoutObligationsResponse {int64 available_balance=1, int64 held_balance=2, int32 pending_payouts=3}`. Both comments SHALL state: internal, service-to-service only, SERVICE principal with scope `order.internal.read` or `payment.internal.read` respectively, USER, anonymous and admin principals get `PERMISSION_DENIED`, NOT routed at the gateway (501). The comments of `RequestPayout` and `RequestWalletPayout` SHALL state `FAILED_PRECONDITION` "seller verification required" unless the seller status is VERIFIED and `UNAVAILABLE` when verification cannot be read; no field of either request or response changes.
+`OrderService` in `platform/order/v1/order.proto` SHALL gain `rpc GetUserObligations(GetUserObligationsRequest) returns (GetUserObligationsResponse)` with `GetUserObligationsRequest {string user_id=1}` and `GetUserObligationsResponse {int32 open_buyer_orders=1, int32 open_seller_orders=2, int32 open_returns=3}`. `PaymentService` in `platform/payment/v1/payment.proto` SHALL gain `rpc GetPayoutObligations(GetPayoutObligationsRequest) returns (GetPayoutObligationsResponse)` with `GetPayoutObligationsRequest {string user_id=1}` and `GetPayoutObligationsResponse {int64 available_balance=1, int64 held_balance=2, int32 pending_payouts=3}`. Both comments SHALL state: internal, service-to-service only, SERVICE principal with scope `order.internal.read` or `payment.internal.read` respectively, USER, anonymous and admin principals get `PERMISSION_DENIED`, NOT routed at the gateway (501). The comment of `RequestPayout` SHALL state `FAILED_PRECONDITION` "seller verification required" unless the seller status is VERIFIED and `UNAVAILABLE` when verification cannot be read; no field of its request or response changes.
 
 #### Scenario: Trust legal contract: GetUserObligations exists with fixed messages
 - **WHEN** the descriptor test reads `OrderService`
@@ -123,13 +123,13 @@ TBD - created by archiving change trust-legal-contract. Update Purpose after arc
 - **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Payout gate wording is documented
-- **WHEN** a reader opens the comments of `RequestPayout` and `RequestWalletPayout`
-- **THEN** they contain "seller verification required", "VERIFIED", "FAILED_PRECONDITION" and "UNAVAILABLE"
+- **WHEN** a reader opens the comment of `RequestPayout`
+- **THEN** it contains "seller verification required", "VERIFIED", "FAILED_PRECONDITION" and "UNAVAILABLE"
 - **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Payout request fields are unchanged
-- **WHEN** the descriptor test reads `RequestPayoutRequest` and `RequestWalletPayoutRequest`
-- **THEN** their fields equal the committed pre-change expectations
+- **WHEN** the descriptor test reads `RequestPayoutRequest`
+- **THEN** its fields equal the committed pre-change expectations
 - **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Missing internal note is caught

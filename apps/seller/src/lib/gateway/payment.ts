@@ -13,7 +13,13 @@ export {
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { PayoutStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+
 import { formatDate } from "@/domain/dateTime";
+import type {
+  PayoutDetails,
+  PayoutStatusName,
+} from "@/features/seller/domain/payout";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -100,17 +106,50 @@ export async function listLedgerEntries(
   }
 }
 
-export async function requestWalletPayout(
+export async function requestPayout(
   sellerId: string,
-  amount: number,
+  details: PayoutDetails,
   idempotencyKey: string,
-): Promise<ViewWalletEntry | null> {
-  const res = await gateway().payment.requestWalletPayout({
+): Promise<void> {
+  await gateway().payment.requestPayout({
     sellerId,
-    amount: BigInt(Math.max(0, Math.round(amount))),
+    amount: BigInt(Math.max(0, Math.round(details.amount))),
+    bankCode: details.bankCode,
+    accountNumber: details.accountNumber,
+    accountName: details.accountName,
     idempotencyKey,
   });
-  return res.entry ? mapWalletEntry(res.entry) : null;
+}
+
+export interface ViewPayout {
+  id: string;
+  amount: number;
+  bankCode: string;
+  status: PayoutStatusName;
+  reason: string;
+  createdAt: string;
+}
+
+function payoutStatusName(status: PayoutStatus): PayoutStatusName {
+  if (status === PayoutStatus.COMPLETED) return "COMPLETED";
+  if (status === PayoutStatus.REJECTED) return "REJECTED";
+  return "PENDING";
+}
+
+export async function listPayoutHistory(
+  sellerId: string,
+): Promise<ViewPayout[]> {
+  const res = await gateway().payment.listPayoutHistory({ sellerId });
+  return res.payouts.map((p) => ({
+    id: p.id,
+    amount: Number(p.amount),
+    bankCode: p.bankCode,
+    status: payoutStatusName(p.status),
+    reason: p.resolutionReason,
+    createdAt: p.createdAt
+      ? formatDate(Number(p.createdAt.seconds) * 1000)
+      : "",
+  }));
 }
 
 export interface ViewOrderSettlement {

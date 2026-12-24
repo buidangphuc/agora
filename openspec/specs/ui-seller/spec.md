@@ -301,14 +301,16 @@ show an `Alert` with a retry link, and an empty series an `Empty`.
 create-ad-campaign and create-bundle SHALL be Server Actions returning `{ ok: boolean; error?: string; data?: T }`
 that call `revalidatePath` for their route; their client buttons SHALL show a pending state, be disabled while
 pending and when the action is not applicable (zero balance, current plan, fewer than 2 bundle items), and show a
-success or error toast. Payout SHALL require a confirm `Modal`; subscribe and cancel-subscription SHALL require a
+success or error toast. Payout SHALL require a confirm `Modal` that asks for the bank, the account number and the account name and calls
+`RequestPayout`; subscribe and cancel-subscription SHALL require a
 confirm `Modal` that states the charge or the period end. Plans SHALL mark the current plan with a `Tag`.
 
 #### Scenario: Payout confirms, pends and toasts
 
-- **WHEN** a seller with a positive balance activates "Rút tiền" and confirms
+- **WHEN** a seller with a positive balance activates "Rút tiền", enters the bank details and confirms
 - **THEN** the confirm button is pending then disabled, a success toast appears and the balance and ledger
   refresh
+- **VERIFIED BY**: e2e `frontend/ui_seller_orders_money.feature::Payout confirms, pends and toasts`
 
 #### Scenario: Payout is disabled without balance
 
@@ -684,3 +686,46 @@ the UI does not know SHALL be shown as its raw string, and an empty type as "—
 - **WHEN** a visitor without a session requests `/seller/wallet`
 - **THEN** the visitor is redirected to login and the response contains no ledger rows
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `guest is redirected to login`
+
+### Requirement: One payout submission never becomes two payouts
+
+The payout dialog SHALL send one idempotency key per submission and SHALL reuse it when the same submission is sent again. A definite refusal SHALL leave the fields editable as long as every attempt of the submission had an answer. Once an attempt has no definite answer (`UNAVAILABLE`, a timeout, a rate limit, an internal error or a lost connection), the dialog SHALL lock the amount, the bank details and the key until the submission succeeds, also after it is closed and opened again, and SHALL offer only to send the same submission again, because a replay returns the first payout with its first bank details. A definite refusal of such a retry SHALL show its reason and SHALL NOT unlock the dialog, because it says nothing about the first attempt. Loading the page again starts a new submission, with the payout history on the same page. The next submission after a success SHALL use a new key.
+
+#### Scenario: Seller payout: The dialog sends the bank details to RequestPayout
+- **WHEN** a seller enters 500000, the bank "VCB", an account number and an account name, and confirms
+- **THEN** the action sends the amount, the three bank fields and one key of 1 to 64 characters of `[A-Za-z0-9._:-]` to `RequestPayout`
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `asks for confirmation first, then pends and toasts`, `apps/seller/src/lib/gateway/payment.test.ts` `sends the bank details and the idempotency key`
+
+#### Scenario: Seller payout: Missing or malformed bank details are rejected in the form
+- **WHEN** the bank or the account name is empty, or the account number is not 6 to 19 digits
+- **THEN** the confirm button is disabled, and the action called with such input returns an error without a gateway call
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `cannot be confirmed without valid bank details`, `apps/seller/src/features/seller/actions.test.ts` `rejects invalid bank details without calling the gateway`
+
+#### Scenario: Seller payout: An attempt without an answer locks the fields
+- **WHEN** the call fails with `UNAVAILABLE`, and the seller closes the dialog, opens it again and confirms
+- **THEN** the amount and the bank fields are disabled with their first values, and the second call carries the same key and values
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `locks the fields while an attempt has no answer and resends the same submission`
+
+#### Scenario: Seller payout: A refused retry of an unanswered attempt stays locked
+- **WHEN** an attempt has no answer, its retry is definitely refused, and the seller closes the dialog, opens it again and confirms
+- **THEN** the dialog shows the reason of the refusal, the fields stay disabled with their first values, and every call carries the same key and values
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `keeps the submission locked when the retry of an unanswered attempt is refused`
+
+#### Scenario: Seller payout: A refused attempt can be corrected
+- **WHEN** the first call of a submission is refused with `FAILED_PRECONDITION`
+- **THEN** the dialog shows the reason and the fields stay editable
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `keeps the fields editable after a refusal`
+
+### Requirement: The wallet shows the payout history
+
+`/seller/wallet` SHALL list the seller's payouts from `ListPayoutHistory`, newest first, with the amount, the bank, the request date and the status in Vietnamese ("Đang chờ", "Đã chuyển tiền", "Bị từ chối"). A rejected payout SHALL show the reason of the admin. A failure to load the history SHALL show an `Alert` and SHALL NOT hide the balance or the ledger.
+
+#### Scenario: Seller payout: The history shows the status and the reject reason
+- **WHEN** a seller with a completed payout and a payout rejected with "Sai số tài khoản" opens the wallet
+- **THEN** the history shows both rows, the second with "Bị từ chối" and the reason
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `lists the payouts with their status and reject reason`
+
+#### Scenario: Seller payout: A failed history leaves the wallet usable
+- **WHEN** `ListPayoutHistory` fails
+- **THEN** the page shows an error for the history and still shows the balance and the ledger
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `a failed payout history leaves the balance and the ledger visible`

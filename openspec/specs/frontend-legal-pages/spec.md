@@ -1,7 +1,7 @@
 # frontend-legal-pages Specification
 
 ## Purpose
-TBD - created by archiving change frontend-legal-pages. Update Purpose after archive.
+Publishes the legal pages of the marketplace, and asks users to accept the current Terms and Privacy Policy at sign-up and after a change.
 
 ## Requirements
 

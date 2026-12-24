@@ -33,8 +33,8 @@ func requestPayout(pool *pgxpool.Pool, p store.PayoutRequest) (store.PayoutReque
 	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(), store.Holdback{}, p)
 }
 
-func resolvePayout(pool *pgxpool.Pool, id string, outcome store.PayoutStatus) (store.PayoutRequest, error) {
-	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), id, outcome, "reviewed", "resolver-fp")
+func resolvePayout(pool *pgxpool.Pool, id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
+	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), store.Holdback{}, id, outcome, "reviewed", "resolver-fp")
 }
 
 func mustRequestPayout(t *testing.T, pool *pgxpool.Pool, key string, amount int64) store.PayoutRequest {
@@ -306,6 +306,9 @@ func TestResolvePayoutSameOutcomeTwiceIsNoop(t *testing.T) {
 		}
 		if got.ID != p.ID || got.Status != store.PayoutStatusRejected {
 			t.Fatalf("resolve #%d returned %+v", i+1, got)
+		}
+		if want := i == 1; got.AlreadyResolved != want {
+			t.Fatalf("resolve #%d already resolved = %t, want %t", i+1, got.AlreadyResolved, want)
 		}
 	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM wallet_ledger WHERE reference_id = $1`, "payout-reject:"+p.ID); n != 1 {

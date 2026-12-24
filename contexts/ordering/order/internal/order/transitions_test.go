@@ -33,13 +33,15 @@ func legal(from, to store.OrderStatus, actor order.Actor) bool {
 		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorBuyer}:  true,
 		{store.OrderStatusPaid, store.OrderStatusCancelled, order.ActorBuyer}:     true,
 		// Order expiry: System may cancel only from Pending
-		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorSystem}: true,
+		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorSystem}:      true,
+		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorEnforcement}: true,
+		{store.OrderStatusPaid, store.OrderStatusCancelled, order.ActorEnforcement}:    true,
 	}
 	return table[k{from, to, actor}]
 }
 
 func TestAllowedFrom_MatchesTheTableForEveryPair(t *testing.T) {
-	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem} {
+	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorEnforcement} {
 		for _, to := range allStatuses {
 			allowed := map[store.OrderStatus]bool{}
 			for _, f := range order.AllowedFrom(to, actor) {

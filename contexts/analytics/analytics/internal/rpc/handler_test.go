@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -239,7 +240,7 @@ func TestReflectionOffByDefault(t *testing.T) {
 	stream, err := rpb.NewServerReflectionClient(conn).ServerReflectionInfo(ctx)
 	if err == nil {
 		err = stream.Send(&rpb.ServerReflectionRequest{MessageRequest: &rpb.ServerReflectionRequest_ListServices{ListServices: "*"}})
-		if err == nil {
+		if err == nil || errors.Is(err, io.EOF) {
 			_, err = stream.Recv()
 		}
 	}

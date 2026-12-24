@@ -14,12 +14,6 @@ import (
 
 const serviceName = "analytics"
 
-// Warehouse driver identifiers selected by WAREHOUSE_DRIVER.
-const (
-	DriverDuckDB   = "duckdb"
-	DriverBigQuery = "bigquery"
-)
-
 // Settings is the whole configuration surface.
 type Settings struct {
 	sdkconfig.Runtime
@@ -89,15 +83,9 @@ func (e *Erasure) ResolveFor(rt sdkconfig.Runtime) error {
 	return errors.New("ERASURE_TOMBSTONE_SECRET must not be empty")
 }
 
-// Warehouse selects and configures the WarehouseWriter adapter.
+// Warehouse configures the DuckDB warehouse and its Parquet export.
 type Warehouse struct {
-	Driver string `env:"WAREHOUSE_DRIVER" default:"duckdb"`
-
 	DuckDBPath string `env:"DUCKDB_PATH" default:"/data/analytics.duckdb"`
-
-	BigQueryProject string `env:"BIGQUERY_PROJECT" default:""`
-	BigQueryDataset string `env:"BIGQUERY_DATASET" default:"analytics"`
-	BigQueryTable   string `env:"BIGQUERY_TABLE" default:"tracking_events"`
 
 	ParquetExportPath            string `env:"PARQUET_EXPORT_PATH" default:""`
 	ParquetExportIntervalSeconds int    `env:"PARQUET_EXPORT_INTERVAL_SECONDS" default:"0"`
@@ -109,8 +97,10 @@ type Batch struct {
 	FlushIntervalSeconds int `env:"BATCH_FLUSH_INTERVAL_SECONDS" default:"2"`
 }
 
-// Tracking holds the thresholds GetTrackingQualityReport derives its status from.
+// Tracking holds the retention of tracking data and the thresholds
+// GetTrackingQualityReport derives its status from.
 type Tracking struct {
+	RetentionMonths        int     `env:"TRACKING_RETENTION_MONTHS" default:"13"`
 	StaleAfterSeconds      int     `env:"TRACKING_STALE_AFTER_SECONDS" default:"900"`
 	LagP95MaxSeconds       int     `env:"TRACKING_LAG_P95_MAX_SECONDS" default:"300"`
 	MissingListingMaxRatio float64 `env:"TRACKING_MISSING_LISTING_MAX_RATIO" default:"0.05"`
@@ -123,6 +113,7 @@ type Recs struct {
 
 // GA4 configures the daily GA4 export import and the purchase relay.
 type GA4 struct {
+	BigQueryProject       string  `env:"BIGQUERY_PROJECT" default:""`
 	ExportDataset         string  `env:"GA4_EXPORT_DATASET" default:""`
 	FixtureDir            string  `env:"GA4_EXPORT_FIXTURE_DIR" default:""`
 	ImportAt              string  `env:"GA4_IMPORT_AT" default:"03:30"`
@@ -176,6 +167,9 @@ func (s Settings) Validate() error {
 	}
 	if s.Warehouse.ParquetExportIntervalSeconds < 0 {
 		return fmt.Errorf("PARQUET_EXPORT_INTERVAL_SECONDS must be >= 0: %d", s.Warehouse.ParquetExportIntervalSeconds)
+	}
+	if s.Tracking.RetentionMonths <= 0 {
+		return fmt.Errorf("TRACKING_RETENTION_MONTHS must be > 0: %d", s.Tracking.RetentionMonths)
 	}
 	if s.Tracking.StaleAfterSeconds <= 0 {
 		return fmt.Errorf("TRACKING_STALE_AFTER_SECONDS must be > 0: %d", s.Tracking.StaleAfterSeconds)
@@ -240,19 +234,8 @@ func (s Settings) Validate() error {
 			}
 		}
 	}
-	switch s.Warehouse.Driver {
-	case DriverDuckDB:
-		if strings.TrimSpace(s.Warehouse.DuckDBPath) == "" {
-			return errors.New("DUCKDB_PATH is required when WAREHOUSE_DRIVER=duckdb")
-		}
-	case DriverBigQuery:
-		if strings.TrimSpace(s.Warehouse.BigQueryProject) == "" ||
-			strings.TrimSpace(s.Warehouse.BigQueryDataset) == "" ||
-			strings.TrimSpace(s.Warehouse.BigQueryTable) == "" {
-			return errors.New("BIGQUERY_PROJECT, BIGQUERY_DATASET and BIGQUERY_TABLE are required when WAREHOUSE_DRIVER=bigquery")
-		}
-	default:
-		return fmt.Errorf("WAREHOUSE_DRIVER must be %q or %q, got %q", DriverDuckDB, DriverBigQuery, s.Warehouse.Driver)
+	if strings.TrimSpace(s.Warehouse.DuckDBPath) == "" {
+		return errors.New("DUCKDB_PATH must not be empty")
 	}
 	return nil
 }

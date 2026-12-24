@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -17,7 +18,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 const (
@@ -48,10 +48,6 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("open warehouse: %w", err)
 	}
 	stack.Push(func(context.Context) error { return w.Close() })
-	lw, ok := w.(warehouse.ListingSellerWriter)
-	if !ok {
-		return fmt.Errorf("warehouse driver %q cannot store listing sellers", s.Warehouse.Driver)
-	}
 
 	client, err := newGroupClient(s, &stack, s.Kafka.ListingReplayGroup, []string{s.Kafka.ListingTopic},
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()), kgo.RetryTimeout(replayRetryTimeout))
@@ -65,7 +61,7 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 	}
 	logger.InfoContext(ctx, "listing replay starting", "topic", s.Kafka.ListingTopic, "group", s.Kafka.ListingReplayGroup, "partitions", len(ends))
 
-	handle := events.NewListingHandler(lw, fp, logger)
+	handle := events.NewListingHandler(w, fp, logger)
 	var replayed int
 	for len(ends) > 0 {
 		fetches := client.PollFetches(ctx)
@@ -100,7 +96,8 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 			}
 		})
 		if len(batch) > 0 {
-			if hErr := handle(ctx, batch); hErr != nil {
+			var undecodable consume.PartialError
+			if hErr := handle(ctx, batch); hErr != nil && !errors.As(hErr, &undecodable) {
 				client.AllowRebalance()
 				return hErr
 			}

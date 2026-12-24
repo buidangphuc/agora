@@ -1,7 +1,7 @@
 # recsys-candidate-attributes Specification
 
 ## Purpose
-TBD - created by archiving change recsys-candidate-attributes. Update Purpose after archive.
+Stores seller, category and visibility with each cached recommendation candidate, so that hidden listings are never shown.
 
 ## Requirements
 
