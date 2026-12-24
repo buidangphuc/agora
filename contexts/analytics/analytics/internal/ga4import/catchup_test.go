@@ -149,6 +149,44 @@ func TestAFailedDayIsImportedByALaterPass(t *testing.T) {
 	}
 }
 
+type hangingDaySource struct {
+	ga4import.Source
+	day time.Time
+}
+
+func (s hangingDaySource) Extract(ctx context.Context, day time.Time) (*ga4import.Extract, error) {
+	if day.Equal(s.day) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	return s.Source.Extract(ctx, day)
+}
+
+func TestADayThatHangsDoesNotStopTheOtherDays(t *testing.T) {
+	dir := t.TempDir()
+	w := open(t)
+	addRuns(t, w, daysAgo(7), daysAgo(6), daysAgo(5), daysAgo(4))
+	fixtureDay(t, dir, daysAgo(2))
+	fixtureDay(t, dir, daysAgo(1))
+	imp := catchUpImporter(t, config.GA4{FixtureDir: dir}, "ga4export", w, at(catchUpToday, 12, 0))
+	imp.SetSource(hangingDaySource{Source: ga4import.NewFixtureSource(dir), day: daysAgo(3)})
+	imp.SetDayLimit(3 * time.Second)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	var logs bytes.Buffer
+	if err := imp.CatchUp(ctx, slog.New(slog.NewTextHandler(&logs, nil))); err != nil {
+		t.Fatalf("the pass stopped at the hanging day: %v, runs = %v, logs = %q", err, runDays(t, w), logs.String())
+	}
+	want := isoDays([]time.Time{daysAgo(7), daysAgo(6), daysAgo(5), daysAgo(4), daysAgo(2), daysAgo(1)})
+	if got := runDays(t, w); !slices.Equal(got, want) {
+		t.Errorf("runs = %v, want %v", got, want)
+	}
+	if n := strings.Count(logs.String(), "level=WARN"); n != 1 || !strings.Contains(logs.String(), "dates=["+daysAgo(3).Format("2006-01-02")+"]") {
+		t.Errorf("want one WARN that lists only the hanging day, got\n%s", logs.String())
+	}
+}
+
 func TestAPassDoesNothingWhenUnconfigured_TheJobIsANoOpWhenUnconfigured(t *testing.T) {
 	dir := t.TempDir()
 	fixtureDay(t, dir, daysAgo(2))
