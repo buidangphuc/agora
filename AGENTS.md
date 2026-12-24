@@ -45,25 +45,25 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001 and admin :3002 via the gateway :8080 | — |
 | **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
-| **search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
-| **engagement** | Go | Favorites, stats, reviews, Q&A, disputes | :50054 |
+| **search** | Go | Consumes `listing.events`, `order.events` and `engagement.events` → OpenSearch; search/suggest (read-model), saved searches | :50052 |
+| **engagement** | Go | Favorites, stats, reviews, Q&A, disputes, reports, follows, collections, loyalty | :50054 |
 | **order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
 | **payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
 | **chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
 | **notification**| Go | In-app notification center | :50058 |
 | **gateway** | Go | Connect edge: verify JWT once, rate-limit/CORS, forward to services | :8080 (HTTP) |
 | **buyer** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
-| **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (FE-0006) | :3001 |
-| **admin** | TS | Next.js 15 admin app on its own host (FE-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
+| **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, seller onboarding for a signed-in account without `listing.write`, an access-denied page for a restricted one, logout clears only `seller_*` (FE-0006) | :3001 |
+| **admin** | TS | Next.js 15 admin app on its own host (FE-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, a `/label` page for the `labeler` role, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
 | **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
-| **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
+| **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` (and `identity.events` for erasure) into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
 | **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
 | **referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
 | **audit** | Go | Audit event log (owns its DB) | :50066 |
 | **eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
-| **recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
+| **recsys** | Python | Offline trainer (ALS, GBDT ranker, Two-Tower) + candidate indexing (owns a Qdrant collection and the `recs:*` keys in Redis, no DB); two Kafka consumers: `recsys-nearline` and `recsys-erasure` | — |
 | **modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
 | **finetune** | Python | Learning project: LLM fine-tune pipeline imported from MLOps (Qwen2.5-0.5B on AG News); gated training job, its weekly schedule suspended, publishing `finetune-classifier` to the shared registry; no consumer | — |
 | **featurestore** | Python | Batch job (`python -m featurestore materialize`) that turns warehouse Parquet exports into an offline snapshot and Redis online features; not a server (no port, proto, events or DB) | — |
@@ -114,26 +114,28 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 ## 4. How the pieces wire
 
 - **Auth (ADR-0003 + ADR-0006).** `identity` signs an **RS256** JWT (roles:
-  admin/seller/buyer → scopes) with a private key it alone holds, and publishes
+  admin/labeler/seller/buyer → scopes) with a private key it alone holds, and publishes
   its public key(s) at `GET /.well-known/jwks.json` (:50063). `gateway` is
   the **only** JWT verifier: it fetches + caches identity's JWKS and verifies the
   bearer by `kid` (holding **no** signing secret), resolves a
   `Principal{id,type,scopes}`, and forwards it to services as trusted
-  `x-principal-{id,type,scopes}` gRPC metadata, plus `x-principal-sid` from the
-  token's `sid` (rebuilt each hop, so a client cannot spoof it). Anonymous → public scopes. Services trust the forwarded
+  `x-principal-{id,type,scopes}` gRPC metadata, all rebuilt each hop, so a client
+  cannot spoof them. The identity RPCs that need the session (password change, hand-off, become seller, account
+  deletion) also get `x-principal-sid` from the token's `sid`. Anonymous → public scopes. Services trust the forwarded
   principal and gate RPCs with scope checks (`RequireScopes`). Identity reads
   `JWT_PRIVATE_KEY`+`JWT_KID` (Vault, identity-only); the gateway reads only
   `JWKS_URL`. There is no shared `JWT_SECRET`.
 - **CQRS (ADR-0005).** `listing` is the write-model (source of truth). On
-  create/update/delete it publishes a `ListingChanged` event to Kafka
-  `listing.events`. `search` consumes and upserts/deletes into OpenSearch —
+  create/update/delete it publishes a `ListingChanged` event, and on a stock change a
+  `ListingStockChanged` event, to Kafka `listing.events` through its outbox. `search` consumes and upserts/deletes into OpenSearch —
   a rebuildable read-model (replay the topic to rebuild; it holds nothing the
   events don't carry). Search is hybrid by default:
-  lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; see `contexts/catalog/search/README.md`.
+  lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; without embeddings it answers with the lexical part only, which is the case in the compose stack
+  (it sets no `MODEL_SERVER_URL`). See `contexts/catalog/search/README.md`.
 - **Proto distribution (ADR-0021).** `.proto` files live only in `contracts`.
   All Go units share `packages/go/gen`, which `make proto` writes from `contracts/buf.gen.yaml` for the whole contract.
-  Every other consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
-  runs `buf generate` **in its own tree** (`ai`: `scripts/gen_proto.py`; the three apps share `packages/web/contract`). Generated code is gitignored.
+  Every other consumer reads them there, lists the packages it uses, and generates **in its own tree**: the three apps
+  share `packages/web/contract` (`paths` in its `buf.gen.yaml`), `ai` runs `scripts/gen_proto.py` (`PACKAGES`). Generated code is gitignored.
   `tools/asdlc/repo_doctor.py` fails on a second copy.
 
 ## 5. Local run
@@ -163,14 +165,16 @@ tools/seed/seed-marketplace.sh
 ```
 
 Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, listing `:50051`, search `:50052`,
-identity `:50053`, engagement `:50054`, promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`. Modelserve router: `:8100`. Infra: redis `6379`, qdrant `6333/6334`, redpanda `19092` (host),
+identity `:50053`, engagement `:50054`, order `:50055`, payment `:50056`, chat `:50057`, notification `:50058`, analytics `:50059`,
+ai `:50060` (gRPC; HTTP `:8000`, host port 8001), promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`, eval `:50067`. Modelserve router: `:8100`.
+Of the services only the gateway, the apps and `ai` have a host port. Infra: postgres `5432`, redis `6379`, minio `9000/9001`, flipt `8083`, qdrant `6333/6334`, redpanda `19092` (host),
 opensearch `9200`, otel-collector `4317` and Grafana `3003` (compose profile `observability`, off by default), MLflow `5050` (backed by `postgres-mlflow`, which has
 no host port — reach it only from the compose network), Langfuse `3030` (compose profile `langfuse`, off by default).
 
-Gateway env (must match reality): `HTTP_PORT`, `UPSTREAM_{AI,ANALYTICS,AUDIT,CHAT,EVAL,
+Gateway env (main settings; all of them in `edge/gateway/.env.example`): `GRPC_PORT` (the HTTP edge port, 8080), `UPSTREAM_{AI,ANALYTICS,AUDIT,CHAT,EVAL,
 ENGAGEMENT,IDENTITY,LISTING,NOTIFICATION,ORDER,PAYMENT,PROMOTION,RECOMMENDATION,REFERRAL,
-SEARCH,VERIFICATION}_ADDR`, `JWKS_URL`, `RATE_LIMIT_RPS/BURST`, `CORS_ORIGINS`,
-`OTEL_EXPORTER_OTLP_ENDPOINT`. (No shared `JWT_SECRET` — ADR-0006 made the gateway
+SEARCH,VERIFICATION}_ADDR`, `JWKS_URL`, `RATE_LIMIT_RPS/BURST`, `CORS_ORIGINS`, `TRUSTED_PROXIES`,
+`KAFKA_BROKERS`, `OTEL_EXPORTER_OTLP_ENDPOINT`. (No shared `JWT_SECRET` — ADR-0006 made the gateway
 a verify-only party that holds no signing material; it fetches identity's JWKS.)
 
 ## 5b. Training & model registry (ADR-0017)
@@ -246,7 +250,7 @@ make contract-check   # the merge gate: lint, breaking check, dashboards
 
 - **Proto-first, buf v2**, managed mode; STANDARD lint (except
   `ENUM_ZERO_VALUE_SUFFIX`), breaking check = FILE. All contract changes additive.
-- **Go services mirror the FastAPI reference** template: reflection-based config
+- **Go services share `packages/go`** (ADR-0016, ADR-0023): reflection-based config
   with `env:`/`default:` struct tags + a `.env.example` drift gate; bootstrap
   Resources/lifecycle (pgxpool + health); gRPC transport + interceptors;
   in-process gRPC tests on ephemeral ports. `gofmt` + `go vet` + `go test` clean.
@@ -261,7 +265,7 @@ make contract-check   # the merge gate: lint, breaking check, dashboards
   packages of the one npm workspace at the repo root (`npm ci` there, one
   `package-lock.json`; `docs/frontend/adr/FE-0009-one-npm-workspace.md`). A change to a
   shared package must keep all three apps green.
-  Gate per app: `npm run check` (biome + tsc + token lint + vitest) and `npm run build`.
+  Gate per app: `npm run check` (biome + tsc + token lint + import boundaries + vitest) and `npm run build`.
 - **Financially sensitive** (payments / wallet / boost): **mock/placeholder only**
   — never implement real money movement.
 - **Commits** authored as `Bùi Đăng phúc <95173128+buidangphuc@users.noreply.github.com>`, and
@@ -278,11 +282,10 @@ where things are.
 
 ## 9. Deliberately not built yet (open seams)
 
-Still open: **real** payments/wallet/boost (mock only — policy §7), search
-ranking + recommendation surfacing (waiting on data),
+Still open: **real** payments/wallet/boost (mock only — policy §7),
 service-to-service **zero-trust** (mTLS / services reject non-gateway
-`x-principal-*` — ADR-0010 adds the interim NetworkPolicy),
-automated key-rotation scheduling.
+`x-principal-*` — the interim NetworkPolicy of ADR-0010 is in the chart but switched on only for `ai`),
+automated key-rotation scheduling. The full list of open work is `BACKLOG.md`.
 
 
 ## 9b. Spec-driven development (OpenSpec) — how to add a feature
@@ -303,7 +306,7 @@ so many changes/agents run in parallel (each change is an isolated
 
 - Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, decision engine, initiative workflow, test guard, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 - Config and profile (`solo` / `team`): `asdlc.config.yaml`; gates: `tools/gates/`; scripts: `tools/asdlc/`; agents/skills: `.claude/`.
-- Skills: `initiative-plan` -> human lock -> `initiative-build` -> `feature-run`; `spec-clarify` before the lock; `release` for phase 8.
+- Skills: `initiative-plan` -> human lock -> `initiative-build` -> `feature-run`; `spec-clarify` before the lock; `release` for phase 8. By task: `proto-change` (contract), `new-go-service`, `web` (`packages/web`), `spec-to-e2e`, `spec-dispatch`, `docs-sync`, `repo-doctor`, `gate-digest`.
 - The `implementer` subagent cannot edit test files (`.claude/hooks/guard-tests.sh`); only `test-author` / `e2e-author` do.
 - **Superpowers scope:** the Superpowers plugin is enabled at project scope (`.claude/settings.json` `enabledPlugins`). Workers may use only `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:using-git-worktrees` and `superpowers:verification-before-completion`. Its `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development` and `finishing-a-development-branch` skills must not be used (even if its SessionStart hook suggests them): OpenSpec + `parallel-scrum` / `initiative-plan` own planning, so there is exactly one planning process.
 
@@ -312,7 +315,8 @@ so many changes/agents run in parallel (each change is an isolated
 - `docs/architecture/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
 - `docs/architecture/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in the root `units.yaml`.
 - `docs/architecture/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
-- `docs/architecture/CONTRACT_VERSIONING_GUIDE.md` — how a proto package evolves (Vietnamese).
+- `docs/architecture/` also has `DATA_ARCHITECTURE.md`, `SECURITY_AND_RELIABILITY.md`, `CONTRACT_VERSIONING_GUIDE.md` and
+  `TAG_CLASSIFIER_AND_FILTER_ENRICHMENT.md`.
 - `docs/adr/` — the ADRs: async broker, auth, observability, search read-model, saga, zero-trust, model serving, Go services,
   bounded contexts, one proto source and more. The first lines of each give its status.
 - `infra/compose/README.md` (local infra, ports, databases), `infra/gitops/README.md` and `infra/cluster/README.md` (cluster).
