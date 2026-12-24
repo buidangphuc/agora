@@ -1,6 +1,6 @@
 # ADR-0005 — Search read-model (OpenSearch lexical → hybrid)
 
-**Status:** Accepted · **Date:** 2026-08-30
+**Status:** Accepted; amended 2026-12-24 (recommendations live in `ai`) · **Date:** 2026-08-30
 
 ## Context
 
@@ -42,3 +42,8 @@ hybrid without a rewrite or a contract change.
   user-behavior events + calling model-server — not folded into search.
 - Because the index is a replayable projection, schema/mapping changes are handled
   by reindex-from-Kafka, not fragile in-place migrations.
+
+## Note (2026-12-24)
+
+There is no `team-reco`. The `ai` unit serves `platform.recommendation.v1.RecommendationService`, and `recsys` trains its
+models offline (contexts: `docs/architecture/CONTEXT_MAP.md`). Recommendations stay outside `search`, as decided above.
