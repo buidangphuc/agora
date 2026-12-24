@@ -195,7 +195,6 @@ units:
     cluster: chart
     risk: []
     calls:
-      modelserve: [RAG_EMBED_SERVER_URL]
       listing: [ASSISTANT_LISTING_ADDR]
       eval: [UPSTREAM_EVAL_ADDR]
       search: [RECS_SEARCH_ADDR]
