@@ -499,6 +499,7 @@ features:
 
   - id: order.rrs-concurrent-return-requests-cannot-exceed-the-order-total
     title: Concurrent return requests cannot exceed the order total
+    kind: invariant
     persona: seller
     priority: P1
     summary: Concurrent return requests cannot exceed the order total
@@ -517,6 +518,8 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/return_cas_test.go::TestReturnRepoContract_Postgres"
+      property:
+        - "contexts/ordering/order/internal/store/return_property_test.go::TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-an-rma-refund-larger-than-what-remains-refunds-only-the-rema
@@ -1944,6 +1947,7 @@ features:
     notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
   - id: order.oaa-refused-return-calls-write-no-event
     title: "Order audit: Refused return calls write no event"
+    kind: authz
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-admin-audit."
@@ -1953,6 +1957,9 @@ features:
       - "Order audit: Refused return calls write no event"
     tags: [security, audit, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_status_access_test.go::TestUpdateReturnStatusIsRefusedToEveryoneButTheSellerOfTheReturn"
     notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusRefusedWritesNoAudit. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-invalid-return-transition-by-an-admin-keeps-the-audit-row
     title: "Order audit: Invalid return transition by an admin keeps the audit row"
@@ -4890,6 +4897,7 @@ features:
     covered_by: "order/multishop_checkout.feature::Multishop checkout: Two shops are quoted per group, not as one total"
   - id: order.omc-platform-discount-splits-across-groups-and-sums
     title: "Multishop checkout: Platform discount splits across groups and sums back"
+    kind: invariant
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change order-multishop-checkout."
@@ -4899,6 +4907,11 @@ features:
       - "Multishop checkout: Platform discount splits across groups and sums back"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutProratesPlatformDiscount"
+      property:
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsUpTo600MillionVNDPerShop"
     notes: "VERIFIED BY order `internal/order` `TestQuoteCheckoutProratesPlatformDiscount`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-remainder-ties-go-to-the-lowest-seller-id
     title: "Multishop checkout: Remainder ties go to the lowest seller id"
@@ -5674,6 +5687,7 @@ features:
 
   - id: order.dispute-refund-two-returns-cannot-both-be-re-approved-past-the-total
     title: "Dispute refund: Two returns cannot both be re-approved past the total"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Scenario of change order-dispute-refund."
@@ -5683,6 +5697,9 @@ features:
       - "Dispute refund: Two returns cannot both be re-approved past the total"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/ordering/order/internal/store/return_property_test.go::TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach"
     notes: "VERIFIED BY order `internal/store` `TestReapproveReturnConcurrentSerialised` (Postgres). Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-seller-favour-ruling-moves-no-return-and-no-money
@@ -5755,6 +5772,7 @@ features:
 
   - id: order.dispute-refund-redelivered-event-refunds-once
     title: "Dispute refund: Redelivered event refunds once"
+    kind: async_event
     persona: buyer
     priority: P1
     summary: "Scenario of change order-dispute-refund."
@@ -5764,6 +5782,9 @@ features:
       - "Dispute refund: Redelivered event refunds once"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute"
     notes: "VERIFIED BY order `internal/events` `TestDisputeRedeliveryRefundsOnce`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-second-ruling-event-on-a-refunded-return-is-acknowledged
@@ -6377,6 +6398,7 @@ features:
     notes: "VERIFIED BY order `internal/store` `TestPaidTransitionRollsBackWhenOutboxFails`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-the-relayer-publishes-keyed-by-order-id
     title: "The relayer publishes keyed by order id"
+    kind: async_event
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6386,6 +6408,9 @@ features:
       - "The relayer publishes keyed by order id"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunPublishesFactsCommittedWhileTheBrokerWasDownOnceAndInOrderPerOrder"
     notes: "VERIFIED BY order `internal/events` `TestRelayerPublishesKeyedByOrderID`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-pending-row-is-claimed-within-one-poll-interval
     title: "A pending row is claimed within one poll interval"
@@ -6437,6 +6462,7 @@ features:
     notes: "VERIFIED BY order `internal/events` `TestPaidEnvelopeMatchesContract`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-settled-payment-moves-the-order-to-paid-once
     title: "A settled payment moves the order to PAID once"
+    kind: async_event
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6446,6 +6472,9 @@ features:
       - "A settled payment moves the order to PAID once"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunMovesAnOrderToPaidOnceForASettlementProducedBeforeTheFirstStart"
     notes: "VERIFIED BY order `internal/events` `TestPaymentRedeliveryAppliesOnce`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-transient-failure-is-retried-and-then-parked
     title: "A transient failure is retried and then parked"
@@ -7519,6 +7548,7 @@ features:
 
   - id: order.opb-shop-and-platform-voucher-split
     title: "Shop and platform voucher split"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Unit-verified scenario of change order-paid-price-breakdown."
@@ -7528,6 +7558,9 @@ features:
       - "Shop and platform voucher split"
     tags: [order, outbox, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/ordering/order/internal/app/paid_breakdown_property_test.go::TestPaidEventsCarryTheBreakdownWhenTheDiscountsFitEachShopTotal"
     notes: "VERIFIED BY order internal/events TestPaidEventSplitsShopAndPlatformDiscount. Not producible end to end through the gateway (unit level)."
 
   - id: order.opb-no-discount-sets-explicit-zeros
@@ -8193,6 +8226,7 @@ features:
 
   - id: order.obc-the-discount-is-allocated-exactly-with-the-remainder-on-the-last-line
     title: "The discount is allocated exactly with the remainder on the last line"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
@@ -8212,6 +8246,8 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddAllocatesRemainderOnLastLine"
+      property:
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesUpTo90MillionVND"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-adding-the-same-bundle-again-increases-every-line
