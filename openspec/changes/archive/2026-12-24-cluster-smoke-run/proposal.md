@@ -12,7 +12,8 @@ make its idempotency key, and a browser drops the `Secure` cookies of `staging`.
 - The buyer journey needs no admin: the seller of the listing offers the voucher, through the public API.
 - The buyer journey proves the purchase with the page's own beacon and the seller funnel, not with the warehouse file.
 - `smoke` and `smoke-staging` run one script. It accepts only the kind cluster of this machine, forwards `qdrant`, `valkey` and
-  the gateway for the length of the run, and closes them. It opens the buyer app over `https`.
+  the gateway for the length of the run, and closes them. It opens the buyer app over `https`
+  and pauses between browser actions: at full speed one buyer passes the default rate limit of the gateway (20 calls/s, burst 40).
 - `analytics` reads the forecast store in the cluster.
 
 ## Capabilities

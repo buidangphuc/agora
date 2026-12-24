@@ -54,7 +54,8 @@ bootstrap script. To add a service, see `infra/gitops/README.md`.
 - `e2e/.venv` with Chromium (`make -C e2e install`).
 
 The browser opens the buyer app over `https`, with the default certificate of ingress-nginx: over plain `http` the checkout
-has no `crypto.randomUUID` and the browser drops the `Secure` cookies of staging.
+has no `crypto.randomUUID` and the browser drops the `Secure` cookies of staging. It pauses 500 ms
+between actions, because the cluster keeps the default rate limit of the gateway (20 calls/s per user, burst 40), which compose raises.
 
 The script also forwards `qdrant` (is a recommendation model served) and `valkey` (the seller journey stores a forecast, because
 the cluster has no payment provider and so no paid order the nightly job could read) to free loopback ports, and closes every

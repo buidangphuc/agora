@@ -139,7 +139,7 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 
 ## Known gaps
 
-- Last cluster run: 2026-12-23, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
+- Last cluster run: 2026-12-24, `make -C infra/cluster smoke` 5 of 5, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
 - The buyer image is the compose one, so its browser tracking goes to `http://localhost:8080`. `make -C infra/cluster smoke` forwards the gateway there for its run; at any other time the tracking of a cluster page is lost.
 - An order cannot be placed from `http://marketplace.localtest.me`: `crypto.randomUUID` exists only in a secure context. Open the buyer app over `https` (default certificate of ingress-nginx), as `make -C infra/cluster smoke` does.
 - `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. Vault runs in memory, so they are lost when its pod restarts.

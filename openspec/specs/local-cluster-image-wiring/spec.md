@@ -119,12 +119,13 @@ SHALL name the kube context `kind-marketplace` in every cluster call and SHALL r
 API server is not on loopback. For the length of the run it SHALL forward `qdrant` and `valkey` to free loopback ports, and the
 gateway of the environment to `localhost:8080`, the address the buyer image sends its tracking to. It SHALL refuse to run when
 that port is in use, and SHALL close every forward when it ends. It SHALL need no admin account. The browser SHALL open the buyer
-app over `https`, because the checkout needs a secure context and `staging` sets `Secure` cookies.
+app over `https`, because the checkout needs a secure context and `staging` sets `Secure` cookies, and SHALL pause between
+actions so that one user stays under the default per-user rate limit of the gateway.
 
 #### Scenario: The smoke run forwards its stores and closes them
 
 - **WHEN** the smoke script runs for `local`, then for `staging`
-- **THEN** the suite gets the `https` address of the buyer app and the addresses of the forwarded `qdrant` and `valkey`, the gateway of that environment is on port 8080, and no forward is left after the run
+- **THEN** the suite gets the `https` address of the buyer app and the addresses of the forwarded `qdrant` and `valkey`, the gateway of that environment is on port 8080, the browser pauses 500 ms between actions, and no forward is left after the run
 - **VERIFIED BY**: `infra/gitops/tests/test_cluster_smoke.py` `test_the_stores_and_the_gateway_are_forwarded_for_the_run_only`
 
 #### Scenario: The smoke run refuses another cluster

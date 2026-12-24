@@ -61,4 +61,4 @@ cd "${ROOT}/e2e"
 BASE_URL="https://${SITE}" GATEWAY_URL="http://${API}" HEADLESS=true \
   QDRANT_URL="http://127.0.0.1:${QDRANT_PORT}" \
   FSM_REDIS_HOST=127.0.0.1 FSM_REDIS_PORT="${VALKEY_PORT}" \
-  .venv/bin/python -m pytest -m smoke -q
+  .venv/bin/python -m pytest -m smoke --slowmo 500 -q
