@@ -39,7 +39,7 @@ GA4_USER_ID_KEY = "E2E_GA4_USER_ID_HMAC_KEY"
 NO_TESTS = 5
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
-NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
+NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL", "BUYER_APP_URL"}
 OPTIONAL_HOSTS = {"otel-collector", "jaeger", "prometheus", "grafana", "kafka-ui"}
 GATEWAY_FANOUT = re.compile(r"^UPSTREAM_")
 FRONTEND_ARGS = {
@@ -53,6 +53,7 @@ FRONTEND_ORIGINS = {
 }
 CODE_DEFAULTS = {
     "listing": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
+    "notification": {"BUYER_APP_URL": "http://localhost:3000"},
 }
 RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10

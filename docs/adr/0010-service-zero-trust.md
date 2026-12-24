@@ -39,7 +39,9 @@ is a real SPOF/authz gap the review flagged, and it had no ADR.
   compose is unaffected (single trusted network) — the gap there is accepted for dev.
 - `x-principal-*` is still trusted at the app layer, so this is **defense-in-depth,
   not a full fix**; the mTLS follow-up remains required before untrusted workloads
-  share the cluster. Adds a NetworkPolicy manifest to platform-gitops.
+  share the cluster. This covers `AccountMailService.IssueAccountMail` of identity as well: it
+  returns a live link token to whoever can present the principal `service-notification`.
+  Adds a NetworkPolicy manifest to platform-gitops.
 
 ## Note (2026-12-24)
 

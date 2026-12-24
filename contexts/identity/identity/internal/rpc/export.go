@@ -39,6 +39,9 @@ type exportAccountDoc struct {
 	CreatedAt             string   `json:"created_at"`
 	SellerTermsVersion    string   `json:"seller_terms_version"`
 	SellerTermsAcceptedAt *string  `json:"seller_terms_accepted_at"`
+	Email                 *string  `json:"email"`
+	EmailVerifiedAt       *string  `json:"email_verified_at"`
+	PendingEmail          *string  `json:"pending_email"`
 }
 
 type exportAddressDoc struct {
@@ -109,6 +112,13 @@ func exportTimePtr(t *time.Time) *string {
 	return &s
 }
 
+func exportText(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 func buildExportDoc(e store.UserExport, now time.Time) exportDoc {
 	roles := e.Account.Roles
 	if roles == nil {
@@ -121,6 +131,8 @@ func buildExportDoc(e store.UserExport, now time.Time) exportDoc {
 			UserID: e.Account.UserID, Username: e.Account.Username, Roles: roles, Status: e.Account.Status,
 			CreatedAt: exportTime(e.Account.CreatedAt), SellerTermsVersion: e.Account.SellerTermsVersion,
 			SellerTermsAcceptedAt: exportTimePtr(e.Account.SellerTermsAcceptedAt),
+			Email:                 exportText(e.Account.Email), EmailVerifiedAt: exportTimePtr(e.Account.EmailVerifiedAt),
+			PendingEmail: exportText(e.Account.PendingEmail),
 		},
 		Addresses:    make([]exportAddressDoc, 0, len(e.Addresses)),
 		Sessions:     make([]exportSessionDoc, 0, len(e.Sessions)),

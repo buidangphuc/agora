@@ -150,7 +150,7 @@ When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any cas
 #### Scenario: The initial migration is reversible
 - **WHEN** the initial migration runs up, then down, then up again
 - **THEN** the nine identity tables exist after each up and none of them after the down
-- **VERIFIED BY**: `identity` `internal/store` `TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp`
+- **VERIFIED BY**: `identity` `internal/store` `TestMigrationsApplyUpDownUp`
 
 ### Requirement: Readiness follows Postgres and liveness does not
 

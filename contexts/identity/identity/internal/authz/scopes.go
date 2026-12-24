@@ -18,7 +18,7 @@ const (
 // recommendations:read and ai:use are the ai gates (gateway-and-ai-hardening D7,
 // order-domain-correctness); they are not in the gateway's public (anonymous) scope set.
 //
-// Seven SERVICE-ONLY scopes are deliberately granted to NO role; they live only on a
+// Eight SERVICE-ONLY scopes are deliberately granted to NO role; they live only on a
 // service principal and are declared in coverage_test.go (serviceOnlyScopes):
 //   - inventory.write   reserved for the listing service stock RPCs (not enforced yet: they gate on
 //     a SERVICE principal with listing.write; authz-hardening-wave2 moves them here)
@@ -28,6 +28,7 @@ const (
 //     (Reserve/Commit/ReleaseFlashSaleStock), held by service-order
 //   - audit.write       the audit service WriteAuditEvent, held by audit-producing services
 //   - identity.read     the identity service GetPublicProfiles, held by the notification service
+//   - identity.mail     the identity service IssueAccountMail, held by the notification service
 //   - features.read     FeatureService online serving, held by service-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer
 //
@@ -74,7 +75,8 @@ func IsPublicRPC(fullMethod string) bool {
 	switch fullMethod {
 	case "/platform.identity.v1.AuthService/RefreshSession",
 		"/platform.identity.v1.AuthService/Login",
-		"/platform.identity.v1.AuthService/Register":
+		"/platform.identity.v1.AuthService/Register",
+		"/platform.identity.v1.AuthService/ConfirmEmail":
 		return true
 	}
 	return false
@@ -107,7 +109,9 @@ func ScopesForUser(roles []string, status string) []string {
 // dedicated scope.
 func IsUserOnlyRPC(fullMethod string) bool {
 	switch fullMethod {
-	case "/platform.identity.v1.PrivacyService/RecordConsent",
+	case "/platform.identity.v1.AuthService/SetMyEmail",
+		"/platform.identity.v1.AuthService/ResendEmailVerification",
+		"/platform.identity.v1.PrivacyService/RecordConsent",
 		"/platform.identity.v1.PrivacyService/ListMyConsents",
 		"/platform.identity.v1.PrivacyService/RequestAccountDeletion",
 		"/platform.identity.v1.PrivacyService/CancelAccountDeletion",

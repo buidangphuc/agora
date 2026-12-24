@@ -39,6 +39,7 @@ var serviceOnlyScopes = []enforcedScope{
 	{"promotion.reserve", "promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-order)"},
 	{"audit.write", "audit (WriteAuditEvent; held by any audit-producing service)"},
 	{"identity.read", "identity (GetPublicProfiles for a service principal, held by notification)"},
+	{"identity.mail", "identity AccountMailService IssueAccountMail (held by service-notification)"},
 	{"features.read", "analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-ai)"},
 	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-recsys, the recsys trainer)"},
 	{"consent.read", "identity ConsentLookupService GetUserConsent (held by service-eval)"},
@@ -171,6 +172,24 @@ func TestPrivacyServiceRPCsAreUserOnlyAndNeverPublic(t *testing.T) {
 			if s == "consent.write" || s == "privacy.write" {
 				t.Errorf("role %s must not need a privacy scope, got %s", role, s)
 			}
+		}
+	}
+}
+
+// Scenario: Account email: An unknown, used or expired link is refused with one error
+func TestAccountEmailRPCClasses(t *testing.T) {
+	const prefix = "/platform.identity.v1."
+	for rpc, want := range map[string]struct{ public, userOnly bool }{
+		"AuthService/ConfirmEmail":            {public: true},
+		"AuthService/SetMyEmail":              {userOnly: true},
+		"AuthService/ResendEmailVerification": {userOnly: true},
+		"AccountMailService/IssueAccountMail": {},
+	} {
+		if got := authz.IsPublicRPC(prefix + rpc); got != want.public {
+			t.Errorf("IsPublicRPC(%s) = %v, want %v", rpc, got, want.public)
+		}
+		if got := authz.IsUserOnlyRPC(prefix + rpc); got != want.userOnly {
+			t.Errorf("IsUserOnlyRPC(%s) = %v, want %v", rpc, got, want.userOnly)
 		}
 	}
 }

@@ -15,6 +15,7 @@ identity.events.dlq
 identity.events.engagement.dlq
 identity.events.eval.dlq
 identity.events.listing.dlq
+identity.events.notification-mail.dlq
 identity.events.notification.dlq
 identity.events.order.dlq
 identity.events.payment.dlq

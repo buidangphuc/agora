@@ -23,6 +23,7 @@ export function useCredentialForm(
 ) {
   const [errors, setErrors] = useState<CredentialErrors>({});
   const usernameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
   const privacyRef = useRef<HTMLInputElement>(null);
@@ -35,11 +36,15 @@ export function useCredentialForm(
     if (usernameRef.current && state.username !== undefined) {
       usernameRef.current.value = state.username;
     }
+    if (emailRef.current && state.email !== undefined) {
+      emailRef.current.value = state.email;
+    }
   }, [state]);
 
   function values(): RegisterValues {
     return {
       username: usernameRef.current?.value ?? "",
+      email: emailRef.current?.value ?? "",
       password: passwordRef.current?.value ?? "",
       acceptTerms: termsRef.current?.checked ?? false,
       acceptPrivacy: privacyRef.current?.checked ?? false,
@@ -54,11 +59,13 @@ export function useCredentialForm(
     event.preventDefault();
     (found.username
       ? usernameRef
-      : found.password
-        ? passwordRef
-        : found.acceptTerms
-          ? termsRef
-          : privacyRef
+      : found.email
+        ? emailRef
+        : found.password
+          ? passwordRef
+          : found.acceptTerms
+            ? termsRef
+            : privacyRef
     ).current?.focus();
   }
 
@@ -74,6 +81,7 @@ export function useCredentialForm(
   return {
     errors,
     usernameRef,
+    emailRef,
     passwordRef,
     termsRef,
     privacyRef,

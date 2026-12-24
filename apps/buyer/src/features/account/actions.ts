@@ -1,5 +1,6 @@
 "use server";
 
+import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -8,14 +9,56 @@ import {
   fail,
   ok,
 } from "@/lib/action-result";
+import { resendEmailVerification, setMyEmail } from "@/lib/gateway/account";
 import { revokeSession } from "@/lib/gateway/sessions";
+
+const PAGE = "/account/security";
+
+const EMAIL_REFUSALS: Partial<Record<Code, string>> = {
+  [Code.PermissionDenied]: "Mật khẩu không đúng.",
+  [Code.InvalidArgument]: "Email hoặc mật khẩu không hợp lệ.",
+  [Code.ResourceExhausted]:
+    "Bạn đã yêu cầu quá nhiều email. Vui lòng thử lại sau.",
+  [Code.FailedPrecondition]: "Không có email nào đang chờ xác nhận.",
+  [Code.Unauthenticated]: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+};
+
+function emailRefusal(err: unknown): string {
+  const known = err instanceof ConnectError && EMAIL_REFUSALS[err.code];
+  return known || GENERIC_ERROR_MESSAGE;
+}
+
+export async function setEmailAction(
+  email: string,
+  currentPassword: string,
+): Promise<ActionResult> {
+  try {
+    await setMyEmail(email.trim(), currentPassword);
+  } catch (err) {
+    return fail(emailRefusal(err));
+  }
+  revalidatePath(PAGE);
+  return ok();
+}
+
+export async function resendEmailAction(): Promise<ActionResult> {
+  try {
+    await resendEmailVerification();
+  } catch (err) {
+    if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+      revalidatePath(PAGE);
+    }
+    return fail(emailRefusal(err));
+  }
+  return ok();
+}
 
 export async function revokeSessionAction(
   sessionId: string,
 ): Promise<ActionResult> {
   try {
     await revokeSession(sessionId);
-    revalidatePath("/account/security");
+    revalidatePath(PAGE);
     return ok();
   } catch {
     return fail(GENERIC_ERROR_MESSAGE);

@@ -85,6 +85,8 @@ type AuthService struct {
 	handoff    HandoffRepository
 	handoffTTL time.Duration
 
+	mails AccountMailRepository
+
 	sellerTerms     []string
 	termsVersions   []string
 	privacyVersions []string
@@ -200,6 +202,10 @@ func (s *AuthService) RegisterWithReferral(ctx context.Context, username, passwo
 }
 
 func (s *AuthService) RegisterWithConsent(ctx context.Context, username, password, role, referralCode, termsVersion, privacyVersion string) (AuthResult, error) {
+	return s.RegisterWithEmail(ctx, username, password, role, referralCode, termsVersion, privacyVersion, "")
+}
+
+func (s *AuthService) RegisterWithEmail(ctx context.Context, username, password, role, referralCode, termsVersion, privacyVersion, email string) (AuthResult, error) {
 	username = strings.TrimSpace(username)
 	if username == "" || len(password) < 4 {
 		return AuthResult{}, ErrInvalidInput
@@ -210,6 +216,16 @@ func (s *AuthService) RegisterWithConsent(ctx context.Context, username, passwor
 	if len(s.privacyVersions) > 0 && privacyVersion != s.privacyVersions[0] {
 		return AuthResult{}, &FieldError{Field: "privacy_version"}
 	}
+	if email != "" {
+		if s.mails == nil {
+			return AuthResult{}, errAccountMailNotWired
+		}
+		normalized, err := NormalizeEmail(email)
+		if err != nil {
+			return AuthResult{}, err
+		}
+		email = normalized
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return AuthResult{}, err
@@ -219,15 +235,23 @@ func (s *AuthService) RegisterWithConsent(ctx context.Context, username, passwor
 		Username:     username,
 		PasswordHash: string(hash),
 		Roles:        []string{authz.NormalizeRole(role)},
+		PendingEmail: email,
+	}
+	var consents []store.ConsentInput
+	if len(s.termsVersions) > 0 && len(s.privacyVersions) > 0 {
+		consents = []store.ConsentInput{
+			{Purpose: "TERMS", Granted: true, Version: termsVersion, Source: "register"},
+			{Purpose: "PRIVACY_POLICY", Granted: true, Version: privacyVersion, Source: "register"},
+		}
 	}
 	var created store.User
 	cr, hasConsents := s.repo.(consentRegistrar)
-	if hasConsents && len(s.termsVersions) > 0 && len(s.privacyVersions) > 0 {
-		created, err = cr.CreateRegisteredWithConsents(ctx, u, normalizeReferralCode(referralCode), []store.ConsentInput{
-			{Purpose: "TERMS", Granted: true, Version: termsVersion, Source: "register"},
-			{Purpose: "PRIVACY_POLICY", Granted: true, Version: privacyVersion, Source: "register"},
-		}, s.registeredEvent(ctx))
-	} else {
+	switch {
+	case email != "":
+		created, err = s.mails.CreateRegisteredWithMail(ctx, u, normalizeReferralCode(referralCode), consents, s.registeredEvent(ctx), s.newVerifyMail(ctx))
+	case hasConsents && consents != nil:
+		created, err = cr.CreateRegisteredWithConsents(ctx, u, normalizeReferralCode(referralCode), consents, s.registeredEvent(ctx))
+	default:
 		created, err = s.repo.CreateRegistered(ctx, u, normalizeReferralCode(referralCode), s.registeredEvent(ctx))
 	}
 	if err != nil {
