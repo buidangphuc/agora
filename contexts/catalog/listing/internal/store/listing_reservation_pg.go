@@ -159,6 +159,14 @@ func (r *PostgresListingRepository) SweepExpiredReservations(ctx context.Context
 		return 0, fmt.Errorf("iterate expired reservations: %w", err)
 	}
 
+	listingIDs := make([]string, 0, len(batch))
+	for _, e := range batch {
+		listingIDs = append(listingIDs, e.listingID)
+	}
+	if err := lockListings(ctx, tx, listingIDs...); err != nil {
+		return 0, err
+	}
+
 	released := 0
 	changes := stockChanges{}
 	for _, e := range batch {
@@ -190,6 +198,13 @@ func (r *PostgresListingRepository) SweepExpiredReservations(ctx context.Context
 		return 0, fmt.Errorf("commit sweep tx: %w", err)
 	}
 	return released, nil
+}
+
+func lockListings(ctx context.Context, tx pgx.Tx, ids ...string) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM listings WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE`, ids); err != nil {
+		return fmt.Errorf("lock listings: %w", err)
+	}
+	return nil
 }
 
 // incrementStock adds quantity to the listing's (or variant's) stock over any
@@ -246,6 +261,9 @@ func (r *PostgresListingRepository) ReleaseReservation(ctx context.Context, rese
 			return ReleaseNoOp, nil
 		}
 		return ReleaseUnknown, nil
+	}
+	if err := lockListings(ctx, tx, listingID); err != nil {
+		return ReleaseNoOp, err
 	}
 	// A since-deleted listing/variant is still marked released (idempotent, like
 	// the sweep); there is simply no stock to restore and nothing to announce.

@@ -433,8 +433,8 @@ func TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *test
 				announced = append(announced, l.Status)
 				return modEv(l.ID)(l)
 			})
-			if err != nil && !errors.Is(err, store.ErrStatusChanged) {
-				t.Fatalf("admin update = %v, want nil or ErrStatusChanged", err)
+			if !errors.Is(err, store.ErrStatusChanged) {
+				t.Errorf("admin update = %v, want ErrStatusChanged", err)
 			}
 			got, err := repo.Get(ctx, "L1")
 			if err != nil {

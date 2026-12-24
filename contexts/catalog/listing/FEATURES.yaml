@@ -717,6 +717,75 @@ features:
       Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
       (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
 
+  - id: inventory.returned-variant-announces-the-committed-base-stock
+    title: "A returned variant announces the committed base stock"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability inventory-reservations."
+    entry_route: /cart
+    services: [listing]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [listing.v1.ReserveStock, listing.v1.ReleaseStock]
+    acceptance:
+      - "Given a base reserve of 2 on a listing with base stock 10 has built its event and is not committed"
+      - "When a reservation on a variant of that listing is released, and in a second case swept, and then both commit"
+      - "Then the ListingStockChanged with the newest occurred_at carries base stock 8"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_VariantReturnDuringABaseReserveAnnouncesTheCommittedBaseStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.sweep-and-seller-hold-never-deadlock
+    title: "A sweep and a seller hold never deadlock"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability inventory-reservations."
+    entry_route: /cart
+    services: [listing]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [listing.v1.ReserveStock]
+    acceptance:
+      - "Given expired reservations on listings L2 and L1, reserved in that order"
+      - "When the sweep runs while another transaction holds the lock of L1"
+      - "Then the sweep waits for L1 without holding L2, and releases both reservations afterwards"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_SweepLocksListingsInIDOrderSoASellerHoldCannotDeadlockWithIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.admin-edit-racing-a-ban-or-a-hold-keeps-the-locked-status
+    title: "Moderation: An admin edit that races a ban or a hold keeps the locked status"
+    persona: admin
+    priority: P1
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability listing-moderation."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: admin
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "Given an admin edit has loaded a published listing and is writing its audit event"
+      - "When the listing is banned, and in a second case held with all listings of its seller, before the edit is stored"
+      - "Then the edit is rejected with FailedPrecondition, the stored status stays banned or held, and no ListingChanged with status published is written for the edit"
+    tags: [admin]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_moderation_pg_test.go::TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.admin-audit-admin-update-writes-one-audit-event
     title: "Listing audit: Admin update writes one audit event"
     persona: admin
