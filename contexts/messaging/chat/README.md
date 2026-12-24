@@ -23,7 +23,7 @@ interceptor chain of `grpcx.NewServer` parses; no scopes are checked.
 | `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). Page 1 holds the newest messages, the next page the messages before them; inside a page the order is oldest first. Ordered by `created_at`, then `id`. |
 | `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` must be valid JSON of at most 4096 bytes (`InvalidArgument` otherwise). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
-| `SearchMessages` | Any authenticated user; `ILIKE` search limited to threads the caller participates in. A blank query returns an empty result. |
+| `SearchMessages` | Any authenticated user; case-insensitive search for the literal text, limited to threads the caller participates in. A blank query returns an empty result. |
 | `ListQuickReplies` | Any authenticated user. Returns the same four built-in Vietnamese replies for every `seller_id`. |
 | `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `ai`. |
 
@@ -151,7 +151,7 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - `recipient_id` and `seller_id` exist only on the event payload; RPC responses leave them empty.
-- Search is `ILIKE '%query%'` with no supporting index.
+- Search is `ILIKE '%query%'` with `%`, `_` and `\` in the query escaped, and has no supporting index.
 - Authorization is only the handler and service participant checks; there are no scope checks.
 
 ## 9. Known gaps

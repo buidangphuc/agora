@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -282,9 +283,12 @@ func (r *PostgresChatRepository) GetThreadMessages(ctx context.Context, threadID
 	return messages, total, nil
 }
 
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
 // SearchMessages returns the caller's messages whose content matches query (ILIKE),
 // scoped to threads where the caller is buyer or seller, newest-first, paginated.
 func (r *PostgresChatRepository) SearchMessages(ctx context.Context, userID, query string, offset, limit int) ([]ChatMessage, int64, error) {
+	query = likeEscaper.Replace(query)
 	const countQ = `SELECT COUNT(*) FROM chat_messages m JOIN chat_threads t ON m.thread_id = t.id
 		WHERE (t.buyer_id = $1 OR t.seller_id = $1) AND m.content ILIKE '%' || $2 || '%'`
 	var total int64
