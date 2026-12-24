@@ -1,6 +1,6 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { makeClients } from "./client.js";
 import { hideReview, listReviews } from "./reviews.js";
@@ -100,6 +100,28 @@ describe("listReviews", () => {
       page: 1,
     });
     expect(engagement.listReviews).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists reviews with photos on Node 20, which has no URL.parse", async () => {
+    Object.defineProperty(URL, "parse", {
+      value: undefined,
+      configurable: true,
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(URL, "parse");
+    });
+    stub({
+      listReviews: vi.fn().mockResolvedValue({
+        reviews: [
+          review({ mediaUrls: ["https://cdn.test/a.jpg", "not an address"] }),
+        ],
+        page: { total: 1n },
+      }),
+    });
+    expect(await listReviews("l-1", 0, 1)).toMatchObject({
+      status: "ok",
+      items: [{ photos: ["https://cdn.test/a.jpg"] }],
+    });
   });
 
   it("leaves out the reviewer id, the order id and unsafe photo addresses", async () => {
