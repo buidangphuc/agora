@@ -1,0 +1,211 @@
+{
+  "timestamp": "2026-10-09T07:00:05Z",
+  "prometheus_available": true,
+  "total_rps": 42.5,
+  "avg_latency_ms": 13.2,
+  "total_orders_24h": 7,
+  "total_revenue_24h": 2100000,
+  "services": [
+    {
+      "name": "gateway",
+      "port": 8080,
+      "status": "HEALTHY",
+      "rps": 42.5,
+      "p95_latency_ms": 13.2,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "listing",
+      "port": 50051,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "search",
+      "port": 50052,
+      "status": "HEALTHY",
+      "rps": 42.5,
+      "p95_latency_ms": 13.2,
+      "p99_latency_ms": 27.9,
+      "error_rate": 0.01
+    },
+    {
+      "name": "identity",
+      "port": 50053,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "engagement",
+      "port": 50054,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "order",
+      "port": 50055,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "payment",
+      "port": 50056,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "chat",
+      "port": 50057,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "notification",
+      "port": 50058,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "ai",
+      "port": 8000,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "promotion",
+      "port": 50061,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "referral",
+      "port": 50062,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "verification",
+      "port": 50064,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "analytics",
+      "port": 50059,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "audit",
+      "port": 50066,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    },
+    {
+      "name": "eval",
+      "port": 50067,
+      "status": "NO_DATA",
+      "rps": 0,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null,
+      "error_rate": null
+    }
+  ],
+  "recent_orders": [
+    {
+      "order_id": "o-9",
+      "seller_id": "s-1",
+      "total": 300000,
+      "paid_at": "2026-10-05T08:30:00Z"
+    },
+    {
+      "order_id": "o-8",
+      "seller_id": "s-2",
+      "total": 50000,
+      "paid_at": "2026-10-05T08:29:00Z"
+    }
+  ],
+  "recent_traces": [
+    {
+      "trace_id": "bbb222",
+      "operation": "GET /api/search",
+      "span_count": 1,
+      "duration_ms": 20,
+      "started_at": "2025-10-05T07:41:40Z",
+      "jaeger_url": "http://localhost:16686/trace/bbb222"
+    },
+    {
+      "trace_id": "aaa111",
+      "operation": "POST /api/orders",
+      "span_count": 2,
+      "duration_ms": 500,
+      "started_at": "2025-10-05T07:40:00Z",
+      "jaeger_url": "http://localhost:16686/trace/aaa111"
+    }
+  ],
+  "tracking_quality": {
+    "status": "DEGRADED",
+    "reasons": ["lagging", "incomplete"],
+    "last_ingested_at": "2026-10-09T07:00:00Z",
+    "lag_p50_seconds": 1.5,
+    "lag_p95_seconds": 400,
+    "decode_failures": 3,
+    "duplicates_skipped": 9,
+    "types": [
+      {
+        "event_type": "view",
+        "events": 12,
+        "visitors": 4,
+        "missing_listing_ratio": 0.25,
+        "listing_scoped": true
+      },
+      {
+        "event_type": "search_filter",
+        "events": 5,
+        "visitors": 2,
+        "missing_listing_ratio": 0,
+        "listing_scoped": false
+      }
+    ]
+  }
+}
