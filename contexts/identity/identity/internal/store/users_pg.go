@@ -190,7 +190,7 @@ func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, che
 
 func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
 	var id string
-	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -332,11 +332,15 @@ func (r *PostgresUserRepository) ResetPassword(ctx context.Context, tokenHash, n
 func (r *PostgresUserRepository) CreateResetToken(ctx context.Context, token PasswordResetToken) error {
 	const q = `INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used, created_at)
 		VALUES ($1, $2, $3, $4, COALESCE(NULLIF($5, '0001-01-01 00:00:00+00'::timestamptz), now()))`
-	_, err := r.pool.Exec(ctx, q, token.TokenHash, token.UserID, token.ExpiresAt, token.Used, token.CreatedAt)
-	if err != nil {
-		return fmt.Errorf("create reset token: %w", err)
-	}
-	return nil
+	return r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := shareUser(ctx, tx, token.UserID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, q, token.TokenHash, token.UserID, token.ExpiresAt, token.Used, token.CreatedAt); err != nil {
+			return fmt.Errorf("create reset token: %w", err)
+		}
+		return nil
+	})
 }
 
 // GetResetToken retrieves a password reset token by its hash.

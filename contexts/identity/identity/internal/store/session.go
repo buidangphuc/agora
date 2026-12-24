@@ -357,11 +357,15 @@ func (r *PostgresSessionRepository) RecordLogin(ctx context.Context, e LoginEven
 		e.CreatedAt = time.Now().UTC()
 	}
 	const q = `INSERT INTO login_history (id, user_id, ip, user_agent, success, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		SELECT $1::text, id, $3::text, $4::text, $5::boolean, $6::timestamptz FROM users
+		WHERE id = $2 AND status <> 'deleted' FOR KEY SHARE
 		RETURNING id, user_id, ip, user_agent, success, created_at`
 	var out LoginEvent
 	if err := r.pool.QueryRow(ctx, q, e.ID, e.UserID, e.IP, e.UserAgent, e.Success, e.CreatedAt).
 		Scan(&out.ID, &out.UserID, &out.IP, &out.UserAgent, &out.Success, &out.CreatedAt); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return LoginEvent{}, ErrNotFound
+		}
 		return LoginEvent{}, fmt.Errorf("record login: %w", err)
 	}
 	return out, nil

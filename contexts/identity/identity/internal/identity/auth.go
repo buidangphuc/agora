@@ -429,6 +429,9 @@ func (s *AuthService) IssuePasswordReset(ctx context.Context, username string) (
 		Used:      false,
 		CreatedAt: now,
 	})
+	if errors.Is(err, store.ErrNotFound) {
+		return ResetIssue{ExpiresAt: expiresAt}, nil
+	}
 	if err != nil {
 		return ResetIssue{}, err
 	}

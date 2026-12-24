@@ -56,7 +56,7 @@ func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, k
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var requested, erase *time.Time
-	err = tx.QueryRow(ctx, `SELECT deletion_requested_at, erase_after FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&requested, &erase)
+	err = tx.QueryRow(ctx, `SELECT deletion_requested_at, erase_after FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&requested, &erase)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return DeletionSchedule{}, ErrNotFound
