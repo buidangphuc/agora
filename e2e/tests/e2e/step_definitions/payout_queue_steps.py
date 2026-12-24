@@ -129,7 +129,7 @@ def complete_in_browser(world: World, plp, amount: int) -> None:
 
 @when(
     parsers.parse(
-        "an admin rejects the payout of {amount:d} on the payout page " 'with the reason "{reason}"'
+        'an admin rejects the payout of {amount:d} on the payout page with the reason "{reason}"'
     )
 )
 def reject_in_browser(world: World, plp, amount: int, reason: str) -> None:
