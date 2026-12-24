@@ -223,6 +223,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 		o.CancelReason = cfg.CancelReason
 		if !r.noFlashHold[id] {
 			r.flashOwed[id] = true
+			o.FlashReleaseOwed = true
 		}
 	}
 	if to == store.OrderStatusPaid {
@@ -320,6 +321,10 @@ func (r *InMemoryOrderRepository) ClearFlashReleaseOwed(_ context.Context, id st
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.flashOwed, id)
+	if o, ok := r.orders[id]; ok {
+		o.FlashReleaseOwed = false
+		r.orders[id] = o
+	}
 	return nil
 }
 

@@ -66,7 +66,9 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 		pending = true
 	}
 	s.settleVoucher(bg, claimed)
-	s.releaseOrderFlashHolds(ctx, claimed)
+	if claimed.FlashReleaseOwed {
+		s.releaseOrderFlashHolds(ctx, claimed)
+	}
 	return CancelResult{Order: claimed, ReleasePending: pending}, nil
 }
 
