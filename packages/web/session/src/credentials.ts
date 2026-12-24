@@ -46,7 +46,6 @@ export const MIN_PASSWORD = 4;
 const EMAIL_LOCAL = /^[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*$/;
 const EMAIL_LABEL = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
 
-/** The address rules of the identity service; returns the message for an invalid address. */
 export function validateEmail(raw: string): string | undefined {
   const email = raw.trim();
   const at = email.indexOf("@");
