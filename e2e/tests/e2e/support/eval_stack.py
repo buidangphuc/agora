@@ -128,10 +128,6 @@ def scrape() -> dict[str, float]:
     return out
 
 
-def scrape_text() -> str:
-    return httpx.get(metrics_url(), timeout=15).text
-
-
 def metric(name: str, **labels: str) -> float | None:
     want = {f'{k}="{v}"' for k, v in labels.items()}
     for key, value in scrape().items():
