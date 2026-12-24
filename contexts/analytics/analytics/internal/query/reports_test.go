@@ -60,7 +60,7 @@ func TestRetention_AnchorIsFirstSignUpWeek(t *testing.T) {
 func TestRetention_DayNIsExactDay(t *testing.T) {
 	recs := signUps("u", 4, aug(5, 10))
 	recs = append(recs,
-		ev("e1", "view", "u1", aug(6, 23)),
+		ev("e1", "view", "u1", aug(6, 16)),
 		ev("e2", "view", "u2", aug(6, 1)),
 		ev("e3", "view", "u3", aug(12, 8)),
 		ev("e4", "view", "u4", aug(13, 8)),
@@ -157,7 +157,7 @@ func TestRetention_RepeatPurchaseWithin30Days(t *testing.T) {
 func TestRetention_YoungCohortReportsZero(t *testing.T) {
 	recs := []*warehouse.TrackingRecord{
 		ev("s1", "sign_up", "y1", sep(11, 10)),
-		ev("s2", "sign_up", "y2", sep(13, 22)),
+		ev("s2", "sign_up", "y2", sep(13, 16)),
 		ev("e1", "view", "y1", sep(12, 9)),
 	}
 	repo := searchRepo(t, recs, spaid("p1", "y1", "L", sep(11, 11)))

@@ -24,8 +24,8 @@
 - **VERIFIED BY**: `contracts/platform/analytics/v1/aidata_compat_test.go` "TestAiData_ReportRpcsDocumentedAdminOnly"
 
 #### Scenario: Window and interval semantics are documented
-- **WHEN** the comments on `GetRetentionCohortsRequest.weeks`, `RetentionCohort`, `ExperimentVariantRow` and `GetExperimentReadoutResponse.window_days` are read
-- **THEN** they state weeks `1..26` with 0 meaning 12 and out of range as INVALID_ARGUMENT, the cohort week as a Monday in Vietnam, shares in 0..1, the 95% Wilson interval, and the conversion window as a paid order within 7 days of the first exposure
+- **WHEN** the comments on `GetRetentionCohortsRequest.weeks`, `RetentionCohort`, `ExperimentVariantRow`, `GetExperimentReadoutResponse.window_days` and `DayRevenue.day` are read
+- **THEN** they state weeks `1..26` with 0 meaning 12 and out of range as INVALID_ARGUMENT, the cohort week as a Monday in Vietnam, shares in 0..1, the 95% Wilson interval, the conversion window as a paid order within 7 days of the first exposure, and the revenue day as a date in Vietnam
 - **VERIFIED BY**: `contracts/platform/analytics/v1/aidata_compat_test.go` "TestAiData_ReportSemanticsDocumented"
 
 #### Scenario: Empty report is a valid response
