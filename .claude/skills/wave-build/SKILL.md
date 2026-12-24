@@ -31,7 +31,8 @@ All three hold, else stop and say which one does not:
    `SRC=<checkout with dependencies> tools/asdlc/wave/setup.sh <worktree>...`.
    Done when it prints `ready` with `dirty=0` for every lane.
 3. **Build, review, fix.** Tell the owner the number of agents (build stages + up to 3 reviews + up to 2 fixes per lane) and an
-   estimated time. Run the Workflow tool with `scriptPath` = the absolute path of `wave.js` and `args`:
+   estimated time. Copy `wave.js` into the scratchpad of the session, because the Workflow
+   tool reads scripts only from the folders of the session, and run it with `scriptPath` = that copy and `args`:
    ```json
    {"wave": 4, "plan": "plans/<id>", "base": "<sha of origin/main>", "note": "<what else runs now>",
     "lanes": [{"key": "T2", "wt": "/abs/agora-w4-reset", "br": "feat/password-reset",
