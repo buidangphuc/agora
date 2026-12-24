@@ -15,16 +15,16 @@ def selected(path: str) -> set[str]:
     return {u.final_id for u in REAL.affected([path])}
 
 
-@pytest.mark.parametrize(("golden", "provider", "consumer"), [
-    ("{recsys}/tests/golden/published_generation.json", "recsys", "ai"),
-    ("{modelserve}/tests/golden/embed_384.json", "modelserve", "ai"),
-    ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.parquet", "featurestore", "recsys"),
-    ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.manifest.json", "featurestore", "recsys"),
-    ("{analytics}/internal/export/testdata/export_schemas.json", "analytics", "featurestore"),
-    ("{forecast}/tests/golden/listing_forecast.json", "forecast", "analytics"),
+@pytest.mark.parametrize(("golden", "provider", "consumers"), [
+    ("{recsys}/tests/golden/published_generation.json", "recsys", ["ai"]),
+    ("{modelserve}/tests/golden/embed_384.json", "modelserve", ["ai", "search"]),
+    ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.parquet", "featurestore", ["recsys"]),
+    ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.manifest.json", "featurestore", ["recsys"]),
+    ("{analytics}/internal/export/testdata/export_schemas.json", "analytics", ["featurestore", "forecast"]),
+    ("{forecast}/tests/golden/listing_forecast.json", "forecast", ["analytics"]),
 ])
-def test_a_golden_selects_its_provider_and_its_consumer(golden, provider, consumer):
-    assert selected(REAL.expand(golden)) == {provider, consumer}
+def test_a_golden_selects_its_provider_and_its_consumer(golden, provider, consumers):
+    assert selected(REAL.expand(golden)) == {provider, *consumers}
 
 
 def test_the_store_images_select_the_units_whose_tests_read_them():
