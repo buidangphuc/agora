@@ -160,6 +160,12 @@ features:
     tags: [security, search]
     status: automated
     covered_by: "security/listing_visibility.feature::Search hides drafts by default"
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/listing_contract_test.go::TestOnlyAPublishedListingIsIndexedAsPublished"
+      contract:
+        - "contexts/catalog/search/internal/events/listing_contract_test.go::TestSharedListingEventsReachTheRightDocument"
+        - "contexts/catalog/listing/internal/rpc/listing_events_contract_test.go::TestListingEventsMatchTheSharedContract"
 
   - id: search.visibility-foreign-drafts-403
     title: A user cannot search another seller's drafts
@@ -3807,6 +3813,7 @@ features:
     title: "The user's saved searches are deleted"
     persona: buyer
     priority: P1
+    kind: async_event
     summary: "The user's saved searches are deleted (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [search]
@@ -3815,6 +3822,10 @@ features:
       - "Then zero `saved_searches` rows of that user remain and `ListSavedSearches` for a new session of that id returns none"
     tags: [buyer, search, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/erasure_run_test.go::TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord"
+        - "contexts/catalog/search/internal/store/savedsearch_test.go::TestDeleteByUserRemovesAllRows_Postgres"
     notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/store` `TestDeleteByUserRemovesAllRows_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.other-users-saved-searches-are-untouched
@@ -3907,6 +3918,7 @@ features:
     title: "A malformed event goes to the DLQ without retry"
     persona: admin
     priority: P1
+    kind: async_event
     entry_route: /
     acceptance:
       - "WHEN a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
@@ -3914,6 +3926,8 @@ features:
     tags: [listing-stock-and-tracking-integrity]
     status: not-testable
     tests:
+      integration:
+        - "contexts/catalog/search/internal/app/erasure_run_test.go::TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord"
       unit:
         - "contexts/catalog/search/internal/events/erasure_test.go::TestErasureMalformedEventIsPermanent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
