@@ -11,7 +11,7 @@ features:
     title: "Router serves embeddings conforming to ai parser"
     persona: guest
     priority: P1
-    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors that satisfy ai _extract_vectors."
+    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors in the order of the request."
     entry_route: /embed
     services: [modelserve, redis]
     preconditions:
@@ -197,11 +197,11 @@ features:
         - "contexts/ai/modelserve/tests/test_router.py::test_an_unexpected_error_is_observed_as_500"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: modelserve.networkpolicy-admits-ai-search-prometheus
-    title: "NetworkPolicy admits only ai, search and prometheus"
+  - id: modelserve.networkpolicy-admits-search-prometheus
+    title: "NetworkPolicy admits only search and prometheus"
     persona: guest
     priority: P1
-    summary: "Static: infra/gitops/platform/infra/modelserve.yaml allows ingress to app modelserve :8100 only from app ai, app search, app search-indexer and app prometheus."
+    summary: "Static: infra/gitops/platform/modelserve/modelserve.yaml allows ingress to app modelserve :8100 only from app search, app search-indexer and app prometheus."
     entry_route: /metrics
     services: [modelserve]
     preconditions:
@@ -211,7 +211,7 @@ features:
       exercised: [modelserve.http]
     acceptance:
       - "When the modelserve GitOps manifest is parsed"
-      - "Then a NetworkPolicy selects app modelserve and its only ingress sources are app ai, app search, app search-indexer and app prometheus on port 8100"
+      - "Then a NetworkPolicy selects app modelserve and its only ingress sources are app search, app search-indexer and app prometheus on port 8100"
     tags: [modelserve, security]
     status: not-testable
     tests:
@@ -219,3 +219,24 @@ features:
         - "infra/gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: modelserve.networkpolicy-refuses-a-pod-that-is-not-a-client
+    title: "A pod that is not a client is not admitted"
+    persona: guest
+    priority: P1
+    summary: "Static: infra/gitops/platform/modelserve/modelserve.yaml has no ingress rule to app modelserve :8100 for a pod such as app ai."
+    entry_route: /metrics
+    services: [modelserve]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When the modelserve GitOps manifest is parsed"
+      - "Then no ingress rule of the NetworkPolicy of app modelserve admits app ai"
+    tags: [modelserve, security]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

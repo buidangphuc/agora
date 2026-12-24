@@ -18,7 +18,6 @@ workspace root so that relative build contexts resolve:
 | `payment` | `PAYOUT_HOLD_WINDOW=20s` | a fresh sale can be paid out (default 7 days) |
 | search-indexer | `TOMBSTONE_TTL=30s`, `TOMBSTONE_PURGE_INTERVAL=2s` | the purge scenario; only deleted-listing tombstones are purged |
 | `promotion` | `NEW_USER_VERDICT_TIMEOUT=2s`, `NEW_USER_VERDICT_SWEEP_INTERVAL=1s` | new-user vouchers without a referral verdict |
-| ai | `RAG_ENABLED=false` | no listing indexer and no Qdrant RAG collection; assistant cards come from `search` |
 | ai | `RECS_RETRIEVE_TIMEOUT_MS=200` | a local Docker stack exceeds the 15 ms product default, and Recommend then answers empty |
 | ai, `llm-fake` | see "The LLM fake" | the real `llm_router` chat path against a provider that fails on request |
 | `search`, search-indexer, `modelserve`, `tei-fake` | see "The embedding fake" | hybrid search and reranking |
@@ -28,7 +27,7 @@ Host ports: `llm-fake` 18099, `modelserve` 18100, `tei-fake` 18110, all on 127.0
 ## `preview.yaml`
 
 `agora_env.py preview up` renders this file on the base, without `standing.yaml`. It takes the short timers of
-`listing`, `order`, `payment` and `promotion` from `standing.yaml` (`extends`) and turns RAG off. It
+`listing`, `order`, `payment` and `promotion` from `standing.yaml` (`extends`). It
 leaves out the LLM fake, the embedding fake and every value tuned for them, because the preview chart does not
 deploy them: chat answers from the mock backend and `search` keeps the settings of its chart values.
 

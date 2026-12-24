@@ -31,7 +31,7 @@ from app.modules.business.ai_assistant.grounding import (
 )
 from app.modules.business.ai_assistant.schemas import ShoppingAssistantRequest
 from app.modules.business.ai_assistant.shopping import (
-    RAG_UNAVAILABLE_REPLY,
+    SEARCH_UNAVAILABLE_REPLY,
     LLMAssistantReplier,
     MockAssistantReplier,
     ShoppingAssistantService,
@@ -246,7 +246,7 @@ async def test_all_hydration_failures_degrade():
     result = await _service(search, listing).answer(
         ShoppingAssistantRequest(message="tai nghe")
     )
-    assert result.reply_text == RAG_UNAVAILABLE_REPLY
+    assert result.reply_text == SEARCH_UNAVAILABLE_REPLY
     assert result.product_cards == []
 
 
@@ -257,7 +257,7 @@ async def test_search_timeout_degrades_within_budget():
     result = await asyncio.wait_for(
         service.answer(ShoppingAssistantRequest(message="tai nghe")), timeout=1.5
     )
-    assert result.reply_text == RAG_UNAVAILABLE_REPLY
+    assert result.reply_text == SEARCH_UNAVAILABLE_REPLY
     assert result.product_cards == []
 
 
@@ -268,7 +268,7 @@ async def test_no_match_gives_no_result_reply_without_cards():
         ShoppingAssistantRequest(message="xe tăng")
     )
     assert result.product_cards == []
-    assert result.reply_text != RAG_UNAVAILABLE_REPLY
+    assert result.reply_text != SEARCH_UNAVAILABLE_REPLY
     assert "Model" not in result.reply_text
 
 
@@ -371,7 +371,7 @@ async def test_model_version_without_search_part():
     )
     assert result.model_version == "mock:assistant-v1"
     assert re.fullmatch(r"[0-9a-f]{32}", result.request_id)
-    assert result.reply_text == RAG_UNAVAILABLE_REPLY
+    assert result.reply_text == SEARCH_UNAVAILABLE_REPLY
 
 
 async def test_user_id_never_logged():

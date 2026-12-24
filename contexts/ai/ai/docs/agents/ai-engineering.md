@@ -1,6 +1,6 @@
 # AI Engineering
 
-Engineering discipline and the LLM/RAG/eval patterns of this repo. Companion to `docs/agents/architecture.md` (where code lives). All paths are real anchors; read them before extending.
+Engineering discipline and the LLM/eval patterns of this repo. Companion to `docs/agents/architecture.md` (where code lives). All paths are real anchors; read them before extending.
 
 ## Operating principles
 
@@ -18,12 +18,11 @@ Engineering discipline and the LLM/RAG/eval patterns of this repo. Companion to 
 - **Three requirements:** observability (Langfuse trace via `LLMInstance.trace_config(...)`), resilience (timeout + breaker/fallback from `app/core/resilience`), eval story (cases + evaluators in `app/modules/ai/evals`).
 - **Prompts are code, evals are tests.** A prompt or model change is a behavior change and ships with eval cases that gate or monitor it.
 - **Redact before logging or tracing** with `RedactionPolicy` (`app/core/redaction`).
-- RAG and completions have patterns (factory addon; Protocol ports + pipeline). Extend them.
 
 ## Workflow for an AI feature
 
 1. Confirm the layer boundary in `docs/agents/architecture.md`.
-2. Place the dependency: app-lifetime (LLM instance, RAG service: bootstrap + `ApplicationResources`) or request-scoped.
+2. Place the dependency: app-lifetime (LLM instance: bootstrap + `ApplicationResources`) or request-scoped.
 3. Implement business logic in `app/modules/business/<domain>`, taking the model/handler as a constructor dependency.
 4. Wire observability, resilience and redaction at the call site.
 5. Add or update eval cases; pick inline gating (Pattern A) or async monitoring (Pattern B).
@@ -54,9 +53,6 @@ build_llm_instance(settings, instance_id=, service_name=, tags=)
 - Tool-binding callers use `instance.chat_model(role)` (raw model for the first admitted target, `ServiceUnavailableError` if none) and own failover and outcome reporting via `router.chain(role)`, `router.try_acquire(target)`, `router.record_success(target)` / `router.record_error(target, error=exc)`, and `router.release(target)` for an attempt without an outcome.
 - With no model configured, the router returns `FakeListChatModel`; this is why tests and local runs work without provider keys. Lean on it for tests.
 
-> **Open seam: the scaffold completion handler does not call a model.**
-> `app/modules/business/completions/handlers/echo.py` never touches the `LLMInstance`, so the completions route does not exercise failover end to end (the `llm_router` backends of chat, the assistant, the copilot and the listing screen do go through the chain). A real handler factory (in `app/bootstrap/services.py`) builds the instance with `build_llm_instance(...)` once and injects it; the handler then only calls `instance.ainvoke(...)`. Outcome reporting is not the handler's job.
-
 ## Evals: `app/modules/ai/evals/`
 
 Evals are the test suite for AI behavior. `runner.py` provides:
@@ -73,41 +69,14 @@ Two integration patterns (documented on `evaluate_one`):
 
 Choose A when correctness must gate the response, B when you only observe quality. A prompt/model change ships with updated eval cases.
 
-## RAG: `app/modules/ai/rag/`
-
-Factory + bootstrap-addon pattern (`factory.py`):
-
-- `build_embed_model` (model_server embeddings) and `build_rag_service` (Qdrant store) build from `RAG_*` settings into a `KnowledgeRetrievalService`. Tests swap `build_rag_service` for an in-memory store and mock embeddings. **Extend the factory** to add a provider/vector store; never wire providers ad hoc in business code.
-- `RagAddon` is a `BootstrapAddon`: gated by `RAG_ENABLED`, opens the service into `resources.rag_service`, closes it on shutdown.
-- The service carries a `RedactionPolicy` and a `TimeoutPolicy`, so retrieval is bounded and redacted by construction. Preserve that when extending.
-
-## Completions business service: `app/modules/business/completions/`
-
-The API/view shape is in `docs/agents/architecture.md` ("Canonical Feature: completions").
-
-- `ports.py`: `CompletionHandler` Protocol = `complete(request)` + `stream(request)`; `stream` yields `CompletionStreamChunk` only (the last chunk may carry `usage`, `finish_reason`, `model`).
-- `service.py`: `CompletionService(handler, *, guards, sink, policy)` wraps one handler and exposes the same two methods. Behavior lives in the handler. One instance per app lives on `ApplicationResources.completion_service`.
-- Observation: each `complete()`/`stream()` call records one `CompletionObservation` (mode, outcome `ok|error|timeout|disconnected`, duration, ttft for streams, model, finish reason, tokens; never content) to the `CompletionSink`. Bootstrap composes `FanOutSink([LogCompletionSink(), otel?])`, so every completion logs one `completion mode=...` line.
-- Stream deadlines: `StreamPolicy(first_token_timeout, idle_timeout)` comes from `STREAM_FIRST_TOKEN_TIMEOUT_SECONDS` / `STREAM_IDLE_TIMEOUT_SECONDS`; a missed deadline raises `StreamTimeoutError` (504, `stream_timeout`).
-- `handlers/echo.py` is the scaffold handler.
-- Stream contract (`app/api/sse.py` `event_stream_response` + `CompletionService.stream`): the first event is awaited before headers, so guard violations, handler startup errors and the first-token timeout are normal JSON errors (422 / 500 / 504). After the first event a failure is `event: error` with a safe code (no exception text), an idle gap past the policy is `stream_timeout`, and `: ping` comments go out every `SSE_HEARTBEAT_SECONDS`. A handler must not swallow `CancelledError`.
-
-To add a real model-backed completion:
-
-1. Implement `CompletionHandler` (e.g. `handlers/<name>.py`), taking an `LLMInstance` as a constructor dependency.
-2. Pass a handler factory `create_app(completion_handler_factory=...)`; it runs in lifespan with the opened `ApplicationResources`, so it can take an `LLMInstance`, RAG service or stores from there (`app/bootstrap/services.py`).
-3. Keep the API endpoint thin and the response contract unchanged.
-
-Swap the handler, or add checks through `create_app(completion_guards_factory=...)` (input/output guards, fail-closed); leave `CompletionService` unmodified.
-
 ## Cross-cutting requirements for every AI call
 
 - **Timeout:** wrap with `TimeoutPolicy` (`app/core/resilience`).
 - **Resilience:** breaker/fallback via `ModelRouter` (LLM) or `CircuitBreaker` for other external calls.
 - **Observability:** Langfuse trace via `LLMInstance.trace_config(...)`.
 - **Redaction:** `RedactionPolicy` (`app/core/redaction`) before logging/tracing sensitive input or output. It masks emails, bearer/`sk-`/AWS keys, phone numbers (incl. Vietnamese), Luhn-valid card numbers, secret-named keys (`authorization`, `cookie`, `x-api-key`, ...) and recurses into lists.
-- **Input/output guards:** pass `CompletionGuard`s to `CompletionService(handler, guards=...)` (`app/modules/business/completions/guards.py`); raise `GuardrailViolation` (422, fail-closed). Output guards run on `complete()` only; streamed output is not guarded yet. An input violation in `stream()` raises on first iteration, which the API awaits before sending headers, so it is a 422 JSON error.
-- **Untrusted content:** clients cannot send `system` messages (the server owns the system prompt). Retrieved text is untrusted: `knowledge_search` wraps each match in `<document id=... source="retrieved">` and says so in its tool description. Do the same for any tool that returns third-party text, and delimit graded output in judge prompts. The assistant, guard and copilot prompts use the helpers in `app/modules/business/ai_assistant/untrusted.py`.
+- **Output guards:** the shopping assistant checks its replies with `AnswerGuard` (`app/modules/business/ai_assistant/guard.py`); the chat stream is checked only after its last chunk.
+- **Untrusted content:** clients cannot send `system` messages (the server owns the system prompt). Listing text and any text a tool returns are untrusted: wrap them as delimited data, say so in the prompt or the tool description, and delimit graded output in judge prompts. The assistant, guard and copilot prompts use the helpers in `app/modules/business/ai_assistant/untrusted.py`.
 - **Evals:** at least one eval case covering the new behavior.
 
 > **Traces are masked in one place, `app/modules/ai/llm/trace_mask.py`.**

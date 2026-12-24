@@ -1,15 +1,25 @@
+from fastapi import Request
+
 from app.bootstrap import application as application_module
 from app.bootstrap.application import create_app
 from app.bootstrap.resources import ApplicationResources
+from app.bootstrap.state import get_app_resources
 from app.core.config import Settings
-from app.modules.business.completions.handlers.echo import EchoCompletionHandler
+from tests.factories import api_client_for
 
 
-def test_completion_http_router_lives_in_api_layer():
-    import importlib.util
+async def test_completion_routes_are_not_served(test_settings: Settings):
+    app = create_app(settings=test_settings, init_resources=False)
 
-    assert importlib.util.find_spec("app.api.v1.completions.router") is not None
-    assert importlib.util.find_spec("app.modules.business.completions.router") is None
+    async with api_client_for(app) as client:
+        for path in ("/api/v1/completions", "/api/v1/completions/stream"):
+            response = await client.post(
+                path,
+                headers={"Authorization": "Bearer test-token"},
+                json={"messages": [{"role": "user", "content": "hello"}]},
+            )
+
+            assert response.status_code == 404
 
 
 def test_auth_endpoint_is_not_registered(test_settings: Settings):
@@ -28,26 +38,22 @@ def test_app_wiring_bootstraps_basic_runtime_only(test_settings: Settings):
     assert app.state.health_service is not None
 
 
-async def test_lifespan_composes_completion_service_from_handler_factory(
+async def test_a_route_reads_the_services_composed_in_lifespan(
     test_settings: Settings,
 ):
-    handler = EchoCompletionHandler()
+    app = create_app(settings=test_settings, init_resources=False)
     seen: list[ApplicationResources] = []
 
-    def factory(resources: ApplicationResources, settings: Settings):
-        seen.append(resources)
-        return handler
+    @app.get("/test/resources")
+    async def resources_route(request: Request) -> None:
+        seen.append(get_app_resources(request.app))
 
-    app = create_app(
-        completion_handler_factory=factory,
-        settings=test_settings,
-        init_resources=False,
-    )
+    async with api_client_for(app) as client:
+        response = await client.get("/test/resources")
 
-    async with app.router.lifespan_context(app):
-        resources = app.state.resources
-        assert seen == [resources]
-        assert resources.completion_service.handler is handler
+        assert response.status_code == 200
+        assert seen == [app.state.resources]
+        assert seen[0].ai_assistant.shopping is not None
 
 
 def test_create_app_delegates_middleware_installation(

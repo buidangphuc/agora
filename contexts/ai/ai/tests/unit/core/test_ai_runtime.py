@@ -25,7 +25,6 @@ GITOPS_ENV = {
     "GRPC_HOST": "0.0.0.0",
     "GRPC_PORT": "50060",
     "CHAT_BACKEND": "mock",
-    "RAG_ENABLED": "false",
     "KAFKA_ENABLED": "false",
     "SEARCH_ENABLED": "false",
     "DATABASE_ENABLED": "false",
@@ -102,6 +101,19 @@ async def test_recommendation_always_composed():
     assert "platform.recommendation.v1.RecommendationService" in services
 
 
+async def test_ai_serves_no_listing_search():
+    app = create_app(settings=build_test_settings(GRPC_HOST="127.0.0.1"))
+
+    async with api_client_for(app):
+        services = await _served_services(app.state.grpc_port)
+
+    assert {s for s in services if s.startswith("platform.")} == {
+        "platform.ai.v1.AIService",
+        "platform.chat.v1.ChatService",
+        "platform.recommendation.v1.RecommendationService",
+    }
+
+
 def test_remaining_capability_set():
     addons = {addon.name: addon for addon in default_resource_addons()}
     defaults = build_test_settings()
@@ -110,10 +122,8 @@ def test_remaining_capability_set():
         "telemetry",
         "rate_limit",
         "quota",
-        "rag",
         "taxonomy",
         "recommendation",
-        "listing_indexer",
         "assistant",
         "erasure",
     }
@@ -131,7 +141,8 @@ _REMOVED_IMPORT = re.compile(
     r"^\s*(?:from|import)\s+"
     r"(?:sqlalchemy|alembic|asyncpg|aio_pika|aioboto3|motor|pymongo"
     r"|app\.core\.(?:database|mongo|aws_errors)"
-    r"|app\.modules\.messaging\.(?:queue|tasks|outbox|webhooks)"
+    r"|llama_index|app\.modules\.ai\.rag"
+    r"|app\.modules\.messaging\.(?:queue|tasks|outbox|webhooks|listing_indexer)"
     r"|app\.modules\.platform\.(?:cache|idempotency|mongo|objects|audit))\b",
     re.MULTILINE,
 )

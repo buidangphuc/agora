@@ -27,9 +27,7 @@ class BootstrapAddon(Protocol):
 def default_resource_addons() -> tuple[BootstrapAddon, ...]:
     from app.bootstrap.addons.assistant import AssistantAddon
     from app.bootstrap.addons.erasure import ErasureAddon
-    from app.bootstrap.addons.listing_indexer import ListingIndexerAddon
     from app.bootstrap.addons.quota import QuotaAddon
-    from app.bootstrap.addons.rag import RagAddon
     from app.bootstrap.addons.rate_limit import RateLimitAddon
     from app.bootstrap.addons.recommendation import RecommendationAddon
     from app.bootstrap.addons.taxonomy import TaxonomyAddon
@@ -39,8 +37,6 @@ def default_resource_addons() -> tuple[BootstrapAddon, ...]:
         TelemetryAddon(),
         RateLimitAddon(),
         QuotaAddon(),
-        RagAddon(),
-        ListingIndexerAddon(),
         TaxonomyAddon(),
         RecommendationAddon(),
         AssistantAddon(),

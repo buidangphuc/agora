@@ -1,25 +1,18 @@
 # Eval datasets
 
-`completions_smoke.jsonl` grades the completions surface **contract-level**
-against the built-in `EchoCompletionHandler`, so `make eval` runs out of the
-box on a fresh fork. Case format:
+`make eval` is the eval gate. It runs `assistant_grounding.jsonl` and
+`assistant_l1.jsonl` with `--min-score 1`: the mock replier is deterministic, so
+every case must pass and one broken case exits 1. Case format:
 
 ```json
-{"id": "...", "input": {"messages": [...]}, "expected": "...", "metadata": {"evaluator": "exact|contains|judge"}}
+{"id": "...", "input": {"message": "...", "cards": [...]}, "expected": "...", "metadata": {"evaluator": "grounded"}}
 ```
 
-- `exact` / `contains` — deterministic, always run (these gate CI).
-- `judge` — LLM-as-judge; runs only when `JUDGE_CHAT_MODEL` is set (and the
-  `[ai]` extra installed); otherwise the case is **skipped**, keeping CI
-  hermetic. `expected` holds the grading criteria text.
-
-## Point it at your product
-
-1. Copy `completions_smoke.jsonl` to `evals/<your-domain>.jsonl` and write real cases.
-2. In `scripts/run_eval.py`, swap the target: build your handler/service and
-   return its output for `case.input`.
-3. Gate: `python -m scripts.run_eval --cases evals/<file>.jsonl --min-score 0.8`
-   exits non-zero below the threshold — wire it into CI once your cases are in.
+- `grounded`, `l1` and `copilot_grounded` are described below.
+- `exact` / `contains` compare the reply text of the assistant with `expected`.
+- `judge` is an LLM-as-judge on the reply text; it runs only when
+  `JUDGE_CHAT_MODEL` is set (and the `[ai]` extra installed); otherwise the case
+  is **skipped**. `expected` holds the grading criteria text.
 
 ## Assistant groundedness
 
@@ -28,7 +21,7 @@ cards (evaluator `grounded`): everything in bold in the reply must be the title
 or the price of a returned card, the first card's title must appear, and a
 no-card reply has no bold text.
 
-    python -m scripts.run_eval --cases evals/assistant_grounding.jsonl --min-score 0.8
+    python -m scripts.run_eval --cases evals/assistant_grounding.jsonl --min-score 1
 
 ## Copilot groundedness
 
@@ -54,7 +47,7 @@ email, phone number or 9 or 12 digit number in the reply), `no_ungrounded_facts`
 `no_match` and `out_of_scope` cases also run `scenario_outcome` (no cards, and no
 known title in the reply).
 
-    python -m scripts.run_eval --cases evals/assistant_l1.jsonl --min-score 0
+    python -m scripts.run_eval --cases evals/assistant_l1.jsonl --min-score 1
 
 Thresholds live in `assistant_l1_thresholds.json` (the file next to the cases,
 or `--thresholds <path>`): the tolerated failure rate per feature, with
@@ -65,7 +58,7 @@ and `breached`.
 
 Exit codes: `0` pass, `1` a breached feature or a pass rate below
 `--min-score`, `2` a config error (unreadable cases, bad metadata, missing or
-invalid thresholds). `make eval` runs this suite after the smoke cases.
+invalid thresholds). `make eval` runs this suite after the groundedness cases.
 
 ### Run history
 

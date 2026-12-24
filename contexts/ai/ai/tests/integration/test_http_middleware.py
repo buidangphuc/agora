@@ -1,37 +1,27 @@
 import logging
-from collections.abc import AsyncIterator
 
 from httpx import ASGITransport, AsyncClient
 
 from app.bootstrap.application import create_app
 from app.core.config import Settings
-from app.modules.business.completions.schemas import (
-    CompletionRequest,
-    CompletionResult,
-    CompletionStreamChunk,
+from tests.factories import (
+    ECHO_PATH,
+    add_echo_route,
+    api_client_for,
+    build_test_settings,
 )
-from tests.factories import api_client_for, build_test_settings
 
 
 def _settings(**overrides: object) -> Settings:
     return build_test_settings(**overrides)
 
 
-class _CompletionHandler:
-    async def complete(self, request: CompletionRequest) -> CompletionResult:
-        return CompletionResult(content="ok", model="test")
-
-    async def stream(
-        self,
-        request: CompletionRequest,
-    ) -> AsyncIterator[CompletionStreamChunk]:
-        yield CompletionStreamChunk(delta="ok")
-
-
 async def test_cors_preflight_uses_configured_origins():
-    app = create_app(
-        settings=_settings(CORS_ALLOW_ORIGINS="https://app.example.com"),
-        init_resources=False,
+    app = add_echo_route(
+        create_app(
+            settings=_settings(CORS_ALLOW_ORIGINS="https://app.example.com"),
+            init_resources=False,
+        )
     )
 
     async with AsyncClient(
@@ -39,7 +29,7 @@ async def test_cors_preflight_uses_configured_origins():
         base_url="http://test",
     ) as client:
         response = await client.options(
-            "/api/v1/completions",
+            ECHO_PATH,
             headers={
                 "Origin": "https://app.example.com",
                 "Access-Control-Request-Method": "POST",
@@ -68,9 +58,11 @@ async def test_trusted_hosts_rejects_untrusted_host():
 
 
 async def test_request_body_limit_returns_standard_envelope():
-    app = create_app(
-        settings=_settings(MAX_REQUEST_BODY_BYTES=10),
-        init_resources=False,
+    app = add_echo_route(
+        create_app(
+            settings=_settings(MAX_REQUEST_BODY_BYTES=10),
+            init_resources=False,
+        )
     )
 
     async with AsyncClient(
@@ -78,7 +70,7 @@ async def test_request_body_limit_returns_standard_envelope():
         base_url="http://test",
     ) as client:
         response = await client.post(
-            "/api/v1/completions",
+            ECHO_PATH,
             headers={
                 "Authorization": "Bearer test-token",
                 "Content-Type": "application/json",
@@ -96,27 +88,23 @@ async def test_request_body_limit_returns_standard_envelope():
 
 
 async def test_access_log_records_request_context(caplog):
-    app = create_app(
-        completion_handler_factory=lambda resources, settings: _CompletionHandler(),
-        settings=_settings(),
-        init_resources=False,
-    )
+    app = add_echo_route(create_app(settings=_settings(), init_resources=False))
 
     with caplog.at_level(logging.INFO, logger="app.access"):
         async with api_client_for(app) as client:
             response = await client.post(
-                "/api/v1/completions",
+                ECHO_PATH,
                 headers={
                     "Authorization": "Bearer test-token",
                     "X-Request-ID": "req-log",
                 },
-                json={"messages": [{"role": "user", "content": "hi"}]},
+                json={"message": "hi"},
             )
 
     assert response.status_code == 200
     messages = [record.getMessage() for record in caplog.records]
     assert any("method=POST" in message for message in messages)
-    assert any("path=/api/v1/completions" in message for message in messages)
+    assert any(f"path={ECHO_PATH}" in message for message in messages)
     assert any("status=200" in message for message in messages)
     assert any("request_id=req-log" in message for message in messages)
     assert any("principal=test-user" in message for message in messages)

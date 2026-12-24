@@ -233,19 +233,14 @@ def test_env_example_includes_app_settings_defaults():
     assert "JUDGE_CHAT_MODEL=" in env_example
 
 
-def test_streaming_deadlines_have_safe_defaults_and_bounds():
-    settings = build_test_settings()
+def test_the_stream_heartbeat_has_a_safe_default_and_bound():
+    assert build_test_settings().SSE_HEARTBEAT_SECONDS > 0
+    with pytest.raises(ValidationError):
+        build_test_settings(SSE_HEARTBEAT_SECONDS=0)
 
-    assert settings.SSE_HEARTBEAT_SECONDS > 0
-    assert settings.STREAM_FIRST_TOKEN_TIMEOUT_SECONDS > 0
-    assert settings.STREAM_IDLE_TIMEOUT_SECONDS > 0
-    for name in (
-        "SSE_HEARTBEAT_SECONDS",
-        "STREAM_FIRST_TOKEN_TIMEOUT_SECONDS",
-        "STREAM_IDLE_TIMEOUT_SECONDS",
-    ):
-        with pytest.raises(ValidationError):
-            build_test_settings(**{name: 0})
+
+def test_no_setting_bounds_a_completion_stream():
+    assert not [name for name in Settings.model_fields if name.startswith("STREAM_")]
 
 
 def test_llm_chain_deadline_must_cover_one_call_timeout():
