@@ -3407,6 +3407,7 @@ features:
     title: "Every status counts toward the cap"
     persona: seller
     priority: P2
+    kind: invariant
     summary: Unit-verified scenario of change listing-plan-cap.
     entry_route: /
     services: [listing]
@@ -3414,6 +3415,11 @@ features:
       - "Every status counts toward the cap"
     tags: [plan_cap, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_property_pg_test.go::TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowTheCap_Postgres"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_pg_test.go::TestCountSellerListingsAllStatuses"
     notes: "VERIFIED BY listing `internal/store` `TestCountSellerListingsAllStatuses`. Not producible end to end through the gateway (unit level)."
 
   - id: listing-plan-cap.unit.unlimited-plan-is-never-blocked
@@ -3498,6 +3504,7 @@ features:
     title: "Malformed limits are not unlimited"
     persona: seller
     priority: P2
+    kind: contract
     summary: Unit-verified scenario of change listing-plan-cap.
     entry_route: /
     services: [listing]
@@ -3505,6 +3512,11 @@ features:
       - "Malformed limits are not unlimited"
     tags: [plan_cap, unit]
     status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/entitlements_contract_test.go::TestEveryPlanAnswersItsListingLimitsAsIntegersOfAtLeastMinusOne"
+      unit:
+        - "contexts/catalog/listing/internal/listing/entitlements_test.go::TestCreateFailsClosedOnMalformedLimits"
     notes: "VERIFIED BY listing `internal/listing` `TestCreateFailsClosedOnMalformedLimits`. Not producible end to end through the gateway (unit level)."
 
   - id: listing-plan-cap.unit.update-delete-and-read-work-while-promotion-is-down
@@ -5370,6 +5382,7 @@ features:
     title: "A price of zero or below is refused"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "A price of zero or below is refused (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [listing]
@@ -5378,12 +5391,18 @@ features:
       - "Then each call fails `INVALID_ARGUMENT`; price 1 and price 1000000000000 succeed"
     tags: [seller, listing, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: listing.stock-edits.negative-stock-and-negative-variant-price-are-refused-a-zero-variant-p
     title: "Negative stock and negative variant price are refused, a zero variant price is kept"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "Negative stock and negative variant price are refused, a zero variant price is kept (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [listing]
@@ -5392,6 +5411,11 @@ features:
       - "Then the first two fail `INVALID_ARGUMENT`; the third succeeds and the variant keeps price 0"
     tags: [seller, listing, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingStockAndVariantPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: listing.stock-edits.an-update-is-validated-like-a-create
