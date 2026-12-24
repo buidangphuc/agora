@@ -29,6 +29,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from redis.exceptions import WatchError
+
 logger = logging.getLogger(__name__)
 
 # Key Prefixes
@@ -218,7 +220,10 @@ class NearlineSignalAggregator:
                 pipe.multi()
                 pipe.set(seen_key, 1, ex=min(SEEN_TTL_SECONDS, self.ttl))
             self._update(event, pipe)
-            pipe.execute()
+            try:
+                pipe.execute()
+            except WatchError:
+                return False
         return True
 
     def _update(self, event: RawInteraction, pipe: Any | None = None) -> None:
