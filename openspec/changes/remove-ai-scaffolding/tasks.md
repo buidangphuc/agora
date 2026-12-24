@@ -7,12 +7,16 @@
 - [x] 1.5 Point `make eval` at the assistant cases with a pass rate of 100%
 - [x] 1.6 FEATURES.yaml, README, usage, agent docs, observability and evals docs
 
-## 2. RAG (ai)
+## 2. RAG (ai, infra)
 
-- [ ] 2.1 Delete the RAG module, the listing indexer and the `SearchService` servicer of ai, with their settings, deployment entries, tests and scenarios
+- [x] 2.1 Red tests: ai serves no listing search, has no setting and no import of a listing index, compose gives it none, `modelserve` does not admit it
+- [x] 2.2 Delete the RAG module, the listing indexer and the `SearchService` servicer, with their settings, packages and tests
+- [x] 2.3 Compose, e2e compose, units.yaml, the GitOps key list and the NetworkPolicy of `modelserve`
+- [x] 2.4 FEATURES.yaml, READMEs, usage, agent docs, context map and data architecture
 
 ## 3. Verification
 
-- [ ] 3.1 The names of 1.1 have no hit
-- [ ] 3.2 `openspec validate remove-ai-scaffolding --strict` and `spec_sync.py remove-ai-scaffolding --strict`
+- [x] 3.1 The names of 1.1 and of the RAG code have no hit, except in tests that assert they are gone
+- [x] 3.2 `openspec validate remove-ai-scaffolding --strict` and `spec_sync.py remove-ai-scaffolding --strict`
 - [ ] 3.3 The assistant and recommendation e2e groups in an env without the RAG collection
+- [ ] 3.4 At the archive: delete `openspec/specs/ai-listing-index`, and drop RAG from the purpose of `flag-trim` and ai from the purpose of `model-serving`
