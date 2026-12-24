@@ -43,6 +43,82 @@ features:
   status: automated
   covered_by: "forecast/nightly_forecast.feature::A listing with history gets a 14-day key"
   notes: "forecast-nightly-job: e2e forecast/nightly_forecast.feature::A listing with history gets a 14-day key passed on env docs-ai-data (2026-11-16)"
+- id: forecast.nightly-net-units
+  title: FNJ-21 The forecast counts net units
+  persona: seller
+  priority: P1
+  summary: A cancelled order lowers the forecast and a fully cancelled listing has none (FNJ-21).
+  entry_route: /
+  services:
+  - forecast
+  - analytics
+  - order
+  preconditions:
+    login: guest
+    data: Stack with Redis DB 3 and the analytics export; agora-forecast:local image built.
+  acceptance:
+  - FNJ-21 The forecast counts net units
+  tags:
+  - analytics
+  - batch
+  - ml
+  status: automated
+  covered_by: "analytics/net_order_facts.feature::The forecast counts net units"
+  notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
+- id: forecast.nightly-cancel-lowers-the-sale-day
+  title: "FNJ-22 A cancel lowers the day of the sale"
+  persona: seller
+  priority: P1
+  summary: "FNJ-22 A cancel lowers the day of the sale (change order-facts-corrections)"
+  entry_route: "/"
+  services: [forecast]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a listing sold 5 units on 2026-11-08 and an order of 2 of them has a CANCELLED row dated on that day"
+    - "Then the series has 3 units on 2026-11-08"
+  tags: [analytics, batch, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_extract_net_units.py::test_cancel_lowers_the_sale_day"
+  notes: "order-facts-corrections (demand-forecast-job): VERIFIED BY the test above; no e2e scenario."
+- id: forecast.nightly-day-never-negative
+  title: "FNJ-23 A day is never negative"
+  persona: seller
+  priority: P1
+  summary: "FNJ-23 A day is never negative (change order-facts-corrections)"
+  entry_route: "/"
+  services: [forecast]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the export holds a CANCELLED row of 2 units on a day without its PAID row, and PAID rows on other days"
+    - "Then that day counts 0 units and the other days are unchanged"
+  tags: [analytics, batch, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_extract_net_units.py::test_a_day_is_never_negative"
+  notes: "order-facts-corrections (demand-forecast-job): VERIFIED BY the test above; no e2e scenario."
+- id: forecast.nightly-cancelled-listing-has-no-series
+  title: "FNJ-24 A fully cancelled listing has no series"
+  persona: seller
+  priority: P1
+  summary: "FNJ-24 A fully cancelled listing has no series (change order-facts-corrections)"
+  entry_route: "/"
+  services: [forecast]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When every sale of a listing is cancelled"
+    - "Then the job writes no key for the listing and counts it in no summary field"
+  tags: [analytics, batch, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_extract_net_units.py::test_fully_cancelled_listing_has_no_series"
+  notes: "order-facts-corrections (demand-forecast-job): VERIFIED BY the test above; no e2e scenario."
 - id: forecast.nightly-key-ttl
   title: FNJ-7 Keys expire after 48 hours
   persona: seller

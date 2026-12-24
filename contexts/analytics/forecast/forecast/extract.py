@@ -86,7 +86,7 @@ _REQUIRED_COLUMNS = ("seller_id", "listing_id", "quantity", "occurred_at", "stat
 def read_paid_series(
     input_dir: Any, as_of: datetime.datetime, history_days: int
 ) -> pd.DataFrame:
-    """Per-listing daily paid units from first sale to the last complete day before as_of."""
+    """Per-listing daily net units from first sale to the last complete day before as_of."""
     import duckdb
 
     path = Path(input_dir) / "order_facts.parquet"
@@ -111,12 +111,24 @@ def read_paid_series(
             raise ConfigError(f"{path.name} missing columns: {', '.join(missing)}")
         daily = con.execute(
             """
-            SELECT seller_id, listing_id, CAST(occurred_at AS DATE) AS date,
-                   CAST(SUM(quantity) AS BIGINT) AS units
-            FROM read_parquet(?)
-            WHERE status = 'PAID'
-              AND CAST(occurred_at AS DATE) BETWEEN ? AND ?
-            GROUP BY 1, 2, 3
+            WITH daily AS (
+              SELECT seller_id, listing_id, CAST(occurred_at AS DATE) AS date,
+                     CAST(greatest(SUM(quantity), 0) AS BIGINT) AS units,
+                     bool_or(status = 'PAID') AS sold
+              FROM read_parquet(?)
+              WHERE status IN ('PAID', 'CANCELLED', 'REFUNDED')
+                AND CAST(occurred_at AS DATE) BETWEEN ? AND ?
+              GROUP BY 1, 2, 3
+            ),
+            listings AS (
+              SELECT seller_id, listing_id, min(date) FILTER (WHERE sold) AS first_sale
+              FROM daily
+              GROUP BY 1, 2
+              HAVING SUM(units) > 0
+            )
+            SELECT seller_id, listing_id, date, units
+            FROM daily JOIN listings USING (seller_id, listing_id)
+            WHERE date >= first_sale
             """,
             [str(path), first_day, last_day],
         ).df()

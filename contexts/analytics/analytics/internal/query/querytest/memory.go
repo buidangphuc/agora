@@ -2,6 +2,7 @@ package querytest
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"time"
 
@@ -29,9 +30,35 @@ type MemoryRepository struct {
 	events []Event
 }
 
-// NewMemoryRepository builds a repository over the given events.
+// NewMemoryRepository builds a repository over the given events. Order rows are
+// netted per order, listing and SKU, as the view order_facts_net does.
 func NewMemoryRepository(events ...Event) *MemoryRepository {
-	return &MemoryRepository{events: events}
+	return &MemoryRepository{events: netOrders(events)}
+}
+
+func netOrders(events []Event) []Event {
+	type line struct{ order, listing, sku string }
+	kept := make([]Event, 0, len(events))
+	at := map[line]int{}
+	for _, e := range events {
+		if e.OrderID == "" {
+			kept = append(kept, e)
+			continue
+		}
+		key := line{e.OrderID, e.ListingID, e.SKU}
+		i, seen := at[key]
+		if !seen {
+			at[key] = len(kept)
+			kept = append(kept, e)
+			continue
+		}
+		kept[i].Revenue += e.Revenue
+		kept[i].Units += e.Units
+		if e.OccurredAt.Before(kept[i].OccurredAt) {
+			kept[i].OccurredAt = e.OccurredAt
+		}
+	}
+	return slices.DeleteFunc(kept, func(e Event) bool { return e.OrderID != "" && e.Units <= 0 && e.Revenue <= 0 })
 }
 
 // inWindow reports whether e belongs to sellerID and falls in [from, to].

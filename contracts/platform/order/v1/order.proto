@@ -654,6 +654,14 @@ message ReturnRefunded {
   int64 refund_amount = 5;
   string currency = 6;
   google.protobuf.Timestamp refunded_at = 7;
+  // items are the lines of the whole order, as in OrderPaidEvent; a return names no line.
+  repeated OrderLineItemFact items = 8;
+  // paid_at is the time of the sale.
+  google.protobuf.Timestamp paid_at = 9;
+  // goods_amount is what the buyer paid for the goods, without shipping.
+  int64 goods_amount = 10;
+  // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included.
+  int64 cumulative_refunded_amount = 11;
 }
 
 // OrderCancelled is emitted (via the outbox, to order.events) in the same
@@ -671,6 +679,10 @@ message OrderCancelled {
   string currency = 6;
   google.protobuf.Timestamp cancelled_at = 7;
   CancelReason reason_code = 8;
+  // items are the lines of the order, as in OrderPaidEvent.
+  repeated OrderLineItemFact items = 9;
+  // paid_at is the time of the sale. Unset when the order was never paid.
+  google.protobuf.Timestamp paid_at = 10;
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates
