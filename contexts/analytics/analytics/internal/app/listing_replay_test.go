@@ -3,6 +3,8 @@ package app_test
 import (
 	"context"
 	"database/sql"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -273,4 +275,56 @@ func TestListingReplay_ExpiredDeleteEventLeavesRowUnchanged(t *testing.T) {
 	assert.Equal(t, "seller-L2", got["L2"].Seller)
 	assert.False(t, got["L2"].Status.Valid)
 	assert.True(t, replayT2.Equal(got["L2"].UpdatedAt))
+}
+
+func produceCommittedTransaction(t *testing.T, brokers, topic string, recs ...*kgo.Record) {
+	t.Helper()
+	client, err := kgo.NewClient(kgo.SeedBrokers(brokers), kgo.AllowAutoTopicCreation(), kgo.TransactionalID("listing-replay-test"))
+	require.NoError(t, err)
+	defer client.Close()
+	for _, r := range recs {
+		r.Topic = topic
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	require.NoError(t, client.BeginTransaction())
+	require.NoError(t, client.ProduceSync(ctx, recs...).FirstErr())
+	require.NoError(t, client.EndTransaction(ctx, kgo.TryCommit))
+}
+
+func captureStdout(t *testing.T) func() string {
+	t.Helper()
+	f, err := os.CreateTemp(t.TempDir(), "stdout")
+	require.NoError(t, err)
+	old := os.Stdout
+	os.Stdout = f
+	t.Cleanup(func() {
+		os.Stdout = old
+		_ = f.Close()
+	})
+	return func() string {
+		b, err := os.ReadFile(f.Name())
+		require.NoError(t, err)
+		return string(b)
+	}
+}
+
+func TestListingReplay_EndsBehindATransactionMarker(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	s := baseSettings(t, brokers, map[string]string{"LOG_LEVEL": "warn"})
+	produceCommittedTransaction(t, brokers, s.Kafka.ListingTopic,
+		listingEvent(t, "L1", listingv1.ListingStatus_LISTING_STATUS_PUBLISHED, replayT1),
+		listingEvent(t, "L2", listingv1.ListingStatus_LISTING_STATUS_BANNED, replayT1),
+	)
+	logs := captureStdout(t)
+
+	require.NoError(t, runReplay(t, s))
+
+	got := readRows(t, s.Warehouse.DuckDBPath)
+	require.Len(t, got, 2)
+	assert.Equal(t, "LISTING_STATUS_PUBLISHED", got["L1"].Status.String)
+	assert.Equal(t, "LISTING_STATUS_BANNED", got["L2"].Status.String)
+	out := logs()
+	assert.Equal(t, 1, strings.Count(out, `"level":"WARN"`), out)
+	assert.Contains(t, out, `"last_offset":1,"end_offset":3`)
 }
