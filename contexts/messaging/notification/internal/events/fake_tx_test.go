@@ -33,6 +33,8 @@ type scriptedTx struct {
 	duplicate   bool
 	dedupeErr   error
 	commitErr   error
+	prefs       []byte
+	prefsErr    error
 	onInsert    func()
 
 	statements   []string
@@ -79,7 +81,14 @@ func (s *scriptedTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 	return scriptedRow(func(dest ...any) error {
 		switch {
 		case strings.HasPrefix(sql, "SELECT prefs, digest_freq "):
-			return pgx.ErrNoRows
+			if s.prefsErr != nil {
+				return s.prefsErr
+			}
+			if s.prefs == nil {
+				return pgx.ErrNoRows
+			}
+			*dest[0].(*[]byte) = s.prefs
+			*dest[1].(*int32) = 0
 		case strings.HasPrefix(sql, "SELECT price FROM listing_last_seen "):
 			*dest[0].(**int64) = s.price
 		case strings.HasPrefix(sql, "SELECT stock FROM listing_last_seen "):
