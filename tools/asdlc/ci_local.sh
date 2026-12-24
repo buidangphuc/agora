@@ -4,7 +4,7 @@
 #   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another;
 #   a change to docs only (README, AGENTS, CLAUDE, CHANGELOG and .md under docs/) selects no unit.
 #   UNITS="order search" names units instead (map key, final id or shared id), UNITS=all takes every one;
-#   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web images.
+#   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web and finetune images.
 # Default: all jobs except mutation and security-review, which are advisory and never fail the gate.
 # env: BASE (default origin/main; PR base ref, an unknown ref fails), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
 set -uo pipefail
@@ -261,10 +261,14 @@ check_python() {
     *) echo "no check is defined for the python unit $1"; return 1 ;;
   esac
 }
+build_image() { docker build -t "agora-$1:ci" "$2"; }
 job_python() {
+  local finetune
   have uv || { echo "uv is not installed"; return 1; }
   if shared_selected modelregistry; then check_unit check_python modelregistry "$($PY tools/asdlc/units.py --path modelregistry)"; fi
   each_unit check_python python
+  finetune=$($PY tools/asdlc/units.py --path finetune)
+  if [ "$DOCKER_TOOLS" -eq 1 ] && grep -qxF "$finetune" "$UNITS_RUN"; then check_unit build_image finetune "$finetune"; fi
   return $UNIT_RC
 }
 check_web() {
