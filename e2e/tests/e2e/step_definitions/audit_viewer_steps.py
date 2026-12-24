@@ -117,3 +117,9 @@ def page_two(world: World) -> None:
 def forbidden(world: World, text: str) -> None:
     expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(world.page.get_by_role("table")).to_have_count(0)
+
+
+@then(parsers.parse('the gateway refuses that buyer the audit log with "{code}"'))
+def gateway_refuses_audit_log(world: World, code: str) -> None:
+    resp = aud.query_events(world.state.current_user.token, page_size=1)
+    assert (resp.status_code, resp.json().get("code")) == (403, code), resp.text

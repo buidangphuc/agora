@@ -508,7 +508,7 @@ features:
     tags: [admin, audit]
     status: automated
     covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `A buyer cannot open the audit page`"
+    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Seeded events paginate end to end - Admin pages through 25 events`"
 
   - id: frontend-audit-viewer.rows-show-the-five-columns
     title: "Rows show the five columns"

@@ -12,3 +12,4 @@ Feature: A buyer's vote on an assistant answer reaches eval
     And the buyer clicks thumbs up under the latest assistant reply
     Then the feedback call for the latest reply request id was answered with status 200 and stored true
     And a covert label exists for the latest reply request id
+    And the gateway refuses that buyer the eval review queue with "permission_denied"

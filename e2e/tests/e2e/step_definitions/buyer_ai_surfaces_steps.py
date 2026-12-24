@@ -29,6 +29,7 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
 from tests.e2e.support import ai_events_support as ai
 from tests.e2e.support import eval_stack as st
 from tests.e2e.support import labeler_role_support as lr
+from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
 _PLACEMENT = "assistant.suggestions"
@@ -274,3 +275,10 @@ def covert_label_exists(world: World) -> None:
             break
         time.sleep(1)
     assert count >= 1, f"no covert label stored for {request_id}"
+
+
+@then(parsers.parse('the gateway refuses that buyer the eval review queue with "{code}"'))
+def gateway_refuses_review_queue(world: World, code: str) -> None:
+    token = _buyer_session(world)[1]
+    resp = ue.call("/platform.eval.v1.EvalAdminService/ListReviewItems", {}, token)
+    assert (resp.status_code, ue.code_of(resp)) == (403, code), resp.text
