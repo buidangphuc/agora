@@ -132,6 +132,7 @@ features:
     tests:
       unit:
         - "contexts/analytics/analytics/internal/query/duckdb_test.go::TestDuckDBRepository_OrderFactsAndFunnel"
+        - "contexts/analytics/analytics/internal/query/revenue_property_test.go::TestRevenueIsTheSumOfEveryPaidLineHoweverTheEventsArrive"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.net-facts-cancelled-order-leaves-the-revenue
