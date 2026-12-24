@@ -59,6 +59,7 @@ func TestDuckDBRepository_OrderFactsAndFunnel(t *testing.T) {
 			Currency:   "VND",
 			OccurredAt: d1,
 			Status:     "PAID",
+			LineAmount: 1000,
 		},
 		{
 			EventID:    "evt-2",
@@ -71,6 +72,7 @@ func TestDuckDBRepository_OrderFactsAndFunnel(t *testing.T) {
 			Currency:   "VND",
 			OccurredAt: d2,
 			Status:     "PAID",
+			LineAmount: 3000,
 		},
 		{
 			EventID:    "evt-3",
@@ -83,6 +85,7 @@ func TestDuckDBRepository_OrderFactsAndFunnel(t *testing.T) {
 			Currency:   "VND",
 			OccurredAt: d2,
 			Status:     "PAID",
+			LineAmount: 500,
 		},
 		// seller-2 facts
 		{
@@ -96,6 +99,7 @@ func TestDuckDBRepository_OrderFactsAndFunnel(t *testing.T) {
 			Currency:   "VND",
 			OccurredAt: d2,
 			Status:     "PAID",
+			LineAmount: 99999,
 		},
 	}
 	if err := w.WriteOrderFacts(ctx, orderFacts); err != nil {

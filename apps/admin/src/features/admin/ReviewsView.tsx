@@ -1,0 +1,169 @@
+import { formatVnMinutes } from "@/domain/dateTime";
+import type { ReviewRow } from "@/lib/gateway/reviews";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+
+import { HideReviewControl } from "./HideReviewControl";
+import { REVIEWS_PAGE_SIZE, STARS, reviewsHref } from "./domain/reviewParams";
+
+const inputClass =
+  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
+
+const COLUMNS: TableColumn<ReviewRow>[] = [
+  { key: "author", title: "Người mua", dataIndex: "author" },
+  {
+    key: "rating",
+    title: "Số sao",
+    render: (r) => (
+      <span className="whitespace-nowrap">{`${r.rating} sao`}</span>
+    ),
+  },
+  {
+    key: "comment",
+    title: "Nội dung",
+    render: (r) => (
+      <p className="max-w-md whitespace-pre-wrap break-words">{r.comment}</p>
+    ),
+  },
+  {
+    key: "photos",
+    title: "Ảnh",
+    render: (r) => (
+      <div className="flex flex-col gap-1">
+        {r.photos.map((url, i) => (
+          <a
+            key={url}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="whitespace-nowrap underline"
+          >
+            {`Ảnh ${i + 1}`}
+          </a>
+        ))}
+      </div>
+    ),
+  },
+  {
+    key: "verified",
+    title: "Mua hàng",
+    render: (r) => (r.verified ? "Đã mua hàng" : "Chưa xác minh"),
+  },
+  {
+    key: "created",
+    title: "Ngày viết",
+    render: (r) => (
+      <span className="whitespace-nowrap text-sm text-text-secondary">
+        {formatVnMinutes(r.createdAt)}
+      </span>
+    ),
+  },
+  {
+    key: "actions",
+    title: "Thao tác",
+    render: (r) => <HideReviewControl reviewId={r.id} />,
+  },
+];
+
+export function ReviewsView({
+  listing,
+  rating,
+  page,
+  total,
+  rows,
+  error,
+}: {
+  listing: string;
+  rating: number;
+  page: number;
+  total: number;
+  rows: ReviewRow[];
+  error?: string;
+}) {
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <h1 className="text-2xl font-bold text-text-primary">
+        Đánh giá sản phẩm
+      </h1>
+      <form
+        method="get"
+        action="/admin/reviews"
+        className="grid grid-cols-1 items-end gap-3 md:grid-cols-3"
+      >
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="reviews-listing"
+            className="text-xs text-text-secondary"
+          >
+            Mã tin đăng
+          </label>
+          <input
+            id="reviews-listing"
+            name="listing"
+            type="text"
+            required
+            defaultValue={listing}
+            className={inputClass}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="reviews-rating"
+            className="text-xs text-text-secondary"
+          >
+            Số sao
+          </label>
+          <select
+            id="reviews-rating"
+            name="rating"
+            defaultValue={rating ? String(rating) : ""}
+            className={inputClass}
+          >
+            <option value="">Tất cả</option>
+            {STARS.map((n) => (
+              <option key={n} value={n}>
+                {`${n} sao`}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <button
+            type="submit"
+            className="rounded-md bg-action-primary px-4 py-2 text-sm text-text-inverse hover:bg-action-primary-hover"
+          >
+            Xem
+          </button>
+        </div>
+      </form>
+      {error ? (
+        <p role="alert" className="text-sm text-text-secondary">
+          {error}
+        </p>
+      ) : listing ? (
+        <>
+          <Card>
+            <Table<ReviewRow>
+              caption="Đánh giá sản phẩm"
+              columns={COLUMNS}
+              dataSource={rows}
+              rowKey="id"
+              emptyText="Không có đánh giá nào."
+            />
+          </Card>
+          <Pagination
+            current={page}
+            total={total}
+            pageSize={REVIEWS_PAGE_SIZE}
+            hrefFor={(p) => reviewsHref(listing, rating, p)}
+          />
+        </>
+      ) : (
+        <p className="text-sm text-text-secondary">
+          Nhập mã tin đăng để xem đánh giá.
+        </p>
+      )}
+    </div>
+  );
+}

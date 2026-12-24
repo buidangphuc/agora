@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 
+import { LinkButton } from "@/components/LinkButton";
 import { formatVnSeconds } from "@/domain/dateTime";
 import { Button } from "@fe-platform/ui/adapters/Button";
 
 import { CloseReportDialog } from "./CloseReportDialog";
 import { ModerateDialog } from "./ModerateDialog";
 import type { ReportItem } from "./ReportsView";
+import { reviewsHref } from "./domain/reviewParams";
 
 const REASON_LABEL: Record<string, string> = {
   prohibited_item: "Hàng cấm",
@@ -48,6 +50,9 @@ export function ReportRow({ report }: { report: ReportItem }) {
               Xử lý tin đăng
             </Button>
           )}
+          <LinkButton href={reviewsHref(report.listingId)} size="sm">
+            Xem đánh giá
+          </LinkButton>
           <Button size="xs" variant="outline" onClick={() => setClose(true)}>
             Đóng báo cáo
           </Button>

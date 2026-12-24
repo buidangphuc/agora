@@ -52,7 +52,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
 | engagement | order (order, return request), audit |
-| notification | listing (storefront names), identity (profile names) |
+| notification | listing (storefront names), identity (profile names, account mails) |
 | chat | listing (listing owner) |
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
@@ -84,7 +84,7 @@ Two facts follow:
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | promotion |
 | `chat.events` | chat | notification |
-| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 | `promotion.events` | promotion | none |
 

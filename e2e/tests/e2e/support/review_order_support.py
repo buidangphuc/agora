@@ -2,8 +2,8 @@
 
 A review needs the caller's COMPLETED order, so API-level seeding goes through the real
 gateway: place a COD order, the listing's seller ships and completes it, then CreateReview with
-that order id. Legacy unverified rows (the API can no longer create them) and bulk rows are
-inserted by direct SQL into `engagement_db.reviews` via `docker exec <postgres> psql`.
+that order id. Bulk rows are inserted by direct SQL into `engagement_db.reviews` via
+`docker exec <postgres> psql`.
 
 `buyer` / `seller` are anything with a `.token` (src.models.User or oic Actor); `world` is only
 kept for call-site symmetry and is not read.
@@ -163,26 +163,6 @@ def engagement_psql(sql: str) -> str:
     )  # fmt: skip
     assert res.returncode == 0, f"psql failed: {res.stderr.strip()[:400]}"
     return res.stdout.strip()
-
-
-def seed_legacy_unverified_review(
-    listing_id: str,
-    seller_id: str,
-    user_id: str,
-    rating: int,
-    comment: str,
-    created_at: str | None = None,
-) -> str:
-    """Insert a pre-integrity row (`verified_purchase=false`, empty `order_id`); returns its id."""
-    review_id = str(uuid.uuid4())
-    ts = sql_lit(created_at) if created_at else "now()"
-    engagement_psql(
-        "INSERT INTO reviews (id, listing_id, seller_id, user_id, rating, comment, "
-        "verified_purchase, order_id, created_at) VALUES ("
-        f"{sql_lit(review_id)}, {sql_lit(listing_id)}, {sql_lit(seller_id)}, "
-        f"{sql_lit(user_id)}, {int(rating)}, {sql_lit(comment)}, false, '', {ts})"
-    )
-    return review_id
 
 
 def seed_verified_reviews_sql(

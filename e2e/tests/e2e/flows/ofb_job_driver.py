@@ -71,9 +71,14 @@ def orders() -> dict:
     if "buyer_id" in cols:
         for oid in PLAN.get("order_ids", []):
             rows += [
-                {"order_id": r[0], "listing_id": r[1], "buyer_id": r[2]}
+                dict(
+                    zip(
+                        ("order_id", "listing_id", "buyer_id", "quantity", "status"), r, strict=True
+                    )
+                )
                 for r in duckdb.execute(
-                    f"SELECT order_id, listing_id, buyer_id FROM {rel} WHERE order_id = ?", [oid]
+                    f"SELECT order_id, listing_id, buyer_id, quantity, status FROM {rel} WHERE order_id = ?",
+                    [oid],
                 ).fetchall()
             ]
     return {"columns": cols, "rows": rows}

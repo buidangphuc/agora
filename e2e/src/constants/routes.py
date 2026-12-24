@@ -8,6 +8,7 @@ from __future__ import annotations
 HOME = "/"
 LOGIN = "/login"
 REGISTER = "/register"
+VERIFY_EMAIL = "/verify-email"
 SEARCH = "/search"  # ?q=&category=&minPrice=&maxPrice=&sort=
 LISTING_DETAIL = "/listing/{listing_id}"
 SHOP = "/shop/{shop_id}"

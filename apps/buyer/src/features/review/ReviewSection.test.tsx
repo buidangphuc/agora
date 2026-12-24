@@ -16,7 +16,6 @@ vi.mock("./ReviewList", () => ({
 vi.mock("./actions", () => ({
   markReviewHelpfulAction: vi.fn(),
   createReviewAction: vi.fn(),
-  hideReviewAction: vi.fn(),
 }));
 vi.mock("./AiReviewSummary", () => ({ AiReviewSummary: () => null }));
 vi.mock("./ReviewRatingFilter", () => ({

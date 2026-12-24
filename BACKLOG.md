@@ -4,7 +4,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-11.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-12.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
@@ -19,6 +19,7 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | P2-Q26 | Rank search results with a model learned from impressions and clicks. | Owner | Real buyers search every day and their clicks are recorded. |
 | P2-Q36 | Send reminders outside the app (flash sale, check-in, abandoned cart), by email first. | Owner | The password reset mail works and the owner has a real sender account. |
 | N-01 | Mobile app. The contract, tokens and validation can be shared; the screens cannot. | Owner | The owner decides to build one. Start with a trial of login, session refresh and one listing page. |
+| N-11 | Revenue days are cut at midnight UTC, which is 07:00 in Vietnam, and not at midnight in Vietnam (package K6). | Owner | Package K6 starts, in wave 4. |
 
 ## Questions for the DPO and legal
 

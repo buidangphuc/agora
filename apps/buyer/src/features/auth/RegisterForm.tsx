@@ -111,6 +111,25 @@ export function RegisterForm({
         />
 
         <Input
+          label="Email"
+          error={form.errors.email}
+          helperText={
+            form.errors.email
+              ? undefined
+              : "Chúng tôi gửi link xác nhận đến địa chỉ này."
+          }
+          ref={form.emailRef}
+          id="email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="ten@example.com"
+          onChange={() => form.onChange("email")}
+          onBlur={() => form.onBlur("email")}
+        />
+
+        <Input
           label="Mật khẩu"
           error={form.errors.password}
           helperText={

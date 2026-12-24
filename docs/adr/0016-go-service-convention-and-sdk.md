@@ -1,6 +1,6 @@
 # ADR-0016 — Go service convention and SDK distribution
 
-**Status:** Accepted; Superseded in part by ADR-0018, then ADR-0023 (distribution, module and image) · **Date:** 2026-10-12 · **Relates to:** ADR-0001, ADR-0002, ADR-0004, ADR-0010
+**Status:** Accepted; Superseded in part by ADR-0018, then ADR-0023 (distribution, module and image); amended 2026-12-24 (task store closed) · **Date:** 2026-10-12 · **Relates to:** ADR-0001, ADR-0002, ADR-0004, ADR-0010
 
 ## Context
 
@@ -177,3 +177,8 @@ Task store: none is needed today; Kafka is the only broker (ADR-0002, amended). 
 - Cost: each service carries a copy of the SDK and must re-sync on upgrade. The drift check that compares the copy with its tag comes in phase 7.
 - Cost: migration is one service at a time. Until a service migrates it keeps its own copy of this code.
 - Revisit if we go remote: a private Go module proxy could replace vendoring without changing the tag scheme.
+
+## Note (2026-12-24)
+
+The open question on a task store is closed: there is none. A second broker or a task store needs a new ADR that names the
+flow Kafka cannot serve (ADR-0002).
