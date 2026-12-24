@@ -1,14 +1,12 @@
 """Steps for port-order-inventory-correctness, order service scenarios.
 
-Specs: order-checkout-correctness (minus the storefront requirement), order-lifecycle-guards,
-order-read-access, and the order-upstream-principals "commits stock as the order service"
-scenario. Everything is driven through the gateway with real, distinct users; the assertions
-read back the state the spec promises (order status, listing stock, cart, buyer orders).
+Spec: order-checkout-correctness (minus the storefront requirement). Everything is driven
+through the gateway with real, distinct users; the assertions read back the state the spec
+promises (order status, listing stock, cart, buyer orders).
 """
 
 from __future__ import annotations
 
-import time
 import uuid
 
 import pytest
@@ -27,11 +25,7 @@ _STATUS = {
 
 @pytest.fixture
 def oic():
-    w = s.OicWorld()
-    yield w
-    # destructive lane safety net: never leave the listing service stopped
-    if w.data.get("domain_stopped"):
-        s.start_domain(w)
+    return s.OicWorld()
 
 
 def _actor(w: s.OicWorld, name: str) -> s.Actor:
@@ -40,11 +34,6 @@ def _actor(w: s.OicWorld, name: str) -> s.Actor:
 
 def _last(w: s.OicWorld):
     return w.responses["last"]
-
-
-def _key(w: s.OicWorld, name: str) -> str:
-    """A unique value per scenario for the symbolic key name used in the feature."""
-    return w.data.setdefault(f"key:{name}", f"oic-{name}-{uuid.uuid4().hex}")
 
 
 # ── actors and catalogue ─────────────────────────────────────────────────
@@ -115,28 +104,10 @@ def given_voucher_order(oic, buyer, qty, listing):
     return order_id
 
 
-@given("listing is stopped")
-@when("listing is stopped")
-def stop_domain(oic):
-    s.stop_domain(oic)
-
-
-@when("listing is started again")
-def start_domain(oic):
-    s.start_domain(oic)
-
-
 # ── checkout ─────────────────────────────────────────────────────────────
 @when(parsers.parse('"{buyer}" checks out'))
 def when_checkout(oic, buyer):
     oic.responses["last"] = s.checkout(oic, _actor(oic, buyer))
-
-
-@when(parsers.parse('"{buyer}" checks out twice with the idempotency key "{key}"'))
-def when_checkout_twice(oic, buyer, key):
-    b = _actor(oic, buyer)
-    oic.responses["first"] = s.checkout(oic, b, _key(oic, key))
-    oic.responses["last"] = s.checkout(oic, b, _key(oic, key))
 
 
 @then(parsers.parse('the call fails with "{code}"'))
@@ -165,11 +136,6 @@ def then_order_count(oic, buyer, count):
     assert len(got) == count, f"{buyer} has {len(got)} orders, expected {count}: {got}"
 
 
-@then(parsers.parse('"{buyer}" has exactly one new order'))
-def then_one_order(oic, buyer):
-    then_order_count(oic, buyer, 1)
-
-
 @then(parsers.parse('the stock of "{listing}" is {stock:d}'))
 def then_stock(oic, listing, stock):
     s.wait_stock(oic, listing, stock, timeout=15, stay=3)
@@ -180,42 +146,10 @@ def then_stock_back(oic, listing, stock):
     s.wait_stock(oic, listing, stock, timeout=30, stay=5)
 
 
-@then(
-    parsers.parse(
-        'the stock of "{listing}" is back to {stock:d} within the reservation TTL '
-        "and two sweep intervals"
-    )
-)
-def then_stock_after_sweep(oic, listing, stock):
-    # overlay: TTL 20s + 2 x 2s sweep; stays at the value afterwards (restored once)
-    s.wait_stock(oic, listing, stock, timeout=s.TTL_WAIT_S, stay=6)
-
-
 @then(parsers.parse('the cart of "{buyer}" still holds {n:d} items'))
 def then_cart_holds(oic, buyer, n):
     items = s.cart_items(oic, _actor(oic, buyer))
     assert len(items) == n, f"cart holds {len(items)} items, expected {n}: {items}"
-
-
-@then(parsers.parse('the cart of "{buyer}" is empty'))
-def then_cart_empty(oic, buyer):
-    items = s.cart_items(oic, _actor(oic, buyer))
-    assert not items, f"cart still holds {items}"
-
-
-@then(parsers.parse('{n:d} Pending orders are returned, one per seller "{a}" and "{b}"'))
-def then_orders_per_seller(oic, n, a, b):
-    orders = s.ok(_last(oic)).get("orders", [])
-    assert len(orders) == n, orders
-    assert {o.get("status") for o in orders} == {s.PENDING}, orders
-    assert {o.get("sellerId") for o in orders} == {_actor(oic, a).user_id, _actor(oic, b).user_id}
-
-
-@then("both calls return the same order ids")
-def then_same_ids(oic):
-    first = s.order_ids(oic.responses["first"])
-    last = s.order_ids(oic.responses["last"])
-    assert first and first == last, f"first {first} vs second {last}"
 
 
 # ── lifecycle ────────────────────────────────────────────────────────────
@@ -230,95 +164,12 @@ def when_update_status(oic, actor, status):
     )
 
 
-@when(parsers.parse('"{buyer}" cancels the order'))
-def when_cancel(oic, buyer):
-    oic.responses["last"] = s.post(
-        oic, _actor(oic, buyer), s.ORDER, "CancelOrder", {"id": oic.orders["order"]}
-    )
-
-
-@when(parsers.parse('"{buyer}" sends two simultaneous cancels of the order'))
-def when_cancel_race(oic, buyer):
-    b = _actor(oic, buyer)
-    oid = oic.orders["order"]
-    oic.data["race"] = s.race(
-        [lambda: s.post(oic, b, s.ORDER, "CancelOrder", {"id": oid}) for _ in range(2)]
-    )
-
-
-@when(parsers.parse('"{buyer}" starts an online payment for the order'))
-def when_open_payment(oic, buyer):
-    oic.data["tx"] = s.open_payment(oic, _actor(oic, buyer), oic.orders["order"])
-
-
-@when(parsers.parse('a late payment by "{buyer}" is refused as cancelled'))
-def when_late_payment_refused(oic, buyer):
-    # payment-unpaid-cancel, "A cancelled payment cannot be settled": the settle re-reads
-    # the order, so a payment after the cancel is refused and moves no money.
-    resp = s.settle_payment(oic, _actor(oic, buyer), oic.data["tx"])
-    assert s.code_of(resp) == "failed_precondition", resp.text
-    assert resp.json().get("message") == "payment cancelled", resp.text
-
-
-@when(parsers.parse('the payment of "{buyer}" succeeds while "{buyer2}" cancels the order'))
-def when_payment_cancel_race(oic, buyer, buyer2):
-    b = _actor(oic, buyer)
-    oid = oic.orders["order"]
-    tx = oic.data["tx"]
-    oic.data["race"] = s.race(
-        [
-            lambda: s.settle_payment(oic, b, tx),
-            lambda: s.post(oic, b, s.ORDER, "CancelOrder", {"id": oid}),
-        ]
-    )
-
-
 @then(parsers.parse('the order read by "{actor}" is {status}'))
 def then_order_is(oic, actor, status):
     s.wait_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status])
 
 
-@then(parsers.parse('the order read by "{actor}" stays {status} after the payment settles'))
-def then_order_stays_after_payment(oic, actor, status):
-    s.stays_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status], seconds=8)
-
-
-@then(parsers.parse('the order read by "{actor}" ends {status}'))
-def then_order_ends(oic, actor, status):
-    s.wait_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status], timeout=30)
-    s.stays_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status], seconds=6)
-
-
-@then("exactly one call succeeds and the other fails with failed_precondition")
-def then_one_wins_cancel(oic):
-    codes = sorted(s.code_of(r) for r in oic.data["race"])
-    assert codes == ["failed_precondition", "ok"], [
-        (r.status_code, r.text[:200]) for r in oic.data["race"]
-    ]
-
-
 # ── saga view / force-fail ───────────────────────────────────────────────
-@when(parsers.parse('"{buyer}" reads the saga view of the order'), target_fixture="saga_view")
-@then(parsers.parse('"{buyer}" reads the saga view of the order'), target_fixture="saga_view")
-def read_saga(oic, buyer):
-    return s.saga(oic, _actor(oic, buyer), oic.orders["order"])
-
-
-@then(parsers.parse("saga step {n:d} is {status}"))
-def then_saga_step(saga_view, n, status):
-    got = s.step(saga_view, f"{n}.").get("status")
-    assert got == status, f"step {n} is {got!r}, expected {status}: {saga_view}"
-
-
-@then("saga step 3 carries a timestamp")
-def then_saga_ts(saga_view):
-    assert s.step(saga_view, "3.").get("timestamp"), saga_view
-
-
-@then("the saga view reports no compensation")
-def then_no_comp(saga_view):
-    assert not saga_view.get("isCompensated"), saga_view
-    assert all(st.get("status") != "COMPENSATED" for st in saga_view.get("steps", [])), saga_view
 
 
 @when(
@@ -337,28 +188,3 @@ def when_force_fail(oic, fail_step):
     )
     oic.responses["last"] = resp
     return resp.json() if resp.status_code == 200 else {}
-
-
-@then("ForceFailSaga reports success")
-def then_ff_success(force_fail):
-    assert force_fail.get("success") is True, force_fail
-
-
-@then("the returned saga view is compensated")
-def then_ff_saga(force_fail):
-    assert (force_fail.get("sagaState") or {}).get("isCompensated") is True, force_fail
-
-
-# ── upstream principals ──────────────────────────────────────────────────
-@when("the reservation TTL plus two sweep intervals pass")
-def when_ttl_passes(oic):
-    time.sleep(s.TTL_WAIT_S)
-
-
-@then("the order exists and is Pending")
-def then_order_exists(oic):
-    b = next(a for a in oic.actors.values() if a.role == "buyer")
-    ids = s.order_ids(oic.responses["last"])
-    assert len(ids) == 1
-    oic.orders["order"] = ids[0]
-    assert s.order_status(oic, b, ids[0]) == s.PENDING

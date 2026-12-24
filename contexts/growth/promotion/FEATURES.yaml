@@ -95,8 +95,19 @@ features:
       - Then the checkout is refused while the voucher is used 0 times
       - And the checkout succeeds after the first order is cancelled
     tags: [promotion]
-    status: automated
-    covered_by: "order/fulfilment_integrity.feature::Live holds count toward the quota"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestQuotaCountsLiveHolds"
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestBoundHoldKeepsQuota"
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestReleaseFreesBoundHoldQuota"
+        - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelLastOrderReleasesPlatformVoucher"
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_ReleasesTheVoucherOnceAndToleratesItsFailure"
+        - "contexts/ordering/order/internal/order/redemption_test.go::TestCreateOrders_InvalidVoucher_RejectedAndStockReleased"
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestPromotionCallsCarryPromotionScope"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_reservation_integrity_test.go::TestPostgresReservationBindCommitRelease"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.preview-never-counts-toward-per-user-limit
     title: A preview never counts toward the per-user limit

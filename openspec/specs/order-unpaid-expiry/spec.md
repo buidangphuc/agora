@@ -99,12 +99,12 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Order unpaid past its deadline is cancelled and its stock released
 - **WHEN** a MOCK_MOMO order stays unpaid past `payment_due_at` and the sweep runs
 - **THEN** within one sweep interval `GetOrder` returns status Cancelled with `cancel_reason` PAYMENT_EXPIRED, and the listing's available stock is back to its pre-checkout value
-- **VERIFIED BY**: e2e `features/order/unpaid_expiry.feature` "Order expiry: Order unpaid past its deadline is cancelled and its stock released"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpiryCancelsUnpaidOrderAndReleasesStock`; `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpiryConcurrentSweepsReleaseOnce`; `contexts/ordering/order/internal/order/placed_outbox_test.go` `TestCheckoutOnlineOrdersGetDeadlineFromConfig`
 
 #### Scenario: Order expiry: Expiry emits OrderCancelled with the expiry reason
 - **WHEN** an unpaid online order is expired
 - **THEN** exactly one `OrderCancelled` is published on `order.events` for the order with previous_status PENDING and reason_code PAYMENT_EXPIRED
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/unpaid_expiry.feature` `Order expiry: Order unpaid past its deadline is cancelled and its stock released`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpiryEmitsOrderCancelledWithExpiryReason`
 
 #### Scenario: Order expiry: Expiry releases the voucher hold and flash units once
 - **WHEN** an unpaid online order that holds a voucher reservation and a committed flash-sale line is expired and the sweep runs again

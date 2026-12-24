@@ -17,7 +17,7 @@ caller's own. The request SHALL carry only `bundle_id` and `quantity` (1..99).
 
 - **WHEN** a buyer calls `AddBundleToCart` for a published bundle of listings priced 100000 and 50000 with bundle price 120000 and quantity 1
 - **THEN** the returned cart holds two lines tagged with the bundle id whose `bundle_discount` values are 20000 and 10000 respectively
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `Adding a bundle creates one tagged line per listing`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartWireCart`; `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddCreatesOneTaggedLinePerListing`
 
 #### Scenario: The discount is allocated exactly with the remainder on the last line
 
@@ -135,7 +135,7 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 - **WHEN** a listing of the bundle is unpublished after the buyer added it and the buyer calls `PreviewCheckout`
 - **THEN** the call fails with the price-changed error, the cart lines of the bundle are plain at regular prices, and no stock or voucher reservation exists
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `A bundle that became invalid is untagged before payment`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleInvalidAtPreviewIsUntaggedBeforePayment`; `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleUnpublishedListingHiddenByDomainIsUntaggedAtPreview`; `contexts/ordering/order/internal/order/bundle_regular_price_test.go` `TestBundleUntaggedLinesKeepRegularPrices`; `contexts/ordering/order/internal/rpc/flashprice_test.go` `TestCreateOrderPriceChangedFailedPrecondition`
 
 #### Scenario: A changed bundle price is untagged at checkout
 
