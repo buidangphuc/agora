@@ -224,6 +224,10 @@ func TestCancelCampaignRequiresAdmin(t *testing.T) {
 
 func TestCampaignWritesAuditDownErrorInfo(t *testing.T) {
 	writes := map[string]func(*testing.T, *campaignRig, string) error{
+		"create": func(t *testing.T, c *campaignRig, _ string) error {
+			_, err := c.fc.CreateCampaign(adminCtx(t), createReq("l1", "key-audit-0001"))
+			return err
+		},
 		"cancel": func(t *testing.T, c *campaignRig, id string) error {
 			_, err := c.fc.CancelCampaign(adminCtx(t), &promotionv1.CancelCampaignRequest{CampaignId: id})
 			return err
@@ -250,6 +254,9 @@ func TestCampaignWritesAuditDownErrorInfo(t *testing.T) {
 			requireInfo(t, err, "AUDIT_UNAVAILABLE")
 			if got := c.statusOf(t, id); got != promotionv1.CampaignStatus_CAMPAIGN_STATUS_SCHEDULED {
 				t.Fatalf("campaign changed to %v", got)
+			}
+			if n := len(c.list(t).GetCampaigns()); n != 1 {
+				t.Fatalf("campaigns = %d, want 1", n)
 			}
 		})
 	}

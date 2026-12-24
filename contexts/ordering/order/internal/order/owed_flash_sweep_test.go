@@ -137,3 +137,34 @@ func TestCancelMarksOnlyOrdersThatTookAFlashHold(t *testing.T) {
 		t.Fatalf("an order placed without a flash hold owes nothing: %d marked", n)
 	}
 }
+
+func TestCancelCallsPromotionOnlyForAnOwedFlashRelease(t *testing.T) {
+	regular := newHoldRig(t)
+	regular.flash.sales = nil
+	regular.domain.listings = map[string]*listingv1.Listing{
+		"lst_1": {Id: "lst_1", Price: 350000, SellerId: "s1", Stock: 10},
+		"lst_2": {Id: "lst_2", Price: 150000, SellerId: "s1", Stock: 10},
+	}
+	o := regular.placed(t)
+	if _, err := regular.svc.CancelOrder(context.Background(), o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ids := regular.flash.releasedIDs(); len(ids) != 0 {
+		t.Fatalf("an order placed without a flash hold made %d promotion calls: %v", len(ids), ids)
+	}
+
+	unknown := newHoldRig(t)
+	o, err := unknown.orders.CreateOrder(context.Background(), store.Order{
+		BuyerID: "b1", SellerID: "s1", PaymentMethod: 1,
+		Items: []store.OrderItem{{ListingID: "lst_1", Quantity: 1, UnitPrice: 350000}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := unknown.svc.CancelOrder(context.Background(), o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ids := unknown.flash.releasedIDs(); len(ids) != 1 {
+		t.Fatalf("an order not known to hold flash units must release them, made calls %v", ids)
+	}
+}

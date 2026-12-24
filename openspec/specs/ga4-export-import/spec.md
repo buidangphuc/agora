@@ -1,7 +1,7 @@
 # ga4-export-import Specification
 
 ## Purpose
-TBD - created by archiving change add-ga4-export-import. Update Purpose after archive.
+Imports the daily GA4 export into the warehouse and joins GA4 sessions to first-party tracking events.
 
 ## Requirements
 
@@ -37,29 +37,6 @@ The GA4 import job SHALL, for one export date, read the GA4 export `events_<date
 - **WHEN** the export table for a date exists with zero events
 - **THEN** the job succeeds, writes zero rows for that date and records an import run with rows = 0
 - **VERIFIED BY**: `analytics` `internal/ga4import` `TestEmptyDayIsAValidImport`
-
-### Requirement: ga4_sessions is part of the parity-checked warehouse schema
-`GA4SessionsSchema` SHALL be the single source of the `ga4_sessions` columns, including `export_date` (DATE, the key for the idempotent replace) and `ended_at` (TIMESTAMP, last GA4 event of the session); the DuckDB and BigQuery adapters SHALL derive their DDL from it and SHALL create or migrate the table with `ADD COLUMN IF NOT EXISTS`.
-
-#### Scenario: Schema parity holds
-- **WHEN** the parity test compares both adapters' `ga4_sessions` columns with `GA4SessionsSchema`
-- **THEN** names, order and types match with zero differences
-- **VERIFIED BY**: contexts/analytics/analytics/internal/warehouse/ga4_schema_test.go
-
-#### Scenario: ga4_sessions carries export_date
-- **WHEN** the job imports dates D1 and D2 and then re-imports D1
-- **THEN** every row has a non-null `export_date`, rows of D2 are unchanged and D1 rows equal the re-import result
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4import/ga4import_test.go` `TestReRunningTheSameDateIsIdempotent`
-
-#### Scenario: Migration is idempotent
-- **WHEN** the adapter opens a database that already has `ga4_sessions` twice in a row
-- **THEN** both opens succeed and the column list is unchanged
-- **VERIFIED BY**: contexts/analytics/analytics/internal/warehouse/duckdb/ga4_test.go
-
-#### Scenario: A BigQuery migration failure is surfaced
-- **WHEN** the BigQuery adapter's DDL call returns an error
-- **THEN** adapter open fails with that error and no job run is recorded
-- **VERIFIED BY**: contexts/analytics/analytics/internal/warehouse/bigquery/ga4_migrate_test.go
 
 ### Requirement: The tracking consumer persists ga_client_id and consent
 The analytics tracking consumer SHALL persist `TrackingEvent.ga_client_id` (field 25) and `TrackingEvent.consent` (field 26, `ConsentState`) into `tracking_events` as the columns `ga_client_id`, `consent_version`, `consent_analytics`, `consent_marketing` and `consent_personalization`. Both the DuckDB and BigQuery adapters SHALL add these columns additively (`ADD COLUMN IF NOT EXISTS`) from the same schema source. The consumer SHALL store `ga_client_id` as an empty string when `consent.analytics` is false. A payload without field 26 SHALL be stored with `consent_version` 0 and all three consent flags false.
@@ -151,7 +128,7 @@ The view `tracking_events_attributed` SHALL expose every row of `tracking_events
 - **VERIFIED BY**: contexts/analytics/analytics/internal/rpc/channel_funnel_test.go
 
 ### Requirement: The import runs inside the consumer process
-The analytics consumer process SHALL run the GA4 import once per day for the previous UTC date (time configurable, `GA4_IMPORT_AT`, default `03:30` UTC) using its already-open warehouse writer (DuckDB or BigQuery), so no second process writes to the warehouse. It SHALL expose an internal, cluster-only trigger `POST /internal/ga4import?date=YYYY-MM-DD` on the consumer's internal HTTP listener (`METRICS_ADDR`, `:9109`; not routed through the gateway) that runs the import synchronously and returns 200 with the row count, 4xx for an invalid date, and 5xx with the date in the body on failure (for example a missing export table). The CLI `/ga4import --date` SHALL be a thin client of that trigger at `GA4_IMPORT_TRIGGER_URL`: exit 0 on 200, non-zero with the error text on stderr otherwise. When `GA4_EXPORT_DATASET` is empty and `MOCK_DATA` does not name `ga4export`, the scheduled run and the trigger SHALL be no-ops returning 200 with rows = 0.
+The analytics consumer process SHALL run the GA4 import once per day for the previous UTC date (time configurable, `GA4_IMPORT_AT`, default `03:30` UTC) using its already-open DuckDB writer, so no second process writes to the warehouse. It SHALL expose an internal, cluster-only trigger `POST /internal/ga4import?date=YYYY-MM-DD` on the consumer's internal HTTP listener (`METRICS_ADDR`, `:9109`; not routed through the gateway) that runs the import synchronously and returns 200 with the row count, 4xx for an invalid date, and 5xx with the date in the body on failure (for example a missing export table). The CLI `/ga4import --date` SHALL be a thin client of that trigger at `GA4_IMPORT_TRIGGER_URL`: exit 0 on 200, non-zero with the error text on stderr otherwise. When `GA4_EXPORT_DATASET` is empty and `MOCK_DATA` does not name `ga4export`, the scheduled run and the trigger SHALL be no-ops returning 200 with rows = 0.
 
 #### Scenario: The import runs inside the consumer without a second writer
 - **WHEN** the consumer holds the warehouse writer and `POST /internal/ga4import?date=D` is called for a fixture date with `MOCK_DATA=ga4export`
@@ -195,3 +172,40 @@ The analytics consumer process SHALL run the GA4 import once per day for the pre
 - **WHEN** `infra/gitops/platform/analytics/consumer.yaml` is parsed
 - **THEN** no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`
 - **VERIFIED BY**: e2e/scripts/tests/test_gitops_ga4.py
+
+### Requirement: Imported GA4 sessions follow the retention of tracking events
+
+The retention job of capability `tracking` SHALL delete every `ga4_sessions` row whose session start `ts` is older than `TRACKING_RETENTION_MONTHS` months. The daily totals (`ga4_events_daily`) and the import ledger (`ga4_import_runs`) hold no visitor id and SHALL stay. A day older than the retention period that is imported by hand SHALL lose its sessions at the next run of the job.
+
+#### Scenario: A GA4 session past the retention period is deleted
+- **WHEN** `ga4_sessions` holds a session that started 13 months and 1 day ago and one that started 12 months ago, with their daily totals and import runs, and the retention job runs
+- **THEN** only the session of 12 months is left, and the daily totals and import runs are unchanged
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go` `TestPurgeTrackingDeletesOldGA4Sessions`
+
+#### Scenario: A failed run keeps the old GA4 sessions
+- **WHEN** the deletion of the tracking events fails in a run that also has an old session to delete
+- **THEN** the run returns an error and the session is not deleted
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go` `TestPurgeTrackingKeepsSessionsWhenEventsFail`
+
+### Requirement: ga4_sessions follows one schema
+`GA4SessionsSchema` SHALL be the single source of the `ga4_sessions` columns, including `export_date` (DATE, the key for the idempotent replace) and `ended_at` (TIMESTAMP, last GA4 event of the session); the DuckDB writer SHALL derive its DDL from it and SHALL create or migrate the table with `ADD COLUMN IF NOT EXISTS`.
+
+#### Scenario: Schema parity holds
+- **WHEN** the `ga4_sessions` columns of a DuckDB file are compared with `GA4SessionsSchema`
+- **THEN** names, order and types match with zero differences
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/ga4_test.go` `TestSchemaParityHolds_DuckDBGA4TablesMatchSchemas`
+
+#### Scenario: ga4_sessions carries export_date
+- **WHEN** the job imports dates D1 and D2 and then re-imports D1
+- **THEN** every row has a non-null `export_date`, rows of D2 are unchanged and D1 rows equal the re-import result
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4import/ga4import_test.go` `TestReRunningTheSameDateIsIdempotent`
+
+#### Scenario: Migration is idempotent
+- **WHEN** the adapter opens a database that already has `ga4_sessions` twice in a row
+- **THEN** both opens succeed and the column list is unchanged
+- **VERIFIED BY**: contexts/analytics/analytics/internal/warehouse/duckdb/ga4_test.go
+
+#### Scenario: A migration failure is surfaced
+- **WHEN** DuckDB refuses a statement of the schema migration
+- **THEN** opening the warehouse fails with an error that names the statement and no later statement runs
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/schema_test.go` `TestEnsureSchema_StopsAtTheFailingStatementAndNamesIt`

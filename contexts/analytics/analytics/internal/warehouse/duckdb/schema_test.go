@@ -78,6 +78,7 @@ func wantSchema() []wantStatement {
 		wantStatement{"ALTER TABLE engagement_facts ADD COLUMN IF NOT EXISTS review_id VARCHAR", "ensure engagement facts schema"},
 		wantStatement{"CREATE OR REPLACE VIEW favorites_current AS", "ensure engagement facts schema"},
 		wantStatement{"CREATE OR REPLACE VIEW follows_current AS", "ensure engagement facts schema"},
+		wantStatement{"CREATE OR REPLACE VIEW order_facts_net AS", "ensure order_facts_net view"},
 		wantStatement{"CREATE OR REPLACE VIEW ga4_events AS", "ensure ga4_events view"},
 		wantStatement{"CREATE OR REPLACE VIEW tracking_identity AS", "ensure stitching view"},
 		wantStatement{"CREATE OR REPLACE VIEW tracking_events_resolved AS", "ensure stitching view"},

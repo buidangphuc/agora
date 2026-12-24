@@ -4,7 +4,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-24.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-25.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
@@ -25,6 +25,7 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-17 | Show which searches return nothing, and how often. The search report counts only searches that showed a result. | Owner | Real buyers search every day. |
 | N-18 | Measure how fast the pages load and respond for real visitors (LCP, INP, CLS). | Owner | The owner plans a public launch. |
 | N-19 | Delete old carts and uploaded images that no listing uses. Nothing removes them today. | Owner | The tables or the bucket grow noticeably, or a retention period is set. |
+| N-24 | Revenue days are cut at midnight UTC, which is 07:00 in Vietnam, and not at midnight in Vietnam (package K6). | Owner | Package K6 starts, in wave 4. |
 
 ## Questions for the DPO and legal
 
@@ -45,7 +46,7 @@ Ask them in one round. The behaviour described is what runs today, unless the li
 | P2-TL-IMAGES | Images of an erased seller's listings stay in storage. Must they be deleted? If so, the listing service deletes them when it erases the seller. | DPO | The owner plans a public launch. |
 | P1-10 | Audit records keep user ids and free-text reasons after account deletion, with no time limit. Confirm that they stay and give a period. A purge job follows the answer. | DPO | The owner plans a public launch. |
 | X-46 | If a feature run is refused, the recommendation data of an erased user can stay online for up to 48 hours. Is that acceptable? A stricter rule needs a spec change and a small code change. | DPO | The owner plans a public launch. |
-| P1-09.1 | Confirm the retention periods: raw tracking events 13 months (planned), sessions 30 days after they end, login history 180 days, listing reports 2 years, stock and voucher holds 30 days, ad impressions without a buyer id 30 days. Lapsed seller plans have no limit yet; we proposed 12 months. | DPO | The owner plans a public launch. |
+| P1-09.1 | Confirm the retention periods: raw tracking events and GA4 sessions 13 months, tracking and listing records that cannot be decoded 7 days (kept as they came, so they may hold personal data), sessions 30 days after they end, login history 180 days, listing reports 2 years, stock and voucher holds 30 days, ad impressions without a buyer id 30 days. Lapsed seller plans have no limit yet; we proposed 12 months. | DPO | The owner plans a public launch. |
 | P1-09.2 | Records that cannot be processed go to error topics for 7 days and can hold personal data, for example a buyer id. Is that acceptable? | DPO | The owner plans a public launch. |
 | P1-09.3 | May we send purchases to Google Analytics, outside Vietnam, for buyers who accepted analytics? A withdrawal can reach the sender a short time after a purchase. | DPO | Real GA4 keys are requested. |
 | P1-09.4 | Do these cookies count as strictly necessary: login (`session`, `agora_refresh`, 30 days), sign-up signal (`agora_auth_evt`, 60 seconds), referral code (`agora_ref`, 7 days)? They are set without asking. | DPO | The owner plans a public launch. |

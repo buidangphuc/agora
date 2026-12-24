@@ -37,8 +37,10 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
     // generation bumps on withdrawal so late identity responses are discarded
     let generation = 0;
     let requested = false;
+    let identified = false;
 
-    const pushUserId = (userId: string) => {
+    const pushUserId = (userId: string | null) => {
+      identified = userId !== null;
       window.dataLayer = window.dataLayer || [];
       (window.dataLayer as unknown[]).push({
         event: "ga4_identity",
@@ -72,6 +74,7 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
       } else {
         generation++;
         requested = false;
+        if (identified) pushUserId(null);
       }
     };
     const onChange = (e: Event) => {

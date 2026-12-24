@@ -232,6 +232,7 @@ def confirm_payout(world: World) -> None:
     amount = page.confirm_dialog.get_by_label("Số tiền", exact=False)
     if not amount.input_value().strip():
         amount.fill(str(_x(world)["balance_before"]))
+    page.fill_bank_details()
     time.sleep(plp_stack.require_hold_wait() + 4)
     page.confirm_payout.click()
 

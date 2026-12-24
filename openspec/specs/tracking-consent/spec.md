@@ -1,7 +1,7 @@
 # tracking-consent Specification
 
 ## Purpose
-TBD - created by archiving change ga4-consent-contract. Update Purpose after archive.
+Defines the proto contract that carries consent and the GA client id on tracking events, and the channel funnel query.
 
 ## Requirements
 

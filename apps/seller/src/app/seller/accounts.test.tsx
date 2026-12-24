@@ -28,6 +28,7 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payment", () => ({
   getWalletBalance: vi.fn(),
   listLedgerEntries: vi.fn(),
+  listPayoutHistory: vi.fn(async () => []),
 }));
 vi.mock("@/lib/gateway/verification", () => ({
   getVerificationStatus: vi.fn(),
@@ -38,11 +39,12 @@ vi.mock("@/lib/gateway/promotion", () => ({
   getMySubscription: vi.fn(),
 }));
 vi.mock("@/lib/gateway/listings", () => ({
+  getListings: vi.fn(async () => new Map()),
   getStorefront: vi.fn(),
   listBundlesBySeller: vi.fn(),
 }));
 vi.mock("@/features/seller/actions", () => ({
-  requestWalletPayoutAction: vi.fn(),
+  requestPayoutAction: vi.fn(),
   subscribeAction: vi.fn(),
   upsertStorefrontAction: vi.fn(),
 }));

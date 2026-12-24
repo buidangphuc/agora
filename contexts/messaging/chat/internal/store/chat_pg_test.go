@@ -3,6 +3,8 @@ package store_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -185,5 +187,73 @@ func TestUnreadCounts(t *testing.T) {
 	}
 	if _, err := repo.GetThreadByID(ctx, "missing"); !errors.Is(err, store.ErrThreadNotFound) {
 		t.Fatalf("err = %v, want ErrThreadNotFound", err)
+	}
+}
+
+func seedNumberedMessages(t *testing.T, pool *pgxpool.Pool, repo *store.PostgresChatRepository, n int) string {
+	t.Helper()
+	th, err := repo.GetOrCreateThread(context.Background(), "buyer-1", "seller-1", "listing-1", "Product", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), `INSERT INTO chat_messages (id, thread_id, sender_id, content, created_at)
+		SELECT 'm-' || lpad(i::text, 3, '0'), $1, 'buyer-1', i::text, TIMESTAMPTZ '2026-12-24 09:00:00+07' + i * INTERVAL '1 second'
+		FROM generate_series(1, $2::int) AS i ORDER BY random()`, th.ID, n); err != nil {
+		t.Fatalf("seed messages: %v", err)
+	}
+	return th.ID
+}
+
+func pageIDs(t *testing.T, repo *store.PostgresChatRepository, threadID string, offset, limit, wantTotal int) []string {
+	t.Helper()
+	msgs, total, err := repo.GetThreadMessages(context.Background(), threadID, offset, limit)
+	if err != nil || total != int64(wantTotal) {
+		t.Fatalf("GetThreadMessages(%d, %d): total=%d err=%v, want total %d", offset, limit, total, err, wantTotal)
+	}
+	ids := make([]string, len(msgs))
+	for i, m := range msgs {
+		ids[i] = m.ID
+	}
+	return ids
+}
+
+func numberedIDs(first, last int) []string {
+	var ids []string
+	for i := first; i <= last; i++ {
+		ids = append(ids, fmt.Sprintf("m-%03d", i))
+	}
+	return ids
+}
+
+func TestThreadPagesStartAtTheNewestMessage(t *testing.T) {
+	pool := chatDB(t)
+	repo := store.NewPostgresChatRepository(pool)
+	threadID := seedNumberedMessages(t, pool, repo, 60)
+
+	if got, want := pageIDs(t, repo, threadID, 0, 50, 60), numberedIDs(11, 60); !slices.Equal(got, want) {
+		t.Fatalf("page 1 = %v, want messages 11 to 60", got)
+	}
+	if got, want := pageIDs(t, repo, threadID, 50, 50, 60), numberedIDs(1, 10); !slices.Equal(got, want) {
+		t.Fatalf("page 2 = %v, want messages 1 to 10", got)
+	}
+	if got, want := pageIDs(t, repo, threadID, 0, 1, 60), numberedIDs(60, 60); !slices.Equal(got, want) {
+		t.Fatalf("page of one = %v, want message 60", got)
+	}
+}
+
+func TestThreadPagesWithEqualTimestampsHaveNoGapOrRepeat(t *testing.T) {
+	pool := chatDB(t)
+	repo := store.NewPostgresChatRepository(pool)
+	threadID := seedNumberedMessages(t, pool, repo, 60)
+	if _, err := pool.Exec(context.Background(), `UPDATE chat_messages SET created_at = TIMESTAMPTZ '2026-12-24 09:00:00+07'`); err != nil {
+		t.Fatal(err)
+	}
+
+	var all []string
+	for offset := 0; offset < 60; offset += 7 {
+		all = append(pageIDs(t, repo, threadID, offset, 7, 60), all...)
+	}
+	if want := numberedIDs(1, 60); !slices.Equal(all, want) {
+		t.Fatalf("pages together = %v, want every message once in id order", all)
 	}
 }

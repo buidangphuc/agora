@@ -13,28 +13,39 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )
 
-func TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp(t *testing.T) {
+func TestMigrationsApplyUpDownUp(t *testing.T) {
 	names, err := fs.Glob(store.Migrations(), "*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	pool := latestPool(t)
 	tables := func() int {
 		return intOf(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
 	}
-	if got := tables(); got != 9 {
-		t.Fatalf("tables after up = %d, want 9", got)
+	if got := tables(); got != 10 {
+		t.Fatalf("tables after up = %d, want 10", got)
+	}
+	emailColumns := func() int {
+		return intOf(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'users' AND column_name LIKE '%email%'`)
+	}
+	if got := emailColumns(); got != 3 {
+		t.Fatalf("email columns after up = %d, want 3", got)
+	}
+	execAll(t, pool, migrationSQL(t, "0002_account_email.down.sql"))
+	if got := tables(); got != 9 || emailColumns() != 0 {
+		t.Fatalf("after down 0002: tables %d, email columns %d, want 9 and 0", got, emailColumns())
 	}
 	execAll(t, pool, migrationSQL(t, "0001_init.down.sql"))
 	if got := tables(); got != 0 {
 		t.Fatalf("tables after down = %d, want 0", got)
 	}
 	execAll(t, pool, migrationSQL(t, "0001_init.up.sql"))
-	if got := tables(); got != 9 {
-		t.Fatalf("tables after the second up = %d, want 9", got)
+	execAll(t, pool, migrationSQL(t, "0002_account_email.up.sql"))
+	if got := tables(); got != 10 {
+		t.Fatalf("tables after the second up = %d, want 10", got)
 	}
 }
 

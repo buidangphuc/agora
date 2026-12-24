@@ -26,6 +26,7 @@ const (
 	// ActorSystem is an internal caller: the PaymentSettled consumer.
 	ActorSystem
 	ActorDispute
+	ActorEnforcement
 )
 
 func (a Actor) String() string {
@@ -38,6 +39,8 @@ func (a Actor) String() string {
 		return "system"
 	case ActorDispute:
 		return "dispute"
+	case ActorEnforcement:
+		return "enforcement"
 	}
 	return "none"
 }
@@ -56,13 +59,14 @@ type transition struct {
 //	Shipped -> Completed  seller, buyer (receipt), system
 //	Pending, Paid -> Cancelled  buyer (CancelOrder; ForceFailSaga for admin)
 //	Pending -> Cancelled        system (payment-window expiry)
+//	Pending, Paid -> Cancelled  enforcement (the seller is banned)
 var orderTransitions = []transition{
 	{store.OrderStatusPending, store.OrderStatusPaid, []Actor{ActorSystem}},
 	{store.OrderStatusPending, store.OrderStatusShipped, []Actor{ActorSeller}},
 	{store.OrderStatusPaid, store.OrderStatusShipped, []Actor{ActorSeller}},
 	{store.OrderStatusShipped, store.OrderStatusCompleted, []Actor{ActorSeller, ActorBuyer, ActorSystem}},
-	{store.OrderStatusPending, store.OrderStatusCancelled, []Actor{ActorBuyer}},
-	{store.OrderStatusPaid, store.OrderStatusCancelled, []Actor{ActorBuyer}},
+	{store.OrderStatusPending, store.OrderStatusCancelled, []Actor{ActorBuyer, ActorEnforcement}},
+	{store.OrderStatusPaid, store.OrderStatusCancelled, []Actor{ActorBuyer, ActorEnforcement}},
 	{store.OrderStatusPending, store.OrderStatusCancelled, []Actor{ActorSystem}},
 }
 
@@ -133,3 +137,5 @@ var cancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorBuyer)
 
 // systemCancelFrom is where the system may cancel (Pending only).
 var systemCancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorSystem)
+
+var enforcementCancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorEnforcement)

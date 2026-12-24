@@ -404,3 +404,15 @@ events that fire on other routes SHALL still fire after the buyer reorders and l
 - **THEN** the page view event from `AnalyticsProvider` fires and the cart page's existing tracking events are
   emitted exactly as before this change
 - **VERIFIED BY**: `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `[Returning consented buyer loads GTM once] a=1 cookie: default then update, 1 script`
+
+### Requirement: The order detail explains the cancel of an unavailable seller's order
+
+The buyer order detail SHALL say in the "Đơn hàng đã hủy" alert that the seller cannot deliver when `cancel_reason` is
+`CANCEL_REASON_SELLER_UNAVAILABLE`. It SHALL mention the refund only when the order was paid, and SHALL NOT say that the
+seller is banned.
+
+#### Scenario: Seller ban: The order detail names a neutral reason
+- **WHEN** the buyer opens an order `CANCELLED` with `CANCEL_REASON_SELLER_UNAVAILABLE`, one that was paid and one that was not
+- **THEN** both show "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn."
+- **AND** only the paid order adds "Số tiền đã thanh toán sẽ được hoàn lại."
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `Seller ban: the order detail names a neutral reason - seller unavailable cancel`

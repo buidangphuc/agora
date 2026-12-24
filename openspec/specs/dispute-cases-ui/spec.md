@@ -130,7 +130,7 @@ The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the 
 #### Scenario: A buyer opening the tab in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/cases?tab=disputes` in the browser
 - **THEN** the page shows "Cần tài khoản Quản trị" and no dispute list
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `A buyer cannot open the dispute tab`
+- **VERIFIED BY**: `apps/admin/src/app/admin/cases/page.test.tsx` `renders 403 on the disputes tab for a non-admin`
 
 ### Requirement: Admins list disputes oldest first, filtered by status
 
@@ -248,9 +248,9 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Seller-favour ruling moves no return in the browser
 - **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/cases?tab=disputes&dispute=<id>` and resolves it with "Người bán thắng"
 - **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Người bán thắng" and the return status text is unchanged ("Đã từ chối")
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Seller-favour ruling leaves the return unchanged`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeSellerFavourNoop`; `apps/buyer/src/lib/gateway/disputes.test.ts` `maps SELLER_FAVOUR ruling text`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
 
 #### Scenario: Admin cannot skip investigation in the browser
 - **WHEN** an admin opens an OPEN dispute in the browser
 - **THEN** the row shows "Bắt đầu điều tra" and "Từ chối" and no "Giải quyết" button
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `An open dispute cannot be resolved directly`
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers only OPEN transitions on an open dispute`

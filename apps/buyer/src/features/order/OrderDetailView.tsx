@@ -113,7 +113,7 @@ export function OrderDetailView({
     returnable,
     isOnlinePending,
     payable,
-    expiredCancel,
+    cancelNote,
     steps,
   } = orderDetailState(order, new Date());
 
@@ -258,11 +258,7 @@ export function OrderDetailView({
           <Alert
             type="warning"
             title="Đơn hàng đã hủy"
-            description={
-              expiredCancel
-                ? "Đơn hàng đã hết hạn thanh toán và được hệ thống hủy tự động."
-                : "Tồn kho sản phẩm đã được hoàn lại cho người bán."
-            }
+            description={cancelNote}
           />
         ) : (
           <Card padded>

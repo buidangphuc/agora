@@ -1,7 +1,7 @@
 # new-user-vouchers Specification
 
 ## Purpose
-TBD - created by archiving change promotion-new-user-vouchers. Update Purpose after archive.
+Gives each new account exactly one welcome voucher, whose value depends on the referral verdict when the user registered with a code.
 
 ## Requirements
 

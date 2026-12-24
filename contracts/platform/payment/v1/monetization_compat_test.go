@@ -26,33 +26,31 @@ const (
 )
 
 var monBaselineMessages = map[string]map[string]string{
-	"PaymentSettled":              {"payment_id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "status": "4 enum:" + monPkg + "PaymentStatus", "occurred_at": "5 string"},
-	"PaymentTransaction":          {"id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "amount": "4 int64", "currency": "5 string", "method": "6 enum:" + monPkg + "PaymentMethod", "status": "7 enum:" + monPkg + "PaymentStatus", "provider_reference": "8 string", "created_at": "9 " + monTS, "updated_at": "10 " + monTS, "refunded_amount": "11 int64", "refunds": "12 repeated message:" + monPkg + "PaymentRefund"},
-	"PaymentRefund":               {"id": "1 string", "source": "2 enum:" + monPkg + "PaymentRefundSource", "source_id": "3 string", "requested_amount": "4 int64", "amount": "5 int64", "reason": "6 string", "created_at": "7 " + monTS},
-	"SellerWallet":                {"id": "1 string", "seller_id": "2 string", "balance": "3 int64", "currency": "4 string", "updated_at": "5 " + monTS},
-	"PayoutRequest":               {"id": "1 string", "seller_id": "2 string", "amount": "3 int64", "bank_code": "4 string", "account_number": "5 string", "account_name": "6 string", "status": "7 enum:" + monPkg + "PayoutStatus", "created_at": "8 " + monTS},
-	"WalletTransaction":           {"id": "1 string", "wallet_id": "2 string", "amount": "3 int64", "type": "4 enum:" + monPkg + "WalletTransactionType", "reference_id": "5 string", "created_at": "6 " + monTS},
-	"WalletEntry":                 {"id": "1 string", "seller_id": "2 string", "type": "3 string", "amount": "4 int64", "status": "5 string", "created_at": "6 " + monTS, "reference_id": "7 string"},
-	"GetWalletBalanceRequest":     {"seller_id": "1 string"},
-	"GetWalletBalanceResponse":    {"balance": "1 int64"},
-	"ListLedgerEntriesRequest":    {"seller_id": "1 string", "page": "2 message:platform.common.v1.PageRequest"},
-	"ListLedgerEntriesResponse":   {"entries": "1 repeated message:" + monPkg + "WalletEntry", "page": "2 message:platform.common.v1.PageResponse"},
-	"RequestWalletPayoutRequest":  {"seller_id": "1 string", "amount": "2 int64"},
-	"RequestWalletPayoutResponse": {"entry": "1 message:" + monPkg + "WalletEntry"},
-	"CreatePaymentRequest":        {"order_id": "1 string", "method": "2 enum:" + monPkg + "PaymentMethod"},
-	"CreatePaymentResponse":       {"transaction": "1 message:" + monPkg + "PaymentTransaction", "payment_url": "2 string"},
-	"GetPaymentRequest":           {"id": "1 string", "order_id": "2 string"},
-	"GetPaymentResponse":          {"transaction": "1 message:" + monPkg + "PaymentTransaction"},
-	"ProcessMockPaymentRequest":   {"transaction_id": "1 string", "simulate_success": "2 bool"},
-	"ProcessMockPaymentResponse":  {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
-	"GetSellerWalletRequest":      {"seller_id": "1 string"},
-	"GetSellerWalletResponse":     {"wallet": "1 message:" + monPkg + "SellerWallet"},
-	"RequestPayoutRequest":        {"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string", "account_number": "4 string", "account_name": "5 string"},
-	"RequestPayoutResponse":       {"payout": "1 message:" + monPkg + "PayoutRequest"},
-	"ListPayoutHistoryRequest":    {"seller_id": "1 string"},
-	"ListPayoutHistoryResponse":   {"payouts": "1 repeated message:" + monPkg + "PayoutRequest"},
-	"RefundPaymentRequest":        {"payment_id": "1 string", "amount": "2 int64", "reason": "3 string", "refund_id": "4 string"},
-	"RefundPaymentResponse":       {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
+	"PaymentSettled":             {"payment_id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "status": "4 enum:" + monPkg + "PaymentStatus", "occurred_at": "5 string"},
+	"PaymentTransaction":         {"id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "amount": "4 int64", "currency": "5 string", "method": "6 enum:" + monPkg + "PaymentMethod", "status": "7 enum:" + monPkg + "PaymentStatus", "provider_reference": "8 string", "created_at": "9 " + monTS, "updated_at": "10 " + monTS, "refunded_amount": "11 int64", "refunds": "12 repeated message:" + monPkg + "PaymentRefund"},
+	"PaymentRefund":              {"id": "1 string", "source": "2 enum:" + monPkg + "PaymentRefundSource", "source_id": "3 string", "requested_amount": "4 int64", "amount": "5 int64", "reason": "6 string", "created_at": "7 " + monTS},
+	"SellerWallet":               {"id": "1 string", "seller_id": "2 string", "balance": "3 int64", "currency": "4 string", "updated_at": "5 " + monTS},
+	"PayoutRequest":              {"id": "1 string", "seller_id": "2 string", "amount": "3 int64", "bank_code": "4 string", "account_number": "5 string", "account_name": "6 string", "status": "7 enum:" + monPkg + "PayoutStatus", "created_at": "8 " + monTS},
+	"WalletTransaction":          {"id": "1 string", "wallet_id": "2 string", "amount": "3 int64", "type": "4 enum:" + monPkg + "WalletTransactionType", "reference_id": "5 string", "created_at": "6 " + monTS},
+	"WalletEntry":                {"id": "1 string", "seller_id": "2 string", "type": "3 string", "amount": "4 int64", "status": "5 string", "created_at": "6 " + monTS, "reference_id": "7 string"},
+	"GetWalletBalanceRequest":    {"seller_id": "1 string"},
+	"GetWalletBalanceResponse":   {"balance": "1 int64"},
+	"ListLedgerEntriesRequest":   {"seller_id": "1 string", "page": "2 message:platform.common.v1.PageRequest"},
+	"ListLedgerEntriesResponse":  {"entries": "1 repeated message:" + monPkg + "WalletEntry", "page": "2 message:platform.common.v1.PageResponse"},
+	"CreatePaymentRequest":       {"order_id": "1 string", "method": "2 enum:" + monPkg + "PaymentMethod"},
+	"CreatePaymentResponse":      {"transaction": "1 message:" + monPkg + "PaymentTransaction", "payment_url": "2 string"},
+	"GetPaymentRequest":          {"id": "1 string", "order_id": "2 string"},
+	"GetPaymentResponse":         {"transaction": "1 message:" + monPkg + "PaymentTransaction"},
+	"ProcessMockPaymentRequest":  {"transaction_id": "1 string", "simulate_success": "2 bool"},
+	"ProcessMockPaymentResponse": {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
+	"GetSellerWalletRequest":     {"seller_id": "1 string"},
+	"GetSellerWalletResponse":    {"wallet": "1 message:" + monPkg + "SellerWallet"},
+	"RequestPayoutRequest":       {"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string", "account_number": "4 string", "account_name": "5 string"},
+	"RequestPayoutResponse":      {"payout": "1 message:" + monPkg + "PayoutRequest"},
+	"ListPayoutHistoryRequest":   {"seller_id": "1 string"},
+	"ListPayoutHistoryResponse":  {"payouts": "1 repeated message:" + monPkg + "PayoutRequest"},
+	"RefundPaymentRequest":       {"payment_id": "1 string", "amount": "2 int64", "reason": "3 string", "refund_id": "4 string"},
+	"RefundPaymentResponse":      {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
 }
 
 var monBaselineMethods = map[string][2]string{
@@ -60,7 +58,7 @@ var monBaselineMethods = map[string][2]string{
 	"ProcessMockPayment": {"ProcessMockPaymentRequest", "ProcessMockPaymentResponse"}, "GetSellerWallet": {"GetSellerWalletRequest", "GetSellerWalletResponse"},
 	"RequestPayout": {"RequestPayoutRequest", "RequestPayoutResponse"}, "ListPayoutHistory": {"ListPayoutHistoryRequest", "ListPayoutHistoryResponse"},
 	"RefundPayment": {"RefundPaymentRequest", "RefundPaymentResponse"}, "GetWalletBalance": {"GetWalletBalanceRequest", "GetWalletBalanceResponse"},
-	"ListLedgerEntries": {"ListLedgerEntriesRequest", "ListLedgerEntriesResponse"}, "RequestWalletPayout": {"RequestWalletPayoutRequest", "RequestWalletPayoutResponse"},
+	"ListLedgerEntries": {"ListLedgerEntriesRequest", "ListLedgerEntriesResponse"},
 }
 
 var monBaselineWalletTypes = map[string]int{
@@ -406,5 +404,17 @@ func TestMonetization_ExistingPaymentSurfaceUntouched(t *testing.T) {
 	}
 	if k := fd.Messages().ByName("WalletEntry").Fields().ByName("type").Kind(); k != protoreflect.StringKind {
 		t.Errorf("WalletEntry.type kind = %s, want string", k)
+	}
+}
+
+func TestPayoutsHaveOneRequestRPC(t *testing.T) {
+	fd, _ := monFile(t)
+	if fd.Services().ByName("PaymentService").Methods().ByName("RequestWalletPayout") != nil {
+		t.Error("RequestWalletPayout is back: a payout without bank details cannot be resolved")
+	}
+	for _, name := range []protoreflect.Name{"RequestWalletPayoutRequest", "RequestWalletPayoutResponse"} {
+		if fd.Messages().ByName(name) != nil {
+			t.Errorf("message %s is back", name)
+		}
 	}
 }

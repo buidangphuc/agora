@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chatCopilot } from "@/lib/gateway/ai";
 import {
+  getOlderMessages,
   getOrCreateThread,
   getThreadMessages,
   markThreadRead,
@@ -10,6 +11,7 @@ import {
 
 import {
   chatCopilotAction,
+  fetchOlderMessagesAction,
   fetchThreadMessagesAction,
   getOrCreateThreadAction,
   markThreadReadAction,
@@ -18,6 +20,7 @@ import {
 
 vi.mock("@/lib/gateway/ai", () => ({ chatCopilot: vi.fn() }));
 vi.mock("@/lib/gateway/chat", () => ({
+  getOlderMessages: vi.fn(),
   getOrCreateThread: vi.fn(),
   getThreadMessages: vi.fn(),
   markThreadRead: vi.fn(),
@@ -114,8 +117,23 @@ describe("passthrough actions", () => {
   });
 
   it("fetchThreadMessagesAction returns the gateway result", async () => {
-    vi.mocked(getThreadMessages).mockResolvedValue([{ id: "m1" }] as never);
+    const page = { messages: [{ id: "m1" }], olderCursor: "2" };
+    vi.mocked(getThreadMessages).mockResolvedValue(page as never);
     const res = await fetchThreadMessagesAction("t1");
-    expect(res).toEqual([{ id: "m1" }]);
+    expect(res).toEqual(page);
+  });
+
+  it("fetchOlderMessagesAction returns the page of the cursor", async () => {
+    const page = { messages: [{ id: "m1" }], olderCursor: "3" };
+    vi.mocked(getOlderMessages).mockResolvedValue(page as never);
+    const res = await fetchOlderMessagesAction("t1", "2");
+    expect(getOlderMessages).toHaveBeenCalledWith("t1", "2");
+    expect(res).toEqual({ ok: true, ...page });
+  });
+
+  it("fetchOlderMessagesAction reports a failure", async () => {
+    vi.mocked(getOlderMessages).mockRejectedValue(new Error("down"));
+    const res = await fetchOlderMessagesAction("t1", "2");
+    expect(res).toEqual({ ok: false });
   });
 });

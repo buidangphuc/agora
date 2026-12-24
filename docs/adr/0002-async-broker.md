@@ -1,6 +1,6 @@
 # ADR-0002 — Async broker
 
-**Status:** Accepted; amended 2026-12-23 (Kafka only) · **Date:** 2026-08-30
+**Status:** Accepted; amended 2026-12-23 (Kafka only) and 2026-12-24 (outbox relay built) · **Date:** 2026-08-30
 
 ## Context
 
@@ -47,3 +47,8 @@ Run **one broker, Kafka**:
   read-model, ADR-0005). Both start with the root compose stack.
 - A command to one named consumer sent as an event is a review smell: call its gRPC.
 - Redpanda→Kafka is a config/runtime swap, not a code rewrite.
+
+## Note (2026-12-24)
+
+The outbox relay that "Producing an event" calls future work is built. The services that own a database and publish events write the event
+in the same transaction and a relayer publishes it (first described in ADR-0009; shared code in `packages/go/pkg/outbox`).

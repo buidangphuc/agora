@@ -1992,6 +1992,20 @@ features:
   - eval-covert
   status: not-testable
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestArmGuardrails`'
+- id: eval.er-46-an-arm-without-figures-has-no-latency-and-no-cost
+  title: "ER-46 An arm without figures has no latency and no cost"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "eval-covert::ER-46 An arm without figures has no latency and no cost"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/guardrails_test.go::TestArmWithoutFiguresHasNoLatencyAndNoCost"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-37-the-aggregate-day-is-the-trace-timestamp-in-utc
   title: ER-37 The aggregate day is the trace timestamp in UTC
   persona: admin
@@ -2967,6 +2981,35 @@ features:
   - eval-snapshot
   status: not-testable
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotOptionalFieldsNull_ES04`'
+- id: eval.es-08-figures-sent-as-text-are-read
+  title: "ES-08 Figures sent as text are read"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "eval-snapshot::ES-08 Figures sent as text are read"
+  tags: [eval, eval-snapshot]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/langfuse/client_test.go::TestFiguresOfTheAssistantTraceAreRead"
+      - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_exported_metadata_equals_the_sample_that_eval_parses"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.es-09-a-figure-that-is-no-number-is-unset
+  title: "ES-09 A figure that is no number is unset"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "eval-snapshot::ES-09 A figure that is no number is unset"
+  tags: [eval, eval-snapshot]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/langfuse/client_test.go::TestAFigureThatIsNoNumberIsUnset"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.es-05-a-changed-judge-score-replaces-the-earlier-one
   title: ES-05 A changed judge score replaces the earlier one
   persona: admin

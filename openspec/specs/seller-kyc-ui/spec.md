@@ -1,7 +1,7 @@
 # seller-kyc-ui Specification
 
 ## Purpose
-TBD - created by archiving change seller-kyc-ui. Update Purpose after archive.
+Lets a seller see their verification status and upload identity documents in the seller app.
 
 ## Requirements
 

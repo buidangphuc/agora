@@ -158,6 +158,7 @@ var listingExisting = map[string][2]string{
 	"CommitReservation": {"CommitReservationRequest", "CommitReservationResponse"},
 	"UpsertStorefront":  {"UpsertStorefrontRequest", "UpsertStorefrontResponse"}, "GetStorefront": {"GetStorefrontRequest", "GetStorefrontResponse"},
 	"BatchGetStorefronts": {"BatchGetStorefrontsRequest", "BatchGetStorefrontsResponse"},
+	"BatchGetListings":    {"BatchGetListingsRequest", "BatchGetListingsResponse"},
 	"CreateBundle":        {"CreateBundleRequest", "CreateBundleResponse"}, "GetBundle": {"GetBundleRequest", "GetBundleResponse"},
 	"ListBundlesBySeller": {"ListBundlesBySellerRequest", "ListBundlesBySellerResponse"},
 }

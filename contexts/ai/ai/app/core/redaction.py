@@ -1,6 +1,6 @@
 import re
 from collections.abc import Mapping
-from typing import Literal, cast
+from typing import Literal
 
 TraceContentMode = Literal["off", "redacted", "full"]
 
@@ -56,29 +56,33 @@ def _mask_card(match: re.Match[str]) -> str:
     return match.group(0)
 
 
+def mask_secrets(value: str) -> str:
+    masked = _EMAIL.sub("[email]", value)
+    for pattern in _SECRET_PATTERNS:
+        masked = pattern.sub("[secret]", masked)
+    return masked
+
+
+def mask_numbers(value: str, *, national_id: bool) -> str:
+    masked = _CARD_CANDIDATE.sub(_mask_card, value)
+    masked = _PHONE.sub("[phone]", masked)
+    if national_id:
+        masked = _VN_NATIONAL_ID.sub(r"\1[id]", masked)
+    return masked
+
+
 class RedactionPolicy:
     def __init__(
         self, *, mode: TraceContentMode = "redacted", mask_national_id: bool = False
     ) -> None:
         self.mode = mode
-        # Keyword-anchored CMND/CCCD masking is for text sent to a model; trace and
-        # log redaction leave it off.
+        # Keyword-anchored CMND/CCCD masking is for text sent to a model or to
+        # Langfuse; log redaction leaves it off.
         self.mask_national_id = mask_national_id
 
     @classmethod
-    def from_trace_content(cls, trace_content: str) -> "RedactionPolicy":
-        if trace_content in {"off", "redacted", "full"}:
-            return cls(mode=cast(TraceContentMode, trace_content))
-        return cls(mode="redacted")
-
-    @classmethod
     def for_llm_input(cls) -> "RedactionPolicy":
-        """Policy for text handed to the model: ALWAYS masked.
-
-        Independent of ``LLM_TRACE_CONTENT``: ``off`` would blank the whole message
-        and make chat useless, and ``full`` only governs what logs and traces may
-        hold, never what leaves for the provider.
-        """
+        """Policy for text handed to the model: ALWAYS masked."""
         return cls(mode="redacted", mask_national_id=True)
 
     def redact_text(self, value: str) -> str:
@@ -87,14 +91,7 @@ class RedactionPolicy:
         if self.mode == "off":
             return "[redacted]"
 
-        redacted = _EMAIL.sub("[email]", value)
-        for pattern in _SECRET_PATTERNS:
-            redacted = pattern.sub("[secret]", redacted)
-        redacted = _CARD_CANDIDATE.sub(_mask_card, redacted)
-        redacted = _PHONE.sub("[phone]", redacted)
-        if self.mask_national_id:
-            redacted = _VN_NATIONAL_ID.sub(r"\1[id]", redacted)
-        return redacted
+        return mask_numbers(mask_secrets(value), national_id=self.mask_national_id)
 
     def redact_mapping(self, payload: Mapping[str, object]) -> dict[str, object]:
         if self.mode == "full":

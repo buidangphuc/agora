@@ -1,7 +1,7 @@
 # identity-labeler-role Specification
 
 ## Purpose
-TBD - created by archiving change eval-labeler-role. Update Purpose after archive.
+Defines the role for people who label AI answers: its only scope, how an admin creates such an account, and the forced password change at first login.
 
 ## Requirements
 

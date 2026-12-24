@@ -1,6 +1,11 @@
 package warehouse
 
-import "context"
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+)
 
 // ErasedUsersTableName is the DuckDB-only tombstone table.
 const ErasedUsersTableName = "erased_users"
@@ -10,9 +15,9 @@ const PseudonymPrefix = "erased:"
 
 // ErasedUsersSchema is erased_users(user_hmac PRIMARY KEY, pseudonym, erased_at).
 var ErasedUsersSchema = []Column{
-	{Name: "user_hmac", DuckDBType: "VARCHAR", BigQueryType: "STRING"},
-	{Name: "pseudonym", DuckDBType: "VARCHAR", BigQueryType: "STRING"},
-	{Name: "erased_at", DuckDBType: "TIMESTAMP", BigQueryType: "TIMESTAMP"},
+	{Name: "user_hmac", DuckDBType: "VARCHAR"},
+	{Name: "pseudonym", DuckDBType: "VARCHAR"},
+	{Name: "erased_at", DuckDBType: "TIMESTAMP"},
 }
 
 // EraseCounts maps a table name (tracking_events, order_facts, engagement_facts,
@@ -22,4 +27,11 @@ type EraseCounts map[string]int64
 // UserEraser purges one user in a single transaction; idempotent.
 type UserEraser interface {
 	EraseUser(ctx context.Context, userID string) (EraseCounts, error)
+}
+
+// UserHMAC is the tombstone key of userID: hex HMAC-SHA256 under secret.
+func UserHMAC(secret, userID string) string {
+	m := hmac.New(sha256.New, []byte(secret))
+	m.Write([]byte(userID))
+	return hex.EncodeToString(m.Sum(nil))
 }

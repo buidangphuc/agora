@@ -13,8 +13,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/bigquery"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
 )
 
@@ -25,22 +23,11 @@ const (
 	purgeInterval   = time.Hour
 )
 
-func openWarehouse(ctx context.Context, s config.Settings) (warehouse.WarehouseWriter, error) {
+func openWarehouse(ctx context.Context, s config.Settings) (*duckdb.Writer, error) {
 	if hooks.OpenWarehouse != nil {
 		return hooks.OpenWarehouse(ctx, s)
 	}
-	switch s.Warehouse.Driver {
-	case config.DriverDuckDB:
-		return duckdb.Open(ctx, s.Warehouse.DuckDBPath, duckdb.WithTombstoneSecret(s.Erasure.TombstoneSecret))
-	case config.DriverBigQuery:
-		return bigquery.Open(ctx, bigquery.Config{
-			Project: s.Warehouse.BigQueryProject,
-			Dataset: s.Warehouse.BigQueryDataset,
-			Table:   s.Warehouse.BigQueryTable,
-		})
-	default:
-		return nil, fmt.Errorf("unknown WAREHOUSE_DRIVER %q", s.Warehouse.Driver)
-	}
+	return duckdb.Open(ctx, s.Warehouse.DuckDBPath, duckdb.WithTombstoneSecret(s.Erasure.TombstoneSecret))
 }
 
 func newGroupClient(s config.Settings, stack *lifecycle.Stack, group string, topics []string, opts ...kgo.Opt) (*kgo.Client, error) {

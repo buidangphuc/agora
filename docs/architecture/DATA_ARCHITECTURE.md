@@ -29,7 +29,7 @@ The `search` indexer (group `search.indexer`) also consumes `order.events` (`pla
 
 Views, clicks, add-to-cart and impressions do not go through a service database or `listing.events`. The gateway receives
 them on `POST /api/track` and produces them directly to their own topic, without an outbox. `analytics` loads them into the
-warehouse: DuckDB by default, BigQuery with `WAREHOUSE_DRIVER=bigquery`.
+DuckDB warehouse.
 
 | Kafka topic | Payload type |
 |---|---|

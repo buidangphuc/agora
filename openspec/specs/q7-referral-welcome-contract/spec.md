@@ -1,13 +1,13 @@
 # q7-referral-welcome-contract Specification
 
 ## Purpose
-TBD - created by archiving change q7-referral-welcome-contract. Update Purpose after archive.
+Defines the additive proto contract for referral codes at registration, referral verdicts and rewards, and welcome vouchers.
 
 ## Requirements
 
 ### Requirement: Identity carries the referral code and announces UserRegistered
 
-`AuthService` SHALL gain `GetMyAccount(GetMyAccountRequest) returns (GetMyAccountResponse)` with `GetMyAccountRequest {}` (no fields) and `GetMyAccountResponse {user_id=1 (string), created_at=2 (google.protobuf.Timestamp)}`; its comment SHALL state it is principal-scoped (the caller sees only their own account, no request field selects a user) and routed at the gateway for any signed-in user. `RegisterRequest` in `platform/identity/v1/identity.proto` SHALL gain `string referral_code = 4`, accepted on the public Register RPC (no principal; the code grants no role or access); `username=1`, `password=2`, `role=3` SHALL be unchanged. The file SHALL define `message UserRegistered {user_id=1 (string), referral_code=2 (string), registered_at=3 (google.protobuf.Timestamp)}`. The comments SHALL state: `referral_code` is optional and never fails Register; `UserRegistered` is published on `identity.events`, key = user id, `EventEnvelope.type` "platform.identity.v1.UserRegistered", through the outbox in the same transaction as the user row, once per registration, with an empty `referral_code` when none was supplied; consumers are idempotent on the event id. `UserRegistered` and the referral events are internal-only and never exposed at the gateway.
+`AuthService` SHALL gain `GetMyAccount(GetMyAccountRequest) returns (GetMyAccountResponse)` with `GetMyAccountRequest {}` (no fields) and `GetMyAccountResponse {user_id=1 (string), created_at=2 (google.protobuf.Timestamp), email=3 (string), email_verified=4 (bool), pending_email=5 (string)}`; its comment SHALL state it is principal-scoped (the caller sees only their own account, no request field selects a user) and routed at the gateway for any signed-in user. `RegisterRequest` in `platform/identity/v1/identity.proto` SHALL gain `string referral_code = 4`, accepted on the public Register RPC (no principal; the code grants no role or access); `username=1`, `password=2`, `role=3` SHALL be unchanged. The file SHALL define `message UserRegistered {user_id=1 (string), referral_code=2 (string), registered_at=3 (google.protobuf.Timestamp)}`. The comments SHALL state: `referral_code` is optional and never fails Register; `UserRegistered` is published on `identity.events`, key = user id, `EventEnvelope.type` "platform.identity.v1.UserRegistered", through the outbox in the same transaction as the user row, once per registration, with an empty `referral_code` when none was supplied; consumers are idempotent on the event id. `UserRegistered` and the referral events are internal-only and never exposed at the gateway.
 
 #### Scenario: Q7 referral welcome contract: RegisterRequest carries an optional referral code
 - **WHEN** the descriptor test reads `RegisterRequest`
@@ -41,7 +41,7 @@ TBD - created by archiving change q7-referral-welcome-contract. Update Purpose a
 
 #### Scenario: Q7 referral welcome contract: GetMyAccount exists on AuthService
 - **WHEN** the descriptor test reads `AuthService`
-- **THEN** it lists every existing RPC unchanged plus `GetMyAccount` with request `GetMyAccountRequest` (zero fields) and response `GetMyAccountResponse` (`user_id`=1 string, `created_at`=2 `google.protobuf.Timestamp`)
+- **THEN** it lists every earlier RPC unchanged, the three account email calls, and `GetMyAccount` with request `GetMyAccountRequest` (zero fields) and response `GetMyAccountResponse` (`user_id`=1 string, `created_at`=2 `google.protobuf.Timestamp`, `email`=3 string, `email_verified`=4 bool, `pending_email`=5 string)
 - **VERIFIED BY**: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)
 
 #### Scenario: Q7 referral welcome contract: GetMyAccount scope is documented

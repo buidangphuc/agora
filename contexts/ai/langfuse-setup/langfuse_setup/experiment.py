@@ -117,6 +117,15 @@ def _score_trace_id(score: dict) -> str | None:
     )
 
 
+def _verdict(score: dict) -> str | None:
+    value = score.get("stringValue")
+    if value is None:
+        value = score.get("value")
+    if isinstance(value, bool):
+        return "pass" if value else "fail"
+    return value if value in d.VERDICTS else None
+
+
 def collect_scores(
     api: LangfuseApi,
     trace_ids: set[str],
@@ -137,9 +146,9 @@ def collect_scores(
         for row in rows:
             trace_id = _score_trace_id(row)
             name = row.get("name")
-            value = row.get("value")
-            if trace_id in trace_ids and name in d.EVALUATOR_NAMES and value in d.VERDICTS:
-                scores.setdefault(trace_id, {})[name] = value
+            verdict = _verdict(row)
+            if trace_id in trace_ids and name in d.EVALUATOR_NAMES and verdict:
+                scores.setdefault(trace_id, {})[name] = verdict
         complete = all(len(scores.get(t, {})) == len(d.EVALUATOR_NAMES) for t in trace_ids)
         if complete or clock() >= deadline:
             return scores

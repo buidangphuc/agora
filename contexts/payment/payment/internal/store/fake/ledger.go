@@ -189,3 +189,27 @@ func (r *InMemoryLedgerRepository) ListEntries(_ context.Context, sellerID strin
 }
 
 var _ store.LedgerRepository = (*InMemoryLedgerRepository)(nil)
+
+func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, h store.Holdback) store.Withdrawal {
+	var w store.Withdrawal
+	for _, e := range r.entries {
+		if e.SellerID == sellerID {
+			w.Balance += e.Amount
+		}
+	}
+	for _, c := range r.heldCreditsLocked(sellerID, h) {
+		w.Held += max(0, c.Net)
+	}
+	w.Withdrawable = max(0, w.Balance-w.Held)
+	return w
+}
+
+func (r *InMemoryLedgerRepository) SellerFunds(_ context.Context, sellerIDs []string, hold store.Holdback) (map[string]store.Withdrawal, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make(map[string]store.Withdrawal, len(sellerIDs))
+	for _, id := range sellerIDs {
+		out[id] = r.fundsLocked(id, hold)
+	}
+	return out, nil
+}

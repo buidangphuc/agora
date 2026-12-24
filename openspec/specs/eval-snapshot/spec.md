@@ -12,7 +12,7 @@ Every `EVAL_LANGFUSE_POLL_INTERVAL` (default 60 s) the service SHALL read assist
 that are new or changed and store one row per trace in `eval_trace_snapshots`, idempotent on trace id, holding exactly:
 trace id, `request_id` (trace metadata), HMAC user id (the trace user id as set by ai; empty on synthetic traces),
 tags, feature (from tag `feature:<id>`), arm (from tag `arm:<id>`), `guard_verdict` (`pass|fail|error|none`), `latency_ms`,
-`token_cost`, the trace timestamp and `question_hash` (HMAC-SHA256 under `EVAL_USER_HMAC_KEY` of the lower-cased, whitespace-collapsed question; never the text; used by the repeat-question rule of `eval-covert`). Text (question, answer, cards, context) SHALL be copied into `eval_items` only for a trace selected into a batch (drawn items and the gold-pool items `CreateBatch` copies) or a
+`token_cost` (both from the trace metadata, as a number or as numeric text; NULL when missing, not a number, or not finite), the trace timestamp and `question_hash` (HMAC-SHA256 under `EVAL_USER_HMAC_KEY` of the lower-cased, whitespace-collapsed question; never the text; used by the repeat-question rule of `eval-covert`). Text (question, answer, cards, context) SHALL be copied into `eval_items` only for a trace selected into a batch (drawn items and the gold-pool items `CreateBatch` copies) or a
 review item. Each poll SHALL also refresh the judge scores (`relevance`, `groundedness`, `safety_scope`, `language_tone`)
 of the snapshotted traces into `eval_judge_scores`, so the latest Langfuse score replaces the earlier one. Snapshot rows
 of real traces expire with the trace (see the retention requirement of `eval-service-ops`); rows of synthetic traces are
@@ -53,3 +53,13 @@ behaviour joins, batch sampling and A/B guardrails read this snapshot, never Lan
 - **WHEN** Langfuse returns an error during a poll cycle after 10 rows are stored
 - **THEN** the 10 rows are unchanged, `eval_langfuse_poll_errors_total` increases by 1 and the next cycle runs
 - **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows_ES07`
+
+#### Scenario: ES-08 Figures sent as text are read
+- **WHEN** the metadata of a trace is exactly what ai exports, with `latency_ms` and `token_cost` as numeric text
+- **THEN** the snapshot SHALL hold both numbers
+- **VERIFIED BY**: `contexts/ai/eval/internal/langfuse/client_test.go` `TestFiguresOfTheAssistantTraceAreRead`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_exported_metadata_equals_the_sample_that_eval_parses`
+
+#### Scenario: ES-09 A figure that is no number is unset
+- **WHEN** `latency_ms` or `token_cost` is `NaN`, infinite, empty, or not a number
+- **THEN** that column SHALL be NULL
+- **VERIFIED BY**: `contexts/ai/eval/internal/langfuse/client_test.go` `TestAFigureThatIsNoNumberIsUnset`

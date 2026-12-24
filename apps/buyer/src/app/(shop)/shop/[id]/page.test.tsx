@@ -8,10 +8,12 @@ const view = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gateway/search", () => ({ searchListings }));
 const getStorefront = vi.hoisted(() => vi.fn());
 const getListing = vi.hoisted(() => vi.fn());
+const getListings = vi.hoisted(() => vi.fn());
 const listBundlesBySeller = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gateway/listings", () => ({
   getStorefront,
   getListing,
+  getListings,
   listBundlesBySeller,
 }));
 vi.mock("next/navigation", () => ({
@@ -35,6 +37,7 @@ import ShopPage from "./page";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getListings.mockResolvedValue(new Map());
   searchListings.mockResolvedValue({ items: [] });
   getPublicBadges.mockResolvedValue(new Map([["s1", false]]));
   getStorefront.mockResolvedValue(null);
@@ -99,19 +102,20 @@ describe("ShopPage", () => {
   it("[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing", async () => {
     searchListings.mockResolvedValue({ items: [{ id: "l1", sellerId: "s1" }] });
     getStorefront.mockResolvedValue(sf(["l2", "l1", "l3"]));
-    getListing.mockImplementation(async (id: string) => ({
-      id,
-      sellerId: "s1",
-      status: "published",
-    }));
-    const props = await renderPage();
-    expect(getListing.mock.calls.map((c) => c[0]).sort()).toEqual(["l2", "l3"]);
-    expect(props.fetchedFeatured).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: "l2" }),
-        expect.objectContaining({ id: "l3" }),
+    getListings.mockResolvedValue(
+      new Map([
+        ["l3", { id: "l3", sellerId: "s1", status: "published" }],
+        ["l2", { id: "l2", sellerId: "s1", status: "published" }],
       ]),
     );
+    const props = await renderPage();
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["l2", "l3"]);
+    expect(getListing).not.toHaveBeenCalled();
+    expect(props.fetchedFeatured).toEqual([
+      expect.objectContaining({ id: "l2" }),
+      expect.objectContaining({ id: "l3" }),
+    ]);
   });
 
   it("[Featured listings appear first in the chosen order] does not fetch when every featured id is already listed", async () => {
@@ -122,12 +126,12 @@ describe("ShopPage", () => {
     expect(props.fetchedFeatured).toEqual([]);
   });
 
-  it("[A listing unpublished after being featured is skipped] a missing listing (null) is passed through for the view to skip", async () => {
+  it("[A listing unpublished after being featured is skipped] a listing missing from the answer is not handed to the view", async () => {
     searchListings.mockResolvedValue({ items: [] });
     getStorefront.mockResolvedValue(sf(["gone"]));
-    getListing.mockResolvedValue(null);
+    getListings.mockResolvedValue(new Map());
     const props = await renderPage();
-    expect(getListing).toHaveBeenCalledWith("gone");
+    expect(getListings).toHaveBeenCalledWith(["gone"]);
     expect(props.fetchedFeatured ?? []).not.toContainEqual(
       expect.objectContaining({ id: "gone" }),
     );
@@ -137,9 +141,9 @@ describe("ShopPage", () => {
   it("[A storefront outage does not break the page] renders when a featured fetch rejects", async () => {
     searchListings.mockResolvedValue({ items: [{ id: "l1", sellerId: "s1" }] });
     getStorefront.mockResolvedValue(sf(["l9"]));
-    getListing.mockRejectedValue(new Error("down"));
+    getListings.mockRejectedValue(new Error("down"));
     const props = await renderPage();
-    expect(getListing).toHaveBeenCalledWith("l9");
+    expect(getListings).toHaveBeenCalledWith(["l9"]);
     expect(props.fetchedFeatured).toEqual([]);
     expect(view.mock.calls[0][0]).toMatchObject({
       listings: [{ id: "l1", sellerId: "s1" }],

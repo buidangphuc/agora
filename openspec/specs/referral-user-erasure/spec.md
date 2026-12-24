@@ -1,7 +1,7 @@
 # referral-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change commerce-user-erasure. Update Purpose after archive.
+Deletes the referral identity of an erased user from `referral`.
 
 ## Requirements
 

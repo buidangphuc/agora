@@ -51,7 +51,7 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 
 ### Requirement: GTM page_location hides admin queries
 
-The GTM destination SHALL push `page_location` with all query parameters and the fragment removed when the path is `/admin` or begins with `/admin/`; for every other path it SHALL keep removing only `returnUrl` and keep other parameters.
+The GTM destination SHALL push `page_location` with all query parameters and the fragment removed when the path is `/admin` or begins with `/admin/`; for every other path it SHALL remove `returnUrl` and the fragment and keep the other parameters.
 
 #### Scenario: Referrer hygiene: admin page_location is path only
 - **WHEN** consent is granted and the browser is at `https://shop.example/admin/audit?target_id=u-1&actor_id=u-2#x`
@@ -88,6 +88,11 @@ The GTM destination SHALL push `page_location` with all query parameters and the
 - **THEN** no `page_location` and no `page_referrer` entry is pushed
 - **VERIFIED BY**: `gtm.test.ts` `[Referrer hygiene: no push without analytics consent] no page_location and no page_referrer without consent`
 
+#### Scenario: Referrer hygiene: page_location never holds a fragment
+- **WHEN** `/verify-email#token=abc` and `/search?q=1#top` are viewed with analytics consent
+- **THEN** the pushed `page_location` does not contain `#`, the token or `top`, and the second keeps `?q=1`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `page_location drops the fragment on every path`
+
 ### Requirement: GTM pushes a scrubbed page_referrer
 
 Every `page_location` push by the GTM destination SHALL also include `page_referrer` equal to `scrubReferrer(document.referrer)` (scheme, host and path only), or the empty string when the referrer is empty or unparseable.
@@ -110,7 +115,7 @@ Every `page_location` push by the GTM destination SHALL also include `page_refer
 #### Scenario: Referrer hygiene: dataLayer after an admin visit has no admin query
 - **WHEN** a consenting admin opens `/admin/audit?target_id=u-1` in a browser and navigates to `/admin/users?query=a%40b.vn`
 - **THEN** no `dataLayer` entry contains `target_id`, `query=` or `a@b.vn` in `page_location` or `page_referrer`
-- **VERIFIED BY**: e2e `referrer hygiene admin datalayer is query free` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: `apps/admin/src/app/referrerMetadata.test.ts` `pushes nothing to a dataLayer and loads no tag manager`
 
 ### Requirement: Guest returnUrl for admin pages keeps only the path
 
@@ -120,7 +125,7 @@ When a guest is redirected to login from a path equal to `/admin` or beneath `/a
 - **WHEN** a guest opens `/admin/users?query=a%40b.vn&state=banned`
 - **THEN** the browser is redirected to `/login?returnUrl=%2Fadmin%2Fusers`
 - **AND** the location contains no `query` and no `a%40b.vn`
-- **VERIFIED BY**: e2e `referrer hygiene guest admin returnUrl is path only` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `guest redirect on a searched users page is path only`
 
 #### Scenario: Referrer hygiene: buildReturnPath drops admin searchParams
 - **WHEN** `buildReturnPath("/admin/audit", { target_id: "u-1", actor_id: ["a", "b"] })` is called
@@ -135,7 +140,7 @@ When a guest is redirected to login from a path equal to `/admin` or beneath `/a
 #### Scenario: Referrer hygiene: non-admin guard still preserves the query
 - **WHEN** `buildReturnPath("/chat", { thread: "t1", tag: ["a", "b"] })` is called
 - **THEN** it returns `/chat?thread=t1&tag=a&tag=b`
-- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `non-admin query preserved` (existing behaviour, e2e `guard preserves query` in `frontend-login-return`)
+- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `non-admin query preserved`
 
 #### Scenario: Referrer hygiene: look-alike admin prefix keeps its query
 - **WHEN** `buildReturnPath("/administrator", { q: "1" })` is called

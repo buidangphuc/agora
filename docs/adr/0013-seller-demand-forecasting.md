@@ -16,11 +16,11 @@ Second, the forecasting workload's resource profile — nightly batch, Spark-sha
 
 1. **Purchase facts are event-carried from `team-order`, never beaconed from the browser.** A new Kafka topic `order.events` (key = `order_id`, wrapped in `platform.events.v1.EventEnvelope`), written through a transactional outbox in `team-order` — the same pattern ADR-0005 and ADR-0009 already established in `team-domain` and `team-payment`. The payload carries line items: `listing_id`, `variant_id`, `seller_id`, `quantity`, `unit_price`, `currency`, `occurred_at`, `status`.
 2. **Emit on the `PAID` transition, not on order creation.** An unpaid or abandoned order is not realized demand. A return or cancellation after the emit is corrected by a compensating fact, not by mutating history — the table stays append-only.
-3. **`team-analytics` consumes into a second warehouse table `order_facts`, not into `tracking_events`.** Different grain (one row per order line), different trust level (server-emitted and authoritative vs. a best-effort, client-authored beacon), different retention pressure. It keeps the same discipline: its own ordered Schema list and a DuckDB↔BigQuery parity test.
+3. **`team-analytics` consumes into a second warehouse table `order_facts`, not into `tracking_events`.** Different grain (one row per order line), different trust level (server-emitted and authoritative vs. a best-effort, client-authored beacon), different retention pressure. It keeps the same discipline: its own ordered Schema list, checked against the DuckDB table. (The BigQuery writer and its parity test were removed in the change `remove-bigquery-warehouse`.)
 4. **The existing seller queries move onto `order_facts`.** `SellerFunnel` and `RevenueBreakdown` stop projecting money out of a JSON string bag. This is the part that has standalone value even if forecasting is never built.
 5. **A new repo, `platform-forecast`.** By the §6 decision rule it is not a `team-*` service: it owns no business tables, defines no proto, is not browser-reachable. It is a platform capability on the `platform-recsys` / `platform-modelserve` precedent, run by a nightly platform-gitops CronJob.
 6. **Baseline before model.** Ship seasonal-naive + EWMA(7/28d) quantiles first. It is the accuracy floor every later model must beat on the same backtest; a LightGBM global model ships only if it beats baseline WAPE on holdout.
-7. **Forecast a distribution, not a point.** p10/p50/p90 per `(seller_id, listing_id, date)` over a 28-day horizon. A point estimate cannot answer "how much should I stock" — safety stock is a function of spread.
+7. **Forecast a distribution, not a point.** p10/p50/p90 per `(seller_id, listing_id, date)`. The job writes a 14-day horizon (`HORIZON_DAYS`); the RPC accepts up to 28 days and returns what is stored. A point estimate cannot answer "how much should I stock" — safety stock is a function of spread.
 8. **The restock number is deterministic arithmetic, not ML, computed in the serving layer:**
    $$\text{reorder\_point} = p50(\text{lead\_time}) + z \cdot (p90 - p50)$$
    Keeping it out of the model makes changing a service-level target a config change, not a retrain.
@@ -34,6 +34,8 @@ Second, the forecasting workload's resource profile — nightly batch, Spark-sha
     - **Stage 1**: `platform-forecast` baseline + Redis + `GetDemandForecast` + UI.
     - **Stage 2**: LightGBM global model, gated on beating the baseline WAPE.
     - **Stage 3**: Restock / reorder point + drift monitoring.
+
+    State on 2026-12-24: stages 0 to 2 are done. Restock is partly done: the seller sees the reorder point for the default lead time and service level and cannot set them. Drift monitoring is not planned.
 
 ## Alternatives Rejected
 
@@ -53,5 +55,5 @@ Second, the forecasting workload's resource profile — nightly batch, Spark-sha
 - The seller funnel and revenue queries are rewritten; the properties-projection comments and the `colSKU`/`colRevenue`/`colUnits` expressions go away, and any e2e that seeds `properties.revenue` is reworked.
 - Demand truth becomes eventually consistent with the order DB (consumer lag). Irrelevant for a nightly forecast; for the revenue panel it turns an instant read into a near-real-time one, and the lag is an SLO to quantify.
 - Forecast quality is bounded by history depth. On the current demo dataset the baseline is the only defensible model — stage 2 should not begin before there is a season of real data, and saying so is part of the decision.
-- A return or cancellation after the `PAID` emit overstates demand until its compensating fact lands; stage 0 must settle whether the job filters on terminal status or consumes the correction.
+- A return or cancellation after the `PAID` emit overstates demand until its compensating fact lands. The job consumes the correction (change `order-facts-corrections`): `OrderCancelled` and `ReturnRefunded` carry the order lines, `analytics` appends rows dated on the day of the sale, the reports read the net view `order_facts_net`, and the forecast sums sales and corrections. The feature store reads only `PAID` rows, because a correction must not leak into an earlier `AS_OF`.
 - One more repo, one more CronJob, one more Redis keyspace — but no new port, no new gateway-reachable service, and no breaking proto change.

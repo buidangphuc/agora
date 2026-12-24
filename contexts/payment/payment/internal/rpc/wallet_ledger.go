@@ -9,7 +9,6 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -81,33 +80,6 @@ func (h *Handler) ListLedgerEntries(ctx context.Context, req *paymentv1.ListLedg
 		Entries: wire,
 		Page:    &commonv1.PageResponse{NextCursor: next, Total: total},
 	}, nil
-}
-
-func (h *Handler) RequestWalletPayout(ctx context.Context, req *paymentv1.RequestWalletPayoutRequest) (*paymentv1.RequestWalletPayoutResponse, error) {
-	sellerID, err := sellerAccess(ctx, req.GetSellerId(), false)
-	if err != nil {
-		return nil, err
-	}
-	if err := requirePayoutScope(ctx); err != nil {
-		return nil, err
-	}
-	if req.GetAmount() <= 0 {
-		return nil, status.Error(codes.InvalidArgument, "amount must be positive")
-	}
-	if !payment.ValidWalletPayoutKey(req.GetIdempotencyKey()) {
-		return nil, status.Error(codes.InvalidArgument, payment.ErrInvalidWalletPayoutKey.Error())
-	}
-	if err := h.payout.Require(ctx, sellerID); err != nil {
-		return nil, err
-	}
-	entry, err := h.svc.RequestWalletPayoutOnce(ctx, sellerID, req.GetIdempotencyKey(), req.GetAmount())
-	if errors.Is(err, store.ErrFeeReferenceConflict) {
-		return nil, status.Error(codes.AlreadyExists, "idempotency key already used with a different amount")
-	}
-	if err != nil {
-		return nil, h.fail(ctx, err)
-	}
-	return &paymentv1.RequestWalletPayoutResponse{Entry: toWireLedgerEntry(entry)}, nil
 }
 
 func toWireLedgerEntry(e store.LedgerEntry) *paymentv1.WalletEntry {

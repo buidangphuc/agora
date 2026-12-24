@@ -1,7 +1,7 @@
 # frontend-framing-policy Specification
 
 ## Purpose
-TBD - created by archiving change vietnam-time-and-frontend-guards. Update Purpose after archive.
+Stops other sites from showing the buyer and seller apps inside a frame.
 
 ## Requirements
 

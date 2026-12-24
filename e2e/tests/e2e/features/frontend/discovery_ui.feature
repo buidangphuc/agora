@@ -14,9 +14,16 @@ Feature: Discovery routes - cards, grid, search, vouchers and the search bar
 
   Scenario: Vouchers grid at 375px
     Given a voucher has been seeded via the gateway
+    And a voucher has been seeded via the gateway
     And the viewport is a 375px wide phone
     When the visitor opens the vouchers page
     Then voucher cards are one per row and the page does not scroll sideways
+
+  # ── Home feed ─────────────────────────────────────────────────────────
+  Scenario: A new product is in the home feed
+    Given a seller has just published a new product
+    When a guest opens the home page
+    Then the new product has a card under "Sản phẩm mới"
 
   # ── Search bar ────────────────────────────────────────────────────────
   Scenario: Submit navigates to search
