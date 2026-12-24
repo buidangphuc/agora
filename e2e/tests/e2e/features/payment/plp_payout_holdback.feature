@@ -10,7 +10,7 @@ Feature: Payouts draw only on proceeds outside the refund window
     Given a seller with a listing "L" whose order pays 500000
     And a buyer "b1"
     And "b1" has paid an order of "L" and the seller is credited
-    When the seller requests a wallet payout of 100000
+    When the seller requests a payout of 100000
     Then the call fails with "failed_precondition"
     And the seller's ledger has no PAYOUT entry
     And both GetWalletBalance and GetSellerWallet return 475000
