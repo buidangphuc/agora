@@ -131,6 +131,7 @@ Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `
 | Agents / skills / hook | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` |
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |
 | Initiatives and run state | `plans/<id>/` (`00-spec.md`, `slices.yaml`, `LOCK.md`, `run/`) |
+| Open points without a plan | `BACKLOG.md` (rule: `docs/agents/project.md`, Tracker) |
 | Metrics and baseline | `metrics/`, `metrics/baseline.json`, `docs/asdlc/baseline.md` |
 | Release, rollback, runbooks | `docs/asdlc/release.md`, `infra/cluster/rollback.sh`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
 | Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `units.yaml` |

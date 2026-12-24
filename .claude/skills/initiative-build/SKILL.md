@@ -94,7 +94,8 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    $PY tools/devenv/agora_env.py down <id>               # initiative env: containers, volumes, :<id> images
    $PY tools/devenv/agora_env.py preview down <id>       # Argo prunes e2e-<id>; then `make -C infra/cluster cluster-down` if nothing else uses kind
    ```
-   Then the `dev-cleanup` skill (slice and integration worktrees, branches, build cache). A
+   Then the `dev-cleanup` skill (slice and integration worktrees, branches, build cache). Once every slice is
+   archived, move the live points to `BACKLOG.md` and delete `plans/<id>/` (rule: `docs/agents/project.md`, Tracker). A
    regression on main → fix forward or revert; bisect by merge commit to find the slice.
 
 ## Failure handling

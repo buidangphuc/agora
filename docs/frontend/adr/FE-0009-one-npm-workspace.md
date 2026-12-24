@@ -4,7 +4,7 @@ Status: accepted, 2026-12-23; its publishing part (the `.changeset/` bullet and 
 
 Concern: tooling, boundary
 
-Change: `plans/agora-next/plan.md`, item C4
+Change: commit `244f9f722`
 
 ## Context
 
@@ -22,7 +22,7 @@ FE-0006 packed five packages into tarballs committed in three apps, because each
 
 - **Keep the tarballs:** works, but every shared change keeps its re-vendor cost.
 - **A shared authenticated registry:** none is available, and it adds a publish step to each change.
-- **Move the apps to `apps/` and the packages to `packages/`:** the same result with thousands of changed path references. Done later the same day, with the move of the whole repository to bounded contexts (`plans/agora-next/track-d.md`).
+- **Move the apps to `apps/` and the packages to `packages/`:** the same result with thousands of changed path references. Done later the same day, with the move of the whole repository to bounded contexts (`docs/adr/0020-bounded-contexts-and-service-boundaries.md`).
 
 ## Hard constraints
 

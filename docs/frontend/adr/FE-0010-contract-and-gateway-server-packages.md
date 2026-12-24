@@ -4,7 +4,7 @@ Status: accepted, 2026-12-23. Supersedes `packages/api-client` of FE-0003 (the c
 
 Concern: boundary, tooling
 
-Change: `plans/agora-next/plan.md`, items C6 and C7; `openspec/changes/archive/2026-12-23-shared-frontend-packages`
+Change: `openspec/changes/archive/2026-12-23-shared-frontend-packages`
 
 ## Context
 
