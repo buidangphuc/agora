@@ -112,18 +112,19 @@ func validateBundle(b *listingv1.Bundle, listings []*listingv1.Listing, qty int3
 }
 
 // allocateBundleDiscount splits (sum-bundlePrice)*qty across the listings pro rata to price,
-// flooring every share and giving the remainder to the last one.
+// flooring every share and giving the remainder to the last line that has room for it.
 func allocateBundleDiscount(prices []int64, sum, bundlePrice int64, qty int32) []int64 {
 	total := (sum - bundlePrice) * int64(qty)
 	out := make([]int64, len(prices))
-	var given int64
+	rest := total
 	for i, p := range prices {
-		if i == len(prices)-1 {
-			out[i] = total - given
-			break
-		}
-		out[i] = total * p / sum
-		given += out[i]
+		out[i] = proRata(total, p, sum)
+		rest -= out[i]
+	}
+	for i := len(prices) - 1; i >= 0 && rest > 0; i-- {
+		add := min(rest, prices[i]*int64(qty)-out[i])
+		out[i] += add
+		rest -= add
 	}
 	return out
 }
