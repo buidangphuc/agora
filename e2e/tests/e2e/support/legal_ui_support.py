@@ -54,10 +54,3 @@ def get(base: str, path: str) -> httpx.Response:
 
 def visible_text(html: str) -> str:
     return re.sub(r"\s+", " ", _TAG.sub(" ", _COMMENT.sub("", html))).strip()
-
-
-def sitemap_legal_urls(base: str) -> list[str]:
-    resp = get(base, "/sitemap.xml")
-    assert resp.status_code == 200, f"/sitemap.xml -> {resp.status_code}"
-    locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", resp.text)
-    return [u for u in locs if u.rstrip("/").rsplit("/", 1)[-1] in SLUGS]

@@ -30,11 +30,6 @@ def buyer_searches(world: World, term: str) -> None:
     home.search_for(term)  # type: ignore[attr-defined]
 
 
-@when("the buyer opens the cart")
-def buyer_opens_cart(world: World) -> None:
-    world.navigate_to(PageName.CART)
-
-
 @when("the buyer proceeds to checkout")
 def buyer_proceeds_to_checkout(world: World) -> None:
     cart: CartPage = world.get_page(PageName.CART)  # type: ignore[assignment]

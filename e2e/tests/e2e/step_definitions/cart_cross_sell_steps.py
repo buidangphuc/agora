@@ -9,18 +9,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from playwright.sync_api import expect
 from pytest_bdd import given, then, when
 
 from src.api.services.recommendation_service import (
     CONTEXT_CART,
 )
-from src.constants import PageName, timeouts
-from src.pages import CartPage
 from tests.e2e.flows import recsys_stock_flow as rsf
 from tests.e2e.support import cart_cross_sell_support as cx
-from tests.e2e.support import cart_selection_support as cs
-from tests.e2e.support import d2_support as d2
 from tests.e2e.support.world import World
 
 
@@ -106,64 +101,3 @@ def cx_scores_descending(world: World) -> None:
     scores = [float(item["score"]) for item in cx.ranked(_answer(world))]
     assert scores, "the response holds no item"
     assert all(a >= b for a, b in zip(scores, scores[1:], strict=False)), scores
-
-
-def _cart_page(world: World) -> CartPage:
-    return world.get_page(PageName.CART)
-
-
-def _row_ids(world: World) -> list[str]:
-    row = _cart_page(world).cross_sell
-    hrefs = row.cards.evaluate_all("els => els.map(e => e.getAttribute('href') || '')")
-    return [h.rsplit("/", 1)[-1] for h in hrefs if "/listing/" in h]
-
-
-@given("a buyer has a cart line and two similar listings are indexed for recommendations")
-def cx_ui_seed(world: World) -> None:
-    user = d2.seed_buyer(world)
-    cart_shop, first, second = (d2.seed_shop(price=200_000, stock=50) for _ in range(3))
-    cs.add(user.token, cart_shop["listing_id"])
-    rsf.ensure_serving_generation(world)
-    cat = cx.Catalogue(world)
-    category = f"cx-{cat.run}-cat"
-    cat.add(
-        cart_shop["listing_id"],
-        cx.unit(cat.dim, {0: 1.0}),
-        seller_id=cart_shop["seller_id"],
-        category_id=category,
-    )
-    for n, shop in enumerate((first, second)):
-        cat.add(
-            shop["listing_id"],
-            cx.unit(cat.dim, {0: 1.0, 2: 0.03 * (n + 1)}),
-            seller_id=shop["seller_id"],
-            category_id=category,
-        )
-    cat.set_popular([])
-    similar = {first["listing_id"], second["listing_id"]}
-    cx.state(world).update(
-        cart_listing=cart_shop["listing_id"], similar=similar, buyer=user, cat=cat
-    )
-    cx.warm_up(world, _cart_payload([cart_shop["listing_id"]]))
-
-
-@when("the buyer opens the cart")
-def cx_ui_open_cart(world: World) -> None:
-    world.navigate_to(PageName.CART)
-
-
-@then("the cross-sell row is shown with between 1 and 8 listings")
-def cx_ui_row_shown(world: World) -> None:
-    row = _cart_page(world).cross_sell
-    expect(row.heading).to_be_visible(timeout=timeouts.LONG)
-    expect(row.cards.first).to_be_visible(timeout=timeouts.LONG)
-    assert 1 <= row.card_count() <= cx.RESULT_LIMIT, row.card_count()
-
-
-@then("none of the row listings is a cart line and every one is a similar listing")
-def cx_ui_row_content(world: World) -> None:
-    c = cx.state(world)
-    shown = set(_row_ids(world))
-    assert shown, "the cross-sell row rendered no listing card"
-    assert c["cart_listing"] not in shown, f"a cart line is in the row: {shown}"
-    assert shown <= c["similar"], f"listings outside the similar ones: {shown - c['similar']}"

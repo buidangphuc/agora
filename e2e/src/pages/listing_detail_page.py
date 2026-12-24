@@ -67,20 +67,12 @@ class ListingDetailPage(BasePage):
     def stock_line(self) -> Locator:
         return self.page.get_by_test_id("pdp-stock")
 
-    def variant_chip(self, name: str) -> Locator:
-        """The clickable chip (label) of a variant; the radio itself is visually hidden."""
-        return self.page.locator("fieldset label").filter(has_text=name).first
-
     def variant_radio(self, name: str) -> Locator:
         return self.page.get_by_role("radio", name=re.compile(re.escape(name)))
 
     @property
     def quantity_input(self) -> Locator:
         return self.page.get_by_role("spinbutton", name="Số lượng")
-
-    @property
-    def quantity_increase(self) -> Locator:
-        return self.page.get_by_role("button", name="Tăng số lượng")
 
     @property
     def buy_bar(self) -> Locator:
@@ -131,10 +123,6 @@ class ListingDetailPage(BasePage):
     @property
     def review_items(self) -> Locator:
         return self.page.get_by_test_id("review-item")
-
-    @property
-    def review_helpful_buttons(self) -> Locator:
-        return self.page.get_by_test_id("review-helpful")
 
     @property
     def verified_purchase_badges(self) -> Locator:

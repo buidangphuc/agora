@@ -122,11 +122,6 @@ def open_wallet(world: World) -> None:
     ).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@then(parsers.parse('the shop card shows "{name}"'))
-def shop_card_shows(world: World, name: str) -> None:
-    expect(_workplace(world).shop_name).to_have_text(name, timeout=timeouts.NAVIGATION)
-
-
 # ── Workplace ────────────────────────────────────────────────────────────
 @then(parsers.parse('the browser lands on "{path}"'))
 def browser_lands_on(world: World, path: str) -> None:

@@ -20,9 +20,6 @@ class NotificationsPage(BasePage):
         return "/notifications" in self.page.url
 
     # ── Alert subscriptions management (the notification service) ──────────────
-    @property
-    def alert_subscriptions(self) -> Locator:
-        return self.page.get_by_test_id("alert-subscription")
 
     def alert_subscription(self, alert_type: str) -> Locator:
         """A subscription row by data-type ("price_drop" | "back_in_stock")."""

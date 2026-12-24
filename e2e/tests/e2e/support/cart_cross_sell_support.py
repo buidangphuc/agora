@@ -81,15 +81,6 @@ def recommend_until(
         time.sleep(POLL_S)
 
 
-def warm_up(world: World, payload: dict[str, Any], attempts: int = 6) -> None:
-    for _ in range(attempts):
-        try:
-            recommend(world, payload)
-        except GatewayError:
-            pass
-        time.sleep(POLL_S)
-
-
 def point_filter(run: str) -> dict[str, Any]:
     return {"must": [{"key": "e2e_run", "match": {"value": run}}]}
 

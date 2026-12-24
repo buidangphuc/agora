@@ -42,15 +42,6 @@ def _assert_invalid(resp: httpx.Response) -> None:
     assert resp.json().get("code") == "invalid_argument", resp.text
 
 
-# ── Invalid names ────────────────────────────────────────────────────────
-# ── Spoofed seller id ────────────────────────────────────────────────────
-# ── Batch edge cases ─────────────────────────────────────────────────────
-# ── Following list ───────────────────────────────────────────────────────
-@when("the buyer opens the following page")
-def open_following(world: World) -> None:
-    world.page.goto(f"{world.settings.base_url}/account/following", wait_until="domcontentloaded")
-
-
 # ── Product detail ───────────────────────────────────────────────────────
 @given("the seller has a published listing")
 def seller_has_listing(world: World) -> None:
