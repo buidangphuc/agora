@@ -14332,3 +14332,55 @@ features:
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_EnumsHaveFixedNamesAndNumbers"
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-the-correction-fields-have-fixed-numbers
+    title: "Net order facts: The correction fields have fixed numbers"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The correction fields have fixed numbers (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `OrderCancelled` and `ReturnRefunded`"
+      - "Then each message has exactly its earlier fields and the new fields `items`, `paid_at`, `goods_amount` and `cumulative_refunded_amount` with fixed numbers and types"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_CorrectionFieldsAreFixed"
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-the-meaning-of-the-correction-fields-is-documented
+    title: "Net order facts: The meaning of the correction fields is documented"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The meaning of the correction fields is documented (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a reader opens the comments of the sale time, the goods value and the refunded sum"
+      - "Then they say when each is unset and what it counts"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_CorrectionFieldsAreDocumented"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-an-event-without-the-correction-fields-still-parses
+    title: "Net order facts: An event without the correction fields still parses"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: An event without the correction fields still parses (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an `OrderCancelled` and a `ReturnRefunded` written without the new fields are parsed with the new schema"
+      - "Then both parse, `items` is empty, `paid_at` is unset and the two amounts are 0"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_EventsWithoutTheCorrectionFieldsParse"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
