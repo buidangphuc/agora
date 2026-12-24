@@ -69,6 +69,9 @@ features:
       - Then the Q&A thread shows both entries
     tags: [buyer]
     status: automated
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/qa_answers_test.go::TestAnAnswerIsReadBackWithItsQuestionOnly"
     covered_by: "engagement/qa.feature::Buyer asks question and seller answers on product listing"
 
   - id: engagement.disputes
@@ -160,6 +163,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGMarkHelpfulCountsEachVoterOnce"
+        - "contexts/community/engagement/internal/store/helpful_atomic_pg_test.go::TestPGAHelpfulVoteIsNotKeptWhenItsCountFails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.shop-rating-summary
@@ -1663,6 +1667,11 @@ features:
       - "Listing reports: Open report cap per reporter"
     tags: [listing-reports, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestCreateReportOpenCapPerReporter"
+      integration:
+        - "contexts/community/engagement/internal/engagement/report_cap_pg_test.go::TestParallelReportsNeverPassTheOpenReportCap"
     notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/engagement` `TestCreateReportOpenCapPerReporter`"
 
   - id: engagement-listing-reports.listing-reports-report-of-an-unknown-listing-is-accepted
@@ -3978,6 +3987,11 @@ features:
       - "Engagement SDK: Unknown question is not found"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/errors_test.go::TestAnswerQuestionNotFoundKeepsMessage"
+      integration:
+        - "contexts/community/engagement/internal/store/qa_answers_test.go::TestAnsweringAnUnknownQuestionIsQuestionNotFound"
     notes: "VERIFIED BY engagement `internal/rpc` `TestAnswerQuestionNotFoundKeepsMessage`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-context-errors-keep-their-codes
@@ -4095,6 +4109,10 @@ features:
       - "Engagement SDK: Public RPCs serve anonymous callers"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/gates_test.go::TestPublicRpcsServeAnonymousCallers"
+        - "contexts/community/engagement/internal/rpc/anonymous_view_test.go::TestAnAnonymousViewIsCountedButNotRemembered"
     notes: "VERIFIED BY engagement `internal/rpc` `TestPublicRpcsServeAnonymousCallers`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-every-rpc-has-a-classified-gate

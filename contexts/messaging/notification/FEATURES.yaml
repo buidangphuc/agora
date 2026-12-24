@@ -805,6 +805,9 @@ features:
       - "Order work: A fall after a rise above the threshold notifies again"
     tags: [unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/messaging/notification/internal/events/listing_property_test.go::TestAlertsFollowEveryMixOfPriceStockDeleteAndRedelivery"
     notes: "VERIFIED BY notification internal/events TestLowStockRearmsAfterRiseAboveThreshold. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-stock-above-the-threshold-creates-nothing
     title: "Order work: Stock above the threshold creates nothing"

@@ -409,6 +409,11 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      property:
+        - "contexts/messaging/chat/internal/store/unread_property_test.go::TestUnreadIsWhatTheOtherSideSentSinceTheLastRead"
+      integration:
+        - "contexts/messaging/chat/internal/store/thread_race_pg_test.go::TestParallelMessagesAreAllCountedUnread"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetThreadMessagesAndMarkRead`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.thread-list-reports-last-message-and-unread
@@ -447,6 +452,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/chat/internal/store/thread_race_pg_test.go::TestParallelRequestsForOneConversationShareOneThread"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetOrCreateThread`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.an-unknown-thread-is-notfound-for-send-and-mark-read
