@@ -42,7 +42,7 @@ func (f *SponsoredForwarder) ListSponsoredSlots(
 	req *connect.Request[promotionv1.ListSponsoredSlotsRequest],
 ) (*connect.Response[promotionv1.ListSponsoredSlotsResponse], error) {
 	var out *promotionv1.ListSponsoredSlotsResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.ListSponsoredSlots(c, req.Msg)
 		return e

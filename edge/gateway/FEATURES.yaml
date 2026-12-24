@@ -2741,6 +2741,7 @@ features:
     title: "A write and an AI call make one attempt"
     persona: admin
     priority: P2
+    kind: invariant
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2748,6 +2749,10 @@ features:
       - "A write and an AI call make one attempt"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/read_retry_test.go::TestWriteAndAICallsAreSingleAttempt"
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
     notes: "VERIFIED BY gateway `internal/edge` `TestWriteAndAICallsAreSingleAttempt`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-spoofed-principal-headers-are-overwritten

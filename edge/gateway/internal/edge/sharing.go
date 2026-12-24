@@ -41,7 +41,7 @@ func (f *SharingForwarder) ResolveShareLink(
 	req *connect.Request[sharingv1.ResolveShareLinkRequest],
 ) (*connect.Response[sharingv1.ResolveShareLinkResponse], error) {
 	var out *sharingv1.ResolveShareLinkResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.ResolveShareLink(c, req.Msg)
 		return e
