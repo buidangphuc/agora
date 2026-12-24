@@ -26,7 +26,7 @@ var managedKeys = []string{
 	"LISTING_EVENTS_TOPIC", "LISTING_EVENTS_DLQ_TOPIC", "NOTIFICATION_LISTING_CONSUMER_GROUP",
 	"CHAT_EVENTS_TOPIC", "CHAT_EVENTS_DLQ_TOPIC", "NOTIFICATION_CHAT_CONSUMER_GROUP",
 	"ORDER_EVENTS_TOPIC", "ORDER_EVENTS_DLQ_TOPIC", "NOTIFICATION_ORDER_CONSUMER_GROUP",
-	"IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP",
+	"IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP", "KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP", "BUYER_APP_URL",
 }
 
 func cleanEnv(t *testing.T) {
@@ -55,6 +55,7 @@ func strictEnv(t *testing.T) {
 	t.Setenv("ENV", "staging")
 	t.Setenv("KAFKA_BROKERS", "broker-1:9092")
 	t.Setenv("LOG_KEY_FP_SECRET", "s3cret-for-tests")
+	t.Setenv("BUYER_APP_URL", "https://shop.example")
 }
 
 func envValue(t *testing.T, v any, key string) any {
@@ -391,5 +392,74 @@ func TestTask5ReadmeDocumentsOrderWorkEventsAndLowStockThreshold(t *testing.T) {
 		if strings.Contains(readme, gone) && gone != "KAFKA_BROKER`" {
 			t.Errorf("README still contains %q", gone)
 		}
+	}
+}
+
+// Scenario: Account email: The mock is refused in a strict ENV
+func TestMockMailIsRefusedInStrictEnv(t *testing.T) {
+	strictEnv(t)
+	t.Setenv("MOCK_DATA", "mail")
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "MOCK_DATA") {
+		t.Fatalf("staging: err = %v, want an error naming MOCK_DATA", err)
+	}
+	localEnv(t)
+	t.Setenv("MOCK_DATA", "mail")
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("local: %v", err)
+	}
+	if got := envValue(t, s, "MOCK_DATA"); got != "mail" {
+		t.Errorf("MOCK_DATA = %v", got)
+	}
+	if got := envValue(t, s, "KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP"); got != "notification.account-mail" {
+		t.Errorf("KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP = %v", got)
+	}
+}
+
+// Scenario: Account email: An invalid buyer address fails load
+func TestBuyerAppURLRules(t *testing.T) {
+	load := func(strict bool, value string) error {
+		if strict {
+			strictEnv(t)
+		} else {
+			localEnv(t)
+		}
+		t.Setenv("BUYER_APP_URL", value)
+		_, err := config.Load()
+		return err
+	}
+	for _, ok := range []struct {
+		strict bool
+		value  string
+	}{{false, "http://localhost:3000"}, {false, "https://shop.example/vn/"}, {true, "https://shop.example"}} {
+		if err := load(ok.strict, ok.value); err != nil {
+			t.Errorf("strict=%v %q: %v", ok.strict, ok.value, err)
+		}
+	}
+	for _, bad := range []struct {
+		strict bool
+		value  string
+	}{
+		{false, "/verify"}, {false, "shop.example"}, {false, "ftp://shop.example"}, {false, "https://shop.example?a=1"},
+		{false, "https://shop.example#x"}, {false, "https://"}, {true, "http://shop.example"},
+	} {
+		if err := load(bad.strict, bad.value); err == nil || !strings.Contains(err.Error(), "BUYER_APP_URL") {
+			t.Errorf("strict=%v %q: err = %v, want an error naming BUYER_APP_URL", bad.strict, bad.value, err)
+		}
+	}
+	localEnv(t)
+	s, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := envValue(t, s, "BUYER_APP_URL"); got != "http://localhost:3000" {
+		t.Errorf("default BUYER_APP_URL = %v", got)
+	}
+	strictEnv(t)
+	if err := os.Unsetenv("BUYER_APP_URL"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "BUYER_APP_URL") {
+		t.Errorf("strict without a value: err = %v, want an error naming BUYER_APP_URL", err)
 	}
 }

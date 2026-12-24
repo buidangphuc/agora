@@ -22,6 +22,9 @@ type ExportAccount struct {
 	SellerTermsAcceptedAt *time.Time
 	DeletionRequestedAt   *time.Time
 	EraseAfter            *time.Time
+	Email                 string
+	EmailVerifiedAt       *time.Time
+	PendingEmail          string
 }
 
 type UserExport struct {
@@ -68,9 +71,11 @@ func exportRead(ctx context.Context, tx pgx.Tx, userID string) (UserExport, erro
 	}
 	a := &out.Account
 	err := tx.QueryRow(ctx, `SELECT id, username, roles, status, created_at,
-		COALESCE(seller_terms_version, ''), seller_terms_accepted_at, deletion_requested_at, erase_after
+		COALESCE(seller_terms_version, ''), seller_terms_accepted_at, deletion_requested_at, erase_after,
+		COALESCE(email, ''), email_verified_at, COALESCE(pending_email, '')
 		FROM users WHERE id = $1`, userID).Scan(&a.UserID, &a.Username, &a.Roles, &a.Status, &a.CreatedAt,
-		&a.SellerTermsVersion, &a.SellerTermsAcceptedAt, &a.DeletionRequestedAt, &a.EraseAfter)
+		&a.SellerTermsVersion, &a.SellerTermsAcceptedAt, &a.DeletionRequestedAt, &a.EraseAfter,
+		&a.Email, &a.EmailVerifiedAt, &a.PendingEmail)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return UserExport{}, ErrNotFound

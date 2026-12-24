@@ -55,7 +55,7 @@ func guardDuck(t *testing.T) query.Repository {
 	}
 	if err := w.WriteOrderFacts(ctx, []*warehouse.OrderFactRecord{{
 		EventID: "evt-1", OrderID: "o-1", ListingID: "lst-a", VariantID: "sku-a", SellerID: "seller-1",
-		Quantity: 1, UnitPrice: guardOrderTotal, Currency: "VND", OccurredAt: d, Status: "PAID",
+		Quantity: 1, UnitPrice: guardOrderTotal, Currency: "VND", OccurredAt: d, Status: "PAID", LineAmount: guardOrderTotal,
 	}}); err != nil {
 		t.Fatalf("WriteOrderFacts: %v", err)
 	}

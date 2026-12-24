@@ -25,6 +25,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "asdlc"))
 import units  # noqa: E402
 
+import gitea  # noqa: E402
+
 STATE_ROOT = Path(os.environ.get("AGORA_ENV_HOME", Path.home() / ".cache" / "agora-env"))
 MAIN = "main"
 MAIN_PROJECT = "agora"
@@ -39,7 +41,7 @@ GA4_USER_ID_KEY = "E2E_GA4_USER_ID_HMAC_KEY"
 NO_TESTS = 5
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
-NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
+NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL", "BUYER_APP_URL"}
 OPTIONAL_HOSTS = {"otel-collector", "jaeger", "prometheus", "grafana", "kafka-ui"}
 GATEWAY_FANOUT = re.compile(r"^UPSTREAM_")
 FRONTEND_ARGS = {
@@ -53,6 +55,7 @@ FRONTEND_ORIGINS = {
 }
 CODE_DEFAULTS = {
     "listing": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
+    "notification": {"BUYER_APP_URL": "http://localhost:3000"},
 }
 RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10
@@ -1075,7 +1078,6 @@ def cmd_ls(a):
         print(f"{st['env']:<24} project={st['project']:<20} branch={st.get('branch')} gateway=:{pm.get('8080', 8080)} owners={','.join(st.get('owners', [])) or '-'}")
 
 
-GITEA = "http://ci:ci-pass-123@gitea.localtest.me/ci/gitops.git"
 REGISTRY = "localhost:5001"
 INFRA_FILES = {
     "postgres": "postgres/postgres.yaml", "redpanda": "infra/redpanda.yaml", "redis": "infra/valkey.yaml",
@@ -1098,7 +1100,8 @@ def ensure_cluster():
         print(f"kind cluster missing: running make -C {cluster} preview-cluster-up (several minutes)")
         run(["make", "-C", str(cluster), "preview-cluster-up"])
     else:
-        run(["bash", str(cluster / "gitea" / "publish-gitops.sh")], capture=True)
+        gitea.up()
+        gitea.publish(REPO)
         kube("apply", "-f", str(cluster / "argocd" / "preview-root-app.yaml"))
 
 
@@ -1139,21 +1142,17 @@ def preview_frontend(src, env, fe, api):
 
 
 def gitea_write(env, files):
-    with tempfile.TemporaryDirectory() as w:
-        run(["git", "clone", "-q", GITEA, w], capture=True)
-        d = Path(w) / "envs" / "e2e" / "initiatives" / env
+    def change(tree):
+        d = tree / "envs" / "e2e" / "initiatives" / env
         if d.exists():
             shutil.rmtree(d)
         if files:
             d.mkdir(parents=True)
             for name, doc in files.items():
                 (d / name).write_text(yaml.dump(doc, sort_keys=False, width=1000))
-        run(["git", "-C", w, "add", "-A"], capture=True)
-        if run(["git", "-C", w, "diff", "--cached", "--quiet"], check=False).returncode == 0:
-            return
-        msg = f"e2e: {'up' if files else 'down'} {env}"
-        run(["git", "-C", w, "-c", "user.email=ci@local", "-c", "user.name=ci", "commit", "-q", "-m", msg], capture=True)
-        run(["git", "-C", w, "push", "-q", "origin", "HEAD:main"], capture=True)
+
+    if not gitea.write(f"e2e: {'up' if files else 'down'} {env}", change):
+        return
     for appset in ("e2e-infra", "e2e-services"):
         kube("-n", "argocd", "annotate", "applicationset", appset, "argocd.argoproj.io/application-set-refresh=true", "--overwrite", check=False)
 

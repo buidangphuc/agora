@@ -2336,6 +2336,58 @@ features:
     status: not-testable
     notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh"
 
+  - id: identity-auth-contract.account-email-fields-and-calls-have-fixed-names-and-numbers
+    title: "Account email contract: Fields and calls have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change account-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the identity contract"
+      - "Then every field, call and enum value above has the listed name, type and number, and `buf breaking` reports nothing"
+    tags: [account-email, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_FieldsAndCallsAreFixed"
+        - "contracts/platform/identity/v1/identity_contract_test.go::TestIdentityAdditionsAreAdditive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity-auth-contract.account-email-the-mail-event-has-no-address-and-no-token
+    title: "Account email contract: The mail event has no address and no token"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change account-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `AccountMailRequested`"
+      - "Then its fields are exactly `mail_id` and `purpose`, and a field named like an address, a token or a link is not present"
+    tags: [account-email, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_EventHasNoAddressOrToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity-auth-contract.account-email-caller-rules-and-secrets-are-documented
+    title: "Account email contract: Caller rules and secrets are documented"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change account-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a reader opens the comments of the four calls"
+      - "Then they name the principal, the error codes, the 24-hour life, the mail cap, \"never logged\", and \"not exposed at the gateway\" for `IssueAccountMail`"
+    tags: [account-email, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_CallerRulesAreDocumented"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement-review-contract.service-and-messages-exist-in-every-generated-language
     title: "Service and messages exist in every generated language"
     persona: guest
@@ -14332,3 +14384,55 @@ features:
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_EnumsHaveFixedNamesAndNumbers"
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-the-correction-fields-have-fixed-numbers
+    title: "Net order facts: The correction fields have fixed numbers"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The correction fields have fixed numbers (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `OrderCancelled` and `ReturnRefunded`"
+      - "Then each message has exactly its earlier fields and the new fields `items`, `paid_at`, `goods_amount` and `cumulative_refunded_amount` with fixed numbers and types"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_CorrectionFieldsAreFixed"
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-the-meaning-of-the-correction-fields-is-documented
+    title: "Net order facts: The meaning of the correction fields is documented"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The meaning of the correction fields is documented (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a reader opens the comments of the sale time, the goods value and the refunded sum"
+      - "Then they say when each is unset and what it counts"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_CorrectionFieldsAreDocumented"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-an-event-without-the-correction-fields-still-parses
+    title: "Net order facts: An event without the correction fields still parses"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: An event without the correction fields still parses (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an `OrderCancelled` and a `ReturnRefunded` written without the new fields are parsed with the new schema"
+      - "Then both parse, `items` is empty, `paid_at` is unset and the two amounts are 0"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_EventsWithoutTheCorrectionFieldsParse"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."

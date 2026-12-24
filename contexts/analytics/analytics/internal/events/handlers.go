@@ -70,6 +70,7 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 		var tracking []*warehouse.TrackingRecord
 		var facts []*warehouse.OrderFactRecord
 		var bad consume.PartialError
+		var withoutLines int
 		for i, rec := range records {
 			tr, okTr, errTr := RecordFromEnvelope(rec.Value)
 			if okTr {
@@ -79,6 +80,11 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 			of, okOf, errOf := OrderFactsFromEnvelope(rec.Value)
 			if okOf {
 				facts = append(facts, of...)
+				continue
+			}
+			if errors.Is(errOf, ErrCorrectionWithoutLines) {
+				withoutLines++
+				logger.WarnContext(ctx, "order correction without lines skipped", "key_fp", fp.Of(rec.Key), "err", errOf)
 				continue
 			}
 			if errTr != nil || errOf != nil {
@@ -98,13 +104,17 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 				return fmt.Errorf("write order facts: %w", err)
 			}
 		}
-		if len(bad) == 0 {
+		failures := len(bad) + withoutLines
+		if failures == 0 {
 			return nil
 		}
 		if cw, ok := w.(warehouse.IngestCounterWriter); ok {
-			if err := cw.RecordDecodeFailures(ctx, time.Now(), int64(len(bad))); err != nil {
+			if err := cw.RecordDecodeFailures(ctx, time.Now(), int64(failures)); err != nil {
 				logger.WarnContext(ctx, "decode failure counter not updated", "err", err)
 			}
+		}
+		if len(bad) == 0 {
+			return nil
 		}
 		return bad
 	}

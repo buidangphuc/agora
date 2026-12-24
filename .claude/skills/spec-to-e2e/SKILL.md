@@ -24,7 +24,7 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
 ## Ground rules (read these first)
 - Conventions: `e2e/AGENTS.md` (locator priority, no fixed sleeps, no
   assertions in page objects, barrel imports, reuse-first steps).
-- Manifest contract + how auto consumes it: `e2e/docs/FEATURE_MANIFEST.md`;
+- Manifest contract: `e2e/docs/FEATURE_MANIFEST.md`;
   schema `e2e/schemas/features.schema.json`.
 - Ownership: a feature lives in the repo that OWNS the capability (frontend is the UI
   shell only); `services:` lists every repo the journey touches.

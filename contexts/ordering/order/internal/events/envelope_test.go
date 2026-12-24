@@ -329,8 +329,9 @@ func TestBuildReturnRefundedOutboxRow(t *testing.T) {
 		ID: "ret-1", OrderID: "ord-1", BuyerID: "buyer-1", SellerID: "seller-1",
 		Reason: "broken", RefundAmount: 200000, Status: store.ReturnStatusRefunded, UpdatedAt: at,
 	}
+	refund := store.ReturnRefund{Return: ret, Currency: "VND"}
 
-	row, err := events.BuildReturnRefundedOutboxRow(ret, "VND")
+	row, err := events.BuildReturnRefundedOutboxRow(refund)
 	require.NoError(t, err)
 	assert.Equal(t, events.ReturnRefundedEventID("ret-1"), row.EventID)
 	assert.Equal(t, "Order", row.AggregateType)
@@ -350,10 +351,10 @@ func TestBuildReturnRefundedOutboxRow(t *testing.T) {
 	assert.Equal(t, "VND", ev.GetCurrency())
 	assert.True(t, ev.GetRefundedAt().AsTime().Equal(at))
 
-	again, err := events.BuildReturnRefundedOutboxRow(ret, "VND")
+	again, err := events.BuildReturnRefundedOutboxRow(refund)
 	require.NoError(t, err)
 	assert.Equal(t, row.EventID, again.EventID)
-	other, err := events.BuildReturnRefundedOutboxRow(store.OrderReturn{ID: "ret-2", OrderID: "ord-1"}, "VND")
+	other, err := events.BuildReturnRefundedOutboxRow(store.ReturnRefund{Return: store.OrderReturn{ID: "ret-2", OrderID: "ord-1"}, Currency: "VND"})
 	require.NoError(t, err)
 	assert.NotEqual(t, row.EventID, other.EventID)
 	assert.NotEqual(t, events.OrderCancelledEventID("ret-1"), row.EventID)

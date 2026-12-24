@@ -2917,7 +2917,7 @@ features:
       - "The initial migration is reversible"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `internal/store` `TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "VERIFIED BY identity `internal/store` `TestMigrationsApplyUpDownUp`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: auth.sdk-a-kafka-outage-does-not-fail-readiness-or-login
     title: "A Kafka outage does not fail readiness or login"
@@ -6913,6 +6913,469 @@ features:
     notes: "identity-data-export E15: VERIFIED BY identity `contexts/identity/identity/internal/rpc/export_test.go` TestExportMyDataLogsNoPersonalData. Not producible end to end: needs fault injection, log capture, a service principal, or a load/size shape the gateway stack cannot set up."
 
   # identity-labeler-role (e2e-author; planned until the implementation is merged and the stack run is green)
+
+  - id: auth.account-email-a-registered-address-is-confirmed-through-the-mailed-link
+    title: "Account email: A registered address is confirmed through the mailed link"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity, notification, gateway]
+    acceptance:
+      - "When a visitor registers through the gateway with an address, the mail reaches the mock mailbox and the token of its link is sent to `ConfirmEmail` without a session"
+      - "Then `GetMyAccount` shows the address as confirmed and no pending address, a second use of the token is refused, and the logs of `identity` and `notification` hold neither the address nor the token"
+    tags: [account-email, auth]
+    status: automated
+    covered_by: "identity/account_email.feature::Account email: A registered address is confirmed through the mailed link"
+    notes: "Mail crosses identity, Kafka and notification, and both logs are read; no lower test sees the three together."
+
+  - id: auth.account-email-registration-with-an-address-writes-one-mail-and-one-event-without-the-address
+    title: "Account email: Registration with an address writes one mail and one event without the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` is called with an address, once with and once without configured legal versions"
+      - "Then the user has the address as `pending_email` and no confirmed address, exactly one `account_mails` row without a token hash exists, and exactly one `AccountMailRequested` row whose payload contains neither the address nor a token"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestRegisterWithEmailWritesOneMailAndOneEventWithoutTheAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-registration-without-an-address-requests-no-mail
+    title: "Account email: Registration without an address requests no mail"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` is called without an address"
+      - "Then the account exists, and no `account_mails` row and no `AccountMailRequested` row is written"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestRegisterWithoutEmailRequestsNoMail"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-an-invalid-address-is-refused
+    title: "Account email: An invalid address is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` or `SetMyEmail` receives an address of 255 characters, with a line break, with a second at sign, without a domain dot or with a display name"
+      - "Then the call fails `INVALID_ARGUMENT` naming `email`, and no account, mail or event is written"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestNormalizeEmail"
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestInvalidEmailWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-stolen-session-without-the-password-cannot-change-the-address
+    title: "Account email: A stolen session without the password cannot change the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `SetMyEmail` is called with a valid session and a wrong or an empty password"
+      - "Then the call fails `PERMISSION_DENIED` or `INVALID_ARGUMENT`, the addresses are unchanged, and no mail and no event is written"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestSetMyEmailWithoutThePasswordWritesNothing"
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestAccountEmailErrorCodes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-password-that-changed-during-the-call-refuses-the-address
+    title: "Account email: A password that changed during the call refuses the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the password hash of the user differs from the one that `SetMyEmail` compared at the moment the user row is locked"
+      - "Then the call fails like a wrong password and nothing is written"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestSetPendingEmailRefusesAStalePasswordHash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-failing-enqueue-rolls-everything-back
+    title: "Account email: A failing enqueue rolls everything back"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the `AccountMailRequested` row cannot be enqueued during registration or `SetMyEmail`"
+      - "Then the call fails, no account is created, and the pending address and the earlier mails are unchanged"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestAccountMailEnqueueFailureRollsBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-the-confirmed-address-stays-until-the-new-one-is-confirmed
+    title: "Account email: The confirmed address stays until the new one is confirmed"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user with a confirmed address sets another one"
+      - "Then `GetMyAccount` returns the old address as confirmed and the new one as pending, and after the confirmation only the new one"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestGetMyAccountShowsConfirmedAndPendingEmail"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-caller-without-a-user-principal-cannot-set-or-resend-an-address
+    title: "Account email: A caller without a user principal cannot set or resend an address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `SetMyEmail` and `ResendEmailVerification` are called on `identity` with no principal, and with a service principal"
+      - "Then the first is `UNAUTHENTICATED` and the second `PERMISSION_DENIED`, and nothing is written"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestAccountEmailCallsNeedAUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-the-fourth-mail-in-an-hour-is-refused
+    title: "Account email: The fourth mail in an hour is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user asked for 3 mails within an hour, each more than 60 seconds apart, and asks for a fourth"
+      - "Then the call fails `RESOURCE_EXHAUSTED` and writes no mail and no event, and a request one hour after the first mail succeeds"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestMailCapPerHour"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-second-mail-within-60-seconds-is-refused
+    title: "Account email: A second mail within 60 seconds is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user asks for a mail 59 seconds and then 60 seconds after the last one, with 8 concurrent requests at the second moment"
+      - "Then the first request fails `RESOURCE_EXHAUSTED` and exactly one of the concurrent ones succeeds"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestMailCapPerMinute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-resending-without-a-pending-address-is-refused
+    title: "Account email: Resending without a pending address is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user without a pending address calls `ResendEmailVerification`"
+      - "Then the call fails `FAILED_PRECONDITION` and writes no mail and no event"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestResendNeedsAPendingAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-concurrent-confirmations-have-one-winner
+    title: "Account email: Concurrent confirmations have one winner"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When 8 calls to `ConfirmEmail` with one valid token run at the same time"
+      - "Then exactly one succeeds, the other 7 fail, and the address is confirmed once"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestConfirmEmailConcurrentCallsHaveOneWinner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-an-unknown-used-or-expired-link-is-refused-with-one-error
+    title: "Account email: An unknown, used or expired link is refused with one error"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `ConfirmEmail` receives an empty token, an unknown token, a used token, and a token at its expiry"
+      - "Then each call fails `INVALID_ARGUMENT` with the same message and the account is unchanged"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestConfirmEmailRefusesUnknownUsedAndExpiredLinks"
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestConfirmEmailIsPublicWithOneError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-link-for-a-replaced-address-is-refused
+    title: "Account email: A link for a replaced address is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user gets a link for one address, sets another address and then opens the first link"
+      - "Then the call fails and neither address is confirmed"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestConfirmEmailRefusesALinkOfAReplacedAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-confirmation-ends-unused-password-reset-tokens
+    title: "Account email: A confirmation ends unused password-reset tokens"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user with an unused password-reset token confirms an address"
+      - "Then that token no longer resets the password"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestConfirmEmailEndsUnusedResetTokens"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-an-address-set-with-the-old-password-cannot-be-confirmed-after-a-password-change-or-reset
+    title: "Account email: An address set with the old password cannot be confirmed after a password change or reset"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When somebody who knows the old password sets an address, the owner changes or resets the password, and the earlier link is opened"
+      - "Then the confirmation fails, no address is pending, and the confirmed address is unchanged"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_email_test.go::TestNewPasswordCancelsAnUnconfirmedAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-the-notification-service-gets-the-pending-address-and-a-token
+    title: "Account email: The notification service gets the pending address and a token"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `service-notification` with scope `identity.mail` calls `IssueAccountMail` for an open mail"
+      - "Then the answer has the pending address, the user id, the purpose, the expiry of the mail and a token of 43 base64url characters whose SHA-256 hash is the only trace of it in the database"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestIssueAccountMailReturnsAddressAndToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-second-issue-replaces-the-first-token
+    title: "Account email: A second issue replaces the first token"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `IssueAccountMail` is called twice for one mail id"
+      - "Then the first token can no longer confirm the address and the second one can"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestIssueAccountMailAgainReplacesTheToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-mail-that-is-no-longer-valid-is-not-deliverable
+    title: "Account email: A mail that is no longer valid is not deliverable"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `IssueAccountMail` is called for an unknown, a used, an expired and a disabled mail, for a mail of an erased user and for a user without a pending address"
+      - "Then each call fails `FAILED_PRECONDITION` and no token hash is stored"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestIssueAccountMailNotDeliverable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-other-callers-cannot-get-a-link-token
+    title: "Account email: Other callers cannot get a link token"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `IssueAccountMail` is called without a principal, by a user, by `service-notification` without the scope and by another service with the scope"
+      - "Then the first call is `UNAUTHENTICATED`, the others are `PERMISSION_DENIED`, and no token is minted"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestIssueAccountMailRefusesOtherCallers"
+      unit:
+        - "contexts/identity/identity/internal/authz/account_email_test.go::TestIdentityMailScopeBelongsToNotificationOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-the-address-of-an-erased-account-is-gone-from-both-databases
+    title: "Account email: The address of an erased account is gone from both databases"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (identity-account-deletion)."
+    entry_route: /
+    services: [identity, notification, gateway]
+    acceptance:
+      - "When an account with a confirmed address and a pending address is erased"
+      - "Then neither address is found in `identity_db` or `notification_db`, and no `account_mails` or `mock_mails` row of the user remains"
+    tags: [account-email, identity-account-deletion]
+    status: automated
+    covered_by: "identity/account_email_erasure.feature::Account email: The address of an erased account is gone from both databases"
+    notes: "The erasure crosses two databases through one event; no lower test reads both."
+
+  - id: auth.account-email-erasure-removes-the-address-of-that-user-only
+    title: "Account email: Erasure removes the address of that user only"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (identity-account-deletion)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When one of two users with a confirmed address, a pending address and an open mail is erased"
+      - "Then the three columns of the erased user are null, no mail row of that user exists, and the other user is not changed"
+    tags: [account-email, identity-account-deletion]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestEraseOneRemovesTheEmailAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-the-export-shows-the-confirmed-and-the-pending-address
+    title: "Account email: The export shows the confirmed and the pending address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (identity-data-export)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user with a confirmed address, a pending address and an open mail exports the data"
+      - "Then `account` has both addresses and the time of the confirmation, and the document does not contain the token hash or the mail id"
+    tags: [account-email, identity-data-export]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestExportShowsConfirmedAndPendingEmail"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-the-export-of-an-account-without-an-address-has-null-values
+    title: "Account email: The export of an account without an address has null values"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (identity-data-export)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user without an address exports the data"
+      - "Then `email`, `email_verified_at` and `pending_email` are `null`"
+    tags: [account-email, identity-data-export]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/account_email_test.go::TestExportWithoutEmailHasNulls"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-sweep-deletes-old-mails-and-reset-tokens-and-keeps-the-others
+    title: "Account email: A sweep deletes old mails and reset tokens and keeps the others"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (identity-service-runtime)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a sweep runs over mails and reset tokens that expired 25 hours ago, expired 23 hours ago and are still live, with more old rows than one batch"
+      - "Then only the rows that expired 25 hours ago are gone"
+    tags: [account-email, identity-service-runtime]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_mail_pg_test.go::TestPurgeAccountMailsAndResetTokens"
+      unit:
+        - "contexts/identity/identity/internal/identity/session_sweeper_mail_test.go::TestSweeperPurgesMailsInBatches"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-failed-mail-purge-does-not-stop-the-sweeper
+    title: "Account email: A failed mail purge does not stop the sweeper"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (identity-service-runtime)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the purge of the mails fails on one tick"
+      - "Then the tick logs a warning with counts only, returns no error, and the next tick purges the rows"
+    tags: [account-email, identity-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/session_sweeper_mail_test.go::TestSweeperSurvivesAFailedMailPurge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.labeler-role-register-with-role-labeler-yields-a-buyer
     title: "Register with role labeler yields a buyer"
     persona: admin

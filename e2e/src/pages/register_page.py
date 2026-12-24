@@ -1,4 +1,4 @@
-"""Registration page (`/register`). Fields `#username`, `#password`, `#role`."""
+"""Registration page (`/register`). Fields `#username`, `#email`, `#password`, `#role`."""
 
 from __future__ import annotations
 
@@ -17,6 +17,10 @@ class RegisterPage(BasePage):
     @property
     def username_input(self) -> Locator:
         return self.page.locator("#username")
+
+    @property
+    def email_input(self) -> Locator:
+        return self.page.locator("#email")
 
     @property
     def password_input(self) -> Locator:
@@ -47,6 +51,7 @@ class RegisterPage(BasePage):
         password: str,
         role: str = "buyer",
         *,
+        email: str | None = None,
         accept_terms: bool = True,
         accept_privacy: bool = True,
         submit: bool = True,
@@ -54,6 +59,7 @@ class RegisterPage(BasePage):
         # Wait for hydration: a fill or submit before it is lost or posts natively.
         self.wait_until_interactive(self.submit_button)
         self.username_input.fill(username)
+        self.email_input.fill(email or f"{username}@example.com")
         self.password_input.fill(password)
         self.role_select.select_option(role)
         self.terms_checkbox.set_checked(accept_terms)
