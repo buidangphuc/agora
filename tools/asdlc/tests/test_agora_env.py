@@ -694,7 +694,7 @@ def test_the_buyer_address_in_mails_follows_the_env_ports_without_starting_the_b
     services = {
         **SERVICES,
         "buyer": {"image": "agora-buyer:local", "ports": [{"published": "3000", "target": 3000}]},
-        "notification": {"image": "agora-notification:local", "environment": {"BUYER_APP_URL": "http://localhost:3000"}},
+        "notification": {"image": "agora-notification:local", "environment": {"MOCK_DATA": "mail"}},
     }
     ov = ae.make_override("q7", services, [], ae.port_map(services, 0))["services"]
     assert ov["notification"]["environment"] == {"BUYER_APP_URL": "http://localhost:33000"}

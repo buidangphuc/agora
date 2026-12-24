@@ -146,7 +146,6 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key_overrides():
     assert _env(services["order"])["LOG_KEY_FP_SECRET"] == "local-dev-key-fp-secret"
     assert _env(services["payment"])["MOCK_DATA"] == "payment-provider"
     assert _env(services["notification"])["MOCK_DATA"] == "mail"
-    assert _env(services["notification"])["BUYER_APP_URL"] == "http://localhost:3000"
     assert "identity.events.notification-mail.dlq" in TOPICS.read_text().split()
     domain_dep = _depends(services["listing"])
     assert domain_dep.get("redpanda") == "service_healthy"
