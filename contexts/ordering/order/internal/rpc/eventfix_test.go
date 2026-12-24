@@ -398,13 +398,14 @@ func ReturnRefundedEventID(returnID string) string {
 	return uuid.NewSHA1(returnRefundedNamespace, []byte(returnID)).String()
 }
 
-// BuildReturnRefundedOutboxRow is the store.ReturnOutboxBuilder for
+// BuildReturnRefundedOutboxRow is the store.RefundOutboxBuilder for
 // the order service: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
 // to commit in the same transaction as the won APPROVED -> REFUNDED
 // compare-and-set. ret is the row that CAS returned, so refund_amount is the
 // stored return amount (never a client value) and ret.UpdatedAt the refund time;
 // currency is the order's.
-func BuildReturnRefundedOutboxRow(ret store.OrderReturn, currency string) (outbox.Row, error) {
+func BuildReturnRefundedOutboxRow(refund store.ReturnRefund) (outbox.Row, error) {
+	ret, currency := refund.Return, refund.Currency
 	refundedAt := ret.UpdatedAt
 	if refundedAt.IsZero() {
 		refundedAt = time.Now()

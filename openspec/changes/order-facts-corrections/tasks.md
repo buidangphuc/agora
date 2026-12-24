@@ -6,10 +6,10 @@
 
 ## 2. Contract and order
 
-- [ ] 2.1 Red descriptor tests, then the new fields of `OrderCancelled` and `ReturnRefunded`
-- [ ] 2.2 `OrderCancelled` with the lines and the paid time of the claimed order
-- [ ] 2.3 `ReturnRefunded` with the lines, the paid time, the goods value and the running refund, also under concurrent refunds
-- [ ] 2.4 README and FEATURES.yaml of `order` and `contracts`
+- [x] 2.1 Red descriptor tests, then the new fields of `OrderCancelled` and `ReturnRefunded`
+- [x] 2.2 `OrderCancelled` with the lines and the paid time of the claimed order
+- [x] 2.3 `ReturnRefunded` with the lines, the paid time, the goods value and the running refund, also under concurrent refunds
+- [x] 2.4 README and FEATURES.yaml of `order` and `contracts`
 
 ## 3. Analytics
 
