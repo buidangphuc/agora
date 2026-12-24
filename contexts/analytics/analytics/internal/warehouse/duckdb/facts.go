@@ -121,6 +121,8 @@ func (w *Writer) WriteOrderFacts(ctx context.Context, batch []*warehouse.OrderFa
 			r.OccurredAt,
 			r.Status,
 			nullIfEmpty(buyer),
+			r.LineAmount,
+			r.RecordedAt,
 			r.EventID, // NOT EXISTS dedupe key
 		); err != nil {
 			_ = tx.Rollback()

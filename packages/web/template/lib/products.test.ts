@@ -36,6 +36,7 @@ function clientsWith(
   impl: {
     listListings?: () => unknown;
     getListing?: (r: { id: string }) => unknown;
+    batchGetListings?: (r: { ids: string[] }) => unknown;
   },
   search?: { searchListings: (r: { query: string }) => unknown },
 ) {
@@ -134,32 +135,51 @@ describe("loadProducts search", () => {
     expect(searchListings).not.toHaveBeenCalled();
   });
 
-  it("searches, fetches each hit and skips a hit that is gone", async () => {
+  it("searches, reads the hits in one call and skips a hit that is gone", async () => {
     const searchListings = vi.fn(async () => ({
       hits: [{ listingId: "p1" }, { listingId: "gone" }, { listingId: "p2" }],
     }));
-    const getListing = vi.fn(async ({ id }: { id: string }) => {
-      if (id === "gone") throw new ApiError("not_found", "gone");
-      return { listing: listing({ id, title: id }) };
-    });
+    const batchGetListings = vi.fn(async () => ({
+      listings: [listing({ id: "p1" }), listing({ id: "p2" })],
+    }));
     const out = await loadProducts(
-      clientsWith({ getListing }, { searchListings }),
+      clientsWith({ batchGetListings }, { searchListings }),
       " lamp ",
     );
     expect(searchListings).toHaveBeenCalledWith({ query: "lamp" });
+    expect(batchGetListings).toHaveBeenCalledTimes(1);
+    expect(batchGetListings).toHaveBeenCalledWith({
+      ids: ["p1", "gone", "p2"],
+    });
     expect(out.map((p) => p.id)).toEqual(["p1", "p2"]);
   });
 
   it("fetches at most 20 hits", async () => {
     const hits = Array.from({ length: 30 }, (_, i) => ({ listingId: `p${i}` }));
-    const getListing = vi.fn(async ({ id }: { id: string }) => ({
-      listing: listing({ id }),
-    }));
+    const batchGetListings = vi.fn(async () => ({ listings: [] }));
     await loadProducts(
-      clientsWith({ getListing }, { searchListings: async () => ({ hits }) }),
+      clientsWith(
+        { batchGetListings },
+        { searchListings: async () => ({ hits }) },
+      ),
       "x",
     );
-    expect(getListing).toHaveBeenCalledTimes(20);
+    expect(batchGetListings).toHaveBeenCalledWith({
+      ids: hits.slice(0, 20).map((h) => h.listingId),
+    });
+  });
+
+  it("makes no listing call for a search without hits", async () => {
+    const batchGetListings = vi.fn();
+    const out = await loadProducts(
+      clientsWith(
+        { batchGetListings },
+        { searchListings: async () => ({ hits: [] }) },
+      ),
+      "x",
+    );
+    expect(out).toEqual([]);
+    expect(batchGetListings).not.toHaveBeenCalled();
   });
 
   it("maps a search failure to an ApiError", async () => {

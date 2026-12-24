@@ -46,5 +46,10 @@ class AccountSecurityPage(BasePage):
         """The confirm Modal opened by "Thu hồi" (revoke is never immediate)."""
         return self.page.get_by_role("dialog", name="Thu hồi phiên đăng nhập?")
 
+    def confirmed_email(self, email: str) -> Locator:
+        """The row of the email block that holds the address and its "Đã xác nhận" mark."""
+        section = self.page.get_by_role("region", name="Email", exact=True)
+        return section.filter(has_text=email).get_by_text("Đã xác nhận", exact=True)
+
     def is_displayed(self) -> bool:
         return "/account/security" in self.page.url

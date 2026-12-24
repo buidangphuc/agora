@@ -99,17 +99,20 @@ func TestExistingCursorFormatsAccepted(t *testing.T) {
 	ctx := t.Context()
 
 	for i := 1; i <= 5; i++ {
-		seedPGListing(t.Context(), t, repo, fmt.Sprintf("L-%04d", i), 1)
+		id := fmt.Sprintf("L-%04d", i)
+		if _, err := repo.Create(ctx, store.Listing{ID: id, Title: id, Currency: "VND", Status: "published", SellerID: "S1", Stock: 1}); err != nil {
+			t.Fatalf("seed %s: %v", id, err)
+		}
 	}
-	page, err := repo.List(ctx, "L-0002", 2, "published")
+	page, err := repo.ListByOwner(ctx, "S1", store.ListingFilter{}, "L-0002", 2)
 	if err != nil {
-		t.Fatalf("List with listing-id cursor: %v", err)
+		t.Fatalf("ListByOwner with listing-id cursor: %v", err)
 	}
 	if got, want := ids(page.Items), []string{"L-0003", "L-0004"}; !equalStrings(got, want) {
-		t.Fatalf("List after cursor L-0002 = %v, want %v", got, want)
+		t.Fatalf("ListByOwner after cursor L-0002 = %v, want %v", got, want)
 	}
 	if page.NextCursor != "L-0004" {
-		t.Fatalf("List next cursor = %q, want the last listing id L-0004", page.NextCursor)
+		t.Fatalf("ListByOwner next cursor = %q, want the last listing id L-0004", page.NextCursor)
 	}
 
 	base := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)

@@ -8,16 +8,9 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { ReviewHelpfulButton } from "./ReviewHelpfulButton";
-import { ReviewHideButton } from "./ReviewHideButton";
 import { ReviewOrdersHint } from "./ReviewOrdersHint";
 
-function ReviewItem({
-  review,
-  isAdmin,
-}: {
-  review: ViewReview;
-  isAdmin: boolean;
-}) {
+function ReviewItem({ review }: { review: ViewReview }) {
   return (
     <li data-testid="review-item" className="space-y-3 py-6 first:pt-0">
       <div className="flex items-start gap-3">
@@ -64,9 +57,6 @@ function ReviewItem({
           listingId={review.listingId}
           initialCount={review.helpfulCount}
         />
-        {isAdmin && (
-          <ReviewHideButton reviewId={review.id} listingId={review.listingId} />
-        )}
       </div>
     </li>
   );
@@ -82,13 +72,11 @@ export async function ReviewList({
   pagePromise,
   rating,
   variant,
-  isAdmin = false,
 }: {
   listingId: string;
   pagePromise: Promise<ViewReviewsPage>;
   rating: number;
   variant?: string;
-  isAdmin?: boolean;
 }) {
   const result = await pagePromise;
 
@@ -121,7 +109,7 @@ export async function ReviewList({
     <div className="space-y-6">
       <ul className="divide-y divide-border-subtle">
         {result.reviews.map((r) => (
-          <ReviewItem key={r.id} review={r} isAdmin={isAdmin} />
+          <ReviewItem key={r.id} review={r} />
         ))}
       </ul>
       <Pagination

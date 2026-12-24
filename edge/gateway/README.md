@@ -65,7 +65,9 @@ when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `Fla
 Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHandoffCode` needs an
 authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
 (`UNAUTHENTICATED` for anonymous, `PERMISSION_DENIED` otherwise); `AuthService.GetMyAccount` needs any authenticated principal (no scope) and is forwarded with the verified principal only; `Register` stays public and forwards `referral_code` unchanged; `PeekHandoffCode` (read) and
-`RedeemHandoffCode` (write) are open, the code is the credential.
+`RedeemHandoffCode` (write) are open, the code is the credential. `SetMyEmail` and `ResendEmailVerification` need a
+signed-in principal and carry `x-principal-sid`; `ConfirmEmail` (write) is open, the link token is the credential.
+`AccountMailService` is not routed (`404`).
 
 Identity `PrivacyService` at the edge (`internal/edge/privacy.go`): every RPC (`RecordConsent`, `ListMyConsents`, `RequestAccountDeletion`, `CancelAccountDeletion`, `GetAccountDeletionStatus`, `ExportMyData`) needs a signed-in principal (`UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal; only `RequestAccountDeletion` also carries `x-principal-sid` (`outgoingWithSID`, `internal/edge/privacy.go:76`) so identity keeps the calling session.
 
@@ -86,7 +88,7 @@ rate limit (`internal/edge/interceptors.go`).
 
 The gateway checks only the token against the procedure policy, not per-RPC scopes. **Scope gates live in the services**; the
 gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-principal-sid` (the
-token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode` and `RedeemHandoffCode`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
+token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
 `x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`). Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
 listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
@@ -254,7 +256,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (294 features: 19 `automated`, 275 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (298 features: 19 `automated`, 279 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.

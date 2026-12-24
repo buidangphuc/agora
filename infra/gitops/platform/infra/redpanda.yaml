@@ -125,6 +125,7 @@ spec:
                        identity.events.listing.dlq identity.events.verification.dlq \
                        identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq \
                        identity.events.engagement.dlq identity.events.chat.dlq identity.events.notification.dlq \
+                       identity.events.notification-mail.dlq \
                        engagement.events.order.dlq search-indexer.listing.events.dlq \
                        search-indexer.order.events.dlq search-indexer.engagement.events.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 -c retention.ms=604800000 || true

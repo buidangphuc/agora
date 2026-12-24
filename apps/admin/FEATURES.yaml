@@ -2635,6 +2635,312 @@ features:
         - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesServerOnlyStatuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin-review-moderation.the-reviews-of-a-listing-are-paged
+    title: "Review moderation: The reviews of a listing are paged"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: The reviews of a listing are paged (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin opens `/admin/reviews?listing=l-1&rating=2&page=3` and 45 reviews match"
+      - "Then `ListReviews` is asked for 20 reviews of `l-1` with 2 stars from the 41st on, and the page links keep the listing and the filter"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/reviews.test.ts::asks for the 20 reviews of the page"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::links the other pages with the listing and the filter"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-page-past-the-end-shows-the-last-page
+    title: "Review moderation: A page past the end shows the last page"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A page past the end shows the last page (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the last review of page 3 was hidden and the page is read again"
+      - "Then the last page that still has reviews is shown"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/reviews.test.ts::reads the last page when the asked page is past the end"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.no-listing-id-asks-for-one
+    title: "Review moderation: No listing id asks for one"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: No listing id asks for one (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin opens `/admin/reviews`"
+      - "Then the page asks for a listing id and `ListReviews` is not called"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::asks for a listing id before it reads anything"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-listing-without-reviews
+    title: "Review moderation: A listing without reviews"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A listing without reviews (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When no visible review matches"
+      - "Then the page reads \"Không có đánh giá nào.\""
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::says that a listing has no review"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-failed-list-is-not-an-empty-list
+    title: "Review moderation: A failed list is not an empty list"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A failed list is not an empty list (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `ListReviews` fails with `Unavailable`"
+      - "Then the page shows \"Không tải được danh sách đánh giá. Vui lòng thử lại sau.\" and not the empty text"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::shows an error instead of an empty list when the list fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.guests-go-to-login
+    title: "Review moderation: Guests go to login"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: Guests go to login (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a request without a session, or with an expired one, opens the page"
+      - "Then it is redirected to login"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::sends a guest and an expired session to the login"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-caller-without-the-admin-scope-sees-no-review
+    title: "Review moderation: A caller without the admin scope sees no review"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A caller without the admin scope sees no review (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a signed-in user without the scope `admin` opens the page"
+      - "Then the 403 result is shown and `ListReviews` is not called"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::reads no review without the admin scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.the-reviewer-id-stays-out-of-the-page
+    title: "Review moderation: The reviewer id stays out of the page"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: The reviewer id stays out of the page (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the gateway returns a review with a user id and an order id"
+      - "Then neither is part of the data of the page"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/reviews.test.ts::leaves out the reviewer id, the order id and unsafe photo addresses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-report-leads-to-the-reviews-of-its-listing
+    title: "Review moderation: A report leads to the reviews of its listing"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A report leads to the reviews of its listing (change admin-review-moderation)"
+    entry_route: /admin/cases
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin sees a report on the listing `l-1`"
+      - "Then the row has the link \"Xem đánh giá\" to `/admin/reviews?listing=l-1`"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReportsView.test.tsx::links the reviews of the reported listing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.an-admin-hides-a-review-of-a-reported-listing
+    title: "Review moderation: An admin hides a review of a reported listing"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: An admin hides a review of a reported listing (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a listing with verified reviews of 5, 3 and 1 stars is reported, and an admin follows \"Xem đánh giá\" from the report and hides the 1-star review with the reason \"Spam quảng cáo\""
+      - "Then the review leaves the admin list without a reload, the reviews API no longer returns it, the product page shows the other two reviews and the average 4.0 of 2, and the audit log holds one `review.hide` event with the admin, the reason and the listing"
+    tags: [review-moderation]
+    status: automated
+    covered_by: "admin/review_moderation.feature::Review moderation: An admin hides a review of a reported listing"
+
+  - id: admin-review-moderation.the-hide-dialog-needs-a-reason
+    title: "Review moderation: The hide dialog needs a reason"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: The hide dialog needs a reason (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin confirms the dialog with a reason that is empty or only spaces"
+      - "Then the dialog shows \"Vui lòng nhập lý do ẩn.\" and no request is sent; the server action refuses the same reason without a gateway call"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::does not hide without a reason"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a reason outside 1 to 500 characters without a gateway call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.the-reason-has-at-most-500-characters
+    title: "Review moderation: The reason has at most 500 characters"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: The reason has at most 500 characters (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the reason has 500 characters, and then 501"
+      - "Then the first is sent and the second shows \"Lý do ẩn tối đa 500 ký tự.\" without a request"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::sends 500 characters and refuses 501"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a reason outside 1 to 500 characters without a gateway call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-double-click-hides-once
+    title: "Review moderation: A double click hides once"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A double click hides once (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin confirms twice while the call is in flight"
+      - "Then one request is sent, and the dialog cannot be closed until it ends"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::sends one request while pending"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-failed-hide-keeps-the-dialog-open
+    title: "Review moderation: A failed hide keeps the dialog open"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A failed hide keeps the dialog open (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the gateway answers `NotFound`, `PermissionDenied` or `Unavailable` (the audit log is down)"
+      - "Then the dialog stays open with \"Đánh giá không còn tồn tại.\", \"Bạn không có quyền thực hiện thao tác này.\" or \"Chưa ẩn được đánh giá. Vui lòng thử lại sau.\""
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/reviewActions.test.ts::shows its own text when the gateway answers %s"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::keeps the dialog open with the error and the reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.a-forged-hide-is-refused-before-the-gateway
+    title: "Review moderation: A forged hide is refused before the gateway"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: A forged hide is refused before the gateway (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the server action runs without a session, or without the scope `admin`"
+      - "Then it redirects to login, or answers \"Bạn không có quyền thực hiện thao tác này.\", and `HideReview` is not called"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a caller without the admin scope"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::sends a guest and an expired session to the login"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-review-moderation.the-reason-is-not-logged
+    title: "Review moderation: The reason is not logged"
+    persona: admin
+    priority: P1
+    summary: "Review moderation: The reason is not logged (change admin-review-moderation)"
+    entry_route: /admin/reviews
+    services: [admin, gateway, engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a hide succeeds or fails"
+      - "Then the reason is in no console output"
+    tags: [review-moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/reviewActions.test.ts::does not log the reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.referrer-hygiene.admin-audit-page-declares-no-referrer
     title: "Referrer hygiene: admin audit page declares no-referrer"
     persona: admin
@@ -5341,7 +5647,7 @@ features:
     tags: [payout-queue, destructive]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
-    notes: "@destructive: needs e2e/compose/standing.yaml. Not run on a stack yet (task 8.2 of admin-payout-queue)."
+    notes: "@destructive: needs e2e/compose/standing.yaml."
 
   - id: admin-payout-queue.complete-is-disabled-when-the-money-is-gone
     title: "Payout queue: Complete is disabled when the money is gone"

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -167,7 +168,41 @@ func (s *ListingService) Get(ctx context.Context, id string) (store.Listing, err
 	return s.repo.Get(ctx, id)
 }
 
-// List returns a keyset page of listings, optionally filtered by status.
+// MaxBatchListingIDs caps GetMany.
+const MaxBatchListingIDs = 100
+
+// ErrTooManyListingIDs is returned by GetMany for more than MaxBatchListingIDs ids.
+var ErrTooManyListingIDs = errors.New("too many ids (max 100)")
+
+// GetMany reads the listings with the given ids in one store call, in the order
+// of ids. A repeated id is returned once; empty and unknown ids are omitted.
+func (s *ListingService) GetMany(ctx context.Context, ids []string) ([]store.Listing, error) {
+	if len(ids) > MaxBatchListingIDs {
+		return nil, ErrTooManyListingIDs
+	}
+	unique := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id != "" && !slices.Contains(unique, id) {
+			unique = append(unique, id)
+		}
+	}
+	if len(unique) == 0 {
+		return nil, nil
+	}
+	found, err := s.repo.GetByIDs(ctx, unique)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]store.Listing, 0, len(found))
+	for _, id := range unique {
+		if l, ok := found[id]; ok {
+			out = append(out, l)
+		}
+	}
+	return out, nil
+}
+
+// List returns a page of listings, newest first, optionally filtered by status.
 func (s *ListingService) List(ctx context.Context, cursor string, pageSize int32, status string) (store.Page, error) {
 	return s.repo.List(ctx, cursor, pageSize, status)
 }

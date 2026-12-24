@@ -154,7 +154,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 	if err != nil {
 		return nil, err
 	}
-	svc.WithHandoff(store.NewPostgresHandoffRepository(pool)).WithSellerTerms(s.SellerTerms.Versions).WithLegalVersions(s.LegalTerms.Versions, s.PrivacyPolicy.Versions)
+	svc.WithHandoff(store.NewPostgresHandoffRepository(pool)).WithSellerTerms(s.SellerTerms.Versions).WithLegalVersions(s.LegalTerms.Versions, s.PrivacyPolicy.Versions).WithAccountMail(users)
 	if s.Handoff.TTLOverride > 0 {
 		svc.WithHandoffTTL(s.Handoff.TTLOverride)
 	}
@@ -176,6 +176,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		Admin:   rpc.NewAccountAdminHandler(svc, users, logger),
 		Privacy: rpc.NewPrivacyHandler(users, s.LegalTerms, s.PrivacyPolicy, s.SellerTerms, logger).WithAccountDeletion(deletion).WithExport(store.NewPostgresExportRepository(pool)),
 		Consent: rpc.NewConsentLookupHandler(users, logger),
+		Mail:    rpc.NewAccountMailHandler(svc, logger),
 	})
 
 	relayer, err := outbox.NewRelayer(outStore, pub, outbox.RelayerOptions{
@@ -209,7 +210,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		LoginHistoryRetention: s.Retention.LoginHistory,
 		Interval:              s.Retention.SweepInterval,
 		BatchSize:             s.Retention.SweepBatchSize,
-	}, logger)
+	}, logger).WithMailPurger(users)
 	sweep, err := lifecycle.Every(s.Retention.SweepInterval, sweeper.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return nil, err

@@ -8,6 +8,7 @@ const loadFeed = vi.hoisted(() => vi.fn());
 const getRecentlyViewed = vi.hoisted(() => vi.fn());
 const listCategories = vi.hoisted(() => vi.fn());
 const getListing = vi.hoisted(() => vi.fn());
+const getListings = vi.hoisted(() => vi.fn());
 
 const loadSponsored = vi.hoisted(() => vi.fn());
 const getRecommendations = vi.hoisted(() => vi.fn());
@@ -22,6 +23,7 @@ vi.mock("@/lib/gateway/engagement", () => ({ getRecentlyViewed }));
 vi.mock("@/lib/gateway/listings", () => ({
   listCategories,
   getListing,
+  getListings,
 }));
 vi.mock("@/lib/gateway/recommendations", () => ({
   getRecommendations,
@@ -59,6 +61,7 @@ beforeEach(() => {
   getRecentlyViewed.mockReset();
   listCategories.mockReset();
   getListing.mockReset();
+  getListings.mockReset();
   getRecommendations.mockReset();
 });
 
@@ -83,8 +86,16 @@ describe("FeedBlock", () => {
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/MALL|ĐÃ BÁN|Đã bán|★|-\d+%|FLASH/i);
     expect(container.querySelector(".line-through")).toBeNull();
+  });
+
+  it("names the feed after what it shows and links to all products", async () => {
+    loadFeed.mockResolvedValue({ items: [listing("a")], failed: false });
+    render(await FeedBlock());
     expect(
-      screen.getByRole("link", { name: "Xem thêm gợi ý" }),
+      screen.getByRole("region", { name: "Sản phẩm mới" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Xem thêm sản phẩm" }),
     ).toHaveAttribute("href", "/search");
   });
 
@@ -175,16 +186,30 @@ describe("hidden blocks", () => {
 
   it("RecentlyViewedRow survives a listing-service outage (hides, never throws)", async () => {
     getRecentlyViewed.mockResolvedValue(["a", "b"]);
-    getListing.mockRejectedValue(new Error("listing down"));
+    getListings.mockRejectedValue(new Error("listing down"));
     expect(await RecentlyViewedRow({})).toBeNull();
   });
 
-  it("RecentlyViewedRow keeps the listings that resolved when one lookup fails", async () => {
+  it("RecentlyViewedRow reads its listings with one batch call and keeps their order", async () => {
+    getRecentlyViewed.mockResolvedValue(["b", "a"]);
+    getListings.mockResolvedValue(
+      new Map([
+        ["a", listing("a")],
+        ["b", listing("b")],
+      ]),
+    );
+    render(await RecentlyViewedRow({}));
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["b", "a"]);
+    expect(getListing).not.toHaveBeenCalled();
+    expect(
+      screen.getAllByText(/Apple chính hãng/).map((e) => e.textContent),
+    ).toEqual(["Apple chính hãng b", "Apple chính hãng a"]);
+  });
+
+  it("RecentlyViewedRow keeps the listings that still exist when one is gone", async () => {
     getRecentlyViewed.mockResolvedValue(["a", "b"]);
-    getListing.mockImplementation(async (id: string) => {
-      if (id === "b") throw new Error("down");
-      return listing(id);
-    });
+    getListings.mockResolvedValue(new Map([["a", listing("a")]]));
     render(await RecentlyViewedRow({}));
     expect(screen.getByText("Vừa xem")).toBeInTheDocument();
     expect(screen.getAllByText(/Apple chính hãng/)).toHaveLength(1);

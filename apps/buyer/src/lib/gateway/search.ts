@@ -17,7 +17,7 @@ import type {
 } from "@fe-platform/contract/platform/search/v1/search_pb";
 
 import { makeClients } from "./client.js";
-import { type ViewListing, getListing } from "./listings.js";
+import { type ViewListing, getListings } from "./listings.js";
 import { getToken } from "./session.js";
 
 export { SortBy };
@@ -120,8 +120,8 @@ export interface SearchOptions {
 
 /**
  * Free-text + faceted search. SearchService returns listing ids plus facet
- * aggregations over the matched set; we resolve each hit to a full listing via
- * the listing service so the UI can render cards, and pass the facet counts
+ * aggregations over the matched set; we resolve the hits to listings with one
+ * call to the listing service so the UI can render cards, and pass the facet counts
  * through for filter navigation. Facet selections arrive as request filters
  * (category_id / min_price / max_price / seller_id).
  */
@@ -174,13 +174,11 @@ export async function searchListings(
     });
   }
 
-  const resolved = await Promise.all(
-    res.hits.map((h) => getListing(h.listingId)),
-  );
-  const items = resolved.filter(
-    (l): l is ViewListing =>
-      l !== null && (l.status === "published" || !l.status),
-  );
+  const ids = res.hits.map((h) => h.listingId);
+  const found = await getListings(ids);
+  const items = ids
+    .flatMap((id) => found.get(id) ?? [])
+    .filter((l) => l.status === "published" || !l.status);
 
   // `total` is best-effort (-1 when unknown): fall back to a lower bound that
   // still lets Pagination show a "next" link.

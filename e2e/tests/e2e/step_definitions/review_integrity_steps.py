@@ -1,7 +1,7 @@
 """Steps for frontend/review_integrity_ui.feature (frontend-review-integrity).
 
 Listings and sellers come from the PDP seeding helpers; reviews are created through completed
-orders (`review_order_support`); the legacy unverified row is inserted by the engagement fixture.
+orders (`review_order_support`).
 The only review entry point in the UI is "Đánh giá" on a completed order at /account/orders.
 """
 
@@ -11,28 +11,21 @@ from playwright.sync_api import Locator, expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.api.services import AuthService
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.models import User
-from src.utils import data as fake
-from src.utils import get_test_data_manager
-from tests.e2e.flows import login_via_api
 from tests.e2e.step_definitions.d1_pdp_steps import (
     BASE,
     _listing_id,
     _seed,
-    _seed_verified_review,
     _sign_in,
     _x,
 )
 from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.support import review_order_support as ros
-from tests.e2e.support.data_export_support import record_consents
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
-_LEGACY = "Review cũ 1 sao"
 
 
 def _seller(world: World) -> User:
@@ -50,10 +43,6 @@ def _items(world: World) -> Locator:
 def _open_listing(world: World) -> None:
     goto_streamed(world.page, f"{BASE}/listing/{_listing_id(world)}")
     expect(world.page.locator("h1").first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-def _as_guest(world: World) -> None:
-    world.context.clear_cookies()
 
 
 # ── Givens ───────────────────────────────────────────────────────────────
@@ -77,38 +66,6 @@ def buyer_already_reviewed(world: World) -> None:
     )
 
 
-@given(
-    "a listing with verified reviews of 5 and 3 stars and one legacy unverified review of 1 star"
-)
-def verified_and_legacy(world: World) -> None:
-    _seed(world)
-    _seed_verified_review(world, 5, "Review 5 sao")
-    _seed_verified_review(world, 3, "Review 3 sao")
-    legacy_author = AuthService().register(
-        fake.unique_username("ri_legacy"), SETTINGS.seed_password, "buyer"
-    )
-    ros.seed_legacy_unverified_review(
-        _listing_id(world),
-        _x(world)["pdp_seller_id"],
-        _principal_id(legacy_author),
-        1,
-        _LEGACY,
-    )
-
-
-@given("the seeded admin is signed in on that listing page")
-@when("the seeded admin opens that listing page")
-def admin_on_listing(world: World) -> None:
-    admin = get_test_data_manager().get_user_by_role("admin")
-    login_via_api(world, admin)
-    record_consents(
-        {"token": admin.token}, ["CONSENT_PURPOSE_TERMS", "CONSENT_PURPOSE_PRIVACY_POLICY"]
-    )
-    _open_listing(world)
-    expect(_items(world).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-# ── PDP hint ─────────────────────────────────────────────────────────────
 # ── Reviewing from the orders page ───────────────────────────────────────
 @when(
     parsers.parse('the buyer reviews the order item with {stars:d} stars and the comment "{text}"')
@@ -162,61 +119,3 @@ def one_review_stored(world: World) -> None:
         if r.get("userId") == buyer_id
     ]
     assert len(mine) == 1, f"expected one stored review by the buyer, got {mine}"
-
-
-# ── Legacy label and summary ─────────────────────────────────────────────
-@when("a guest opens that listing page")
-def guest_opens(world: World) -> None:
-    _as_guest(world)
-    _open_listing(world)
-
-
-# ── Admin hide ───────────────────────────────────────────────────────────
-@then("every review shows a hide control")
-def every_review_hide(world: World) -> None:
-    count = _items(world).count()
-    assert count >= 1, "no review rendered"
-    expect(world.page.get_by_test_id("hide-review")).to_have_count(count)
-
-
-@when(parsers.parse('the admin hides the review "{comment}" with the reason "{reason}"'))
-def admin_hides(world: World, comment: str, reason: str) -> None:
-    item = _items(world).filter(has_text=comment)
-    expect(item).to_have_count(1)
-    _x(world)["ri_hidden"] = comment
-    item.get_by_test_id("hide-review").click()
-    dialog = world.page.get_by_role("dialog", name="Ẩn đánh giá")
-    expect(dialog).to_be_visible()
-    _x(world)["ri_dialog"] = dialog
-    dialog.get_by_role("textbox").fill(reason)
-    dialog.get_by_role("button", name="Ẩn đánh giá", exact=True).click()
-
-
-@then(
-    'the dialog closes, the toast "Đã ẩn đánh giá." shows and the review is gone without a reload'
-)
-def hide_done(world: World) -> None:
-    toast = world.page.get_by_role("status").filter(has_text="Đã ẩn đánh giá.")
-    expect(toast.first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_role("dialog")).to_have_count(0, timeout=timeouts.NAVIGATION)
-    expect(_items(world).filter(has_text=_x(world)["ri_hidden"])).to_have_count(
-        0, timeout=timeouts.NAVIGATION
-    )
-    expect(_items(world)).to_have_count(2)
-
-
-@then("the hidden review is no longer returned by the reviews API")
-def hidden_not_in_api(world: World) -> None:
-    comments = [r.get("comment") for r in ros.list_reviews(_listing_id(world)).get("reviews", [])]
-    assert _x(world)["ri_hidden"] not in comments, comments
-    assert len(comments) == 2, comments
-
-
-@then("the hidden review is absent for the guest and the other reviews remain")
-def hidden_absent_guest(world: World) -> None:
-    expect(_items(world)).to_have_count(2, timeout=timeouts.NAVIGATION)
-    expect(_items(world).filter(has_text=_x(world)["ri_hidden"])).to_have_count(0)
-    expect(_items(world).filter(has_text="Review 5 sao")).to_have_count(1)
-
-
-# ── Non-admins ───────────────────────────────────────────────────────────

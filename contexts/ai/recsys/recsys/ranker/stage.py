@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
 from modelregistry import Decision
 
 from recsys import registry_client as rc
@@ -112,53 +111,6 @@ def _recall(matrix: training.Matrix, rows: np.ndarray, scores: np.ndarray, k: in
     return float(np.mean(values)) if values else 0.0
 
 
-def _context_matrix(matrix: training.Matrix, x: np.ndarray) -> np.ndarray:
-    """``x`` plus one integer-coded column per session context column (evaluation only, never published)."""
-    cols = [
-        pd.factorize(matrix.frame[c].fillna("(none)").astype(str))[0].astype(float)
-        for c in training.CONTEXT_COLUMNS
-    ]
-    return np.column_stack([x, *cols])
-
-
-def evaluate_variant(
-    settings: Settings, matrix: training.Matrix, split: training.Split, *, with_context: bool
-) -> dict[str, float]:
-    """Train on the time-based train rows, score the holdout; optionally with the session context columns."""
-    x, _ = training.apply_debiased_ctr(matrix, split.train, settings.gbdt_ctr_min_impressions)
-    if with_context:
-        x = _context_matrix(matrix, x)
-    model = _fit(settings, x, matrix, split.train)
-    scores = model.predict(x[split.test])
-    ndcg, _ = _ndcg(matrix, split.test, scores)
-    return {"ndcg@10": round(ndcg, 6), "recall@10": round(_recall(matrix, split.test, scores), 6)}
-
-
-def _evaluate_context(settings: Settings, matrix: training.Matrix, split: training.Split) -> dict[str, Any]:
-    without = evaluate_variant(settings, matrix, split, with_context=False)
-    if not all(c in matrix.frame.columns for c in training.CONTEXT_COLUMNS):
-        return {
-            "context_features": "disabled",
-            "context_reason": "columns_absent",
-            "context_metrics": {"with_context": None, "without_context": without},
-        }
-    try:
-        with_ctx = evaluate_variant(settings, matrix, split, with_context=True)
-    except Exception as exc:  # noqa: BLE001 - context never fails the run
-        log.warning("context evaluation failed: %s", type(exc).__name__, exc_info=True)
-        return {
-            "context_features": "disabled",
-            "context_reason": "evaluation_failed",
-            "context_metrics": {"with_context": None, "without_context": without},
-        }
-    ok = with_ctx["ndcg@10"] >= without["ndcg@10"] and with_ctx["recall@10"] >= without["recall@10"]
-    return {
-        "context_features": "enabled" if ok else "disabled",
-        "context_reason": "qualified" if ok else "regression",
-        "context_metrics": {"with_context": with_ctx, "without_context": without},
-    }
-
-
 def _iso(ts: datetime | None) -> str | None:
     return None if ts is None else ts.strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -217,13 +169,12 @@ def run_stage(settings: Settings, inputs: RankerInputs, model_version: str) -> R
         },
     )
     metrics: dict[str, float] = {}
-    context: dict[str, Any] = {}
 
     def reject(reason: str) -> RankerResult:
         decision = rc.register_rejected(rc.GBDT_MODEL, run_id, reason, lineage)
         log.warning("GBDT candidate %s rejected: %s", gbdt_version, reason)
         return RankerResult(
-            decision, reason, _summary(gbdt_version, "rejected", reason, metrics, params, context), None
+            decision, reason, _summary(gbdt_version, "rejected", reason, metrics, params), None
         )
 
     if len(matrix.frame) == 0 or split.train_lists == 0 or split.test_lists == 0:
@@ -251,7 +202,6 @@ def run_stage(settings: Settings, inputs: RankerInputs, model_version: str) -> R
     )
     if scored_lists == 0:
         return reject("no usable holdout: no held-out impression has a click or an add-to-cart")
-    context.update(_evaluate_context(settings, matrix, split))
     if ndcg < baseline * BASELINE_MARGIN:
         return reject(
             f"below fixed-weight baseline: holdout {PRIMARY_METRIC} {ndcg:.6f} < "
@@ -273,18 +223,15 @@ def run_stage(settings: Settings, inputs: RankerInputs, model_version: str) -> R
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "ranker.json").write_text(json.dumps(artifact), encoding="utf-8")
         decision = rc.evaluate(rc.GBDT_MODEL, run_id, metrics, Path(tmp), lineage)
-    summary = _summary(gbdt_version, decision.outcome, decision.reason, metrics, params, context)
+    summary = _summary(gbdt_version, decision.outcome, decision.reason, metrics, params)
     if decision.outcome != "promotable":
         log.warning("GBDT candidate %s rejected by the registry gate: %s", gbdt_version, decision.reason)
         return RankerResult(decision, decision.reason, summary, None)
     return RankerResult(decision, decision.reason, summary, artifact)
 
 
-def _summary(
-    version: str, decision: str, reason: str, metrics: dict, params: dict, context: dict | None = None
-) -> dict[str, Any]:
+def _summary(version: str, decision: str, reason: str, metrics: dict, params: dict) -> dict[str, Any]:
     return {
-        **(context or {}),
         "model_version": version,
         "decision": decision,
         "reason": reason,

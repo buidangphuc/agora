@@ -28,8 +28,14 @@ describe("gaps.md", () => {
     expect(rowIds).not.toContain("G15");
   });
 
-  it("V35 other gaps untouched: G1-G7 rows remain", () => {
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+  it("listing-batch-read gaps removed: no row with id G2 or G7", () => {
+    for (const id of ["G2", "G7"]) {
+      expect(rowIds).not.toContain(id);
+    }
+  });
+
+  it("V35 other gaps untouched: G1 and G3-G6 rows remain", () => {
+    for (const n of [1, 3, 4, 5, 6]) {
       expect(rowIds).toContain(`G${n}`);
     }
   });
