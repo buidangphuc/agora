@@ -39,11 +39,6 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def monday(moment: datetime) -> datetime:
-    day = moment.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    return day - timedelta(days=day.weekday())
-
-
 def post_beacons(beacons: list[dict[str, Any]], token: str | None = None) -> None:
     headers = {"Content-Type": "application/json"}
     if token:

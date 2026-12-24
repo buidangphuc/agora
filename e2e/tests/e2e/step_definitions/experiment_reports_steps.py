@@ -8,6 +8,7 @@ from pytest_bdd import given, then, when
 
 from tests.e2e.support import adq_support as adq
 from tests.e2e.support import experiment_reports_support as x
+from tests.e2e.support.vietnam_time import vietnam_monday
 from tests.e2e.support.world import World
 
 P95_BUDGET_S = 2.0
@@ -24,7 +25,7 @@ def seeded_admin(world: World) -> None:
 
 def _procedures() -> list[tuple[str, str, Any]]:
     return [
-        (x.RETENTION, "cohorts", lambda: x.retention_body(x.monday(x.now()), 4)),
+        (x.RETENTION, "cohorts", lambda: x.retention_body(vietnam_monday(x.now()), 4)),
         (x.READOUT, "windowDays", lambda: x.readout_body(x.unique("access"))),
         (x.AI_SURFACE, "rows", x.ai_body),
     ]

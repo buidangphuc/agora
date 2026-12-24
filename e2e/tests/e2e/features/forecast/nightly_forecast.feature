@@ -16,6 +16,6 @@ Feature: The nightly forecast job writes honest per-listing demand forecasts to 
 
   Scenario: A label never overstates the model
     Given a paid order has reached the analytics export
-    When the forecast job runs over the analytics export with AS_OF tomorrow 02:45 UTC
+    When the forecast job runs over the analytics export with AS_OF 09:45 tomorrow in Vietnam
     Then fc:v1:meta has status ok and the paid order's listings each have a key
     And every fc:v1 payload carries lgbm_quantile_v1 only if the meta wape is lower than baseline_wape

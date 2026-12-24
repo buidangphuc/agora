@@ -4,6 +4,8 @@ Feature: Cancelled and refunded orders correct the seller's figures
   rows on the day of the sale, so revenue, units and the demand forecast count net sales.
   (order-facts-corrections / order-facts, demand-forecast-job)
 
+  A day is a calendar day in Vietnam. (vietnam-business-day / order-facts)
+
   The revenue scenarios read GetRevenueBreakdown and GetSellerFunnel as the seller. The forecast scenario
   waits for the next export cycle (300 s locally; override the wait with OFB_EXPORT_WAIT_S), then runs
   the real job image.
@@ -23,6 +25,13 @@ Feature: Cancelled and refunded orders correct the seller's figures
     And the seller's figures reach 600000 revenue, 2 units and 1 order
     When a return of 240000 of that order is refunded
     Then the seller's figures reach 360000 revenue, 2 units and 1 order
+
+  Scenario: Net order facts: A sale stands under today's date in Vietnam
+    Given a new seller with a listing "L" priced 200000
+    And "b1" pays an order of 1 unit of "L"
+    And the seller's figures reach 200000 revenue, 1 unit and 1 order
+    When the seller opens the revenue by day of the last 7 days
+    Then the revenue table has one row, the Vietnam date of the sale, with 200000 revenue and 1 order
 
   Scenario: The forecast counts net units
     Given a new seller with a listing "L" priced 200000
