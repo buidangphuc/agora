@@ -250,6 +250,17 @@ describe("/checkout page redirects and gates", () => {
   });
 });
 
+describe("/checkout kill-switch", () => {
+  it("the kill-switch Result links back to the cart and shows no stepper", async () => {
+    vi.mocked(isCheckoutEnabled).mockResolvedValue(false);
+    await go();
+    expect(
+      screen.getByRole("link", { name: "Quay lại giỏ hàng" }),
+    ).toHaveAttribute("href", "/cart");
+    expect(screen.queryByRole("navigation", { name: "Progress" })).toBeNull();
+  });
+});
+
 describe("/checkout guest with a cart selection", () => {
   it("returns to the same selection after login", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);

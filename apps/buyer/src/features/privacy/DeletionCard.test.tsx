@@ -90,6 +90,22 @@ describe("DeletionCard", () => {
     expect(document.body.textContent).toContain("15/11/2026");
   });
 
+  it("PV19 a refused request shows no pending panel", async () => {
+    const user = userEvent.setup();
+    const reason = "Bạn còn đơn hàng chưa hoàn tất.";
+    h.request.mockResolvedValue({ ok: false, error: reason });
+    render(<DeletionCard status={{ pending: false, eraseAfter: "" }} />);
+    await user.click(screen.getByRole("button", { name: "Xóa tài khoản" }));
+    await user.type(screen.getByLabelText(/Mật khẩu/i), "mat-khau-dung");
+    await user.click(screen.getByRole("button", { name: /Xác nhận/i }));
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Hủy yêu cầu xóa/i }),
+    ).toBeNull();
+    expect(document.body).not.toHaveTextContent("sẽ bị xóa vào");
+    expect(h.refresh).not.toHaveBeenCalled();
+  });
+
   it("PV21 cancel returns to the delete offer", async () => {
     const user = userEvent.setup();
     h.cancel.mockResolvedValue({ ok: true });
