@@ -110,7 +110,7 @@ Every `page_location` push by the GTM destination SHALL also include `page_refer
 #### Scenario: Referrer hygiene: dataLayer after an admin visit has no admin query
 - **WHEN** a consenting admin opens `/admin/audit?target_id=u-1` in a browser and navigates to `/admin/users?query=a%40b.vn`
 - **THEN** no `dataLayer` entry contains `target_id`, `query=` or `a@b.vn` in `page_location` or `page_referrer`
-- **VERIFIED BY**: e2e `referrer hygiene admin datalayer is query free` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: `apps/admin/src/app/referrerMetadata.test.ts` `pushes nothing to a dataLayer and loads no tag manager`
 
 ### Requirement: Guest returnUrl for admin pages keeps only the path
 
@@ -120,7 +120,7 @@ When a guest is redirected to login from a path equal to `/admin` or beneath `/a
 - **WHEN** a guest opens `/admin/users?query=a%40b.vn&state=banned`
 - **THEN** the browser is redirected to `/login?returnUrl=%2Fadmin%2Fusers`
 - **AND** the location contains no `query` and no `a%40b.vn`
-- **VERIFIED BY**: e2e `referrer hygiene guest admin returnUrl is path only` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `guest redirect on a searched users page is path only`
 
 #### Scenario: Referrer hygiene: buildReturnPath drops admin searchParams
 - **WHEN** `buildReturnPath("/admin/audit", { target_id: "u-1", actor_id: ["a", "b"] })` is called

@@ -74,7 +74,7 @@ parked on the DLQ at once without retries, leaving the document untouched. An in
 - **GIVEN** L has `rating_avg` 4.5 and `review_count` 2 from an event at T
 - **WHEN** a `ListingRatingChanged{average_rating: 1, review_count: 9}` with `changed_at` exactly T is published
 - **THEN** the hit of L still carries `rating_avg` 4.5 and `review_count` 2 after 30 seconds
-- **VERIFIED BY**: `contexts/catalog/search/internal/events` unit tests "equal changed_at is a no-op"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR2_BR4a_RatingGroupMovesTogetherAndEqualIsNoop`
 
 #### Scenario: BR-8 An event not later than the delete is ignored
 
@@ -88,7 +88,7 @@ parked on the DLQ at once without retries, leaving the document untouched. An in
 - **GIVEN** L was deleted and tombstoned at time T
 - **WHEN** a newer `ListingChanged` CREATED for L arrives after `ListingSalesChanged{sold_count: 6}` and `ListingRatingChanged{average_rating: 5, review_count: 1}` for L were published with `changed_at` later than T
 - **THEN** within 30 seconds the hit of L carries `sold_count` 6, `rating_avg` 5 and `review_count` 1, as with a new listing
-- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "recreate after delete merges pending values"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR8a_RecreateAfterDeleteMergesPendingValues`
 
 ### Requirement: Best-selling sort orders by sold count
 
@@ -187,7 +187,7 @@ value there SHALL fail with `INVALID_ARGUMENT`.
 - **GIVEN** a saved search whose stored `min_rating` is 7
 - **WHEN** a buyer runs it with `RunSavedSearch`
 - **THEN** the call fails with `invalid_argument` and no retrieval runs
-- **VERIFIED BY**: `contexts/catalog/search/internal/rpc` unit test "RunSavedSearch rejects an out-of-range stored min_rating"
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/rating_test.go` `TestRunSavedSearch_BR18b_RejectsAnOutOfRangeStoredMinRating`
 
 ### Requirement: Search hits carry sold count and rating
 

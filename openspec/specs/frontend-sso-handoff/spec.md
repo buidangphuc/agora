@@ -117,7 +117,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 - **IF** the gateway answers `UNAVAILABLE`
 - **WHEN** the handler runs
 - **THEN** it redirects to `/login?next=<safe next>` and no cookie is set
-- **VERIFIED BY**: `packages/web/session` `gateway outage falls back to login`
+- **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `gateway outage falls back to login`
 
 #### Scenario: Code minted on click, never at render
 - **WHEN** a page with a cross-app link is server-rendered and then the link is clicked
@@ -127,7 +127,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 #### Scenario: Handler never mints for an anonymous visitor
 - **WHEN** `startHandoff` runs with no session cookie
 - **THEN** it returns the plain target `/login?next=<path>` URL and makes no mint call to the gateway
-- **VERIFIED BY**: `packages/web/session` `anonymous startHandoff returns login url`
+- **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `anonymous startHandoff returns login url`
 
 #### Scenario: Admin never hands off
 - **WHEN** the admin preset requests `startHandoff` or the handler
@@ -137,7 +137,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 #### Scenario: Code never logged or echoed
 - **WHEN** the handler runs GET and POST with console capture
 - **THEN** the output does not contain the code
-- **VERIFIED BY**: `packages/web/session` `never logs the code`
+- **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `never logs the code`
 
 ### Requirement: Access logs redact the hand-off code
 
@@ -200,7 +200,7 @@ Ingress and the Next server logs of the buyer and seller apps SHALL redact the `
 - **IF** minting fails
 - **WHEN** the buyer clicks "Kênh người bán"
 - **THEN** the browser opens the seller app's `/login?next=<path>` as before
-- **VERIFIED BY**: `packages/web/session` `mint failure falls back to the plain login url`
+- **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `mint failure falls back to the plain login url`
 
 #### Scenario: Cap reached still navigates
 - **IF** the user already holds 10 live codes

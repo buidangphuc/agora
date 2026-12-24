@@ -42,12 +42,12 @@ KYC review decisions in `verification` are audited before they are applied and f
 #### Scenario: Audited approve is visible end to end
 - **WHEN** an admin approves a seller's pending KYC through the gateway
 - **THEN** the gateway returns 200, the seller's status is verified, and QueryAuditLog as admin for target_type `kyc_submission` and the submission id returns exactly 1 event with action `kyc.review`, the admin's user id as actor, and metadata `decision`="approve" and `user_id`=the seller's id
-- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "An audited KYC approval leaves one audit event"
+- **VERIFIED BY**: `e2e/tests/e2e/features/services/verification_access.feature` `An admin approves a seller's KYC`; `contexts/identity/verification/internal/rpc/verification_audit_test.go` `TestReviewKycWritesAuditEvent`
 
 #### Scenario: Audited reject is visible end to end
 - **WHEN** an admin rejects a seller's pending KYC through the gateway
 - **THEN** the gateway returns 200, the seller's status is rejected (not verified), and QueryAuditLog for that submission returns exactly 1 `kyc.review` event with metadata `decision`="reject"
-- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "An audited KYC rejection leaves one audit event"
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/verification_audit_test.go` `TestReviewKycAuditDecisionNormalized`
 
 ### Requirement: KYC review fails closed when audit is unavailable
 

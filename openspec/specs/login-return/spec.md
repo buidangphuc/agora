@@ -63,7 +63,7 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Tampered returnUrl is rejected server-side
 - **WHEN** a user opens `/login?returnUrl=https://evil.example` (or tampers the hidden field) and submits valid credentials
 - **THEN** the browser lands on `/` and never on the external host
-- **VERIFIED BY**: e2e `login-return.spec.ts` `open redirect is rejected`; unit `actions.test.ts` `login ignores unsafe returnUrl`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `login ignores unsafe returnUrl %s`
 
 #### Scenario: Failed login does not redirect
 - **WHEN** the gateway answers Unauthenticated to `auth.login` with a `returnUrl` present
@@ -136,7 +136,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 #### Scenario: Guest add-to-cart goes to login with the variant
 - **WHEN** a guest on `/listing/abc?variant=v2` clicks "Thêm vào giỏ" and the gateway answers Unauthenticated
 - **THEN** the browser navigates to `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
-- **VERIFIED BY**: e2e `login-return.spec.ts` `no auto replay after login`; unit `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `guest add to cart routes to login`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `guest add to cart routes to login with the PDP and variant, no toast, no tracking`
 
 #### Scenario: Guest buy-now goes to login, then lands on the PDP
 - **WHEN** a guest clicks "Mua ngay" and the gateway answers Unauthenticated, then logs in
@@ -156,7 +156,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 #### Scenario: Add-to-cart is not replayed after login
 - **WHEN** a guest returns to `/listing/abc?variant=v2` after logging in
 - **THEN** zero `addToCart` RPCs are issued until the shopper clicks "Thêm vào giỏ" again, and the cart item count is unchanged
-- **VERIFIED BY**: e2e `login-return.spec.ts` `no auto replay after login`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `returning to the page after login adds nothing until the shopper clicks again`
 
 #### Scenario: Signed-in shopper is unaffected
 - **WHEN** a signed-in shopper clicks "Thêm vào giỏ" and the gateway succeeds

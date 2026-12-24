@@ -21,7 +21,6 @@ page as return URL. A failed read SHALL show an inline error with a retry for th
 - **WHEN** a guest opens `/account/privacy`
 - **THEN** the response redirects to `/login` with the return URL `/account/privacy` and 0 gateway calls are made
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/privacy/page.test.tsx` `redirects a guest to login`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `Guest is sent to login`
 
 #### Scenario: PV3 One failing read does not blank the page
 - **WHEN** `ListMyConsents` fails with `Unavailable` and `GetAccountDeletionStatus` succeeds

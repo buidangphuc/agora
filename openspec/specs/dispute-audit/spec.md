@@ -37,7 +37,7 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Hide-review audit behaviour is unchanged
 - **WHEN** an admin hides a review after the generic write method is introduced
 - **THEN** the event still has action `review.hide`, target_type `review` and metadata `reason` and `listing_id`
-- **VERIFIED BY**: `engagement` `internal/upstream` `TestWriteHideEventStillBuildsReviewHideEvent`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewAuditEventFields`; `contexts/community/engagement/internal/engagement/gates_test.go` `TestGateWritesAuditBeforeStateChange`
 
 #### Scenario: Dispute audit: Resolution note is trimmed in the event
 - **WHEN** an admin resolves a dispute with resolution "  refund  "
@@ -71,7 +71,7 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Update failure after audit is Internal and retryable
 - **WHEN** the audit write succeeds, the repository update fails, and the call is retried with the repository healthy
 - **THEN** the first call returns `Internal`, the retry returns OK, the dispute is resolved, and 2 `dispute.resolve` events exist for it
-- **VERIFIED BY**: `engagement` `internal/service` `TestResolveDisputeUpdateFailureInternalThenRetry`
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/dispute_test.go` `TestResolveDisputeUpdateFailureNoFactThenRetry`; `contexts/community/engagement/internal/rpc/errors_test.go` `TestErrorTableHidesInternalDetail`
 
 #### Scenario: Dispute audit: Other dispute RPCs ignore audit availability
 - **WHEN** `audit` is down and a buyer calls CreateDispute and GetDispute

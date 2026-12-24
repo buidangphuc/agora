@@ -130,7 +130,7 @@ The checkout page SHALL, when `parseItemsParam(items)` yields at least one id, r
 #### Scenario: Cart selection: an anonymous visitor is sent to login
 - **WHEN** an anonymous visitor opens `/checkout?items=l1`
 - **THEN** the response redirects to `/login` and the return path keeps `items=l1`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: an anonymous visitor keeps the selection through login`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `returns to the same selection after login`
 
 #### Scenario: Cart selection: checking out some lines leaves the others in the cart
 - **WHEN** a buyer with 3 lines from 2 shops ticks one line, presses "Mua hàng" and places the order

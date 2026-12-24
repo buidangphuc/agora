@@ -118,11 +118,11 @@ indexer sweep SHALL remove pending documents older than `TOMBSTONE_TTL`, measure
 - **GIVEN** a published listing with projected `sold_count` older than `TOMBSTONE_TTL`
 - **WHEN** the sweep runs
 - **THEN** the listing is still returned by `SearchListings` with its `sold_count`
-- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "purge keeps live documents with projected values"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_Purge_KeepsLiveDocumentsWithProjectedValuesEvenWhenEverythingIsOld`
 
 #### Scenario: Pending values on an expired tombstone go with it
 
 - **GIVEN** the e2e stack runs the indexer with a short `TOMBSTONE_TTL` and `TOMBSTONE_PURGE_INTERVAL`, listing L is tombstoned, and a `ListingSalesChanged` for L with `changed_at` later than the delete is held as pending on the tombstone
 - **WHEN** the TTL plus one purge interval has passed and then a `ListingChanged` CREATED for L is published
 - **THEN** the hit of L carries `sold_count` 0, because the pending values were purged with the tombstone
-- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "pending values on an expired tombstone go with it"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_Purge_PendingValuesOnAnExpiredTombstoneGoWithIt`

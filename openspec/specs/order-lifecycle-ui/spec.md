@@ -238,12 +238,12 @@ The seller dashboard SHALL show a "Cần gửi" KPI counting orders PAID plus or
 #### Scenario: Order lifecycle: overdue shipments are highlighted
 - **WHEN** 3 to-ship orders have `ship_by` of 1 hour ago, exactly now and 1 hour ahead
 - **THEN** the cell shows "Quá hạn: 1" (the order at exactly now is not overdue) and carries the danger highlight, and with no overdue order it shows no "Quá hạn" text
-- **VERIFIED BY**: `apps/seller/src/features/seller/domain/kpi.test.ts` `overdue is strictly past ship-by`
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/shipBy.test.ts` `an order is overdue only strictly after its ship-by time`; `apps/seller/src/features/seller/domain/kpi.test.ts` `to-ship carries the overdue note only above zero`; `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `counts overdue orders of the to-ship page`
 
 #### Scenario: Order lifecycle: the to-ship KPI is omitted when orders fail to load
 - **WHEN** `ListSellerOrders` fails
 - **THEN** the dashboard shows no "Cần gửi" cell and the existing "Không tải được danh sách đơn hàng." alert
-- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `to-ship KPI is omitted when orders fail`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `orders failure keeps the product table and listing KPIs`
 
 #### Scenario: Order lifecycle: seller orders show the ship-by deadline
 - **WHEN** the seller order list and detail are rendered for a PAID order with `ship_by` in the past, one with `ship_by` in the future, and a PENDING online order with no `ship_by`

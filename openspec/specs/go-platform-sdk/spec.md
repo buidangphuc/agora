@@ -1325,7 +1325,7 @@ The shared Go packages SHALL be source of the root module under `packages/go`, a
 #### Scenario: A parked row keeps blocking its aggregate
 - **WHEN** a row of aggregate A is parked as failed
 - **THEN** newer rows of A are not claimed
-- **VERIFIED BY**: `TestParkedRowBlocksItsAggregate`
+- **VERIFIED BY**: `packages/go/pkg/outbox/outbox_test.go` `TestNonRetriableErrorParksAndRequeueResumes`
 
 #### Scenario: Published records carry the headers
 - **WHEN** a row is enqueued in a context with a request id and a trace
