@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   fireEvent,
   render,
@@ -248,5 +249,21 @@ describe("AdCampaignForm", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("Hết ngân sách"),
     );
     expect(toastError).toHaveBeenCalledWith("Hết ngân sách");
+  });
+});
+
+describe("combo and ad form accessibility", () => {
+  it("a refused combo has no axe violations", async () => {
+    render(<BundleManager bundles={[]} />);
+    await screen.findByLabelText("Áo");
+    fireEvent.click(screen.getByRole("button", { name: "Tạo combo" }));
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("a refused ad campaign has no axe violations", async () => {
+    render(<AdCampaignForm />);
+    await screen.findByLabelText("Áo");
+    fireEvent.click(screen.getByRole("button", { name: "Chạy quảng cáo" }));
+    expect(await violations(document.body)).toEqual([]);
   });
 });
