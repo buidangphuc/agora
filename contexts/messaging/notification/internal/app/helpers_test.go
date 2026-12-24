@@ -111,6 +111,8 @@ func notifSettings(port int, url, brokers string) config.Settings {
 			OrderTopic:           "order.events",
 			OrderDLQTopic:        "order.events.dlq",
 			OrderConsumerGroup:   "notification.order",
+			MailConsumerGroup:    "notification.account-mail",
+			BuyerAppURL:          "http://localhost:3000",
 		},
 	}
 }

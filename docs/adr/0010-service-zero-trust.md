@@ -1,6 +1,6 @@
 # ADR-0010 — Service-to-service zero-trust (interim NetworkPolicy)
 
-**Status:** Accepted (interim) · **Date:** 2026-09-03 · **Relates to:** ADR-0006
+**Status:** Accepted (interim); amended 2026-12-24 (mTLS trigger) · **Date:** 2026-09-03 · **Relates to:** ADR-0006
 
 ## Context
 
@@ -39,4 +39,11 @@ is a real SPOF/authz gap the review flagged, and it had no ADR.
   compose is unaffected (single trusted network) — the gap there is accepted for dev.
 - `x-principal-*` is still trusted at the app layer, so this is **defense-in-depth,
   not a full fix**; the mTLS follow-up remains required before untrusted workloads
-  share the cluster. Adds a NetworkPolicy manifest to platform-gitops.
+  share the cluster. This covers `AccountMailService.IssueAccountMail` of identity as well: it
+  returns a live link token to whoever can present the principal `service-notification`.
+  Adds a NetworkPolicy manifest to platform-gitops.
+
+## Note (2026-12-24)
+
+"While mTLS is scheduled" reads as a date, and there is none. The trigger is the one under Consequences: mTLS is required
+before untrusted workloads share the cluster.

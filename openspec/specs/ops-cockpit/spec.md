@@ -101,8 +101,8 @@ token).
 ### Requirement: Orders and GMV over 24h come from order facts
 
 `analytics` SHALL expose an admin-scoped `GetPlatformOrderSummary(window)` RPC that
-aggregates `order_facts` (fed by `order.events`) into the number of distinct paid orders
-and the GMV (`SUM(quantity * unit_price)`, minor units) for the window, and a
+aggregates `order_facts_net` (fed by `order.events`) into the number of distinct paid orders
+and the GMV (`SUM(line_amount)`, minor units) for the window, without cancelled and refunded sales, and a
 `ListRecentOrders(limit)` RPC returning the latest paid orders (order id, seller id,
 total, paid_at; no buyer PII). The gateway cockpit handler SHALL call them with a fixed
 24h window and limit and copy the results into `total_orders_24h`,
@@ -120,6 +120,11 @@ total, paid_at; no buyer PII). The gateway cockpit handler SHALL call them with 
 - **THEN** `total_orders_24h` and `total_revenue_24h` are `null`, `recent_orders` is
   empty, and the rest of the response is still returned
 - **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAnalyticsUnavailable`
+
+#### Scenario: A cancelled order leaves the 24h figures
+- **WHEN** one of two orders paid in the window is cancelled
+- **THEN** `GetPlatformOrderSummary` counts 1 order with the GMV of the other order, and `ListRecentOrders` lists only the other order
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/net_orders_test.go` `TestCancelledOrderLeavesThePlatformFigures`
 
 ### Requirement: Recent traces come from Jaeger
 

@@ -153,3 +153,29 @@ func BuildUserRegisteredEnvelope(
 	}
 	return value, nil
 }
+
+const AccountMailRequestedEventType = "platform.identity.v1.AccountMailRequested"
+
+func BuildAccountMailRequestedEnvelope(
+	eventID, mailID string,
+	purpose identityv1.AccountMailPurpose,
+	principal *commonv1.Principal,
+	requestID string,
+) ([]byte, error) {
+	payload, err := proto.Marshal(&identityv1.AccountMailRequested{MailId: mailID, Purpose: purpose})
+	if err != nil {
+		return nil, fmt.Errorf("marshal AccountMailRequested: %w", err)
+	}
+	value, err := proto.Marshal(&eventsv1.EventEnvelope{
+		EventId:    eventID,
+		Type:       AccountMailRequestedEventType,
+		OccurredAt: timestamppb.Now(),
+		Principal:  principal,
+		RequestId:  requestID,
+		Payload:    payload,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("marshal EventEnvelope: %w", err)
+	}
+	return value, nil
+}

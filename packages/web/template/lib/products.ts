@@ -76,21 +76,13 @@ export async function loadProductPage(
       };
     }
     const found = await clients.search.searchListings({ query: q, page });
-    const settled = await Promise.all(
-      found.hits.slice(0, SEARCH_HITS).map(async (h) => {
-        try {
-          return (await clients.listing.getListing({ id: h.listingId }))
-            .listing;
-        } catch (err) {
-          if (toApiError(err).kind === "not_found") return undefined;
-          throw err;
-        }
-      }),
-    );
+    const ids = found.hits.slice(0, SEARCH_HITS).map((h) => h.listingId);
+    const listings =
+      ids.length > 0
+        ? (await clients.listing.batchGetListings({ ids })).listings
+        : [];
     return {
-      items: settled
-        .filter((l): l is Listing => l !== undefined)
-        .map(toProductView),
+      items: listings.map(toProductView),
       nextCursor: found.page?.nextCursor ?? "",
     };
   } catch (err) {

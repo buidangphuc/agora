@@ -39,6 +39,25 @@ features:
     covered_by: "featurestore/feature_materialization.feature::A buyer's activity becomes features"
     notes: "green after rebuild: featurestore/feature_materialization.feature::A buyer's activity becomes features"
 
+  - id: featurestore.corrections-leave-the-features-unchanged
+    title: "Net order facts: A correction row leaves the features unchanged"
+    persona: guest
+    priority: P1
+    summary: "Net order facts: A correction row leaves the features unchanged (change order-facts-corrections)"
+    entry_route: "/"
+    services: [featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs over an export with a paid order and again after a CANCELLED and a REFUNDED row were added to it"
+      - "Then every feature row is the same in both runs and a correction row is not counted as an order"
+    tags: [batch, ml, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_order_corrections.py::test_correction_rows_leave_the_features_unchanged"
+    notes: "order-facts-corrections (feature-materialization): VERIFIED BY the test above; no e2e scenario."
+
   - id: featurestore.as-of-exclusion
     title: "Events after AS_OF are not used"
     persona: buyer

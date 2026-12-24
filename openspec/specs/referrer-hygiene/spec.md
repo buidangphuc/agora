@@ -51,7 +51,7 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 
 ### Requirement: GTM page_location hides admin queries
 
-The GTM destination SHALL push `page_location` with all query parameters and the fragment removed when the path is `/admin` or begins with `/admin/`; for every other path it SHALL keep removing only `returnUrl` and keep other parameters.
+The GTM destination SHALL push `page_location` with all query parameters and the fragment removed when the path is `/admin` or begins with `/admin/`; for every other path it SHALL remove `returnUrl` and the fragment and keep the other parameters.
 
 #### Scenario: Referrer hygiene: admin page_location is path only
 - **WHEN** consent is granted and the browser is at `https://shop.example/admin/audit?target_id=u-1&actor_id=u-2#x`
@@ -87,6 +87,11 @@ The GTM destination SHALL push `page_location` with all query parameters and the
 - **WHEN** the latest consent update does not grant `analytics_storage` and a navigation occurs
 - **THEN** no `page_location` and no `page_referrer` entry is pushed
 - **VERIFIED BY**: `gtm.test.ts` `[Referrer hygiene: no push without analytics consent] no page_location and no page_referrer without consent`
+
+#### Scenario: Referrer hygiene: page_location never holds a fragment
+- **WHEN** `/verify-email#token=abc` and `/search?q=1#top` are viewed with analytics consent
+- **THEN** the pushed `page_location` does not contain `#`, the token or `top`, and the second keeps `?q=1`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `page_location drops the fragment on every path`
 
 ### Requirement: GTM pushes a scrubbed page_referrer
 

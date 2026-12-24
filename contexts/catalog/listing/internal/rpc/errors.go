@@ -69,6 +69,7 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: listing.ErrDisplayNameInvalid, Code: codes.InvalidArgument, Message: "invalid display_name"},
 		grpcx.Rule{Target: listing.ErrTitleRequired, Code: codes.InvalidArgument, Message: "title is required"},
 		grpcx.Rule{Target: listing.ErrTooManySellerIDs, Code: codes.InvalidArgument, Message: "too many seller_ids (max 100)"},
+		grpcx.Rule{Target: listing.ErrTooManyListingIDs, Code: codes.InvalidArgument, Message: "too many ids (max 100)"},
 	)
 	if err != nil {
 		panic(err)

@@ -8,8 +8,9 @@ Defines the nightly forecast job that reads the warehouse export, computes a 14-
 ### Requirement: The job reads paid order lines from the warehouse export
 
 `python -m forecast run` SHALL read only `seller_id`, `listing_id`, `quantity`, `occurred_at` and `status` from
-`order_facts.parquet` in `INPUT_DIR`, keep lines whose status is `PAID` and whose `occurred_at` falls on a complete UTC day before
+`order_facts.parquet` in `INPUT_DIR`, keep lines whose status is `PAID`, `CANCELLED` or `REFUNDED` and whose `occurred_at`, the sale time, falls on a complete UTC day before
 the date of `AS_OF`, and build one daily series per listing from that listing's first paid day, never reading `buyer_id`.
+The units of a day SHALL be the sum of the quantities, never below 0. A listing whose net total is 0 or less SHALL have no series.
 The job SHALL exit 0 on success or empty input, 2 on a configuration or input error and 3 on a Redis write failure.
 
 #### Scenario: FNJ-1 Only paid lines before the as-of day are counted
@@ -42,9 +43,33 @@ The job SHALL exit 0 on success or empty input, 2 on a configuration or input er
 - **THEN** the process exits with code 3 and `fc:v1:meta` is not written
 - **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_redis_down_exits_3`
 
+#### Scenario: FNJ-21 The forecast counts net units
+
+- **WHEN** a seller's listing has paid orders of 3 and 2 units, the order of 2 is cancelled, the only order of another listing is cancelled, and the job runs on the export for the next day
+- **THEN** the p50 of the first listing is 3 on every day and the second listing has no key
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/net_order_facts.feature` `The forecast counts net units`
+
+#### Scenario: FNJ-22 A cancel lowers the day of the sale
+
+- **WHEN** a listing sold 5 units on 2026-11-08 and an order of 2 of them has a CANCELLED row dated on that day
+- **THEN** the series has 3 units on 2026-11-08
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_extract_net_units.py` `test_cancel_lowers_the_sale_day`
+
+#### Scenario: FNJ-23 A day is never negative
+
+- **WHEN** the export holds a CANCELLED row of 2 units on a day without its PAID row, and PAID rows on other days
+- **THEN** that day counts 0 units and the other days are unchanged
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_extract_net_units.py` `test_a_day_is_never_negative`
+
+#### Scenario: FNJ-24 A fully cancelled listing has no series
+
+- **WHEN** every sale of a listing is cancelled
+- **THEN** the job writes no key for the listing and counts it in no summary field
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_extract_net_units.py` `test_fully_cancelled_listing_has_no_series`
+
 ### Requirement: The job writes one forecast key per listing
 
-For every listing with at least one paid line in the window, the job SHALL write the JSON payload to
+For every listing with a net total above 0 units in the window, the job SHALL write the JSON payload to
 `fc:v1:seller:<seller_id>:<listing_id>` with a TTL of `REDIS_TTL_SECONDS` (default 172800 s). The payload SHALL hold `seller_id`,
 `listing_id`, `model_version`, `generated_at` (UTC), `is_cold_start` and `daily_forecasts` of exactly `HORIZON_DAYS` (default 14)
 `{date, p10, p50, p90}` entries starting on the date of `AS_OF`, with `0 <= p10 <= p50 <= p90`. The job SHALL never delete keys.
@@ -115,7 +140,7 @@ otherwise. A listing with fewer than `MIN_HISTORY_DAYS_FOR_ML` days of history S
 
 After writing all listing keys, the job SHALL write `fc:v1:meta` (TTL `REDIS_TTL_SECONDS`) with `model_version`, `generated_at`,
 `as_of`, `horizon_days`, `listings`, `cold_starts`, `wape` (chosen model, null when no listing was eligible), `baseline_wape`
-and `status`, and SHALL print the same JSON as one stdout line. An export with no PAID line in the window SHALL give status
+and `status`, and SHALL print the same JSON as one stdout line. An export with no listing above 0 net units in the window SHALL give status
 `empty`, no listing key, no `fc:v1:meta` write, and exit code 0.
 
 #### Scenario: FNJ-15 The summary counts the run

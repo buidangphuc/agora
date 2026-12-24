@@ -7,7 +7,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { SectionHeading } from "./SectionHeading";
 import { loadFeed } from "./data";
 
-/** "Gợi ý hôm nay": the published-listings feed with its own failure state. */
+/** "Sản phẩm mới": the published-listings feed with its own failure state. */
 export async function FeedBlock() {
   const [{ items, failed }, sponsored] = await Promise.all([
     loadFeed(),
@@ -18,7 +18,7 @@ export async function FeedBlock() {
     <section aria-labelledby="home-feed-title" className="space-y-5">
       <SectionHeading
         id="home-feed-title"
-        title="Gợi ý hôm nay"
+        title="Sản phẩm mới"
         description="Sản phẩm mới đăng bán từ các shop."
       />
 
@@ -49,7 +49,7 @@ export async function FeedBlock() {
                 size="md"
                 fullWidth="mobile"
               >
-                Xem thêm gợi ý
+                Xem thêm sản phẩm
               </Link>
             </div>
           )}

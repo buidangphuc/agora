@@ -10,7 +10,7 @@ import {
   listCollections,
   listFavoriteIds,
 } from "@/lib/gateway/engagement";
-import { type ViewListing, getListing } from "@/lib/gateway/listings";
+import { getListings } from "@/lib/gateway/listings";
 import { getPrincipal } from "@/lib/gateway/session";
 import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
@@ -92,8 +92,8 @@ export default async function FavoritesPage(props: {
       : (cursor) => listFavoriteIds(cursor),
     parsePage(searchParams?.page),
   );
-  const resolved = await Promise.all(result.ids.map((id) => getListing(id)));
-  const items = resolved.filter((l): l is ViewListing => l !== null);
+  const found = await getListings(result.ids);
+  const items = result.ids.flatMap((id) => found.get(id) ?? []);
 
   return (
     <section className="mx-auto max-w-5xl space-y-4 py-2">

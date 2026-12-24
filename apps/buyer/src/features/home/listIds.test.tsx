@@ -12,14 +12,14 @@ import {
 
 const loadFeed = vi.hoisted(() => vi.fn());
 const getRecentlyViewed = vi.hoisted(() => vi.fn());
-const getListing = vi.hoisted(() => vi.fn());
+const getListings = vi.hoisted(() => vi.fn());
 
 vi.mock("./data", () => ({ loadFeed }));
 vi.mock("@/features/engagement/FavoriteButton", () => ({
   FavoriteButton: () => null,
 }));
 vi.mock("@/lib/gateway/engagement", () => ({ getRecentlyViewed }));
-vi.mock("@/lib/gateway/listings", () => ({ getListing }));
+vi.mock("@/lib/gateway/listings", () => ({ getListings }));
 
 import { FeedBlock } from "./FeedBlock";
 import { RecentlyViewedRow } from "./RecentlyViewedRow";
@@ -47,7 +47,9 @@ describe("home list item list ids", () => {
 
   it("[Fan-out rows share a group id] RecentlyViewedRow beacons and view_item_list carry item list id recently_viewed", async () => {
     getRecentlyViewed.mockResolvedValue(["a", "b"]);
-    getListing.mockImplementation(async (id: string) => viewListing(id));
+    getListings.mockImplementation(
+      async (ids: string[]) => new Map(ids.map((id) => [id, viewListing(id)])),
+    );
     render(await RecentlyViewedRow({}));
     await drain();
     expect(beaconsOf(fetchMock)).toHaveLength(2);
