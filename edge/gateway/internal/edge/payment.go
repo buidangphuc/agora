@@ -200,22 +200,6 @@ func (f *PaymentForwarder) ListLedgerEntries(
 	return connect.NewResponse(out), nil
 }
 
-func (f *PaymentForwarder) RequestWalletPayout(
-	ctx context.Context,
-	req *connect.Request[paymentv1.RequestWalletPayoutRequest],
-) (*connect.Response[paymentv1.RequestWalletPayoutResponse], error) {
-	var out *paymentv1.RequestWalletPayoutResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.RequestWalletPayout(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
 func (f *PaymentForwarder) GetOrderSettlement(
 	ctx context.Context,
 	req *connect.Request[paymentv1.GetOrderSettlementRequest],

@@ -19,7 +19,7 @@ import {
   upsertStorefront,
 } from "@/lib/gateway/listings";
 import { type ViewOrderReturn, updateReturnStatus } from "@/lib/gateway/orders";
-import { requestWalletPayout } from "@/lib/gateway/payment";
+import { requestPayout } from "@/lib/gateway/payment";
 import { errorReason } from "@fe-platform/contract/errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -44,6 +44,11 @@ import {
   VoucherScope,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import {
+  type PayoutDetails,
+  type PayoutResult,
+  bankDetailsError,
+} from "./domain/payout";
+import {
   FEATURED_MAX,
   validateTagline,
   validateTheme,
@@ -63,29 +68,43 @@ const PAYOUT_REFUSALS = new Map([
 const PAYOUT_FAILED = "Yêu cầu rút tiền thất bại.";
 const PAYOUT_VERIFY_RETRY =
   "Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau";
+const PAYOUT_UNANSWERED = "Chưa nhận được kết quả, vui lòng gửi lại.";
+const DEFINITE_REFUSALS = new Set([
+  Code.InvalidArgument,
+  Code.AlreadyExists,
+  Code.PermissionDenied,
+  Code.Unauthenticated,
+  Code.ResourceExhausted,
+]);
 
-export async function requestWalletPayoutAction(
+function payoutFailure(err: unknown): PayoutResult {
+  const code = err instanceof ConnectError ? err.code : Code.Unknown;
+  if (code === Code.FailedPrecondition) {
+    return fail(PAYOUT_REFUSALS.get(errorReason(err)) ?? PAYOUT_FAILED);
+  }
+  if (DEFINITE_REFUSALS.has(code)) return fail(GENERIC_ERROR_MESSAGE);
+  const error =
+    code === Code.Unavailable ? PAYOUT_VERIFY_RETRY : PAYOUT_UNANSWERED;
+  return { ok: false, error, unanswered: true };
+}
+
+export async function requestPayoutAction(
   sellerId: string,
-  amount: number,
+  details: PayoutDetails,
   idempotencyKey: string,
-): Promise<ActionResult> {
-  if (!Number.isFinite(amount) || amount <= 0) {
+): Promise<PayoutResult> {
+  if (!Number.isFinite(details.amount) || details.amount <= 0) {
     return fail("Số tiền rút phải lớn hơn 0.");
   }
+  const invalid = bankDetailsError(details);
+  if (invalid) return fail(invalid);
   try {
-    await requestWalletPayout(sellerId, amount, idempotencyKey);
+    await requestPayout(sellerId, details, idempotencyKey);
   } catch (err: unknown) {
-    if (err instanceof ConnectError) {
-      if (err.code === Code.FailedPrecondition) {
-        const reason = errorReason(err);
-        return fail(PAYOUT_REFUSALS.get(reason) ?? PAYOUT_FAILED);
-      }
-      if (err.code === Code.Unavailable) return fail(PAYOUT_VERIFY_RETRY);
-    }
-    return fail(GENERIC_ERROR_MESSAGE);
+    return payoutFailure(err);
   }
   revalidatePath("/seller/wallet");
-  return ok();
+  return { ok: true };
 }
 
 // ── Returns (RMA) ───────────────────────────────────────────────────────────

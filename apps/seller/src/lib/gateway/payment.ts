@@ -14,6 +14,7 @@ export {
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { formatDate } from "@/domain/dateTime";
+import type { PayoutDetails } from "@/features/seller/domain/payout";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -100,17 +101,19 @@ export async function listLedgerEntries(
   }
 }
 
-export async function requestWalletPayout(
+export async function requestPayout(
   sellerId: string,
-  amount: number,
+  details: PayoutDetails,
   idempotencyKey: string,
-): Promise<ViewWalletEntry | null> {
-  const res = await gateway().payment.requestWalletPayout({
+): Promise<void> {
+  await gateway().payment.requestPayout({
     sellerId,
-    amount: BigInt(Math.max(0, Math.round(amount))),
+    amount: BigInt(Math.max(0, Math.round(details.amount))),
+    bankCode: details.bankCode,
+    accountNumber: details.accountNumber,
+    accountName: details.accountName,
     idempotencyKey,
   });
-  return res.entry ? mapWalletEntry(res.entry) : null;
 }
 
 export interface ViewOrderSettlement {

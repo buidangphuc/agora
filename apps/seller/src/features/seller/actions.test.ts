@@ -83,7 +83,7 @@ const PAYOUT = {
 
 describe("requestPayoutAction", () => {
   it("returns ok and revalidates the wallet", async () => {
-    vi.mocked(requestPayout).mockResolvedValue(null);
+    vi.mocked(requestPayout).mockResolvedValue(undefined);
     expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
       ok: true,
     });
@@ -197,7 +197,7 @@ describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
   });
 
   it("A verified seller sees no notice and can pay out: success unchanged", async () => {
-    vi.mocked(requestPayout).mockResolvedValue(null);
+    vi.mocked(requestPayout).mockResolvedValue(undefined);
     expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
       ok: true,
     });

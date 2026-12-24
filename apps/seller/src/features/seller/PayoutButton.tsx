@@ -8,11 +8,24 @@ import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { LinkButton } from "./LinkButton";
-import { requestWalletPayoutAction } from "./actions";
+import { requestPayoutAction } from "./actions";
+import {
+  PAYOUT_BANKS,
+  type PayoutResult,
+  accountNameError,
+  accountNumberError,
+  bankDetailsError,
+} from "./domain/payout";
 
 const VERIFY_REQUIRED = "Cần xác minh danh tính để rút tiền";
+const NO_ANSWER: PayoutResult = {
+  ok: false,
+  error: "Chưa nhận được kết quả, vui lòng gửi lại.",
+  unanswered: true,
+};
 
 /** Error text for a payout amount, or null when it is a valid whole amount <= balance. */
 export function validatePayoutAmount(
@@ -29,9 +42,11 @@ export function validatePayoutAmount(
 }
 
 /**
- * "Rút tiền": opens a confirm Modal (amount defaults to the whole balance).
- * Disabled with an explanation while the balance is 0. The Server Action
- * revalidates /seller/wallet, so balance and ledger refresh on success.
+ * "Rút tiền": opens a confirm Modal (amount defaults to the whole balance) that
+ * asks for the bank account. Disabled with an explanation while the balance is 0.
+ * While an attempt has no answer the fields keep its values and stay locked: a
+ * retry with the same key returns the first payout with its first bank details.
+ * The Server Action revalidates /seller/wallet, so balance and ledger refresh.
  */
 export function PayoutButton({
   sellerId,
@@ -39,14 +54,26 @@ export function PayoutButton({
 }: { sellerId: string; balance: number }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(balance));
+  const [bankCode, setBankCode] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
   const [error, setError] = useState("");
+  const [unanswered, setUnanswered] = useState(false);
   const submissionKey = useRef("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
-  const empty = balance <= 0;
-  const fieldError = validatePayoutAmount(amount, balance);
+  const empty = balance <= 0 && !unanswered;
+  const amountError = unanswered ? null : validatePayoutAmount(amount, balance);
+  const invalid =
+    amountError !== null ||
+    bankDetailsError({ bankCode, accountNumber, accountName }) !== null;
+  const locked = pending || unanswered;
 
   function show() {
+    if (unanswered) {
+      setOpen(true);
+      return;
+    }
     setAmount(String(balance));
     setError("");
     submissionKey.current = crypto.randomUUID();
@@ -59,17 +86,22 @@ export function PayoutButton({
   }
 
   async function confirmPayout() {
-    if (fieldError) return;
+    if (invalid) return;
     setError("");
+    const details = {
+      amount: Number(amount),
+      bankCode,
+      accountNumber,
+      accountName: accountName.trim(),
+    };
     const ran = await run(() =>
-      requestWalletPayoutAction(
-        sellerId,
-        Number(amount),
-        submissionKey.current,
+      requestPayoutAction(sellerId, details, submissionKey.current).catch(
+        () => NO_ANSWER,
       ),
     );
     if (!ran.ok) return;
     const res = ran.value;
+    setUnanswered(!res.ok && res.unanswered === true);
     if (res.ok) {
       submissionKey.current = "";
       setOpen(false);
@@ -106,7 +138,7 @@ export function PayoutButton({
             <Button
               onClick={confirmPayout}
               isLoading={pending}
-              disabled={fieldError !== null}
+              disabled={invalid}
             >
               Xác nhận rút tiền
             </Button>
@@ -121,9 +153,42 @@ export function PayoutButton({
             max={balance}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            error={fieldError ?? undefined}
-            disabled={pending}
+            error={amountError ?? undefined}
+            disabled={locked}
           />
+          <Select
+            label="Ngân hàng"
+            placeholder="Chọn ngân hàng"
+            options={PAYOUT_BANKS}
+            value={bankCode}
+            onChange={(e) => setBankCode(e.target.value)}
+            disabled={locked}
+          />
+          <Input
+            label="Số tài khoản"
+            inputMode="numeric"
+            autoComplete="off"
+            value={accountNumber}
+            onChange={(e) => setAccountNumber(e.target.value)}
+            error={
+              (accountNumber && accountNumberError(accountNumber)) || undefined
+            }
+            disabled={locked}
+          />
+          <Input
+            label="Tên chủ tài khoản"
+            autoComplete="off"
+            value={accountName}
+            onChange={(e) => setAccountName(e.target.value)}
+            error={(accountName && accountNameError(accountName)) || undefined}
+            disabled={locked}
+          />
+          {unanswered && !pending && (
+            <Alert
+              type="info"
+              description="Lần gửi trước chưa có kết quả nên thông tin được giữ nguyên. Gửi lại sẽ không tạo thêm lệnh rút tiền."
+            />
+          )}
           {error && (
             <Alert
               type="error"

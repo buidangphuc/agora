@@ -213,13 +213,6 @@ service PaymentService {
   // ── Seller Wallet Ledger ──
   rpc GetWalletBalance(GetWalletBalanceRequest) returns (GetWalletBalanceResponse);
   rpc ListLedgerEntries(ListLedgerEntriesRequest) returns (ListLedgerEntriesResponse);
-  // RequestWalletPayout books a payout ledger entry for the seller. Named to
-  // avoid colliding with the existing bank-detail RequestPayout RPC above.
-  // Gate: seller verification required. The call succeeds only when the seller's
-  // verification status is VERIFIED; otherwise FAILED_PRECONDITION. When the
-  // verification service cannot be reached the call fails closed with
-  // UNAVAILABLE.
-  rpc RequestWalletPayout(RequestWalletPayoutRequest) returns (RequestWalletPayoutResponse);
   // GetPayoutObligations reports the money a user still has in flight
   // (available and held balance, pending payouts) so identity can decide
   // whether an account may be erased. Internal: requires a service principal
@@ -279,18 +272,6 @@ message ListLedgerEntriesRequest {
 message ListLedgerEntriesResponse {
   repeated WalletEntry entries = 1;
   platform.common.v1.PageResponse page = 2;
-}
-
-message RequestWalletPayoutRequest {
-  string seller_id = 1;
-  int64 amount = 2; // minor units
-  // Required. Idempotency key of this wallet payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated
-  // key returns the first ledger entry and debits the seller once.
-  string idempotency_key = 3;
-}
-
-message RequestWalletPayoutResponse {
-  WalletEntry entry = 1;
 }
 
 message CreatePaymentRequest {
