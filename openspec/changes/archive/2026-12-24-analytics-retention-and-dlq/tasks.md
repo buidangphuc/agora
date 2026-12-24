@@ -25,5 +25,5 @@
 ## 5. Verification
 
 - [x] 5.1 Suites of the touched units and the local gate
-- [ ] 5.2 On a feature env: a 14 month old row is gone after a restart and an export, and a corrupt record of each topic is on
+- [x] 5.2 On a feature env: a 14 month old row is gone after a restart and an export, and a corrupt record of each topic is on
   its dead-letter topic while later records are stored

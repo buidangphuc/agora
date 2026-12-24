@@ -183,7 +183,7 @@ content and the serving layer hydrates cards from the owning services (Rule 3).
 ### Requirement: An offline batch job trains ALS from the behavioral warehouse
 
 The platform SHALL provide a `recsys` PySpark batch job that reads the behavioral
-warehouse (`tracking_events` — DuckDB/Parquet local, BigQuery prod), maps rows over a rolling
+warehouse (`tracking_events` — DuckDB, read through its Parquet export), maps rows over a rolling
 interaction window to implicit-feedback `(user, item, weight)` triples (user = `principal_id` when
 present else `anonymous_id`; item = `listing_id`; weight derived from `event_type`), and fits a
 Spark MLlib ALS model with `implicitPrefs=true`. The job SHALL read only the warehouse and write

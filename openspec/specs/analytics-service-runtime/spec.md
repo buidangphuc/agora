@@ -16,7 +16,7 @@ Each binary (`consumer`, `ga4-relay`, `ga4import`) SHALL be a `main.go` that onl
 
 ### Requirement: Settings come from the SDK groups, ENV is required and strict environments require secrets
 
-`config.Load` SHALL bind `Settings` from the environment through the SDK, SHALL fail when `ENV` is unset or empty, SHALL require `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` when `ENV` is staging, stage, prod or production, SHALL fill `localhost:9092` and a documented local secret otherwise, SHALL read shutdown timing from `SHUTDOWN_GRACE` and `SHUTDOWN_DRAIN_DELAY` as Go durations, SHALL also require `GA4_API_SECRET`, `GA4_MEASUREMENT_ID` and `GA4_EXPORT_DATASET` when `ENV` is strict, SHALL accept `OTEL_SERVICE_NAME`, and SHALL keep every existing cross-field validation of ports, batch size, tracking thresholds, warehouse driver fields and GA4 settings.
+`config.Load` SHALL bind `Settings` from the environment through the SDK, SHALL fail when `ENV` is unset or empty, SHALL require `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` when `ENV` is staging, stage, prod or production, SHALL fill `localhost:9092` and a documented local secret otherwise, SHALL read shutdown timing from `SHUTDOWN_GRACE` and `SHUTDOWN_DRAIN_DELAY` as Go durations, SHALL also require `GA4_API_SECRET`, `GA4_MEASUREMENT_ID` and `GA4_EXPORT_DATASET` when `ENV` is strict, SHALL accept `OTEL_SERVICE_NAME`, and SHALL keep every existing cross-field validation of ports, batch size, tracking thresholds, the DuckDB path and GA4 settings.
 
 #### Scenario: ENV is required
 - **WHEN** `Load` runs with `ENV` unset
@@ -49,7 +49,7 @@ Each binary (`consumer`, `ga4-relay`, `ga4import`) SHALL be a `main.go` that onl
 - **VERIFIED BY**: `analytics` `internal/config` `TestValidateRejectsNonPositiveBatchSize`
 
 #### Scenario: A missing DuckDB path is rejected
-- **WHEN** `Load` runs with `WAREHOUSE_DRIVER=duckdb` and `DUCKDB_PATH` set to an empty string
+- **WHEN** `Load` runs with `DUCKDB_PATH` set to an empty string
 - **THEN** it returns an error naming `DUCKDB_PATH`
 - **VERIFIED BY**: `analytics` `internal/config` `TestValidateRejectsEmptyDuckDBPath`
 
@@ -204,40 +204,6 @@ Every `analytics` log line about a consumed record SHALL carry `key_fp`, compute
 - **THEN** construction returns an error and no consumer starts
 - **VERIFIED BY**: `analytics` `internal/app` `TestEmptyLogKeyFPSecretRefusesBoot`
 
-### Requirement: Readiness reflects the warehouse only, liveness reflects the process, shutdown drains first
-
-The consumer SHALL serve `grpc.health.v1.Health` with an overall status that is NOT_SERVING while the DuckDB ping fails, and a `liveness` service that is SERVING independently of it until shutdown. WHERE the warehouse is DuckDB the process also answers the query RPCs of the gateway, so Kafka SHALL NOT be a readiness check: no Kafka check is registered, and a broker outage SHALL leave the overall status unchanged. WHERE the warehouse is not DuckDB the process only consumes, and it SHALL register the `Check` of each of its consumers, so the overall status is NOT_SERVING while Kafka is unreachable. WHEN the process receives a stop signal, THE SYSTEM SHALL set the overall and `liveness` status to NOT_SERVING before the gRPC server stops, SHALL stop the Kafka workers only after the server has stopped, and SHALL close the warehouse after the workers.
-
-#### Scenario: A warehouse outage flips readiness and not liveness
-- **WHEN** the DuckDB ping check returns an error
-- **THEN** the overall health status becomes NOT_SERVING within one health interval plus 1 s (6 s with `healthx.DefaultInterval`; the test injects a 200 ms interval through the `app` test seam and asserts NOT_SERVING within 1.2 s) and `liveness` stays SERVING
-- **VERIFIED BY**: `analytics` `internal/app` `TestWarehouseOutageFlipsReadinessNotLiveness`
-
-#### Scenario: A Kafka outage does not flip readiness
-- **WHEN** the consumer runs on DuckDB with `KAFKA_BROKERS` pointing at a closed port and the DuckDB ping succeeds
-- **THEN** the overall health status stays SERVING for 10 s (two health intervals) and the registered check names are exactly `duckdb`
-- **VERIFIED BY**: `analytics` `internal/app` `TestKafkaOutageDoesNotFlipReadiness`
-
-#### Scenario: Shutdown drains health before the server stops
-- **WHEN** the run context is cancelled while a client holds a health watch
-- **THEN** the watch receives NOT_SERVING for the overall service before the server stops
-- **VERIFIED BY**: `analytics` `internal/app` `TestShutdownDrainsHealthBeforeServerStops`
-
-#### Scenario: Workers outlive the server and flush on the way out
-- **WHEN** the run context is cancelled while the batch consumer holds a fetched batch
-- **THEN** the batch is written before the warehouse closer runs
-- **VERIFIED BY**: `analytics` `internal/app` `TestWorkersStopAfterServerAndBeforeWarehouseClose`
-
-#### Scenario: A BigQuery warehouse serves health only
-- **WHEN** the consumer runs with `WAREHOUSE_DRIVER=bigquery` and a stub writer that is not a DuckDB writer
-- **THEN** a call to `GetSellerFunnel` returns `Unimplemented` and the health service `liveness` answers SERVING
-- **VERIFIED BY**: `analytics` `internal/app` `TestNonDuckDBWarehouseServesHealthOnly`
-
-#### Scenario: A consumer without query RPCs is not ready while Kafka is down
-- **WHEN** the consumer runs with a warehouse that is not DuckDB, the broker stops and later starts again
-- **THEN** the overall status turns NOT_SERVING within 10 s and SERVING again within 60 s of the restart, and `liveness` stays SERVING
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/app` `TestReadinessFollowsKafkaWhenNoQueryIsServed`
-
 ### Requirement: The query service authorizes in each handler and does not leak internal errors
 
 Each `AnalyticsQueryService` handler SHALL authorize before any repository call: seller RPCs (`GetSellerFunnel`, `GetRevenueBreakdown`, `GetDemandForecast`) SHALL return `Unauthenticated` for no or anonymous principal, SHALL allow a user whose id equals `seller_id` or a principal holding the exact `admin` scope, and SHALL return `PermissionDenied` otherwise; admin RPCs (`GetPlatformOrderSummary`, `ListRecentOrders`, `GetTrackingQualityReport`, `GetRecommendationPerformance`, `GetChannelFunnel`) SHALL require the exact `admin` scope. An error that is not a gRPC status or a mapped sentinel SHALL reach the caller as `Internal` with the message `internal error`; a context cancellation SHALL map to `Canceled` and a deadline to `DeadlineExceeded`. Clients SHALL NOT depend on the text of `PermissionDenied` and `Internal` errors, which changed from `insufficient_scope: missing "admin"` and driver-derived text to the SDK's `missing scope` and `internal error`; only the status code is contract.
@@ -294,7 +260,7 @@ Each `AnalyticsQueryService` handler SHALL authorize before any repository call:
 
 ### Requirement: The tracking and order consumer commits only after a durable write and dead-letters a poison batch within the retry budget
 
-The tracking and order consumer SHALL be a `consume.BatchConsumer` on `KAFKA_ANALYTICS_TOPIC` and `KAFKA_ORDER_TOPIC` in group `KAFKA_CONSUMER_GROUP`, SHALL fetch at most `BATCH_MAX_SIZE` records and wait at most `BATCH_FLUSH_INTERVAL_SECONDS` per fetch, SHALL write the tracking rows and order-fact rows of a fetch and return success only when both writes succeed so the SDK commits, SHALL return a write error unchanged so the SDK retries the same batch for a retry budget of 25 s counted from its first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then dead-letters it to `KAFKA_DLQ_TOPIC` and commits, SHALL skip an envelope that is neither a tracking event nor an order event, and SHALL count and skip an undecodable record without dead-lettering the other records of its batch.
+The tracking and order consumer SHALL be a `consume.BatchConsumer` on `KAFKA_ANALYTICS_TOPIC` and `KAFKA_ORDER_TOPIC` in group `KAFKA_CONSUMER_GROUP`, SHALL fetch at most `BATCH_MAX_SIZE` records and wait at most `BATCH_FLUSH_INTERVAL_SECONDS` per fetch, SHALL write the tracking rows and order-fact rows of a fetch and return success only when both writes succeed so the SDK commits, SHALL return a write error unchanged so the SDK retries the same batch for a retry budget of 25 s counted from its first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then dead-letters it to `KAFKA_DLQ_TOPIC` and commits, SHALL skip an envelope that is neither a tracking event nor an order event, and SHALL send an undecodable record to `KAFKA_DLQ_TOPIC` after the other records of its batch are written, without dead-lettering those. The dead-letter copy SHALL go through the redacting producer and carry the SDK `dlq-*` headers, and no header or log line SHALL contain the record key. Decode failures SHALL be counted once per handled batch, after its writes succeeded. When the dead-letter write fails, no offset of the batch SHALL be committed, and handling the batch again SHALL add no duplicate row.
 
 #### Scenario: A poison batch is dead-lettered within the retry budget and the group moves on
 - **WHEN** a batch of 2 tracking records is produced to `analytics.events` on a Redpanda broker and the warehouse writer fails every write
@@ -318,17 +284,17 @@ The tracking and order consumer SHALL be a `consume.BatchConsumer` on `KAFKA_ANA
 
 #### Scenario: An undecodable tracking payload is counted and the rest of the batch is written
 - **WHEN** a batch holds one record of type `platform.analytics.v1.TrackingEvent` with a corrupt payload and 2 valid tracking records
-- **THEN** the writer holds 2 rows, the decode-failure counter increases by 1 and the handler returns nil
+- **THEN** the writer holds 2 rows, the decode-failure counter increases by 1 and the handler names only the corrupt record for the dead-letter topic
 - **VERIFIED BY**: `analytics` `internal/events` `TestUndecodableRecordIsCountedAndTheRestIsWritten`
 
 #### Scenario: A failing decode counter does not block the batch
 - **WHEN** a batch holds one corrupt tracking record and 2 valid tracking records and `RecordDecodeFailures` returns an error
-- **THEN** the error is logged with `key_fp`, the writer holds 2 rows and the handler returns nil
+- **THEN** the error is logged, the writer holds 2 rows and the handler names only the corrupt record for the dead-letter topic
 - **VERIFIED BY**: `analytics` `internal/events` `TestDecodeCounterFailureDoesNotFailTheBatch`
 
 #### Scenario: A record with an empty key does not fail the batch
 - **WHEN** the batch handler receives a corrupt record whose key is empty
-- **THEN** the handler returns nil and the log line carries the `key_fp` of the empty key
+- **THEN** the handler names that record for the dead-letter topic and the log line carries the `key_fp` of the empty key
 - **VERIFIED BY**: `analytics` `internal/events` `TestEmptyKeyRecordIsHandled`
 
 #### Scenario: A maximum-size batch is handled well inside the rebalance timeout
@@ -340,6 +306,21 @@ The tracking and order consumer SHALL be a `consume.BatchConsumer` on `KAFKA_ANA
 - **WHEN** the consumer options are built from `BATCH_MAX_SIZE=500` and `BATCH_FLUSH_INTERVAL_SECONDS=2`
 - **THEN** `MaxPollRecords` is 500, `RetryBudget` is 25 s with no `MaxAttempts`, the fetch max wait is 2 s and the dead-letter topic is `analytics.events.dlq`
 - **VERIFIED BY**: `analytics` `internal/events` `TestMainConsumerOptionsFromSettings`
+
+#### Scenario: One bad record among 100 does not cost the other 99
+- **WHEN** a batch of 99 valid tracking records and 1 undecodable record is handled twice on a DuckDB warehouse
+- **THEN** the table holds 99 rows and each run names only the undecodable record for the dead-letter topic
+- **VERIFIED BY**: `analytics` `internal/events` `TestOneBadRecordAmong100IsNamedAndTheRestIsWrittenOnce`
+
+#### Scenario: A failed write counts no decode failure
+- **WHEN** a batch holds an undecodable record and the warehouse write of the others fails
+- **THEN** the handler returns the write error for retry, names no record for the dead-letter topic and does not change the decode-failure counter
+- **VERIFIED BY**: `analytics` `internal/events` `TestWriteFailureComesBeforeDecodeFailures`
+
+#### Scenario: Undecodable records of both topics land on their dead-letter topics
+- **WHEN** a record that is not an `EventEnvelope` and then a valid record are produced to `analytics.events` and to `listing.events` on a Redpanda broker
+- **THEN** each bad record appears on `analytics.events.dlq` or `listing.events.analytics.dlq` with its key, value and `dlq-*` headers within 30 s, no `dlq-*` header contains the key, and both valid records are stored
+- **VERIFIED BY**: `analytics` `internal/app` `TestUndecodableRecordsAreDeadLetteredAndLaterOnesStored`
 
 ### Requirement: analytics uses the shared make and lint files and runs from the root stack
 
@@ -425,7 +406,7 @@ The relay SHALL consume `analytics.events` and `order.events` through `consume.C
 
 ### Requirement: The listing and engagement consumers use the SDK and skip types they do not need
 
-The listing consumer SHALL be a `consume.BatchConsumer` on `KAFKA_LISTING_TOPIC` in group `KAFKA_LISTING_CONSUMER_GROUP` starting at the earliest offset with dead-letter topic `KAFKA_LISTING_DLQ_TOPIC` and a `RetryBudget` of 25 s without `MaxAttempts`, and SHALL skip and log an undecodable record without dead-lettering its batch. The engagement consumer SHALL be a `consume.Consumer` on `ENGAGEMENT_EVENTS_TOPIC` in group `ENGAGEMENT_CONSUMER_GROUP` whose handler SHALL return `consume.Permanent` for an undecodable envelope or payload, so the SDK writes it to `ENGAGEMENT_DLQ_TOPIC` and commits, SHALL acknowledge a well-formed envelope whose type has no engagement fact without writing a row or a dead-letter record, and SHALL write every other decodable record to `engagement_facts`, with `MaxPollRecords` set to 1 and a `RetryBudget` of 25 s without `MaxAttempts`, so that `MaxPollRecords x (RetryBudget + 2 x one write of at most 5 s)` is 35 s, under the 60 s group rebalance timeout. The identity-events erasure consumer (`ERASURE_CONSUMER_GROUP`) SHALL use the same `MaxPollRecords` and `RetryBudget`.
+The listing consumer SHALL be a `consume.BatchConsumer` on `KAFKA_LISTING_TOPIC` in group `KAFKA_LISTING_CONSUMER_GROUP` starting at the earliest offset with dead-letter topic `KAFKA_LISTING_DLQ_TOPIC` and a `RetryBudget` of 25 s without `MaxAttempts`, and SHALL send an undecodable record to that topic, through the redacting producer, after the other records of its batch are upserted, without dead-lettering those. The one-off `listing-replay` job SHALL log and skip an undecodable record, because the live consumer has sent it to the dead-letter topic. The engagement consumer SHALL be a `consume.Consumer` on `ENGAGEMENT_EVENTS_TOPIC` in group `ENGAGEMENT_CONSUMER_GROUP` whose handler SHALL return `consume.Permanent` for an undecodable envelope or payload, so the SDK writes it to `ENGAGEMENT_DLQ_TOPIC` and commits, SHALL acknowledge a well-formed envelope whose type has no engagement fact without writing a row or a dead-letter record, and SHALL write every other decodable record to `engagement_facts`, with `MaxPollRecords` set to 1 and a `RetryBudget` of 25 s without `MaxAttempts`, so that `MaxPollRecords x (RetryBudget + 2 x one write of at most 5 s)` is 35 s, under the 60 s group rebalance timeout. The identity-events erasure consumer (`ERASURE_CONSUMER_GROUP`) SHALL use the same `MaxPollRecords` and `RetryBudget`.
 
 #### Scenario: The listing consumer starts at the earliest offset in its own group
 - **WHEN** the listing consumer spec is built from the default settings
@@ -439,7 +420,7 @@ The listing consumer SHALL be a `consume.BatchConsumer` on `KAFKA_LISTING_TOPIC`
 
 #### Scenario: An undecodable listing record is skipped and the batch is upserted
 - **WHEN** a listing batch holds 1 corrupt record and 2 valid `ListingChanged` records
-- **THEN** the writer upserts 2 listing rows and the handler returns nil
+- **THEN** the writer upserts 2 listing rows and the handler names only the corrupt record for the dead-letter topic
 - **VERIFIED BY**: `analytics` `internal/events` `TestListingBatchSkipsUndecodableRecord`
 
 #### Scenario: Engagement polls fit the rebalance timeout
@@ -471,3 +452,27 @@ The listing consumer SHALL be a `consume.BatchConsumer` on `KAFKA_LISTING_TOPIC`
 - **WHEN** a record that is not an `EventEnvelope` and then a valid `FavoriteAdded` record are produced to `engagement.events` on a Redpanda broker and the engagement consumer runs
 - **THEN** a record with the same key and the headers `dlq-source-topic` and `dlq-error` appears on `engagement.events.analytics.dlq` within 30 s and the favourite reaches `engagement_facts`
 - **VERIFIED BY**: `analytics` `internal/app` `TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn`
+
+### Requirement: Readiness follows DuckDB, liveness reflects the process, shutdown drains first
+
+The consumer SHALL serve `grpc.health.v1.Health` with an overall status that is NOT_SERVING while the DuckDB ping fails, and a `liveness` service that is SERVING independently of it until shutdown. The process also answers the query RPCs of the gateway, so Kafka SHALL NOT be a readiness check: no Kafka check is registered, and a broker outage SHALL leave the overall status unchanged. WHEN the process receives a stop signal, THE SYSTEM SHALL set the overall and `liveness` status to NOT_SERVING before the gRPC server stops, SHALL stop the Kafka workers only after the server has stopped, and SHALL close the warehouse after the workers.
+
+#### Scenario: A warehouse outage flips readiness and not liveness
+- **WHEN** the DuckDB ping check returns an error
+- **THEN** the overall health status becomes NOT_SERVING within one health interval plus 1 s (6 s with `healthx.DefaultInterval`; the test injects a 200 ms interval through the `app` test seam and asserts NOT_SERVING within 1.2 s) and `liveness` stays SERVING
+- **VERIFIED BY**: `analytics` `internal/app` `TestWarehouseOutageFlipsReadinessNotLiveness`
+
+#### Scenario: A Kafka outage does not flip readiness
+- **WHEN** the consumer runs with `KAFKA_BROKERS` pointing at a closed port and the DuckDB ping succeeds
+- **THEN** the overall health status stays SERVING for 10 s (two health intervals) and the registered check names are exactly `duckdb`
+- **VERIFIED BY**: `analytics` `internal/app` `TestKafkaOutageDoesNotFlipReadiness`
+
+#### Scenario: Shutdown drains health before the server stops
+- **WHEN** the run context is cancelled while a client holds a health watch
+- **THEN** the watch receives NOT_SERVING for the overall service before the server stops
+- **VERIFIED BY**: `analytics` `internal/app` `TestShutdownDrainsHealthBeforeServerStops`
+
+#### Scenario: Workers outlive the server and flush on the way out
+- **WHEN** the run context is cancelled while the batch consumer holds a fetched batch
+- **THEN** the batch is written before the warehouse closer runs
+- **VERIFIED BY**: `analytics` `internal/app` `TestWorkersStopAfterServerAndBeforeWarehouseClose`
