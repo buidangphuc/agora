@@ -5475,6 +5475,63 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by TestCloseKeepsOtherClientWorking"
 
+  - id: go-sdk.only-the-named-records-of-a-batch-go-to-the-dlq
+    title: "Only the named records of a batch go to the DLQ"
+    persona: guest
+    priority: P2
+    summary: "Only the named records of a batch go to the DLQ"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch handler returns a PartialError that names one of two records"
+      - "Then only that record is on the DLQ and the batch is committed once"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorDeadLettersOnlyTheNamedRecords"
+    notes: "Platform library behaviour with no user journey."
+
+  - id: go-sdk.a-failed-dead-letter-write-of-a-named-record-commits-nothing
+    title: "A failed dead-letter write of a named record commits nothing"
+    persona: guest
+    priority: P2
+    summary: "A failed dead-letter write of a named record commits nothing"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the dead-letter write of a named record fails with an error that no retry can fix"
+      - "Then Run returns the error and nothing is committed"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorDeadLetterFailureCommitsNothing"
+    notes: "Platform library behaviour with no user journey."
+
+  - id: go-sdk.an-index-outside-the-batch-dead-letters-the-whole-batch
+    title: "An index outside the batch dead-letters the whole batch"
+    persona: guest
+    priority: P2
+    summary: "An index outside the batch dead-letters the whole batch"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a PartialError names a record outside the batch"
+      - "Then every record of the batch is on the DLQ"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorOutsideTheBatchDeadLettersAll"
+    notes: "Platform library behaviour with no user journey."
+
   - id: go-sdk.a-poison-batch-is-dead-lettered-after-the-attempt-limit
     title: "A poison batch is dead-lettered after the attempt limit"
     persona: guest

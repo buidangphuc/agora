@@ -459,6 +459,8 @@ inputs:
     - package-lock.json
   ai:
     - "{proto}/"
+  gateway:
+    - "{web}/analytics/testdata/"
   identity:
     - "{compose}/services.yaml"
   promotion:

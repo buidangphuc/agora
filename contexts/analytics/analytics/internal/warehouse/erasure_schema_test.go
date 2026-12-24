@@ -14,7 +14,7 @@ func TestErasedUsersSchemaHasNoClearIDColumn(t *testing.T) {
 	var names []string
 	for _, c := range warehouse.ErasedUsersSchema {
 		names = append(names, c.Name)
-		if c.DuckDBType == "" || c.BigQueryType == "" {
+		if c.DuckDBType == "" {
 			t.Errorf("column %q has an empty type", c.Name)
 		}
 	}

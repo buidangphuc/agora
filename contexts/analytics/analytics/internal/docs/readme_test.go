@@ -38,3 +38,23 @@ func TestTask3_ReadmeEngagementFactsRowListsReviewID(t *testing.T) {
 		t.Errorf("engagement_facts row missing review_id")
 	}
 }
+
+func TestReadmeStatesRetentionAndDeadLetterRules(t *testing.T) {
+	if row := rowContaining(t, "| Produce | `analytics.events.dlq`"); !strings.Contains(row, "listing.events.analytics.dlq") || !strings.Contains(row, "7 days") {
+		t.Errorf("dead-letter row does not name the listing topic and the 7 days: %s", row)
+	}
+	if row := rowContaining(t, "| `ga4_relay_erased`"); !strings.Contains(row, "ERASURE_TOMBSTONE_SECRET") {
+		t.Errorf("ga4_relay_erased row does not name its secret: %s", row)
+	}
+	b, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	if strings.Contains(text, "there is no dead-letter topic for them") {
+		t.Error("README still says that undecodable records have no dead-letter topic")
+	}
+	if !strings.Contains(text, "until the relay reads the next denied event") {
+		t.Error("README does not state the accepted lag of the relay after a withdrawal")
+	}
+}
