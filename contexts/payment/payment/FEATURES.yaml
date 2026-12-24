@@ -1756,6 +1756,9 @@ features:
       - "Settle that loses the race to the void is refused"
     tags: [payment, unpaid-cancel]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/settle_race_test.go::TestALostPaymentRaceReportsTheStateThatWon"
     notes: "payment-unpaid-cancel: verified by a unit test named on the spec scenario's VERIFIED BY line."
 
   - id: payment.puc-settle-on-an-order-already-cancelled-upstream-is-refused-and-voided
@@ -2987,6 +2990,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/handler_classify_test.go::TestAnApplierFailureReachesTheConsumeLoopWithItsRetryClass"
     notes: "VERIFIED BY payment `internal/settlement` `TestConsumer_TransientErrorRetriedThenDLQ`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.the-consumers-retry-by-a-25-second-budget-one-record-per-poll
@@ -3343,6 +3349,9 @@ features:
     tags: [payment, user-erasure]
     status: automated
     covered_by: "payment/payout_obligations.feature::PAY-1 Balance, hold and pending payouts are reported"
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestPayoutObligationsKeepTheirFieldsAndUseTheHoldPolicy"
     notes: "commerce-user-erasure: e2e in payment/payout_obligations.feature (green: test_payout_obligations.py::test_pay1_balance_hold_and_pending_payouts_are_reported)."
 
   - id: payment.pay-2-a-buyer-with-no-wallet-reads-zeros
@@ -3421,6 +3430,9 @@ features:
       - "Then the call fails with `INVALID_ARGUMENT`"
     tags: [payment, user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestARefusedObligationsCallNeverReadsTheLedger"
     notes: "VERIFIED BY contexts/payment/payment/internal/rpc TestGetPayoutObligationsRejectsEmptyUserID. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
 
   - id: payment.pay-7-a-user-principal-is-refused
@@ -3438,6 +3450,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsRefusesCallers"
+        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestARefusedObligationsCallNeverReadsTheLedger"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-8-a-service-principal-without-the-scope-is-refused
@@ -3455,6 +3468,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsRefusesCallers"
+        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestARefusedObligationsCallNeverReadsTheLedger"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-9-an-anonymous-caller-is-refused
@@ -3504,6 +3518,9 @@ features:
       - "Then the call fails with a non-OK gRPC status and the response carries no balances"
     tags: [payment, user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestUnreadableObligationsAreAnErrorAndNeverZeros"
     notes: "VERIFIED BY contexts/payment/payment/internal/rpc TestGetPayoutObligationsStoreFailure. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
 
   - id: payment.per-1-bank-details-are-masked-and-money-records-are-kept
@@ -3583,6 +3600,9 @@ features:
       - "Then no row changes and the record is written to `identity.events.payment.dlq`"
     tags: [payment, user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/user_erasure_unit_test.go::TestOnlyAMalformedErasureEventIsPermanent"
     notes: "VERIFIED BY contexts/payment/payment/internal/app TestErasureConsumerParksMalformed. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
 
   - id: payment.per-6-a-store-error-is-retried-and-leaves-no-partial-erasure
@@ -3598,6 +3618,9 @@ features:
       - "Then no payout request is masked until the database recovers, the record is retried, and afterwards all of S's payout requests are masked and the DLQ is empty"
     tags: [payment, user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/user_erasure_unit_test.go::TestOnlyAMalformedErasureEventIsPermanent"
     notes: "VERIFIED BY contexts/payment/payment/internal/store TestEraseSellerPayoutsRollsBack. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
 
   - id: payment.per-7-other-identity-events-are-ignored
@@ -3612,6 +3635,9 @@ features:
       - "Then no payout request changes"
     tags: [payment, user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/user_erasure_unit_test.go::TestOnlyAMalformedErasureEventIsPermanent"
     notes: "VERIFIED BY contexts/payment/payment/internal/app TestErasureConsumerIgnoresOtherEvents. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
 
   - id: payment.per-8-payout-history-shows-the-mask
@@ -4363,6 +4389,9 @@ features:
     tags: [fintech, monetization]
     status: automated
     covered_by: "payment/psc_commission.feature::A paid order books 5% on subtotal minus shop voucher"
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/commission_base_test.go::TestCommissionIsChargedOnTheItemsAfterTheShopDiscount"
     notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: payment.psc-the-platform-voucher-and-shipping-are-outside-the-base
@@ -4384,6 +4413,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/settlement/breakdown_test.go::TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher"
+        - "contexts/payment/payment/internal/payment/commission_base_test.go::TestCommissionIsChargedOnTheItemsAfterTheShopDiscount"
       integration:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -4458,6 +4488,9 @@ features:
     - monetization
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestTheBreakdownCreditNeedsAllFourConsistentFields"
     notes: "VERIFIED BY `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_EventWithoutTheBreakdownBooksNoCommission`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment-settlement-commission.a-zero-commission-writes-no-row
@@ -4492,6 +4525,9 @@ features:
     - monetization
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestTheBreakdownCreditNeedsAllFourConsistentFields"
     notes: "VERIFIED BY `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_InconsistentBreakdownIsParkedAndWritesNothing`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment-settlement-commission.a-failed-commission-insert-rolls-back-the-credit
@@ -5769,6 +5805,9 @@ features:
       - "Then B receives a new payout owned by B, A's payout is unchanged, and a user who is not the `seller_id` still gets `PERMISSION_DENIED`"
     tags: [fintech, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_reference_test.go::TestPayoutLedgerReferencesAreStableAndDistinctPerSellerAndKey"
     notes: "VERIFIED BY payment `internal/payment` `TestRequestPayoutKeyIsScopedPerSeller`. Service-level only, no e2e scenario."
 
   - id: payment.seller-payout-holdback.completing-a-payout-moves-the-row-and-the-ledger-entry-out-of-pending
