@@ -14,11 +14,13 @@ id order.
 
 - **WHEN** a buyer checks out quantity 2 of a listing with stock 10
 - **THEN** a `ListingStockChanged` envelope keyed by that listing id with stock 8 appears on `listing.events`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/app/stock_events_test.go` `TestRunAnnouncesEveryStockChangeOnListingEvents`; `contexts/catalog/listing/internal/store/pg_stock_events_test.go` `TestPG_StockEvents_RealChangesOnly`
 
 #### Scenario: A cancel announces the restored stock
 
 - **WHEN** the buyer then cancels that order
 - **THEN** a later `ListingStockChanged` envelope for the listing with stock 10 appears on `listing.events`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/app/stock_events_test.go` `TestRunAnnouncesEveryStockChangeOnListingEvents`; `contexts/catalog/listing/internal/store/pg_stock_events_test.go` `TestPG_StockEvents_RealChangesOnly`
 
 #### Scenario: A returned variant announces the committed base stock
 - **GIVEN** a base reserve of 2 on a listing with base stock 10 has built its event and is not committed
