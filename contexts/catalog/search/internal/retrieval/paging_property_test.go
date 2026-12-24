@@ -136,3 +136,46 @@ func TestHybridPagesStayDisjointWhenBothLegsRankAListingBelowTheFirstFifty(t *te
 		t.Errorf("pages hold %d listings, %d distinct, first %s; want 159 distinct with both first", len(joined), len(seen), joined[0])
 	}
 }
+
+type facetedRankedIndex struct{ rankedIndex }
+
+func (f *facetedRankedIndex) FacetsForIDs(_ context.Context, ids []string, _ map[string]string) (index.Facets, error) {
+	return index.Facets{Categories: []index.FacetBucket{{Key: "fused", Count: int64(len(ids))}}}, nil
+}
+
+func TestHybridTotalPromisesOnlyPagesThatHoldListings(t *testing.T) {
+	for name, tc := range map[string]struct {
+		lexical, size int
+		total         int64
+	}{
+		"lexical matches inside the window":                    {lexical: 150, size: 20, total: 200},
+		"lexical matches inside the window, last page crosses": {lexical: 150, size: 30, total: 200},
+		"lexical matches fill the window":                      {lexical: 200, size: 20, total: 200},
+		"lexical matches beyond the window":                    {lexical: 250, size: 20, total: 250},
+		"lexical matches beyond the window, a page crosses":    {lexical: 250, size: 30, total: 250},
+	} {
+		t.Run(name, func(t *testing.T) {
+			idx := &facetedRankedIndex{rankedIndex{lex: numbered("lex", tc.lexical), sem: numbered("sem", 200)}}
+			engine := retrieval.NewEngine(idx, constantEmbed{}, nil, config.Retrieval{
+				EnableHybridSearch: true, HybridFusionWindow: 200, SemanticMinScore: -1,
+			})
+			for from := 0; from < int(tc.total); from += tc.size {
+				res, mode, _, err := engine.Execute(context.Background(), retrieval.SearchParams{
+					Query: "shoes", SearchMode: searchv1.SearchMode_SEARCH_MODE_HYBRID, From: from, Size: tc.size,
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if res.Total != tc.total {
+					t.Errorf("page at %d: total = %d, want %d", from, res.Total, tc.total)
+				}
+				if want := min(tc.size, int(tc.total)-from); len(res.Hits) != want {
+					t.Errorf("page at %d holds %d listings, want %d", from, len(res.Hits), want)
+				}
+				if mode == retrieval.ModeHybrid && tc.lexical <= 200 && res.Facets.Categories[0].Count != tc.total {
+					t.Errorf("page at %d: facets count %d listings, want %d", from, res.Facets.Categories[0].Count, tc.total)
+				}
+			}
+		})
+	}
+}

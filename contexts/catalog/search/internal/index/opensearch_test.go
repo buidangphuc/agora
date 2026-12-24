@@ -418,6 +418,28 @@ func TestFilters_SameClausesInBothLegs(t *testing.T) {
 	}
 }
 
+func TestBothLegsLeaveTheEmbeddingOutOfTheHits(t *testing.T) {
+	var captured capturedRequest
+	idx := fakeOpenSearch(t, 200, `{"hits": {"total": {"value": 0}, "hits": []}}`, &captured)
+	for leg, search := range map[string]func() error{
+		"lexical": func() error {
+			_, err := idx.Search(context.Background(), "x", nil, "", 0, 0, 0, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, 200)
+			return err
+		},
+		"semantic": func() error {
+			_, err := idx.SearchVector(context.Background(), []float32{0.1}, nil, "", 0, 0, 0, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, 200)
+			return err
+		},
+	} {
+		if err := search(); err != nil {
+			t.Fatalf("%s: %v", leg, err)
+		}
+		if !strings.Contains(captured.body, `"_source":{"excludes":["embedding"]}`) {
+			t.Errorf("%s leg asks for the embedding of every hit: %s", leg, captured.body)
+		}
+	}
+}
+
 // FacetsForIDs aggregates over exactly the given ids under the same filters.
 func TestFacetsForIDs_RestrictsToIDsAndFilters(t *testing.T) {
 	var captured capturedRequest
