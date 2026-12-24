@@ -690,6 +690,17 @@ def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_
     assert "minio" not in ae.closure(services, {"gateway"})
 
 
+def test_the_buyer_address_in_mails_follows_the_env_ports_without_starting_the_buyer():
+    services = {
+        **SERVICES,
+        "buyer": {"image": "agora-buyer:local", "ports": [{"published": "3000", "target": 3000}]},
+        "notification": {"image": "agora-notification:local", "environment": {"BUYER_APP_URL": "http://localhost:3000"}},
+    }
+    ov = ae.make_override("q7", services, [], ae.port_map(services, 0))["services"]
+    assert ov["notification"]["environment"] == {"BUYER_APP_URL": "http://localhost:33000"}
+    assert ae.closure(services, {"notification"}) == {"notification"}
+
+
 def test_override_points_listing_code_default_storage_at_env_minio():
     services = {
         "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
