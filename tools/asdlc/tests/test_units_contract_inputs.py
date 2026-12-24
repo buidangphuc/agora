@@ -33,3 +33,10 @@ def test_the_store_images_select_the_units_whose_tests_read_them():
 @pytest.mark.parametrize("path", ["{compose}/services.yaml", "{gitops}/platform/recsys/cronjob.yaml"])
 def test_the_files_scanned_for_the_serving_half_select_finetune(path):
     assert "finetune" in selected(REAL.expand(path))
+
+
+@pytest.mark.parametrize("path", [
+    "{compose}/services.yaml", "{compose}/topics.txt", "{analytics}/internal/config/config.go",
+])
+def test_the_files_scanned_for_the_erasure_topics_select_recsys(path):
+    assert "recsys" in selected(REAL.expand(path))

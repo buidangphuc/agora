@@ -478,6 +478,9 @@ inputs:
     - "{modelregistry}/"
     - "{featurestore}/tests/golden/"
     - "{compose}/infra.yaml"
+    - "{compose}/services.yaml"
+    - "{compose}/topics.txt"
+    - "{analytics}/internal/config/config.go"
   finetune:
     - "{modelregistry}/"
     - "{compose}/services.yaml"

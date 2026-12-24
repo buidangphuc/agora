@@ -7,8 +7,10 @@ from pathlib import Path
 from recsys.config import Settings
 from recsys.dataset import resolve_dataset
 from recsys.interactions import dataset_triples
-from recsys.pipeline import timestamped_interactions
+from recsys.pipeline import run, timestamped_interactions
 from recsys.spark import build_spark
+from tests.fakes import FakeQdrantClient, FakeRedis
+from tests.pipeline_fixture import ALS, outcome, settings, versions
 
 GOLDEN = Path(__file__).resolve().parents[2] / "featurestore/tests/golden/datasets/als_interactions/v3"
 
@@ -28,10 +30,10 @@ def test_resolves_the_featurestore_golden():
 
 
 def test_the_training_reads_every_row_of_the_featurestore_golden():
-    settings = Settings(dataset_dir=str(GOLDEN), spark_master="local[1]")
-    spark = build_spark(settings)
+    cfg = Settings(dataset_dir=str(GOLDEN), spark_master="local[1]")
+    spark = build_spark(cfg)
     try:
-        events = spark.read.parquet(resolve_dataset(settings).path)
+        events = spark.read.parquet(resolve_dataset(cfg).path)
         triples = {(r["user_key"], r["listing_id"]): r["weight"] for r in dataset_triples(events).collect()}
         times = {
             (r["user_id"], r["listing_id"]): r["timestamp"]
@@ -46,4 +48,22 @@ def test_the_training_reads_every_row_of_the_featurestore_golden():
         ("u1", "L1"): 0.0,
         ("u1", "L2"): 3600.0,
         ("u2", "L1"): 7200.0,
+    }
+
+
+def test_the_registered_model_names_the_featurestore_golden(reg):
+    cfg = settings(GOLDEN, "g1", reg, gate_max_list_overlap=1.0)
+
+    summary = run(cfg, redis_client=FakeRedis(), qdrant_client=FakeQdrantClient())
+
+    (manifest_file,) = GOLDEN.glob("*.manifest.json")
+    manifest = json.loads(manifest_file.read_text())
+    (version,) = versions(reg, ALS)
+    tags = reg.tags(ALS, version)
+    assert outcome(reg, ALS, version) == summary["decision"] == "promoted", summary
+    assert tags["lineage.model_version"] == summary["model_version"] == "g1"
+    assert {key: tags.get(f"lineage.{key}") for key in ("dataset", "dataset_as_of", "dataset_sha256")} == {
+        "dataset": "als_interactions@v3",
+        "dataset_as_of": manifest["as_of"],
+        "dataset_sha256": manifest["file_sha256"],
     }
