@@ -78,7 +78,7 @@ func RecordFromEnvelope(value []byte) (rec *warehouse.TrackingRecord, ok bool, e
 }
 
 // eventTypeName normalizes the EventType enum to a compact lowercase name that
-// is stable across DuckDB and BigQuery (stored as a STRING column).
+// is stable in the warehouse (stored as a VARCHAR column).
 func eventTypeName(t analyticsv1.EventType) string {
 	switch t {
 	case analyticsv1.EventType_EVENT_TYPE_SIGN_UP:

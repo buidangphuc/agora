@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -262,7 +263,7 @@ func (r *PostgresChatRepository) GetThreadMessages(ctx context.Context, threadID
 	_ = r.pool.QueryRow(ctx, countQ, threadID).Scan(&total)
 
 	const listQ = `SELECT id, thread_id, sender_id, sender_name, content, created_at, message_type, listing_id, payload
-		FROM chat_messages WHERE thread_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3`
+		FROM chat_messages WHERE thread_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`
 	rows, err := r.pool.Query(ctx, listQ, threadID, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query messages: %w", err)
@@ -277,6 +278,7 @@ func (r *PostgresChatRepository) GetThreadMessages(ctx context.Context, threadID
 		}
 		messages = append(messages, m)
 	}
+	slices.Reverse(messages)
 	return messages, total, nil
 }
 

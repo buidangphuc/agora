@@ -1,7 +1,7 @@
 # search-attribution Specification
 
 ## Purpose
-TBD - created by archiving change search-attribution. Update Purpose after archive.
+Gives every search response a request id and a model version, so that clicks and views can be traced to the ranking that produced them.
 
 ## Requirements
 

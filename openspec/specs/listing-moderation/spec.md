@@ -127,7 +127,7 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 #### Scenario: Moderation: Moderation is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin calls ModerateListing through the gateway
 - **THEN** the call returns `unavailable`, and after `audit` restarts the listing is still `pending_review` and `audit` holds 0 `listing.moderate` events for it
-- **VERIFIED BY**: e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation is refused while audit is down" (tagged `@destructive`)
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/moderation_test.go` `TestModerateListingAuditDownUnavailableNoChange`
 
 #### Scenario: Moderation: Rejected listing leaves search end to end
 - **WHEN** an admin approves a flagged listing and later bans it

@@ -1,7 +1,7 @@
 # promotion-admin-contract Specification
 
 ## Purpose
-TBD - created by archiving change p10-gaps-contract. Update Purpose after archive.
+Defines the additive proto contract for managing vouchers and flash-sale campaigns as an admin.
 
 ## Requirements
 

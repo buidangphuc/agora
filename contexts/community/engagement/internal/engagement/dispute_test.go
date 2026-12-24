@@ -408,6 +408,9 @@ func TestResolveDisputeUpdateFailureNoFactThenRetry(t *testing.T) {
 	if len(f.repo.facts) != 1 {
 		t.Fatalf("want exactly 1 fact after retry, got %d", len(f.repo.facts))
 	}
+	if len(f.audit.events) != 2 {
+		t.Fatalf("audit events = %d, want one per attempt", len(f.audit.events))
+	}
 }
 
 // Scenario: Dispute escalation: Open dispute cannot be resolved directly

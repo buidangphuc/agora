@@ -118,6 +118,24 @@ func TestErasureConsumerRedeliveryChangesNothing(t *testing.T) {
 	}
 }
 
+func TestErasureRemovesTheStoredBan(t *testing.T) {
+	r := newRig(t)
+	h := events.NewErasureConsumer(r.orders, quietLogger())
+	ban := statusChanged(t, "e-1", "u-1", identityv1.UserStatus_USER_STATUS_BANNED, timestamppb.Now())
+	if err := h.Handle(context.Background(), ban); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.banned("u-1"); n != 1 {
+		t.Fatalf("setup: banned rows = %d, want 1", n)
+	}
+	if err := h.Handle(context.Background(), userErased(t, "e-2", "u-1")); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.count(`SELECT count(*) FROM seller_enforcement`); n != 0 {
+		t.Fatalf("stored rows after the erasure = %d, want 0", n)
+	}
+}
+
 func TestErasureConsumerParksMalformed(t *testing.T) {
 	// ORD-6
 	r := newRig(t)
@@ -154,10 +172,10 @@ func TestErasureConsumerIgnoresOtherEvents(t *testing.T) {
 	h := events.NewErasureConsumer(r.orders, quietLogger())
 
 	reg := erasureEnvelope(t, "e-1", userRegisteredType, &identityv1.UserRegistered{UserId: "u-1"})
-	sc := erasureEnvelope(t, "e-2", identityStatusChangedType, &identityv1.UserStatusChanged{
-		UserId: "u-1", Status: identityv1.UserStatus_USER_STATUS_BANNED, ChangedAt: timestamppb.Now(),
+	granted := erasureEnvelope(t, "e-2", "platform.identity.v1.UserRoleGranted", &identityv1.UserRoleGranted{
+		UserId: "u-1", Role: "seller", GrantedAt: timestamppb.Now(),
 	})
-	for _, rec := range []consume.Record{reg, sc} {
+	for _, rec := range []consume.Record{reg, granted} {
 		if err := h.Handle(context.Background(), rec); err != nil {
 			t.Fatalf("ORD-8 Handle: %v", err)
 		}

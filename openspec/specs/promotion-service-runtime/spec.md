@@ -1,7 +1,7 @@
 # promotion-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change promotion-go-sdk-v1. Update Purpose after archive.
+Defines how `promotion` starts, loads its settings, applies migrations, reports health and publishes changes through its outbox.
 
 ## Requirements
 

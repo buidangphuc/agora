@@ -1,7 +1,7 @@
 # ui-cart-cross-sell Specification
 
 ## Purpose
-TBD - created by archiving change recsys-cart-cross-sell. Update Purpose after archive.
+Shows listings that are often bought together with the content of the cart.
 
 ## Requirements
 

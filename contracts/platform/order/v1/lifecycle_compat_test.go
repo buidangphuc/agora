@@ -511,6 +511,7 @@ func TestLifecycleContract_EnumsHaveFixedNamesAndNumbers(t *testing.T) {
 			"CANCEL_REASON_UNSPECIFIED=0", "CANCEL_REASON_CHANGED_MIND=1", "CANCEL_REASON_WRONG_ITEM=2",
 			"CANCEL_REASON_DAMAGED=3", "CANCEL_REASON_DELIVERY_DELAY=4", "CANCEL_REASON_OTHER=5",
 			"CANCEL_REASON_PAYMENT_EXPIRED=6", "CANCEL_REASON_ADMIN_FORCE_FAIL=7",
+			"CANCEL_REASON_SELLER_UNAVAILABLE=8",
 		},
 		"CompletedBy": {
 			"COMPLETED_BY_UNSPECIFIED=0", "COMPLETED_BY_BUYER=1", "COMPLETED_BY_SELLER=2", "COMPLETED_BY_SYSTEM=3",
@@ -833,7 +834,7 @@ func TestLifecycleContract_ConfirmReceiptAuthzAndPreconditionsAreDocumented(t *t
 func TestLifecycleContract_SystemOnlyCancelReasonsAreDocumentedAsRefusedForBuyers(t *testing.T) {
 	f := loadSet(t).file(t, orderFile)
 	cm, ok := msgFieldComment(t, f, "CancelOrderRequest", "reason_code")
-	if err := checkKeys(cm, ok, "PAYMENT_EXPIRED", "ADMIN_FORCE_FAIL", "PERMISSION_DENIED"); err != nil {
+	if err := checkKeys(cm, ok, "PAYMENT_EXPIRED", "ADMIN_FORCE_FAIL", "SELLER_UNAVAILABLE", "PERMISSION_DENIED"); err != nil {
 		t.Errorf("reason_code: %v", err)
 	}
 	cm, ok = enumValueComment(t, f, "CancelReason", "CANCEL_REASON_PAYMENT_EXPIRED")
@@ -843,6 +844,10 @@ func TestLifecycleContract_SystemOnlyCancelReasonsAreDocumentedAsRefusedForBuyer
 	cm, ok = enumValueComment(t, f, "CancelReason", "CANCEL_REASON_ADMIN_FORCE_FAIL")
 	if err := checkKeys(cm, ok, "ForceFailSaga only", "PERMISSION_DENIED"); err != nil {
 		t.Errorf("ADMIN_FORCE_FAIL: %v", err)
+	}
+	cm, ok = enumValueComment(t, f, "CancelReason", "CANCEL_REASON_SELLER_UNAVAILABLE")
+	if err := checkKeys(cm, ok, "system only", "PERMISSION_DENIED"); err != nil {
+		t.Errorf("SELLER_UNAVAILABLE: %v", err)
 	}
 }
 

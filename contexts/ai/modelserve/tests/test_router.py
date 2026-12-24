@@ -6,7 +6,9 @@ import asyncio
 import json
 
 import httpx
+import pytest
 from httpx import ASGITransport
+from prometheus_client import REGISTRY
 
 from modelserve.cache import EmbeddingCache
 from modelserve.config import Settings
@@ -267,3 +269,65 @@ def test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish() -> N
         assert (await client.post("/embed", json={"texts": ["later"]})).status_code == 200
 
     _serve(get_test_app(Slow(), max_queue_depth=2), run)
+
+
+class AnsweringUpstream(httpx.AsyncBaseTransport):
+    def __init__(self, status_code: int | None) -> None:
+        self.status_code = status_code
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if self.status_code is None:
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(self.status_code, json={"answer": "x"})
+
+
+def _observed(endpoint: str) -> dict[str, float]:
+    return {
+        sample.labels["status_code"]: sample.value
+        for metric in REGISTRY.collect()
+        for sample in metric.samples
+        if sample.name == "modelserve_request_duration_seconds_count"
+        and sample.labels["endpoint"] == endpoint
+    }
+
+
+@pytest.mark.parametrize(
+    ("path", "endpoint", "upstream", "status"),
+    [
+        ("/rerank", "rerank", 200, 200),
+        ("/rerank", "rerank", 500, 502),
+        ("/rerank", "rerank", None, 503),
+        ("/generate", "generate", 200, 200),
+        ("/generate", "generate", 502, 502),
+        ("/generate", "generate", None, 503),
+        ("/v1/chat/completions", "generate", 200, 200),
+    ],
+)
+def test_rerank_and_generate_latency_is_observed(
+    path: str, endpoint: str, upstream: int | None, status: int
+) -> None:
+    before = _observed(endpoint)
+
+    async def run(client):
+        response = await client.post(path, json={"query": "shoes", "texts": ["a"]})
+        assert response.status_code == status
+
+    _serve(get_test_app(AnsweringUpstream(upstream)), run)
+    after = _observed(endpoint)
+    changed = {code: after[code] - before.get(code, 0) for code in after}
+    assert {code: n for code, n in changed.items() if n} == {str(status): 1}
+
+
+def test_an_unexpected_error_is_observed_as_500() -> None:
+    class NotJson(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, text="not json")
+
+    before = _observed("rerank").get("500", 0)
+
+    async def run(client):
+        with pytest.raises(ValueError, match="Expecting value"):
+            await client.post("/rerank", json={"query": "shoes", "texts": ["a"]})
+
+    _serve(get_test_app(NotJson()), run)
+    assert _observed("rerank").get("500", 0) == before + 1

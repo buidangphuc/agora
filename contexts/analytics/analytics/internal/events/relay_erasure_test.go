@@ -28,18 +28,18 @@ type flakyMappings struct {
 	calls    int
 }
 
-func (f *flakyMappings) Delete(ctx context.Context, buyerID string) error {
+func (f *flakyMappings) Erase(ctx context.Context, buyerID string) error {
 	f.calls++
 	if f.calls <= f.failures {
 		return errors.New("duckdb: database is read-only")
 	}
-	return f.MappingStore.Delete(ctx, buyerID)
+	return f.MappingStore.Erase(ctx, buyerID)
 }
 
 func relayMappings(t *testing.T) (ga4relay.MappingStore, func(string) int) {
 	t.Helper()
 	w := erWriter(t)
-	store, err := ga4relay.NewSQLMappingStore(context.Background(), w.DB(), time.Now)
+	store, err := ga4relay.NewSQLMappingStore(context.Background(), w.DB(), time.Now, "test-secret")
 	require.NoError(t, err)
 	require.NoError(t, store.Put(context.Background(), "buyer-erase", "111.1"))
 	require.NoError(t, store.Put(context.Background(), "buyer-keep", "222.2"))

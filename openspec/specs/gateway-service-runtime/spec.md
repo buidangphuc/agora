@@ -1,7 +1,7 @@
 # gateway-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change gateway-go-sdk-v1. Update Purpose after archive.
+Defines how the gateway starts, loads its settings, produces tracking events, follows session revocations and reports health.
 
 ## Requirements
 

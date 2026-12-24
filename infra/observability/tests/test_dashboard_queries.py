@@ -229,6 +229,15 @@ def test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control(postgres, 
     assert series(rows, "breach") == {"control": [0], "candidate": [breach]}
 
 
+@pytest.mark.parametrize(
+    "title, column", [("P95 latency", "p95_latency_ms"), ("Token cost", "token_cost")]
+)
+def test_an_unmeasured_figure_is_no_data_and_not_zero(postgres, title, column):
+    seed_arms(postgres, control={}, candidate={column: None})
+    rows = query(postgres, "ab-arms", title)
+    assert {row["metric"] for row in rows} == {"control"}
+
+
 def test_card_click_gain_is_shown_beside_a_latency_breach(postgres):
     seed_arms(postgres, control={}, candidate={"card_click_rate": 0.3, "p95_latency_ms": 130.0})
     rows = query(postgres, "ab-arms", "Card click rate")

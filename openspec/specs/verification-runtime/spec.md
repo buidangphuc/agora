@@ -1,7 +1,7 @@
 # verification-runtime Specification
 
 ## Purpose
-TBD - created by archiving change verification-go-sdk-v1. Update Purpose after archive.
+Defines how `verification` starts, requires its database, reports health, limits reflection and mock data, and hides error details.
 
 ## Requirements
 

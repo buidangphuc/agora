@@ -1,7 +1,7 @@
 # frontend-action-errors Specification
 
 ## Purpose
-TBD - created by archiving change vietnam-time-and-frontend-guards. Update Purpose after archive.
+Makes a failed action in the web apps visible to the user and present in the log.
 
 ## Requirements
 

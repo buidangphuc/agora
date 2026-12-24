@@ -89,7 +89,7 @@ func seedMapping(t *testing.T, path string) {
 	t.Helper()
 	db, err := sql.Open("duckdb", path)
 	require.NoError(t, err)
-	store, err := ga4relay.NewSQLMappingStore(context.Background(), db, time.Now)
+	store, err := ga4relay.NewSQLMappingStore(context.Background(), db, time.Now, "local-dev-erasure-tombstone-secret")
 	require.NoError(t, err)
 	require.NoError(t, store.Put(context.Background(), relayBuyer, relayClientID))
 	require.NoError(t, db.Close())
@@ -260,14 +260,23 @@ func TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends(t *testing.
 	assert.Equal(t, 1, g.count("ord-o4"))
 }
 
-type deleteSignal struct {
+type eraseSignal struct {
 	ga4relay.MappingStore
 	done chan struct{}
 	once sync.Once
+	puts atomic.Int32
 }
 
-func (d *deleteSignal) Delete(ctx context.Context, buyerID string) error {
-	err := d.MappingStore.Delete(ctx, buyerID)
+func (d *eraseSignal) Put(ctx context.Context, buyerID, clientID string) error {
+	err := d.MappingStore.Put(ctx, buyerID, clientID)
+	if err == nil && buyerID == relayBuyer {
+		d.puts.Add(1)
+	}
+	return err
+}
+
+func (d *eraseSignal) Erase(ctx context.Context, buyerID string) error {
+	err := d.MappingStore.Erase(ctx, buyerID)
 	if err == nil {
 		d.once.Do(func() { close(d.done) })
 	}
@@ -277,7 +286,7 @@ func (d *deleteSignal) Delete(ctx context.Context, buyerID string) error {
 // Scenario: AUE-41 The relay mapping of the erased buyer is gone, so the purchase sends nothing
 func TestRelayErasedBuyerPurchaseSendsNothing(t *testing.T) {
 	brokers := testkit.Redpanda(t)
-	deleted := &deleteSignal{done: make(chan struct{})}
+	deleted := &eraseSignal{done: make(chan struct{})}
 	var relay atomic.Pointer[ga4relay.Relay]
 	app.SetHooks(t, app.Hooks{
 		WrapMappings: func(m ga4relay.MappingStore) ga4relay.MappingStore { deleted.MappingStore = m; return deleted },
@@ -300,5 +309,35 @@ func TestRelayErasedBuyerPurchaseSendsNothing(t *testing.T) {
 	produce(t, brokers, s.Kafka.OrderTopic, orderRecord(t, "ord-erased"))
 
 	testkit.Eventually(t, dlqWait, func() bool { return relay.Load() != nil && relay.Load().SkippedCount("no_client_id") == 1 })
+	assert.Zero(t, g.count(""))
+}
+
+func TestLateConsentedEventOfErasedBuyerSendsNothing(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	erased := &eraseSignal{done: make(chan struct{})}
+	var relay atomic.Pointer[ga4relay.Relay]
+	app.SetHooks(t, app.Hooks{
+		WrapMappings: func(m ga4relay.MappingStore) ga4relay.MappingStore { erased.MappingStore = m; return erased },
+		Relay:        func(r *ga4relay.Relay) { relay.Store(r) },
+	})
+	g := newGA4Stub(t, "")
+	s := baseSettings(t, brokers, relayEnv(g))
+	produce(t, brokers, s.Erasure.EventsTopic, &kgo.Record{Key: []byte(relayBuyer), Value: envelope(t, "evt-erased", erasedType, "identity",
+		marshal(t, &identityv1.UserErased{UserId: relayBuyer, ErasedAt: timestamppb.Now()}))})
+	produce(t, brokers, s.Kafka.AnalyticsTopic, &kgo.Record{Key: []byte("warm"), Value: trackingValue(t, "warm", "other-buyer", "9.9", true)})
+	produce(t, brokers, s.Kafka.OrderTopic, &kgo.Record{Key: []byte("warm"), Value: envelope(t, "evt-warm", "platform.order.v1.OrderCreatedEvent", relayBuyer, nil)})
+	p := startProc(t, app.RunGA4Relay, s)
+	select {
+	case <-erased.done:
+	case <-time.After(dlqWait):
+		t.Fatal("the relay never erased the buyer")
+	}
+
+	produce(t, brokers, s.Kafka.AnalyticsTopic, &kgo.Record{Key: []byte(relayBuyer), Value: trackingValue(t, "late", relayBuyer, relayClientID, true)})
+	testkit.Eventually(t, dlqWait, func() bool { return erased.puts.Load() == 1 })
+	produce(t, brokers, s.Kafka.OrderTopic, orderRecord(t, "ord-late"))
+	testkit.Eventually(t, dlqWait, func() bool { return relay.Load().SkippedCount("no_client_id") == 1 })
+	p.stopAndWait(t)
+
 	assert.Zero(t, g.count(""))
 }

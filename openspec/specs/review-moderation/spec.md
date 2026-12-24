@@ -112,14 +112,14 @@ Admins hide a review with an audited reason, which removes it from review lists 
 #### Scenario: Re-hide writes no second audit event, end to end
 - **WHEN** the admin hides the same review a second time through the gateway
 - **THEN** the call succeeds and QueryAuditLog still returns exactly one `review.hide` event for that review
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "An admin hides a review with an audited reason"
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/review_test.go` `TestHideReviewIdempotentNoSecondAudit`
 
 #### Scenario: Buyer cannot hide a review, end to end
 - **WHEN** a buyer calls HideReview through the gateway
 - **THEN** the gateway returns `permission_denied` and the review stays listed
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A non-admin cannot hide a review"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewNonAdminPermissionDenied`
 
 #### Scenario: Anonymous caller cannot hide a review, end to end
 - **WHEN** an anonymous client calls HideReview through the gateway
 - **THEN** the gateway returns `unauthenticated`
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A non-admin cannot hide a review"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewAnonymousUnauthenticated`

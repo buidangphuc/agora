@@ -1,7 +1,7 @@
 # q7-referral-welcome-contract Specification
 
 ## Purpose
-TBD - created by archiving change q7-referral-welcome-contract. Update Purpose after archive.
+Defines the additive proto contract for referral codes at registration, referral verdicts and rewards, and welcome vouchers.
 
 ## Requirements
 

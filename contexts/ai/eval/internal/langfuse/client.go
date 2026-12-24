@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -152,8 +153,17 @@ func asString(v any) string {
 }
 
 func asFloat(v any) *float64 {
-	f, ok := v.(float64)
-	if !ok {
+	var f float64
+	switch t := v.(type) {
+	case float64:
+		f = t
+	case string:
+		parsed, err := strconv.ParseFloat(t, 64)
+		if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
+			return nil
+		}
+		f = parsed
+	default:
 		return nil
 	}
 	return &f

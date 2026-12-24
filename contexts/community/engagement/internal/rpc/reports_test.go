@@ -503,7 +503,7 @@ func TestResolveReportSentinelMapping(t *testing.T) { // RR Listing reports: err
 			t.Fatalf("audit calls = %d, want 1", len(f.audit.calls))
 		}
 	})
-	t.Run("audit down is Unavailable and report stays open", func(t *testing.T) {
+	t.Run("audit down is Unavailable, the report stays open and a retry closes it", func(t *testing.T) {
 		f := newReportFixture(t)
 		f.seedOpen("rp-1", "L", time.Now())
 		f.audit.err = errors.New("audit down")
@@ -511,6 +511,11 @@ func TestResolveReportSentinelMapping(t *testing.T) { // RR Listing reports: err
 			t.Fatalf("want Unavailable, got %v", err)
 		}
 		f.stillOpen(t, "rp-1")
+		f.audit.err = nil
+		res, err := f.resolve(adminCtx(), "rp-1", engagementv1.ReportStatus_REPORT_STATUS_ACTIONED, "n")
+		if err != nil || res.GetReport().GetStatus() != engagementv1.ReportStatus_REPORT_STATUS_ACTIONED {
+			t.Fatalf("retry = %v, %v; want ACTIONED", res, err)
+		}
 	})
 	t.Run("close failure is Internal without detail", func(t *testing.T) {
 		f := newReportFixture(t)

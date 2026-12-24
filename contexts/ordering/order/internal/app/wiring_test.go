@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -17,6 +18,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
@@ -210,5 +212,40 @@ func TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow(t *testing.T) 
 	time.Sleep(2500 * time.Millisecond)
 	if n := len(seed.outboxPayloads(t, o.ID, "OrderPaymentReminder")); n != 1 {
 		t.Fatalf("payment reminders = %d, want 1", n)
+	}
+}
+
+func TestRunCancelsTheUnshippedOrderOfASellerBannedOnTheIdentityTopic(t *testing.T) {
+	seed := newAppSeed(t)
+	paid := seed.order(t, 1, store.OrderStatusPaid)
+	shipped := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	brokers := testkit.Redpanda(t)
+	startSweeping(t, seed.url, func(s *config.Settings) { s.Kafka.Brokers = brokers })
+
+	payload, err := proto.Marshal(&identityv1.UserStatusChanged{
+		UserId: "s", Status: identityv1.UserStatus_USER_STATUS_BANNED, ChangedAt: timestamppb.Now(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "e-1", Type: "platform.identity.v1.UserStatusChanged", Payload: payload})
+	if err != nil {
+		t.Fatal(err)
+	}
+	testkit.Produce(t, brokers, "identity.events", "s", value)
+
+	status := func(id string) store.OrderStatus {
+		o, err := seed.orders.GetOrder(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return o.Status
+	}
+	testkit.Eventually(t, 60*time.Second, func() bool { return status(paid.ID) == store.OrderStatusCancelled })
+	if n := len(seed.outboxPayloads(t, paid.ID, "OrderCancelled")); n != 1 {
+		t.Fatalf("OrderCancelled rows = %d, want 1", n)
+	}
+	if got := status(shipped.ID); got != store.OrderStatusShipped {
+		t.Fatalf("the shipped order is %v, want Shipped", got)
 	}
 }

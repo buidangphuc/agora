@@ -12,6 +12,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: "/admin/cockpit", label: "Tổng quan", ready: true },
   { href: "/admin/listings", label: "Kiểm duyệt tin đăng", ready: true },
   { href: "/admin/cases", label: "Hộp thư vụ việc", ready: true },
+  { href: "/admin/payouts", label: "Yêu cầu rút tiền", ready: true },
   { href: "/admin/users", label: "Người dùng", ready: true },
   { href: "/admin/audit", label: "Nhật ký kiểm toán", ready: true },
   { href: "/admin/vouchers", label: "Voucher sàn", ready: true },

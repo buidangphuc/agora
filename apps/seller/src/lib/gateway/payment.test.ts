@@ -5,13 +5,15 @@ import {
   PaymentMethod,
   PaymentRefundSource,
   PaymentStatus,
+  PayoutStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
 import {
   getOrderSettlement,
   getPayment,
-  requestWalletPayout,
+  listPayoutHistory,
+  requestPayout,
 } from "./payment.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -24,7 +26,8 @@ function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   const payment = {
     getOrderSettlement: vi.fn(),
     getPayment: vi.fn(),
-    requestWalletPayout: vi.fn(),
+    listPayoutHistory: vi.fn(),
+    requestPayout: vi.fn(),
     ...rpcs,
   };
   vi.mocked(makeClients).mockReturnValue({ payment } as never);
@@ -91,17 +94,81 @@ describe("payment gateway wrapper", () => {
   });
 });
 
-describe("requestWalletPayout", () => {
-  it("sends the idempotency key with the seller and amount", async () => {
+describe("requestPayout", () => {
+  it("sends the bank details and the idempotency key", async () => {
     const payment = stubPayment({
-      requestWalletPayout: vi.fn().mockResolvedValue({ entry: undefined }),
+      requestPayout: vi.fn().mockResolvedValue({ payout: undefined }),
     });
-    await requestWalletPayout("s1", 5000, "key-1");
-    expect(payment.requestWalletPayout).toHaveBeenCalledWith({
+    await requestPayout(
+      "s1",
+      {
+        amount: 5000,
+        bankCode: "VCB",
+        accountNumber: "0123456789",
+        accountName: "NGUYEN VAN A",
+      },
+      "key-1",
+    );
+    expect(payment.requestPayout).toHaveBeenCalledWith({
       sellerId: "s1",
       amount: 5000n,
+      bankCode: "VCB",
+      accountNumber: "0123456789",
+      accountName: "NGUYEN VAN A",
       idempotencyKey: "key-1",
     });
+  });
+});
+
+describe("listPayoutHistory", () => {
+  it("maps the status and the reason and drops the account details", async () => {
+    const createdAt = { seconds: 1_796_146_200n };
+    const base = {
+      bankCode: "VCB",
+      accountNumber: "0123456789",
+      accountName: "NGUYEN VAN A",
+      resolutionReason: "",
+      createdAt,
+    };
+    const payment = stubPayment({
+      listPayoutHistory: vi.fn().mockResolvedValue({
+        payouts: [
+          {
+            ...base,
+            id: "p2",
+            amount: 150000n,
+            status: PayoutStatus.REJECTED,
+            resolutionReason: "Sai số tài khoản",
+          },
+          { ...base, id: "p1", amount: 1n, status: PayoutStatus.COMPLETED },
+          { ...base, id: "p0", amount: 1n, status: PayoutStatus.PENDING },
+        ],
+      }),
+    });
+    const res = await listPayoutHistory("s1");
+    expect(payment.listPayoutHistory).toHaveBeenCalledWith({ sellerId: "s1" });
+    expect(res[0]).toEqual({
+      id: "p2",
+      amount: 150000,
+      bankCode: "VCB",
+      status: "REJECTED",
+      reason: "Sai số tài khoản",
+      createdAt: "2/12/2026",
+    });
+    expect(res.map((p) => p.status)).toEqual([
+      "REJECTED",
+      "COMPLETED",
+      "PENDING",
+    ]);
+  });
+
+  it("rejects when the call fails", async () => {
+    stubPayment({
+      listPayoutHistory: vi
+        .fn()
+        .mockRejectedValue(new ConnectError("down", Code.Unavailable)),
+    });
+    await expect(listPayoutHistory("s1")).rejects.toThrow();
   });
 });
 

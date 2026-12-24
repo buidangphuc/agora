@@ -118,7 +118,7 @@ func TestResolvePayoutAdminAndPaymentWriteServiceAreAllowed(t *testing.T) {
 	if err != nil || res.GetPayout().GetStatus() != paymentv1.PayoutStatus_PAYOUT_STATUS_REJECTED {
 		t.Fatalf("service resolve: %v err=%v", res, err)
 	}
-	_, err = f.h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: completed, Outcome: paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED})
+	_, err = f.h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: completed, Outcome: paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED, Reason: "too late"})
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("other outcome: %v, want FailedPrecondition", err)
 	}
@@ -190,7 +190,7 @@ func TestResolvePayoutIsAuditedWithResolver(t *testing.T) {
 func TestResolvePayoutRunsOnlyWhenTheAuditWriteSucceeds(t *testing.T) {
 	sink := &auditSink{err: errors.New("audit down")}
 	f, id := auditedPayoutFixture(t, sink)
-	_, err := f.h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: id, Outcome: paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED})
+	_, err := f.h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: id, Outcome: paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED, Reason: "bank refused"})
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("audit down: %v, want Unavailable", err)
 	}

@@ -89,7 +89,7 @@ func TestRequestPayoutReplayAfterBalanceDropReturnsFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-replay", "w-1", 100000); err != nil {
+	if _, err := svc.RequestPayout(ctx, "seller-replay", 100000, "VCB", "1", "A", "k-2"); err != nil {
 		t.Fatal(err)
 	}
 	again, err := svc.RequestPayout(ctx, "seller-replay", 200000, "VCB", "1", "A", "k-1")
@@ -99,8 +99,8 @@ func TestRequestPayoutReplayAfterBalanceDropReturnsFirst(t *testing.T) {
 	if again.ID != first.ID {
 		t.Fatalf("replay returned payout %q, want %q", again.ID, first.ID)
 	}
-	if debits, rows, balance := payoutTotals(ctx, t, ledger, wallets, "seller-replay"); debits != 2 || rows != 1 || balance != 0 {
-		t.Fatalf("debits=%d rows=%d balance=%d, want 2 (one is the wallet payout), 1, 0", debits, rows, balance)
+	if debits, rows, balance := payoutTotals(ctx, t, ledger, wallets, "seller-replay"); debits != 2 || rows != 2 || balance != 0 {
+		t.Fatalf("debits=%d rows=%d balance=%d, want 2, 2, 0", debits, rows, balance)
 	}
 }
 

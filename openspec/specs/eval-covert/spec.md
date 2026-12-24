@@ -212,7 +212,7 @@ consent is confirmed by `GetUserConsent`. From them it SHALL store (a) weak labe
 suggested card or add-to-cart = PASS; the same question asked again = FAIL, where "asked again" means that the same HMAC user (snapshot HMAC user id) has another snapshotted trace with the same `question_hash` (the Parquet export has session_id, principal_id and impression_id but no question text, so the snapshot's `question_hash` is used, never text) whose trace timestamp is at most 30 minutes after the
 earlier one (the FAIL goes to the earlier reply); a click or add-to-cart on a reply always wins over a repeat FAIL; and (b) per-day, per-arm aggregates in `eval_ab_daily`,
 where the day is the UTC date of the trace timestamp and the arm comes from the snapshot: `replies` (non-synthetic snapshotted traces of that arm and day), impressions, card click rate and add-to-cart rate from consented events only, and
-guardrail figures from the non-synthetic snapshotted traces of that arm and day: error rate (traces tagged `guard_error` over all traces), p95 latency (nearest rank) and mean token cost.
+guardrail figures from the non-synthetic snapshotted traces of that arm and day: error rate (traces tagged `guard_error` over all traces), p95 latency (nearest rank) and mean token cost, each over the traces that carry the figure and NULL when none does.
 Label rows keep the identity user id for consent re-verification. Pulls SHALL be idempotent. The pull is an internal job: it has no RPC.
 
 #### Scenario: ER-16 Behaviour yields weak labels
@@ -279,3 +279,8 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 - **WHEN** an export click matches a trace snapshotted only after the first pull, and a second pull runs
 - **THEN** the first pull creates no label and the second creates one PASS label
 - **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestLateSnapshotLabelledLater`
+
+#### Scenario: ER-46 An arm without figures has no latency and no cost
+- **WHEN** no trace of an arm and day carries a latency or a token cost
+- **THEN** the aggregate SHALL hold NULL for the p95 latency and for the mean token cost, not 0
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestArmWithoutFiguresHasNoLatencyAndNoCost`

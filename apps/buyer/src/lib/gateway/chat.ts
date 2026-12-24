@@ -4,6 +4,7 @@ import { formatDateTime, formatTime } from "@/domain/dateTime";
 import {
   type ChatMessage,
   type ChatThread,
+  type GetThreadMessagesResponse,
   MessageType,
 } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { getImageUrl } from "../media.js";
@@ -41,6 +42,11 @@ export interface ViewChatMessage {
   messageType: MessageType;
   listingId: string;
   payload: string;
+}
+
+export interface ThreadMessagesPage {
+  messages: ViewChatMessage[];
+  olderCursor: string;
 }
 
 function mapThread(t: ChatThread): ViewChatThread {
@@ -91,6 +97,13 @@ function mapMessage(m: ChatMessage): ViewChatMessage {
   };
 }
 
+function mapPage(res: GetThreadMessagesResponse): ThreadMessagesPage {
+  return {
+    messages: res.messages.map(mapMessage),
+    olderCursor: res.page?.nextCursor ?? "",
+  };
+}
+
 export async function getOrCreateThread(
   sellerId: string,
   listingId: string,
@@ -114,15 +127,21 @@ export async function listThreads(): Promise<ViewChatThread[]> {
 
 export async function getThreadMessages(
   threadId: string,
-): Promise<ViewChatMessage[]> {
+): Promise<ThreadMessagesPage> {
   try {
-    const res = await gateway().chat.getThreadMessages({
-      threadId,
-    });
-    return res.messages.map(mapMessage);
+    return mapPage(await gateway().chat.getThreadMessages({ threadId }));
   } catch {
-    return [];
+    return { messages: [], olderCursor: "" };
   }
+}
+
+export async function getOlderMessages(
+  threadId: string,
+  cursor: string,
+): Promise<ThreadMessagesPage> {
+  return mapPage(
+    await gateway().chat.getThreadMessages({ threadId, page: { cursor } }),
+  );
 }
 
 export async function searchMessages(

@@ -54,40 +54,6 @@ Before creating the saga or reserving any stock, voucher or flash hold, `CreateO
 - **THEN** the first call fails with `failed_precondition` "price changed", the cart shows the regular price, and the second call returns an order whose item unit_price is the regular price
 - **VERIFIED BY**: e2e `features/order/advertised_price.feature` "Advertised price: Ended sale is refused end to end and the retry is charged the regular price"
 
-### Requirement: Checkout fails closed when the flash price cannot be confirmed
-
-When `GetActiveFlashSale` returns an error during the checkout pre-check, the line SHALL be decided without the campaign. A line whose cart unit_price is above the regular price SHALL count as a price change (refusal "price changed", re-priced to the regular price). A line whose cart unit_price equals the regular price SHALL proceed at the regular price. A line whose cart unit_price is below the regular price SHALL fail the whole checkout with `UNAVAILABLE`, hold nothing and leave the cart unchanged. When a `ReserveFlashSaleStock` call fails with a transport error, the checkout SHALL fail with `UNAVAILABLE` and release every hold of the attempt. When no promotion client is configured, every line SHALL be priced at the regular price, so a flash-priced cart line is refused as a price change.
-
-#### Scenario: Advertised price: Promotion outage blocks a flash-priced line
-- **WHEN** a buyer checks out a line whose cart price is below the regular price while `GetActiveFlashSale` returns an error
-- **THEN** CreateOrder returns `UNAVAILABLE`, no reservation exists and the cart line unit_price is unchanged
-- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownFlashLineUnavailable`
-
-#### Scenario: Advertised price: Promotion outage does not block a regular-priced line
-- **WHEN** a buyer checks out a line priced at its regular price while `GetActiveFlashSale` returns an error
-- **THEN** the order is created at the regular price
-- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownRegularLineProceeds`
-
-#### Scenario: Advertised price: Cart price above regular is a price change even when promotion is down
-- **WHEN** a buyer checks out a line priced above the listing's current regular price while `GetActiveFlashSale` returns an error
-- **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed" and the cart line unit_price equals the regular price
-- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownCartAboveRegularPriceChanged`
-
-#### Scenario: Advertised price: Hold transport error releases the attempt
-- **WHEN** a checkout of two flash-priced lines gets a transport error on the second `ReserveFlashSaleStock`
-- **THEN** CreateOrder returns `UNAVAILABLE`, the first flash hold is released, the domain reservations are released and no order exists
-- **VERIFIED BY**: `order` `internal/order` `TestCheckoutFlashHoldTransportErrorUnavailable`
-
-#### Scenario: Advertised price: Unconfigured promotion refuses a flash-priced cart line
-- **WHEN** a buyer checks out a line priced below its regular price in an `order` without a promotion client
-- **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed" and the cart line unit_price equals the regular price
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutNilPromotionFlashLineRepriced`
-
-#### Scenario: Advertised price: Checkout maps promotion unavailable to UNAVAILABLE
-- **WHEN** the service returns `ErrPromotionUnavailable`
-- **THEN** the CreateOrder handler returns code `Unavailable`
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderPromotionUnavailableUnavailable`
-
 ### Requirement: Flash-priced lines hold campaign stock in Phase A
 
 For each flash-priced line, `reserveGroup` SHALL call `ReserveFlashSaleStock` after the domain stock reservation, with `reservation_id` = `<order id>:<listing id>:<variant id>` (the seller group's pre-generated order id; empty variant segment for a listing line), the campaign id, listing id, variant id, `quantity` = the line quantity and `expected_sale_price` = the charged unit price. One call SHALL cover the whole line quantity. A response with `reserved=false` SHALL fail the checkout with `FAILED_PRECONDITION` "price changed", release every hold of the attempt (domain stock and flash holds), re-price the refused line to the regular price and re-price any other differing line to its current price. Regular-priced lines SHALL make no hold call. Voucher holds SHALL be taken after the flash holds of every group, so a refused flash hold leaves no voucher hold; `ValidateAndReserve` SHALL receive the flash-priced items subtotal as `cart_subtotal`.
@@ -168,7 +134,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 
 ### Requirement: Flash holds are released on compensation and cancel
 
-`failAndCompensate` SHALL release every flash hold recorded for the failed attempt (flash-priced lines only, committed or not) through `ReleaseFlashSaleStock`, on a background context and idempotent. Each id SHALL be removed from the saga only after its release succeeded, and the saga SHALL stay PENDING while a flash hold is still recorded for a failed attempt. The reservation sweep SHALL release the recorded flash holds of an attempt still PENDING a full reservation TTL after it started, retry the ones that fail on later ticks, and mark the saga COMPENSATED only when none is left. It SHALL NOT release the flash holds of a COMPLETED saga. `CancelOrder` SHALL, after winning the cancel claim, call `ReleaseFlashSaleStock` for the hold id of every item of the cancelled order, because the order item stores no price source; an id that never had a hold is a no-op in promotion, and a committed hold's units are returned. Placement SHALL store on the order whether it took a flash hold (`orders.flash_held`; empty when that is not known). The write that claims `Cancelled` SHALL also mark the order as owing its flash releases (`orders.flash_release_owed`), unless the order is known to have taken no flash hold; the mark SHALL be cleared only when every release succeeded. The flash release sweep SHALL repeat the releases of orders that still carry the mark and were cancelled at least one release timeout ago. It SHALL run as a component of its own, apart from the reservation sweep, handle at most one batch of 100 orders per tick, stop the tick at the first `UNAVAILABLE` or `DEADLINE_EXCEEDED`, and continue on the next tick after the last order it tried, starting over after the last one. Orders cancelled before the mark existed are not released again. A release error SHALL be logged and SHALL NOT fail the cancel or change the checkout error. With no promotion client, no release call SHALL be made.
+`failAndCompensate` SHALL release every flash hold recorded for the failed attempt (flash-priced lines only, committed or not) through `ReleaseFlashSaleStock`, on a background context and idempotent. Each id SHALL be removed from the saga only after its release succeeded, and the saga SHALL stay PENDING while a flash hold is still recorded for a failed attempt. The reservation sweep SHALL release the recorded flash holds of an attempt still PENDING a full reservation TTL after it started, retry the ones that fail on later ticks, and mark the saga COMPENSATED only when none is left. After the first `UNAVAILABLE` or `DEADLINE_EXCEEDED` from promotion for a voucher or flash hold, that sweep tick SHALL make no further promotion call for unfinished attempts, and SHALL still release their stock and settle the attempts that hold nothing in promotion. It SHALL NOT release the flash holds of a COMPLETED saga. `CancelOrder` SHALL, after winning the cancel claim of an order that owes its flash releases, call `ReleaseFlashSaleStock` for the hold id of every item of the cancelled order, because the order item stores no price source; an id that never had a hold is a no-op in promotion, and a committed hold's units are returned. Placement SHALL store on the order whether it took a flash hold (`orders.flash_held`; empty when that is not known). The write that claims `Cancelled` SHALL also mark the order as owing its flash releases (`orders.flash_release_owed`), unless the order is known to have taken no flash hold; the mark SHALL be cleared only when every release succeeded. The flash release sweep SHALL repeat the releases of orders that still carry the mark and were cancelled at least one release timeout ago. It SHALL run as a component of its own, apart from the reservation sweep, handle at most one batch of 100 orders per tick, stop the tick at the first `UNAVAILABLE` or `DEADLINE_EXCEEDED`, and continue on the next tick after the last order it tried, starting over after the last one. Orders cancelled before the mark existed are not released again. A release error SHALL be logged and SHALL NOT fail the cancel or change the checkout error. With no promotion client, no release call SHALL be made.
 
 #### Scenario: Advertised price: Failed checkout returns its flash holds
 - **WHEN** Phase B (domain commit) fails after a flash hold was placed
@@ -186,7 +152,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **VERIFIED BY**: `order` `internal/order` `TestCancelOrderReleasesFlashHold`
 
 #### Scenario: Advertised price: Cancel calls release for every item
-- **WHEN** a buyer cancels an order with one flash-priced and one regular item
+- **WHEN** a buyer cancels an order that took a flash hold and has one flash-priced and one regular item
 - **THEN** `ReleaseFlashSaleStock` is called once per item and the order is Cancelled
 - **VERIFIED BY**: `order` `internal/order` `TestCancelOrderReleasesEveryItem`
 
@@ -270,6 +236,22 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **THEN** no `ReleaseFlashSaleStock` call is made by that sweep
 - **VERIFIED BY**: `order` `internal/order` `TestReservationSweepMakesNoFlashCallForCancelledOrders`
 
+#### Scenario: Advertised price: Cancel of an order without a flash hold makes no promotion call
+- **WHEN** a buyer cancels an order that was placed without a flash hold, and another one whose flash hold is not known
+- **THEN** `ReleaseFlashSaleStock` is not called for the first and is called for the item of the second
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/owed_flash_sweep_test.go` `TestCancelCallsPromotionOnlyForAnOwedFlashRelease`
+
+#### Scenario: Advertised price: A stale checkout sweep calls promotion once while it is down
+- **WHEN** promotion answers `UNAVAILABLE` and the sweep finds several attempts that hold vouchers or flash units and one that holds only stock
+- **THEN** the tick makes exactly one promotion call, all stock is back and the attempt with only stock is COMPENSATED
+- **AND** the other attempts stay PENDING and are COMPENSATED by the first tick after promotion is back
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/promotion_outage_sweep_test.go` `TestStaleSagaSweepCallsPromotionOnceWhileItIsDown`
+
+#### Scenario: Advertised price: A refused release is no outage for the stale checkout sweep
+- **WHEN** promotion answers `INTERNAL` for the hold of each of three attempts
+- **THEN** the tick tries all three
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/promotion_outage_sweep_test.go` `TestStaleSagaSweepGoesOnAfterARefusedRelease`
+
 ### Requirement: Flash RPCs are sent as order's service principal
 
 `upstream.DialAll` SHALL return a client set whose `Flash` client sends `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with `x-principal-id=service-order`, `x-principal-type=service` and scope `promotion.reserve`, replacing any forwarded caller principal, and SHALL leave `GetActiveFlashSale` with the forwarded principal. `UPSTREAM_PROMOTION_ADDR` SHALL be required in every ENV, so the client set always exists.
@@ -337,3 +319,32 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **WHEN** a buyer adds a listing with an active campaign (sale_price below the regular price) through the gateway
 - **THEN** `GetCart` returns the line unit_price equal to the campaign sale_price
 - **VERIFIED BY**: e2e `features/order/advertised_price.feature` "Advertised price: Flash price is visible end to end after add-to-cart"
+
+### Requirement: A flash price that cannot be confirmed fails the checkout closed
+
+When `GetActiveFlashSale` returns an error during the checkout pre-check, the line SHALL be decided without the campaign. A line whose cart unit_price is above the regular price SHALL count as a price change (refusal "price changed", re-priced to the regular price). A line whose cart unit_price equals the regular price SHALL proceed at the regular price. A line whose cart unit_price is below the regular price SHALL fail the whole checkout with `UNAVAILABLE`, hold nothing and leave the cart unchanged. When a `ReserveFlashSaleStock` call fails with a transport error, the checkout SHALL fail with `UNAVAILABLE` and release every hold of the attempt.
+
+#### Scenario: Advertised price: Promotion outage blocks a flash-priced line
+- **WHEN** a buyer checks out a line whose cart price is below the regular price while `GetActiveFlashSale` returns an error
+- **THEN** CreateOrder returns `UNAVAILABLE`, no reservation exists and the cart line unit_price is unchanged
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownFlashLineUnavailable`
+
+#### Scenario: Advertised price: Promotion outage does not block a regular-priced line
+- **WHEN** a buyer checks out a line priced at its regular price while `GetActiveFlashSale` returns an error
+- **THEN** the order is created at the regular price
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownRegularLineProceeds`
+
+#### Scenario: Advertised price: Cart price above regular is a price change even when promotion is down
+- **WHEN** a buyer checks out a line priced above the listing's current regular price while `GetActiveFlashSale` returns an error
+- **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed" and the cart line unit_price equals the regular price
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownCartAboveRegularPriceChanged`
+
+#### Scenario: Advertised price: Hold transport error releases the attempt
+- **WHEN** a checkout of two flash-priced lines gets a transport error on the second `ReserveFlashSaleStock`
+- **THEN** CreateOrder returns `UNAVAILABLE`, the first flash hold is released, the domain reservations are released and no order exists
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutFlashHoldTransportErrorUnavailable`
+
+#### Scenario: Advertised price: Checkout maps promotion unavailable to UNAVAILABLE
+- **WHEN** the service returns `ErrPromotionUnavailable`
+- **THEN** the CreateOrder handler returns code `Unavailable`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderPromotionUnavailableUnavailable`

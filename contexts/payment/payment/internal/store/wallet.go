@@ -53,13 +53,24 @@ type PayoutRequest struct {
 	ResolvedAt       time.Time
 }
 
+type PayoutResolution struct {
+	PayoutRequest
+	AlreadyResolved bool
+}
+
+type PayoutCursor struct {
+	CreatedAt time.Time
+	ID        string
+}
+
 // WalletRepository stores payout requests (bank details + status). Money lives only
 // in the wallet ledger (LedgerRepository); this port never holds a balance.
 type WalletRepository interface {
 	GetPayoutRequest(ctx context.Context, id string) (PayoutRequest, error)
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
 	RequestPayoutTx(ctx context.Context, hold Holdback, p PayoutRequest) (PayoutRequest, error)
-	ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutRequest, error)
+	ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
+	ResolvePayoutTx(ctx context.Context, hold Holdback, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
@@ -105,6 +116,27 @@ func (r *PostgresWalletRepository) ListPayoutRequestsBySellerID(ctx context.Cont
 	if err != nil {
 		return nil, fmt.Errorf("list payout requests: %w", err)
 	}
+	return collectPayouts(rows)
+}
+
+func (r *PostgresWalletRepository) ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error) {
+	var total int64
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM payout_requests WHERE status = $1`, int32(status)).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count payouts by status: %w", err)
+	}
+	const q = `SELECT ` + payoutColumns + ` FROM payout_requests
+		WHERE status = $1 AND (created_at, id) > ($2, $3)
+		ORDER BY created_at, id
+		LIMIT $4`
+	rows, err := r.pool.Query(ctx, q, int32(status), after.CreatedAt, after.ID, limit)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list payouts by status: %w", err)
+	}
+	payouts, err := collectPayouts(rows)
+	return payouts, total, err
+}
+
+func collectPayouts(rows pgx.Rows) ([]PayoutRequest, error) {
 	defer rows.Close()
 
 	var result []PayoutRequest

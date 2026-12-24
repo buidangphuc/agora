@@ -1,7 +1,7 @@
 # admin-kyc-queue-ui Specification
 
 ## Purpose
-TBD - created by archiving change admin-kyc-queue. Update Purpose after archive.
+Lets an admin work the queue of KYC submissions in the cockpit: list them oldest first, open the documents through the audited RPC, and approve or reject the pending ones.
 
 ## Requirements
 

@@ -142,24 +142,24 @@ The e2e suite SHALL cover the review rules through the gateway using a shared co
 #### Scenario: Second review for the same order is refused, end to end
 - **WHEN** the same buyer submits a second review for the same order and listing through the gateway
 - **THEN** the gateway returns `already_exists`
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A completed order can be reviewed once"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/errors_test.go` `TestCreateReviewDuplicateKeepsMessage`; `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGCreateReviewDuplicateOrderListing`
 
 #### Scenario: Review without an order is refused, end to end
 - **WHEN** a buyer submits a review with an empty order id through the gateway
 - **THEN** the gateway returns `invalid_argument`
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A review without an order is refused"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/engagement_test.go` `TestCreateReviewEmptyOrderInvalidArgument`
 
 #### Scenario: Review of an order that is not completed is refused, end to end
 - **WHEN** a buyer submits a review with an order still in a non-COMPLETED status
 - **THEN** the gateway returns `failed_precondition`
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "An order that is not completed cannot be reviewed"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/engagement_test.go` `TestCreateReviewIneligibleOrderSingleMessage`; `contexts/community/engagement/internal/upstream/order_test.go` `TestVerifyPurchaseIneligibleClasses_NotFoundIsNotAnOutage`
 
 #### Scenario: Summary reflects verified reviews, end to end
 - **WHEN** two buyers review one listing with 5 and 3 stars from their own COMPLETED orders through the gateway
 - **THEN** GetListingRatingSummary through the gateway returns `average_rating` 4.0 and `review_count` 2
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "Stars count verified reviews only"
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGRatingSummaryVerifiedOnly`
 
 #### Scenario: Legacy unverified review is listed but excluded from stars, end to end
 - **WHEN** a listing has 1 verified review of 5 stars and 1 legacy unverified review of 1 star (seeded by direct SQL)
 - **THEN** ListReviews through the gateway returns both with `page.total` 2, and the listing summary returns `average_rating` 5.0 and `review_count` 1
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A legacy unverified review is listed but not counted"
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGRatingSummaryVerifiedOnly`
