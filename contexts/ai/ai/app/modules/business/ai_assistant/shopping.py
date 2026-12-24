@@ -1,5 +1,7 @@
 import asyncio
+import math
 import re
+import time
 import uuid
 from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol
@@ -42,9 +44,22 @@ RAG_UNAVAILABLE_REPLY: Final = (
 
 
 @dataclass(frozen=True, slots=True)
+class TokenUsage:
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True, slots=True)
+class TokenPrices:
+    input_per_million: float
+    output_per_million: float
+
+
+@dataclass(frozen=True, slots=True)
 class AssistantReply:
     text: str
     backend: str
+    usage: TokenUsage | None = None
 
 
 class AssistantReplier(Protocol):
@@ -96,6 +111,13 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
     return True
 
 
+def _reported_usage(result: Any) -> TokenUsage | None:
+    usage = getattr(result, "usage_metadata", None)
+    if not usage or not usage.get("input_tokens"):
+        return None
+    return TokenUsage(int(usage["input_tokens"]), int(usage.get("output_tokens") or 0))
+
+
 class LLMAssistantReplier:
     def __init__(
         self, llm: Any, *, timeout_seconds: float, prompts: Any = None
@@ -140,10 +162,11 @@ class LLMAssistantReplier:
         except Exception as exc:
             logger.warning("shopping_assistant.llm_failed error={}", type(exc).__name__)
             return await self._fallback.compose(fallback, cards)
+        usage = _reported_usage(result)
         if not _reply_matches_cards(text, cards):
             logger.warning("shopping_assistant.llm_reply_rejected")
-            return await self._fallback.compose(fallback, cards)
-        return AssistantReply(text, LLM_BACKEND)
+            return replace(await self._fallback.compose(fallback, cards), usage=usage)
+        return AssistantReply(text, LLM_BACKEND, usage)
 
 
 class ShoppingAssistantService:
@@ -156,8 +179,10 @@ class ShoppingAssistantService:
         guard: AnswerGuard | None = None,
         arms: ArmAssigner | None = None,
         tracker: Any = None,
+        token_prices: TokenPrices | None = None,
     ) -> None:
         self._tracker = tracker
+        self._token_prices = token_prices
         self._arms = arms
         self._guard = guard
         self._grounding = grounding
@@ -173,6 +198,7 @@ class ShoppingAssistantService:
         principal_type: str = "",
         trace: dict[str, Any] | None = None,
     ) -> ShoppingAssistantResponse:
+        started = time.perf_counter()
         if self._arms is not None:
             assignment = await self._arms.assign(principal_id)
         else:
@@ -218,23 +244,29 @@ class ShoppingAssistantService:
         guard_verdict = "none"
         guard_tags: tuple[str, ...] = ()
         flag_task = None
+        usages: list[TokenUsage | None] = []
+
+        async def compose(message: str, **kwargs: Any) -> AssistantReply:
+            usages.append(None)
+            composed = await self._replier.compose(
+                message, grounded.cards, **kwargs, **compose_kwargs
+            )
+            usages[-1] = composed.usage
+            return composed
+
         if grounded.failed:
             reply = AssistantReply(RAG_UNAVAILABLE_REPLY, MOCK_BACKEND)
         elif not grounded.cards:
             reply = AssistantReply(_build_assistant_reply(safe_query, []), MOCK_BACKEND)
         else:
-            reply = await self._replier.compose(
-                safe_query, grounded.cards, **compose_kwargs
-            )
+            reply = await compose(safe_query)
             if guard is not None:
                 cards = grounded.cards
 
                 async def regenerate(critique: str) -> AssistantReply:
-                    return await self._replier.compose(
+                    return await compose(
                         f"{safe_query}\n\nGiám khảo phản hồi: {critique}",
-                        cards,
                         fallback_message=safe_query,
-                        **compose_kwargs,
                     )
 
                 flag_task = await guard.flag(
@@ -268,6 +300,10 @@ class ShoppingAssistantService:
             "feature": feature,
             "guard_verdict": guard_verdict,
             "guard_tags": guard_tags,
+            "latency_ms": math.ceil((time.perf_counter() - started) * 1000),
+            "token_cost": (
+                None if "model_target" in compose_kwargs else self._token_cost(usages)
+            ),
         }
         if flag_task is None:
             self._export_trace(trace, **export)
@@ -284,6 +320,30 @@ class ShoppingAssistantService:
             request_id=request_id,
             model_version=model_version,
         )
+
+    async def flush_traces(self, *, timeout_seconds: float) -> None:
+        if self._deferred_exports:
+            await asyncio.wait(self._deferred_exports, timeout=timeout_seconds)
+        if self._tracker is None:
+            return
+        try:
+            await asyncio.to_thread(self._tracker.flush)
+        except Exception as exc:
+            logger.warning(
+                "shopping_assistant.trace_flush_failed error={}", type(exc).__name__
+            )
+
+    def _token_cost(self, usages: list[TokenUsage | None]) -> float | None:
+        reported = [usage for usage in usages if usage is not None]
+        prices = self._token_prices
+        if prices is None or not reported or len(reported) < len(usages):
+            return None
+        cost = sum(
+            usage.input_tokens * prices.input_per_million
+            + usage.output_tokens * prices.output_per_million
+            for usage in reported
+        )
+        return round(cost / 1_000_000, 6)
 
     async def _export_after_flag(
         self,
@@ -326,6 +386,8 @@ class ShoppingAssistantService:
         feature: str,
         guard_verdict: str,
         guard_tags: tuple[str, ...],
+        latency_ms: int,
+        token_cost: float | None,
     ) -> None:
         if self._tracker is None:
             return
@@ -337,8 +399,13 @@ class ShoppingAssistantService:
                 if key not in ("scenario", "gold_verdict")
             }
             metadata.update(
-                feature=feature, guard_verdict=guard_verdict, request_id=request_id
+                feature=feature,
+                guard_verdict=guard_verdict,
+                request_id=request_id,
+                latency_ms=latency_ms,
             )
+            if token_cost is not None:
+                metadata["token_cost"] = token_cost
             tags = [
                 tag
                 for tag in trace.get("tags", [])

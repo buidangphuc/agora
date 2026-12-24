@@ -33,6 +33,7 @@ from app.modules.business.ai_assistant.shopping import (
     AssistantReplier,
     LLMAssistantReplier,
     MockAssistantReplier,
+    TokenPrices,
 )
 from app.modules.business.chat.factory import build_chat_service
 from app.modules.business.completions.guards import CompletionGuard
@@ -150,6 +151,14 @@ def build_assistant_dependencies(settings: Settings) -> AssistantDependencies:
     return AssistantDependencies(replier, guard, arms, tracker, flipt)
 
 
+def _assistant_token_prices(settings: Settings) -> TokenPrices | None:
+    input_price = settings.ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS
+    output_price = settings.ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS
+    if input_price is None or output_price is None:
+        return None
+    return TokenPrices(input_price, output_price)
+
+
 def compose_business_services(
     resources: ApplicationResources,
     settings: Settings,
@@ -188,6 +197,7 @@ def compose_business_services(
         guard=assistant.guard,
         arms=assistant.arms,
         tracker=assistant.tracker,
+        token_prices=_assistant_token_prices(settings),
     )
     resources.ai_assistant = replace(
         resources.ai_assistant,

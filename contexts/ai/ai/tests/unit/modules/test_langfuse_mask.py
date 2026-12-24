@@ -71,7 +71,7 @@ async def test_model_callback_trace_is_masked(traced: Any):
 
     (span,) = attributes()
     assert MASKED in json.loads(span["langfuse.observation.input"])[0]["content"]
-    assert MASKED in span["langfuse.observation.output"]
+    assert MASKED in json.loads(span["langfuse.observation.output"])["content"]
     assert PHONE not in str(span)
     assert EMAIL not in str(span)
     assert "079123456789" not in str(span)
