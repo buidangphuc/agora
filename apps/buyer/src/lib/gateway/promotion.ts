@@ -216,15 +216,11 @@ export async function getActiveFlashSale(
 export async function getFlashSaleStock(
   campaignId: string,
 ): Promise<ViewFlashSaleStock> {
-  try {
-    const res = await promotion().flashSale.getFlashSaleStock({ campaignId });
-    return {
-      remaining: Number(res.remaining),
-      stockCap: Number(res.stockCap),
-    };
-  } catch {
-    return { remaining: 0, stockCap: 0 };
-  }
+  const res = await promotion().flashSale.getFlashSaleStock({ campaignId });
+  return {
+    remaining: Number(res.remaining),
+    stockCap: Number(res.stockCap),
+  };
 }
 
 export interface SponsoredSlotView {
