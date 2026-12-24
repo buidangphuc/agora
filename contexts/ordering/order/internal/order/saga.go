@@ -435,7 +435,7 @@ func (s *OrderService) SweepExpiredReservations(ctx context.Context, now time.Ti
 	}
 	all := append(append([]store.Reservation{}, stale...), heldOnly...)
 	before := s.countReleased(ctx, all)
-	s.compensate(ctx, stale)
+	s.compensate(ctx, s.claimReleases(ctx, stale))
 	s.releaseHeld(ctx, heldOnly)
 	released := s.countReleased(ctx, all) - before
 	s.settleStalePendingSagas(ctx, now)
@@ -476,7 +476,11 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 		if placed {
 			next = store.SagaStatusCompleted
 		} else {
-			s.compensate(ctx, holding)
+			claimed := s.claimReleases(ctx, holding)
+			s.compensate(ctx, claimed)
+			if len(claimed) < len(holding) {
+				continue
+			}
 			settled := len(sg.VoucherHolds)+len(sg.FlashHolds) == 0
 			if !settled && !promotionDown {
 				err := s.releaseSagaHolds(ctx, sg)
@@ -498,6 +502,22 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 		s.logger.WarnContext(ctx, "settled a stale pending checkout attempt",
 			"saga_id", sg.ID, "status", int(next))
 	}
+}
+
+func (s *OrderService) claimReleases(ctx context.Context, reservations []store.Reservation) []store.Reservation {
+	claimed := make([]store.Reservation, 0, len(reservations))
+	for _, res := range reservations {
+		ok, err := s.sagaRepo.ClaimRelease(ctx, res.ID)
+		if err != nil {
+			s.logger.ErrorContext(ctx, "failed to claim a reservation for release; the next sweep retries it",
+				"reservation_id", res.ID, "err", err)
+			continue
+		}
+		if ok {
+			claimed = append(claimed, res)
+		}
+	}
+	return claimed
 }
 
 func (s *OrderService) releaseSagaHolds(ctx context.Context, sg store.Saga) error {
