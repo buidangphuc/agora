@@ -699,7 +699,6 @@ features:
       - THEN a ListingStockChanged envelope keyed by that listing id with stock 8 appears on listing.events
     tags: [order]
     status: not-testable
-    kind: contract
     tests:
       unit:
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
@@ -728,7 +727,6 @@ features:
       - THEN a later ListingStockChanged envelope for the listing with stock 10 appears on listing.events
     tags: [order]
     status: not-testable
-    kind: contract
     tests:
       unit:
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
