@@ -152,6 +152,37 @@ W0-S3 result: inside a subagent, the `PreToolUse` hook stdin JSON carries `agent
 
 The minimum is checked only by the opt-in `make -C e2e test-levels` (`e2e/scripts/features.py --test-levels`), for `automated` entries; the gate job `features` (`make -C e2e features-check`) checks manifests and `covered_by`. Tags use `<capability>/<requirement>`, not change ids (they break on archive).
 
+## 7a. Tests per phase
+
+Section 7 says which tests a scenario needs. This table says in which phase each test type is chosen, written or run. It holds for both routes.
+
+| # | Phase | Test types | Result needed to leave the phase |
+|---|---|---|---|
+| 1 | Initiative | none; name the invariants (money, stock, quota) and the flows where users compete for the same item | they are in the plan |
+| 2 | Specify | none run; every scenario gets its lowest test level and its `kind` in `FEATURES.yaml` | `specs` and `features` jobs green |
+| 3 | Plan | none run; every package or task names the tests that prove it | no package without a proof |
+| 4 | Build | unit, component, integration on a real store or broker, contract, permission probe, **property** for invariants, **accessibility** for a new or changed screen; the e2e files are written first | each new test red, then green |
+| 5 | Verify | all suites of the changed units, `buf breaking`, manifest and dashboard tests, AI and ML evals, security scan, **race detector** on Go units | `ci_local.sh` green |
+| 6 | Review | no new suite; the reviewer looks for tests that pass without the change. Mutation on request, first for money, stock and access code | no open blocker or major finding |
+| 7 | Integrate | full e2e on the integrated tree (a wave runs it before its PR); then, alone on the machine, **load test** of the flows where users compete, when the change touches one | e2e green; data correct after the load |
+| 8 | Release | **smoke** on the deployed environment, canary analysis, rollback drill | smoke green, rollback tried once |
+| 9 | Operate | alert route check; smoke again after a repair | the alert arrives |
+| 10 | Learn | a regression test for every defect that got past a check, at the lowest level that can catch it | the test or check exists, or the lesson is dropped with a reason |
+
+**Not in place yet** (bold above). A missing type does not block a phase: use the stand-in and name the gap in the report. Whoever adds the
+type deletes its row here.
+
+| Type | Today | Stand-in |
+|---|---|---|
+| Property | no library and no test | unit tests of the boundary values, and concurrency tests on a real store |
+| Race detector | `make test UNIT=<unit>` has `-race`, the `go` job does not | run `make test` for a unit with changed concurrent code |
+| Accessibility | axe only in two test files of `packages/web` | component tests that query by role and label |
+| Load test | nothing | concurrency tests on a real store, inside one service |
+| Smoke | few `@smoke` scenarios; one shared set comes with the deploy platform | the existing `@smoke` scenarios |
+
+The load test proves correct data under load, not capacity: wait until the outbox and the consumers are drained before the check, and only log
+latency. It is never part of the gate of a PR.
+
 ## 8. Where things live
 
 | What | Where |

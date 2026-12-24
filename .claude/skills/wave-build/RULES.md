@@ -21,6 +21,7 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 - A database change is a new migration file with up and down, unless the repo docs say otherwise.
 
 ## Tests and commits
+- Take the test types of your work from `docs/asdlc/ASDLC-v2.md`: section 7 by scenario type, section 7a by phase. For a type that is not in place yet, use its stand-in and name the gap in the report.
 - Commit the e2e feature and step files before the first implementation commit. The `tdd` job checks this order, and only a history rewrite repairs it.
 - Write the failing test, run it, see it fail for the right reason and commit it (`test(<unit>): ...`). Then implement and commit
   (`feat|fix(<unit>): ...`). Quote the red line in the report.
