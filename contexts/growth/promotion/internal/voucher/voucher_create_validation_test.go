@@ -110,6 +110,14 @@ func TestCreateVoucherRefusesNegativeMinSpend(t *testing.T) {
 	})
 }
 
+func TestCreateVoucherRefusesNegativeMaxDiscount(t *testing.T) {
+	runCreateCases(t, []createCase{
+		{"negative", func(p *CreateVoucherParams) { p.MaxDiscount = -1 }, "max_discount", true},
+		{"zero is uncapped", func(p *CreateVoucherParams) { p.MaxDiscount = 0 }, "", false},
+		{"one", func(p *CreateVoucherParams) { p.MaxDiscount = 1 }, "", false},
+	})
+}
+
 func TestCreateVoucherInvalidTermsBeforeDuplicateCheck(t *testing.T) {
 	svc, _, _ := newVoucherSvc(t)
 	if _, err := svc.CreateVoucher(t.Context(), platformParams("DUPV")); err != nil {
