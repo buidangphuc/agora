@@ -155,7 +155,7 @@ describe("AnalyticsProvider user_id", () => {
         typeof e === "object" &&
         !("length" in e) &&
         "user_id" in (e as object),
-    ) as { user_id: string; event?: string }[];
+    ) as { user_id: string | null; event?: string }[];
   const HASH = "a".repeat(64);
   let fetchMock: ReturnType<typeof vi.fn>;
   const ok = () =>
@@ -252,7 +252,7 @@ describe("AnalyticsProvider user_id", () => {
     expect(userIds()).toHaveLength(0);
   });
 
-  it("[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id", async () => {
+  it("[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) clears the id once and re-apply adds nothing", async () => {
     setCookie("v=1&a=1&m=0&p=0&ts=1760000000");
     render(<AnalyticsProvider>x</AnalyticsProvider>);
     await waitFor(() => expect(userIds()).toHaveLength(1));
@@ -270,6 +270,11 @@ describe("AnalyticsProvider user_id", () => {
     });
     const entries = consentEntries();
     expect(entries[entries.length - 1][2].analytics_storage).toBe("denied");
+    const layer = (window.dataLayer ?? []) as unknown[];
+    expect(layer[layer.length - 1]).toEqual({
+      event: "ga4_identity",
+      user_id: null,
+    });
     // unrelated change events while withdrawn must not re-push
     act(() => {
       window.dispatchEvent(
@@ -279,11 +284,11 @@ describe("AnalyticsProvider user_id", () => {
       );
     });
     await flush();
-    expect(userIds()).toHaveLength(1);
+    expect(userIds().map((e) => e.user_id)).toEqual([HASH, null]);
     expect(fetchMock.mock.calls.length).toBe(calls);
   });
 
-  it("[Consent withdrawal stops user_id] withdrawal while the identity fetch is in flight: late response is not pushed", async () => {
+  it("[A withdrawal without a pushed id clears nothing] withdrawal while the identity fetch is in flight: late response is not pushed", async () => {
     let resolve!: (r: Response) => void;
     fetchMock.mockImplementation(
       () =>
@@ -321,9 +326,30 @@ describe("AnalyticsProvider user_id", () => {
       window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
     });
     await flush();
-    expect(userIds()).toHaveLength(1);
+    expect(userIds().map((e) => e.user_id)).toEqual([HASH, null]);
     const entries = consentEntries();
     expect(entries[entries.length - 1][2].analytics_storage).toBe("denied");
+  });
+
+  it("[Consent withdrawal stops user_id] consent granted again after a withdrawal pushes the id again", async () => {
+    setCookie("v=1&a=1&m=0&p=0&ts=1760000000");
+    render(<AnalyticsProvider>x</AnalyticsProvider>);
+    await waitFor(() => expect(userIds()).toHaveLength(1));
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(CHANGE_EVENT, {
+          detail: {
+            analytics: false,
+            marketing: false,
+            personalization: false,
+          },
+        }),
+      );
+      window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: ALL }));
+    });
+    await waitFor(() =>
+      expect(userIds().map((e) => e.user_id)).toEqual([HASH, null, HASH]),
+    );
   });
 
   it("[Logged-in buyer with analytics consent gets a stable HMAC] repeated change events with analytics granted push user_id once", async () => {
