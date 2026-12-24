@@ -153,6 +153,10 @@ features:
       - "Decision alias is normalized in the event (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditDecisionNormalized"
+        - "contexts/identity/verification/internal/verification/decision_test.go::TestEveryDecisionAliasMapsToItsOwnSide"
     notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditDecisionNormalized`. Not producible end to end."
 
   - id: verification.unit-audit-is-written-before-the-review-is-applied
@@ -1114,6 +1118,10 @@ features:
       - "Then the storage endpoint refuses the request with 403 and no object exists under doc_ref"
     tags: [verification, kyc-documents]
     status: automated
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestPresignPutSignsContentTypeAndLength"
+        - "contexts/identity/verification/internal/objects/presign_test.go::TestPresignedPutBindsSizeAndContentType"
     covered_by: "verification/kyc_documents.feature::Upload that differs from the signature is refused by storage"
 
   - id: verification.kyc-upload.invalid-type-or-size-is-rejected
@@ -1954,6 +1962,11 @@ features:
       - "Object delete failure keeps the row and is retried (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/retention/abandoned_batches_test.go::TestAbandonedSweepReadsEveryBatchAndCountsOnlyDeletedRows"
+      integration:
+        - "contexts/identity/verification/internal/retention/abandoned_test.go::TestAbandonedGrantRetriedAfterStorageFailure"
     notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantRetriedAfterStorageFailure. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
 
   - id: verification.kyc-abandoned-grants.a-grant-whose-object-was-never-uploaded-is-removed
