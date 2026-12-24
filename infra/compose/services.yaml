@@ -399,6 +399,7 @@ services:
       UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50058"
       MOCK_DATA: mail
+      BUYER_APP_URL: http://localhost:3000
 
   # ── gRPC services that mirror the notification wiring ─────────────────────
   referral:

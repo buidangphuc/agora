@@ -126,7 +126,7 @@ is checked against `Settings` by a test.
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Erasure source topic. |
 | `KAFKA_ERASURE_CONSUMER_GROUP` | `notification.erasure` | |
 | `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP` | `notification.account-mail` | |
-| `BUYER_APP_URL` | `http://localhost:3000` | Base of the links in mails: absolute, no query or fragment, https in staging and prod. |
+| `BUYER_APP_URL` | `http://localhost:3000` | Base of the links in mails: absolute, no query or fragment, https in staging and prod. Compose sets it, and a feature environment rewrites its port. |
 | `MOCK_DATA` | empty | `mail` writes mails to `mock_mails` (compose sets it); any other name fails boot; refused in staging and prod. |
 | `LOW_STOCK_THRESHOLD` | `5` | Integer in [0, 2147483647]; anything else fails load. |
 
