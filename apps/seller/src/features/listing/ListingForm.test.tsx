@@ -88,6 +88,40 @@ describe("ListingForm validation", () => {
   });
 });
 
+describe("ListingForm whole dong prices", () => {
+  it("names a fraction in the price and sends no request", () => {
+    render(<ListingForm categories={categories} submitLabel="Đăng bán ngay" />);
+    fillValid();
+    fill("Giá bán", "29990.9");
+    submit();
+    expect(screen.getByLabelText(/Giá bán/)).toHaveAccessibleDescription(
+      "Giá không hợp lệ.",
+    );
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+
+  it("names a fraction at the variant that has it and sends no request", () => {
+    render(
+      <ListingForm
+        categories={categories}
+        submitLabel="Đăng bán ngay"
+        defaults={{
+          variants: [
+            { name: "Đỏ", price: 1000 },
+            { name: "Xanh", price: 1000.5 },
+          ],
+        }}
+      />,
+    );
+    fillValid();
+    submit();
+    const [red, blue] = screen.getAllByLabelText("Giá (₫)");
+    expect(red).not.toHaveAttribute("aria-invalid");
+    expect(blue).toHaveAccessibleDescription("Giá phân loại không hợp lệ.");
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+});
+
 describe("ListingForm submit", () => {
   it("is pending and non-repeatable, then toasts and shows the success Result", async () => {
     let resolve: (v: unknown) => void = () => {};
