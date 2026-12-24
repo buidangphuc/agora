@@ -29,20 +29,6 @@ class EngagementService(BaseService):
             {"listingId": listing_id, "questionText": question_text},
         )
 
-    def answer_question(
-        self, question_id: str, answer_text: str, is_shop_reply: bool = True
-    ) -> dict[str, Any]:
-        return self.post(
-            "/platform.engagement.v1.EngagementService/AnswerQuestion",
-            {"questionId": question_id, "answerText": answer_text, "isShopReply": is_shop_reply},
-        )
-
-    def list_questions(self, listing_id: str) -> dict[str, Any]:
-        return self.post(
-            "/platform.engagement.v1.EngagementService/ListQuestionsByListing",
-            {"listingId": listing_id},
-        )
-
     def create_dispute(
         self, order_id: str, defendant_id: str, reason: str, evidence_urls: list[str] | None = None
     ) -> dict[str, Any]:

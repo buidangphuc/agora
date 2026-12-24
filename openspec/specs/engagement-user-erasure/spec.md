@@ -69,7 +69,7 @@ and loyalty account.
 
 - **WHEN** a `UserErased` event is consumed for a seller followed by 3 buyers
 - **THEN** zero `follows` rows with that `seller_id` remain and each follower's other follows are unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/user_erasure.feature` `An erased seller loses their followers`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_pg_test.go` `TestEraseErasedSellerLosesFollowers`; `contexts/community/engagement/internal/app/app_test.go` `TestErasureIsReachableOnlyThroughTheIdentityTopic`
 
 #### Scenario: Collections, history, check-ins and loyalty are deleted
 
