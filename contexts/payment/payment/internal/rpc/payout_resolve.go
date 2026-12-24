@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -33,6 +34,9 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "outcome must be COMPLETED or REJECTED")
 	}
+	if outcome == store.PayoutStatusRejected && strings.TrimSpace(req.GetReason()) == "" {
+		return nil, status.Error(codes.InvalidArgument, "reason is required to reject a payout")
+	}
 	var payout store.PayoutRequest
 	ev := auditx.Event{
 		ActorID:    principal.ID,
@@ -49,5 +53,5 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.ResolvePayoutResponse{Payout: toWirePayout(payout)}, nil
+	return &paymentv1.ResolvePayoutResponse{Payout: toAdminPayout(payout)}, nil
 }

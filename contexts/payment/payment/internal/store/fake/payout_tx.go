@@ -60,7 +60,7 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, hold store
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store.Holdback, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
 	l := r.ledger
 	entryStatus := ""
 	switch outcome {
@@ -85,6 +85,9 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 	}
 	if cur.Status != store.PayoutStatusPending {
 		return store.PayoutRequest{}, store.ErrPayoutNotResolvable
+	}
+	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, hold).Short() {
+		return store.PayoutRequest{}, store.ErrSellerBalanceShort
 	}
 	moved := 0
 	for i := range l.entries {

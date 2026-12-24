@@ -12,6 +12,8 @@ const (
 	ReasonVerificationRequired = "SELLER_VERIFICATION_REQUIRED"
 	ReasonFundsOnHold          = "FUNDS_ON_HOLD"
 	ReasonInsufficientBalance  = "INSUFFICIENT_BALANCE"
+	ReasonSellerBalanceShort   = "SELLER_BALANCE_SHORT"
+	ReasonPayoutNotPending     = "PAYOUT_NOT_PENDING"
 )
 
 func New(code codes.Code, msg, reason string) error {

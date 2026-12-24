@@ -74,6 +74,7 @@ type LedgerRepository interface {
 	AppendDebitOnce(ctx context.Context, e LedgerEntry, hold Holdback) (entry LedgerEntry, created bool, err error)
 	// Balance returns SUM(amount) over the seller's entries (0 when none).
 	Balance(ctx context.Context, sellerID string) (int64, error)
+	SellerFunds(ctx context.Context, sellerIDs []string, hold Holdback) (map[string]Withdrawal, error)
 	// ListEntries returns a page of the seller's entries, newest first, plus the
 	// total count for the seller. offset/limit are already clamped by the caller.
 	ListEntries(ctx context.Context, sellerID string, offset, limit int) ([]LedgerEntry, int64, error)
@@ -283,24 +284,24 @@ func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e Ledger
 	return e, true, nil
 }
 
-// heldCreditsSQL lists the seller's in-window COMPLETED credits, each net of the refund
+// heldCreditsSQL lists the sellers' in-window COMPLETED credits, each net of the refund
 // deductions of every refund of the credited payment: a deduction references its refund,
 // and the refund names the payment (payment-refund-model design D3). Served by
 // idx_wallet_ledger_seller_created.
-const heldCreditsSQL = `SELECT c.created_at,
+const heldCreditsSQL = `SELECT c.seller_id, c.created_at,
 		(c.amount + COALESCE((SELECT SUM(d.amount) FROM wallet_ledger d
 			JOIN payment_refunds r ON r.id = d.reference_id
 			WHERE d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK') AND r.payment_id = c.reference_id), 0)
 		+ COALESCE((SELECT SUM(m.amount) FROM wallet_ledger m
-			WHERE m.type = 'COMMISSION' AND m.reference_id = c.reference_id), 0))::BIGINT
+			WHERE m.type = 'COMMISSION' AND m.reference_id = c.reference_id), 0))::BIGINT AS net
 	FROM wallet_ledger c
-	WHERE c.seller_id = $1 AND c.type = 'ORDER_SETTLEMENT' AND c.status = 'COMPLETED' AND c.created_at > $2`
+	WHERE c.seller_id = ANY($1) AND c.type = 'ORDER_SETTLEMENT' AND c.status = 'COMPLETED' AND c.created_at > $2`
 
 func loadHeldCredits(ctx context.Context, q DBTX, sellerID string, h Holdback) ([]HeldCredit, error) {
 	if !h.Enabled() {
 		return nil, nil // a window of 0 skips the query
 	}
-	rows, err := q.Query(ctx, heldCreditsSQL, sellerID, h.Cutoff())
+	rows, err := q.Query(ctx, heldCreditsSQL, []string{sellerID}, h.Cutoff())
 	if err != nil {
 		return nil, fmt.Errorf("load held credits: %w", err)
 	}
@@ -308,7 +309,8 @@ func loadHeldCredits(ctx context.Context, q DBTX, sellerID string, h Holdback) (
 	var out []HeldCredit
 	for rows.Next() {
 		var c HeldCredit
-		if err := rows.Scan(&c.CreatedAt, &c.Net); err != nil {
+		var seller string
+		if err := rows.Scan(&seller, &c.CreatedAt, &c.Net); err != nil {
 			return nil, fmt.Errorf("scan held credit: %w", err)
 		}
 		out = append(out, c)
@@ -332,6 +334,30 @@ func (r *PostgresLedgerRepository) Balance(ctx context.Context, sellerID string)
 		return 0, fmt.Errorf("sum ledger balance: %w", err)
 	}
 	return balance, nil
+}
+
+const sellerFundsSQL = `WITH credits AS (` + heldCreditsSQL + `)
+	SELECT s.id,
+		COALESCE((SELECT SUM(l.amount) FROM wallet_ledger l WHERE l.seller_id = s.id), 0)::BIGINT,
+		COALESCE((SELECT SUM(GREATEST(c.net, 0)) FROM credits c WHERE $3 AND c.seller_id = s.id), 0)::BIGINT
+	FROM unnest($1::text[]) AS s(id)`
+
+func (r *PostgresLedgerRepository) SellerFunds(ctx context.Context, sellerIDs []string, hold Holdback) (map[string]Withdrawal, error) {
+	rows, err := r.pool.Query(ctx, sellerFundsSQL, sellerIDs, hold.Cutoff(), hold.Enabled())
+	if err != nil {
+		return nil, fmt.Errorf("load seller funds: %w", err)
+	}
+	defer rows.Close()
+	out := make(map[string]Withdrawal, len(sellerIDs))
+	for rows.Next() {
+		var id string
+		var balance, held int64
+		if err := rows.Scan(&id, &balance, &held); err != nil {
+			return nil, fmt.Errorf("scan seller funds: %w", err)
+		}
+		out[id] = Withdrawal{Balance: balance, Held: held, Withdrawable: max(0, balance-held)}
+	}
+	return out, rows.Err()
 }
 
 func (r *PostgresLedgerRepository) ListEntries(ctx context.Context, sellerID string, offset, limit int) ([]LedgerEntry, int64, error) {
