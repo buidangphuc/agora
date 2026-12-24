@@ -11,7 +11,7 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 |---|---|
 | `common` | shared messages (incl. `Principal`), no service |
 | `events` | `EventEnvelope` only, no service (see Events) |
-| `identity` | `AuthService`, `AddressService`, `SessionService`, `PublicProfileService`, `AccountAdminService`, `PrivacyService`, `ConsentLookupService` |
+| `identity` | `AuthService`, `AddressService`, `SessionService`, `PublicProfileService`, `AccountAdminService`, `PrivacyService`, `ConsentLookupService`, `AccountMailService` |
 | `listing` | `ListingService` |
 | `search` | `SearchService` |
 | `engagement` | `EngagementService` |

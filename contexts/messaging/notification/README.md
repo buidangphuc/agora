@@ -5,7 +5,8 @@ back-in-stock alert subscriptions, and per-user notification preferences. It als
 Kafka consumers that turn domain events into inbox notifications. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
-It sends nothing outside the inbox: no email, push or SMS exists in the code.
+It also delivers account mails (the link that confirms an email address) through a sender port. The only
+adapter is the mock `mail`, which writes to the table `mock_mails`; no real email, push or SMS exists.
 
 ## Contract
 
@@ -31,7 +32,7 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
-**Consumes (outbound gRPC)**, only for chat sender names (`internal/upstream/names.go`). It calls as a
+**Consumes (outbound gRPC)**, for chat sender names (`internal/upstream/names.go`). It calls as a
 service principal `service-notification` with scopes `listing.read,identity.read`:
 
 | Upstream | RPC | Env |
@@ -42,6 +43,10 @@ service principal `service-notification` with scopes `listing.read,identity.read
 Each lookup has a 2 s timeout; any failure falls back to the label `Người dùng` and the notification is
 still created. Connections are lazy.
 
+For account mails it calls `identity` `AccountMailService.IssueAccountMail` on a connection of its own with the scope
+`identity.mail` only and a 2 s timeout (`internal/mail/issuer.go`). `FAILED_PRECONDITION` means that the mail is not
+deliverable any more: the event is acknowledged without a mail.
+
 ## Events
 
 Consumed only (it produces no events except dead-letter records). Each record value is a marshalled
@@ -51,7 +56,8 @@ Consumed only (it produces no events except dead-letter records). Each record va
 |---|---|---|---|
 | `listing.events` | `platform.listing.v1.ListingChanged`; `platform.listing.v1.ListingStockChanged` | `ListingChanged` self-diffs the snapshot against the stored last-seen price and stock. A price decrease notifies `PRICE_DROP` subscribers; a stock move from 0 to positive notifies `BACK_IN_STOCK` subscribers. A first-ever snapshot (no prior) never fires. `ListingStockChanged` (caused by orders) only stores the last-seen stock, creating the baseline for an unseen listing, and never fires back-in-stock, so only a seller edit that takes stock from 0 to positive alerts. It also sends the owner one `SYSTEM` low-stock notification when stock falls to `LOW_STOCK_THRESHOLD` or below, re-armed when stock rises above it (state in `listing_low_stock_state`). | `listing.events.dlq` |
 | `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. | `chat.events.dlq` |
-| `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions` and `notification_prefs` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
+| `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
+| `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the Vietnamese text (`internal/mail/template.go`) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
 | `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with carrier and tracking code. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
@@ -69,12 +75,12 @@ with no stored setting counts as enabled). Listing alerts do not check prefs.
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, recorded after the effect
 succeeds. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
 
-The consumers always start with the service. Brokers are shared by all four; topic, DLQ and group are per consumer.
+The consumers always start with the service. Brokers are shared by all five; topic, DLQ and group are per consumer.
 
 ## Data
 
-Database `notification_db` on the shared Postgres (user `notification_svc`). One initial migration,
-`internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
+Database `notification_db` on the shared Postgres (user `notification_svc`). Migrations
+`0001_init` and `0002_mock_mails` in `internal/store/migrations` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
 `notification-migrate` job in `infra/compose/services.yaml` applies it (`up`) before the service starts.
 
 | Table | Notes |
@@ -83,6 +89,7 @@ Database `notification_db` on the shared Postgres (user `notification_svc`). One
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
 | `notification_prefs` | One row per user: `prefs` JSONB, `digest_freq` int, `updated_at`; index on `digest_freq`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
+| `mock_mails` | Mails of the mock sender: `user_id`, `to_address`, `subject`, `body` (holds a live link), `created_at`. Deleted after 24 hours (at start and hourly) and on erasure. |
 | `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
 
 Notification ids are `noti_` and alert ids `alert_` followed by a full UUID.
@@ -118,6 +125,9 @@ is checked against `Settings` by a test.
 | `NOTIFICATION_ORDER_CONSUMER_GROUP` | `notification.order` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Erasure source topic. |
 | `KAFKA_ERASURE_CONSUMER_GROUP` | `notification.erasure` | |
+| `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP` | `notification.account-mail` | |
+| `BUYER_APP_URL` | `http://localhost:3000` | Base of the links in mails: absolute, no query or fragment, https in staging and prod. |
+| `MOCK_DATA` | empty | `mail` writes mails to `mock_mails` (compose sets it); any other name fails boot; refused in staging and prod. |
 | `LOW_STOCK_THRESHOLD` | `5` | Integer in [0, 2147483647]; anything else fails load. |
 
 ## Run locally
@@ -162,7 +172,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (136 features: 12 `automated`, 124 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (152 features: 12 `automated`, 140 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
@@ -177,6 +187,7 @@ to exist.
 
 ## Known gaps
 
+- **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending.
 - **No digest delivery.** `digest_freq` is stored and `PrefsService.BundleDigest` / `ListUsersByDigestFreq`
   exist, but nothing calls them: no scheduler runs and no digest notification is ever produced. The code comment
   says wiring the cron is out of scope.
