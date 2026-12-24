@@ -30,11 +30,25 @@ type Importer struct {
 	mocks *mockdata.Set
 	w     *duckdb.Writer
 	now   func() time.Time
+	open  func(ctx context.Context) (Source, func() error, error)
 	mu    sync.Mutex
 }
 
 func NewImporter(cfg config.GA4, mocks *mockdata.Set, w *duckdb.Writer) *Importer {
-	return &Importer{cfg: cfg, mocks: mocks, w: w, now: time.Now}
+	g := &Importer{cfg: cfg, mocks: mocks, w: w, now: time.Now}
+	g.open = g.openSource
+	return g
+}
+
+func (g *Importer) openSource(ctx context.Context) (Source, func() error, error) {
+	if g.mocks.Active("ga4export") {
+		return NewFixtureSource(strings.TrimSpace(g.cfg.FixtureDir)), func() error { return nil }, nil
+	}
+	bq, err := NewBigQuerySource(ctx, g.cfg.BigQueryProject, strings.TrimSpace(g.cfg.ExportDataset))
+	if err != nil {
+		return nil, nil, fmt.Errorf("bigquery source: %w", err)
+	}
+	return bq, bq.Close, nil
 }
 
 func (g *Importer) configured() bool {
@@ -42,10 +56,7 @@ func (g *Importer) configured() bool {
 }
 
 func (g *Importer) ImportDay(ctx context.Context, day time.Time) (int64, error) {
-	mock := g.mocks.Active("ga4export")
-	fixtureDir := strings.TrimSpace(g.cfg.FixtureDir)
-	dataset := strings.TrimSpace(g.cfg.ExportDataset)
-	if mock && fixtureDir == "" {
+	if g.mocks.Active("ga4export") && strings.TrimSpace(g.cfg.FixtureDir) == "" {
 		return 0, fmt.Errorf("ga4 export %s: GA4_EXPORT_FIXTURE_DIR is required when mock data enables ga4export", day.Format(dateLayout))
 	}
 	if !g.configured() {
@@ -53,17 +64,11 @@ func (g *Importer) ImportDay(ctx context.Context, day time.Time) (int64, error) 
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	var src Source
-	if mock {
-		src = NewFixtureSource(fixtureDir)
-	} else {
-		bq, err := NewBigQuerySource(ctx, g.cfg.BigQueryProject, dataset)
-		if err != nil {
-			return 0, fmt.Errorf("ga4 export %s: bigquery source: %w", day.Format(dateLayout), err)
-		}
-		defer func() { _ = bq.Close() }()
-		src = bq
+	src, closeSource, err := g.open(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("ga4 export %s: %w", day.Format(dateLayout), err)
 	}
+	defer func() { _ = closeSource() }()
 	res, err := Run(ctx, g.w, src, day)
 	if err != nil {
 		return 0, err

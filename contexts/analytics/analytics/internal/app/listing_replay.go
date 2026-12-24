@@ -54,10 +54,7 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 
 	topic := s.Kafka.ListingTopic
 	progress := newReplayProgress(time.Now)
-	client, err := newGroupClient(s, &stack, s.Kafka.ListingReplayGroup, []string{topic},
-		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()), kgo.RetryTimeout(replayRetryTimeout),
-		kgo.OnPartitionsAssigned(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.assign(parts[topic]) }),
-		kgo.OnPartitionsRevoked(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.revoke(parts[topic]) }))
+	client, err := newGroupClient(s, &stack, s.Kafka.ListingReplayGroup, []string{topic}, replayGroupOpts(topic, progress)...)
 	if err != nil {
 		return err
 	}
@@ -95,6 +92,15 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 	}
 	logger.InfoContext(ctx, "listing replay finished", "records", replayed)
 	return nil
+}
+
+func replayGroupOpts(topic string, progress *replayProgress) []kgo.Opt {
+	return []kgo.Opt{
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+		kgo.RetryTimeout(replayRetryTimeout),
+		kgo.OnPartitionsAssigned(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.assign(parts[topic]) }),
+		kgo.OnPartitionsRevoked(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.revoke(parts[topic]) }),
+	}
 }
 
 func replayPoll(ctx context.Context, client *kgo.Client, progress *replayProgress, handle consume.BatchHandler) (int, error) {
