@@ -21,6 +21,7 @@ def selected(path: str) -> set[str]:
     ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.parquet", "featurestore", "recsys"),
     ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.manifest.json", "featurestore", "recsys"),
     ("{analytics}/internal/export/testdata/export_schemas.json", "analytics", "featurestore"),
+    ("{forecast}/tests/golden/listing_forecast.json", "forecast", "analytics"),
 ])
 def test_a_golden_selects_its_provider_and_its_consumer(golden, provider, consumer):
     assert selected(REAL.expand(golden)) == {provider, consumer}
@@ -28,6 +29,10 @@ def test_a_golden_selects_its_provider_and_its_consumer(golden, provider, consum
 
 def test_the_store_images_select_the_units_whose_tests_read_them():
     assert {"ai", "recsys", "langfuse-setup"} <= selected(REAL.expand("{compose}/infra.yaml"))
+
+
+def test_the_stack_file_selects_verification_whose_test_reads_the_bucket_job():
+    assert "verification" in selected(REAL.expand("{compose}/services.yaml"))
 
 
 @pytest.mark.parametrize("path", ["{compose}/services.yaml", "{gitops}/platform/recsys/cronjob.yaml"])

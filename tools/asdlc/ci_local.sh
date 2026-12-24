@@ -185,6 +185,15 @@ check_go() {
   fi
   go test -p 2 ./...
 }
+check_contract_scans() {
+  ( go_stubs )
+  cd "$2"
+  go test .
+}
+scanned_code_changed() {
+  [ "${UNITS:-changed}" = changed ] &&
+    grep -qE '^(contexts|edge)/.*\.(go|py)$' <<< "$(changed_units | { grep -vE '_test\.go$|/tests/.*\.py$' || true; })"
+}
 check_contracts() {
   ( cd "$2"; buf generate --template buf.gen.languages.yaml )
   check_go "$1" "$2"
@@ -195,7 +204,8 @@ job_go() {
   fi
   export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
   if shared_selected go-sdk go.mod go.sum; then check_unit check_go go-sdk "$($PY tools/asdlc/units.py --path go-sdk)"; fi
-  if shared_selected contracts; then check_unit check_contracts contracts "$($PY tools/asdlc/units.py --path contracts)"; fi
+  if shared_selected contracts; then check_unit check_contracts contracts "$($PY tools/asdlc/units.py --path contracts)"
+  elif scanned_code_changed; then check_unit check_contract_scans contracts "$($PY tools/asdlc/units.py --path contracts)"; fi
   each_unit check_go go
   return $UNIT_RC
 }
@@ -265,7 +275,7 @@ build_image() { docker build -t "agora-$1:ci" "$2"; }
 job_python() {
   local finetune
   have uv || { echo "uv is not installed"; return 1; }
-  if shared_selected modelregistry; then check_unit check_python modelregistry "$($PY tools/asdlc/units.py --path modelregistry)"; fi
+  if shared_selected modelregistry "$($PY tools/asdlc/units.py --path compose)/infra.yaml"; then check_unit check_python modelregistry "$($PY tools/asdlc/units.py --path modelregistry)"; fi
   each_unit check_python python
   finetune=$($PY tools/asdlc/units.py --path finetune)
   if [ "$DOCKER_TOOLS" -eq 1 ] && grep -qxF "$finetune" "$UNITS_RUN"; then check_unit build_image finetune "$finetune"; fi

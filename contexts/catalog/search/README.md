@@ -74,7 +74,7 @@ Behaviour of `SearchListings`:
   neighbours are found among matching listings rather than post-filtered.
 - Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
   over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
-  total is the larger of the lexical total and the fused count, not the k-NN leg's k);
+  total is the fused count, at most `HYBRID_FUSION_WINDOW`, or the lexical total when that is larger than the window, not the k-NN leg's k);
   see `facetAggs` in `internal/index/facets.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
   (listings with `rating_avg` >= 4 and >= 3, zero counts included); it ignores `min_rating` but applies the other filters.
   It is an empty list when the index returns no aggregation.
@@ -294,7 +294,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
 - `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
 - Root compose runs a `modelserve` but does not set `MODEL_SERVER_URL` for `search` (see Run locally).
-- In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/hybrid.go:177`).
+- In hybrid mode with more lexical matches than `HYBRID_FUSION_WINDOW`, `Total` is the lexical total, while the facets count the fused candidates (`fusedTotals` in `internal/retrieval/hybrid.go`).
 
 ## References
 

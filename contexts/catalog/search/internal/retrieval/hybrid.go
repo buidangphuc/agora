@@ -32,7 +32,8 @@ func (e *Engine) hybrid(ctx context.Context, params SearchParams) (index.SearchR
 		return e.semanticPage(ctx, sem, params), mode, false, nil
 	}
 
-	fused, reranked := e.rerank(ctx, params.Query, e.fuse(lex.res.Hits, sem.res.Hits))
+	candidates := e.readable(e.fuse(lex.res.Hits, sem.res.Hits), lex.res.Total)
+	fused, reranked := e.rerank(ctx, params.Query, candidates)
 	total, facets := e.fusedTotals(ctx, params, fused, lex.res)
 	return index.SearchResult{
 		Hits:   candidateHits(paginateCandidates(fused, params.From, params.Size)),
@@ -129,6 +130,13 @@ func (e *Engine) fuse(lexHits, semHits []index.Hit) []Candidate {
 	})
 }
 
+func (e *Engine) readable(fused []Candidate, lexTotal int64) []Candidate {
+	if lexTotal > int64(e.cfg.HybridFusionWindow) {
+		return fused
+	}
+	return fused[:min(len(fused), e.cfg.HybridFusionWindow)]
+}
+
 func (e *Engine) rerank(ctx context.Context, query string, fused []Candidate) ([]Candidate, bool) {
 	if !e.cfg.EnableReranker || e.rerankClient == nil || len(fused) == 0 {
 		return fused, false
@@ -173,7 +181,10 @@ func reorder(fused []Candidate, ids []string) ([]Candidate, bool) {
 // lexical facets are already right; otherwise they are re-aggregated over the
 // fused ids under the same filters.
 func (e *Engine) fusedTotals(ctx context.Context, params SearchParams, fused []Candidate, lex index.SearchResult) (int64, index.Facets) {
-	total := max(lex.Total, int64(len(fused)))
+	total := lex.Total
+	if total <= int64(e.cfg.HybridFusionWindow) {
+		total = max(total, int64(len(fused)))
+	}
 	if sameSet(fused, lex.Hits) && lex.Total <= int64(len(lex.Hits)) {
 		return total, lex.Facets
 	}

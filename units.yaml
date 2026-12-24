@@ -470,6 +470,8 @@ inputs:
     - "{gateway}/internal/edge/testdata/"
   identity:
     - "{compose}/services.yaml"
+  verification:
+    - "{compose}/services.yaml"
   order:
     - "{payment}/internal/payment/testdata/"
   payment:
@@ -494,6 +496,8 @@ inputs:
     - "{gitops}/"
   featurestore:
     - "{analytics}/internal/export/testdata/"
+  analytics:
+    - "{forecast}/tests/golden/"
   langfuse-setup:
     - "{compose}/infra.yaml"
 
