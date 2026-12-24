@@ -5,8 +5,12 @@ import (
 	"crypto/rand"
 	"errors"
 	mrand "math/rand/v2"
+	"slices"
+	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
 )
@@ -39,19 +43,24 @@ WHERE EXISTS (SELECT 1 FROM eval_tasks t WHERE t.batch_id = b.batch_id AND t.lab
 ORDER BY b.created_at, b.batch_id LIMIT 1`
 
 func (s *Store) NextTask(ctx context.Context, labeler string, v Viewer) (*TaskView, error) {
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Release()
 	var batch string
-	err := s.pool.QueryRow(ctx, oldestBatchSQL, labeler, v == ViewerAdmin).Scan(&batch)
+	err = conn.QueryRow(ctx, oldestBatchSQL, labeler, v == ViewerAdmin).Scan(&batch)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if err := s.buildQueue(ctx, batch, labeler, v); err != nil {
+	if err := buildQueue(ctx, conn, batch, labeler, v); err != nil {
 		return nil, err
 	}
 	tv := &TaskView{}
-	err = s.pool.QueryRow(ctx, `
+	err = conn.QueryRow(ctx, `
 SELECT t.task_id::text, i.question, i.answer, i.cards, i.context,
        (SELECT count(*) FROM eval_tasks r WHERE r.batch_id = $1::uuid AND r.labeler_id = $2 AND r.answered_at IS NULL)::int
 FROM eval_tasks t JOIN eval_items i ON i.item_id = t.item_id
@@ -66,8 +75,8 @@ ORDER BY t.position LIMIT 1`, batch, labeler).Scan(&tv.TaskID, &tv.Question, &tv
 	return tv, nil
 }
 
-func (s *Store) buildQueue(ctx context.Context, batch, labeler string, v Viewer) error {
-	tx, err := s.pool.Begin(ctx)
+func buildQueue(ctx context.Context, conn *pgxpool.Conn, batch, labeler string, v Viewer) error {
+	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return err
 	}
@@ -85,7 +94,8 @@ func (s *Store) buildQueue(ctx context.Context, batch, labeler string, v Viewer)
 	rows, err := tx.Query(ctx, `
 SELECT i.item_id::text, i.kind, b.gold_ratio, b.repeat_ratio
 FROM eval_items i JOIN eval_batches b ON b.batch_id = i.batch_id
-WHERE i.batch_id = $1::uuid AND (i.synthetic OR $2)`, batch, v == ViewerAdmin)
+WHERE i.batch_id = $1::uuid AND (i.synthetic OR $2)
+FOR KEY SHARE OF b`, batch, v == ViewerAdmin)
 	if err != nil {
 		return err
 	}
@@ -112,9 +122,10 @@ WHERE i.batch_id = $1::uuid AND (i.synthetic OR $2)`, batch, v == ViewerAdmin)
 	res := queue.Build(p, newRNG())
 	rowsIn := make([][]any, len(res.Tasks))
 	for i, t := range res.Tasks {
-		rowsIn[i] = []any{batch, t.ItemID, labeler, string(t.Kind), int32(i + 1)}
+		rowsIn[i] = []any{uuid.NewString(), batch, t.ItemID, labeler, string(t.Kind), int32(i + 1)}
 	}
-	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"eval_tasks"}, []string{"batch_id", "item_id", "labeler_id", "kind", "position"}, pgx.CopyFromRows(rowsIn)); err != nil {
+	slices.SortFunc(rowsIn, func(a, b []any) int { return strings.Compare(a[0].(string), b[0].(string)) })
+	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"eval_tasks"}, []string{"task_id", "batch_id", "item_id", "labeler_id", "kind", "position"}, pgx.CopyFromRows(rowsIn)); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
