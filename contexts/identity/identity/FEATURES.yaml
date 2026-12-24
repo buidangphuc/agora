@@ -4636,7 +4636,7 @@ features:
         - "apps/seller/src/features/handoff/actions.test.ts::[Seller to buyer signed in] starts a seller-session hand-off towards the buyer target with the next path"
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemWrongTarget"
         - "apps/buyer/src/app/auth/handoff/route.contract.test.ts::a same-origin POST redeems the code for the buyer app and sets the buyer cookies"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario. Decision: the buyer contract test covers the target app, the buyer cookies and a location without the code. The CSP form rule in a real browser is proven only from buyer to seller, by frontend/sso_handoff_ui.feature::Buyer to seller signed in."
   - id: handoff.reused-link-shows-the-login-form
     title: "Reused link shows the login form"
     persona: buyer
