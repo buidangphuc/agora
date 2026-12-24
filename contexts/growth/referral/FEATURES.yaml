@@ -1117,6 +1117,8 @@ features:
     unit:
     - "contexts/growth/referral/internal/referral/sweeper_test.go::TestDailyCapUsesConfiguredTimezone"
     - "contexts/growth/referral/internal/store/day_bounds_test.go::TestCapDayIsTheCalendarDayOfTheZone"
+    integration:
+    - "contexts/growth/referral/internal/store/release_caps_pg_test.go::TestPostgresDailyCapFollowsTheCalendarDayOfTheConfiguredZone"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestDailyCapUsesConfiguredTimezone`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-lowered-lifetime-cap-stops-releases
   title: A lowered lifetime cap stops releases
@@ -1132,6 +1134,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepLifetimeCap"
+    integration:
+    - "contexts/growth/referral/internal/store/release_caps_pg_test.go::TestPostgresSweepReleasesNothingAtALoweredLifetimeCap"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepLifetimeCap`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.two-sweepers-release-a-reward-once
   title: Two sweepers release a reward once
