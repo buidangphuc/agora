@@ -472,6 +472,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
+        - "contexts/ordering/order/internal/store/return_remainder_test.go::TestReturnRemainderIsNeverExceededOrNegative"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-rejected-return-frees-its-amount-for-a-new-return
@@ -1325,6 +1326,9 @@ features:
     tags: [order, destructive]
     status: automated
     covered_by: "order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cancel_store_faults_test.go::TestCancelSucceedsWhenAFailedReleaseCannotBeParked"
     notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s) and stops listing."
   - id: order.oic-lifecycle-a-late-payment-after-cancel-is-ignored
     title: "A late payment after cancel is ignored"
@@ -1431,6 +1435,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_PendingOrder"
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-saga-a-paid-order-s-saga-view-shows-the-payment-time
     title: "A paid order's saga view shows the payment time"
@@ -1492,6 +1497,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_CancelledWithParkedRelease"
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-saga-an-unknown-fail-step-is-rejected
     title: "An unknown fail_step is rejected"
@@ -2282,6 +2288,10 @@ features:
       - "Advertised price: Variant campaign prices only its variant"
     tags: [buyer, pricing, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cart_test.go::TestAddToCartFlashPriceVariantOnly"
+        - "contexts/ordering/order/internal/order/checkout_variant_price_test.go::TestCampaignOfOneVariantChargesAndHoldsOnlyThatVariant"
     notes: "VERIFIED BY order internal/order TestAddToCartFlashPriceVariantOnly. Not producible end to end through the gateway (unit level)."
 
   - id: order.adv-sale-price-at-or-above-the-regular-price-is-ignored
@@ -4566,6 +4576,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/confirm_receipt_test.go::TestGetOrder_LifecycleDeadlinesOnTheWire"
+        - "contexts/ordering/order/internal/store/prepare_order_test.go::TestPrepareOrderStampsOnlyTheDeadlinesThatApply"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-an-unpaid-online-order-has-no-ship-by
@@ -4585,6 +4596,8 @@ features:
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
+      unit:
+        - "contexts/ordering/order/internal/store/prepare_order_test.go::TestPrepareOrderStampsOnlyTheDeadlinesThatApply"
       integration:
         - "contexts/ordering/order/internal/store/order_completion_test.go::TestOrderCompletion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -4699,6 +4712,9 @@ features:
       - "Address and ETA: Hồ Chí Minh is delivered in 2 days"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHoChiMinhTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-ha-noi-is-delivered-in-2-days
@@ -4712,6 +4728,9 @@ features:
       - "Address and ETA: Hà Nội is delivered in 2 days"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHaNoiTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-any-other-city-is-delivered-in-4-days
@@ -4725,6 +4744,9 @@ features:
       - "Address and ETA: Any other city is delivered in 4 days"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAOtherCityFourDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-the-delivery-date-is-a-calendar-date-in-asia-ho-chi-minh
@@ -5104,6 +5126,9 @@ features:
       - "Multishop checkout: Preview without an address quotes no shipping"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewWithoutAnAddressTakesDiscountsButNeverBelowZero"
     notes: "VERIFIED BY order `internal/order` `TestPreviewCheckoutNoAddressNotQuoted`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-with-an-unknown-address-id-is-refused
     title: "Multishop checkout: Preview with an unknown address id is refused"
@@ -5116,6 +5141,9 @@ features:
       - "Multishop checkout: Preview with an unknown address id is refused"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewQuotesOnlyAnAddressWithACity"
     notes: "VERIFIED BY order `internal/rpc` `TestPreviewCheckoutUnknownAddressFailedPrecondition`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-with-addresses-but-no-default-is-refused
     title: "Multishop checkout: Preview with addresses but no default is refused"
@@ -5321,6 +5349,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
         - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestValidateAndReserveWrongSellerReportsOwnerScope"
+        - "contexts/ordering/order/internal/order/route_voucher_edges_test.go::TestVoucherCountsOnlyInASlotOfItsScopeAndShop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-createorder-aborts-on-a-refused-shop-voucher-and
     title: "Multishop checkout: CreateOrder aborts on a refused shop voucher and holds nothing"
@@ -8703,6 +8732,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartRefusalsAreFailedPrecondition"
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddUnavailableListingRefusedAllOrNone"
+        - "contexts/ordering/order/internal/order/validate_bundle_test.go::TestBundleIsValidOnlyWithSellableListingsAndARealDiscount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-bundle-with-a-variant-listing-is-refused
@@ -8726,6 +8756,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartRefusalsAreFailedPrecondition"
+        - "contexts/ordering/order/internal/order/validate_bundle_test.go::TestBundleIsValidOnlyWithSellableListingsAndARealDiscount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-bundle-priced-at-or-above-the-sum-of-its-listings-is-refused
@@ -8749,6 +8780,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartRefusalsAreFailedPrecondition"
+        - "contexts/ordering/order/internal/order/validate_bundle_test.go::TestBundleIsValidOnlyWithSellableListingsAndARealDiscount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-an-unauthenticated-caller-is-rejected
@@ -10299,6 +10331,9 @@ features:
       - "Then that sweep releases the hold and later sweeps make no further call for the order"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/owed_flash_unit_test.go::TestCancelledOrderOwesItsFlashReleasesUntilAllSucceed"
     notes: "VERIFIED BY order `internal/order` `TestSweepRetriesAFlashReleaseThatFailedDuringCancel`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.adv-a-cancel-that-crashed-before-its-flash-release-is-recovered
@@ -10355,6 +10390,9 @@ features:
       - "Then the tick makes one call, and later ticks settle every order once promotion answers"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/owed_flash_unit_test.go::TestOwedFlashSweepStopsOnlyWhenPromotionDoesNotAnswer"
     notes: "VERIFIED BY order `internal/order` `TestOwedFlashSweepStopsAtTheFirstTransportFailure`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.adv-refused-releases-do-not-starve-newer-orders
