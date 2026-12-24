@@ -2917,7 +2917,7 @@ features:
       - "The initial migration is reversible"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `internal/store` `TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "VERIFIED BY identity `internal/store` `TestMigrationsApplyUpDownUp`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: auth.sdk-a-kafka-outage-does-not-fail-readiness-or-login
     title: "A Kafka outage does not fail readiness or login"
