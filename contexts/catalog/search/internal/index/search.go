@@ -65,8 +65,9 @@ func (o *OpenSearchIndex) Search(
 	}
 
 	body := map[string]any{
-		"from": from,
-		"size": size,
+		"_source": map[string]any{"excludes": []string{"embedding"}},
+		"from":    from,
+		"size":    size,
 		"query": map[string]any{
 			"bool": map[string]any{
 				"must":   must,
@@ -137,8 +138,9 @@ func (o *OpenSearchIndex) SearchVector(
 	}
 
 	body := map[string]any{
-		"from": from,
-		"size": size,
+		"_source": map[string]any{"excludes": []string{"embedding"}},
+		"from":    from,
+		"size":    size,
 		"query": map[string]any{
 			"knn": map[string]any{
 				"embedding": knnClause,

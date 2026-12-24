@@ -1693,6 +1693,30 @@ features:
         - "contexts/catalog/search/internal/retrieval/paging_property_test.go::TestProperty_HybridPagesInsideTheFusionWindowShowEveryListingOnceBestFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.hybrid-total-promises-only-pages-that-hold-listings
+    title: "A hybrid total promises only pages that hold listings"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-stable-paging, capability search-retrieval."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a query with 150 lexical matches and 200 other semantic candidates above the floor, and a query with 250 lexical matches"
+      - "When a buyer opens every page that the total of the first page promises"
+      - "Then every page reports the same total, 200 for the first query and 250 for the second, and no page is empty"
+      - "And the facets of the first query count the same 200 listings"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/retrieval/paging_property_test.go::TestHybridTotalPromisesOnlyPagesThatHoldListings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.hrp-deep-pagination-beyond-fusion-window-falls-back-to-bm25
     title: "Deep pagination beyond fusion window falls back to BM25"
     persona: buyer
