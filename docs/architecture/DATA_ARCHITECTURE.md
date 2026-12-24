@@ -42,7 +42,7 @@ The `search` indexer (group `search.indexer`) also consumes `order.events` (`pla
 
 Tách hoàn toàn khỏi các DB giao dịch (Postgres) và khỏi topic `listing.events`:
 sự kiện hành vi (view/click/add-to-cart/impression) có lưu lượng gấp 500–1000× đơn hàng
-nên đi trên một stream riêng nạp vào data warehouse (DuckDB local / BigQuery prod).
+nên đi trên một stream riêng nạp vào data warehouse (DuckDB).
 
 | Topic Kafka        | Payload type                              |
 | ------------------ | ----------------------------------------- |

@@ -27,7 +27,8 @@ none
 ## Impact
 
 - `contexts/analytics/analytics`, two manifests in `infra/gitops/platform/analytics`, two comments in `analytics.proto`, one
-  e2e job runner that set the variable for a job that does not read it.
+  e2e job runner that set the variable for a job that does not read it. `e2e/tests/e2e/flows/recsys_job_driver.py` still sets
+  it, without effect: the `tdd` gate refuses an e2e test file that is first changed after code of the same branch.
 - No message or RPC changes. No DuckDB schema change.
 - `go.mod` keeps the BigQuery client: `internal/ga4import/bigquery.go` uses it.
 

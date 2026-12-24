@@ -19,7 +19,7 @@ features:
     services: [analytics]
     preconditions:
       login: guest
-      data: Requires Redpanda (analytics.events topic) and the analytics worker running with WAREHOUSE_DRIVER=duckdb.
+      data: Requires Redpanda (analytics.events topic) and the analytics worker running.
     acceptance:
       - Given an EventEnvelope carrying a TrackingEvent is produced to analytics.events
       - When the analytics worker consumes it
@@ -32,26 +32,43 @@ features:
       e2e integration test (produce → consume → assert DuckDB row),
       wired into `make collect` as a non-UI test. Deferred to the e2e track.
 
-  - id: analytics.warehouse-driver-swap
-    title: Warehouse target is swappable behind the WarehouseWriter seam
+  - id: tracking.the-removed-driver-settings-have-no-effect
+    title: "The removed driver settings have no effect"
     persona: guest
     priority: P2
-    summary: The worker writes through one WarehouseWriter interface; WAREHOUSE_DRIVER selects duckdb (local/test) or bigquery (prod) with no change to event handling.
+    summary: "The removed driver settings have no effect"
     entry_route: /
     services: [analytics]
     preconditions:
       login: guest
-      data: WAREHOUSE_DRIVER=duckdb locally; bigquery is unit/parity-tested only (no local creds).
     acceptance:
-      - Given the worker starts with WAREHOUSE_DRIVER=duckdb
-      - When tracking events are consumed
-      - Then rows are written to the local DuckDB/Parquet warehouse
-      - And the same rows would be written to BigQuery under WAREHOUSE_DRIVER=bigquery with no change to event handling
-    tags: [analytics, integration]
+      - "WHEN `config.Load` runs with `WAREHOUSE_DRIVER` set to `bigquery` or to an unknown name, and with `BIGQUERY_DATASET` and `BIGQUERY_TABLE` set"
+      - "THEN it succeeds and returns the same settings as without them"
+    tags: [analytics, unit]
     status: not-testable
-    notes: >
-      Parity guarded by the DuckDB↔BigQuery schema parity unit test; BigQuery is
-      not exercisable in local e2e (no creds).
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/config/config_test.go::TestRemovedWarehouseDriverSettingsAreIgnored"
+    notes: "VERIFIED BY the tests above (tracking, remove-bigquery-warehouse); no e2e scenario."
+
+  - id: tracking.the-query-service-is-served-whatever-the-removed-driver-setting-says
+    title: "The query service is served whatever the removed driver setting says"
+    persona: guest
+    priority: P2
+    summary: "The query service is served whatever the removed driver setting says"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "WHEN the consumer starts with a leftover `WAREHOUSE_DRIVER=bigquery` and an anonymous caller asks for `GetSellerFunnel`"
+      - "THEN the call returns `Unauthenticated`, not `Unimplemented`, and the overall health status is SERVING"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/run_test.go::TestQueryServiceIsServedWhateverTheRemovedDriverSays"
+    notes: "VERIFIED BY the tests above (tracking, remove-bigquery-warehouse); no e2e scenario."
 
   - id: analytics.batch-write
     title: Events are written in batches with offset-after-write
@@ -862,35 +879,24 @@ features:
     status: not-testable
     notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go. Not producible end to end."
 
-  - id: tracking.unit-bigquery-migration-is-idempotent
-    title: "BigQuery migration is idempotent"
+  - id: tracking.unit-a-failed-schema-statement-stops-the-start
+    title: "A failed schema statement stops the start"
     persona: guest
     priority: P2
-    summary: "BigQuery migration is idempotent"
+    summary: "A failed schema statement stops the start"
     entry_route: /
     services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "BigQuery migration is idempotent (unit-verified)"
+      - "WHEN DuckDB refuses a `CREATE` or `ALTER` statement at start"
+      - "THEN opening the warehouse fails with an error that names the statement and no later statement runs"
     tags: [tracking, unit]
     status: not-testable
-    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go. Not producible end to end."
-
-  - id: tracking.unit-bigquery-migration-failure-is-surfaced
-    title: "BigQuery migration failure is surfaced"
-    persona: guest
-    priority: P2
-    summary: "BigQuery migration failure is surfaced"
-    entry_route: /
-    services: [analytics]
-    preconditions:
-      login: guest
-    acceptance:
-      - "BigQuery migration failure is surfaced (unit-verified)"
-    tags: [tracking, unit]
-    status: not-testable
-    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go. Not producible end to end."
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/schema_test.go::TestEnsureSchema_StopsAtTheFailingStatementAndNamesIt"
+    notes: "VERIFIED BY the tests above (tracking, remove-bigquery-warehouse); no e2e scenario."
 
   - id: tracking.unit-schema-parity
     title: "Schema parity"
@@ -905,7 +911,7 @@ features:
       - "Schema parity (unit-verified)"
     tags: [tracking, unit]
     status: not-testable
-    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go; contexts/analytics/analytics/internal/warehouse/warehouse_test.go. Not producible end to end."
+    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/warehouse/duckdb/schema_test.go; contexts/analytics/analytics/internal/warehouse/duckdb/ga4_test.go. Not producible end to end."
 
   - id: tracking.unit-funnel-purchases-count-distinct-transaction-ids
     title: "Funnel purchases count distinct transaction ids"
@@ -1152,20 +1158,24 @@ features:
     status: not-testable
     notes: "add-ga4-export-import: unit-verified: contexts/analytics/analytics/internal/warehouse/duckdb/ga4_test.go. Not producible end to end."
 
-  - id: ga4-export-import.a-bigquery-migration-failure-is-surfaced
-    title: "A BigQuery migration failure is surfaced"
+  - id: ga4-export-import.a-migration-failure-is-surfaced
+    title: "A migration failure is surfaced"
     persona: guest
     priority: P2
-    summary: "A BigQuery migration failure is surfaced"
+    summary: "A migration failure is surfaced"
     entry_route: /
     services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "A BigQuery migration failure is surfaced"
+      - "WHEN DuckDB refuses a statement of the schema migration"
+      - "THEN opening the warehouse fails with an error that names the statement and no later statement runs"
     tags: [tracking, analytics, ga4]
     status: not-testable
-    notes: "add-ga4-export-import: unit-verified: contexts/analytics/analytics/internal/warehouse/bigquery/ga4_migrate_test.go. Not producible end to end."
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/schema_test.go::TestEnsureSchema_StopsAtTheFailingStatementAndNamesIt"
+    notes: "VERIFIED BY the tests above (ga4-export-import, remove-bigquery-warehouse); no e2e scenario."
 
   - id: ga4-export-import.an-event-with-a-matching-client-id-is-attributed
     title: "An event with a matching client id is attributed"
@@ -2912,7 +2922,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN `Load` runs with `WAREHOUSE_DRIVER=duckdb` and `DUCKDB_PATH` set to an empty string"
+      - "WHEN `Load` runs with `DUCKDB_PATH` set to an empty string"
       - "THEN it returns an error naming `DUCKDB_PATH`"
     tags: [analytics, unit]
     status: not-testable
@@ -3758,22 +3768,6 @@ features:
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWorkersStopAfterServerAndBeforeWarehouseClose. Not producible end to end; the migration runs the e2e suite once at the end."
-
-  - id: analytics.runtime-a-bigquery-warehouse-serves-health-only
-    title: "A BigQuery warehouse serves health only"
-    persona: guest
-    priority: P2
-    summary: "A BigQuery warehouse serves health only (capability analytics-service-runtime)"
-    entry_route: "/"
-    services: [analytics]
-    preconditions:
-      login: guest
-    acceptance:
-      - "WHEN the consumer runs with `WAREHOUSE_DRIVER=bigquery` and a stub writer that is not a DuckDB writer"
-      - "THEN a call to `GetSellerFunnel` returns `Unimplemented` and the health service `liveness` answers SERVING"
-    tags: [analytics, unit]
-    status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNonDuckDBWarehouseServesHealthOnly. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-admin-reads-any-seller
     title: "An admin reads any seller"
@@ -5248,7 +5242,7 @@ features:
     services: [analytics]
     preconditions:
       login: guest
-      data: Requires Redpanda (identity.events and identity.events.analytics.dlq) and the analytics worker with WAREHOUSE_DRIVER=duckdb.
+      data: Requires Redpanda (identity.events and identity.events.analytics.dlq) and the analytics worker.
     acceptance:
       - Given a user with rows in the warehouse tables
       - When a UserErased event for that user is produced to identity.events
@@ -6297,23 +6291,6 @@ features:
         - "tools/asdlc/tests/test_root_go_module.py::test_a_unit_with_cgo_is_built_by_its_own_dockerfile_from_the_root"
         - "tools/asdlc/tests/test_root_go_module.py::test_a_go_image_runs_as_non_root_on_an_allow_list_context"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
-
-  - id: analytics.runtime-a-consumer-without-query-rpcs-is-not-ready-while-kafka-is-down
-    title: "A consumer without query RPCs is not ready while Kafka is down"
-    persona: admin
-    priority: P2
-    summary: "A consumer without query RPCs is not ready while Kafka is down (change consumer-process-lifecycle)"
-    entry_route: /
-    services: [analytics]
-    acceptance:
-      - "When the consumer runs with a warehouse that is not DuckDB, the broker stops and later starts again"
-      - "Then the overall status turns NOT_SERVING within 10 s and SERVING again within 60 s of the restart, and `liveness` stays SERVING"
-    tags: [analytics, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/analytics/analytics/internal/app/run_test.go::TestReadinessFollowsKafkaWhenNoQueryIsServed"
-    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
 
   - id: analytics.runtime-a-kafka-outage-makes-the-relay-not-ready
     title: "A Kafka outage makes the relay not ready"
