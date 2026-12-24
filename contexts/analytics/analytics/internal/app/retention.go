@@ -15,7 +15,7 @@ const trackingPurgeInterval = 24 * time.Hour
 
 func trackingRetention(w *duckdb.Writer, months int, logger *slog.Logger) (lifecycle.Component, error) {
 	return lifecycle.Every(trackingPurgeInterval, func(ctx context.Context) error {
-		before := time.Now().UTC().AddDate(0, -months, 0)
+		before := retentionCutoff(time.Now().UTC(), months)
 		events, sessions, err := w.PurgeTracking(ctx, before)
 		if err != nil {
 			return fmt.Errorf("tracking retention: %w", err)
@@ -23,4 +23,8 @@ func trackingRetention(w *duckdb.Writer, months int, logger *slog.Logger) (lifec
 		logger.InfoContext(ctx, "tracking retention purge", "before", before, "events_deleted", events, "sessions_deleted", sessions)
 		return nil
 	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+}
+
+func retentionCutoff(now time.Time, months int) time.Time {
+	return now.AddDate(0, -months, 0)
 }
