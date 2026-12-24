@@ -63,6 +63,24 @@ func TestANewOrderNamesItsIdAndAmountWithCurrency(t *testing.T) {
 	}
 }
 
+func TestANewOrderNamesItsShipByDateInVietnam(t *testing.T) {
+	cod, online := placed(paymentv1.PaymentMethod_PAYMENT_METHOD_COD), paid()
+	cod.ShipBy, online.ShipBy = at(t, "2026-11-02T17:00:00Z"), at(t, "2026-11-02T17:00:00Z")
+	for name, event := range map[string]proto.Message{"cash on delivery": cod, "paid online": online} {
+		t.Run(name, func(t *testing.T) {
+			requireOrderText(t, buildOrder(t, event), "S1", "/seller/orders/O1", "O1", "250000 VND", "03/11/2026")
+		})
+	}
+}
+
+func TestANewOrderWithoutAShipByDateShowsNoDate(t *testing.T) {
+	event := paid()
+	event.ShipBy = nil
+	if body := buildOrder(t, event).GetBody(); strings.Contains(body, "/") {
+		t.Fatalf("body %q shows a date that the event does not carry", body)
+	}
+}
+
 func TestDeadlinesAreShownInVietnamTime(t *testing.T) {
 	for _, tc := range []struct{ due, shown string }{
 		{"2026-01-01T17:00:00Z", "00:00 02/01/2026"},
