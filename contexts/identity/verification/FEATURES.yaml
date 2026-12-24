@@ -1154,6 +1154,7 @@ features:
     title: "Open grants are capped"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "kyc-documents: the call fails RESOURCE_EXHAUSTED and the 11th grant does not exist"
     entry_route: /account/verification
     services: [verification, gateway, identity]
@@ -1167,6 +1168,8 @@ features:
         - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestCreateKycUploadUrlOpenGrantsAreCapped"
       integration:
         - "contexts/identity/verification/internal/store/documents_test.go::TestOpenGrantsAreCapped"
+      property:
+        - "contexts/identity/verification/internal/store/grant_cap_property_pg_test.go::TestGrantCapCountsExactlyTheGrantsThatSubmitAccepts_Property"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.anonymous-and-service-callers-cannot-request-an-upload-url
