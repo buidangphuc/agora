@@ -1,5 +1,6 @@
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1016,5 +1017,43 @@ describe("/checkout combo discount", () => {
     expect(
       within(screen.getByTestId("order-summary")).getByText(/150\.000/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("/checkout accessibility", () => {
+  const twoShops = {
+    groups: [group("s1"), group("s2", { itemIds: ["ci2"] })],
+  };
+
+  it.each([
+    ["address", {}],
+    ["shipping", twoShops],
+    ["payment", twoShops],
+    ["confirm", twoShops],
+  ])("the %s step has no axe violations", async (step, extra) => {
+    setCart([item(100000, 2), item(100000, 1, { id: "ci2", sellerId: "s2" })]);
+    setPreview(preview(extra));
+    await go({ step, addr: "a2", pay: String(PaymentMethod.COD) });
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("the payment step with a refused voucher has no axe violations", async () => {
+    setPreview(
+      preview({
+        shippingQuoted: false,
+        vouchers: [
+          {
+            code: "BOGUS",
+            scope: CheckoutVoucherScope.PLATFORM,
+            sellerId: "",
+            applied: false,
+            discountAmount: 0,
+            reason: "Voucher không tồn tại",
+          } as never,
+        ],
+      }),
+    );
+    await go({ step: "payment", addr: "a2", voucher: "BOGUS" });
+    expect(await violations(document.body)).toEqual([]);
   });
 });

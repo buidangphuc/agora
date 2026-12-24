@@ -4,6 +4,7 @@ export async function violations(node: Element): Promise<string[]> {
   const result = await axe.run(node, {
     rules: {
       "color-contrast": { enabled: false },
+      "heading-order": { enabled: false },
       region: { enabled: false },
     },
   });

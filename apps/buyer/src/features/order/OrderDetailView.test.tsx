@@ -5,6 +5,7 @@ import {
   ReturnStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -446,5 +447,33 @@ describe("OrderDetailView lifecycle", () => {
       ).toBeNull();
       unmount();
     }
+  });
+});
+
+describe("OrderDetailView accessibility", () => {
+  it.each([
+    ["shipped", OrderStatus.SHIPPED],
+    ["completed", OrderStatus.COMPLETED],
+    ["cancelled", OrderStatus.CANCELLED],
+  ])("a %s order has no axe violations", async (_name, status) => {
+    render(view(makeOrder("o1", status, { trackingNumber: "TRK9" })));
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("the return dialog with every field refused has no axe violations", async () => {
+    const user = setupUser();
+    render(view(makeOrder("o1", OrderStatus.COMPLETED)));
+    await user.click(
+      screen.getAllByRole("button", { name: "Yêu cầu trả hàng" })[0],
+    );
+    await user.clear(screen.getByRole("spinbutton"));
+    await user.click(screen.getByTestId("return-submit"));
+    expect(
+      screen.getByText("Vui lòng chọn lý do trả hàng."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Số tiền hoàn phải lớn hơn 0."),
+    ).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

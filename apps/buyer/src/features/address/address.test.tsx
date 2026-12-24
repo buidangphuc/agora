@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -239,5 +240,20 @@ describe("AddressActions", () => {
     await user.click(screen.getByRole("button", { name: "Xóa địa chỉ" }));
     expect(toast.error).toHaveBeenCalledWith("Xóa thất bại.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("address book accessibility", () => {
+  it("the cards have no axe violations", async () => {
+    render(<AddressManager addresses={[home, office]} />);
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("the dialog with every required field refused has no axe violations", async () => {
+    const user = setupUser();
+    render(<AddressModal onClose={() => {}} />);
+    await user.click(screen.getByRole("button", { name: "Thêm mới" }));
+    expect(screen.getByText("Vui lòng nhập họ và tên.")).toBeVisible();
+    expect(await violations(document.body)).toEqual([]);
   });
 });
