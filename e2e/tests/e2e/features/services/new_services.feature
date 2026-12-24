@@ -1,6 +1,6 @@
-Feature: New backend services API round-trips
-  These four services have thin/no UI, so they are exercised directly through
-  the gateway Connect/JSON API (POST /<package.Service>/<Method>).
+Feature: Referral service access through the gateway
+  Exercised directly through the gateway Connect/JSON API (POST /<package.Service>/<Method>).
+  This is the denied-access probe of referral: a caller without a token gets nothing.
 
   Scenario: A buyer reaches the service through the gateway
     Given an authenticated buyer

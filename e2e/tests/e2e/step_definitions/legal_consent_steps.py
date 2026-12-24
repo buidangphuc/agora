@@ -1,9 +1,6 @@
-"""identity-legal-consent: Register legal versions, PrivacyService consent ledger, boot validation.
+"""identity-legal-consent: helpers for the legal versions at Register and the consent ledger.
 
-Black box through the gateway (Connect JSON). Exceptions that cannot go through the edge:
-the service-principal call is a grpcurl call to identity on the stack network, the boot
-scenario runs the real image with `docker run`, and the stack-level scenarios restart
-identity with compose/legal-versions.override.yaml (restored in teardown).
+Black box through the gateway (Connect JSON).
 """
 
 from __future__ import annotations
@@ -16,11 +13,9 @@ from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
 from src.constants import legal_versions as legal
 from src.utils import data as fake
-from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
-OVERLAY = pe.REPO_ROOT / "e2e" / "compose" / "legal-versions.override.yaml"
 TERMS = "CONSENT_PURPOSE_TERMS"
 PRIVACY = "CONSENT_PURPOSE_PRIVACY_POLICY"
 PERSONALIZATION = "CONSENT_PURPOSE_PERSONALIZATION"

@@ -6,7 +6,7 @@ Black box through the gateway; rows are seeded by direct SQL via support/audit_s
 from __future__ import annotations
 
 import pytest
-from pytest_bdd import given, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support.world import World
@@ -35,10 +35,24 @@ def _ts(clock: str) -> str:
     return f"{DAY}{clock}Z"
 
 
+def _events(resp) -> list[dict]:
+    assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
+    return resp.json().get("events", [])
+
+
+def _total(resp) -> int:
+    return int((resp.json().get("page") or {}).get("total", 0))
+
+
 # ── Givens ───────────────────────────────────────────────────────────────
 @given("the seeded admin")
 def seeded_admin(world: World) -> None:
     _x(world)["aud_admin"] = aud.admin_token(world)
+
+
+@given("an anonymous client")
+def anonymous(world: World) -> None:
+    _x(world)["aud_anon"] = None
 
 
 @given('a fresh target "A" with 2 events and a fresh target "B" with 1 event')
@@ -74,6 +88,10 @@ def two_targets(world: World) -> None:
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
+@when('the admin queries the audit log for target "A"')
+def q_target(world: World) -> None:
+    tt, tid = _t(world, "A")
+    _x(world)["aud_resp"] = aud.query_events(_x(world)["aud_admin"], target_type=tt, target_id=tid)
 
 
 @when("audit is stopped through the helper")
@@ -92,6 +110,20 @@ def teardown_now(world: World) -> None:
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
+@then(parsers.parse('exactly the {n:d} events of target "A" are returned, newest first'))
+def exactly_target_events(world: World, n: int) -> None:
+    x = _x(world)
+    events = x["aud_list"] if x.get("aud_resp") is None else _events(x["aud_resp"])
+    tt, tid = _t(world, "A")
+    assert len(events) == n, f"expected {n} events, got {events}"
+    assert all(e["targetType"] == tt and e["targetId"] == tid for e in events), events
+    stamps = [e["createdAt"] for e in events]
+    assert stamps == sorted(stamps, reverse=True), f"not newest first: {stamps}"
+
+
+@then(parsers.parse("the page total is {n:d}"))
+def page_total(world: World, n: int) -> None:
+    assert _total(_x(world)["aud_resp"]) == n, _x(world)["aud_resp"].text
 
 
 @then("a later admin QueryAuditLog through the gateway returns HTTP 200")

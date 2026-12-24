@@ -1,9 +1,7 @@
 """KYC review access control (fix-verification-auth).
 
 Drives SubmitKyc / ReviewKyc / GetVerificationStatus through the gateway Connect
-API and asserts the status verification produced: 403 for a non-admin
-reviewer, 200 for an admin. The admin is the seeded one (SEED_ADMIN_PASSWORD);
-the "an admin is logged in" step lives in common_steps.
+API and asserts the status verification produced: 403 for a non-admin reviewer.
 """
 
 from __future__ import annotations

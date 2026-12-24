@@ -1,7 +1,6 @@
-"""API-level pytest-bdd tests for the four new thin/no-UI backend services.
+"""API-level pytest-bdd test of the referral service.
 
-Exercised directly through the gateway Connect/JSON API (no browser). Each
-scenario is a happy-path round-trip: write via one RPC, read it back via another.
+Exercised directly through the gateway Connect/JSON API (no browser).
 
 Self-contained: local fixtures + step defs, no edits to conftest / service_factory /
 gateway_endpoints. Auth reuses the existing AuthService (register-or-login).
@@ -30,11 +29,6 @@ def _token_for(username: str, role: str) -> str:
 @pytest.fixture(scope="module")
 def buyer_token() -> str:
     return _token_for("buyer1", "buyer")
-
-
-@pytest.fixture(scope="module")
-def seller_token() -> str:
-    return _token_for("seller1", "seller")
 
 
 @pytest.fixture
@@ -73,7 +67,6 @@ def list_referral_rewards_ok(ctx: dict) -> None:
     assert isinstance(resp.get("rewards", []), list), f"unexpected ListReferralRewards: {resp}"
 
 
-# ── Verification ──────────────────────────────────────────────────────────
 @then(parsers.parse('GetMyReferral without a token is refused as unauthenticated with "{message}"'))
 def get_my_referral_anonymous_refused(message: str) -> None:
     with pytest.raises(GatewayError) as err:

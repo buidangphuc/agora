@@ -2,7 +2,7 @@
 
 Drives ReviewKyc through the gateway and reads the trail back with QueryAuditLog as the
 seeded admin via support/audit_support (import only). Reuses the Given/When/Then steps of
-verification_access_steps for the submission, the admin login and the status assertions.
+verification_access_steps for the submission and the status assertions.
 """
 
 from __future__ import annotations

@@ -4,8 +4,6 @@ Feature: KYC documents are uploaded, reviewed, listed and erased through private
   SubmitKyc accepts only keys issued to the caller, admins review through an oldest-first queue and an
   audited document link, and retention and UserErased remove the stored files.
 
-  # ── Presigned upload ────────────────────────────────────────────────────
-
   Scenario: Admin opens a document
     Given seller "A" is registered
     And seller "A" has a pending KYC submission

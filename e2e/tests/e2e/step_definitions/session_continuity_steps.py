@@ -252,8 +252,7 @@ def signed_in(world: World) -> None:
     expect(world.page.get_by_role("button", name=LOGOUT)).to_be_visible(timeout=timeouts.DEFAULT)
 
 
-@then("the page renders anonymous")
-def anonymous(world: World) -> None:
+def _anonymous(world: World) -> None:
     expect(world.page.get_by_role("link", name=LOGIN_LINK)).to_be_visible(timeout=timeouts.DEFAULT)
     expect(world.page.get_by_role("button", name=LOGOUT)).to_have_count(0)
 
@@ -261,7 +260,7 @@ def anonymous(world: World) -> None:
 @then("the shopper lands on the home page anonymous")
 def landed_anonymous(world: World) -> None:
     assert world.page.url.rstrip("/") == SETTINGS.base_url.rstrip("/"), world.page.url
-    anonymous(world)
+    _anonymous(world)
 
 
 # ── thens: persisted state at the gateway ────────────────────────────────────
