@@ -339,6 +339,7 @@ _PRICE_FORMS = [
     (1_200_000, "1,2tr"),
     (1_200_000, "1tr2"),
     (1_250_000, "1tr250"),
+    (1_200_000, "1tr2đ"),
     (1_200_000, "1 triệu 200 nghìn"),
     (1_050_000, "1tr50k"),
 ]
@@ -404,6 +405,7 @@ async def test_an_invented_price_after_a_price_word_or_without_accents_is_reject
         "3 dòng, giá 350k",
         "có 3 ngăn, giá 350k",
         "2 ngắn, giá 350k",
+        "tặng 2 đồng hồ, giá 350k",
         unicodedata.normalize("NFD", "có 3 ngăn, giá 350 ngàn"),
         "giá 350.000, còn có 4K",
         "đã bán 1.200 chiếc, giá 350.000",
