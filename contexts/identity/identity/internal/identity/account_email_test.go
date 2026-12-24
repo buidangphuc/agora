@@ -52,7 +52,6 @@ func newMailEnv(t *testing.T) *mailEnv {
 
 func (e *mailEnv) at(now time.Time)            { e.now.Store(&now) }
 func (e *mailEnv) advance(d time.Duration)     { e.at(e.now.Load().Add(d)) }
-func (e *mailEnv) clearMails(t *testing.T)     { t.Helper(); e.exec(t, `DELETE FROM account_mails`) }
 func (e *mailEnv) mails(t *testing.T) int      { return e.count(t, `SELECT count(*) FROM account_mails`) }
 func (e *mailEnv) mailEvents(t *testing.T) int { return len(e.requested(t)) }
 
