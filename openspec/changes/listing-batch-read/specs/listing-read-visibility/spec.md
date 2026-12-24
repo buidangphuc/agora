@@ -40,7 +40,7 @@ SHALL be opaque and carry the creation time at microsecond precision and the id 
 is not of that form SHALL return `InvalidArgument`.
 
 #### Scenario: The newest listing comes first
-- **WHEN** three listings are created one after the other and the newest has the smallest id
+- **WHEN** three listings are created one after the other and their ids sort in another order
 - **THEN** the list starts with the newest and ends with the oldest
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/listing_newest_first_test.go` `TestListReturnsNewestFirst`
 

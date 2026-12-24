@@ -35,13 +35,13 @@ func datedRepos(t *testing.T, rows []datedListing) map[string]listReader {
 
 func TestListReturnsNewestFirst(t *testing.T) {
 	base := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
-	for name, r := range datedRepos(t, []datedListing{{"c", base}, {"b", base.Add(time.Second)}, {"a", base.Add(2 * time.Second)}}) {
+	for name, r := range datedRepos(t, []datedListing{{"a", base}, {"z", base.Add(time.Second)}, {"m", base.Add(2 * time.Second)}}) {
 		t.Run(name, func(t *testing.T) {
 			page, err := r.List(t.Context(), "", 10, "published")
 			if err != nil {
 				t.Fatalf("List: %v", err)
 			}
-			if got, want := ids(page.Items), []string{"a", "b", "c"}; !equalStrings(got, want) || page.NextCursor != "" || page.Total != 3 {
+			if got, want := ids(page.Items), []string{"m", "z", "a"}; !equalStrings(got, want) || page.NextCursor != "" || page.Total != 3 {
 				t.Fatalf("list = %v next %q total %d, want %v, no cursor, total 3", got, page.NextCursor, page.Total, want)
 			}
 		})
