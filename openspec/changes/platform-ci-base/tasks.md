@@ -11,7 +11,7 @@
 
 ## 3. Proof on the machine
 
-- [ ] 3.1 A merge on `main` starts `runner-check`, and the job finds Docker and the toolchains
+- [x] 3.1 A merge on `main` starts `runner-check`, and the job finds Docker and the toolchains
 - [ ] 3.2 After `cluster-down` and `cluster-up` the same tags are Healthy without a build, and the history of Gitea is complete
 - [ ] 3.3 `preview up` works
 

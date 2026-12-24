@@ -16,7 +16,7 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: find Docker and the toolchains
         run: |
-          docker info --format 'docker {{ "{{.ServerVersion}}" }}'
+          docker version
           go version
           node --version
           uv --version
