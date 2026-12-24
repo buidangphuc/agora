@@ -22,11 +22,12 @@ service AnalyticsQueryService {
   rpc GetRevenueBreakdown(GetRevenueBreakdownRequest) returns (GetRevenueBreakdownResponse);
   // Probabilistic demand & restock forecast for a seller SKU over horizon [ADR-0013].
   rpc GetDemandForecast(GetDemandForecastRequest) returns (GetDemandForecastResponse);
-  // Platform-wide paid-order count and GMV over a trailing window, from order_facts.
+  // Platform-wide paid-order count and GMV over a trailing window, from order_facts,
+  // net of cancelled and refunded sales.
   // Admin-only (scope "admin"): it spans every seller, unlike the seller-scoped RPCs above.
   rpc GetPlatformOrderSummary(GetPlatformOrderSummaryRequest) returns (GetPlatformOrderSummaryResponse);
-  // Latest paid orders across the platform, newest first, from order_facts. Admin-only
-  // (scope "admin"); carries no buyer PII.
+  // Latest paid orders across the platform, newest first, from order_facts,
+  // net of cancelled and refunded sales. Admin-only (scope "admin"); carries no buyer PII.
   rpc ListRecentOrders(ListRecentOrdersRequest) returns (ListRecentOrdersResponse);
   // Tracking-pipeline health over a trailing window: per-event-type volume and
   // missing-listing ratio, ingest lag, last ingest time, decode failures and

@@ -8,6 +8,7 @@ import {
   type CreateListingInput,
   createListing,
   getListing,
+  getListings,
   getStorefront,
   listMyListings,
   updateListing,
@@ -291,5 +292,52 @@ describe("listing stock writes", () => {
     const arg = rpc.mock.calls[0][0];
     expect(arg.listing.stock).toBe(8);
     expect(arg.listing.variants[0].stock).toBe(4);
+  });
+});
+
+describe("getListings", () => {
+  const batchOf = () =>
+    vi.fn(async ({ ids }: { ids: string[] }) => ({
+      listings: ids
+        .filter((id) => id !== "gone")
+        .map((id) => ({ ...protoListing, id })),
+    }));
+
+  it("getListings makes no call without ids", async () => {
+    const batchGetListings = batchOf();
+    stub({ listing: { batchGetListings } });
+    await expect(getListings([])).resolves.toEqual(new Map());
+    await expect(getListings([""])).resolves.toEqual(new Map());
+    expect(batchGetListings).not.toHaveBeenCalled();
+  });
+
+  it("getListings sends each id once and splits 101 ids into two calls", async () => {
+    const batchGetListings = batchOf();
+    stub({ listing: { batchGetListings } });
+    const ids = Array.from({ length: 101 }, (_, i) => `l${i}`);
+    const found = await getListings(["l0", ...ids, "l100"]);
+    expect(batchGetListings.mock.calls.map(([req]) => req.ids)).toEqual([
+      ids.slice(0, 100),
+      ids.slice(100),
+    ]);
+    expect(found.size).toBe(101);
+    expect(found.get("l100")).toMatchObject({ id: "l100", price: 5000000 });
+  });
+
+  it("getListings leaves out missing listings and reads as a guest when the session is stale", async () => {
+    stub({ listing: { batchGetListings: batchOf() } });
+    const found = await getListings(["a", "gone"]);
+    expect([...found.keys()]).toEqual(["a"]);
+    expect(makeClients).toHaveBeenCalledWith("test-token", {
+      anonymousFallback: true,
+    });
+  });
+
+  it("getListings lets a failure propagate", async () => {
+    const batchGetListings = vi
+      .fn()
+      .mockRejectedValue(new ConnectError("down", Code.Unavailable));
+    stub({ listing: { batchGetListings } });
+    await expect(getListings(["a"])).rejects.toBeInstanceOf(ConnectError);
   });
 });

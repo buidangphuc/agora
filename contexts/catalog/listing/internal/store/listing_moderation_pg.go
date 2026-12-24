@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -48,7 +47,7 @@ func (r *PostgresListingRepository) ListModerationQueue(ctx context.Context, cur
 			FROM listings WHERE status = 'pending_review'
 			ORDER BY submitted_at, id LIMIT $1`, limit+1)
 	} else {
-		at, id, perr := parseQueueCursor(cursor)
+		at, id, perr := ParseTimeCursor(cursor)
 		if perr != nil {
 			return Page{}, perr
 		}
@@ -75,19 +74,7 @@ func (r *PostgresListingRepository) ListModerationQueue(ctx context.Context, cur
 	if len(items) > limit {
 		items = items[:limit]
 		last := items[len(items)-1]
-		next = last.SubmittedAt.UTC().Format(time.RFC3339Nano) + "|" + last.ID
+		next = EncodeTimeCursor(last.SubmittedAt, last.ID)
 	}
 	return Page{Items: items, NextCursor: next, Total: -1}, nil
-}
-
-func parseQueueCursor(c string) (time.Time, string, error) {
-	ts, id, ok := strings.Cut(c, "|")
-	if !ok {
-		return time.Time{}, "", ErrInvalidCursor
-	}
-	at, err := time.Parse(time.RFC3339Nano, ts)
-	if err != nil {
-		return time.Time{}, "", ErrInvalidCursor
-	}
-	return at, id, nil
 }

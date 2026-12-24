@@ -7,7 +7,6 @@ import { makeReview, makeReviews } from "./domain/reviewFixtures";
 vi.mock("./actions", () => ({
   markReviewHelpfulAction: vi.fn(),
   createReviewAction: vi.fn(),
-  hideReviewAction: vi.fn(),
 }));
 
 // The server serves one page of `reviews` out of `total` matching reviews.
@@ -113,22 +112,6 @@ describe("ReviewList", () => {
       within(items[2]).getByTestId("unverified-purchase"),
     ).toHaveTextContent("Chưa xác minh mua hàng");
     expect(within(items[2]).queryByTestId("verified-purchase")).toBeNull();
-  });
-
-  it("shows hide only to admins", async () => {
-    const three = () => makeReviews(3);
-    const admin = await renderList({ reviews: three(), isAdmin: true });
-    expect(screen.getAllByTestId("hide-review")).toHaveLength(3);
-    admin.unmount();
-    for (const extra of [{ isAdmin: false }, {}]) {
-      const view = await renderList({
-        reviews: three(),
-        ...extra,
-      });
-      expect(screen.queryByTestId("hide-review")).toBeNull();
-      expect(screen.queryByRole("dialog", { name: "Ẩn đánh giá" })).toBeNull();
-      view.unmount();
-    }
   });
 
   it("renders a review with avatar, Rate, verified tag, photos and the helpful button, keeping its test ids", async () => {

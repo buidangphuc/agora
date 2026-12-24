@@ -73,7 +73,7 @@ export function FeedSkeleton({ count = 12 }: { count?: number }) {
   );
 }
 
-/** Below-the-fold row (recently viewed, recommendations): one row of cards. */
+/** Recommendations and recently viewed: one row of cards. */
 export function RowSkeleton() {
   return <FeedSkeleton count={6} />;
 }

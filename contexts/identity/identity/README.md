@@ -14,14 +14,19 @@ the SDK `auth` package (`RequireUser`, `RequireService`, `RequireScopes`), which
 `x-principal-type` / `x-principal-scopes` metadata and rejects missing or anonymous principals
 with `UNAUTHENTICATED`. Scope gating for the public RPCs is the gateway's job; this service does
 not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminService` (`admin`) and
-`ConsentLookupService` (`consent.read`).
+`ConsentLookupService` (`consent.read`) and `AccountMailService` (`identity.mail`).
 
 | Service / RPC | Rule in this service |
 |---|---|
 | `AuthService.Register` | No principal check. Role `seller` or `buyer`; anything else (including `admin` and `labeler`) becomes `buyer`. Username non-empty, password >= 4 chars. Creates a session and returns a token with `sid`. |
 | `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`; an unknown username, or an account whose stored hash is empty (erased), first runs one bcrypt compare against a fixed dummy hash so it costs the same as a wrong password and returns the same error (`internal/identity/auth.go`). For an account with `users.must_change_password` the result has `must_change_password=true` and the token carries no scopes; `RefreshSession` keeps both until the password is changed (`issue` in `internal/identity/auth.go`, `RefreshSession` in `internal/identity/refresh.go`). |
 | `AuthService.Register` | Public. Optional `referral_code`: trimmed, kept (case preserved) only when it matches `^[A-Za-z0-9_-]{1,32}$`, otherwise dropped, never rejected; the response is identical for valid, unknown and malformed codes. The user row and a `UserRegistered` outbox row commit in one transaction; a duplicate username writes no event (`internal/identity/auth.go`). |
-| `AuthService.GetMyAccount` | `RequireUser` (`UNAUTHENTICATED` anonymous, `PERMISSION_DENIED` service principal). No request fields; returns `{user_id, created_at}` of the verified principal only; `NOT_FOUND` when the row is missing. |
+| `AuthService.GetMyAccount` | `RequireUser` (`UNAUTHENTICATED` anonymous, `PERMISSION_DENIED` service principal). No request fields; returns `{user_id, created_at, email, email_verified, pending_email}` of the verified principal only; `NOT_FOUND` when the row is missing. |
+| `AuthService.Register` (email) | Optional `email`, checked and normalised by `NormalizeEmail` (`INVALID_ARGUMENT` naming `email`): at most 254 ASCII characters, domain in lower case. It is stored as `pending_email`; the mail row and the `AccountMailRequested` outbox row commit with the user (`internal/identity/account_email.go`). |
+| `AuthService.SetMyEmail` | `RequireUser`; needs the current password (`PERMISSION_DENIED` when wrong), which is checked again under the user row lock. Stores `pending_email`, disables the earlier links and requests a mail in one transaction; the confirmed address stays until the new one is confirmed. At most one mail per 60 s and 3 per hour (`RESOURCE_EXHAUSTED`), counted from `account_mails`, the one of the registration included. |
+| `AuthService.ResendEmailVerification` | `RequireUser`; a new link for the pending address under the same cap; `FAILED_PRECONDITION` without one. |
+| `AuthService.ConfirmEmail` | No principal check; the link token is the credential (24 h, single use, SHA-256 hash stored). Unknown, used, expired and replaced links get one `INVALID_ARGUMENT`. Moves `pending_email` to `email` and ends the unused reset tokens of the user. |
+| `AccountMailService.IssueAccountMail` | Service principal `service-notification` with scope `identity.mail` only. Mints the link token of a mail (replacing an earlier one) and returns it with the address that is pending now; `FAILED_PRECONDITION` when the mail is not deliverable any more. Not routed at the gateway. |
 | `AuthService.ChangePassword` | `RequireUser` (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`ChangePassword` in `internal/rpc/auth.go`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `ChangePassword` in `internal/identity/auth.go`). The new hash, the revocation of every other non-revoked session and one `SessionRevoked` outbox row per revoked session commit in one transaction (user row `FOR UPDATE`); the caller's session (`x-principal-sid`) stays, so a forced-change refresh keeps working, and without a session id every session is revoked. A wrong old password revokes nothing. |
 | `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL on the service clock, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV` is staging or production). An unknown username answers success with `expires_at` now plus 15 min and an empty `reset_token` (also with exposure on), creates no row and logs nothing; a lookup error other than not-found is returned as an error. |
 | `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired (inclusive at `expires_at`, service clock). The new password is hashed first (a short password never burns the token), then one transaction locks the user, claims the token with `UPDATE ... WHERE NOT used AND expires_at >= now RETURNING`, sets the hash, marks the user's other unused reset tokens used and revokes every session with one `SessionRevoked` row each. Of concurrent calls with one token exactly one wins; a failure rolls the claim back. With no row claimed a follow-up read keeps `already used`, `expired` and unknown token distinct. |
@@ -68,7 +73,7 @@ Account status narrows the role scopes (`ScopesForUser`): any status other than 
 Token claims (`internal/token/jwt.go`): RS256, header `kid`; `sub`, `name`, `typ` (`user`), `scopes`,
 `sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`). `identity.read` is not in
 any role, so no user token can carry it, and nothing in this service mints service tokens. The service-only
-scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read`,
+scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read` and `identity.mail`,
 `service-eval` `consent.read`, `service-ai` `features.read`, `eval.run`.
 
 Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateLabeler`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and an admin's own account-deletion request or cancel. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` and the erasure sweeper (`internal/upstream/obligations.go`), called as `service-identity` with `order.internal.read` and `payment.internal.read`. Shared contract types: `platform.common.v1.Principal`,
@@ -83,6 +88,7 @@ Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used b
 | Produces | `identity.events` | `platform.identity.v1.UserRoleGranted` in an `EventEnvelope` (when `BecomeSeller` adds the `seller` role; `internal/events/publisher.go:97`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserRegistered` in an `EventEnvelope` (one per successful `Register`, same transaction as the user row; payload `user_id`, `referral_code` (empty when none), `registered_at`; the seed admin emits none; relay logs hash `referral_code`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserErased` in an `EventEnvelope` (one per account the erasure sweeper erases, same transaction; payload `user_id`, `roles`, `erased_at`; internal only; `internal/identity/erasure_sweeper.go:18`) | user id |
+| Produces | `identity.events` | `platform.identity.v1.AccountMailRequested` in an `EventEnvelope` (one per requested mail, same transaction as the `account_mails` row; payload `mail_id`, `purpose`; never an address or a token) | user id |
 | Consumes | none | | |
 
 `RevokeSession` inserts the outbox row in the same transaction as `sessions.revoked = true`. So do `ChangePassword`, `ResetPassword`, `RequestAccountDeletion` (every session except the caller's) and account erasure (every non-revoked session, enqueued before `UserErased`); already revoked sessions are not announced again. The
@@ -95,11 +101,12 @@ the gateway knows how long to deny that session's token.
 
 ## Data
 
-Database `identity_db`. The schema is one initial migration, `internal/store/migrations/0001_init.up/down.sql` (golang-migrate):
+Database `identity_db`. Migrations in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_account_email`:
 
 | Table | Holds |
 |---|---|
-| `users` | id, username (unique), `password_hash`, `roles[]`, `created_at`; `status` (`active`, `restricted`, `suspended`, `banned`, `deleted`), `status_reason`, `status_until`, `status_changed_at`; `seller_terms_version`, `seller_terms_accepted_at`; `deletion_requested_at`, `erase_after`; `must_change_password` (default `false`; set only by `CreateLabeler`) |
+| `users` | id, username (unique), `password_hash`, `roles[]`, `created_at`; `status` (`active`, `restricted`, `suspended`, `banned`, `deleted`), `status_reason`, `status_until`, `status_changed_at`; `seller_terms_version`, `seller_terms_accepted_at`; `deletion_requested_at`, `erase_after`; `must_change_password` (default `false`; set only by `CreateLabeler`); `email` with `email_verified_at` (the confirmed address), `pending_email` |
+| `account_mails` | id, user id, purpose, SHA-256 token hash, `created_at`, `expires_at`, `used_at`; never an address. A disabled mail has no hash and `expires_at = created_at` |
 | `user_addresses` | shipping address book |
 | `password_reset_tokens` | PK = SHA-256 token hash |
 | `sessions` | device, IP, `refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at`, `revoked`, `revoked_at` |
@@ -111,9 +118,9 @@ Database `identity_db`. The schema is one initial migration, `internal/store/mig
 
 Retention: `sessions` and `login_history` rows are purged by a background sweeper once older than
 `SESSION_RETENTION` (default 30d) and `LOGIN_HISTORY_RETENTION` (default 180d), in batches every
-`SESSION_SWEEP_INTERVAL`; the used refresh token hashes of a session go with it (`ON DELETE CASCADE`). Invalid (zero, negative, unparseable) values stop startup.
+`SESSION_SWEEP_INTERVAL`; the used refresh token hashes of a session go with it (`ON DELETE CASCADE`). The same sweeper deletes `account_mails` and `password_reset_tokens` 24 h after they expire. Invalid (zero, negative, unparseable) values stop startup.
 
-Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes` and `password_reset_tokens` rows, replaces the username with `deleted_<16 hex characters>`, blanks the password hash and roles, sets status `deleted` and enqueues `UserErased`, one transaction per user (`EraseOne` in `internal/store/account_deletion.go`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
+Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes`, `password_reset_tokens` and `account_mails` rows, replaces the username with `deleted_<16 hex characters>`, blanks the password hash, roles and email addresses, sets status `deleted` and enqueues `UserErased`, one transaction per user (`EraseOne` in `internal/store/account_deletion.go`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
 
 All user-owned tables reference `users(id)` with `ON DELETE CASCADE`, except `consents`, which references it without a cascade. Migrations are never run by the
 service at boot. Run `server migrate up` (the `identity-migrate` job in the root compose does
@@ -236,7 +243,7 @@ Postgres-backed tests start a throwaway container through the SDK `testkit` and 
 
 ## Spec and verification
 
-`FEATURES.yaml` (496 features: 69 `automated`, 427 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
+`FEATURES.yaml` (523 features: 71 `automated`, 452 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
 set including key rotation, session revocation/device+IP, SSO hand-off and seller onboarding) maps each feature to its e2e
 scenario in `covered_by`. Verify with `make -C e2e features-check`, and for an OpenSpec
 change `make -C e2e spec-check CHANGE=<id>`. Changes go through OpenSpec

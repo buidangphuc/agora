@@ -33,7 +33,8 @@ Feature types are `int`, `float` and `string`.
 
 `paid_orders_30d` is the number of distinct paid orders (`order_facts.status = 'PAID'`) whose `buyer_id` is the user,
 with `occurred_at` in `(AS_OF - 30d, AS_OF]`. Order lines without a `buyer_id` (rows ingested before the column
-existed) count for nobody. Refunds and cancellations do not lower it (order_facts only holds PAID facts). The job exits 2 if
+existed) count for nobody. Refunds and cancellations do not lower it: the job reads only the `PAID` rows of `order_facts`,
+because a `CANCELLED` or `REFUNDED` row carries the time of the sale and would leak into an earlier `AS_OF`. The job exits 2 if
 `order_facts.parquet` has no `buyer_id` column (upgrade `analytics` first, wait one export cycle).
 
 **Consent.** Every per-user view and dataset counts an event only with personalisation consent: `consent_personalization`

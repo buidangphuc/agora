@@ -45,6 +45,10 @@ class HomePage(BasePage):
     def listing_links(self) -> Locator:
         return self.page.locator('a[href^="/listing/"]')
 
+    def feed_card(self, heading: str, listing_id: str) -> Locator:
+        feed = self.page.get_by_role("region", name=heading)
+        return feed.locator(f'a[href^="/listing/{listing_id}"]')
+
     def is_displayed(self) -> bool:
         return self.header.search_input.is_visible()
 

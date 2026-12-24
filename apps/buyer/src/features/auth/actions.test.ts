@@ -82,7 +82,12 @@ const initial: CredentialState = { ok: false };
 const ACCEPT = { acceptTerms: "on", acceptPrivacy: "on" };
 
 function form(fields: Record<string, string>): FormData {
-  return bare({ acceptTerms: "on", acceptPrivacy: "on", ...fields });
+  return bare({
+    acceptTerms: "on",
+    acceptPrivacy: "on",
+    email: "alice@example.com",
+    ...fields,
+  });
 }
 
 function bare(fields: Record<string, string>): FormData {
@@ -259,7 +264,57 @@ describe("registerAction", () => {
       ok: false,
       error: "Tên đăng nhập đã tồn tại.",
       username: "alice",
+      email: "alice@example.com",
       fields: { username: "Tên đăng nhập đã tồn tại." },
+    });
+  });
+
+  it("sends the trimmed email address on Register", async () => {
+    const register = vi.fn().mockResolvedValue({ result: { token: "jwt" } });
+    stubAuth({ register });
+    await registerAction(
+      initial,
+      form({
+        username: "alice",
+        password: "pass",
+        email: " alice@example.com ",
+      }),
+    );
+    expect(register.mock.calls[0][0]).toMatchObject({
+      email: "alice@example.com",
+    });
+  });
+
+  it.each(["", "alice", "alice@example"])(
+    "refuses the email address %j without a Register call",
+    async (email) => {
+      const register = vi.fn();
+      stubAuth({ register });
+      const res = await registerAction(
+        initial,
+        form({ username: "alice", password: "pass", email }),
+      );
+      expect(res.ok).toBe(false);
+      expect(Object.keys(res.fields ?? {})).toEqual(["email"]);
+      expect(res.email).toBe(email);
+      expect(register).not.toHaveBeenCalled();
+    },
+  );
+
+  it("shows an address that the server refuses at the field", async () => {
+    stubAuth({
+      register: vi
+        .fn()
+        .mockRejectedValue(
+          new ConnectError("invalid email", Code.InvalidArgument),
+        ),
+    });
+    const res = await registerAction(
+      initial,
+      form({ username: "alice", password: "pass" }),
+    );
+    expect(res.fields).toEqual({
+      email: "Vui lòng nhập địa chỉ email hợp lệ.",
     });
   });
 });
