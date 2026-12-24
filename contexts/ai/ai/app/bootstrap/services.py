@@ -156,7 +156,7 @@ def _assistant_token_prices(settings: Settings) -> TokenPrices | None:
     output_price = settings.ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS
     if input_price is None or output_price is None:
         return None
-    return TokenPrices(input_price, output_price)
+    return TokenPrices(settings.CHAT_MODEL, input_price, output_price)
 
 
 def compose_business_services(

@@ -10,6 +10,7 @@ from loguru import logger
 
 from app.core.redaction import RedactionPolicy
 from app.modules.ai.llm.langfuse import LLMTraceContext
+from app.modules.ai.llm.runtime import ANSWERING_TARGET
 from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.arms import (
     ArmAssigner,
@@ -47,10 +48,12 @@ RAG_UNAVAILABLE_REPLY: Final = (
 class TokenUsage:
     input_tokens: int
     output_tokens: int
+    target: str
 
 
 @dataclass(frozen=True, slots=True)
 class TokenPrices:
+    target: str
     input_per_million: float
     output_per_million: float
 
@@ -115,7 +118,12 @@ def _reported_usage(result: Any) -> TokenUsage | None:
     usage = getattr(result, "usage_metadata", None)
     if not usage or not usage.get("input_tokens"):
         return None
-    return TokenUsage(int(usage["input_tokens"]), int(usage.get("output_tokens") or 0))
+    metadata = getattr(result, "response_metadata", None) or {}
+    return TokenUsage(
+        int(usage["input_tokens"]),
+        int(usage.get("output_tokens") or 0),
+        str(metadata.get(ANSWERING_TARGET, "")),
+    )
 
 
 class LLMAssistantReplier:
@@ -301,9 +309,7 @@ class ShoppingAssistantService:
             "guard_verdict": guard_verdict,
             "guard_tags": guard_tags,
             "latency_ms": math.ceil((time.perf_counter() - started) * 1000),
-            "token_cost": (
-                None if "model_target" in compose_kwargs else self._token_cost(usages)
-            ),
+            "token_cost": self._token_cost(usages),
         }
         if flag_task is None:
             self._export_trace(trace, **export)
@@ -337,6 +343,8 @@ class ShoppingAssistantService:
         reported = [usage for usage in usages if usage is not None]
         prices = self._token_prices
         if prices is None or not reported or len(reported) < len(usages):
+            return None
+        if any(usage.target != prices.target for usage in reported):
             return None
         cost = sum(
             usage.input_tokens * prices.input_per_million
