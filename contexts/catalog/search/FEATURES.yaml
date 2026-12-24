@@ -295,6 +295,7 @@ features:
     title: "A stale stock event does not roll stock back"
     persona: buyer
     priority: P1
+    kind: invariant
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
     services: [search, gateway, listing]
@@ -309,6 +310,9 @@ features:
     tags: [buyer, search]
     status: not-testable
     tests:
+      property:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Property_ReorderedEventsEndAtTheNewestValueOfEachField"
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Property_RedeliveredEventsKeepTheNewestStockOfEveryVariant"
       integration:
         - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_InOrderAndReversedEndAtNewest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
