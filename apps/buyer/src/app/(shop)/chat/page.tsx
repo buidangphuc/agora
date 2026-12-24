@@ -1,6 +1,6 @@
 import { Chat } from "@/features/chat/Chat";
 import {
-  type ViewChatMessage,
+  type ThreadMessagesPage,
   type ViewChatThread,
   getThreadMessages,
   listThreads,
@@ -22,16 +22,16 @@ export default async function ChatPage(props: {
     searchParams?.thread || (threads.length > 0 ? threads[0].id : undefined);
 
   let activeThread: ViewChatThread | undefined;
-  let initialMessages: ViewChatMessage[] = [];
+  let newest: ThreadMessagesPage = { messages: [], olderCursor: "" };
 
   if (targetId) {
     activeThread = threads.find((t) => t.id === targetId);
     try {
-      initialMessages = await getThreadMessages(targetId);
+      newest = await getThreadMessages(targetId);
     } catch {
       // User unauthorized or thread not found: fallback gracefully
       activeThread = undefined;
-      initialMessages = [];
+      newest = { messages: [], olderCursor: "" };
     }
   }
 
@@ -40,7 +40,8 @@ export default async function ChatPage(props: {
       <Chat
         threads={threads}
         activeThread={activeThread}
-        initialMessages={initialMessages}
+        initialMessages={newest.messages}
+        initialOlderCursor={newest.olderCursor}
         currentUserId={me.id}
       />
     </section>
