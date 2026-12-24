@@ -12,6 +12,7 @@ Interfaces these tests pin (implementer creates them):
 
 import asyncio
 import re
+import unicodedata
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
@@ -336,6 +337,10 @@ _PRICE_FORMS = [
     (1_200_000, "1,2 triệu"),
     (4_100_000, "4.1 triệu"),
     (1_200_000, "1,2tr"),
+    (1_200_000, "1tr2"),
+    (1_250_000, "1tr250"),
+    (1_200_000, "1 triệu 200 nghìn"),
+    (1_050_000, "1tr50k"),
 ]
 
 
@@ -379,6 +384,10 @@ async def test_a_title_or_a_resolution_is_not_read_as_a_price(title: str, text: 
         "giá: 2k",
         "giá 99.000 dong",
         "giá 1,200,000 dong",
+        "giá 1.200.000",
+        "giá khoảng 5k",
+        "giá chỉ có 5k",
+        "chỉ từ 5k",
     ],
 )
 async def test_an_invented_price_after_a_price_word_or_without_accents_is_rejected(
@@ -388,7 +397,18 @@ async def test_an_invented_price_after_a_price_word_or_without_accents_is_reject
     assert result.model_version.startswith("mock:")
 
 
-@pytest.mark.parametrize("price_text", ["giá 350.000 dong", "3 dòng, giá 350k"])
+@pytest.mark.parametrize(
+    "price_text",
+    [
+        "giá 350.000 dong",
+        "3 dòng, giá 350k",
+        "có 3 ngăn, giá 350k",
+        "2 ngắn, giá 350k",
+        unicodedata.normalize("NFD", "có 3 ngăn, giá 350 ngàn"),
+        "giá 350.000, còn có 4K",
+        "đã bán 1.200 chiếc, giá 350.000",
+    ],
+)
 async def test_a_card_price_without_accents_is_kept(price_text: str):
     text = f"**Tai nghe Model 0** {price_text}"
     result = await _llm_answer(350_000, text)
