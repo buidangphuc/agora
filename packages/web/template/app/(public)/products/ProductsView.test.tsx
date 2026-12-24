@@ -18,9 +18,9 @@ describe("ProductsView", () => {
     const { container, rerender } = render(
       <ProductsView query="lamp" products={[product("")]} />,
     );
-    expect(screen.getByText("Lamp")).toBeInTheDocument();
+    expect(screen.queryByText("Lamp")).not.toBeNull();
     expect(container.querySelectorAll("li p")).toHaveLength(1);
     rerender(<ProductsView query="" products={[product("Desk lamp")]} />);
-    expect(screen.getByText("Desk lamp")).toBeInTheDocument();
+    expect(screen.queryByText("Desk lamp")).not.toBeNull();
   });
 });
