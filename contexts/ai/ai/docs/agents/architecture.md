@@ -45,7 +45,7 @@ Prefer existing repo patterns over new abstractions.
   - `resources.py`: `ApplicationResources`, open/close lifecycle. It always opens Redis and registers the `redis` readiness check, then opens each enabled addon.
   - `addons/base.py`: `BootstrapAddon` protocol and `default_resource_addons()` (telemetry, rate_limit, quota, taxonomy, recommendation, assistant, erasure). Rate limit, quota, taxonomy, recommendation, assistant (the search and listing gRPC channels) and erasure are always on; telemetry follows `OTEL_EXPORTER_OTLP_ENDPOINT`.
   - `state.py`: typed helpers such as `get_app_resources(...)`, `get_quota_service(...)`, `require(...)`.
-  - `services.py`: `compose_business_services`, handler factories.
+  - `services.py`: `compose_business_services`.
   - `addons/<name>.py`: one addon per capability. Contract (`addons/base.py`): `open(resources, settings, stack)` builds the capability with factory functions that take required dependencies, stores it on `resources`, and pushes its close onto `stack`. No `close` method.
 - `ErasureAddon` (`kafka` extra) runs `supervise(...)` over `messaging/kafka` as a background task, feeding `identity.events` to `ErasureConsumer`; the stack cancels the task on close.
 - Cross-setting rules ("X requires Y") live in a `@model_validator` on the owning settings mixin, not in addons or factories.

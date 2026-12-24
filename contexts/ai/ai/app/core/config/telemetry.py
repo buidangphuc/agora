@@ -1,7 +1,7 @@
 """OpenTelemetry settings.
 
-Off until ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set. Then the app exports traces and
-GenAI metrics over OTLP/HTTP to it (needs the ``otel`` extra).
+Off until ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set. Then the app exports HTTP
+traces and metrics over OTLP/HTTP to it (needs the ``otel`` extra).
 """
 
 from __future__ import annotations

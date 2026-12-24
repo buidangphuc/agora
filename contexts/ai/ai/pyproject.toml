@@ -36,7 +36,7 @@ ai = [
 ]
 # User-erasure consumer; cramjam decodes the Go producers' snappy batches.
 kafka = ["aiokafka>=0.12,<1.0", "cramjam>=2.8,<3.0"]
-# Optional OpenTelemetry (traces + GenAI metrics) — `uv sync --extra otel`.
+# Optional OpenTelemetry (HTTP traces and metrics) — `uv sync --extra otel`.
 # The app boots without it; setting OTEL_EXPORTER_OTLP_ENDPOINT raises a clear error when it is missing.
 otel = [
   "opentelemetry-api>=1.30,<2",
