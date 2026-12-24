@@ -38,6 +38,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -419,6 +420,41 @@ func TestThreadEventsPublishInSendOrder(t *testing.T) {
 		if got := contentOf(t, rec); got != want[i] {
 			t.Errorf("record %d content = %q, want %q", i, got, want[i])
 		}
+	}
+}
+
+func TestThreadCursorWalksBackInTime(t *testing.T) {
+	r := startWith(t, chatSettings(testkit.FreePort(t), migratedURL(t)), app.Options{NewPublisher: (&switchPublisher{}).factory()})
+	waitServing(t, r)
+	thread := newThread(t, r, "seller-1", "listing-1")
+	for i := 1; i <= 120; i++ {
+		send(t, r, thread, strconv.Itoa(i))
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cursor := ""
+	for _, want := range []struct{ first, last int }{{71, 120}, {21, 70}, {1, 20}} {
+		res, err := chatv1.NewChatServiceClient(r.conn).GetThreadMessages(asUser(ctx, "seller-1"), &chatv1.GetThreadMessagesRequest{
+			ThreadId: thread,
+			Page:     &commonv1.PageRequest{Cursor: cursor, PageSize: 50},
+		})
+		if err != nil {
+			t.Fatalf("GetThreadMessages(cursor %q): %v", cursor, err)
+		}
+		msgs := res.GetMessages()
+		if len(msgs) != want.last-want.first+1 {
+			t.Fatalf("cursor %q: %d messages, want %d to %d", cursor, len(msgs), want.first, want.last)
+		}
+		for i, m := range msgs {
+			if m.GetContent() != strconv.Itoa(want.first+i) {
+				t.Fatalf("cursor %q: message at %d is %q, want %d", cursor, i, m.GetContent(), want.first+i)
+			}
+		}
+		cursor = res.GetPage().GetNextCursor()
+	}
+	if cursor != "" {
+		t.Fatalf("last page has cursor %q, want none", cursor)
 	}
 }
 

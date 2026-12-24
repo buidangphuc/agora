@@ -1,7 +1,7 @@
 # identity-user-registered Specification
 
 ## Purpose
-TBD - created by archiving change identity-user-registered. Update Purpose after archive.
+Accepts an optional referral code at registration and announces each new user with one event.
 
 ## Requirements
 
@@ -140,8 +140,9 @@ SHALL keep Register public.
 
 ### Requirement: GetMyAccount returns the caller's own account
 
-`AuthService.GetMyAccount` SHALL take no request fields and SHALL return `{user_id, created_at}` for the calling
-Principal only. An anonymous caller SHALL be refused with `UNAUTHENTICATED`. The gateway SHALL route it for any
+`AuthService.GetMyAccount` SHALL take no request fields and SHALL return
+`{user_id, created_at, email, email_verified, pending_email}` for the calling Principal only. `email` SHALL be the
+confirmed address and `pending_email` the address that waits for its confirmation; each is empty when it is not set. An anonymous caller SHALL be refused with `UNAUTHENTICATED`. The gateway SHALL route it for any
 signed-in user and SHALL refuse an anonymous call with 401.
 
 #### Scenario: A signed-in user reads their own account

@@ -30,23 +30,10 @@ func (s *OrderService) CancelOrder(ctx context.Context, id string) (CancelResult
 }
 
 // CancelOrderWithReason is CancelOrder storing reason on the claimed row (and so on
-// the OrderCancelled fact). PAYMENT_EXPIRED is the system's reason and may claim
-// only from Pending; every other reason uses the buyer/admin set.
+// the OrderCancelled fact).
 func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, reason orderv1.CancelReason) (CancelResult, error) {
-	from := cancelFrom
-	if reason == orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED {
-		from = systemCancelFrom
-	}
-	claimed, err := s.orderRepo.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCancelled, from, "",
-		store.WithCancelReason(int32(reason)))
+	claimed, err := s.claimCancel(ctx, id, reason)
 	if err != nil {
-		if errors.Is(err, store.ErrStatusConflict) {
-			msg := "order is not in a cancellable status"
-			if cur, gerr := s.orderRepo.GetOrder(ctx, id); gerr == nil {
-				msg = fmt.Sprintf("cannot cancel order in status %v", cur.Status)
-			}
-			return CancelResult{}, fmt.Errorf("%w: %s", ErrInvalidStatus, msg)
-		}
 		return CancelResult{}, err
 	}
 
@@ -57,17 +44,47 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.inlineTimeout)
 	defer cancel()
 
-	pending, rerr := s.releaseOrderReservations(bg, claimed)
-	if rerr != nil {
+	pending := s.returnStock(bg, claimed)
+	s.settleVoucher(bg, claimed)
+	if claimed.FlashReleaseOwed {
+		s.releaseOrderFlashHolds(ctx, claimed)
+	}
+	return CancelResult{Order: claimed, ReleasePending: pending}, nil
+}
+
+func (s *OrderService) claimCancel(ctx context.Context, id string, reason orderv1.CancelReason) (store.Order, error) {
+	from := cancelFrom
+	switch reason {
+	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
+		from = systemCancelFrom
+	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
+		from = enforcementCancelFrom
+	}
+	claimed, err := s.orderRepo.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCancelled, from, "",
+		store.WithCancelReason(int32(reason)))
+	if err != nil {
+		if errors.Is(err, store.ErrStatusConflict) {
+			msg := "order is not in a cancellable status"
+			if cur, gerr := s.orderRepo.GetOrder(ctx, id); gerr == nil {
+				msg = fmt.Sprintf("cannot cancel order in status %v", cur.Status)
+			}
+			return store.Order{}, fmt.Errorf("%w: %s", ErrInvalidStatus, msg)
+		}
+		return store.Order{}, err
+	}
+	return claimed, nil
+}
+
+func (s *OrderService) returnStock(ctx context.Context, claimed store.Order) (pending bool) {
+	pending, err := s.releaseOrderReservations(ctx, claimed)
+	if err != nil {
 		// The order is Cancelled; its reservations still hold stock and the sweep
 		// releases them. Never fail a cancel the buyer has been granted.
 		s.logger.ErrorContext(ctx, "order cancelled but its release could not be recorded; the sweep will release it",
-			"order_id", claimed.ID, "err", rerr)
-		pending = true
+			"order_id", claimed.ID, "err", err)
+		return true
 	}
-	s.settleVoucher(bg, claimed)
-	s.releaseOrderFlashHolds(ctx, claimed)
-	return CancelResult{Order: claimed, ReleasePending: pending}, nil
+	return pending
 }
 
 func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Context, claimed store.Order) error {

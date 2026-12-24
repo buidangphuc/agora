@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"sort"
@@ -59,9 +60,43 @@ func (r *InMemoryListingRepository) Get(_ context.Context, id string) (store.Lis
 }
 
 func (r *InMemoryListingRepository) List(_ context.Context, cursor string, pageSize int32, status string) (store.Page, error) {
-	return r.page(cursor, pageSize, func(l store.Listing) bool {
-		return status == "" || l.Status == status
-	}), nil
+	var at time.Time
+	var afterID string
+	if cursor != "" {
+		var err error
+		if at, afterID, err = store.ParseTimeCursor(cursor); err != nil {
+			return store.Page{}, err
+		}
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	matching := make([]store.Listing, 0, len(r.byID))
+	for _, l := range r.byID {
+		if status == "" || l.Status == status {
+			matching = append(matching, l)
+		}
+	}
+	newestFirst := func(a, b store.Listing) int {
+		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), strings.Compare(b.ID, a.ID))
+	}
+	slices.SortFunc(matching, newestFirst)
+
+	limit := pagination.Clamp(int(pageSize), store.DefaultPageSize, store.MaxPageSize)
+	items := make([]store.Listing, 0, limit)
+	var next string
+	for _, l := range matching {
+		if cursor != "" && newestFirst(l, store.Listing{ID: afterID, CreatedAt: at}) <= 0 {
+			continue
+		}
+		if len(items) == limit {
+			last := items[len(items)-1]
+			next = store.EncodeTimeCursor(last.CreatedAt, last.ID)
+			break
+		}
+		items = append(items, l)
+	}
+	return store.Page{Items: items, NextCursor: next, Total: int64(len(matching))}, nil
 }
 
 func (r *InMemoryListingRepository) ListByOwner(_ context.Context, ownerID string, filter store.ListingFilter, cursor string, pageSize int32) (store.Page, error) {
@@ -118,8 +153,15 @@ func (r *InMemoryListingRepository) page(cursor string, pageSize int32, keep fun
 func (r *InMemoryListingRepository) Create(_ context.Context, l store.Listing) (store.Listing, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.insertLocked(l), nil
+}
+
+func (r *InMemoryListingRepository) insertLocked(l store.Listing) store.Listing {
+	if l.CreatedAt.IsZero() {
+		l.CreatedAt = time.Now().UTC().Truncate(time.Microsecond)
+	}
 	r.byID[l.ID] = l
-	return l, nil
+	return l
 }
 
 func (r *InMemoryListingRepository) Update(_ context.Context, l store.Listing) (store.Listing, error) {
@@ -173,6 +215,7 @@ func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (sto
 
 	next := l
 	next.StockDelta, next.VariantStockDeltas = 0, nil
+	next.CreatedAt = cur.CreatedAt
 	stock, err := addStock(cur.Stock, l.StockDelta)
 	if err != nil {
 		return store.Listing{}, err
@@ -480,8 +523,7 @@ func (r *InMemoryListingRepository) CreateCapped(_ context.Context, l store.List
 	if limit >= 0 && r.countSellerLocked(l.SellerID) >= limit {
 		return store.Listing{}, store.ErrListingCapReached
 	}
-	r.byID[l.ID] = l
-	return l, nil
+	return r.insertLocked(l), nil
 }
 
 // GetByIDs returns the known listings among ids; unknown ids are omitted.

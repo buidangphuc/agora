@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -14,8 +13,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -30,7 +27,10 @@ const (
 func useWriter(t *testing.T, w *recWriter) {
 	t.Helper()
 	app.SetHooks(t, app.Hooks{
-		OpenWarehouse: func(context.Context, config.Settings) (warehouse.WarehouseWriter, error) { return w, nil },
+		WrapSink: func(s app.Sink) app.Sink {
+			w.Sink = s
+			return w
+		},
 	})
 }
 
@@ -103,6 +103,47 @@ func TestPoisonListingBatchIsDeadLettered(t *testing.T) {
 
 	p.stopAndWait(t)
 	assert.GreaterOrEqual(t, committedOffset(t, brokers, s.Kafka.ListingConsumerGroup, s.Kafka.ListingTopic), int64(2))
+}
+
+func TestUndecodableRecordsAreDeadLetteredAndLaterOnesStored(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	w := &recWriter{}
+	useWriter(t, w)
+	s := baseSettings(t, brokers, nil)
+
+	bad := []byte("\xff\xff\xff\xff")
+	listing := marshal(t, &listingv1.ListingChanged{
+		Listing:    &listingv1.Listing{Id: "l1", SellerId: "seller-1"},
+		ChangeType: listingv1.ChangeType_CHANGE_TYPE_CREATED,
+	})
+	produce(t, brokers, s.Kafka.AnalyticsTopic,
+		&kgo.Record{Key: []byte("bad-track"), Value: bad},
+		&kgo.Record{Key: []byte("k1"), Value: trackingValue(t, "e1", "u1", "", false)},
+	)
+	produce(t, brokers, s.Kafka.ListingTopic,
+		&kgo.Record{Key: []byte("bad-listing"), Value: bad},
+		&kgo.Record{Key: []byte("l1"), Value: envelope(t, "evt-l1", "platform.listing.v1.ListingChanged", "seller-1", listing)},
+	)
+	p := startProc(t, app.RunConsumer, s)
+
+	for _, c := range []struct{ source, dlq, key string }{
+		{s.Kafka.AnalyticsTopic, s.Kafka.DLQTopic, "bad-track"},
+		{s.Kafka.ListingTopic, s.Kafka.ListingDLQTopic, "bad-listing"},
+	} {
+		got := testkit.ReadAll(t, brokers, c.dlq, 1, dlqWait)
+		assert.Equal(t, c.key, string(got[0].Key))
+		assert.Equal(t, bad, got[0].Value)
+		src, _ := headerValue(got[0], "dlq-source-topic")
+		assert.Equal(t, c.source, src)
+		cause, ok := headerValue(got[0], "dlq-error")
+		assert.True(t, ok)
+		assert.NotEmpty(t, cause)
+		assert.NotContains(t, cause, c.key)
+	}
+	testkit.Eventually(t, dlqWait, func() bool { return w.rowCount() == 1 && w.listingCount() == 1 })
+	p.stopAndWait(t)
+	assert.EqualValues(t, 2, committedOffset(t, brokers, s.Kafka.ConsumerGroup, s.Kafka.AnalyticsTopic))
+	assert.EqualValues(t, 2, committedOffset(t, brokers, s.Kafka.ListingConsumerGroup, s.Kafka.ListingTopic))
 }
 
 func TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn(t *testing.T) {

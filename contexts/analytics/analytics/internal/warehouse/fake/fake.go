@@ -1,7 +1,7 @@
 // Package fake provides an in-memory WarehouseWriter for black-box tests: it
 // records every batch it is asked to write and can be made to fail on demand, so
 // tests can assert the consumer's map→batch→flush→offset-commit behavior without
-// a real DuckDB/BigQuery backend.
+// a real DuckDB file.
 package fake
 
 import (

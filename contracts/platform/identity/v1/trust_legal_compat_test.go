@@ -23,7 +23,7 @@ func TestTrustLegal_RegisterRequestCarriesBothLegalVersions(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	tcShape(t, fd, "RegisterRequest", map[string]string{
 		"username": "1 string", "password": "2 string", "role": "3 string", "referral_code": "4 string",
-		"terms_version": "5 string", "privacy_version": "6 string",
+		"terms_version": "5 string", "privacy_version": "6 string", "email": "7 string",
 	})
 }
 
@@ -276,8 +276,8 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 	fd, _ := tcFile(t, tlPayProto)
 	tcRPCs(t, fd, "PaymentService", tlRPCMap(
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
-		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "RequestWalletPayout", "GetPayoutObligations",
-		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout"))
+		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
+		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts"))
 	tcShape(t, fd, "GetPayoutObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetPayoutObligationsResponse", map[string]string{
 		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32",
@@ -318,10 +318,8 @@ func TestTrustLegal_ObligationRPCsAreDocumentedAsInternal(t *testing.T) {
 // Scenario: Trust legal contract: Payout gate wording is documented
 func TestTrustLegal_PayoutGateWordingIsDocumented(t *testing.T) {
 	fd, _ := tcFile(t, tlPayProto)
-	for _, rpc := range []string{"RequestPayout", "RequestWalletPayout"} {
-		tcCheck(t, rpc, tcRPCComment(t, fd, "PaymentService", rpc),
-			"seller verification required", "VERIFIED", "FAILED_PRECONDITION", "UNAVAILABLE")
-	}
+	tcCheck(t, "RequestPayout", tcRPCComment(t, fd, "PaymentService", "RequestPayout"),
+		"seller verification required", "VERIFIED", "FAILED_PRECONDITION", "UNAVAILABLE")
 }
 
 // Scenario: Trust legal contract: Payout request fields are unchanged
@@ -330,9 +328,6 @@ func TestTrustLegal_PayoutRequestFieldsAreUnchanged(t *testing.T) {
 	tcShape(t, fd, "RequestPayoutRequest", map[string]string{
 		"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string",
 		"account_number": "4 string", "account_name": "5 string", "idempotency_key": "6 string",
-	})
-	tcShape(t, fd, "RequestWalletPayoutRequest", map[string]string{
-		"seller_id": "1 string", "amount": "2 int64", "idempotency_key": "3 string",
 	})
 }
 

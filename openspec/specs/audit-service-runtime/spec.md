@@ -1,7 +1,7 @@
 # audit-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change audit-go-sdk-v1. Update Purpose after archive.
+Defines how `audit` starts, loads its settings, uses Postgres, applies migrations and reports health.
 
 ## Requirements
 

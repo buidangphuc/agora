@@ -337,6 +337,197 @@ features:
         - "contexts/catalog/listing/internal/rpc/listing_visibility_test.go::TestListListingsVisibility"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.a-batch-read-keeps-the-order-and-leaves-out-hidden-listings
+    title: "A batch read keeps the order and leaves out hidden listings"
+    persona: guest
+    priority: P1
+    summary: "A batch read keeps the order and leaves out hidden listings."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When an anonymous caller asks for a published listing, another seller's draft, an unknown id, a rejected listing and a second published listing"
+      - "Then the answer holds the two published listings in the order of the request, and nothing about the other three"
+    tags: [contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_batch_test.go::TestBatchGetListingsKeepsOrderAndOmitsHidden"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.the-owner-gets-their-own-draft-in-a-batch-read
+    title: "The owner gets their own draft in a batch read"
+    persona: seller
+    priority: P1
+    summary: "The owner gets their own draft in a batch read."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a seller asks for their own rejected listing and another seller's draft"
+      - "Then the answer holds their own listing with its moderation reason and note and without screen flags, and not the other draft; an admin and a service get both"
+    tags: [contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_batch_test.go::TestBatchGetListingsOwnerAndStaff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.a-batch-read-is-bounded
+    title: "A batch read is bounded"
+    persona: guest
+    priority: P1
+    summary: "A batch read is bounded."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a caller sends 100 ids, then 101 ids, then no id"
+      - "Then the first call succeeds, the second returns `InvalidArgument` without a query, and the third returns an empty answer without a query"
+    tags: [contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_batch_test.go::TestBatchGetListingsBounds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.a-repeated-id-comes-back-once-and-without-its-description
+    title: "A repeated id comes back once and without its description"
+    persona: guest
+    priority: P1
+    summary: "A repeated id comes back once and without its description."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a caller sends the same id twice and an empty id"
+      - "Then the answer holds the listing once, with its variants and an empty `description`"
+    tags: [contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_batch_test.go::TestBatchGetListingsRepeatedIDAndDescription"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.a-guest-reads-cards-through-the-gateway
+    title: "A guest reads cards through the gateway"
+    persona: guest
+    priority: P1
+    summary: "A guest reads cards through the gateway."
+    entry_route: /
+    services: [listing, gateway]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When an anonymous client calls `BatchGetListings` through the gateway"
+      - "Then the request reaches `listing` unchanged with the public scopes, and its answer is returned"
+    tags: [contract]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/listing_batch_test.go::TestBatchGetListingsIsForwardedForGuests"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.the-newest-listing-comes-first
+    title: "The newest listing comes first"
+    persona: guest
+    priority: P1
+    summary: "The newest listing comes first."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When three listings are created one after the other and their ids sort in another order"
+      - "Then the list starts with the newest and ends with the oldest"
+    tags: [contract]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_newest_first_test.go::TestListReturnsNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.equal-creation-times-page-without-gaps-or-repeats
+    title: "Equal creation times page without gaps or repeats"
+    persona: guest
+    priority: P1
+    summary: "Equal creation times page without gaps or repeats."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When listings that share a creation time, and others one microsecond apart, are paged two at a time"
+      - "Then every listing is returned exactly once, in the specified order"
+    tags: [contract]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_newest_first_test.go::TestListPagesThroughEqualCreationTimes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.a-malformed-list-cursor-is-refused
+    title: "A malformed list cursor is refused"
+    persona: guest
+    priority: P1
+    summary: "A malformed list cursor is refused."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When a client calls `ListListings` with a listing id, a time without an id or random text as cursor"
+      - "Then the call returns `InvalidArgument`"
+    tags: [contract]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_newest_first_test.go::TestListRefusesMalformedCursor"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_batch_test.go::TestListListingsMalformedCursor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.the-list-is-served-by-an-index
+    title: "The list is served by an index"
+    persona: guest
+    priority: P1
+    summary: "The list is served by an index."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When the migrations have run"
+      - "Then `listings` has an index on `(status, created_at DESC, id DESC)`"
+    tags: [contract]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/migrations_pg_test.go::TestNewestFirstIndexExists"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: inventory.checkout-holds-stock-once
     title: A checkout holds the ordered quantity exactly once
     persona: buyer

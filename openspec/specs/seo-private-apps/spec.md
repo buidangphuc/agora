@@ -1,7 +1,7 @@
 # seo-private-apps Specification
 
 ## Purpose
-TBD - created by archiving change frontend-seo. Update Purpose after archive.
+Keeps the seller and admin apps out of search engines.
 
 ## Requirements
 

@@ -97,14 +97,39 @@ func (h *ListingHandler) GetListing(
 	// Non-published (draft, rejected) listings are visible only to the owner,
 	// admin or an internal service; everyone else gets the same NOT_FOUND as an
 	// unknown id so the response is not an existence oracle.
-	if l.Status != statusPublished && !canSeeNonPublished(ctx, l.SellerID) {
+	if !canSee(ctx, l) {
 		return nil, status.Error(codes.NotFound, "not_found")
 	}
 
 	return &listingv1.GetListingResponse{Listing: toWireFor(ctx, l)}, nil
 }
 
-// ListListings returns a keyset page of listings.
+// BatchGetListings reads up to 100 listings in one store call, with the scope and
+// the visibility rules of GetListing. Descriptions are left out: they have no
+// length limit, so a few huge ones could exceed the message size.
+func (h *ListingHandler) BatchGetListings(
+	ctx context.Context,
+	req *listingv1.BatchGetListingsRequest,
+) (*listingv1.BatchGetListingsResponse, error) {
+	if _, err := auth.RequireScopesAllowAnonymous(ctx, "listing.read"); err != nil {
+		return nil, err
+	}
+	found, err := h.svc.GetMany(ctx, req.GetIds())
+	if err != nil {
+		return nil, fail(ctx, err)
+	}
+	wire := make([]*listingv1.Listing, 0, len(found))
+	for _, l := range found {
+		if !canSee(ctx, l) {
+			continue
+		}
+		l.Description = ""
+		wire = append(wire, toWireFor(ctx, l))
+	}
+	return &listingv1.BatchGetListingsResponse{Listings: wire}, nil
+}
+
+// ListListings returns a keyset page of listings, newest first.
 func (h *ListingHandler) ListListings(
 	ctx context.Context,
 	req *listingv1.ListListingsRequest,
@@ -402,6 +427,11 @@ func principalProto(ctx context.Context) *commonv1.Principal {
 func isService(ctx context.Context) bool {
 	p, ok := auth.FromContext(ctx)
 	return ok && p.Type == auth.TypeService && p.HasScope("listing.read")
+}
+
+// canSee is the read rule for one listing.
+func canSee(ctx context.Context, l store.Listing) bool {
+	return l.Status == statusPublished || canSeeNonPublished(ctx, l.SellerID)
 }
 
 // canSeeNonPublished is the read rule for draft/rejected listings.

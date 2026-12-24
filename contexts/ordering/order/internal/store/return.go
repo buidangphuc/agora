@@ -84,18 +84,34 @@ type ReturnRepository interface {
 	ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 }
 
-// ReturnOutboxBuilder turns a return that has just won APPROVED -> REFUNDED into
-// the outbox row to persist alongside that transition (ADR-0013). ret is the row
-// the compare-and-set returned (its RefundAmount is the stored amount and its
-// UpdatedAt the transition time); currency is the order's currency. Injected by
-// internal/events so the repository stays free of an events dependency.
+// ReturnRefund is a return that has just won APPROVED -> REFUNDED, with the sale it
+// refunds. Return is the row the compare-and-set returned (its RefundAmount is the
+// stored amount and its UpdatedAt the transition time). GoodsAmount is what the buyer
+// paid without shipping; CumulativeRefunded sums the order's refunded returns, this
+// one included.
+type ReturnRefund struct {
+	Return             OrderReturn
+	Currency           string
+	PaidAt             time.Time
+	Items              []OrderItem
+	GoodsAmount        int64
+	CumulativeRefunded int64
+}
+
+// RefundOutboxBuilder turns a won refund into the outbox row to persist alongside
+// that transition (ADR-0013). Injected by internal/events so the repository stays
+// free of an events dependency.
+type RefundOutboxBuilder func(refund ReturnRefund) (outbox.Row, error)
+
+// ReturnOutboxBuilder turns a created return into the outbox row to persist with it;
+// currency is the order's currency.
 type ReturnOutboxBuilder func(ret OrderReturn, currency string) (outbox.Row, error)
 
 // ReturnRepoOption customizes a return repository.
 type ReturnRepoOption func(*returnRepoConfig)
 
 type returnRepoConfig struct {
-	refundedOutbox     ReturnOutboxBuilder
+	refundedOutbox     RefundOutboxBuilder
 	requestedOutbox    ReturnOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	autoApproveAfter   time.Duration
@@ -115,7 +131,7 @@ func WithReturnAutoRefundAfter(d time.Duration) ReturnRepoOption {
 // outbox row built by b in the SAME transaction as the status update. A lost
 // compare-and-set or any other transition writes nothing; if building or
 // enqueueing the row fails, the transition is rolled back too.
-func WithReturnOutbox(b ReturnOutboxBuilder) ReturnRepoOption {
+func WithReturnOutbox(b RefundOutboxBuilder) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.refundedOutbox = b }
 }
 
@@ -157,7 +173,7 @@ func ReturnRemainder(requested, orderTotal, taken int64) (int64, error) {
 type PostgresReturnRepository struct {
 	pool               *pgxpool.Pool
 	outbox             *outbox.Store
-	refundedOutbox     ReturnOutboxBuilder
+	refundedOutbox     RefundOutboxBuilder
 	requestedOutbox    ReturnOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	autoApproveAfter   time.Duration
@@ -354,14 +370,14 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	refunding := from == ReturnStatusApproved && to == ReturnStatusRefunded
-	var goods int64
+	var sale returnedSale
 	ending := to == ReturnStatusRefunded || to == ReturnStatusSettledOutside
 	if ending {
-		var paidOnline, found bool
-		if goods, paidOnline, found, err = lockReturnOrder(ctx, tx, id); err != nil {
+		var found bool
+		if sale, found, err = lockReturnOrder(ctx, tx, id); err != nil {
 			return OrderReturn{}, err
 		}
-		if found && paidOnline != (to == ReturnStatusRefunded) {
+		if found && (sale.paidAt != nil) != (to == ReturnStatusRefunded) {
 			return OrderReturn{}, ErrReturnEndingNotAllowed
 		}
 	}
@@ -383,28 +399,23 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		return OrderReturn{}, fmt.Errorf("transition return %q: %w", id, err)
 	}
 
-	// Domain fact (ADR-0013): ReturnRefunded commits or rolls back with the won
-	// APPROVED -> REFUNDED compare-and-set, so it is written once per return.
-	if refunding && r.refundedOutbox != nil {
-		var currency string
-		if err := tx.QueryRow(ctx, `SELECT currency FROM orders WHERE id = $1`, ret.OrderID).Scan(&currency); err != nil {
-			return OrderReturn{}, fmt.Errorf("read currency of order %q: %w", ret.OrderID, err)
-		}
-		row, err := r.refundedOutbox(ret, currency)
-		if err != nil {
-			return OrderReturn{}, fmt.Errorf("build return refunded outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return OrderReturn{}, err
-		}
-	}
-	if ending && r.listingSalesOutbox != nil {
-		var refunded int64
+	var refunded int64
+	if ending {
 		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = ANY($2)`,
 			ret.OrderID, []int32{int32(ReturnStatusRefunded), int32(ReturnStatusSettledOutside)}).Scan(&refunded); err != nil {
 			return OrderReturn{}, fmt.Errorf("sum refunds of order %q: %w", ret.OrderID, err)
 		}
-		if refunded >= goods {
+	}
+
+	// Domain fact (ADR-0013): ReturnRefunded commits or rolls back with the won
+	// APPROVED -> REFUNDED compare-and-set, so it is written once per return.
+	if refunding && r.refundedOutbox != nil {
+		if err := r.enqueueRefunded(ctx, tx, ret, sale, refunded); err != nil {
+			return OrderReturn{}, err
+		}
+	}
+	if ending && r.listingSalesOutbox != nil {
+		if refunded >= sale.goods {
 			if to == ReturnStatusSettledOutside {
 				if err := excludeUncountedSales(ctx, tx, ret.OrderID); err != nil {
 					return OrderReturn{}, err
@@ -421,20 +432,49 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	return ret, nil
 }
 
-func lockReturnOrder(ctx context.Context, tx pgx.Tx, returnID string) (goods int64, paidOnline, found bool, err error) {
+func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.Tx, ret OrderReturn, sale returnedSale, refunded int64) error {
+	if sale.paidAt == nil {
+		return fmt.Errorf("sale of return %q: %w", ret.ID, ErrOrderNotFound)
+	}
+	items, err := loadOrderItems(ctx, tx, ret.OrderID)
+	if err != nil {
+		return fmt.Errorf("load items of order %q: %w", ret.OrderID, err)
+	}
+	row, err := r.refundedOutbox(ReturnRefund{
+		Return:             ret,
+		Currency:           sale.currency,
+		PaidAt:             *sale.paidAt,
+		Items:              items,
+		GoodsAmount:        sale.goods,
+		CumulativeRefunded: refunded,
+	})
+	if err != nil {
+		return fmt.Errorf("build return refunded outbox row: %w", err)
+	}
+	return r.outbox.EnqueueTx(ctx, tx, row)
+}
+
+type returnedSale struct {
+	goods    int64
+	currency string
+	paidAt   *time.Time
+}
+
+func lockReturnOrder(ctx context.Context, tx pgx.Tx, returnID string) (sale returnedSale, found bool, err error) {
 	var total, shipping int64
-	err = tx.QueryRow(ctx, `SELECT total_amount, shipping_fee, paid_at IS NOT NULL FROM orders
-		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping, &paidOnline)
+	err = tx.QueryRow(ctx, `SELECT total_amount, shipping_fee, currency, paid_at FROM orders
+		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping, &sale.currency, &sale.paidAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, false, false, nil
+		return returnedSale{}, false, nil
 	}
 	if err != nil {
-		return 0, false, false, fmt.Errorf("lock order of return %q: %w", returnID, err)
+		return returnedSale{}, false, fmt.Errorf("lock order of return %q: %w", returnID, err)
 	}
+	sale.goods = total
 	if total > shipping {
-		return total - shipping, paidOnline, true, nil
+		sale.goods = total - shipping
 	}
-	return total, paidOnline, true, nil
+	return sale, true, nil
 }
 
 func (r *PostgresReturnRepository) ReapproveReturn(ctx context.Context, id string, orderTotal int64) (OrderReturn, error) {

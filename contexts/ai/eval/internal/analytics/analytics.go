@@ -264,8 +264,8 @@ func upsertDaily(ctx context.Context, tx pgx.Tx) error {
 INSERT INTO eval_ab_daily (arm, day, replies, errors, p95_latency_ms, token_cost, consented_impressions, card_clicks, add_to_carts)
 SELECT arm, (trace_ts AT TIME ZONE 'UTC')::date, COUNT(*),
        COUNT(*) FILTER (WHERE 'guard_error' = ANY(tags)),
-       COALESCE(percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms), 0),
-       COALESCE(AVG(token_cost), 0), 0, 0, 0
+       percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms),
+       AVG(token_cost), 0, 0, 0
 FROM eval_trace_snapshots
 WHERE arm IS NOT NULL AND NOT ('synthetic' = ANY(tags))
 GROUP BY 1, 2

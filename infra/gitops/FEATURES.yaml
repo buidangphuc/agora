@@ -2444,6 +2444,25 @@ features:
         - "infra/gitops/tests/test_ga4_relay_manifests.py::test_a_key_set_by_an_operator_survives_the_next_seed"
     notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
 
+  - id: gitops.relay-tombstone-secret
+    title: "AUE-51 The relay gets its tombstone secret from Vault"
+    persona: admin
+    priority: P1
+    summary: "AUE-51 The relay gets its tombstone secret from Vault"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the relay manifest is read and the Vault seed runs on an empty store and on one with a stored secret"
+      - "Then the pod reads the secret, the first run writes a random value and the second keeps the stored one"
+    tags: [ops, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_the_tombstone_secret_is_random_and_survives_the_next_seed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.cluster-run-an-application-source-has-no-empty-option
     title: "An application source has no empty option"
     persona: admin

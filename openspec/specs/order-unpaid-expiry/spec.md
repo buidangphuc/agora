@@ -50,7 +50,7 @@ For every order it places, `order` SHALL set `payment_due_at = created_at + PAYM
 
 ### Requirement: An unpaid online-pay order is reminded once before its deadline
 
-On each lifecycle sweep tick, `order` SHALL, for every order with status Pending, a payment method other than COD, no `payment_reminder_sent_at`, and `payment_due_at - PAYMENT_REMINDER_BEFORE <= now < payment_due_at`, stamp `payment_reminder_sent_at` and write one `OrderPaymentReminder` outbox row (order_id, buyer_id, total_amount, currency, payment_due_at, as in the `OrderPaymentReminder` contract) in the same transaction, with a compare-and-set on the unstamped Pending row. It SHALL write no reminder for an order that is Paid, Cancelled, COD, already reminded, or already past its deadline. A pass SHALL handle at most 100 orders per tick.
+On each lifecycle sweep tick, `order` SHALL, for every order with status Pending, a payment method other than COD, no `payment_reminder_sent_at`, and `payment_due_at - PAYMENT_REMINDER_BEFORE <= now < payment_due_at`, stamp `payment_reminder_sent_at` and write one `OrderPaymentReminder` outbox row (order_id, buyer_id, total_amount, currency, payment_due_at, as in the `OrderPaymentReminder` contract) in the same transaction, with a compare-and-set on the unstamped Pending row. It SHALL write no reminder for an order that is Paid, Cancelled, COD, already reminded, already past its deadline, or an order of a banned seller. A pass SHALL handle at most 100 orders per tick.
 
 #### Scenario: Order expiry: Reminder is emitted two hours before the deadline
 - **WHEN** a Pending MOCK_MOMO order reaches `payment_due_at - PAYMENT_REMINDER_BEFORE` (2h by default; 30s under the e2e overlay) and the next sweep tick runs
@@ -86,6 +86,11 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 - **WHEN** 250 Pending online orders are inside the reminder window and one sweep tick runs
 - **THEN** 100 `OrderPaymentReminder` rows are written, and two more ticks write the remaining 150
 - **VERIFIED BY**: `order` `internal/store` `TestFindReminderDueBatchBound`
+
+#### Scenario: Seller ban: The buyer is not asked to pay an order of a banned seller
+- **WHEN** an unpaid online order of a banned seller is inside its reminder window
+- **THEN** it is not selected for a reminder, and it is selected again after the ban is lifted
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_enforcement_test.go` `TestNoPaymentReminderForAnOrderOfABannedSeller`
 
 ### Requirement: An unpaid online-pay order expires through the cancel path
 
@@ -158,7 +163,7 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 
 ### Requirement: Cancel stores a reason code and carries it on OrderCancelled
 
-`CancelOrder` SHALL accept `reason_code` (`CancelReason`) and the winning compare-and-set SHALL store it in `orders.cancel_reason` and write it as `OrderCancelled.reason_code` from the claimed row. A buyer SHALL NOT send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`: such a request SHALL get `PERMISSION_DENIED` before any write. `ForceFailSaga` SHALL cancel with `CANCEL_REASON_ADMIN_FORCE_FAIL`. An unset `reason_code` SHALL be stored as `CANCEL_REASON_UNSPECIFIED`. `GetOrder` SHALL return `cancel_reason`. The cancel authz is unchanged: only the order's buyer may call `CancelOrder`.
+`CancelOrder` SHALL accept `reason_code` (`CancelReason`) and the winning compare-and-set SHALL store it in `orders.cancel_reason` and write it as `OrderCancelled.reason_code` from the claimed row. A buyer SHALL NOT send `CANCEL_REASON_PAYMENT_EXPIRED`, `CANCEL_REASON_ADMIN_FORCE_FAIL` or `CANCEL_REASON_SELLER_UNAVAILABLE`: such a request SHALL get `PERMISSION_DENIED` before any write. `ForceFailSaga` SHALL cancel with `CANCEL_REASON_ADMIN_FORCE_FAIL`. An unset `reason_code` SHALL be stored as `CANCEL_REASON_UNSPECIFIED`. `GetOrder` SHALL return `cancel_reason`. The cancel authz is unchanged: only the order's buyer may call `CancelOrder`.
 
 #### Scenario: Order expiry: Buyer cancel stores the chosen reason
 - **WHEN** the buyer calls `CancelOrder` on their Pending order with `reason_code` CANCEL_REASON_CHANGED_MIND
@@ -171,8 +176,8 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 - **VERIFIED BY**: `order` `internal/rpc` `TestCancelOrderWithoutReasonCode`
 
 #### Scenario: Order expiry: Buyer cannot send a system reason code
-- **WHEN** the buyer calls `CancelOrder` with `reason_code` PAYMENT_EXPIRED, and again with ADMIN_FORCE_FAIL
-- **THEN** both calls fail with `PERMISSION_DENIED` and the order is still Pending
+- **WHEN** the buyer calls `CancelOrder` with `reason_code` PAYMENT_EXPIRED, then with ADMIN_FORCE_FAIL and with SELLER_UNAVAILABLE
+- **THEN** each call fails with `PERMISSION_DENIED` and the order is still Pending
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderSystemReasonCodeDenied`
 
 #### Scenario: Order expiry: Another user cannot cancel with a reason

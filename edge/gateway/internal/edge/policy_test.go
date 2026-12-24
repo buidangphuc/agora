@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1/listingv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
@@ -44,6 +45,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		engagementv1connect.EngagementServiceListReportsProcedure,   // listing reports
 		engagementv1connect.EngagementServiceResolveReportProcedure, // listing reports
 		orderv1connect.OrderServiceForceFailSagaProcedure,
+		paymentv1connect.PaymentServiceListPayoutsProcedure,
+		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		verificationv1connect.VerificationServiceReviewKycProcedure,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure, // verification-kyc-documents
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure,  // verification-kyc-documents

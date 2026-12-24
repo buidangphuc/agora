@@ -1,7 +1,7 @@
 # seller-onboarding-ui Specification
 
 ## Purpose
-TBD - created by archiving change seller-onboarding-ui. Update Purpose after archive.
+Turns a signed-in buyer who opens the seller app into a seller there, and shows a notice to accounts that are restricted.
 
 ## Requirements
 

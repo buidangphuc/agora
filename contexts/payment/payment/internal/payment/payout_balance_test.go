@@ -1,0 +1,142 @@
+package payment_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+)
+
+const payoutDebtor = "seller-debt"
+
+type payoutRig struct {
+	svc      *payment.Service
+	payments store.PaymentRepository
+	wallets  store.WalletRepository
+	ledger   store.LedgerRepository
+}
+
+func newPayoutRig(t *testing.T) payoutRig {
+	t.Helper()
+	pool := migratedPool(t)
+	r := payoutRig{
+		payments: store.NewPostgresPaymentRepository(pool),
+		wallets:  store.NewPostgresWalletRepository(pool),
+		ledger:   store.NewPostgresLedgerRepository(pool),
+	}
+	r.svc = newSvc(r.payments, r.wallets, nil, nil, withLedger(r.ledger),
+		withSettlement(store.NewPostgresSettlementLedger(pool)), withOptions(payment.WithPayoutHold(7*24*time.Hour)))
+	return r
+}
+
+func (r payoutRig) sale(t *testing.T, order string, amount int64, age time.Duration) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := r.payments.CreateTransaction(ctx, store.PaymentTransaction{ID: "tx-" + order, OrderID: order, BuyerID: "buyer", Amount: amount})
+	if err != nil {
+		t.Fatalf("create transaction: %v", err)
+	}
+	if _, err := r.payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK-REF"); err != nil {
+		t.Fatalf("pay: %v", err)
+	}
+	if _, _, err := r.ledger.AppendEntryOnce(ctx, store.LedgerEntry{
+		SellerID: payoutDebtor, Type: store.LedgerTypeOrderSettlement, Amount: amount,
+		Status: store.LedgerStatusCompleted, ReferenceID: tx.ID, CreatedAt: time.Now().Add(-age),
+	}); err != nil {
+		t.Fatalf("credit: %v", err)
+	}
+}
+
+func (r payoutRig) refund(t *testing.T, order string, amount int64) {
+	t.Helper()
+	if _, _, _, err := r.svc.RefundPayment(context.Background(), order, "refund-"+order, amount, "damaged"); err != nil {
+		t.Fatalf("refund: %v", err)
+	}
+}
+
+func (r payoutRig) request(t *testing.T, key string, amount int64) string {
+	t.Helper()
+	p, err := r.svc.RequestPayout(context.Background(), payoutDebtor, amount, "VCB", "0123456789", "NGUYEN VAN A", key)
+	if err != nil {
+		t.Fatalf("request payout %s: %v", key, err)
+	}
+	return p.ID
+}
+
+func (r payoutRig) resolve(id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
+	return r.svc.ResolvePayout(context.Background(), id, outcome, "reviewed", "fp")
+}
+
+func (r payoutRig) mustResolve(t *testing.T, id string, outcome store.PayoutStatus) {
+	t.Helper()
+	got, err := r.resolve(id, outcome)
+	if err != nil || got.Status != outcome {
+		t.Fatalf("resolve %d: %+v err=%v", outcome, got, err)
+	}
+}
+
+func (r payoutRig) wantShort(t *testing.T, id string) {
+	t.Helper()
+	if _, err := r.resolve(id, store.PayoutStatusCompleted); !errors.Is(err, payment.ErrSellerBalanceShort) {
+		t.Fatalf("COMPLETED of a payout the balance does not cover: err = %v, want ErrSellerBalanceShort", err)
+	}
+	p, err := r.wallets.GetPayoutRequest(context.Background(), id)
+	if err != nil || p.Status != store.PayoutStatusPending || !p.ResolvedAt.IsZero() {
+		t.Fatalf("payout after the refusal = %+v err=%v, want it PENDING and untouched", p, err)
+	}
+}
+
+func (r payoutRig) wantBalance(t *testing.T, want int64) {
+	t.Helper()
+	if got, err := r.ledger.Balance(context.Background(), payoutDebtor); err != nil || got != want {
+		t.Fatalf("balance = %d err=%v, want %d", got, err, want)
+	}
+}
+
+const released = 30 * 24 * time.Hour
+
+func TestResolvePayoutRefusesCompletedAfterTheMoneyWasRefunded(t *testing.T) {
+	r := newPayoutRig(t)
+	r.sale(t, "o-1", 100, released)
+	id := r.request(t, "k-1", 100)
+	r.refund(t, "o-1", 100)
+	r.wantBalance(t, -100)
+	r.wantShort(t, id)
+	r.mustResolve(t, id, store.PayoutStatusRejected)
+	r.wantBalance(t, 0)
+}
+
+func TestResolvePayoutHeldSaleDoesNotCoverTheDebt(t *testing.T) {
+	r := newPayoutRig(t)
+	r.sale(t, "o-1", 100, released)
+	id := r.request(t, "k-1", 100)
+	r.refund(t, "o-1", 100)
+	r.sale(t, "o-2", 200, time.Minute)
+	r.wantBalance(t, 100)
+	r.wantShort(t, id)
+}
+
+func TestResolvePayoutRejectingOneMakesTheOtherCompletable(t *testing.T) {
+	r := newPayoutRig(t)
+	r.sale(t, "o-1", 100, released)
+	first := r.request(t, "k-1", 50)
+	second := r.request(t, "k-2", 50)
+	r.refund(t, "o-1", 50)
+	r.wantShort(t, second)
+	r.mustResolve(t, first, store.PayoutStatusRejected)
+	r.mustResolve(t, second, store.PayoutStatusCompleted)
+	r.wantBalance(t, 0)
+}
+
+func TestResolvePayoutRepeatOfCompletedIsNotChecked(t *testing.T) {
+	r := newPayoutRig(t)
+	r.sale(t, "o-1", 100, released)
+	id := r.request(t, "k-1", 100)
+	r.mustResolve(t, id, store.PayoutStatusCompleted)
+	r.refund(t, "o-1", 100)
+	r.mustResolve(t, id, store.PayoutStatusCompleted)
+	r.wantBalance(t, -100)
+}

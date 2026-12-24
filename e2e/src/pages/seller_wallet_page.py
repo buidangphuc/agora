@@ -33,6 +33,17 @@ class SellerWalletPage(BasePage):
     def confirm_payout(self) -> Locator:
         return self.confirm_dialog.get_by_role("button", name="Xác nhận rút tiền")
 
+    def fill_bank_details(
+        self,
+        account_number: str = "0123456789",
+        account_name: str = "NGUYEN VAN BAN",
+        bank_code: str = "VCB",
+    ) -> None:
+        dialog = self.confirm_dialog
+        dialog.get_by_label("Ngân hàng").select_option(bank_code)
+        dialog.get_by_label("Số tài khoản").fill(account_number)
+        dialog.get_by_label("Tên chủ tài khoản").fill(account_name)
+
     @property
     def payout_toast(self) -> Locator:
         return self.page.get_by_text("Đã tạo lệnh rút tiền", exact=True)

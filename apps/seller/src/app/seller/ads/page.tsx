@@ -11,7 +11,7 @@ import {
   parseListParams,
   slicePage,
 } from "@/features/seller/domain/listParams";
-import { getListing } from "@/lib/gateway/listings";
+import { getListings } from "@/lib/gateway/listings";
 import { listMyAdCampaigns } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -28,19 +28,6 @@ export const metadata = { title: "Quảng cáo" };
 
 const PAGE_SIZE = 20;
 
-async function listingTitles(ids: string[]): Promise<Map<string, string>> {
-  const unique = [...new Set(ids)];
-  const found = await Promise.all(
-    unique.map((id) => getListing(id).catch(() => null)),
-  );
-  const titles = new Map<string, string>();
-  unique.forEach((id, i) => {
-    const title = found[i]?.title;
-    if (title) titles.set(id, title);
-  });
-  return titles;
-}
-
 export default async function SellerAdsPage({
   searchParams,
 }: {
@@ -53,7 +40,9 @@ export default async function SellerAdsPage({
   const { page } = parseListParams(sp);
   const result = await listMyAdCampaigns();
   const visible = result.ok ? slicePage(result.campaigns, page, PAGE_SIZE) : [];
-  const titles = await listingTitles(visible.map((c) => c.listingId));
+  const listings = await getListings(visible.map((c) => c.listingId)).catch(
+    () => null,
+  );
   const here = buildListHref("/seller/ads", { page });
 
   return (
@@ -74,7 +63,8 @@ export default async function SellerAdsPage({
                 <AdCampaignTable
                   campaigns={visible.map((c) => ({
                     ...c,
-                    listingTitle: titles.get(c.listingId) ?? c.listingId,
+                    listingTitle:
+                      listings?.get(c.listingId)?.title || c.listingId,
                   }))}
                 />
                 <SellerPagination

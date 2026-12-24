@@ -69,8 +69,9 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 	return func(ctx context.Context, records []consume.Record) error {
 		var tracking []*warehouse.TrackingRecord
 		var facts []*warehouse.OrderFactRecord
-		var failures int64
-		for _, rec := range records {
+		var bad consume.PartialError
+		var withoutLines int
+		for i, rec := range records {
 			tr, okTr, errTr := RecordFromEnvelope(rec.Value)
 			if okTr {
 				tracking = append(tracking, tr)
@@ -81,19 +82,17 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 				facts = append(facts, of...)
 				continue
 			}
+			if errors.Is(errOf, ErrCorrectionWithoutLines) {
+				withoutLines++
+				logger.WarnContext(ctx, "order correction without lines skipped", "key_fp", fp.Of(rec.Key), "err", errOf)
+				continue
+			}
 			if errTr != nil || errOf != nil {
-				failures++
-				logger.WarnContext(ctx, "decode record failed; skipping", "key_fp", fp.Of(rec.Key), "tracking_err", errTr, "order_err", errOf)
+				bad = append(bad, consume.RecordError{Index: i, Err: errors.Join(errTr, errOf)})
+				logger.WarnContext(ctx, "decode record failed", "key_fp", fp.Of(rec.Key), "tracking_err", errTr, "order_err", errOf)
 				continue
 			}
 			logger.DebugContext(ctx, "skipping unknown envelope", "key_fp", fp.Of(rec.Key))
-		}
-		if failures > 0 {
-			if cw, ok := w.(warehouse.IngestCounterWriter); ok {
-				if err := cw.RecordDecodeFailures(ctx, time.Now(), failures); err != nil {
-					logger.WarnContext(ctx, "decode failure counter not updated", "err", err)
-				}
-			}
 		}
 		if len(tracking) > 0 {
 			if err := w.Write(ctx, tracking); err != nil {
@@ -105,28 +104,44 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 				return fmt.Errorf("write order facts: %w", err)
 			}
 		}
-		return nil
+		failures := len(bad) + withoutLines
+		if failures == 0 {
+			return nil
+		}
+		if cw, ok := w.(warehouse.IngestCounterWriter); ok {
+			if err := cw.RecordDecodeFailures(ctx, time.Now(), int64(failures)); err != nil {
+				logger.WarnContext(ctx, "decode failure counter not updated", "err", err)
+			}
+		}
+		if len(bad) == 0 {
+			return nil
+		}
+		return bad
 	}
 }
 
 func NewListingHandler(w warehouse.ListingSellerWriter, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.BatchHandler {
 	return func(ctx context.Context, records []consume.Record) error {
 		var batch []*warehouse.ListingSellerRecord
-		for _, rec := range records {
+		var bad consume.PartialError
+		for i, rec := range records {
 			m, ok, err := ListingSellerFromEnvelope(rec.Value)
 			if err != nil {
-				logger.WarnContext(ctx, "decode listing record failed; skipping", "key_fp", fp.Of(rec.Key), "err", err)
+				bad = append(bad, consume.RecordError{Index: i, Err: err})
+				logger.WarnContext(ctx, "decode listing record failed", "key_fp", fp.Of(rec.Key), "err", err)
 				continue
 			}
 			if ok {
 				batch = append(batch, m)
 			}
 		}
-		if len(batch) == 0 {
-			return nil
+		if len(batch) > 0 {
+			if err := w.UpsertListingSellers(ctx, batch); err != nil {
+				return fmt.Errorf("upsert listing sellers: %w", err)
+			}
 		}
-		if err := w.UpsertListingSellers(ctx, batch); err != nil {
-			return fmt.Errorf("upsert listing sellers: %w", err)
+		if len(bad) > 0 {
+			return bad
 		}
 		return nil
 	}

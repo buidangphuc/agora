@@ -1,7 +1,7 @@
 # sharing-service Specification
 
 ## Purpose
-TBD - created by archiving change sharing-go-sdk-v1. Update Purpose after archive.
+Creates and resolves share links, served by `referral`.
 
 ## Requirements
 

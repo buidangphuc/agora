@@ -13,7 +13,7 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 // AnalyticsQueryService serves aggregated read-model queries over the warehouse
-// (DuckDB local / BigQuery prod) for seller dashboards. It never writes; the
+// (DuckDB) for seller dashboards. It never writes; the
 // TrackingEvent pipeline above feeds the tables it reads.
 service AnalyticsQueryService {
   // Conversion funnel counts for a seller over [from, to].
@@ -22,11 +22,12 @@ service AnalyticsQueryService {
   rpc GetRevenueBreakdown(GetRevenueBreakdownRequest) returns (GetRevenueBreakdownResponse);
   // Probabilistic demand & restock forecast for a seller SKU over horizon [ADR-0013].
   rpc GetDemandForecast(GetDemandForecastRequest) returns (GetDemandForecastResponse);
-  // Platform-wide paid-order count and GMV over a trailing window, from order_facts.
+  // Platform-wide paid-order count and GMV over a trailing window, from order_facts,
+  // net of cancelled and refunded sales.
   // Admin-only (scope "admin"): it spans every seller, unlike the seller-scoped RPCs above.
   rpc GetPlatformOrderSummary(GetPlatformOrderSummaryRequest) returns (GetPlatformOrderSummaryResponse);
-  // Latest paid orders across the platform, newest first, from order_facts. Admin-only
-  // (scope "admin"); carries no buyer PII.
+  // Latest paid orders across the platform, newest first, from order_facts,
+  // net of cancelled and refunded sales. Admin-only (scope "admin"); carries no buyer PII.
   rpc ListRecentOrders(ListRecentOrdersRequest) returns (ListRecentOrdersResponse);
   // Tracking-pipeline health over a trailing window: per-event-type volume and
   // missing-listing ratio, ingest lag, last ingest time, decode failures and
@@ -366,7 +367,7 @@ enum EventType {
 
 // TrackingEvent is the behavioral event payload carried inside
 // platform.events.v1.EventEnvelope on the `analytics.events` topic. It is the
-// single shape feeding the data warehouse (DuckDB local / BigQuery prod) and,
+// single shape feeding the data warehouse (DuckDB) and,
 // later, the recommendation engine.
 message TrackingEvent {
   // What kind of behavioral signal this is.

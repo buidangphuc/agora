@@ -143,3 +143,35 @@ func TestGA4SessionsCarriesExportDate_ReplaceByDateLeavesOtherDates(t *testing.T
 		t.Errorf("null export_date rows = %d err=%v", nulls, err)
 	}
 }
+
+// Scenario: Schema parity (ga4_events uses the GA4 names)
+func TestGA4EventsViewUsesGA4ColumnNames(t *testing.T) {
+	w, err := Open(context.Background(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	rows, err := w.DB().Query("SELECT * FROM ga4_events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	names, err := rows.Columns()
+	if err != nil {
+		t.Fatal(err)
+	}
+	have := map[string]bool{}
+	for _, n := range names {
+		have[n] = true
+	}
+	for _, n := range []string{"event_name", "item_id", "index", "search_term", "page_referrer"} {
+		if !have[n] {
+			t.Errorf("ga4_events has no column %q: %v", n, names)
+		}
+	}
+	for _, n := range []string{"event_type", "listing_id", "position"} {
+		if have[n] {
+			t.Errorf("ga4_events exposes the warehouse name %q", n)
+		}
+	}
+}

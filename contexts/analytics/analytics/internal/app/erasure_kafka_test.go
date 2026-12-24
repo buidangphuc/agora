@@ -39,7 +39,7 @@ func erasureWarehouse(t *testing.T) *duckdb.Writer {
 	w, err := duckdb.Open(context.Background(), "", duckdb.WithTombstoneSecret("app-test-secret"))
 	require.NoError(t, err)
 	app.SetHooks(t, app.Hooks{
-		OpenWarehouse: func(context.Context, config.Settings) (warehouse.WarehouseWriter, error) { return w, nil },
+		OpenWarehouse: func(context.Context, config.Settings) (*duckdb.Writer, error) { return w, nil },
 	})
 	t.Cleanup(func() { _ = w.Close() })
 	return w

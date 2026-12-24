@@ -25,13 +25,13 @@ func ReturnRefundedEventID(returnID string) string {
 	return uuid.NewSHA1(returnRefundedNamespace, []byte(returnID)).String()
 }
 
-// BuildReturnRefundedOutboxRow is the store.ReturnOutboxBuilder for
+// BuildReturnRefundedOutboxRow is the store.RefundOutboxBuilder for
 // the order service: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
 // to commit in the same transaction as the won APPROVED -> REFUNDED
-// compare-and-set. ret is the row that CAS returned, so refund_amount is the
-// stored return amount (never a client value) and ret.UpdatedAt the refund time;
-// currency is the order's.
-func BuildReturnRefundedOutboxRow(ret store.OrderReturn, currency string) (outbox.Row, error) {
+// compare-and-set. refund.Return is the row that CAS returned, so refund_amount is
+// the stored return amount (never a client value) and its UpdatedAt the refund time.
+func BuildReturnRefundedOutboxRow(refund store.ReturnRefund) (outbox.Row, error) {
+	ret := refund.Return
 	refundedAt := ret.UpdatedAt
 	if refundedAt.IsZero() {
 		refundedAt = time.Now()
@@ -39,13 +39,17 @@ func BuildReturnRefundedOutboxRow(ret store.OrderReturn, currency string) (outbo
 	refundedAt = refundedAt.UTC()
 	eventID := ReturnRefundedEventID(ret.ID)
 	payload, err := proto.Marshal(&orderv1.ReturnRefunded{
-		ReturnId:     ret.ID,
-		OrderId:      ret.OrderID,
-		BuyerId:      ret.BuyerID,
-		SellerId:     ret.SellerID,
-		RefundAmount: ret.RefundAmount,
-		Currency:     currency,
-		RefundedAt:   timestamppb.New(refundedAt),
+		ReturnId:                 ret.ID,
+		OrderId:                  ret.OrderID,
+		BuyerId:                  ret.BuyerID,
+		SellerId:                 ret.SellerID,
+		RefundAmount:             ret.RefundAmount,
+		Currency:                 refund.Currency,
+		RefundedAt:               timestamppb.New(refundedAt),
+		Items:                    lineItemFacts(refund.Items, ret.SellerID, refund.Currency),
+		PaidAt:                   timestamppb.New(refund.PaidAt.UTC()),
+		GoodsAmount:              refund.GoodsAmount,
+		CumulativeRefundedAmount: refund.CumulativeRefunded,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal ReturnRefunded: %w", err)

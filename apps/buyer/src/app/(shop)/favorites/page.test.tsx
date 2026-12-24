@@ -7,7 +7,7 @@ import {
   listCollections,
   listFavoriteIds,
 } from "@/lib/gateway/engagement";
-import { getListing } from "@/lib/gateway/listings";
+import { getListing, getListings } from "@/lib/gateway/listings";
 import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
 
@@ -31,7 +31,10 @@ vi.mock("@/lib/gateway/engagement", () => ({
   listCollections: vi.fn(),
   listFavoriteIds: vi.fn(),
 }));
-vi.mock("@/lib/gateway/listings", () => ({ getListing: vi.fn() }));
+vi.mock("@/lib/gateway/listings", () => ({
+  getListing: vi.fn(),
+  getListings: vi.fn(),
+}));
 vi.mock("@/features/engagement/actions", () => ({
   createCollectionResultAction: vi.fn(),
 }));
@@ -71,8 +74,9 @@ beforeEach(() => {
     nextCursor: "",
     total: 1,
   });
-  vi.mocked(getListing).mockImplementation(
-    async (id: string) => ({ id, title: `SP ${id}` }) as never,
+  vi.mocked(getListings).mockImplementation(
+    async (ids) =>
+      new Map([...ids].map((id) => [id, { id, title: `SP ${id}` }])) as never,
   );
 });
 
@@ -111,6 +115,27 @@ describe("/favorites", () => {
       ],
       placementId: "favorites",
     });
+  });
+
+  it("reads the favourites of a page with one batch call", async () => {
+    vi.mocked(listFavoriteIds).mockResolvedValue({
+      ids: ["l3", "gone", "l1"],
+      nextCursor: "",
+      total: 3,
+    });
+    vi.mocked(getListings).mockResolvedValue(
+      new Map([
+        ["l1", { id: "l1", title: "SP l1" }],
+        ["l3", { id: "l3", title: "SP l3" }],
+      ]) as never,
+    );
+    render(await FavoritesPage({}));
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["l3", "gone", "l1"]);
+    expect(getListing).not.toHaveBeenCalled();
+    expect(
+      gridProps.mock.calls[0][0].listings.map((l: { id: string }) => l.id),
+    ).toEqual(["l3", "l1"]);
   });
 
   it("an active collection filters by id and shows its name", async () => {

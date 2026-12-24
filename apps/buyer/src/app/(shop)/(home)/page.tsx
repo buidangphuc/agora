@@ -57,16 +57,16 @@ export default function HomePage() {
         <FlashSaleBlock />
       </Suspense>
 
+      <Suspense fallback={<RowSkeleton />}>
+        <RecommendationsRow />
+      </Suspense>
+
       <Suspense fallback={<FeedSkeleton />}>
         <FeedBlock />
       </Suspense>
 
       <Suspense fallback={<RowSkeleton />}>
         <RecentlyViewedRow />
-      </Suspense>
-
-      <Suspense fallback={<RowSkeleton />}>
-        <RecommendationsRow />
       </Suspense>
 
       <Suspense fallback={null}>

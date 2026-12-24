@@ -219,7 +219,9 @@ arm legend and colours in every panel. Arm names SHALL come from the data, not f
 query SHALL compute a SQL column `breach`: 1 when the arm is not `control` and its p95_latency_ms is more than 20 %
 (relative) above the `control` p95_latency_ms of the same day, else 0. The panel SHALL draw `breach` as red points on a
 hidden 0-1 axis (transparent at 0, red at 1, not in the legend), so each breaching arm-day is marked red next to the
-arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not an arm series.
+arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not an arm series. An
+arm-day whose p95_latency_ms or token_cost is NULL SHALL have no point in that panel, and a panel without any point SHALL show
+"No data".
 
 #### Scenario: Guardrails per arm come from the same view
 - **WHEN** `check_dashboards.py` scans `ab-arms`
@@ -262,6 +264,11 @@ arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not 
 #### Scenario: An arm with 0 replies
 - **WHEN** an arm has 0 replies in the window
 - **THEN** its rate panels SHALL show "No data" for that arm
+
+#### Scenario: An unmeasured figure is no data
+- **WHEN** arm `candidate` has NULL p95_latency_ms or NULL token_cost for a day and `control` has both
+- **THEN** the "P95 latency" or "Token cost" query SHALL return no row for `candidate` on that day
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_an_unmeasured_figure_is_no_data_and_not_zero`
 
 ### Requirement: The Grafana container receives the datasource password
 

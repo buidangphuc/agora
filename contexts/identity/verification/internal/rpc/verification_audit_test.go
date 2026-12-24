@@ -172,6 +172,9 @@ func TestReviewKycAuditDecisionNormalized(t *testing.T) {
 	if got := e.audit.first(t).Decision; got != "reject" {
 		t.Fatalf("audit decision = %q, want %q", got, "reject")
 	}
+	if n := e.audit.count(); n != 1 {
+		t.Fatalf("audit events = %d, want 1", n)
+	}
 }
 
 // Scenario: Audit is written before the review is applied.

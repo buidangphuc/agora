@@ -6,7 +6,7 @@ import {
   listCollections,
   listFavoriteIds,
 } from "@/lib/gateway/engagement";
-import { getListing } from "@/lib/gateway/listings";
+import { getListings } from "@/lib/gateway/listings";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   beaconsOf,
@@ -26,7 +26,7 @@ vi.mock("@/lib/gateway/engagement", () => ({
   listCollections: vi.fn(),
   listFavoriteIds: vi.fn(),
 }));
-vi.mock("@/lib/gateway/listings", () => ({ getListing: vi.fn() }));
+vi.mock("@/lib/gateway/listings", () => ({ getListings: vi.fn() }));
 vi.mock("@/features/engagement/actions", () => ({
   createCollectionResultAction: vi.fn(),
 }));
@@ -51,8 +51,8 @@ beforeEach(() => {
     nextCursor: "",
     total: 1,
   });
-  vi.mocked(getListing).mockImplementation(
-    async (id: string) => viewListing(id) as never,
+  vi.mocked(getListings).mockImplementation(
+    async (ids) => new Map([...ids].map((id) => [id, viewListing(id)])),
   );
 });
 afterEach(endBeaconCapture);

@@ -1,6 +1,6 @@
 # ADR-0003 — Auth model (Principal + scopes)
 
-**Status:** Accepted · **Date:** 2026-08-31
+**Status:** Accepted; amended 2026-12-24 (open list) · **Date:** 2026-08-31
 · **Amended by ADR-0006 (2026-09-02):** the **HS256 shared-secret signing clause
 below is superseded** — `team-identity` now signs **RS256** with a private key and
 publishes its public key(s) at a JWKS endpoint the gateway verifies against; there
@@ -101,3 +101,10 @@ authorization. When the frontend (Next.js server) calls the gateway on a browser
 behalf, it forwards the browser's `User-Agent` and an `X-Forwarded-For` it derives
 itself, and the gateway trusts that `X-Forwarded-For` only because the frontend is
 listed in `TRUSTED_PROXIES`.
+
+## Note (2026-12-24): what is left of "Open / future"
+
+- Built: refresh and revocation (addendum above), RS256 with JWKS (ADR-0006).
+- Planned: a growing wait after failed logins (package T3 in `plans/after-track-d/packages.md`).
+- Open and not planned: per-permission ACLs and social login.
+- Trust between services is decided in ADR-0010.

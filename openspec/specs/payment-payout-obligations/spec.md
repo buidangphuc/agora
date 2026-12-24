@@ -1,7 +1,7 @@
 # payment-payout-obligations Specification
 
 ## Purpose
-TBD - created by archiving change commerce-user-erasure. Update Purpose after archive.
+Reports the wallet money and pending payouts of a seller, so that an account with obligations is not deleted.
 
 ## Requirements
 

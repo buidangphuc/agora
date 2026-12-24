@@ -198,13 +198,8 @@ def payment_is(plp, b, st):
 
 
 # ── payouts ──────────────────────────────────────────────────────────────
-@any_step(parsers.parse("the seller requests a wallet payout of {amount:d}"))
-def requests_wallet_payout(plp, amount):
-    plp.responses["last"] = p.wallet_payout(plp, _seller(plp), amount)
-
-
-@any_step(parsers.parse("the seller requests a bank payout of {amount:d}"))
-def requests_bank_payout(plp, amount):
+@any_step(parsers.parse("the seller requests a payout of {amount:d}"))
+def requests_payout(plp, amount):
     plp.responses["last"] = p.bank_payout(plp, _seller(plp), amount)
 
 
@@ -242,10 +237,11 @@ def reports_already_paid(plp):
 def payout_accepted(plp, amount):
     resp = _last(plp)
     assert resp.status_code == 200, f"payout refused: {p.describe(resp)}"
-    entry = resp.json().get("entry") or {}
-    assert entry.get("type") == p.PAYOUT, entry
-    assert entry.get("status") == "PENDING", entry
-    assert int(entry.get("amount", 0)) == amount, entry
+    payout = resp.json().get("payout") or {}
+    assert payout.get("status") == "PAYOUT_STATUS_PENDING", payout
+    assert int(payout.get("amount", 0)) == -amount, payout
+    entries = p.rows(plp, _seller(plp), p.PAYOUT, amount)
+    assert [e.get("status") for e in entries] == ["PENDING"], entries
 
 
 # ── ledger assertions ────────────────────────────────────────────────────

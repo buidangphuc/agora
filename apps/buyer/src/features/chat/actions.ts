@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 
 import { chatCopilot } from "@/lib/gateway/ai";
 import {
+  type ThreadMessagesPage,
+  getOlderMessages,
   getOrCreateThread,
   getThreadMessages,
   listQuickReplies,
@@ -96,6 +98,17 @@ export async function markThreadReadAction(threadId: string): Promise<void> {
 
 export async function fetchThreadMessagesAction(threadId: string) {
   return await getThreadMessages(threadId);
+}
+
+export async function fetchOlderMessagesAction(
+  threadId: string,
+  cursor: string,
+): Promise<({ ok: true } & ThreadMessagesPage) | { ok: false }> {
+  try {
+    return { ok: true, ...(await getOlderMessages(threadId, cursor)) };
+  } catch {
+    return { ok: false };
+  }
 }
 
 /** Server Action: full-text message search through the gateway (chat). */

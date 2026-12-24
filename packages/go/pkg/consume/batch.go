@@ -19,7 +19,8 @@ import (
 
 // BatchHandler processes every record of one fetch at once, for example one
 // bulk write. nil commits the batch. An error wrapped by Permanent dead-letters
-// the whole batch and commits. Any other error retries the same batch after
+// the whole batch and commits. A PartialError dead-letters only the records it
+// names and commits. Any other error retries the same batch after
 // backoff, without committing, until BatchOptions.MaxAttempts or
 // BatchOptions.RetryBudget is reached, then the whole batch is dead-lettered;
 // the handler must be idempotent. A panic is recovered and dead-letters the
@@ -172,6 +173,10 @@ func (c *BatchConsumer) process(ctx context.Context, recs []*kgo.Record) error {
 		if err == nil {
 			return nil
 		}
+		var partial PartialError
+		if errors.As(err, &partial) {
+			return c.deadLetterNamed(ctx, recs, partial, attempt)
+		}
 		var perm permanentError
 		if errors.As(err, &perm) {
 			return c.deadLetterAll(ctx, recs, err, stopPermanent, attempt)
@@ -194,18 +199,42 @@ func (c *BatchConsumer) deadLetterAll(ctx context.Context, recs []*kgo.Record, c
 	safe := scrubbedError(c.scrub.scrub(cause.Error(), recs...))
 	fps := c.scrub.fingerprints(recs...)
 	for _, rec := range recs {
-		derr := c.broker().do(ctx, "dead-letter record", func() error {
-			if err := c.dlq.PublishRecord(ctx, deadLetter(c.opts.DLQTopic, c.group, rec, safe)); err != nil {
-				return scrubbedWrap{c.scrub.scrub(err.Error(), recs...), err}
-			}
-			return nil
-		}, "topic", rec.Topic, "offset", rec.Offset, "key_fp", c.scrub.fp.Of(rec.Key))
-		if derr != nil {
-			c.opts.Logger.ErrorContext(ctx, "consume: dead-letter failed", "topic", rec.Topic, "offset", rec.Offset, "key_fp", c.scrub.fp.Of(rec.Key), "key_fps", fps, "err", derr)
-			return fmt.Errorf("consume: dead-letter %s[%d]@%d: %w", rec.Topic, rec.Partition, rec.Offset, derr)
+		if err := c.deadLetterOne(ctx, recs, rec, safe); err != nil {
+			return err
 		}
 	}
 	c.opts.Logger.WarnContext(ctx, "consume: batch dead-lettered", "records", len(recs), "dlq", c.opts.DLQTopic, "key_fps", fps, "reason", reason, "attempts", attempts, "err", safe)
+	return nil
+}
+
+func (c *BatchConsumer) deadLetterNamed(ctx context.Context, recs []*kgo.Record, partial PartialError, attempts int) error {
+	for _, f := range partial {
+		if f.Index < 0 || f.Index >= len(recs) {
+			return c.deadLetterAll(ctx, recs, fmt.Errorf("handler named record %d of a batch of %d: %w", f.Index, len(recs), partial), stopPermanent, attempts)
+		}
+	}
+	for _, f := range partial {
+		rec := recs[f.Index]
+		safe := scrubbedError(c.scrub.scrub(fmt.Sprint(f.Err), recs...))
+		if err := c.deadLetterOne(ctx, recs, rec, safe); err != nil {
+			return err
+		}
+		c.opts.Logger.WarnContext(ctx, "consume: record of a batch dead-lettered", "topic", rec.Topic, "offset", rec.Offset, "dlq", c.opts.DLQTopic, "key_fp", c.scrub.fp.Of(rec.Key), "attempts", attempts, "err", safe)
+	}
+	return nil
+}
+
+func (c *BatchConsumer) deadLetterOne(ctx context.Context, recs []*kgo.Record, rec *kgo.Record, cause scrubbedError) error {
+	derr := c.broker().do(ctx, "dead-letter record", func() error {
+		if err := c.dlq.PublishRecord(ctx, deadLetter(c.opts.DLQTopic, c.group, rec, cause)); err != nil {
+			return scrubbedWrap{c.scrub.scrub(err.Error(), recs...), err}
+		}
+		return nil
+	}, "topic", rec.Topic, "offset", rec.Offset, "key_fp", c.scrub.fp.Of(rec.Key))
+	if derr != nil {
+		c.opts.Logger.ErrorContext(ctx, "consume: dead-letter failed", "topic", rec.Topic, "offset", rec.Offset, "key_fp", c.scrub.fp.Of(rec.Key), "key_fps", c.scrub.fingerprints(recs...), "err", derr)
+		return fmt.Errorf("consume: dead-letter %s[%d]@%d: %w", rec.Topic, rec.Partition, rec.Offset, derr)
+	}
 	return nil
 }
 
