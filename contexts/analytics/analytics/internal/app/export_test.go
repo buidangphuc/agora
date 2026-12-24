@@ -7,6 +7,8 @@ type (
 	Sink  = sink
 )
 
+var RetentionCutoff = retentionCutoff
+
 func SetHooks(t testing.TB, h Hooks) {
 	t.Helper()
 	prev := hooks

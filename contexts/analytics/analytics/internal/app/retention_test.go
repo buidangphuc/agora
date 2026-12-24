@@ -60,3 +60,26 @@ func TestConsumerDeletesOldTrackingDataAtStart(t *testing.T) {
 	assert.Equal(t, 1, countIn(t, w.DB(), "SELECT count(*) FROM tracking_events WHERE event_id = 'new'"))
 	assert.Zero(t, countIn(t, w.DB(), "SELECT count(*) FROM ga4_sessions"))
 }
+
+func TestRetentionCutoffStaysInTheTargetMonth(t *testing.T) {
+	at := func(year int, month time.Month, day int) time.Time {
+		return time.Date(year, month, day, 3, 4, 5, 6, time.UTC)
+	}
+	for name, tc := range map[string]struct {
+		now    time.Time
+		months int
+		want   time.Time
+	}{
+		"31 March to a 28 day February": {at(2027, time.March, 31), 13, at(2026, time.February, 28)},
+		"31 March to a leap February":   {at(2025, time.March, 31), 13, at(2024, time.February, 29)},
+		"29 March to a 28 day February": {at(2027, time.March, 29), 13, at(2026, time.February, 28)},
+		"29 March to a leap February":   {at(2025, time.March, 29), 13, at(2024, time.February, 29)},
+		"31 May to a 30 day April":      {at(2027, time.May, 31), 13, at(2026, time.April, 30)},
+		"31 January to December":        {at(2027, time.January, 31), 13, at(2025, time.December, 31)},
+		"a day that exists":             {at(2026, time.December, 24), 13, at(2025, time.November, 24)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.want, app.RetentionCutoff(tc.now, tc.months))
+		})
+	}
+}
