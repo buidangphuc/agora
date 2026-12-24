@@ -56,7 +56,13 @@ func OrderFactsFromEnvelope(value []byte) (records []*warehouse.OrderFactRecord,
 			OccurredAt: occurredAt,
 			Status:     "PAID",
 			BuyerID:    ope.GetBuyerId(),
+			LineAmount: lineValue(it),
+			RecordedAt: occurredAt,
 		})
 	}
 	return records, true, nil
+}
+
+func lineValue(it *orderv1.OrderLineItemFact) int64 {
+	return int64(it.GetQuantity()) * it.GetUnitPrice()
 }
