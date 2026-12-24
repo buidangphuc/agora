@@ -53,6 +53,7 @@ FRONTEND_ORIGINS = {
 }
 CODE_DEFAULTS = {
     "listing": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
+    "notification": {"BUYER_APP_URL": "http://localhost:3000"},
 }
 RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10
