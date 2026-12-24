@@ -11,7 +11,10 @@ import (
 
 const StatusDeleted = "deleted"
 
-var ErrNoPendingDeletion = errors.New("no pending account deletion")
+var (
+	ErrNoPendingDeletion = errors.New("no pending account deletion")
+	ErrUserErased        = errors.New("account erased")
+)
 
 type DeletionSchedule struct {
 	RequestedAt     time.Time

@@ -57,6 +57,8 @@ func repoStatus(s identityv1.UserStatus) string {
 		return store.StatusSuspended
 	case identityv1.UserStatus_USER_STATUS_BANNED:
 		return store.StatusBanned
+	case identityv1.UserStatus_USER_STATUS_DELETED:
+		return store.StatusDeleted
 	}
 	return ""
 }
@@ -92,6 +94,8 @@ func protoUserStatus(s string) identityv1.UserStatus {
 		return identityv1.UserStatus_USER_STATUS_SUSPENDED
 	case store.StatusBanned:
 		return identityv1.UserStatus_USER_STATUS_BANNED
+	case store.StatusDeleted:
+		return identityv1.UserStatus_USER_STATUS_DELETED
 	}
 	return identityv1.UserStatus_USER_STATUS_UNSPECIFIED
 }

@@ -242,6 +242,9 @@ func (r *InMemoryUserRepository) SetStatus(_ context.Context, userID, status, re
 		return store.StatusResult{}, store.ErrNotFound
 	}
 	prev := u.Status
+	if prev == store.StatusDeleted {
+		return store.StatusResult{}, store.ErrUserErased
+	}
 	var rows []store.OutboxRow
 	revokedSessions := map[string]store.Session{}
 	if r.sessions != nil {

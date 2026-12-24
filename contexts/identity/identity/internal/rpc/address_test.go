@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
@@ -104,5 +105,47 @@ func TestListAddressesReturnsOnlyTheCallersOwn(t *testing.T) {
 	own, err := h.ListAddresses(as("buyer-b2"), &identityv1.ListAddressesRequest{})
 	if err != nil || len(own.GetAddresses()) != 1 || own.GetAddresses()[0].GetId() != created.GetAddress().GetId() {
 		t.Fatalf("owner list = %v, %v", own.GetAddresses(), err)
+	}
+}
+
+func TestUpdateAddressMovesTheOnlyDefaultFlag(t *testing.T) {
+	h := rpc.NewAddressHandler(storetest.NewInMemoryAddressRepository(), nil)
+	ctx := withPrincipal(context.Background(), &commonv1.Principal{Id: "buyer-default", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER})
+	create := func(isDefault bool) string {
+		t.Helper()
+		res, err := h.CreateAddress(ctx, &identityv1.CreateAddressRequest{RecipientName: "R", Phone: "0912345678", Street: "1 Le Loi", City: "Ha Noi", IsDefault: isDefault})
+		if err != nil {
+			t.Fatalf("CreateAddress: %v", err)
+		}
+		return res.GetAddress().GetId()
+	}
+	first, second := create(true), create(false)
+
+	for _, step := range []struct {
+		id        string
+		isDefault bool
+		want      []string
+	}{
+		{second, true, []string{second}},
+		{first, false, []string{second}},
+		{first, true, []string{first}},
+		{first, false, nil},
+	} {
+		if _, err := h.UpdateAddress(ctx, &identityv1.UpdateAddressRequest{Id: step.id, RecipientName: "R", Phone: "0912345678", Street: "1 Le Loi", City: "Ha Noi", IsDefault: step.isDefault}); err != nil {
+			t.Fatalf("UpdateAddress: %v", err)
+		}
+		list, err := h.ListAddresses(ctx, &identityv1.ListAddressesRequest{})
+		if err != nil {
+			t.Fatalf("ListAddresses: %v", err)
+		}
+		var defaults []string
+		for _, a := range list.GetAddresses() {
+			if a.GetIsDefault() {
+				defaults = append(defaults, a.GetId())
+			}
+		}
+		if !slices.Equal(defaults, step.want) {
+			t.Fatalf("defaults after setting is_default=%t = %v, want %v", step.isDefault, defaults, step.want)
+		}
 	}
 }
