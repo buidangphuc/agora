@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from redis.asyncio import Redis
 
     from app.core.telemetry_otel import Telemetry
-    from app.modules.ai.rag.service import KnowledgeRetrievalService
     from app.modules.business.ai_assistant.adapters.clients import AssistantClients
     from app.modules.business.ai_assistant.factory import AIAssistantServices
     from app.modules.business.chat.ports import ChatService
@@ -52,7 +51,6 @@ class ApplicationResources:
     # Addon-provided components
     quota: QuotaService | None = None
     principal_rate_limiter: RedisRateLimiter | None = None
-    rag_service: KnowledgeRetrievalService | None = None
     taxonomy_store: RedisTaxonomyStore | None = None
     assistant_clients: AssistantClients | None = None
     recommendation_clients: RecommendationClients | None = None

@@ -6,11 +6,6 @@ from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
-from app.core.redaction import RedactionPolicy
-from app.modules.ai.rag.service import (
-    KnowledgeRetrievalService,
-    build_rag_node_parser,
-)
 from app.modules.platform.identity.auth import require_principal
 from app.modules.platform.rate_limit.service import InMemoryRateLimiter
 
@@ -67,21 +62,6 @@ async def open_addon(addon, resources, settings: Settings) -> AsyncExitStack:
     stack = AsyncExitStack()
     await addon.open(resources, settings, stack)
     return stack
-
-
-def build_memory_rag_service(settings: Settings) -> KnowledgeRetrievalService:
-    """The RAG test seam: in-memory vector store and mock embeddings."""
-    from llama_index.core.embeddings import MockEmbedding
-
-    return KnowledgeRetrievalService(
-        embed_model=MockEmbedding(embed_dim=16),
-        node_parser=build_rag_node_parser(
-            chunk_size=settings.RAG_CHUNK_SIZE,
-            chunk_overlap=settings.RAG_CHUNK_OVERLAP,
-        ),
-        redaction_policy=RedactionPolicy(mode="redacted"),
-        default_top_k=settings.RAG_DEFAULT_TOP_K,
-    )
 
 
 def allow_all_limiter() -> InMemoryRateLimiter:
