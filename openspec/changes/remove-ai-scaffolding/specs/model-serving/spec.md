@@ -40,3 +40,9 @@ The platform model serving capability SHALL be deployable via GitOps manifests i
 - **WHEN** network traffic targets port `:8100` of `modelserve` in Kubernetes
 - **THEN** only pods labeled `app: search` or `app: search-indexer` (or internal prometheus scrapers) are permitted ingress
 - **VERIFIED BY**: `infra/gitops/tests/test_modelserve_manifests.py` `test_network_policy_admits_only_its_clients_and_prometheus`
+
+#### Scenario: A pod that is not a client is not admitted
+
+- **WHEN** a pod labeled `app: ai` opens a connection to port `:8100` of `modelserve` in Kubernetes
+- **THEN** no ingress rule of the NetworkPolicy admits it
+- **VERIFIED BY**: `infra/gitops/tests/test_modelserve_manifests.py` `test_network_policy_admits_only_its_clients_and_prometheus`
