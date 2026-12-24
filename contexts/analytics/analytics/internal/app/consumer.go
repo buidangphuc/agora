@@ -134,7 +134,7 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		if cErr != nil {
 			return cErr
 		}
-		cons, cErr := newBatchConsumer(client, events.NewListingHandler(lw, fp, logger), producer, rc.batch(spec.Options), fp, logger)
+		cons, cErr := newBatchConsumer(client, events.NewListingHandler(lw, fp, logger), redacting, rc.batch(spec.Options), fp, logger)
 		if cErr != nil {
 			return cErr
 		}
@@ -178,6 +178,14 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		workers = append(workers, cons)
 	} else {
 		logger.WarnContext(ctx, "erasure consumer not started: the warehouse driver cannot purge users", "driver", s.Warehouse.Driver)
+	}
+
+	if isDuckDB {
+		retention, rErr := trackingRetention(dw, s.Tracking.RetentionMonths, logger)
+		if rErr != nil {
+			return rErr
+		}
+		workers = append(workers, retention)
 	}
 
 	mux := http.NewServeMux()

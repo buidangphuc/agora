@@ -109,8 +109,10 @@ type Batch struct {
 	FlushIntervalSeconds int `env:"BATCH_FLUSH_INTERVAL_SECONDS" default:"2"`
 }
 
-// Tracking holds the thresholds GetTrackingQualityReport derives its status from.
+// Tracking holds the retention of tracking data and the thresholds
+// GetTrackingQualityReport derives its status from.
 type Tracking struct {
+	RetentionMonths        int     `env:"TRACKING_RETENTION_MONTHS" default:"13"`
 	StaleAfterSeconds      int     `env:"TRACKING_STALE_AFTER_SECONDS" default:"900"`
 	LagP95MaxSeconds       int     `env:"TRACKING_LAG_P95_MAX_SECONDS" default:"300"`
 	MissingListingMaxRatio float64 `env:"TRACKING_MISSING_LISTING_MAX_RATIO" default:"0.05"`
@@ -176,6 +178,9 @@ func (s Settings) Validate() error {
 	}
 	if s.Warehouse.ParquetExportIntervalSeconds < 0 {
 		return fmt.Errorf("PARQUET_EXPORT_INTERVAL_SECONDS must be >= 0: %d", s.Warehouse.ParquetExportIntervalSeconds)
+	}
+	if s.Tracking.RetentionMonths <= 0 {
+		return fmt.Errorf("TRACKING_RETENTION_MONTHS must be > 0: %d", s.Tracking.RetentionMonths)
 	}
 	if s.Tracking.StaleAfterSeconds <= 0 {
 		return fmt.Errorf("TRACKING_STALE_AFTER_SECONDS must be > 0: %d", s.Tracking.StaleAfterSeconds)

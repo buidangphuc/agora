@@ -87,7 +87,7 @@ func buildRelayWorkers(ctx context.Context, s config.Settings, rc runConfig, sta
 	if err != nil {
 		return nil, fmt.Errorf("ledger: %w", err)
 	}
-	mappings, err := ga4relay.NewSQLMappingStore(ctx, db, time.Now)
+	mappings, err := ga4relay.NewSQLMappingStore(ctx, db, time.Now, s.Erasure.TombstoneSecret)
 	if err != nil {
 		return nil, fmt.Errorf("mapping store: %w", err)
 	}
