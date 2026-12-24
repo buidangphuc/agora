@@ -18,3 +18,11 @@ func (m *mockOrderServiceRepo) HasCompletedOrder(_ context.Context, buyerID stri
 func (r *fakeOrderRepo) HasCompletedOrder(context.Context, string) (bool, error) {
 	return false, nil
 }
+
+func (m *mockOrderServiceRepo) ListCancellableOfBannedSellers(context.Context, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (r *fakeOrderRepo) ListCancellableOfBannedSellers(context.Context, int) ([]store.Order, error) {
+	return nil, nil
+}
