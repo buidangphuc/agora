@@ -23,6 +23,11 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "payment/mock_payment_gate.feature::The local stack settles a checkout through the mock payment"
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/payment/settled_contract_test.go::TestTheSettledEventMatchesTheGoldenFileThatOrderReads"
+      integration:
+        - "contexts/payment/payment/internal/app/settle_relay_test.go::TestASettledPaymentReachesThePaymentTopicOnceAlsoAfterABrokerOutage"
     notes: >
       Hardened: on settle, payment writes payment=PAID and a
       platform.payment.v1.PaymentSettled event to payment.events in the SAME
@@ -248,6 +253,9 @@ features:
     tags: [fintech]
     status: automated
     covered_by: "payment/plp_settlement_credit.feature::Paying an order credits its seller with the paid amount"
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/settlement/order_contract_test.go::TestTheEventsThatOrderProducesMoveTheRightMoney"
     notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
 
   - id: payment.plp-settlement-paying-an-already-paid-order-again-does-not-cred
@@ -796,6 +804,9 @@ features:
     tags: [fintech]
     status: automated
     covered_by: "payment/plp_payout_holdback.feature::Fresh sale proceeds cannot be paid out"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/settlement_wiring_test.go::TestAConsumedOrderPaysTheConfiguredCommissionAndHoldsTheProceeds"
     notes: "Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
 
   - id: payment.plp-holdback-proceeds-can-be-paid-out-once-the-hold-window-pa
@@ -837,7 +848,12 @@ features:
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held"
     tags: [fintech, destructive]
     status: not-testable
+    kind: invariant
     tests:
+      unit:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_OnlyInWindowProceedsAreHeld"
+      property:
+        - "contexts/payment/payment/internal/store/wallet_property_test.go::TestNoDebitExceedsTheWithdrawableMoney_Property"
       integration:
         - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_OnlyInWindowProceedsAreHeld"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -3568,6 +3584,9 @@ features:
     tags: [payment, user-erasure]
     status: automated
     covered_by: "payment/user_erasure.feature::PER-1 Bank details are masked and money records are kept"
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/events/user_erased_contract_test.go::TestTheErasureThatIdentityProducesErasesThePayoutsOfThatUser"
     notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per1_bank_details_are_masked_and_money_records_are_kept)."
 
   - id: payment.per-2-another-seller-s-payouts-are-untouched
@@ -4423,6 +4442,8 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/payment/commission_base_test.go::TestCommissionIsChargedOnTheItemsAfterTheShopDiscount"
+      integration:
+        - "contexts/payment/payment/internal/app/settlement_wiring_test.go::TestAConsumedOrderPaysTheConfiguredCommissionAndHoldsTheProceeds"
     notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: payment.psc-the-platform-voucher-and-shipping-are-outside-the-base
@@ -4671,6 +4692,14 @@ features:
     - monetization
     - unit
     status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/commission_math_test.go::TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact"
+      property:
+        - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
+      integration:
+        - "contexts/payment/payment/internal/store/refund_order_pg_test.go::TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther"
     notes: "VERIFIED BY `contexts/payment/payment/internal/store/commission_math_test.go` `TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.psc-a-tiny-refund-whose-share-rounds-to-zero-books-no-reversal
@@ -4973,6 +5002,9 @@ features:
     tags: [fintech, monetization]
     status: automated
     covered_by: "payment/psc_commission.feature::A paid order books 5% on subtotal minus shop voucher"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_settlement_view_test.go::TestOrderSettlementReportsOnlyTheMoneyBookedForThatOrder"
     notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: payment-settlement-commission.the-breakdown-reflects-a-partial-refund
@@ -5091,6 +5123,8 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
+      integration:
+        - "contexts/payment/payment/internal/store/order_settlement_view_test.go::TestOrderSettlementWithoutACreditIsNotSettled"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-a-missing-order-id-is-rejected
@@ -6057,6 +6091,12 @@ features:
       - "Then the clawbacks sum to exactly 10000 after the last refund and no prefix has booked more than `round_half_up(10000 x refunded / 320000)`"
     tags: [fintech, unit]
     status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/clawback_test.go::TestClawback_CumulativeNeverExceedsShareAndEndsExact"
+      property:
+        - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
     notes: "VERIFIED BY payment `internal/store` `TestClawback_CumulativeNeverExceedsShareAndEndsExact`. Service-level only, no e2e scenario."
 
   - id: payment.seller-refund-deduction.a-payment-without-a-platform-voucher-gets-no-clawback
