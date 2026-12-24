@@ -310,6 +310,10 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (Aut
 	}
 	res, err := s.issue(ctx, u)
 	if err != nil {
+		if errors.Is(err, store.ErrPasswordChanged) {
+			s.recordLogin(ctx, u.ID, false)
+			return AuthResult{}, ErrInvalidCredentials
+		}
 		if errors.Is(err, store.ErrAccountLocked) {
 			s.recordLogin(ctx, u.ID, false)
 		}
@@ -331,10 +335,10 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 	}
 	now := s.clock()
 	refreshExp := now.Add(store.RefreshTTL)
-	sess, err := s.sessions.CreateSession(ctx, store.Session{
+	sess, err := s.sessions.CreateSessionForPassword(ctx, store.Session{
 		UserID: u.ID, Device: clip(c.UserAgent, 256), IP: clip(c.IP, 64),
 		CreatedAt: now, RefreshHash: hashToken(refreshToken), RefreshExpiresAt: refreshExp,
-	})
+	}, u.PasswordHash)
 	if err != nil {
 		return AuthResult{}, err
 	}

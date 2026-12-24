@@ -34,6 +34,14 @@ func NewInMemorySessionRepository() *InMemorySessionRepository {
 }
 
 func (r *InMemorySessionRepository) CreateSession(_ context.Context, s store.Session) (store.Session, error) {
+	return r.createSession(s, nil)
+}
+
+func (r *InMemorySessionRepository) CreateSessionForPassword(_ context.Context, s store.Session, passwordHash string) (store.Session, error) {
+	return r.createSession(s, &passwordHash)
+}
+
+func (r *InMemorySessionRepository) createSession(s store.Session, checkedHash *string) (store.Session, error) {
 	if r.users != nil {
 		// Lock order: users then sessions (same as SetStatus).
 		r.users.mu.RLock()
@@ -41,6 +49,9 @@ func (r *InMemorySessionRepository) CreateSession(_ context.Context, s store.Ses
 		if u, ok := r.users.byID[s.UserID]; ok {
 			if u.Status == store.StatusSuspended || u.Status == store.StatusBanned {
 				return store.Session{}, store.ErrAccountLocked
+			}
+			if checkedHash != nil && *checkedHash != u.PasswordHash {
+				return store.Session{}, store.ErrPasswordChanged
 			}
 			s.UserStatus = u.Status
 		}
