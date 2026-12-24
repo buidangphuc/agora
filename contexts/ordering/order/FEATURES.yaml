@@ -4230,6 +4230,9 @@ features:
       - "Order receipt: Return at the exact window end is refused"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/return_request_unit_test.go::TestReturnRequestIsAcceptedOnlyForTheBuyerInTime"
     notes: "VERIFIED BY order `internal/order` `TestCreateReturnAtWindowEndRefused`. Not producible end to end through the gateway (unit level)."
 
   - id: order.receipt-return-on-a-paid-unshipped-order-is-refused
@@ -5724,6 +5727,10 @@ features:
       - "Multishop checkout: A paid sibling blocks the platform release"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelWithPaidSiblingKeepsPlatformVoucher"
+        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformVoucherStaysSpentOnceASiblingWasPaid"
     notes: "VERIFIED BY order `internal/order` `TestCancelWithPaidSiblingKeepsPlatformVoucher`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-the-system-cancel-of-an-expired-order-follows-th
     title: "Multishop checkout: The system cancel of an expired order follows the same rule"
@@ -6572,6 +6579,7 @@ features:
     notes: "VERIFIED BY order `internal/upstream` `TestStockCallsCarryServicePrincipal`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-voucher-and-flash-holds-are-sent-with-the-promotion-scope
     title: "Voucher and flash holds are sent with the promotion scope"
+    kind: authz
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6581,6 +6589,10 @@ features:
       - "Voucher and flash holds are sent with the promotion scope"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestPromotionCallsCarryPromotionScope"
+        - "contexts/ordering/order/internal/upstream/bind_and_bundle_principal_test.go::TestVoucherBindIsSentAsTheOrderService"
     notes: "VERIFIED BY order `internal/upstream` `TestPromotionCallsCarryPromotionScope`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-buyer-read-forwards-the-buyer-principal-unchanged
     title: "A buyer read forwards the buyer principal unchanged"
@@ -6608,6 +6620,7 @@ features:
     notes: "VERIFIED BY order `internal/upstream` `TestServiceCallDoesNotForwardBuyerToken`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-background-read-gets-the-read-only-service-scope
     title: "A background read gets the read-only service scope"
+    kind: authz
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6617,6 +6630,10 @@ features:
       - "A background read gets the read-only service scope"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestBackgroundReadGetsReadOnlyScope"
+        - "contexts/ordering/order/internal/upstream/bind_and_bundle_principal_test.go::TestBundleReadForwardsTheBuyerOrFallsBackToTheService"
     notes: "VERIFIED BY order `internal/upstream` `TestBackgroundReadGetsReadOnlyScope`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-only-getlisting-gets-a-synthesized-background-identity
     title: "Only GetListing gets a synthesized background identity"
@@ -6808,6 +6825,7 @@ features:
     notes: "VERIFIED BY order `internal/events` `TestPaymentTransientFailureParksWithinTheRetryBudget`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-poison-record-is-parked-at-once
     title: "A poison record is parked at once"
+    kind: async_event
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6817,6 +6835,9 @@ features:
       - "A poison record is parked at once"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/payment_unit_test.go::TestPaymentRecordIsAcknowledgedParkedOrRetried"
     notes: "VERIFIED BY order `internal/events` `TestPaymentPoisonRecordParkedAtOnce`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-the-offset-is-not-committed-when-the-dlq-write-fails-payment
     title: "The offset is not committed when the DLQ write fails (payment)"
@@ -8929,6 +8950,9 @@ features:
     tags: [order, seller-centre]
     status: automated
     covered_by: "order/bundle_checkout.feature::A bundle that became invalid is untagged before payment"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bundle_checkout_unit_test.go::TestInvalidBundleLosesItsDiscountAtCheckout"
     notes: "e2e: order/bundle_checkout.feature::A bundle that became invalid is untagged before payment"
 
   - id: order.obc-a-changed-bundle-price-is-untagged-at-checkout
@@ -9792,6 +9816,9 @@ features:
       - "Then the sweep calls `ReleaseReservation` with the order id and the state is 0 afterwards; an expired unpaid order is settled the same way"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformReleaseStaysOwedWhenTheSiblingsCannotBeRead"
     notes: "VERIFIED BY order `internal/order` `TestSweepSettlesCancelReleaseAfterInlineFailure`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-sweep-keeps-retrying-while-promotion-is-down
     title: "Fulfilment: The sweep keeps retrying while promotion is down"
@@ -9922,6 +9949,9 @@ features:
       - "Then the call fails with `unavailable`, no order exists for the buyer, each listing's stock equals its value before the checkout, `ReleaseReservation` was called for each voucher hold, `PlaceOrders` was never called and the saga is compensated"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bind_vouchers_test.go::TestUnboundVoucherHoldPlacesNothing"
     notes: "VERIFIED BY order `internal/order` `TestCreateOrdersBindFailureCompensates`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-hold-released-or-bound-elsewhere-is-refused
     title: "Fulfilment: A hold released or bound elsewhere is refused"
@@ -9935,6 +9965,9 @@ features:
       - "Then the checkout fails with the voucher-rejected error, no order is placed and every hold is released"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bind_vouchers_test.go::TestUnboundVoucherHoldPlacesNothing"
     notes: "VERIFIED BY order `internal/order` `TestCreateOrdersBindRefusedFailsCheckout`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-placement-failure-after-binding-releases-the-b
     title: "Fulfilment: A placement failure after binding releases the bound holds"
