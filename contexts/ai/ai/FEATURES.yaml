@@ -926,7 +926,7 @@ features:
     title: "The eval gate scores the deterministic cases"
     persona: admin
     priority: P1
-    summary: "The eval gate scores the deterministic cases and skips judge cases without a judge"
+    summary: "The eval gate scores every grounding and L1 case of the assistant"
     entry_route: /
     services: [ai]
     preconditions:
@@ -934,12 +934,52 @@ features:
       data: "None: black-box run of the ai Makefile."
     acceptance:
       - "When `make eval` runs in ai with no judge configured"
-      - "Then it exits zero with a pass rate of 100% and the judge cases skipped"
+      - "Then it exits zero, every case of both files is scored and both pass rates are 100%"
     tags: [ai, eval]
     status: not-testable
     tests:
       unit:
-        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_eval_gate_passes_on_default_dataset"
+        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_make_eval_grades_the_assistant_cases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-one-broken-case-fails-the-eval-gate
+    title: "One broken case fails the eval gate"
+    persona: admin
+    priority: P1
+    summary: "One ungrounded assistant reply fails the eval gate"
+    entry_route: /
+    services: [ai]
+    preconditions:
+      login: admin
+      data: "None: black-box run of the ai Makefile."
+    acceptance:
+      - "When the assistant names a product and a price outside the cards in the reply to one case of either file"
+      - "Then `make eval` exits non-zero and the report names that case"
+    tags: [ai, eval]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_make_eval_fails_when_one_case_breaks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ras-a-judge-case-is-skipped-without-a-judge-model
+    title: "A judge case is skipped without a judge model"
+    persona: admin
+    priority: P1
+    summary: "A judge case is skipped and reported while no judge model is set"
+    entry_route: /
+    services: [ai]
+    preconditions:
+      login: admin
+      data: "None: black-box run of the ai Makefile."
+    acceptance:
+      - "When a case file with one deterministic case and one judge case runs while `JUDGE_CHAT_MODEL` is empty"
+      - "Then the report counts one scored and one skipped case"
+    tags: [ai, eval]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_run_eval_entry.py::test_a_judge_case_is_skipped_without_a_judge_model"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.rgp-serving-follows-within-10s
