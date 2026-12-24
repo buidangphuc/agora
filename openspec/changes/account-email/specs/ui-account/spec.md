@@ -26,9 +26,9 @@ The sign-up form SHALL require an email address and show an address error at the
 #### Scenario: Account email: Opening the link confirms nothing without the button
 - **WHEN** the page is opened with a token in the fragment and the button is not pressed
 - **THEN** no `ConfirmEmail` call is made and the fragment is gone from the address
-- **VERIFIED BY**: `apps/buyer/src/app/verify-email/VerifyEmail.test.tsx` `removes the token from the address and waits for the button`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx` `removes the token from the address and waits for the button`
 
 #### Scenario: Account email: An invalid link shows one message
 - **WHEN** the page has no token, or `ConfirmEmail` refuses it
 - **THEN** one message says that the link is not valid any more and links to `/account/security`
-- **VERIFIED BY**: `apps/buyer/src/app/verify-email/VerifyEmail.test.tsx` `a missing or refused token shows one message`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx` `a missing or refused token shows one message`
