@@ -5341,6 +5341,42 @@ features:
       property:
         - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsUpTo600MillionVNDPerShop"
     notes: "VERIFIED BY order `internal/order` `TestQuoteCheckoutProratesPlatformDiscount`. Not producible end to end through the gateway (unit level)."
+  - id: order.dsl-platform-share-never-exceeds-its-group
+    title: "Discount shares: A platform share never exceeds the items of its group"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "Discount shares: A platform share never exceeds the items of its group"
+    tags: [order, checkout, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/discount_split_test.go::TestPlatformDiscountRestMovesToTheNextShopWithRoom"
+      property:
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountNearTheCartTotalStaysWithinEveryShop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.dsl-platform-discount-on-a-large-cart
+    title: "Discount shares: A platform discount on a large cart follows the subtotals"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "Discount shares: A platform discount on a large cart follows the subtotals"
+    tags: [order, checkout, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/discount_split_test.go::TestPlatformDiscountOfBillionDongShopsIsSplitBySubtotal"
+      property:
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsForEveryCart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-remainder-ties-go-to-the-lowest-seller-id
     title: "Multishop checkout: Remainder ties go to the lowest seller id"
     persona: buyer
@@ -8698,6 +8734,42 @@ features:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddAllocatesRemainderOnLastLine"
       property:
         - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesUpTo90MillionVND"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dsl-bundle-discount-never-exceeds-its-line
+    title: "Discount shares: A bundle discount never exceeds the value of its line"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /cart
+    services: [order]
+    acceptance:
+      - "Discount shares: A bundle discount never exceeds the value of its line"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/discount_split_test.go::TestBundleDiscountKeepsEveryLineAtOrAboveZero"
+      property:
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountShareNeverExceedsItsLineValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dsl-bundle-discount-exact-for-every-price
+    title: "Discount shares: A bundle discount is exact for every accepted price"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /cart
+    services: [order]
+    acceptance:
+      - "Discount shares: A bundle discount is exact for every accepted price"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesForEveryListingPrice"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-adding-the-same-bundle-again-increases-every-line
