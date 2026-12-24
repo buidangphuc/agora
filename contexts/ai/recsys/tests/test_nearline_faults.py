@@ -79,3 +79,22 @@ def test_an_event_cut_by_a_redis_failure_is_applied_once_by_its_redelivery(event
         assert dump(reader) == want, f"failure at call {fail_at} of {calls}"
         assert aggregator.process_interaction(event) is False
         assert dump(reader) == want
+
+
+def test_an_event_taken_by_a_parallel_consumer_is_ignored():
+    first, event = _events("view")
+    client, reader = _clients()
+    NearlineSignalAggregator(NearlineSignalStore(client)).process_interaction(first)
+    other = NearlineSignalAggregator(NearlineSignalStore(reader))
+    after_other = {}
+
+    class OvertakenRedis(fakeredis.FakeRedis):
+        def zrevrange(self, *args, **kwargs):
+            assert other.process_interaction(event) is True
+            after_other.update(dump(reader))
+            return super().zrevrange(*args, **kwargs)
+
+    overtaken = OvertakenRedis(server=client.connection_pool.connection_kwargs["server"], decode_responses=True)
+    assert NearlineSignalAggregator(NearlineSignalStore(overtaken)).process_interaction(event) is False
+    assert after_other
+    assert dump(reader) == after_other
