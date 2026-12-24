@@ -1750,6 +1750,25 @@ features:
         - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingDeletesOldGA4Sessions"
     notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
 
+  - id: analytics.retention.failed-run-keeps-old-sessions
+    title: "A failed run keeps the old GA4 sessions"
+    persona: buyer
+    priority: P1
+    summary: "A failed run keeps the old GA4 sessions"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the deletion of the tracking events fails in a run"
+      - "Then the run returns an error and the old session is not deleted"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingKeepsSessionsWhenEventsFail"
+    notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
+
   - id: ga4-purchase-relay.latest-consented-client-id-wins
     title: "Latest consented client id wins"
     persona: guest

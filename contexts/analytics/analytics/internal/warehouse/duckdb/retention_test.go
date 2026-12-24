@@ -118,3 +118,16 @@ func TestPurgeTrackingRollsBackAsAWhole(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, []string{"old"}, retStrings(t, w, "SELECT event_id FROM tracking_events"))
 }
+
+func TestPurgeTrackingKeepsSessionsWhenEventsFail(t *testing.T) {
+	ctx := context.Background()
+	w := erOpen(t, erSecret)
+	retSession(t, w, "old", retOld)
+	_, err := w.DB().ExecContext(ctx, "ALTER TABLE tracking_events RENAME TO tracking_events_gone")
+	require.NoError(t, err)
+
+	_, _, err = w.PurgeTracking(ctx, retBefore)
+
+	require.Error(t, err)
+	assert.Equal(t, []string{"old"}, retStrings(t, w, "SELECT session_id FROM ga4_sessions"))
+}
