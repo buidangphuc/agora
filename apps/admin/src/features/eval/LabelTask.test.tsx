@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -190,5 +191,14 @@ describe("LabelTask", () => {
     fireEvent.click(submitButton());
     await waitFor(() => expect(screen.getByText(next.question)).toBeTruthy());
     expect(screen.queryByText(task.question)).toBeNull();
+  });
+});
+
+describe("LabelTask accessibility", () => {
+  it("a task before and after a refused submit has no axe violations", async () => {
+    render(<LabelTask task={task} remaining={3} />);
+    expect(await violations(document.body)).toEqual([]);
+    fireEvent.click(submitButton());
+    expect(await violations(document.body)).toEqual([]);
   });
 });
