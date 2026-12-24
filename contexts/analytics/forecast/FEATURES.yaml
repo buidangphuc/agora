@@ -43,6 +43,28 @@ features:
   status: automated
   covered_by: "forecast/nightly_forecast.feature::A listing with history gets a 14-day key"
   notes: "forecast-nightly-job: e2e forecast/nightly_forecast.feature::A listing with history gets a 14-day key passed on env docs-ai-data (2026-11-16)"
+- id: forecast.nightly-net-units
+  title: FNJ-21 The forecast counts net units
+  persona: seller
+  priority: P1
+  summary: A cancelled order lowers the forecast and a fully cancelled listing has none (FNJ-21).
+  entry_route: /
+  services:
+  - forecast
+  - analytics
+  - order
+  preconditions:
+    login: guest
+    data: Stack with Redis DB 3 and the analytics export; agora-forecast:local image built.
+  acceptance:
+  - FNJ-21 The forecast counts net units
+  tags:
+  - analytics
+  - batch
+  - ml
+  status: automated
+  covered_by: "analytics/net_order_facts.feature::The forecast counts net units"
+  notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
 - id: forecast.nightly-key-ttl
   title: FNJ-7 Keys expire after 48 hours
   persona: seller

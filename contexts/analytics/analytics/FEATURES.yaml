@@ -134,6 +134,42 @@ features:
         - "contexts/analytics/analytics/internal/query/duckdb_test.go::TestDuckDBRepository_OrderFactsAndFunnel"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: analytics.net-facts-cancelled-order-leaves-the-revenue
+    title: "Net order facts: A cancelled order leaves the seller's revenue"
+    persona: seller
+    priority: P1
+    summary: "A cancelled order leaves the seller's revenue, units and orders (change order-facts-corrections)"
+    entry_route: /seller/analytics
+    services: [order, analytics, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Given a seller whose figures read 200000 revenue, 1 unit and 1 order"
+      - "When a buyer pays an order of 3 units of 200000 and then cancels it"
+      - "Then the figures first read 800000, 4 units and 2 orders, and after the cancel 200000, 1 unit and 1 order again"
+    tags: [analytics, order, seller, integration]
+    status: automated
+    covered_by: "analytics/net_order_facts.feature::Net order facts: A cancelled order leaves the seller's revenue"
+    notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
+
+  - id: analytics.net-facts-partial-return-keeps-the-units
+    title: "Net order facts: A partial return lowers the revenue and keeps the units"
+    persona: seller
+    priority: P1
+    summary: "A partial return lowers the revenue and keeps the units (change order-facts-corrections)"
+    entry_route: /seller/analytics
+    services: [order, analytics, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Given a paid order of 2 units of 300000"
+      - "When a return of 240000, 40 percent of the goods value, is refunded"
+      - "Then the seller's revenue reads 360000 with 2 units and 1 order"
+    tags: [analytics, order, seller, integration]
+    status: automated
+    covered_by: "analytics/net_order_facts.feature::Net order facts: A partial return lowers the revenue and keeps the units"
+    notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
+
   - id: analytics.demand-forecast
     title: "A forecast key is served as written"
     persona: seller
