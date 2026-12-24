@@ -44,9 +44,9 @@ def world(tmp_path, monkeypatch):
 def steps(world, monkeypatch):
     seen = {"tested": [], "built": [], "fail": {}, "waited": 0}
 
-    def build(root, service, commit):
-        seen["built"].append(service)
-        return f"sha-{service}-{(root / PATHS[service] / 'main.go').read_text()}"
+    def build(root, services, commit):
+        seen["built"] += services
+        return {s: f"sha-{s}-{(root / PATHS[s] / 'main.go').read_text()}" for s in services}
 
     def wait(env, docs, timeout):
         seen["waited"] += 1
@@ -174,6 +174,19 @@ def test_a_failing_test_stops_the_release(world, steps, monkeypatch):
     with pytest.raises(SystemExit, match="tests failed: audit"):
         deploy.deploy("dev", ["audit"], root=world)
     assert commits(world) == before and steps["built"] == ["audit"]
+
+
+def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path):
+    units, seen = ae.unit_map(ROOT), []
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
+    monkeypatch.setattr(ae, "gen_stubs", lambda root, path: None)
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: f"sha-{ref}")
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
+    tags = deploy.build(tmp_path, ["audit", "promotion"], "0123456789abcdef")
+    assert tags == {"audit": "sha-agora-audit:0123456789ab", "promotion": "sha-agora-promotion:0123456789ab"}
+    locked = [c for c in seen if c[0].endswith("buildlock.sh")]
+    assert len(locked) == 1
+    assert locked[0][-1].count("docker build") == 2 and "UNIT=contexts/growth/promotion" in locked[0][-1]
 
 
 @pytest.mark.parametrize("code,message", [(1, "tests failed: audit promotion"), (0, None)])
@@ -324,7 +337,7 @@ def test_a_running_sync_of_this_release_is_left_alone(cluster):
     assert cluster["patches"] == []
 
 
-def test_a_release_that_does_not_get_healthy_is_stopped_and_named(cluster):
+def test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error(cluster):
     sources = application()["spec"]["sources"]
     own = {"phase": "Running", "message": "migrate failed", "operation": {"sync": {"sources": sources}}}
     cluster["apps"] = [application(status__operationState=own, status__sync__status="OutOfSync")]

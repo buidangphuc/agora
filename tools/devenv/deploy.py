@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -87,15 +88,17 @@ def test_units(root, services):
         sys.exit(f"deploy: tests failed: {names}")
 
 
-def build(root, service, commit):
-    unit = ae.unit_map(root).by_name(service)
-    ref = f"agora-{service}:{commit[:12]}"
-    ae.gen_stubs(root, unit.path)
-    ae.run([root / "tools/asdlc/wave/buildlock.sh", "docker", "build", "-q", "-t", ref, "-f", root / "infra/docker/go.Dockerfile",
-            "--build-arg", f"UNIT={unit.path}", root], capture=True)
-    tag = ae.push_image(ref, f"agora-{service}")
-    ae.run(["docker", "rmi", ref], check=False, capture=True)
-    return tag
+def build(root, services, commit):
+    units = {service: ae.unit_map(root).by_name(service) for service in services}
+    refs = {service: f"agora-{service}:{commit[:12]}" for service in services}
+    ae.gen_stubs(root, next(iter(units.values())).path)
+    print(f"deploy: building {' '.join(services)} (waits for the shared build lock)", flush=True)
+    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[service], "-f", "infra/docker/go.Dockerfile",
+                                     "--build-arg", f"UNIT={unit.path}", "."]) for service, unit in units.items())
+    ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
+    tags = {service: ae.push_image(ref, f"agora-{service}") for service, ref in refs.items()}
+    ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
+    return tags
 
 
 def refresh(env):
@@ -204,9 +207,10 @@ def deploy(env, names, root=ae.REPO, timeout=240):
     bases = gitea.read(lambda tree: {name: next(healthy(history(tree, env, name)), None) for name in names})
     changed = [s for name, services in plan.items() for s in changed_services(root, services, bases[name])]
     print(f"deploy: changed services: {' '.join(changed) or 'none'}", flush=True)
+    built = {}
     if changed:
         test_units(root, changed)
-    built = {service: build(root, service, commit) for service in changed}
+        built = build(root, changed, commit)
     gitea.publish(root)
     docs = {}
 
