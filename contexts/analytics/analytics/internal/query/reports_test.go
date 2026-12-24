@@ -137,6 +137,22 @@ func TestRetention_DayAndWeekEndAtMidnightInVietnam(t *testing.T) {
 	}
 }
 
+func TestRetention_ActivityWeekTurnsAtTheVietnamMonday(t *testing.T) {
+	recs := signUps("u", 2, aug(12, 8))
+	recs = append(recs,
+		ev("e1", "view", "u1", day(time.August, 16, 16, 59)),
+		ev("e2", "view", "u2", aug(16, 17)),
+	)
+	repo := searchRepo(t, recs)
+	got := retention(t, repo, aug(10, 12), 1, aug(31, 12))
+	if len(got) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	if want := []int64{2, 1, 0}; !reflect.DeepEqual(got[0].WeeklyActive, want) {
+		t.Fatalf("WeeklyActive = %v, want %v", got[0].WeeklyActive, want)
+	}
+}
+
 func TestRetention_RepeatPurchaseWithin30Days(t *testing.T) {
 	recs := signUps("u", 3, aug(5, 10))
 	repo := searchRepo(t, recs,
@@ -151,6 +167,20 @@ func TestRetention_RepeatPurchaseWithin30Days(t *testing.T) {
 	}
 	if got[0].CohortSize != 3 || got[0].RepeatEligible != 2 || got[0].RepeatBuyers != 1 {
 		t.Fatalf("got %+v, want repeat 1/2", got[0])
+	}
+}
+
+func TestRetention_RepeatWindowEndsThirtyDaysAfterTheMomentOfTheOrder(t *testing.T) {
+	repo := searchRepo(t, signUps("u", 1, aug(5, 10)), spaid("b1", "u1", "L", aug(6, 9)))
+	end := aug(6, 9).AddDate(0, 0, 30)
+	for _, tc := range []struct {
+		now  time.Time
+		want int64
+	}{{end.Add(-time.Minute), 0}, {end, 1}} {
+		got := retention(t, repo, aug(3, 0), 1, tc.now)
+		if len(got) != 1 || got[0].RepeatEligible != tc.want {
+			t.Errorf("at %s: got %+v, want %d eligible", tc.now, got, tc.want)
+		}
 	}
 }
 
