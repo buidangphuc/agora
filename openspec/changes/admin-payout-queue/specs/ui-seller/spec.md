@@ -75,9 +75,9 @@ The payout dialog SHALL send one idempotency key per submission and SHALL reuse 
 #### Scenario: Seller payout: The history shows the status and the reject reason
 - **WHEN** a seller with a completed payout and a payout rejected with "Sai số tài khoản" opens the wallet
 - **THEN** the history shows both rows, the second with "Bị từ chối" and the reason
-- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `lists the payouts with their status and reject reason`
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `lists the payouts with their status and reject reason`
 
 #### Scenario: Seller payout: A failed history leaves the wallet usable
 - **WHEN** `ListPayoutHistory` fails
 - **THEN** the page shows an error for the history and still shows the balance and the ledger
-- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `a failed payout history leaves the balance and the ledger visible`
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `a failed payout history leaves the balance and the ledger visible`

@@ -5321,8 +5321,9 @@ features:
       - "When an admin completes the first and rejects the second with a reason"
       - "Then the ledger, the payout history and the audit log show both outcomes and a second completion changes nothing"
     tags: [payout-queue, destructive]
-    status: planned
-    notes: "Task 5.1 of admin-payout-queue: admin/payout_queue.feature is written, the screen is not built yet. @destructive: needs e2e/compose/standing.yaml."
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
+    notes: "@destructive: needs e2e/compose/standing.yaml. Not run on a stack yet (task 8.2 of admin-payout-queue)."
 
   - id: admin-payout-queue.complete-is-disabled-when-the-money-is-gone
     title: "Payout queue: Complete is disabled when the money is gone"
@@ -5337,8 +5338,11 @@ features:
       - "When a PENDING row has can_complete false"
       - "Then complete is disabled with an explanation and reject is enabled"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::disables complete with an explanation when the balance is short"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.the-reject-dialog-needs-a-reason
     title: "Payout queue: The reject dialog needs a reason"
@@ -5353,8 +5357,11 @@ features:
       - "When an admin confirms a rejection without a reason"
       - "Then the dialog shows an error and no request is sent"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::does not reject without a reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.a-payout-resolved-elsewhere-is-reported-as-handled
     title: "Payout queue: A payout resolved elsewhere is reported as handled"
@@ -5369,8 +5376,12 @@ features:
       - "When a resolve is refused with PAYOUT_NOT_PENDING"
       - "Then the list is read again and the page says that the payout was handled"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/payoutActions.test.ts::reports a payout resolved elsewhere and reloads the list"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::closes the dialog and says that the payout was handled elsewhere"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.an-unavailable-audit-log-blocks-the-resolve
     title: "Payout queue: An unavailable audit log blocks the resolve"
@@ -5385,8 +5396,12 @@ features:
       - "When a resolve fails with UNAVAILABLE"
       - "Then the dialog stays open with an error and the row stays"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/payoutActions.test.ts::an unavailable audit log keeps the payout pending"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::keeps the dialog open with the error when the resolve is unavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.a-caller-without-the-admin-scope-sees-no-payout
     title: "Payout queue: A caller without the admin scope sees no payout"
@@ -5401,5 +5416,9 @@ features:
       - "When a signed-in user without the scope admin opens /admin/payouts"
       - "Then the page shows the forbidden result and ListPayouts is not called"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

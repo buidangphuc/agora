@@ -19,9 +19,9 @@
 
 ## 5. Screens
 
-- [ ] 5.1 Admin: `/admin/payouts` with the filter, the two dialogs and the conflict and audit errors
-- [ ] 5.2 Seller: payout history with the status and the reject reason
-- [ ] 5.3 FEATURES.yaml of the admin and seller apps: planned entries become not-testable with their tests
+- [x] 5.1 Admin: `/admin/payouts` with the filter, the two dialogs and the conflict and audit errors
+- [x] 5.2 Seller: payout history with the status and the reject reason
+- [x] 5.3 FEATURES.yaml of the admin and seller apps: planned entries become not-testable with their tests
 
 ## 6. Documentation
 

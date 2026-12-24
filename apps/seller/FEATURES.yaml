@@ -1215,8 +1215,11 @@ features:
       - "When a seller with a completed and a rejected payout opens the wallet"
       - "Then the history shows both rows, the second with its reason"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.2 of admin-payout-queue: the history is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::lists the payouts with their status and reject reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-payout.a-failed-history-leaves-the-wallet-usable
     title: "Seller payout: A failed history leaves the wallet usable"
@@ -1231,8 +1234,11 @@ features:
       - "When ListPayoutHistory fails"
       - "Then the page shows an error for the history and still shows the balance and the ledger"
     tags: [payout-queue]
-    status: planned
-    notes: "Task 5.2 of admin-payout-queue: the history is not built yet."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::a failed payout history leaves the balance and the ledger visible"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.route-states
     title: Seller routes define loading, empty, error and not-found states

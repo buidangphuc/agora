@@ -22,14 +22,14 @@ The admin app SHALL have the page `/admin/payouts` and the menu item "Yêu cầu
 #### Scenario: Payout queue: A payout resolved elsewhere is reported as handled
 - **WHEN** a resolve is refused with the reason `PAYOUT_NOT_PENDING`
 - **THEN** the page reads the list again and says that the payout "đã được xử lý"
-- **VERIFIED BY**: `apps/admin/src/features/admin/payoutActions.test.ts` `reports a payout resolved elsewhere and reloads the list`
+- **VERIFIED BY**: `apps/admin/src/features/admin/payoutActions.test.ts` `reports a payout resolved elsewhere and reloads the list`, `apps/admin/src/features/admin/PayoutsView.test.tsx` `closes the dialog and says that the payout was handled elsewhere`
 
 #### Scenario: Payout queue: An unavailable audit log blocks the resolve
 - **WHEN** a resolve fails with `UNAVAILABLE`
 - **THEN** the dialog stays open with an error and the row stays in the list
-- **VERIFIED BY**: `apps/admin/src/features/admin/payoutActions.test.ts` `an unavailable audit log keeps the payout pending`
+- **VERIFIED BY**: `apps/admin/src/features/admin/payoutActions.test.ts` `an unavailable audit log keeps the payout pending`, `apps/admin/src/features/admin/PayoutsView.test.tsx` `keeps the dialog open with the error when the resolve is unavailable`
 
 #### Scenario: Payout queue: A caller without the admin scope sees no payout
 - **WHEN** a signed-in user without the scope `admin` opens `/admin/payouts`
 - **THEN** the page shows "Không có quyền" and `ListPayouts` is not called
-- **VERIFIED BY**: `apps/admin/src/app/admin/layout.test.tsx` `shows Không có quyền to a signed-in user without the admin scope`
+- **VERIFIED BY**: `apps/admin/src/app/admin/layout.test.tsx` `shows Không có quyền to a signed-in user without the admin scope`, `apps/admin/src/app/admin/payouts/page.test.tsx` `does not list payouts without the admin scope`
