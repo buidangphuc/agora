@@ -91,7 +91,7 @@ class Smoke(unittest.TestCase):
                 res = self.smoke(target)
                 self.assertEqual(res.returncode, 0, res.stderr)
                 lines = res.stdout.splitlines()
-                self.assertIn("args=-m pytest -m smoke -q", lines)
+                self.assertIn("args=-m pytest -m smoke --slowmo 500 -q", lines)
                 for line in (
                     f"BASE_URL=https://{site}",
                     f"GATEWAY_URL=http://{api}",
