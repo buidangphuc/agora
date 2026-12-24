@@ -1,0 +1,70 @@
+import subprocess
+import unittest
+
+from test_deploy_go_sdk_v1_manifests import ROOT, env_of, of_kind, yq_docs
+
+DEV = ROOT / "envs/dev"
+SERVICES = sorted(p.stem for p in (DEV / "services").glob("*.yaml"))
+
+
+def appsets():
+    return {d["metadata"]["name"]: d["spec"] for d in yq_docs((ROOT / "dev/appset-dev.yaml").read_text())}
+
+
+def render(service):
+    helm = appsets()["dev-services"]["template"]["spec"]["sources"][1]["helm"]
+    cmd = ["helm", "template", service, str(ROOT / "chart"), "--namespace", "agora-dev"]
+    for f in helm["valueFiles"]:
+        cmd += ["-f", str(ROOT / f.replace("$values/", "").replace("{{.name}}", service))]
+    for p in helm["parameters"]:
+        cmd += ["--set-string", f"{p['name'].replace('{{.name}}', service)}={p['value'].replace('{{.tag}}', 'sha-1')}"]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    return yq_docs(res.stdout)
+
+
+class DevEnvironment(unittest.TestCase):
+    def test_release_files_are_read_at_the_head_and_settings_at_their_revision(self):
+        for name, spec in appsets().items():
+            with self.subTest(appset=name):
+                generator = spec["generators"][0]
+                git = generator.get("git") or generator["matrix"]["generators"][0]["git"]
+                self.assertEqual(git["revision"], "main")
+                self.assertTrue(all(f["path"].startswith("envs/dev/releases/") for f in git["files"]))
+                template = spec["template"]["spec"]
+                for source in template.get("sources") or [template["source"]]:
+                    self.assertEqual(source["targetRevision"], "{{.configRevision}}")
+
+    def test_removing_a_release_file_keeps_the_stores(self):
+        self.assertTrue(appsets()["dev-platform"]["syncPolicy"]["preserveResourcesOnDeletion"])
+
+    def test_dev_services_run_the_released_image_inside_their_own_namespace(self):
+        self.assertGreaterEqual(len(SERVICES), 4)
+        for service in SERVICES:
+            with self.subTest(service=service):
+                docs = render(service)
+                deployment = of_kind(docs, "Deployment")[0]
+                pods = [deployment["spec"]["template"]["spec"], *(j["spec"]["template"]["spec"] for j in of_kind(docs, "Job"))]
+                for pod in pods:
+                    for container in pod["containers"]:
+                        self.assertEqual(container["image"], f"localhost:5001/agora-{service}:sha-1")
+                        for name, value in env_of(container).items():
+                            self.assertNotIn(".marketplace", str(value), name)
+                self.assertEqual({d["metadata"].get("namespace", "agora-dev") for d in docs}, {"agora-dev"})
+                self.assertFalse(of_kind(docs, "ExternalSecret", "SecretStore"))
+
+    def test_the_signing_key_of_dev_is_named_not_committed(self):
+        container = of_kind(render("identity"), "Deployment")[0]["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(container["envFrom"], [{"secretRef": {"name": "identity-dev"}}])
+        self.assertNotIn("JWT_PRIVATE_KEY", env_of(container))
+        self.assertNotIn("PRIVATE KEY", "".join(p.read_text() for p in DEV.rglob("*.yaml")))
+
+    def test_the_stores_of_dev_exist(self):
+        include = yq_docs((DEV / "stores.yaml").read_text())[0]["stores"].strip("{}").split(",")
+        self.assertIn("postgres/postgres.yaml", include)
+        for path in include:
+            self.assertTrue((ROOT / "platform" / path).is_file(), path)
+
+
+if __name__ == "__main__":
+    unittest.main()
