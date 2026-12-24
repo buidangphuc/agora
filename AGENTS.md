@@ -312,8 +312,7 @@ so many changes/agents run in parallel (each change is an isolated
 - `docs/architecture/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
 - `docs/architecture/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in the root `units.yaml`.
 - `docs/architecture/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
-- `docs/architecture/` also has `DATA_ARCHITECTURE.md`, `SECURITY_AND_RELIABILITY.md`, `CONTRACT_VERSIONING_GUIDE.md` (Vietnamese) and
-  `TAG_CLASSIFIER_AND_FILTER_ENRICHMENT.md`.
+- `docs/architecture/CONTRACT_VERSIONING_GUIDE.md` — how a proto package evolves (Vietnamese).
 - `docs/adr/` — the ADRs: async broker, auth, observability, search read-model, saga, zero-trust, model serving, Go services,
   bounded contexts, one proto source and more. The first lines of each give its status.
 - `infra/compose/README.md` (local infra, ports, databases), `infra/gitops/README.md` and `infra/cluster/README.md` (cluster).

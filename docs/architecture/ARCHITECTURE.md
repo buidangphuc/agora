@@ -7,7 +7,7 @@ bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 ```
 Web + WAP (browser) ─▶ apps/buyer (Next.js SSR) ─────┐
                                                      ├─▶ gateway (Go) ─gRPC─▶ services
-Native App ──────────────────────────────────────────┘        (edge)               (Python/JVM)
+Native App ──────────────────────────────────────────┘        (edge)             (Go and Python)
 ```
 
 ## The 3 rules (do not break)
@@ -54,7 +54,10 @@ This enables **CQRS read-models** (ADR-0005): a service owns the write-model
 (source of truth in its DB) and emits events; a *different* service consumes them
 to maintain a derived, rebuildable read-model. First instance: `listing` writes
 listings → `search` indexes them into OpenSearch for buyer search. A read-model
-is rebuilt by replaying its topic, so it holds nothing the events don't carry.
+is rebuilt by replaying its topic, so it holds nothing the events don't carry. The search
+index is not backed up: move the consumer group `search.indexer` to the start of its topics
+(runbook in `contexts/catalog/search/README.md`). No topic configuration sets a retention
+for `listing.events`, so a replay restores only what the broker still holds.
 
 ## Consistency hardening at the purchase seam
 
@@ -71,11 +74,13 @@ order/domain/payment seam (SA review criticals):
   `payment` emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no
   fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
-  succeeds, retrying then routing poison records to `<topic>.dlq`; read-model docs
-  carry a monotonic `version` guard.
+  succeeds, retrying then routing poison records to `<topic>.dlq` (the search indexer
+  parks on `search-indexer.<topic>.dlq`; every topic is in `infra/compose/topics.txt`);
+  read-model docs carry a monotonic `version` guard.
 - **Service zero-trust** (`docs/adr/0010`): an interim gitops NetworkPolicy restricts each
   service's gRPC port to `gateway` (+ required intra-namespace peers), closing the
-  forge-a-principal path at the network layer while mTLS is scheduled.
+  forge-a-principal path at the network layer where it is enabled (the local cluster is
+  exempt). mTLS is not built; it is required before untrusted workloads share the cluster.
 
 ## Contract is the source of truth
 
@@ -87,10 +92,14 @@ see `docs/adr/0021-one-proto-source.md`.
 
 - **Auth** (`docs/adr/0003`): a resolved `platform.common.v1.Principal` (`id`, `type`,
   `scopes`) flows on every call; interceptors resolve it from gRPC metadata.
-  Scope checks gate RPCs. JWT/cookie is an open extension.
+  Scope checks gate RPCs. `identity` signs RS256 JWTs and the gateway verifies them
+  (`docs/adr/0006`).
 - **Observability** (`docs/adr/0004`): OpenTelemetry. Interceptors propagate W3C
   `traceparent` + a bridged `x-request-id` on every hop. Exporter is swappable.
 - **UI System Design & Frontend Architecture** (`UI_SYSTEM_DESIGN.md`): W3C DTCG
-  3-tier token hierarchy (Core → Semantic → Component), Next.js 14 App Router
+  3-tier token hierarchy (Core → Semantic → Component), Next.js 15 App Router
   SSR-first principles, primitive component library, and zero layout-shift rules.
 - **DB-per-service** (Rule 3), **fixed stack** (see README).
+- **Backup**: in the cluster a CronJob dumps every service database to object storage daily
+  at 02:00 UTC and keeps the dumps for 7 days (`infra/gitops/platform/backup`). There is no
+  point-in-time recovery.

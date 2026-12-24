@@ -22,7 +22,7 @@ that holds the change, before the pre-commit-ci skill.
    | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `contracts/README.md` contract table; `edge/gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
    | `migrations/NNNN_*.up.sql` | owner README Data/Migrations table |
    | env var read in config (`config.go` env tags, `settings`/`config/*.py`) | owner README Config table **and** `<repo>/.env.example` (CI `check-env`) |
-   | Kafka topic, event type produced/consumed, DLQ | owner README Events; `docs/architecture/DATA_ARCHITECTURE.md` topic catalog |
+   | Kafka topic, event type produced/consumed, DLQ | owner README Events; the Events table of `docs/architecture/CONTEXT_MAP.md`; `infra/compose/topics.txt` |
    | gRPC/HTTP/host port, new service | `AGENTS.md` §2 ports + service table; `infra/compose/*.yaml` is the source of truth |
    | gateway route, admin procedure | `edge/gateway/README.md` route/gate tables |
    | frontend page or API route | README of the app that owns the route (`apps/buyer`, `apps/seller`, `apps/admin`): pages/surface tables |
@@ -43,8 +43,7 @@ that holds the change, before the pre-commit-ci skill.
    A mismatch you find but cannot fix in this change (code vs proto, code vs FEATURES.yaml, generated doc)
    goes under the owner README "Known gaps" with `path:line`, not only into chat or memory.
    Work to do later goes to `BACKLOG.md` instead (rule: `docs/agents/project.md`, Tracker).
-6. **Generated docs** (`docs/asdlc/baseline.md`): fix the generator input and
-   regenerate; never hand-edit.
+6. **One-time measurement** (`docs/asdlc/baseline.md`): never regenerate it or edit its numbers.
 
 ## Output
 A table `file | section | change | evidence (path:line or command)`, or
