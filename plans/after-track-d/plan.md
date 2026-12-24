@@ -4,6 +4,8 @@ Status: FINAL, 2026-12-23. Wave 1 is merged (PRs 154 and 156, 2026-12-24), excep
 Starts when Track D is merged to `main`. Package details: [packages.md](packages.md). One package is one or more OpenSpec changes; there are no tickets.
 Every finding comes from reading code. No defect has been reproduced: each package starts with its red test.
 
+The backlog has its own plan: [backlog.md](backlog.md). It pulls P2 change A into wave 2, P11 into wave 3, K6 into wave 4, C8 into wave 7, K1 into wave 8, and changes some packages below (its section 3). Read it before you start a wave.
+
 ## 1. Approved by the owner in chat, 2026-12-23
 
 1. An approved return on an online-paid order that the seller does not refund is refunded by the system after 3 days (M1).
