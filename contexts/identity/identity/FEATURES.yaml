@@ -3465,6 +3465,7 @@ features:
     title: "Expired and redeemed codes do not count toward the cap"
     persona: buyer
     priority: P1
+    kind: invariant
     summary: "Scenario of change identity-sso-handoff (sso-handoff)."
     entry_route: /
     services: [identity, gateway]
@@ -3477,6 +3478,8 @@ features:
     tests:
       integration:
         - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffCapIgnoresExpiredAndRedeemed"
+      property:
+        - "contexts/identity/identity/internal/store/handoff_cap_property_pg_test.go::TestHandoffCapCountsExactlyTheCodesThatRedeemAccepts_Property"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.concurrent-mints-cannot-exceed-the-cap
     title: "Concurrent mints cannot exceed the cap"
