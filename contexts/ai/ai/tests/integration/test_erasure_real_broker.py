@@ -32,7 +32,7 @@ def brokers():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    name = f"types-data-ai-{uuid.uuid4().hex[:12]}"
+    name = f"ai-test-{uuid.uuid4().hex[:12]}"
     subprocess.run(
         [
             *("docker", "run", "-d", "--rm", "--name", name),

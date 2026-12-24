@@ -35,7 +35,7 @@ def brokers():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    name = f"types-data-ai-{uuid.uuid4().hex[:12]}"
+    name = f"recsys-test-{uuid.uuid4().hex[:12]}"
     command = ["docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{port}:{port}", IMAGE]
     command += ["redpanda", "start", "--smp=1", "--memory=512M", "--overprovisioned", "--node-id=0"]
     command += ["--check=false", "--set", "redpanda.auto_create_topics_enabled=false"]

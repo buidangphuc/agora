@@ -94,7 +94,8 @@ def test_an_event_taken_by_a_parallel_consumer_is_ignored():
             after_other.update(dump(reader))
             return super().zrevrange(*args, **kwargs)
 
-    overtaken = OvertakenRedis(server=client.connection_pool.connection_kwargs["server"], decode_responses=True)
+    server = client.connection_pool.connection_kwargs["server"]
+    overtaken = OvertakenRedis(server=server, decode_responses=True)
     assert NearlineSignalAggregator(NearlineSignalStore(overtaken)).process_interaction(event) is False
     assert after_other
     assert dump(reader) == after_other
