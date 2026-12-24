@@ -30,12 +30,14 @@ from .seller_shop_page import SellerShopPage
 from .seller_verification_page import SellerVerificationPage
 from .seller_wallet_page import SellerWalletPage
 from .shop_profile_page import ShopProfilePage
+from .verify_email_page import VerifyEmailPage
 from .vouchers_page import VouchersPage
 
 __all__ = [
     "HomePage",
     "LoginPage",
     "RegisterPage",
+    "VerifyEmailPage",
     "FavoritesPage",
     "NotificationsPage",
     "ChatPage",

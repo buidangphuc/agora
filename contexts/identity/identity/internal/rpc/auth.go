@@ -45,13 +45,9 @@ func (h *AuthHandler) WithExposeResetToken(on bool) *AuthHandler {
 }
 
 func (h *AuthHandler) Register(ctx context.Context, req *identityv1.RegisterRequest) (*identityv1.RegisterResponse, error) {
-	res, err := h.svc.RegisterWithConsent(withClient(ctx), req.GetUsername(), req.GetPassword(), req.GetRole(), req.GetReferralCode(), req.GetTermsVersion(), req.GetPrivacyVersion())
+	res, err := h.svc.RegisterWithEmail(withClient(ctx), req.GetUsername(), req.GetPassword(), req.GetRole(), req.GetReferralCode(), req.GetTermsVersion(), req.GetPrivacyVersion(), req.GetEmail())
 	if err != nil {
-		var fe *identity.FieldError
-		if errors.As(err, &fe) {
-			return nil, status.Error(codes.InvalidArgument, fe.Error())
-		}
-		return nil, statusErr(ctx, h.logger, err)
+		return nil, h.fieldErr(ctx, err)
 	}
 	return &identityv1.RegisterResponse{Result: toResult(res)}, nil
 }
@@ -68,7 +64,10 @@ func (h *AuthHandler) GetMyAccount(ctx context.Context, _ *identityv1.GetMyAccou
 		}
 		return nil, statusErr(ctx, h.logger, err)
 	}
-	return &identityv1.GetMyAccountResponse{UserId: u.ID, CreatedAt: timestamppb.New(u.CreatedAt)}, nil
+	return &identityv1.GetMyAccountResponse{
+		UserId: u.ID, CreatedAt: timestamppb.New(u.CreatedAt),
+		Email: u.Email, EmailVerified: !u.EmailVerifiedAt.IsZero(), PendingEmail: u.PendingEmail,
+	}, nil
 }
 
 func (h *AuthHandler) Login(ctx context.Context, req *identityv1.LoginRequest) (*identityv1.LoginResponse, error) {

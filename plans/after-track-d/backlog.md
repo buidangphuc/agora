@@ -24,10 +24,14 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 |---|---|---|---|---|---|
 | P2 | Live chat push through the gateway | M | medium | 2, 10 | S-08 |
 | P11 | Remove the session-context evaluation from ranker training | S | low | 3 | C-19 |
+| V1 | The gate runs Go tests with the race detector | S | high | before 4 | N-20 |
 | K6 | Days are cut at midnight in Vietnam | M | high | 4 | N-04 |
+| V2 | Property tests for money and stock | M | high | 5 | N-21 |
 | C8 | One Vietnamese document with all questions for the DPO and legal | M | high | 7 | - |
+| V3 | Accessibility check of the main pages | M | medium | 8 | N-22 |
 | K1 | Checkout shows only the payment methods the payment service can serve | S | medium | 8 | X-35 |
 | C1 | The staging gateway starts with its own secret and runs one canary | S | low | 9 | N-06 |
+| C9 | A backup can be restored, and the restore is timed | M | medium | 9 | N-12 |
 | F5 | An erased seller cannot create new shop data | S | low | 9 | P2-TL-CREATEAFTER |
 | F6 | Privacy review of referral and new-user vouchers | M | medium | 9 | P1-41 |
 | K2 | Online payment through a provider: redirect, signed callback, status check | L | medium | 9 | P2-Q29 |
@@ -45,15 +49,17 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | F9 | Split the three longest files | M | low | 11 | P2-AN-LONG |
 | K12 | Save vouchers, remove old platform vouchers, and a shop name from the start | M | medium | 11 | C-20, P1-47 |
 | K4 | Direct refunds are announced and correct the sales figures | M | low | 11 | S-47 |
-| P1 | One request id and one trace from the web apps to the AI service | M | medium | 11 | C-21, N-03 |
+| P1 | One request id and one trace from the web apps to the AI service, and one search over all logs | L | medium | 11 | C-21, N-03, N-13 |
 | C4 | On the cluster the gateway sees the buyer's address, not a pod's | S | medium | 12 | S-24 |
 | F2 | Warehouse looks up a batch once, not once per event | S | low | 12 | P2-AN-HARDEN |
+| V4 | Load test: data stays correct when buyers compete | L | high | after A5, by 12 | N-23 |
 | K10 | A flash sale can limit units per buyer | M | medium | 12 | P1-34 |
 | K7 | Referral rewards: fraud check, admin review and notifications | L | medium | 12 | P1-42 |
 | P4 | Seller replies and a check on review text | M | low | 12 | P1-13, Owner decision 6 |
 | P5 | Magic Listing takes the price from comparable listings | M | medium | 12 | P2-Q15 |
 | C5 | KYC documents and product images can be uploaded on the cluster | M | medium | 13 | X-18 |
 | F3 | Parked outbox rows: an alert and a requeue command | M | medium | 13 | S-09 |
+| K15 | Orders, payments, seller balances and stock are compared every day | L | high | 13 | N-11 |
 | K8a | One xu account in promotion, with lots that expire after 12 months | L | high | 13 | P2-Q30 (first part), Owner decisions 2 and 4 |
 | C6 | The labelling screens work on the cluster | M | low | 14 | X-17 |
 | K8b | Xu are held in the checkout and given back when an order ends unpaid | L | high | 14 | P2-Q30 (spending, part 1), Owner decisions 1 and 3 (unpaid endings) |
@@ -77,9 +83,11 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 - **C8** into wave 7. Checked again, still right. Legal and the DPO need the longest time. All packages it waits for (T1, T2, T5, W5, M4, M8) are merged after wave 6. It edits only docs/legal and its own lines in BACKLOG.md. The xu decisions are final, so their questions go into the first version.
 - **K1** into wave 8. New entry. It includes change C of K2 (method read from the order). M3 (wave 2), M7 (wave 6) and W8 (wave 7, gaps.md) are merged. D6 and D7 do not touch payment, payment.proto, gateway payment.go or the checkout screens. With K1 here, the payment chain and the policy.go chain each move up one wave, so K8a starts in wave 13 and the whole plan ends one wave earlier. Merge it before the full e2e run that closes wave 8.
 
+- **V1 to V4** are the missing test types of `docs/asdlc/ASDLC-v2.md` section 7a. The owner approved their scope and order on 2026-12-24. V1 is a small PR of its own between waves 3 and 4, because T8 (wave 4) also edits tools/asdlc and every later wave gains from it. V2 goes into wave 5 and adds only new test files. V3 goes into wave 8, where no other package except K1 edits a screen. V4 waits for package A5 of the deploy platform plan (`plans/context-deploy`, not merged yet), whose stop gives the measured memory. It should be done by wave 12, before the xu chain. The fifth missing type, smoke, is not a package here: one shared set is part of A4 of that plan.
+
 ### New waves
 
-**Wave 9 - provider payment flow, review unhide, erasure marks, small repairs**: K2, P3, F5, F6, P10, C1. K1 moves to wave 8, so K2 (changes A and B) starts here. K2 is alone in payment, gateway server.go, the checkout pay pages and compose. P3 is alone in engagement, analytics, feature store, recsys, policy.go and the admin reviews page. F5 is alone in listing and F6 in referral and promotion; agree the form of the erasure mark (F5) before F6 writes its fixes. P10 is alone in search. C1 follows D7 and is alone in the Vault script and the staging gateway values.
+**Wave 9 - provider payment flow, review unhide, erasure marks, restore drill, small repairs**: K2, P3, F5, F6, P10, C1, C9. K1 moves to wave 8, so K2 (changes A and B) starts here. K2 is alone in payment, gateway server.go, the checkout pay pages and compose. P3 is alone in engagement, analytics, feature store, recsys, policy.go and the admin reviews page. F5 is alone in listing and F6 in referral and promotion; agree the form of the erasure mark (F5) before F6 writes its fixes. P10 is alone in search. C1 follows D7 and is alone in the Vault script and the staging gateway values. C9 follows D7, is alone in the backup manifests and runs its drill on the kind cluster after the proof of C1.
 
 **Wave 10 - refunds through the provider, ad clicks, live chat, share links, bulk edit**: K3, K9, K11, K13, P2 change B, F1, F4, F7, C2. K3 follows K2 at once, so unmatched money waits as short as possible; it is alone in payment, policy.go, audit.proto and the admin payout screen. K9 follows F6 in promotion, K13 follows F6 in referral, K11 follows F5 in listing. P2 change B waits for K2, because both edit the gateway start-up and stream code; it is alone in chat, units.yaml, CONTEXT_MAP.md and redpanda.yaml. F1 follows P3 in analytics and F4 follows P3 in engagement. F7 is alone in llm_fake and the AI and GA4 steps. C2 follows C1 and is alone in the chart and the local values. This wave is wide but most packages are S; build them in parallel and run the heavy suites one at a time.
 
@@ -87,7 +95,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 
 **Wave 12 - referral review, buyer limit, seller replies, price help**: K7, K10, P4, P5, F2, C4. K7 and K10 are the last packages that the xu chain waits for. K7 follows K13 in referral, K4 in notification and CONTEXT_MAP.md, P1 in compose and K12 in policy.go and audit.proto. K10 follows K12 in promotion and K4 in order. P4 is small now: engagement, the buyer review feature and one seller page; it must land before K8a, which removes calls from the same contract and unit. P5 follows P1 in ai and F9 in the listing form. F2 follows K4 in analytics. C4 follows C3 in the chart and the web and gateway values.
 
-**Wave 13 - one xu account, outbox alert, cluster storage**: K8a, F3, C5. K8a needs K6, F6, K7 and K12, all merged now. It is alone in promotion, engagement, buf.yaml, policy.go, units.yaml, CONTEXT_MAP.md and the buyer account pages. F3 has compose, the Go SDK, monitoring and the staging values to itself. C5 follows C3 and C4 in the cluster Makefile and edits only storage, verification and listing manifests.
+**Wave 13 - one xu account, outbox alert, daily comparison, cluster storage**: K8a, F3, K15, C5. K8a needs K6, F6, K7 and K12, all merged now. It is alone in promotion, engagement, buf.yaml, policy.go, units.yaml, CONTEXT_MAP.md and the buyer account pages. F3 has compose, the Go SDK and the staging values to itself. K15 is alone in payment, order and listing code and adds its alert rules after F3 is merged. C5 follows C3 and C4 in the cluster Makefile and edits only storage, verification and listing manifests.
 
 **Wave 14 - xu held in the checkout, account numbers, labelling on the cluster**: K8b, P9, C6. K8b needs K8a, K10 and K4 and is alone in promotion, order, order.proto and buf.yaml. The owner's answer on expired xu is needed before it starts. P9 is alone in identity, policy.go and the admin insights page, one wave after K8a. C6 has units.yaml, CONTEXT_MAP.md, AGENTS.md, the Vault script and the local values to itself.
 
@@ -107,8 +115,10 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 - The xu chain K8a, K8b, K8c, K8d, K8f, K8e runs strictly one per wave, 13 to 18. All six edit promotion, order or payment and their contracts. Nothing can shorten it except joining packages, which would make them too large to review.
 - Why the chain cannot start before wave 13: promotion has four editors first (F6, K9, K12, K10), one per wave from 9 to 12, and policy.go has P3, K3, K12 and K7 in the same four waves.
 - K1 in wave 8 is what makes wave 13 possible. If K1 slips to wave 9, then K2, K3, K4, K12, K7 and the whole chain each move back one wave and F8 ends in wave 20.
-- payment and payment.proto, one editor per wave: K1 (8), K2 (9), K3 (10), K4 (11), K8c (15), K8d (16), K8f (17), K8e (18).
-- Order service and order.proto: K4 (11), K10 (12), K8b (14), K8c (15), K8d (16), K8f (17), K8e (18). Each takes the next migration number after the merge before it.
+- payment and payment.proto, one editor per wave: K1 (8), K2 (9), K3 (10), K4 (11), K15 (13, not the proto), K8c (15), K8d (16), K8f (17), K8e (18).
+- Order service and order.proto: K4 (11), K10 (12), K15 (13), K8b (14), K8c (15), K8d (16), K8f (17), K8e (18). Each takes the next migration number after the merge before it.
+- K15 against the xu chain: K8c, K8d and K8f change what an order, a refund and a cash-on-delivery sale are worth. Each updates the rules of K15 in its own change, and its e2e run must end without an open item.
+- K15 against F3 (wave 13): merge F3 first. K15 needs its metrics export, its alert file and its requeue command.
 - Promotion: F6 (9), K9 (10), K12 (11), K10 (12), K8a (13), K8b (14), K8d (16), K8f (17), K8e (18). Referral: F6 (9), K13 (10), K7 (12), K8c only a test (15). Notification: K4 (11), K7 (12), K8c (15), K8d (16), K8f (17).
 - Engagement: P3 (9), F4 (10), P4 (12), K8a (13). Analytics: P3 (9), F1 (10), K4 (11), F2 (12), K8c only a test (15).
 - adminProcedures in edge/gateway/internal/edge/policy.go has a pinned test. Its editors P3 (9), K3 (10), K12 (11), K7 (12), K8a (13) and P9 (14) are in six different waves.
@@ -117,9 +127,13 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 - units.yaml and CONTEXT_MAP.md: P2 change B (10), K4 (11), K7 (12), K8a (13), C6 (14), K8d (16). topics.txt or redpanda.yaml: P2 change B (10), K7 (12), K8d (16).
 - buf.yaml: D6 removes the last exception in wave 8, K8a adds one for the check-in and loyalty calls in wave 13, K8b removes it in wave 14. K4 needs none, because the refund call stays.
 - Gateway start-up and server code: K2 (9), P2 change B (10), P1 (11). In every wave the other packages edit only their own forwarder file.
-- Gateway and web values in GitOps: C1 (9), C2 (10), C3 (11), C4 (12). The cluster Makefile: C2, C3, C4, C5 (13), C6 (14). Cluster packages share one kind cluster, so only one runs its proof at a time.
+- Gateway and web values in GitOps: C1 (9), C2 (10), C3 (11), C4 (12). The cluster Makefile: C9 (9), C2, C3, C4, C5 (13), C6 (14). Cluster packages share one kind cluster, so only one runs its proof at a time.
 - C2 makes the caller lists exact, so a later call without its policy entry turns the test red. This concerns K7 (referral to audit) and C6 (gateway and ai to eval).
 - F7 (10) then F9 (11) edit e2e/fakes/llm_fake. F9 (11) comes before P5 (12) in the seller listing form.
+- V2 against later packages: a package that changes a money or stock rule updates its property in the same PR. K8b to K8f change most of them.
+- V3 against K1 (wave 8): K1 edits the checkout screens. V3 scans them after K1 is merged, in the integration branch.
+- V4 against K15 (wave 13): V4 has its own checks through the API. When K15 exists, the load test runs the K15 comparison instead of repeating its rules.
+- V1, V2, V3 and V4 each delete their row under "Not in place yet" in ASDLC-v2.md section 7a and in the same PR change the phase table if needed.
 - K6 against P9: K6 cuts weeks at Monday in Vietnam, while the P9 design says Monday in UTC. P9 must follow K6.
 - F6 against its own decision 'one review after the last planned change': nine later packages change referral or promotion. The review still comes first, because K7 and K8a extend the handlers with the suspected defect; each later package gets its own privacy review.
 - K9, K11 (wave 10) both work in apps/seller/src/features/seller, but in different files (AdCampaignTable against ProductTable and ProductList). Merge K9 first.
@@ -162,6 +176,7 @@ Parts of built packages that also wait:
 - K6: The GA4 comparison day needs a real GA4 property with a known time zone.
 - C8: The answers of legal and the DPO. They also supply the seven legal texts, the operator details, the KYC consent wording and the list of prohibited goods, which nobody here can write.
 - F6: The legal basis and the retention of invitation records need the DPO's and legal answers to P1-09.5, P2-TL-LAW.4 and P2-TL-LAW.5.
+- C9: Volumes for Postgres and MinIO, a backup bucket outside the cluster, a backup of the uploaded files and their key, and point-in-time recovery. All need a real environment.
 - C2: Service identity (mTLS) and broker authentication with topic ACLs. Both are needed before untrusted workloads share a cluster. They need a real shared cluster, a certificate issuer and a broker with authentication. Run netpol-check again there, because its network plugin may differ from kind.
 - F7: Proof against the real Google needs a GA4 property, its API secret and measurement id, a published GTM container, and the DPO's answer to P1-09.3. Then send one purchase to Google's validation endpoint by hand and record the result in the first-deploy checklist (D7).
 - K9: Real invoicing of ad spend (wallet type AD_SPEND is reserved in payment.proto) is not in this point and needs a pricing decision.

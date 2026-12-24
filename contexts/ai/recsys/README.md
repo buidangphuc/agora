@@ -284,7 +284,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 ## 8. Spec and verification
 
-- `FEATURES.yaml` has 194 entries: 9 `automated` (each with a `covered_by` e2e scenario) and 185 `not-testable`.
+- `FEATURES.yaml` has 193 entries: 9 `automated` (each with a `covered_by` e2e scenario) and 184 `not-testable`.
 - Coverage is verified from the workspace root with `make -C e2e features-check` and, for a
   change, `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec in the root `openspec/changes/<id>` (this repo has no `openspec/` of its
@@ -338,3 +338,13 @@ Before the registry policy runs, a candidate whose holdout NDCG@10 is below the 
 (`0.15 * popularity + 0.10 * ctr`) x 1.01 is registered as rejected (`gate.reason` starts `below fixed-weight baseline`, with
 both values) and no artifact is produced; otherwise the policy judges it against the GBDT champion. `pipeline.py` calls the
 stage only when `ENABLE_GBDT=true`. There is no online reranker here and `lightgbm` is not a dependency.
+
+A promotable run fits two models: one on the training part of the split, which is scored on the holdout, and one on every row,
+which is published. Session source, medium and campaign are not training features. An earlier version compared a variant with
+them and could never publish it, because the serving ranker in `ai` accepts exactly `RANKING_FEATURES`, `rank_training@v2` has no
+session columns, and each run numbered the campaigns anew. The tracking export of `analytics` still carries the three columns. A
+later version needs:
+
+- real sessions with campaigns in that export, and a `rank_training` version that carries the columns;
+- a fixed campaign vocabulary, with a value for unknown campaigns, that is stored in the model artifact;
+- a request field that carries the campaign to the serving ranker, and a serving ranker that accepts the longer feature list.

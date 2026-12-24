@@ -18,9 +18,10 @@ import (
 // returnRowsFn counts the outbox rows written for one return.
 type returnRowsFn func(t *testing.T, orderID, returnID string) int
 
-// fakeReturnOutbox is a minimal ReturnOutboxBuilder: event id = return id, so a
+// fakeReturnOutbox is a minimal RefundOutboxBuilder: event id = return id, so a
 // test can count rows per return without the events package.
-func fakeReturnOutbox(ret store.OrderReturn, currency string) (outbox.Row, error) {
+func fakeReturnOutbox(refund store.ReturnRefund) (outbox.Row, error) {
+	ret, currency := refund.Return, refund.Currency
 	return outbox.Row{
 		EventID:       "rr-" + ret.ID,
 		AggregateType: "Order",
@@ -266,7 +267,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 
 	// Rollback: a failing builder undoes the transition, and nothing is written.
 	failing := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnOutbox(
-		func(store.OrderReturn, string) (outbox.Row, error) {
+		func(store.ReturnRefund) (outbox.Row, error) {
 			return outbox.Row{}, errors.New("boom")
 		}))
 	f := returnFixture{orders: orders, returns: failing, rows: rows}

@@ -146,7 +146,7 @@ def connect(input_dir: Path, as_of: datetime) -> duckdb.DuckDBPyConnection:
             con.execute("ALTER TABLE facts ADD COLUMN review_id VARCHAR")
         con.execute(
             f"CREATE TEMP TABLE orders AS SELECT * REPLACE (occurred_at::TIMESTAMP AS occurred_at) "
-            f"FROM read_parquet('{paths['orders']}') WHERE occurred_at::TIMESTAMP <= {a}"
+            f"FROM read_parquet('{paths['orders']}') WHERE status = 'PAID' AND occurred_at::TIMESTAMP <= {a}"
         )
 
     def create_listings():

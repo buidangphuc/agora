@@ -8,7 +8,10 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )
 
-const defaultSweepBatchSize = 500
+const (
+	defaultSweepBatchSize = 500
+	mailRetention         = 24 * time.Hour
+)
 
 // SessionSweeperConfig controls retention windows and the sweep cadence.
 type SessionSweeperConfig struct {
@@ -23,22 +26,35 @@ type SweepResult struct {
 	Sessions     int
 	LoginEvents  int
 	HandoffCodes int
+	AccountMails int
+	ResetTokens  int
 }
 
 type HandoffPurger interface {
 	PurgeHandoffCodes(ctx context.Context, now time.Time, limit int) (int, error)
 }
 
-// SessionSweeper periodically purges ended sessions and old login history.
+type MailPurger interface {
+	PurgeAccountMails(ctx context.Context, before time.Time, limit int) (int, error)
+	PurgeResetTokens(ctx context.Context, before time.Time, limit int) (int, error)
+}
+
+// SessionSweeper periodically purges ended sessions, old login history and expired one-time tokens.
 type SessionSweeper struct {
 	repo    store.SessionRepository
 	cfg     SessionSweeperConfig
 	logger  *slog.Logger
 	handoff HandoffPurger
+	mails   MailPurger
 }
 
 func (s *SessionSweeper) WithHandoffPurger(p HandoffPurger) *SessionSweeper {
 	s.handoff = p
+	return s
+}
+
+func (s *SessionSweeper) WithMailPurger(p MailPurger) *SessionSweeper {
+	s.mails = p
 	return s
 }
 
@@ -89,7 +105,26 @@ func (s *SessionSweeper) SweepOnce(ctx context.Context, now time.Time) (SweepRes
 			}
 		}
 	}
+	if s.mails != nil {
+		before := now.Add(-mailRetention)
+		if err := s.drain(ctx, before, &res.AccountMails, s.mails.PurgeAccountMails); err != nil {
+			return res, err
+		}
+		if err := s.drain(ctx, before, &res.ResetTokens, s.mails.PurgeResetTokens); err != nil {
+			return res, err
+		}
+	}
 	return res, nil
+}
+
+func (s *SessionSweeper) drain(ctx context.Context, before time.Time, total *int, purge func(context.Context, time.Time, int) (int, error)) error {
+	for {
+		n, err := purge(ctx, before, s.cfg.BatchSize)
+		*total += n
+		if err != nil || n < s.cfg.BatchSize {
+			return err
+		}
+	}
 }
 
 // Tick runs one sweep. Failures are logged as warnings (counts only) and retried on the next tick,
@@ -102,9 +137,10 @@ func (s *SessionSweeper) Tick(ctx context.Context) error {
 	case err != nil:
 		s.logger.WarnContext(ctx, "session retention sweep failed; will retry",
 			"sessions_purged", res.Sessions, "login_events_purged", res.LoginEvents)
-	case res.Sessions > 0 || res.LoginEvents > 0 || res.HandoffCodes > 0:
+	case res != SweepResult{}:
 		s.logger.InfoContext(ctx, "session retention sweep done",
-			"sessions_purged", res.Sessions, "login_events_purged", res.LoginEvents, "handoff_codes_purged", res.HandoffCodes)
+			"sessions_purged", res.Sessions, "login_events_purged", res.LoginEvents, "handoff_codes_purged", res.HandoffCodes,
+			"account_mails_purged", res.AccountMails, "reset_tokens_purged", res.ResetTokens)
 	}
 	return nil
 }

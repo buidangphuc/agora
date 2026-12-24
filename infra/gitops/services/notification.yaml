@@ -14,6 +14,7 @@ env:
   GRPC_PORT: "50058"
   UPSTREAM_LISTING_ADDR: "listing:50051"
   UPSTREAM_IDENTITY_ADDR: "identity:50053"
+  BUYER_APP_URL: "http://marketplace.localtest.me"
 probes:
   livenessService: liveness
 migrate:

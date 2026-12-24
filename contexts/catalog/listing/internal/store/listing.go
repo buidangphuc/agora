@@ -97,6 +97,9 @@ type Listing struct {
 	ModerationDecidedAt  time.Time
 	SubmittedAt          time.Time
 
+	// CreatedAt is set by the store on create.
+	CreatedAt time.Time
+
 	// Optimistic-concurrency fields. UpdatedAt is filled by
 	// Get/scan from listings.updated_at. For UpdateTx, LoadedStatus and
 	// LoadedUpdatedAt are the status/updated_at the caller read before deciding;
@@ -126,13 +129,14 @@ type Page struct {
 }
 
 // ListingRepository is the port the service depends on. Cursor is an opaque
-// keyset (the last id of the previous page); empty means "from the start".
+// keyset of the last row of the previous page; empty means "from the start".
 type ListingRepository interface {
 	Get(ctx context.Context, id string) (Listing, error)
 	// GetByIDs reads many listings (variants included) in one batch. Unknown
 	// ids are omitted from the result without error.
 	GetByIDs(ctx context.Context, ids []string) (map[string]Listing, error)
-	// List returns a page filtered by status (empty status = all).
+	// List returns a page filtered by status (empty status = all), newest first.
+	// ErrInvalidCursor for a cursor that List did not issue.
 	List(ctx context.Context, cursor string, pageSize int32, status string) (Page, error)
 	// ListByOwner returns a page of listings owned by ownerID.
 	ListByOwner(ctx context.Context, ownerID string, filter ListingFilter, cursor string, pageSize int32) (Page, error)

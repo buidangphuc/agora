@@ -3,7 +3,7 @@ package authz
 import "google.golang.org/grpc/metadata"
 
 var servicePrincipalScopes = map[string][]string{
-	"service-notification": {"identity.read"},
+	"service-notification": {"identity.read", "identity.mail"},
 	"service-eval":         {"consent.read"},
 	"service-ai":           {"features.read", "eval.run"},
 }

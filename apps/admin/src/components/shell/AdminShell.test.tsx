@@ -17,6 +17,7 @@ describe("AdminShell", () => {
       "/admin/cockpit",
       "/admin/listings",
       "/admin/cases",
+      "/admin/reviews",
       "/admin/payouts",
       "/admin/users",
       "/admin/audit",
@@ -31,6 +32,14 @@ describe("AdminShell", () => {
     expect(
       screen.getByRole("link", { name: "Yêu cầu rút tiền" }),
     ).toHaveAttribute("href", "/admin/payouts");
+  });
+
+  it("names the review page", () => {
+    render(<AdminShell userName="root">x</AdminShell>);
+    expect(screen.getByRole("link", { name: "Đánh giá" })).toHaveAttribute(
+      "href",
+      "/admin/reviews",
+    );
   });
 
   it("has no hidden placeholder left", () => {
