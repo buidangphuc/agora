@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -142,12 +141,6 @@ var moneyAndStockWrites = []string{
 	"platform.referral.v1.ReferralService/RedeemReferral",
 }
 
-var readsThatRecordAndAreRetriedToday = []string{
-	"platform.promotion.v1.SponsoredService/ListSponsoredSlots",
-	"platform.sharing.v1.SharingService/ResolveShareLink",
-	"platform.verification.v1.VerificationService/GetKycDocumentUrl",
-}
-
 type downUpstream struct {
 	mu    sync.Mutex
 	calls map[string]int
@@ -271,9 +264,6 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 				}
 				if !strings.Contains(body, `"unavailable"`) {
 					t.Fatalf("answered %d %s, want the unavailable of the upstream", code, body)
-				}
-				if slices.Contains(readsThatRecordAndAreRetriedToday, method) {
-					return
 				}
 				if wanted := max(want[method], 1); calls != wanted {
 					t.Fatalf("reached the upstream %d times, want %d", calls, wanted)
