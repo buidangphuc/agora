@@ -76,11 +76,11 @@ a service cannot start without SHALL be generated when the cluster is created, a
 - **THEN** the ApplicationSet does not delete the stores
 - **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_removing_a_release_file_keeps_the_stores`
 
-#### Scenario: The signing key of dev is named, not committed
+#### Scenario: The secrets of dev are named, not committed
 
-- **WHEN** the settings of `identity` for `dev` are rendered
-- **THEN** the pod reads the key from a Secret of the cluster, and no file of `dev` holds a private key
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_signing_key_of_dev_is_named_not_committed`
+- **WHEN** the services of `dev` that own a database are rendered
+- **THEN** the pod and the migration Job read a Secret of the cluster, and no file of `dev` holds a private key or a database address
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_of_dev_are_named_not_committed`
 
 ### Requirement: A release is done when the released version runs
 

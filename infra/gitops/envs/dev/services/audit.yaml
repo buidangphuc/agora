@@ -1,2 +1,2 @@
-env:
-  DATABASE_URL: postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
+secrets:
+  existingSecret: audit-dev

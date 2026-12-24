@@ -53,11 +53,17 @@ class DevEnvironment(unittest.TestCase):
                 self.assertEqual({d["metadata"].get("namespace", "agora-dev") for d in docs}, {"agora-dev"})
                 self.assertFalse(of_kind(docs, "ExternalSecret", "SecretStore"))
 
-    def test_the_signing_key_of_dev_is_named_not_committed(self):
-        container = of_kind(render("identity"), "Deployment")[0]["spec"]["template"]["spec"]["containers"][0]
-        self.assertEqual(container["envFrom"], [{"secretRef": {"name": "identity-dev"}}])
-        self.assertNotIn("JWT_PRIVATE_KEY", env_of(container))
-        self.assertNotIn("PRIVATE KEY", "".join(p.read_text() for p in DEV.rglob("*.yaml")))
+    def test_the_secrets_of_dev_are_named_not_committed(self):
+        for service in ("audit", "identity", "promotion", "referral"):
+            with self.subTest(service=service):
+                docs = render(service)
+                for kind in ("Deployment", "Job"):
+                    container = of_kind(docs, kind)[0]["spec"]["template"]["spec"]["containers"][0]
+                    self.assertEqual(container["envFrom"], [{"secretRef": {"name": f"{service}-dev"}}])
+                    self.assertFalse({"DATABASE_URL", "JWT_PRIVATE_KEY"} & set(env_of(container)))
+        committed = "".join(p.read_text() for p in DEV.rglob("*.yaml"))
+        self.assertNotIn("PRIVATE KEY", committed)
+        self.assertNotIn("postgres://", committed)
 
     def test_the_stores_of_dev_exist(self):
         include = yq_docs((DEV / "stores.yaml").read_text())[0]["stores"].strip("{}").split(",")

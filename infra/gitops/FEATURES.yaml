@@ -1169,23 +1169,23 @@ features:
         - "infra/gitops/tests/test_dev_environment.py::test_removing_a_release_file_keeps_the_stores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.crel-dev-key
-    title: "The signing key of dev is named, not committed"
+    title: "The secrets of dev are named, not committed"
     persona: admin
     priority: P1
-    summary: "The signing key of dev is named, not committed"
+    summary: "The secrets of dev are named, not committed"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
-      - "When the settings of `identity` for `dev` are rendered"
-      - "Then the pod reads the key from a Secret of the cluster, and no file of `dev` holds a private key"
+      - "When the services of `dev` that own a database are rendered"
+      - "Then the pod and the migration Job read a Secret of the cluster, and no file of `dev` holds a private key or a database address"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_the_signing_key_of_dev_is_named_not_committed"
+        - "infra/gitops/tests/test_dev_environment.py::test_the_secrets_of_dev_are_named_not_committed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.crel-wait-exact
     title: "Healthy alone is not enough"

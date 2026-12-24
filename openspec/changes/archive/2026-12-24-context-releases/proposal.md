@@ -11,7 +11,7 @@ goal of the platform is a deploy per bounded context. This is package A2 of `pla
 - One release file per context and environment, `envs/<env>/releases/<context>.yaml`, with the image tags and the commit of the settings.
 - `tools/devenv/deploy.py <env> <context>...` pushes the images, writes the files and waits for ArgoCD.
 - The environment `dev`: namespace `agora-dev`, own Postgres and Redpanda, and at first four contexts: `audit`, `growth`, `identity` (without `verification`) and `edge`.
-- The chart can read an existing Secret (`secrets.existingSecret`). The signing key of `identity` is generated when the cluster is created.
+- The chart can read an existing Secret (`secrets.existingSecret`). The Secrets of `dev`, with the generated signing key of `identity`, are created with the cluster.
 
 ## Capabilities
 

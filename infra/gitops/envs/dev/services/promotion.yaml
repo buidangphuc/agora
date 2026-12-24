@@ -1,2 +1,2 @@
-env:
-  DATABASE_URL: postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
+secrets:
+  existingSecret: promotion-dev
