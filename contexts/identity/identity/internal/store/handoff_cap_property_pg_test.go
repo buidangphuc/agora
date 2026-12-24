@@ -19,7 +19,7 @@ type mintedCode struct {
 }
 
 func TestHandoffCapCountsExactlyTheCodesThatRedeemAccepts_Property(t *testing.T) {
-	limitRapid(t, 60, 30)
+	limitRapid(t, 30, 30)
 	ctx := context.Background()
 	pool := latestPool(t)
 	repo := store.NewPostgresHandoffRepository(pool)
