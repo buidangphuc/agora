@@ -1,25 +1,29 @@
 """GA4 purchase relay steps (tracking/ga4_purchase_relay.feature, change add-ga4-purchase-relay).
 
-Black box: Kafka in (order.events, analytics.events), a GA4 MP mock out, the relay container's
-logs / env / gRPC health port and the relay DLQ topic. Spec scenario names are echoed by the feature.
+Black box: users, listings, tracking beacons, orders and payments go through the gateway; the relay's
+requests are captured by a GA4 MP mock and compared with the order that the API returned.
 See support/ga4_relay_support.py for the stack knobs.
 """
 
 from __future__ import annotations
 
 import atexit
+import secrets
 import time
-import uuid
 
 from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import ga4_relay_support as ga
+from tests.e2e.support import oic_order_support as o
+from tests.e2e.support import plp_stack as stack
+from tests.e2e.support import plp_support as plp
+from tests.e2e.support import tii_support as tii
 from tests.e2e.support.world import World
 
 _MOCK = ga.Ga4Mock()
 _STARTED = False
 _QUIET_S = 10.0  # an "exactly N" check lets the topic go quiet this long first
-_SECRET_MARK = "api_secret"
+_LINES = {"L1": 2, "L2": 1}
 
 
 def _ensure_mock() -> None:
@@ -34,14 +38,12 @@ def _x(world: World) -> dict:
     return world.state.extra
 
 
-def _rid(world: World) -> str:
-    x = _x(world)
-    return x.setdefault("ga4_rid", uuid.uuid4().hex[:8])
+def _oic(world: World) -> o.OicWorld:
+    return _x(world).setdefault("oic", o.OicWorld())
 
 
-def _n(world: World, name: str) -> str:
-    """Scenario-unique id for a feature-level name (o1, b1 ...)."""
-    return f"{name}-{_rid(world)}"
+def _client_ids(world: World) -> dict[str, str]:
+    return _x(world).setdefault("ga4_client_ids", {})
 
 
 def _wait_ready(addr: str, timeout_s: float = 60.0) -> None:
@@ -58,9 +60,8 @@ def _wait_ready(addr: str, timeout_s: float = 60.0) -> None:
 
 
 # ── background ───────────────────────────────────────────────────────────
-@given("the GA4 MP mock is listening and the relay targets it")
-def mock_and_relay(world: World) -> None:
-    _ensure_mock()
+@given("the GA4 relay is enabled and ready")
+def relay_ready() -> None:
     name = ga.relay_container()
     state = ga.docker("inspect", name, "--format", "{{.State.Running}}", check=False)
     assert (
@@ -72,144 +73,125 @@ def mock_and_relay(world: World) -> None:
     endpoint = env.get("GA4_ENDPOINT", "")
     assert f":{ga.MOCK_PORT}{ga.MOCK_PATH}" in endpoint, f"relay GA4_ENDPOINT is {endpoint!r}"
     _wait_ready(ga.relay_grpc_addr())
-    _x(world)["ga4_secret"] = env["GA4_API_SECRET"]
-    _x(world)["ga4_mock_start"] = len(_MOCK.requests)
 
 
-# ── mapping events ───────────────────────────────────────────────────────
-@given(parsers.parse('buyer "{buyer}" emits consented events with GA client ids "{ids}"'))
-def consented_events(world: World, buyer: str, ids: str) -> None:
-    for cid in (i.strip() for i in ids.split(",")):
-        ga.produce_tracking(_n(world, buyer), cid, True)
-    ga.wait_mapping_caught_up()
+@given("the GA4 MP mock is listening and the relay targets it")
+def mock_and_relay() -> None:
+    _ensure_mock()
+    relay_ready()
 
 
-# ── order events ─────────────────────────────────────────────────────────
-def _items(spec: str) -> list[dict]:
-    out = []
-    for part in spec.split(","):
-        listing, variant, qty, price = part.strip().split(":")
-        out.append(
-            {
-                "listing_id": listing,
-                "variant_id": variant,
-                "quantity": int(qty),
-                "unit_price": int(price),
-            }
-        )
-    return out
+@given("a seller with two published listings")
+def seller_with_listings(world: World) -> None:
+    for name in _LINES:
+        plp.seller_with_listing(_oic(world), 200_000, name=name)
 
 
-def _send_paid(
-    world: World, order: str, buyer: str, total: int, items: list[dict], paid: bool = True
-) -> None:
-    x = _x(world)
-    oid, bid = _n(world, order), _n(world, buyer)
-    payload = ga.order_paid(oid, bid, items, total, paid_at=int(time.time()) if paid else None)
-    env = ga.envelope(ga.ORDER_PAID_TYPE, payload)
-    x.setdefault("ga4_env", {})[order] = env
-    x["ga4_t0"] = time.monotonic()
-    ga.produce(ga.get_settings().kafka_order_topic, oid, env)
-
-
-@when(
-    parsers.parse(
-        'order "{order}" for buyer "{buyer}" is paid with total {total:d} and items "{items}"'
+@given(parsers.parse('buyer "{buyer}" browses a listing with analytics consent and a GA client id'))
+def browse_with_consent(world: World, buyer: str) -> None:
+    w = _oic(world)
+    actor = plp.buyer(w, buyer)
+    now = int(time.time())
+    client_id = f"{secrets.randbelow(10**9) + 1}.{now}"
+    listing_id = w.listings["L1"]["id"]
+    resp = tii.post_track(
+        {
+            "type": "view",
+            "listingId": listing_id,
+            "sessionId": ga.uid("sess"),
+            "path": f"/listing/{listing_id}",
+            "gaClientId": client_id,
+        },
+        token=actor.token,
+        cookies={"agora_consent": f"v=1&a=1&m=0&p=0&ts={now}"},
     )
-)
-def order_paid(world: World, order: str, buyer: str, total: int, items: str) -> None:
-    _send_paid(world, order, buyer, total, _items(items))
+    assert resp.status_code == 202 and resp.json().get("accepted") == 1, resp.text[:300]
+    _client_ids(world)[buyer] = client_id
+    ga.wait_client_ids([actor.user_id], {actor.user_id: client_id})
 
 
-@when(
-    parsers.parse(
-        'an order.events record of type "{type_name}" with an undecodable payload for buyer '
-        '"{buyer}" is produced'
-    )
-)
-def undecodable(world: World, type_name: str, buyer: str) -> None:
-    bid = _n(world, buyer)
-    junk = b"\xff\xff\xff\xff" + bid.encode()
-    ga.produce_order_paid(junk, key=bid, type_name=type_name)
-    _x(world)["ga4_malformed"].append(bid)
+@when(parsers.parse('buyer "{buyer}" places order "{order}" for both listings and pays it'))
+def place_and_pay(world: World, buyer: str, order: str) -> None:
+    w = _oic(world)
+    actor = w.actors[buyer]
+    stack.wait_settled("identity")
+    for listing, quantity in _LINES.items():
+        o.add_to_cart(w, actor, listing, quantity)
+    ids = o.order_ids(o.checkout(w, actor))
+    assert len(ids) == 1, f"one seller's cart gave {len(ids)} orders"
+    plp.pay(w, actor, ids[0])
+    o.wait_status(w, actor, ids[0], o.PAID)
+    w.data.setdefault("ga4_orders", {})[order] = o.get_order(w, actor, ids[0])
 
 
-# ── mock scripting ───────────────────────────────────────────────────────
+def _order(world: World, name: str) -> dict:
+    return _oic(world).data["ga4_orders"][name]
+
+
 # ── request-count assertions ─────────────────────────────────────────────
-def _sentinel(world: World) -> None:
-    """Relay one more order of a mapped buyer: proves the relay consumed past earlier records."""
-    x = _x(world)
-    if x.get("ga4_sentinel_ok"):
-        return
-    buyer = ga.uid("sent-b")
-    ga.produce_tracking(buyer, "777.7", True)
-    ga.wait_mapping_caught_up()
-    oid = ga.uid("sent-o")
-    payload = ga.order_paid(oid, buyer, _items("ls::1:1000"), 1000, paid_at=int(time.time()))
-    ga.produce(ga.get_settings().kafka_order_topic, oid, ga.envelope(ga.ORDER_PAID_TYPE, payload))
-    got = _MOCK.wait_for(oid, 1, 90)
-    assert got, "relay did not relay a following order of a mapped buyer (consumption stalled)"
-    x["ga4_sentinel_ok"] = True
-
-
-@then(parsers.re(r'the GA4 mock receives 0 requests for order "(?P<order>[^"]+)"'))
-def zero_requests(world: World, order: str) -> None:
-    _sentinel(world)
-    got = _MOCK.quiet_for(_n(world, order), 5)
-    assert not got, f"expected 0 requests for {order}, got {len(got)}: {got[0]['raw'][:300]}"
-
-
 @then(
     parsers.re(r'the GA4 mock receives exactly (?P<n>\d+) requests? for order "(?P<order>[^"]+)"')
 )
 def exact_requests(world: World, n: str, order: str) -> None:
-    oid = _n(world, order)
+    oid = _order(world, order)["id"]
     _MOCK.wait_for(oid, int(n), 120)
     got = _MOCK.quiet_for(oid, _QUIET_S)
     assert len(got) == int(n), f"expected exactly {n} requests for {order}, got {len(got)}"
-    _x(world)["ga4_reqs"] = got
 
 
 def _last(world: World, order: str) -> dict:
-    got = _MOCK.for_order(_n(world, order))
+    got = _MOCK.for_order(_order(world, order)["id"])
     assert got, f"no request recorded for {order}"
     return got[-1]
 
 
 # ── payload assertions ───────────────────────────────────────────────────
-@then(parsers.parse('the request for order "{order}" has client id "{cid}"'))
-def has_client_id(world: World, order: str, cid: str) -> None:
+@then(parsers.parse('the request for order "{order}" has the GA client id of buyer "{buyer}"'))
+def has_client_id(world: World, order: str, buyer: str) -> None:
     body = _last(world, order)["body"]
-    assert body.get("client_id") == cid, body
+    assert body.get("client_id") == _client_ids(world)[buyer], body
 
 
 @then(
     parsers.parse(
-        'the request for order "{order}" has one purchase event with transaction id "{tx}", '
-        'currency "{cur}", value {value:d} and {n:d} items each with item id, quantity and price'
+        'the request for order "{order}" has one purchase event with the id, currency, total and '
+        "items of the order that the API returned"
     )
 )
-def purchase_event(world: World, order: str, tx: str, cur: str, value: int, n: int) -> None:
-    body = _last(world, order)["body"]
-    events = body.get("events") or []
+def purchase_event(world: World, order: str) -> None:
+    placed = _order(world, order)
+    events = _last(world, order)["body"].get("events") or []
     assert len(events) == 1 and events[0].get("name") == "purchase", events
     p = events[0].get("params") or {}
-    assert p.get("transaction_id") == _n(world, tx), p
-    assert p.get("currency") == cur, p
-    assert int(p.get("value")) == value, p
-    items = p.get("items") or []
-    assert len(items) == n, items
-    for it in items:
-        assert it.get("item_id") and int(it.get("quantity", 0)) >= 1 and "price" in it, it
+    assert p.get("transaction_id") == placed["id"], p
+    assert p.get("currency") == placed["currency"], p
+    assert int(p["value"]) == int(placed["totalAmount"]), (p, placed["totalAmount"])
+    sent = sorted((i["item_id"], int(i["quantity"]), int(i["price"])) for i in p["items"])
+    bought = sorted(
+        (
+            ":".join(filter(None, (i["listingId"], i.get("variantId")))),
+            int(i["quantity"]),
+            int(i["unitPrice"]),
+        )
+        for i in placed["items"]
+    )
+    assert len(bought) == len(_LINES) and sent == bought, (sent, bought)
 
 
-@then(parsers.parse('the request for order "{order}" body and URL contain none of "{names}"'))
-def no_personal_data(world: World, order: str, names: str) -> None:
+@then(
+    parsers.parse(
+        'the request for order "{order}" body and URL contain none of "{names}" and no account or '
+        'contact data of buyer "{buyer}"'
+    )
+)
+def no_personal_data(world: World, order: str, names: str, buyer: str) -> None:
     req = _last(world, order)
     text = (req["raw"] + " " + req["raw_url"]).lower()
-    for name in (n.strip() for n in names.split(",")):
-        assert name not in text, f"{name!r} found in request for {order}: {text[:400]}"
-    assert _n(world, "b1") not in text
+    actor = _oic(world).actors[buyer]
+    address = _order(world, order)["shippingAddress"]
+    values = [actor.user_id, actor.username, address["recipientName"], address["phone"]]
+    for needle in [*(n.strip() for n in names.split(",")), *values]:
+        assert needle.lower() not in text, f"{needle!r} found in the request: {text[:400]}"
 
 
 @then(
@@ -219,10 +201,4 @@ def no_personal_data(world: World, order: str, names: str) -> None:
 )
 def url_params(world: World, order: str) -> None:
     keys = set(_last(world, order)["query"])
-    assert keys == {"measurement_id", _SECRET_MARK}, keys
-
-
-# ── DLQ ──────────────────────────────────────────────────────────────────
-# ── timing ───────────────────────────────────────────────────────────────
-# ── inbound surface / forged writer ──────────────────────────────────────
-# ── disabled mode / secret / google ──────────────────────────────────────
+    assert keys == {"measurement_id", "api_secret"}, keys
