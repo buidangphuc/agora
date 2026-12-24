@@ -43,12 +43,12 @@ func NewPostgresListingRepository(pool *pgxpool.Pool) *PostgresListingRepository
 }
 
 const listingColumns = `id, title, description, price, currency, status, seller_id, image_keys, category_id, stock,
-	moderation_reason_code, moderation_note, screen_flags, moderation_decided_at, submitted_at, updated_at`
+	moderation_reason_code, moderation_note, screen_flags, moderation_decided_at, submitted_at, created_at, updated_at`
 
 func scanListing(row pgx.Row, l *Listing) error {
 	var decided, submitted *time.Time
 	if err := row.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.Currency, &l.Status, &l.SellerID, &l.ImageKeys, &l.CategoryID, &l.Stock,
-		&l.ModerationReasonCode, &l.ModerationNote, &l.ScreenFlags, &decided, &submitted, &l.UpdatedAt); err != nil {
+		&l.ModerationReasonCode, &l.ModerationNote, &l.ScreenFlags, &decided, &submitted, &l.CreatedAt, &l.UpdatedAt); err != nil {
 		return err
 	}
 	l.ModerationDecidedAt, l.SubmittedAt = time.Time{}, time.Time{}
@@ -107,21 +107,48 @@ func loadVariants(ctx context.Context, q DBTX, listingID string) ([]Variant, err
 	return items, rows.Err()
 }
 
-// List returns a keyset page ordered by id, optionally filtered by status.
+// List returns a keyset page, newest first, optionally filtered by status.
 func (r *PostgresListingRepository) List(ctx context.Context, cursor string, pageSize int32, status string) (Page, error) {
 	limit := pagination.Clamp(int(pageSize), DefaultPageSize, MaxPageSize)
+	var after any
+	var afterID string
+	if cursor != "" {
+		at, id, err := ParseTimeCursor(cursor)
+		if err != nil {
+			return Page{}, err
+		}
+		after, afterID = at, id
+	}
 	const q = `SELECT ` + listingColumns + `
 		FROM listings
-		WHERE ($1 = '' OR id > $1) AND ($3 = '' OR status = $3)
-		ORDER BY id
-		LIMIT $2`
-	items, next, err := r.queryPage(ctx, q, cursor, limit, status)
+		WHERE ($1 = '' OR status = $1) AND ($2::timestamptz IS NULL OR (created_at, id) < ($2, $3))
+		ORDER BY created_at DESC, id DESC
+		LIMIT $4`
+	rows, err := r.pool.Query(ctx, q, status, after, afterID, limit+1)
 	if err != nil {
-		return Page{}, err
+		return Page{}, fmt.Errorf("list listings: %w", err)
 	}
-	total, err := r.count(ctx, `SELECT count(*) FROM listings WHERE ($1 = '' OR status = $1)`, status)
-	if err != nil {
-		return Page{}, err
+	defer rows.Close()
+	items := make([]Listing, 0, limit)
+	for rows.Next() {
+		var l Listing
+		if err := scanListing(rows, &l); err != nil {
+			return Page{}, fmt.Errorf("scan listing: %w", err)
+		}
+		items = append(items, l)
+	}
+	if err := rows.Err(); err != nil {
+		return Page{}, fmt.Errorf("iterate listings: %w", err)
+	}
+	var next string
+	if len(items) > limit {
+		items = items[:limit]
+		last := items[len(items)-1]
+		next = EncodeTimeCursor(last.CreatedAt, last.ID)
+	}
+	var total int64
+	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM listings WHERE ($1 = '' OR status = $1)`, status).Scan(&total); err != nil {
+		return Page{}, fmt.Errorf("count listings: %w", err)
 	}
 	return Page{Items: items, NextCursor: next, Total: total}, nil
 }
@@ -182,43 +209,6 @@ func (r *PostgresListingRepository) ListByOwner(ctx context.Context, ownerID str
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// queryPage runs a keyset query that takes (cursor, limit+1, arg) and returns the
-// page items (dropping the probe row) + next cursor.
-func (r *PostgresListingRepository) queryPage(ctx context.Context, q, cursor string, limit int, arg string) ([]Listing, string, error) {
-	rows, err := r.pool.Query(ctx, q, cursor, limit+1, arg)
-	if err != nil {
-		return nil, "", fmt.Errorf("list listings: %w", err)
-	}
-	defer rows.Close()
-
-	items := make([]Listing, 0, limit)
-	for rows.Next() {
-		var l Listing
-		if err := scanListing(rows, &l); err != nil {
-			return nil, "", fmt.Errorf("scan listing: %w", err)
-		}
-		items = append(items, l)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, "", fmt.Errorf("iterate listings: %w", err)
-	}
-
-	var next string
-	if len(items) > limit {
-		items = items[:limit]
-		next = items[len(items)-1].ID
-	}
-	return items, next, nil
-}
-
-func (r *PostgresListingRepository) count(ctx context.Context, q, arg string) (int64, error) {
-	var total int64
-	if err := r.pool.QueryRow(ctx, q, arg).Scan(&total); err != nil {
-		return 0, fmt.Errorf("count listings: %w", err)
-	}
-	return total, nil
-}
-
 // compile-time assertion that the Postgres store satisfies the port.
 var _ ListingRepository = (*PostgresListingRepository)(nil)
 
@@ -271,5 +261,5 @@ func (r *PostgresListingRepository) GetByIDs(ctx context.Context, ids []string) 
 	return out, vrows.Err()
 }
 
-// ErrInvalidCursor: a moderation-queue cursor that this store did not issue.
+// ErrInvalidCursor: a page cursor that this store did not issue.
 var ErrInvalidCursor = errors.New("invalid cursor")

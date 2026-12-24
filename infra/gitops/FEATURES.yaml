@@ -721,15 +721,281 @@ features:
     services: [gitops]
     preconditions:
       login: admin
-      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
+      data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
-      - "When the Makefile target, the bootstrap script and the publish script are read"
-      - "Then none runs git add, git commit or git push origin inside the agora checkout, the target calls publish-gitops.sh, and the publish script pushes to a Gitea remote from a temporary clone"
+      - "When `infra/gitops` is published from a checkout whose tree has uncommitted changes"
+      - "Then Gitea has the working tree of `infra/gitops`, files deleted there are gone, and the commits, the index and the remote of the checkout are unchanged"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_gitops_publish_never_commits_or_pushes_in_the_checkout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-private
+    title: "Gitea is private to the machine and keeps its data"
+    persona: admin
+    priority: P1
+    summary: "Gitea is private to the machine and keeps its data"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When `gitea.py up` starts Gitea"
+      - "Then the container publishes its port on 127.0.0.1 only, mounts named volumes for data and configuration, runs a pinned rootless image of version 1.26 or later, and has registration switched off"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_gitea_is_private_to_the_machine_and_keeps_its_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-cluster-address
+    title: "The cluster address of Gitea stays"
+    persona: admin
+    priority: P1
+    summary: "The cluster address of Gitea stays"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When the manifest that connects the cluster to Gitea and the sources of the Applications are read"
+      - "Then the Service `gitea-http` in the namespace `gitea` points to the container on port 3000, no Deployment or Ingress of Gitea is left, and every Application still names that Service"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_the_cluster_address_of_gitea_stays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-no-answer
+    title: "A Gitea that does not answer is an error"
+    persona: admin
+    priority: P1
+    summary: "A Gitea that does not answer is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the container runs but Gitea does not answer within two minutes"
+      - "Then the start fails, names the log to read, and creates no user or repository"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_a_gitea_that_does_not_answer_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-cluster-down
+    title: "Deleting the cluster keeps Gitea and the registry"
+    persona: admin
+    priority: P1
+    summary: "Deleting the cluster keeps Gitea and the registry"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When `make cluster-down` runs"
+      - "Then it deletes the kind cluster and no container or volume of Gitea or the registry"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_deleting_the_cluster_keeps_gitea_and_the_registry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-password
+    title: "The password is generated once and never shown"
+    persona: admin
+    priority: P1
+    summary: "The password is generated once and never shown"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When the password is needed twice, and a write to Gitea runs"
+      - "Then both uses get the same value from a file with mode 0600, and no command line, git address or output contains it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_the_password_is_generated_once_and_never_shown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-two-writers
+    title: "Two writers at the same time lose nothing"
+    persona: admin
+    priority: P1
+    summary: "Two writers at the same time lose nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When another commit reaches Gitea between the clone and the push of a write"
+      - "Then the write is applied again on top of it, and both changes are on `main`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_two_writers_at_the_same_time_lose_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-no-empty-commit
+    title: "A write without a change makes no commit"
+    persona: admin
+    priority: P1
+    summary: "A write without a change makes no commit"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When a write leaves the tree as it is"
+      - "Then no commit is made"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_a_write_without_a_change_makes_no_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-foreign-host
+    title: "A foreign host is refused"
+    persona: admin
+    priority: P1
+    summary: "A foreign host is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When the address of Gitea names another machine"
+      - "Then the write stops before it runs git"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_a_foreign_host_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-mirror-once
+    title: "The poller copies a new main once"
+    persona: admin
+    priority: P1
+    summary: "The poller copies a new main once"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When `main` moved and the poller runs twice"
+      - "Then the first run pushes the new commit, the second pushes nothing, and no other branch is copied"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_the_poller_copies_a_new_main_once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-mirror-forward-only
+    title: "The poller never rewrites the copy"
+    persona: admin
+    priority: P1
+    summary: "The poller never rewrites the copy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When `main` of `ci/agora` has a commit that GitHub does not have"
+      - "Then the poller fails, says that the copy diverged, and leaves it unchanged"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_the_poller_never_rewrites_the_copy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-runner-scope
+    title: "The runner is limited to one repository and one job"
+    persona: admin
+    priority: P1
+    summary: "The runner is limited to one repository and one job"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When the runner is installed"
+      - "Then its registration token is scoped to `ci/agora`, its capacity is 1 and its only label runs on the host"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_the_runner_is_limited_to_one_repository_and_one_job"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-runner-path
+    title: "The background programs find the toolchains"
+    persona: admin
+    priority: P1
+    summary: "The background programs find the toolchains"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When the launchd files of the runner and the poller are written"
+      - "Then both start at login, their `PATH` holds the directory of every required tool, and neither holds the password"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_the_background_programs_find_the_toolchains"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcp-runner-missing-program
+    title: "A missing runner program is named"
+    persona: admin
+    priority: P1
+    summary: "A missing runner program is named"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When the runner is installed and a required program is missing"
+      - "Then the command fails before it registers anything and names the program"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_a_missing_program_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lcw-gitops-push-keeps-gitea-files
+    title: "Publishing keeps the files that exist only in Gitea"
+    persona: admin
+    priority: P1
+    summary: "Publishing keeps the files that exist only in Gitea"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, manifests and faked host commands."
+    acceptance:
+      - "When Gitea has a preview file and a release file, and `infra/gitops` is published"
+      - "Then both files are still there"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_local_image_wiring.py::test_publishing_keeps_preview_and_release_files"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"

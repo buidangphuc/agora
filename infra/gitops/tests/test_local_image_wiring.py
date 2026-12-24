@@ -2,13 +2,18 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_kind, staging_services, yq_docs
 
 WORKSPACE = ROOT.parents[1]
+sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
+import gitea  # noqa: E402
+
 REG = "localhost:5001"
 RAW_APPS = ("recsys", "featurestore", "analytics", "search-indexer", "modelserve")
 COMPOSE_FILES = ("infra/compose/services.yaml", "compose.yaml", "infra/compose/infra.yaml")
@@ -55,10 +60,6 @@ def pod_specs(node):
 
 def containers_of(pod):
     return pod.get("initContainers", []) + pod["containers"]
-
-
-def code_of(text):
-    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
 
 
 class KustomizeImages(unittest.TestCase):
@@ -185,21 +186,66 @@ class PushList(unittest.TestCase):
 
 
 class Publishing(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.tmp = Path(scratch.name)
+        self.checkout = self.tmp / "agora"
+        self.git(self.tmp, "init", "-q", "--bare", "-b", "main", "gitops.git")
+        self.git(self.tmp, "init", "-q", "-b", "main", "agora")
+        self.put("infra/gitops/kept.yaml", "old")
+        self.put("infra/gitops/gone.yaml", "gone")
+        self.git(self.checkout, "add", "-A")
+        self.git(self.checkout, "commit", "-q", "-m", "seed")
+        self.git(self.checkout, "remote", "add", "origin", "https://example.invalid/agora.git")
+        patcher = mock.patch.object(gitea, "remote", lambda repo: str(self.tmp / f"{repo}.git"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        secret = mock.patch.object(gitea, "SECRET", self.tmp / "password")
+        secret.start()
+        self.addCleanup(secret.stop)
+
+    def git(self, cwd, *args):
+        cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@local", *args]
+        return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+    def put(self, name, text):
+        path = self.checkout / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def published(self, name):
+        return self.git(self.tmp / "gitops.git", "show", f"main:{name}")
+
+    def names(self):
+        return set(self.git(self.tmp / "gitops.git", "ls-tree", "-r", "--name-only", "main").split())
+
     def test_gitops_publish_never_commits_or_pushes_in_the_checkout(self):
-        makefile = (WORKSPACE / "infra/cluster/Makefile").read_text()
-        target = makefile.split("gitops-push:", 1)[1].split("\n\n", 1)[0]
-        bootstrap = (WORKSPACE / "infra/cluster/gitea/bootstrap-gitea.sh").read_text()
-        publish = code_of((WORKSPACE / "infra/cluster/gitea/publish-gitops.sh").read_text())
-        forbidden = r"git\b[^\n]*\b(add|commit)\b|git\b[^\n]*\bpush\b[^\n]*\borigin\b|\bgit\s+init\b"
-        for name, text in (("target", target), ("bootstrap", bootstrap)):
-            with self.subTest(script=name):
-                self.assertNotRegex(code_of(text), forbidden)
-                self.assertIn("publish-gitops.sh", text)
-        for part in ("mktemp -d", "trap ", "git clone", "git add -A", 'cd "${WORK}/repo"', "gitea.localtest.me"):
-            self.assertIn(part, publish)
-        self.assertRegex(publish, r'git push -q "\$\{REMOTE_NAME\}" HEAD:main')
-        for part in ("github.com", 'git -C "${ROOT}" add', 'git -C "${ROOT}" commit'):
-            self.assertNotIn(part, publish)
+        gitea.publish(self.checkout)
+        self.assertEqual(self.names(), {"kept.yaml", "gone.yaml"})
+        self.put("infra/gitops/kept.yaml", "new")
+        (self.checkout / "infra/gitops/gone.yaml").unlink()
+        state = [("rev-list", "--all"), ("status", "--porcelain"), ("remote", "-v"), ("diff", "--cached")]
+        before = [self.git(self.checkout, *cmd) for cmd in state]
+        gitea.publish(self.checkout)
+        self.assertEqual([self.git(self.checkout, *cmd) for cmd in state], before)
+        self.assertEqual(self.names(), {"kept.yaml"})
+        self.assertEqual(self.published("kept.yaml"), "new")
+
+    def test_publishing_keeps_preview_and_release_files(self):
+        gitea.publish(self.checkout)
+        only_in_gitea = ("envs/e2e/initiatives/x/env.yaml", "envs/dev/releases/ordering.yaml")
+
+        def add(tree):
+            for name in only_in_gitea:
+                (tree / name).parent.mkdir(parents=True, exist_ok=True)
+                (tree / name).write_text("x")
+
+        gitea.write("add", add)
+        self.put("infra/gitops/kept.yaml", "new")
+        gitea.publish(self.checkout)
+        self.assertEqual(self.names(), {"kept.yaml", "gone.yaml", *only_in_gitea})
+        self.assertEqual(self.published("kept.yaml"), "new")
 
 
 class Rollouts(unittest.TestCase):

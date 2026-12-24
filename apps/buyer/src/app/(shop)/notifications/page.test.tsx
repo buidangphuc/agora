@@ -4,7 +4,7 @@ import {
   removeAlertSubscriptionAction,
   updateNotificationPrefsAction,
 } from "@/features/notification/actions";
-import { getListing } from "@/lib/gateway/listings";
+import { getListing, getListings } from "@/lib/gateway/listings";
 import {
   type ViewNotification,
   getNotificationPrefs,
@@ -40,7 +40,10 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
-vi.mock("@/lib/gateway/listings", () => ({ getListing: vi.fn() }));
+vi.mock("@/lib/gateway/listings", () => ({
+  getListing: vi.fn(),
+  getListings: vi.fn(),
+}));
 vi.mock("@/lib/gateway/notification", () => ({
   listNotifications: vi.fn(),
   listAlertSubscriptions: vi.fn(),
@@ -88,7 +91,9 @@ beforeEach(() => {
   vi.mocked(listAlertSubscriptions).mockResolvedValue([
     { id: "sub1", listingId: "l1", type: AlertType.PRICE_DROP },
   ]);
-  vi.mocked(getListing).mockResolvedValue({ title: "Áo thun" } as never);
+  vi.mocked(getListings).mockResolvedValue(
+    new Map([["l1", { title: "Áo thun" }]]) as never,
+  );
   vi.mocked(getNotificationPrefs).mockResolvedValue({
     typeEnabled: {
       NOTIFICATION_TYPE_ORDER: true,
@@ -124,6 +129,20 @@ describe("/notifications", () => {
     const alert = screen.getByTestId("alert-subscription");
     expect(alert).toHaveAttribute("data-type", "price_drop");
     expect(within(alert).getByRole("button", { name: "Hủy" })).toBeVisible();
+  });
+
+  it("reads the titles of all alert subscriptions with one batch call", async () => {
+    vi.mocked(listAlertSubscriptions).mockResolvedValue([
+      { id: "sub1", listingId: "l1", type: AlertType.PRICE_DROP },
+      { id: "sub2", listingId: "gone", type: AlertType.PRICE_DROP },
+    ]);
+    render(await NotificationsPage({}));
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["l1", "gone"]);
+    expect(getListing).not.toHaveBeenCalled();
+    const rows = screen.getAllByTestId("alert-subscription");
+    expect(rows[0]).toHaveTextContent("Áo thun");
+    expect(rows[1]).toHaveTextContent("Sản phẩm gone");
   });
 
   it("selects the tab from ?tab= and lists only that group", async () => {

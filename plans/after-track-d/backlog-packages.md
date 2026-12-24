@@ -84,6 +84,32 @@ Wave 3, size S, value low. Covers C-19.
 
 **Waits for.** A later version needs real sessions with campaigns, a fixed campaign vocabulary stored with the model, and a request field that carries the campaign to the serving ranker.
 
+## V1. The gate runs Go tests with the race detector
+
+Before wave 4, size S, value high. Covers N-20.
+
+**Goal.** A data race inside a Go service turns the gate red. Today `make test UNIT=<unit>` has `-race`, but the job `go` of tools/asdlc/ci_local.sh runs `go test -p 2 ./...` without it.
+
+**Steps**
+
+1. Run every Go unit and packages/go once with `-race`, through the build lock. Record the races found, and the time and peak memory next to a run without the flag -> verify: a table in the PR
+2. Fix each race in its own commit, with the test that shows it. A race that needs a larger change goes to the owner before the gate changes -> verify: the unit is green with `-race -count=3`
+3. Red test in tools/asdlc/tests/test_ci_local_units.py: the command of the Go job has `-race`. Then add the flag to check_go -> verify: red, then green
+4. If the time or memory of step 1 is too much for this machine, lower `-p` before anything else. Leaving units out needs the owner's yes -> verify: `UNITS=all ci_local.sh go` ends green
+5. docs/asdlc/ci.md, docs/agents/project.md, and the row in ASDLC-v2.md section 7a -> verify: the job `repo`
+
+**Proof.** A planted race in a scratch branch passes the gate today and fails it after the change.
+
+**Depends on.** The PR of `docs/wave-process` (section 7a)
+
+**Touches.** tools/asdlc/ci_local.sh, tools/asdlc/tests, docs/asdlc, docs/agents/project.md, and Go units only where step 1 finds a race
+
+**Risks.** The gate gets slower. The detector sees only races that a test runs into, and it says nothing about overselling between two transactions; V2 and V4 do that.
+
+**Decisions**
+
+- The flag goes into the existing job, not into a second one. Reason: two runs of the same suite cost more than one slower run.
+
 ## K6. Days are cut at midnight in Vietnam
 
 Wave 4, size M, value high. Covers N-04.
@@ -123,6 +149,37 @@ Wave 4, size M, value high. Covers N-04.
 - No setting for the time zone: the marketplace is VND and Vietnam only.
 
 **Waits for.** The GA4 comparison day needs a real GA4 property with a known time zone.
+
+## V2. Property tests for money and stock
+
+Wave 5, size M, value high. Covers N-21.
+
+**Goal.** The rules that must always hold for money and stock are tested with generated input, not only with chosen examples. ASDLC-v2.md section 7 asks for this today, and no such test exists.
+
+**Steps**
+
+1. Read the rules in the current code and specs and list them in the design, one line each, with the function that carries them. Start from the list in step 3 -> verify: every rule names a spec scenario or gets one
+2. Add `pgregory.net/rapid` as a test dependency of the root module and write the first property -> verify: a planted off-by-one is found and shrunk to a small example
+3. Pure rules, one test file per unit:
+   - order, allocateBundleDiscount (bundle.go): the shares add up to the discount, and no share is negative or above its price
+   - promotion, computeDiscount (voucher_reserve.go): between 0 and the subtotal, and never above the cap of the voucher
+   - payment, CommissionEntry (commission.go) and the reversal in refund.go: any sequence of partial refunds reverses at most the commission, and exactly the commission after a full refund
+   -> verify: each property fails when its rule is broken by hand
+4. Rules over a sequence of calls, on a real Postgres with a small number of steps: listing (reserve, commit, release, stock change) never has negative stock, and free plus held plus sold stays equal to what was put in; payment (settle, refund, payout, reject) keeps the balance equal to the sum of the ledger -> verify: as in step 3
+5. The kind `invariant` and `tests.property` for these entries in FEATURES.yaml; remove the row in section 7a -> verify: `make -C e2e features-check`
+
+**Proof.** For each property the PR names the hand-made mistake that turned it red. A real defect found on the way is fixed with its own test, or goes to the owner when it changes behaviour.
+
+**Depends on.** nothing; merge after W4 (promotion) in this wave
+
+**Touches.** go.mod, go.sum, new test files in contexts/ordering/order, contexts/payment/payment, contexts/growth/promotion, contexts/catalog/listing, their FEATURES.yaml, docs/asdlc/ASDLC-v2.md
+
+**Risks.** A property that repeats the formula of the code proves nothing; it must state a rule. Generated tests on Postgres are slow, so the number of cases stays low in the gate. A failure must print its seed.
+
+**Decisions**
+
+- `rapid`, not `testing/quick`. Reason: it shrinks a failing input and can test sequences of calls. It is a new test dependency and is not part of any image.
+- Go only. Prices in the web apps are display; the services decide.
 
 ## C8. One Vietnamese document with all questions for the DPO and legal
 
@@ -167,6 +224,33 @@ Wave 7, size M, value high. Covers no single point.
 - The owner sends it. Agents send nothing outside.
 
 **Waits for.** The answers of legal and the DPO. They also supply the seven legal texts, the operator details, the KYC consent wording and the list of prohibited goods, which nobody here can write.
+
+## V3. Accessibility check of the main pages
+
+Wave 8, size M, value medium. Covers N-22.
+
+**Goal.** The main pages of the three apps have no serious accessibility error that a tool can find, and a new one turns a test red. Today axe-core runs only in two test files of packages/web, so no real page is checked.
+
+**Steps**
+
+1. A step "the page has no serious accessibility violation" in e2e: it loads axe-core from the root node_modules into the page and fails on impact serious or critical, with rule, element and page in the message -> verify: a planted input without a label is reported
+2. One read-only scenario per app that visits its main pages. Buyer: home, search, product, cart, checkout, login. Seller: product list, product form, orders. Admin: moderation, users. Each at desktop width, and the buyer pages also at 375 px -> verify: the first run gives the list of findings
+3. Fix the findings, first in packages/web, then in the apps -> verify: green without a list of exceptions; a finding that needs a design decision goes to the owner
+4. Move the axe helper that the two test files of packages/web copy into one shared test helper -> verify: `npm run check` in packages/web
+5. FEATURES.yaml entries, the page list in e2e/README.md, and the row in section 7a -> verify: `make -C e2e features-check`
+
+**Proof.** The scenarios are red on the pages of today where they have findings, and green after the fixes. If a page has none, a planted error proves the check.
+
+**Depends on.** W8 (web configuration); K1 for the checkout pages
+
+**Touches.** e2e, packages/web, apps/buyer, apps/seller, apps/admin (only the screens with findings), docs/asdlc/ASDLC-v2.md
+
+**Risks.** A tool finds only a part of the problems; a green run is not a statement of conformance. Contrast findings can touch the tokens and so every screen.
+
+**Decisions**
+
+- Real pages in e2e, not each component. Reason: labels, heading order and contrast depend on the whole page, and the shared components are covered already.
+- Only serious and critical count. Reason: a check with many small findings is soon ignored.
 
 ## K1. Checkout shows only the payment methods the payment service can serve
 
@@ -237,6 +321,38 @@ Wave 9, size S, value low. Covers N-06.
 - Staging reads the same Vault path svc/gateway/config as local. Reason: both gateways are the same trust zone on one laptop, and the chart derives the path from the service name.
 - No key literal in envs/staging, although it would be one line. Reason: a secret never goes into the repo.
 - The automatic rollback drill and the rollback to a tag are not repeated. Reason: both are in the drill log of 2026-10-11.
+
+## C9. A backup can be restored, and the restore is timed
+
+Wave 9, size M, value medium. Covers N-12.
+
+**Goal.** One command restores the newest dump of any service database, and a drill has recorded how long it takes and how much data is lost. Today a CronJob writes a dump every night (infra/gitops/platform/backup), but there is no restore command, no runbook and no test. The follow-up `add-postgres-restore-runbook`, named in the archived change of 2026-09-04, was never made.
+
+**Steps**
+
+1. OpenSpec change restore-drill: a delta on backup-dr with the requirements that a dump can be restored beside the live database, that a restore never overwrites it, and that a drill is recorded. The same delta corrects the text that names eight databases; the list in infra/gitops/platform/postgres/postgres.yaml has twelve -> verify: openspec validate --strict
+2. Red test with throwaway Postgres and MinIO containers: create two service databases with the init.sh of postgres.yaml, write rows, run the real backup.sh from the ConfigMap, then restore -> verify: red, because there is no restore script
+3. restore.sh beside backup.sh, arguments database and optional timestamp (default: the newest dump). It checks the file with gzip -t, creates `<db>_restore_<timestamp>` with the owner role of the service, and loads the dump with ON_ERROR_STOP -> verify: a cut-off dump, an unknown database and an unknown timestamp each exit non-zero and leave no database behind
+4. Check after the load: the rows of every table equal the COPY rows in the dump, and the migration version is present and not dirty -> verify: the test removes one row from a restored table and the check names that table
+5. Putting the copy in place is a second command with its own flag: it refuses while the service has open connections, renames the live database to `<db>_before_<timestamp>` and the copy to the live name. It deletes nothing -> verify: test, the old database is still there and the service role can read and write the new one
+6. Remove the fallback list DATABASES from the backup ConfigMap and from backup.sh. It names eight databases, so using it would silently skip four -> verify: a test with an empty SERVICES exits non-zero; a GitOps test compares SERVICES with the units in units.yaml that have a db and are deployed on the cluster
+7. Make target restore-drill in infra/cluster: start a backup job by hand, restore every database into a copy, check it, print the seconds per database, drop only the copies it made -> verify: run it on kind after the proof of C1
+8. docs/runbooks/restore.md: when to restore, the two commands, the order (stop the service, restore, start), what is lost (up to 24 hours), and a drill log. It says that the dumps are taken one after another, so order, payment and listing can disagree after a restore: run the comparison of K15 when it exists. Events already sent to Kafka are not taken back -> verify: follow the page word for word in the drill
+9. First-deploy checklist (D7): Postgres and MinIO of the cluster use emptyDir (postgres.yaml:61, minio.yaml:24), so today the dumps disappear with the pod. A real environment needs volumes and a bucket outside the cluster. Uploaded files (listing images, KYC documents) and their encryption key are not in any backup -> verify: read against the files
+
+**Proof.** Red first: the restore test. End to end on kind: create an order through the API, back up, change the order, restore order_db into a copy and find the first state there, while the live database still has the second. The drill log has a time for each database.
+
+**Depends on.** D7 (runbooks, first-deploy checklist); C1 only for the use of the one kind cluster
+
+**Touches.** infra/gitops/platform/backup, infra/gitops/tests, infra/gitops/FEATURES.yaml, infra/cluster/Makefile, docs/runbooks/restore.md, docs/asdlc/release.md, openspec/specs/backup-dr
+
+**Risks.** The local databases are small, so the measured time says nothing about real volumes; the drill proves the steps. The plan for a deploy platform per context (plans/context-deploy) changes the database roles, passwords and volumes. Whichever lands second adapts the owner role in restore.sh and the test.
+
+**Decisions**
+
+- Restore into a copy first, always. Reason: a wrong restore over a live database is the second accident.
+- The drill is a command, not a CronJob. Reason: the cluster is not always on, and nobody would read a failed job yet.
+- No point-in-time recovery. Reason: it needs WAL archiving and a real environment; a loss of up to 24 hours is accepted until there is real data.
 
 ## F5. An erased seller cannot create new shop data
 
@@ -890,9 +1006,9 @@ Wave 11, size M, value low. Covers S-47.
 
 ## P1. One request id and one trace from the web apps to the AI service
 
-Wave 11, size M, value medium. Covers C-21, N-03.
+Wave 11, size L, value medium. Covers C-21, N-03, N-13.
 
-**Goal.** One id from a page's log line finds the matching gateway and AI log lines, and one trace shows the gateway span and the AI span together.
+**Goal.** One id from a page's log line finds the matching gateway and AI log lines, and one trace shows the gateway span and the AI span together. One search in Grafana returns the log lines of all services for that id; today somebody has to read the log of each container.
 
 **Corrections**
 
@@ -904,7 +1020,7 @@ Wave 11, size M, value medium. Covers C-21, N-03.
 
 **Steps**
 
-1. Two OpenSpec changes that merge alone. Change A one-request-id (web, gateway log, AI outbound calls); change B one-trace (gateway and AI spans) -> verify: openspec validate --strict for each
+1. Three OpenSpec changes that merge alone. Change A one-request-id (web, gateway log, AI outbound calls); change B one-trace (gateway and AI spans); change C one-log-search (compose and Grafana) -> verify: openspec validate --strict for each
 2. A: the app middleware mints one id per request and overwrites any x-request-id the browser sent. It must exist before logAccess runs: today apps/buyer and apps/seller src/middleware.ts call logAccess(req) first and the session middleware builds the forwarded headers later (packages/web/session/src/middleware.ts:56-62). Mint in one helper, pass the id to logAccess, to the session middleware's forwarded headers and to deps.refresh -> verify: vitest: a browser-supplied id is replaced; two requests get two ids; the log line, the forwarded header and the refresh call hold the same id
 3. A: packages/web/gateway-server/src/auth.ts:41-46 gives every RPC its own random UUID today. Read the id from next/headers in the same try/catch way as ambientClientIp (client-context.ts), and fall back to a random UUID outside a request. An explicit ctx.requestId wins, which the refresh call in the middleware needs because next/headers is not available there -> verify: vitest, red today: two RPCs of one page carry the same id; a call outside a request still has an id
 4. A: add the id to logAccess in apps/buyer and apps/seller src/lib/access-log.ts. apps/admin has no access log: add the same line with only the path, never the query -> verify: vitest per app; the existing redaction tests stay green
@@ -914,12 +1030,15 @@ Wave 11, size M, value medium. Covers C-21, N-03.
 8. B: contexts/ai/ai interceptors/tracing.py: when telemetry is configured, extract traceparent from the call metadata, start a server span and close it in the cleanup. FastAPI is instrumented today, gRPC is not (core/telemetry_otel.py) -> verify: pytest: the span has the caller's trace id for unary and streaming calls; without OTEL_EXPORTER_OTLP_ENDPOINT nothing is imported or exported
 9. B: infra/compose/services.yaml, ai: add the otel extra to UV_EXTRAS (services.yaml:554) and pass OTEL_EXPORTER_OTLP_ENDPOINT, empty by default. The AI service exports over HTTP, so it uses collector port 4318, not 4317 -> verify: the stack starts with and without the observability profile
 10. B: cockpit trace list (edge/cockpit_traces.go): the root operation is now the route, not the upstream call -> verify: cockpit tests updated
+11. C: a log store and a collector in the observability profile of infra/compose/infra.yaml, and a Grafana data source beside Prometheus and Jaeger. Compare Grafana Loki with the OpenSearch that already runs, by memory and setup, and write the choice into the design. Only the containers of this environment are read, the size and the age of the logs are limited, and the service name is a label while the request id is not -> verify: the stack starts with and without the profile; the data source test covers the new entry
+12. C: every service writes its request id under the one name request_id, also the web access logs and the AI service -> verify: a test reads one log line of each kind
+13. C: docs/runbooks/service.md: how to find one order or one request in the logs -> verify: follow the page in the end-to-end proof
 
-**Proof.** Red first: the vitest that expects one id for two RPCs, and the pytest that expects the gateway's trace id. End to end with the observability profile: ask the assistant one question in the buyer app, take the id from the buyer log, find it in the gateway and AI logs, and see gateway and AI spans in one Jaeger trace. A log scan finds no raw user id.
+**Proof.** Red first: the vitest that expects one id for two RPCs, and the pytest that expects the gateway's trace id. End to end with the observability profile: ask the assistant one question in the buyer app, take the id from the buyer log, find the gateway and AI lines with one Grafana search, and see gateway and AI spans in one Jaeger trace. Also place and pay one order: the search shows its gateway, order and payment lines, including those written by the event consumers. A log scan finds no raw user id.
 
 **Depends on.** T7; T8; D6
 
-**Touches.** packages/web/session, packages/web/gateway-server, apps/{buyer,seller,admin}/src/middleware.ts, apps/{buyer,seller}/src/lib/access-log.ts, edge/gateway/internal/{app,edge,upstream}, contexts/ai/ai/app/{core,transport/grpc}, contexts/ai/ai/app/modules/business/ai_assistant/adapters, infra/compose/services.yaml, openspec/specs
+**Touches.** packages/web/session, packages/web/gateway-server, apps/{buyer,seller,admin}/src/middleware.ts, apps/{buyer,seller}/src/lib/access-log.ts, edge/gateway/internal/{app,edge,upstream}, contexts/ai/ai/app/{core,transport/grpc}, contexts/ai/ai/app/modules/business/ai_assistant/adapters, infra/compose/{services,infra}.yaml, infra/observability, docs/runbooks/service.md, openspec/specs
 
 **Risks.** Several calls of one page now share a request id. Checked: search (internal/rpc/search.go:67), the AI assistant and recommendation answers mint their own response ids, so impression joins do not change. The chat servicer of the AI service uses the incoming id (servicers/chat.py:47); check its callers. Setting the AI telemetry endpoint also turns on its GenAI metrics export.
 
@@ -928,7 +1047,8 @@ Wave 11, size M, value medium. Covers C-21, N-03.
 - The web server mints the id; the browser's value is not trusted.
 - No browser tracing. The web apps share the id in logs only, which is what N-03 asks for.
 - Use the existing OTEL settings. No new switch.
-- Two changes, so the id can ship without the trace work.
+- Three changes, so the id can ship without the trace work, and the log search without either.
+- The log store is local and off by default, like the rest of the profile. A real environment chooses its own, with a retention period that the DPO accepts.
 
 ## C4. On the cluster the gateway sees the buyer's address, not a pod's
 
@@ -1233,6 +1353,75 @@ Wave 13, size M, value medium. Covers S-09.
 - OTEL_ENABLED is an existing setting of the shared config; no new flag is added.
 
 **Waits for.** Delivery to a person needs a shared environment and a real receiver (mail or chat) in Alertmanager. Today the only route is the webhook-logger.
+
+## V4. Load test: data stays correct when buyers compete
+
+After A5 of the deploy platform plan and by wave 12, size L, value high. Covers N-23.
+
+**Goal.** One command puts many buyers on the same item through the gateway and then proves that orders, stock, payments and vouchers agree. Each service has tests for its own races (more than 60), but only one e2e scenario sends two requests at the same time, so races between services are open. It is a shared frame like `e2e/`, to which a context adds a scenario.
+
+**Steps**
+
+1. Choose the tool with a half-day trial on the first scenario. Needs: Connect/JSON calls to the gateway, sign-in per virtual user, a fixed number of requests at the same moment, an exit code. First candidate: k6 -> verify: the choice and its reasons in an ADR draft for the owner
+2. Folder `load/` with the shared frame: accounts, listings and vouchers made through the API, sign-in, the two levels, the report. Light: a few dozen users go through the flow once. Contention: all of them want the same item -> verify: the light level passes on a feature env
+3. Wait until the system is quiet before any check: no unsent outbox row and no consumer lag, with a time limit. Reaching the limit is a failure with its own message -> verify: a stopped consumer gives that message, not "lost event"
+4. Checks after the load, through the API where it can answer. Read-only database queries only for what it cannot -> verify: a planted wrong row turns each check red
+5. Scenarios, one at a time:
+   - (1) many buyers check out an item with little stock: units sold equal the stock at most, and each accepted order has its stock and its payment
+   - (2) a flash sale with a voucher: neither the sale limit nor the quota is passed, and refused buyers keep their voucher
+   - (3) payment, cancel and expiry of the same order at once: one ending, and money and stock match it
+   - (4) the same payment request many times: one payment, one entry in the seller's ledger
+   -> verify: each passes three times in a row on clean data
+6. A Make target, load/README.md (how to add a scenario), and the row in section 7a -> verify: a second person or agent adds a scenario from the README alone
+
+**Proof.** In a scratch branch, remove one guard between services (for example the idempotency key of the reservation): the matching scenario turns red. Restore it: green three times in a row.
+
+**Depends on.** A5 of plans/context-deploy (its stop with the measured memory); K10 changes scenario 2 if it lands first
+
+**Touches.** load/ (new), Makefile, docs/adr, docs/asdlc, docs/agents/project.md. Services only where a scenario finds a defect
+
+**Risks.** The laptop is the limit (Docker has 12.6 GB): run it alone, without staging or e2e. A timeout under load is not a wrong result, so the checks compare states, not answers. The rate limit of the gateway can hide the race: read the limits of the env first.
+
+**Decisions**
+
+- Correct data, not capacity. Latency is written to the report and never decides the result. Reason: numbers from a laptop vary with the machine.
+- Only flows across services. Reason: single-service races are tested already.
+- Not in the gate of a PR. It runs on request, after the full e2e, when a change touches one of the flows.
+- Later, with a stronger environment: long runs, load until failure, comparison of latency between runs, Grafana.
+
+## K15. Orders, payments, seller balances and stock are compared every day
+
+Wave 13, size L, value high. Covers N-11.
+
+**Goal.** A difference between an order, its payment, the seller's ledger and the reserved stock is found within a day, with the ids of both sides. Today each step is safe on its own (outbox, idempotent consumers, database checks), but nothing compares the results, so a parked event or a bug stays unseen until somebody complains. K5 is a different comparison, with the provider's own list, and still waits for a merchant account.
+
+**Steps**
+
+1. Two OpenSpec changes that merge one after the other: A money-reconciliation (payment, with one read call in order) and B stock-reconciliation (order, with one read call in listing). Each writes its rules as a table in the spec; read the rules below against the code of that day first, because K1 to K4 change it -> verify: openspec validate --strict
+2. A: order.proto gets ListOrderMoney(updated_from, updated_to, cursor) for a service principal with scope order.internal.read: order id, status, payment method, total amount, seller, refunded returns with their amounts. No buyer id and no address. Order gets an index on updated_at -> verify: rpc tests for a user, an admin and a service without the scope, all refused; a paging test with equal timestamps
+3. A: payment migration: reconciliation_items(rule, subject_id, ours, theirs, first_seen, last_seen, resolved_at), unique on rule and subject_id. K5 later adds its kinds to this table instead of its own -> verify: migration test
+4. A, rules across the services: (1) an online order that is PAID, SHIPPED or COMPLETED has one settled payment with the same amount; (2) a settled payment has an order that is not PENDING, and a CANCELLED order is refunded in full; (3) every REFUNDED return has its payment_refunds row. Cash-on-delivery orders are left out until K8f writes entries for them -> verify: one red Postgres test per rule with a planted difference, and one clean run without items
+5. A, rules inside payment: (4) every settled payment has one ORDER_SETTLEMENT entry with its id as reference, and the commission of its rate; (5) the payment_refunds of a payment add up to refunded_amount, and each has its REFUND_DEDUCTION once the seller was credited; (6) a payout that is pending or completed has one debit, a rejected one also has its reversal -> verify: as in step 4
+6. A: the job runs with lifecycle.Every at 02:30 Vietnam time under an advisory lock and reads orders changed in the last 3 days plus all open items. A difference counts only when two runs at least 15 minutes apart see it, so an event still on its way is not reported. A difference that is gone gets resolved_at. If order cannot be reached, the run fails and resolves nothing -> verify: tests with a fixed clock for a late event, two replicas, a repeated run and an order service that is down
+7. B: listing.proto gets BatchGetReservations(ids, at most 200) for a service principal. A job in order compares both sides, which share the reservation id (order/internal/order/saga.go, ReservationID): a cancelled order holds no committed stock, and a live order has no released reservation. Same table shape and same two-run rule -> verify: red Postgres tests for lost stock and for stock sold twice
+8. A one-time full run by command, with -from and -to, for use after a restore (C9) -> verify: it finds a planted difference that is older than 3 days
+9. Gauge reconciliation_open_items{rule} in payment and order, a last-success time, and two alert rules in the file of F3: open items above 0, and no successful run for 26 hours -> verify: promtool tests
+10. docs/runbooks/reconciliation.md: one short section per rule with the likely cause and the existing tool that repairs it (outbox-requeue of F3, cmd/dlq-redrive, the admin refund) -> verify: plant one difference, follow the page, and the item is resolved in the next run
+
+**Proof.** Red first: on a stack, park the PaymentSettled row of one payment; the order stays PENDING although the money was taken, and nothing reports it. After the change the command lists that payment under rule 2, the gauge is 1, and after the requeue the next run sets it to 0. A full e2e run on clean volumes ends with no open item; a remaining one is a finding, not noise to filter.
+
+**Depends on.** K4 (last change of refunds before the xu chain); K10 (order.proto); F3 (metrics export, alert file and requeue command)
+
+**Touches.** contracts/platform/{order,listing}/v1, contexts/payment/payment, contexts/ordering/order, contexts/catalog/listing, packages/go/gen, infra/observability/prometheus, infra/gitops/platform/monitoring, docs/runbooks, openspec
+
+**Risks.** A rule that is slightly wrong reports good orders, and people stop reading it; the full e2e run without items is the guard. K2 adds states in which money waits on purpose (unmatched_money), which are not differences. The xu chain changes the amounts, so a stale rule would block it; see the rules between packages.
+
+**Decisions**
+
+- It reports and never repairs. Reason: an automatic repair of money hides the bug that caused it.
+- Each service compares what it owns by asking the other through a call, not by reading its database, and not in the warehouse, which receives the same events and would miss the same ones.
+- No admin screen. Reason: the reader is an operator, and edge/gateway policy.go is taken by K8a in this wave. K5 can add the screen.
+- Before the xu chain, not after it. Reason: K8c, K8d and K8f rewrite the money arithmetic, and this check is what shows a mistake there.
 
 ## K8a. One xu account in promotion, with lots that expire after 12 months
 
@@ -1651,7 +1840,7 @@ Not built now, size M, value low. Covers no single point.
 
 **Steps**
 
-1. OpenSpec change payment-reconciliation: port method Statement(day) and table reconciliation_items(day, kind MISSING_HERE|MISSING_THERE|AMOUNT|REFUND, provider transaction or refund id, ours, theirs, resolved_at, note), unique on day, kind and id -> verify: validate --strict, migration test
+1. OpenSpec change payment-reconciliation: port method Statement(day) and table reconciliation_items (K15 made one with this name; extend it) (day, kind MISSING_HERE|MISSING_THERE|AMOUNT|REFUND, provider transaction or refund id, ours, theirs, resolved_at, note), unique on day, kind and id -> verify: validate --strict, migration test
 2. A job at 03:00 Vietnam time compares payments and refunds of the previous Vietnam day. Two replicas run it once (advisory lock). A re-run updates the open items of that day and keeps resolved ones. A payment that is missing here goes through ApplyProviderResult of K2, with the statement as proof -> verify: tests for each kind, a payment at 23:59 and 00:01 Vietnam time, and a second run changes nothing
 3. Admin list and a resolve action with a note, audited, in the refund tab of K3; both in adminProcedures; a metric counts open items -> verify: rpc, policy and vitest tests
 4. Go-live checklist in docs: account, keys in Vault, callback address, test payments of every kind, first daily comparison, K3 merged -> verify: docs-sync

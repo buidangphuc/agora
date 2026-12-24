@@ -59,7 +59,6 @@ dn AS (
 ord AS (
   SELECT o.buyer_id AS user_key, o.order_id, min(o.occurred_at) AS t
   FROM %[2]s o JOIN co_in c ON o.buyer_id = c.user_key
-  WHERE o.status = 'PAID'
   GROUP BY o.buyer_id, o.order_id
 ),
 fst AS (
@@ -76,7 +75,7 @@ rep AS (
 SELECT CAST(dn.cw AS VARCHAR), dn.size, dn.d1a, dn.d1e, dn.d7a, dn.d7e, dn.d30a, dn.d30e,
        COALESCE(rep.rb, 0), COALESCE(rep.re, 0)
 FROM dn LEFT JOIN rep USING (cw)
-ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsTableName, retentionRepeatDays)
+ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName, retentionRepeatDays)
 	rows, err := r.db.QueryContext(ctx, q, start, end, now, now, now, now, now, now, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("retention cohorts query: %w", err)
@@ -165,12 +164,12 @@ WITH first_exp AS (
 SELECT f.variant, count(*) AS exposed,
        count(*) FILTER (WHERE EXISTS (
          SELECT 1 FROM %[2]s o
-         WHERE o.status = 'PAID' AND o.buyer_id = f.user_key
+         WHERE o.buyer_id = f.user_key
            AND o.occurred_at >= f.fe AND o.occurred_at <= f.fe + to_days(CAST(? AS INTEGER)))) AS converted
 FROM first_exp f
 WHERE f.variant IS NOT NULL AND f.variant <> 'unassigned'
 GROUP BY f.variant
-ORDER BY f.variant`, warehouse.ResolvedViewName, warehouse.OrderFactsTableName)
+ORDER BY f.variant`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName)
 	rows, err := r.db.QueryContext(ctx, q, flag, from.UTC(), to.UTC(), windowDays)
 	if err != nil {
 		return nil, fmt.Errorf("experiment readout query: %w", err)

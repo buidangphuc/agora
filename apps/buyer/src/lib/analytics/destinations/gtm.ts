@@ -38,12 +38,12 @@ function isAdminPath(pathname: string): boolean {
   return /^\/admin(\/|$)/i.test(pathname);
 }
 
-/** page_location for analytics: admin paths lose all query+hash; others lose returnUrl. */
+/** page_location for analytics: the fragment is dropped; admin paths also lose the query, others returnUrl and items. */
 export function pageLocationFor(href: string): string {
   const loc = new URL(href);
+  loc.hash = "";
   if (isAdminPath(loc.pathname)) {
     loc.search = "";
-    loc.hash = "";
     return loc.toString();
   }
   if (loc.searchParams.has("returnUrl") || loc.searchParams.has("items")) {

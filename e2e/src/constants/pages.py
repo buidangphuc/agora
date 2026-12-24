@@ -13,6 +13,7 @@ class PageName(str, Enum):
     HOME = "home"
     LOGIN = "login"
     REGISTER = "register"
+    VERIFY_EMAIL = "verify email"
     SEARCH = "search"
     LISTING_DETAIL = "listing detail"
     SHOP_PROFILE = "shop profile"

@@ -34,6 +34,10 @@ type User struct {
 	StatusUntil     time.Time
 	StatusChangedAt time.Time
 	CreatedAt       time.Time
+
+	Email           string
+	EmailVerifiedAt time.Time
+	PendingEmail    string
 }
 
 // Account enforcement statuses.

@@ -1,0 +1,30 @@
+name: runner-check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  toolchains:
+    runs-on: mac
+    timeout-minutes: 5
+    steps:
+      - name: fetch the commit
+        run: |
+          git init -q .
+          git fetch -q --depth=1 "${{ gitea.server_url }}/${{ gitea.repository }}" "${{ gitea.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: find Docker and the toolchains
+        run: |
+          docker version
+          go version
+          node --version
+          uv --version
+          buf --version
+          helm version --short
+          yq --version
+          kubectl version --client
+          name="agora-runner-check-${{ gitea.run_id }}"
+          docker run --rm -d --name "$name" -p 127.0.0.1::5000 registry:2
+          trap 'docker stop "$name"' EXIT
+          curl -sf --retry 10 --retry-all-errors "http://$(docker port "$name" 5000)/v2/"

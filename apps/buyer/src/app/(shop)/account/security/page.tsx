@@ -1,6 +1,7 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { AccountShell } from "@/features/account/AccountShell";
+import { EmailBlock } from "@/features/account/EmailBlock";
 import { RetryButton } from "@/features/account/RetryButton";
 import { RevokeSessionButton } from "@/features/account/RevokeSessionButton";
 import {
@@ -9,6 +10,7 @@ import {
   parsePage,
 } from "@/features/account/domain/pagination";
 import { settle } from "@/features/account/domain/settle";
+import { getMyEmail } from "@/lib/gateway/account";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   type ViewLoginEvent,
@@ -133,7 +135,8 @@ export default async function SecurityPage(props: {
   const searchParams = await props.searchParams;
   if (!getPrincipal()) redirectGuestToLogin("/account/security", searchParams);
 
-  const [sessions, history] = await Promise.all([
+  const [email, sessions, history] = await Promise.all([
+    settle(getMyEmail),
     settle(listSessions),
     settle(listLoginHistory),
   ]);
@@ -146,8 +149,19 @@ export default async function SecurityPage(props: {
     <AccountShell
       current="security"
       title="Bảo mật tài khoản"
-      description="Quản lý các phiên đăng nhập và xem lịch sử đăng nhập của bạn."
+      description="Quản lý email, các phiên đăng nhập và xem lịch sử đăng nhập của bạn."
     >
+      <section aria-label="Email">
+        <Card>
+          <SectionHeader title="Email" />
+          {email.failed ? (
+            <ReadError what="địa chỉ email" />
+          ) : (
+            <EmailBlock {...email.data} />
+          )}
+        </Card>
+      </section>
+
       <Card>
         <SectionHeader title="Phiên đăng nhập" count={sessions.data?.length} />
         {sessions.failed ? (

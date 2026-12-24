@@ -25,19 +25,23 @@ func NewPostgresUserRepository(pool *pgxpool.Pool) *PostgresUserRepository {
 	return &PostgresUserRepository{pool: pool, ob: ob}
 }
 
-const userColumns = `id, username, password_hash, roles, status, COALESCE(status_reason, ''), status_until, status_changed_at, created_at, must_change_password`
+const userColumns = `id, username, password_hash, roles, status, COALESCE(status_reason, ''), status_until, status_changed_at, created_at, must_change_password, COALESCE(email, ''), email_verified_at, COALESCE(pending_email, '')`
 
 func scanUser(row pgx.Row, u *User) error {
-	var until, changed *time.Time
-	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Roles, &u.Status, &u.StatusReason, &until, &changed, &u.CreatedAt, &u.MustChangePassword); err != nil {
+	var until, changed, verified *time.Time
+	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Roles, &u.Status, &u.StatusReason, &until, &changed, &u.CreatedAt, &u.MustChangePassword,
+		&u.Email, &verified, &u.PendingEmail); err != nil {
 		return err
 	}
-	u.StatusUntil, u.StatusChangedAt = time.Time{}, time.Time{}
+	u.StatusUntil, u.StatusChangedAt, u.EmailVerifiedAt = time.Time{}, time.Time{}, time.Time{}
 	if until != nil {
 		u.StatusUntil = *until
 	}
 	if changed != nil {
 		u.StatusChangedAt = *changed
+	}
+	if verified != nil {
+		u.EmailVerifiedAt = *verified
 	}
 	return nil
 }
@@ -68,16 +72,24 @@ func (r *PostgresUserRepository) CreateRegistered(ctx context.Context, u User, r
 // CreateRegisteredWithConsents inserts a user, its consent rows and its UserRegistered outbox row in one
 // transaction; a unique violation maps to ErrConflict and writes no row.
 func (r *PostgresUserRepository) CreateRegisteredWithConsents(ctx context.Context, u User, referralCode string, consents []ConsentInput, enqueue RegisteredEnqueueFn) (User, error) {
+	return r.createRegistered(ctx, u, referralCode, consents, enqueue, nil)
+}
+
+func (r *PostgresUserRepository) CreateRegisteredWithMail(ctx context.Context, u User, referralCode string, consents []ConsentInput, enqueue RegisteredEnqueueFn, mail NewAccountMail) (User, error) {
+	return r.createRegistered(ctx, u, referralCode, consents, enqueue, &mail)
+}
+
+func (r *PostgresUserRepository) createRegistered(ctx context.Context, u User, referralCode string, consents []ConsentInput, enqueue RegisteredEnqueueFn, mail *NewAccountMail) (User, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return User{}, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	const q = `INSERT INTO users (id, username, password_hash, roles)
-		VALUES ($1, $2, $3, $4)
+	const q = `INSERT INTO users (id, username, password_hash, roles, pending_email)
+		VALUES ($1, $2, $3, $4, NULLIF($5, ''))
 		RETURNING ` + userColumns
 	var out User
-	if err := scanUser(tx.QueryRow(ctx, q, u.ID, u.Username, u.PasswordHash, u.Roles), &out); err != nil {
+	if err := scanUser(tx.QueryRow(ctx, q, u.ID, u.Username, u.PasswordHash, u.Roles, u.PendingEmail), &out); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return User{}, ErrConflict
@@ -93,6 +105,11 @@ func (r *PostgresUserRepository) CreateRegisteredWithConsents(ctx context.Contex
 	}
 	if err := insertConsents(ctx, tx, out.ID, consents); err != nil {
 		return User{}, err
+	}
+	if mail != nil {
+		if err := r.replaceVerifyMail(ctx, tx, out.ID, *mail); err != nil {
+			return User{}, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return User{}, fmt.Errorf("commit tx: %w", err)
@@ -183,8 +200,11 @@ func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
 }
 
 func (r *PostgresUserRepository) applyPassword(ctx context.Context, tx pgx.Tx, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error {
-	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1`, userID, newPasswordHash); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, must_change_password = false, pending_email = NULL WHERE id = $1`, userID, newPasswordHash); err != nil {
 		return fmt.Errorf("update password: %w", err)
+	}
+	if err := disableVerifyMails(ctx, tx, userID); err != nil {
+		return err
 	}
 	_, err := r.revokeSessions(ctx, tx, userID, keepSessionID, revoke)
 	return err

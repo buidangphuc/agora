@@ -7,7 +7,7 @@ import {
 } from "@/features/seller/domain/listParams";
 import { FlashSaleTab } from "@/features/seller/marketing/FlashSaleTab";
 import { VoucherTab } from "@/features/seller/marketing/VoucherTab";
-import { getListing } from "@/lib/gateway/listings";
+import { getListings } from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
@@ -94,16 +94,13 @@ export default async function MarketingPage({
     if (!res.ok) {
       body = <TabError retryHref={tabHref("flashsale")} />;
     } else {
-      const ids = [...new Set(res.items.map((r) => r.listingId))];
+      const listings = await getListings(
+        res.items.map((r) => r.listingId),
+      ).catch(() => null);
       const titles: Record<string, string> = {};
-      await Promise.all(
-        ids.map(async (id) => {
-          try {
-            const l = await getListing(id);
-            if (l?.title) titles[id] = l.title;
-          } catch {}
-        }),
-      );
+      for (const [id, l] of listings ?? []) {
+        if (l.title) titles[id] = l.title;
+      }
       body = (
         <>
           <nav aria-label="Lọc trạng thái" className="flex flex-wrap gap-2">
