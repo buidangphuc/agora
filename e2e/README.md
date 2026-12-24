@@ -95,7 +95,7 @@ from `search`.
 
 ```bash
 docker compose up -d --build                                         # infra + services
-tools/seed/seed-marketplace.sh                              # seed accounts + catalog; sellers KYC-verified via ReviewKyc (ADMIN_USERNAME/ADMIN_PASSWORD)
+tools/seed/seed-marketplace.sh                              # seed accounts + catalog; the script approves the KYC and the listings as admin (ADMIN_USERNAME/ADMIN_PASSWORD)
 ```
 
 Then:

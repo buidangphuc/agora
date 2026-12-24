@@ -52,16 +52,16 @@ Services call each other over gRPC and publish events to Kafka. No service reads
 
 ## Run it
 
-You need Docker with Compose, Go 1.26, [buf](https://buf.build) and Node.js 20 or newer. The full stack is about 40
-containers, so give Docker at least 12 GB of memory and 40 GB of disk. The first build keeps the machine busy for
-several minutes; `COMPOSE_PARALLEL_LIMIT=2` in front of the command makes it slower and lighter.
+You need Docker with Compose, Go 1.26, [buf](https://buf.build) and Node.js 20 or newer. The full stack is 34
+containers and uses about 6 GB of memory after the start; give Docker at least 10 GB. The first build uses every core
+for some minutes. Put `COMPOSE_PARALLEL_LIMIT=4` in front of the command to keep the machine usable.
 
 ```bash
 make proto                        # Go code of the gRPC contract (not in git)
 npm ci --ignore-scripts           # the web workspace
 npm run proto -w buyer            # TypeScript code of the contract, for all three apps
 docker compose up -d --build      # databases, Kafka, search, every service and app
-tools/seed/seed-marketplace.sh    # demo shops and products
+tools/seed/seed-marketplace.sh    # 3 demo shops with 10 products each
 ```
 
 | Open | Address | Sign in |

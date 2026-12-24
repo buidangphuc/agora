@@ -3,11 +3,11 @@
 # full pipeline: the listing service write → Kafka → the search service index). Idempotent-ish:
 # registering an existing shop is ignored; listings are always appended.
 #
-# Usage: GATEWAY_URL=http://localhost:8080 PER_SHOP=15 tools/seed/seed-marketplace.sh
+# Usage: GATEWAY_URL=http://localhost:8080 PER_SHOP=10 tools/seed/seed-marketplace.sh
 set -euo pipefail
 
 GW="${GATEWAY_URL:-http://localhost:8080}"
-PER_SHOP="${PER_SHOP:-15}"
+PER_SHOP="${PER_SHOP:-10}"
 PASSWORD="pass123"
 TERMS_VERSION="${LEGAL_TERMS_VERSION:-2026-11}"
 PRIVACY_VERSION="${PRIVACY_POLICY_VERSION:-2026-11}"
@@ -36,10 +36,10 @@ ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin-dev-password-123}"
 S3_ENDPOINT="${KYC_S3_ENDPOINT:-http://localhost:9000}"
 VSVC="$GW/platform.verification.v1.VerificationService"
 
-json_field() { grep -o "\"$1\":\"[^\"]*\"" | head -1 | cut -d'"' -f4; }
+json_field() { { grep -o "\"$1\":\"[^\"]*\"" || true; } | head -1 | cut -d'"' -f4; }
 
 verify_seller() { # token -> KYC verified through the real RPC sequence, idempotent
-  local token="$1" status grant url ref host path_q sub admin_token
+  local token="$1" status grant url ref host path_q sub
   status="$(curl -s "$VSVC/GetVerificationStatus" -H 'Content-Type: application/json' -H "Authorization: bearer $token" -d '{}' | json_field status)"
   [ "$status" = "VERIFICATION_STATUS_VERIFIED" ] && return 0
   local body="agora-seed-kyc"
@@ -53,17 +53,19 @@ verify_seller() { # token -> KYC verified through the real RPC sequence, idempot
   sub="$(curl -s "$VSVC/SubmitKyc" -H 'Content-Type: application/json' -H "Authorization: bearer $token" \
     -d "{\"docType\":\"national_id\",\"docRef\":\"$ref\"}" | json_field id)"
   [ -z "$sub" ] && { echo "! SubmitKyc failed"; return 1; }
-  admin_token="$(curl -s "$GW/platform.identity.v1.AuthService/Login" -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}" | json_field token)"
-  curl -s -o /dev/null "$VSVC/ReviewKyc" -H 'Content-Type: application/json' -H "Authorization: bearer $admin_token" \
+  curl -s -o /dev/null "$VSVC/ReviewKyc" -H 'Content-Type: application/json' -H "Authorization: bearer $ADMIN_TOKEN" \
     -d "{\"id\":\"$sub\",\"decision\":\"approve\"}"
 }
+
+ADMIN_TOKEN="$(curl -s "$GW/platform.identity.v1.AuthService/Login" -H 'Content-Type: application/json' \
+  -d "{\"username\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}" | json_field token)"
 
 created=0
 for shop in "${SHOPS[@]}"; do
   token="$(login "$shop")"
   [ -z "$token" ] && { echo "! could not log in $shop"; continue; }
   verify_seller "$token" || echo "! could not verify $shop"
+  added=0
   for _ in $(seq 1 "$PER_SHOP"); do
     name="${ALL[$((RANDOM % ${#ALL[@]}))]}"
     cond="${CONDITIONS[$((RANDOM % ${#CONDITIONS[@]}))]}"
@@ -72,11 +74,18 @@ for shop in "${SHOPS[@]}"; do
     price=$(( (RANDOM % 40 + 1) * 500000 ))     # 0.5M .. 20M
     status="LISTING_STATUS_PUBLISHED"
     [ $((RANDOM % 6)) -eq 0 ] && status="LISTING_STATUS_DRAFT"  # ~1/6 drafts
-    curl -s -o /dev/null "$GW/platform.listing.v1.ListingService/CreateListing" \
+    answer="$(curl -s "$GW/platform.listing.v1.ListingService/CreateListing" \
       -H 'Content-Type: application/json' -H "Authorization: bearer $token" \
-      -d "{\"listing\":{\"title\":\"$title\",\"description\":\"$desc\",\"price\":$price,\"currency\":\"VND\",\"status\":\"$status\"}}"
-    created=$((created + 1))
+      -d "{\"listing\":{\"title\":\"$title\",\"description\":\"$desc\",\"price\":$price,\"currency\":\"VND\",\"stock\":20,\"status\":\"$status\"}}")"
+    id="$(echo "$answer" | json_field id)"
+    [ -z "$id" ] && { echo "! $shop: $(echo "$answer" | json_field message)"; break; }
+    if [ "$status" = "LISTING_STATUS_PUBLISHED" ]; then
+      curl -s -o /dev/null "$GW/platform.listing.v1.ListingService/ModerateListing" \
+        -H 'Content-Type: application/json' -H "Authorization: bearer $ADMIN_TOKEN" \
+        -d "{\"listingId\":\"$id\",\"decision\":\"MODERATION_DECISION_APPROVE\"}"
+    fi
+    created=$((created + 1)); added=$((added + 1))
   done
-  echo "seeded $PER_SHOP listings for $shop"
+  echo "seeded $added listings for $shop"
 done
 echo "done: $created listings created via $GW"

@@ -67,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "CreateListing":
             if sum(item["seller"] == user for item in self.server.listings.values()) >= self.server.limit:
                 return self.reply({"code": "resource_exhausted", "message": "listing limit of the current plan reached"}, 429)
-            listing = {"id": str(uuid.uuid4()), "status": request["listing"]["status"]}
+            listing = {"id": str(uuid.uuid4()), "status": request["listing"]["status"], "stock": request["listing"].get("stock", 0)}
             if listing["status"] == "LISTING_STATUS_PUBLISHED":
                 listing["status"] = "LISTING_STATUS_PENDING_REVIEW"
             self.server.listings[listing["id"]] = listing | {"seller": user}
@@ -110,6 +110,7 @@ def test_marketplace_seed_leaves_no_listing_waiting_for_review():
     states = [item["status"] for item in platform.listings.values()]
     assert len(states) == 12
     assert "LISTING_STATUS_PENDING_REVIEW" not in states, result.stdout
+    assert all(item["stock"] > 0 for item in platform.listings.values())
 
 
 def test_marketplace_seed_counts_only_the_listings_that_exist():
