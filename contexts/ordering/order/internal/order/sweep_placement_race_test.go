@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ type sweepRace struct {
 	paused chan struct{}
 	resume chan struct{}
 	done   chan struct{}
+	once   sync.Once
 }
 
 func (r *sweepRace) pause() {
@@ -28,7 +30,15 @@ func (r *sweepRace) pause() {
 
 func (r *sweepRace) run() {
 	go r.start()
-	<-r.paused
+	select {
+	case <-r.paused:
+	case <-r.done:
+	}
+}
+
+func (r *sweepRace) finish() {
+	r.once.Do(func() { close(r.resume) })
+	<-r.done
 }
 
 type sweepStep int
@@ -37,6 +47,7 @@ const (
 	sweepRead sweepStep = iota
 	sweepRelease
 	sweepSettle
+	sweepFinished
 )
 
 type pausedSweepSagas struct {
@@ -73,8 +84,7 @@ type racedPlacer struct {
 func (p racedPlacer) PlaceOrders(ctx context.Context, sagaID string, placed []store.PlacedOrder) ([]store.Order, error) {
 	p.before()
 	out, err := p.OrderPlacer.PlaceOrders(ctx, sagaID, placed)
-	close(p.race.resume)
-	<-p.race.done
+	p.race.finish()
 	return out, err
 }
 
@@ -84,12 +94,14 @@ func TestAnOrderNeverExistsWithItsStockBackOnSale(t *testing.T) {
 		name           string
 		whileReserving bool
 		pausedAt       sweepStep
+		lost           bool
 	}{
-		{"the sweep read the held reservation before the placement", false, sweepRead},
-		{"the sweep is releasing the held reservation during the placement", false, sweepRelease},
-		{"the sweep read the reservation before its stock was held", true, sweepRead},
-		{"the sweep is releasing a reservation whose stock is then held", true, sweepRelease},
-		{"the sweep settles the stale attempt during the placement", false, sweepSettle},
+		{"the sweep read the held reservation before the placement", false, sweepRead, false},
+		{"the sweep is releasing the held reservation during the placement", false, sweepRelease, false},
+		{"the sweep read the reservation before its stock was held", true, sweepRead, false},
+		{"the sweep is releasing a reservation whose stock is then held", true, sweepRelease, true},
+		{"the sweep finished before the stock was held", true, sweepFinished, true},
+		{"the sweep settles the stale attempt during the placement", false, sweepSettle, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
@@ -127,6 +139,10 @@ func TestAnOrderNeverExistsWithItsStockBackOnSale(t *testing.T) {
 			placed, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "")
 			if err != nil && !errors.Is(err, order.ErrReservationLost) {
 				t.Fatalf("checkout: %v, want an order or ErrReservationLost", err)
+			}
+			race.finish()
+			if tc.lost && !errors.Is(err, order.ErrReservationLost) {
+				t.Fatalf("checkout of a reservation the sweep took = %v, want ErrReservationLost", err)
 			}
 			if want := int32(initial - quantity*len(placed)); domain.Stock("lst_1") != want {
 				t.Fatalf("stock = %d with %d orders of %d placed, want %d", domain.Stock("lst_1"), len(placed), quantity, want)
