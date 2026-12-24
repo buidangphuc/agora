@@ -2545,6 +2545,7 @@ features:
 
   - id: engagement.dispute-escalation.resolved-fact
     title: DisputeResolved reaches engagement.events once
+    kind: async_event
     persona: admin
     priority: P2
     summary: DisputeResolved reaches engagement.events once.
@@ -2561,6 +2562,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/facts_pg_test.go::TestResolveWithEventEnqueuesOneDisputeResolved"
+        - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-parties
@@ -4292,6 +4294,7 @@ features:
 
   - id: engagement-go-sdk.engagement-sdk-follow-fact-is-keyed-by-seller
     title: "Engagement SDK: Follow fact is keyed by seller"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
@@ -4301,6 +4304,9 @@ features:
       - "Engagement SDK: Follow fact is keyed by seller"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY engagement `internal/store` `TestFollowEnqueuesSellerKeyedFact`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-a-rolled-back-write-leaves-no-fact

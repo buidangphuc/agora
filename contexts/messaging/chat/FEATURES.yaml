@@ -587,6 +587,7 @@ features:
 
   - id: chat-runtime.messages-of-one-thread-publish-in-send-order
     title: "Messages of one thread publish in send order"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -600,6 +601,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/chat/internal/app/broker_test.go::TestTheRunningServicePublishesEachMessageOnceInSendOrder"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/app` `TestThreadEventsPublishInSendOrder` (Postgres, `testkit.Recorder`). Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-denied-sender-writes-no-event
@@ -1123,6 +1127,7 @@ features:
 
   - id: chat-runtime.the-event-envelope-carries-no-more-than-today
     title: "The event envelope carries no more than today"
+    kind: contract
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -1136,6 +1141,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      contract:
+        - "contexts/messaging/chat/internal/events/contract_test.go::TestTheChatEventIsTheGoldenOneThatNotificationReads"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/events` `TestEnvelopeCarriesNoMoreThanToday`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-non-participant-cannot-obtain-message-content

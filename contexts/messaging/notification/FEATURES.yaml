@@ -76,6 +76,8 @@ features:
     # and self-diffs price/stock; price-drop + back-in-stock delivery scenarios pass.
     status: automated
     tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/broker_test.go::TestOrderAndListingTopicsEachReachTheirOwnHandler"
       unit:
         - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestAPriceDropAlertStatesTheNewPriceThenTheOldAndLinksTheListing"
         - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestARestockAlertLinksTheListing"
@@ -405,6 +407,9 @@ features:
       - "Order work: A paid online order reaches the seller feed once end to end"
     tags: [seller]
     status: automated
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/broker_test.go::TestOrderAndListingTopicsEachReachTheirOwnHandler"
     covered_by: "notification/order_work.feature::Order work: A paid online order reaches the seller feed once end to end"
 
   - id: notification.order-work.unpaid-buyer
@@ -1480,6 +1485,7 @@ features:
     notes: "VERIFIED BY `contexts/messaging/notification/internal/events` `TestConsumerLogsKeyFingerprintNotKey`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-chat-message-becomes-a-notification-within-30-seconds
     title: "A chat message becomes a notification within 30 seconds"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
@@ -1489,6 +1495,11 @@ features:
       - "A chat message becomes a notification within 30 seconds"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/run_test.go::TestChatEventBecomesNotificationWithin30s"
+      contract:
+        - "contexts/messaging/notification/internal/events/contract_test.go::TestTheGoldenEventOfChatNotifiesItsRecipient"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/app` `TestChatEventBecomesNotificationWithin30s`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.consumer-settings-keep-their-names-and-defaults
     title: "Consumer settings keep their names and defaults"
