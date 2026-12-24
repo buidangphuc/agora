@@ -17,6 +17,7 @@ var internalRPCs = []string{
 	"platform.analytics.v1.AnalyticsQueryService/ListRecentOrders",
 	"platform.audit.v1.AuditService/WriteAuditEvent",
 	"platform.eval.v1.EvalAdminService/RecordEvalRun",
+	"platform.identity.v1.AccountMailService/IssueAccountMail",
 	"platform.identity.v1.AuthService/RequestPasswordReset",
 	"platform.identity.v1.AuthService/ResetPassword",
 	"platform.identity.v1.ConsentLookupService/GetUserConsent",
@@ -36,8 +37,6 @@ var internalRPCs = []string{
 	"platform.promotion.v1.VoucherService/ReleaseReservation",
 	"platform.search.v1.SearchService/GetListingStock",
 }
-
-const notRoutedYet = "platform.payment.v1.PaymentService/ResolvePayout"
 
 func TestEveryContractRPCIsEitherRoutedOrInternal(t *testing.T) {
 	down, clients := newDownUpstream(t)
@@ -62,7 +61,7 @@ func TestEveryContractRPCIsEitherRoutedOrInternal(t *testing.T) {
 		inContracts = append(inContracts, method)
 		if !slices.Contains(internalRPCs, method) {
 			code, _ := postEmptyRequest(t, srv, rpc, callers[2].header)
-			if down.callsTo(method) == 0 && (method != notRoutedYet || routedAtTheEdge(code)) {
+			if down.callsTo(method) == 0 {
 				t.Errorf("%s is not listed as internal and answers an admin %d without an upstream call", method, code)
 			}
 			continue
