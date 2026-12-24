@@ -1,6 +1,7 @@
 """Model-server embedding: one request/parse path, three accepted reply shapes."""
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -88,3 +89,26 @@ async def test_unreachable_server_is_service_unavailable() -> None:
         await embedding._aget_text_embeddings(["a"])  # pyright: ignore[reportPrivateUsage]
     with pytest.raises(ServiceUnavailableError):
         embedding._get_text_embeddings(["a"])  # pyright: ignore[reportPrivateUsage]
+
+
+async def test_recorded_modelserve_answer_is_parsed() -> None:
+    golden = json.loads(
+        (
+            Path(__file__).resolve().parents[4]
+            / "modelserve"
+            / "tests"
+            / "golden"
+            / "embed_384.json"
+        ).read_text()
+    )
+    texts = golden["request"]["texts"]
+    embedding, seen = _embedding(reply=golden["response"], dim=384)
+
+    vectors = await embedding._aget_text_embeddings(texts)  # pyright: ignore[reportPrivateUsage]
+
+    assert vectors == golden["response"]["embeddings"]
+    assert [len(vector) for vector in vectors] == [384, 384]
+    assert vectors[0] != vectors[1]
+    assert seen[0].url.path == golden["path"]
+    assert json.loads(seen[0].content) == golden["request"]
+    await embedding.aclose()
