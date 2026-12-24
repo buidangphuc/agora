@@ -26,5 +26,9 @@ func trackingRetention(w *duckdb.Writer, months int, logger *slog.Logger) (lifec
 }
 
 func retentionCutoff(now time.Time, months int) time.Time {
-	return now.AddDate(0, -months, 0)
+	cutoff := now.AddDate(0, -months, 0)
+	if cutoff.Day() != now.Day() {
+		return cutoff.AddDate(0, 0, -cutoff.Day())
+	}
+	return cutoff
 }

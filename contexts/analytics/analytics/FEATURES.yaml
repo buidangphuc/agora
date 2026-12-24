@@ -1665,6 +1665,25 @@ features:
         - "contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go::TestPurgeTrackingDeletesOldEventsFromTableAndExport"
     notes: "VERIFIED BY the tests above; an event of 13 months cannot be created through the API."
 
+  - id: analytics.retention.month-end-cutoff
+    title: "The cutoff at a month end stays in the target month"
+    persona: buyer
+    priority: P1
+    summary: "The cutoff at a month end stays in the target month"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the retention job runs on 31 March 2027 and on 31 March 2025 with a period of 13 months"
+      - "Then the cutoff is 28 February 2026 and 29 February 2024 at the same time of day"
+    tags: [tracking, analytics, privacy, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/retention_test.go::TestRetentionCutoffStaysInTheTargetMonth"
+    notes: "VERIFIED BY the test above; the clock of the consumer cannot be set through the API."
+
   - id: analytics.retention.business-facts-are-kept
     title: "Business facts are not touched by the retention job"
     persona: buyer

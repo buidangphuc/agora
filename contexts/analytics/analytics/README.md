@@ -126,7 +126,7 @@ Loaded by reflection from the `env`/`default` tags in `internal/config/config.go
 | `PARQUET_EXPORT_INTERVAL_SECONDS` | `0` | 0 disables; must be >= 0 |
 | `BATCH_MAX_SIZE` | `500` | Must be > 0 |
 | `BATCH_FLUSH_INTERVAL_SECONDS` | `2` | 0 disables the interval flush (size and shutdown flush only) |
-| `TRACKING_RETENTION_MONTHS` | `13` | Age in months after which tracking events and GA4 sessions are deleted; must be > 0 |
+| `TRACKING_RETENTION_MONTHS` | `13` | Age in calendar months after which tracking events and GA4 sessions are deleted (a day the target month lacks becomes its last day); must be > 0 |
 | `TRACKING_STALE_AFTER_SECONDS` | `900` | Report is `DEGRADED` (`stale`) when the latest ingest is older; must be > 0 |
 | `TRACKING_LAG_P95_MAX_SECONDS` | `300` | `DEGRADED` (`lagging`) when p95 ingest lag exceeds it; must be > 0 |
 | `TRACKING_MISSING_LISTING_MAX_RATIO` | `0.05` | `DEGRADED` (`incomplete`) when a listing-scoped type's share of events without `listing_id` exceeds it; 0 to 1 |
