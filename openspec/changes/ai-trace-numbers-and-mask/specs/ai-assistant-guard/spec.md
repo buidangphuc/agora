@@ -7,8 +7,9 @@ THE SYSTEM SHALL trace every unary `ShoppingAssistant` call through `LangfuseLLM
 guard, and metadata `request_id`, `feature`, `arm`, `guard_verdict` and `latency_ms`: the time
 from the call to the reply in whole milliseconds, rounded up, without a deferred `flag` check. The metadata SHALL also hold
 `token_cost`, rounded to 6 decimals, when `ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS` and
-`ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS` are set, the arm sets no own model target and every model call that wrote a reply
-reported its usage; judge calls are not included. An unknown cost SHALL be left out, never sent as 0. The trace SHALL NOT set `scenario:<id>` or
+`ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS` are set, `CHAT_MODEL` answered every model call that wrote a reply and
+each of them reported its usage; judge calls are not included. The two prices belong to `CHAT_MODEL`: a reply of a fallback
+model or of another model target of the arm has no known cost. An unknown cost SHALL be left out, never sent as 0. The trace SHALL NOT set `scenario:<id>` or
 `gold_verdict`; those belong to the runner. The trace input SHALL be the redacted question and the trace output SHALL be
 the object `{answer, cards}`: `answer` is the reply after the existing `RedactionPolicy`, and `cards` lists, for each
 grounding card the reply was composed from, exactly `listing_id`, `title` (through the same `RedactionPolicy`), `price`,
@@ -82,7 +83,7 @@ price and currency of each card.
 #### Scenario: Reported token usage becomes a cost
 - **WHEN** the prices are 100 and 1000 per million tokens and the model reports 200 input and 100 output tokens
 - **THEN** the trace metadata `token_cost` SHALL be 0.12
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_reported_usage_becomes_a_cost`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_reported_usage_becomes_a_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_reply_of_the_first_model_of_the_chain_has_a_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_the_configured_prices_belong_to_the_chat_model`
 
 #### Scenario: A rejected model answer still costs
 - **WHEN** the model answers with a product that is not in the catalog facts, so the template reply is returned
@@ -95,9 +96,10 @@ price and currency of each card.
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_regenerated_answer_adds_its_usage`
 
 #### Scenario: An unknown cost is not exported
-- **WHEN** no price is set, or the mock backend answers, or a model call failed or reported no usage, or the arm sets its own model target
+- **WHEN** no price is set, or the mock backend answers, or a model call failed or reported no usage, or a fallback
+  model or another model target of the arm answered one of the calls
 - **THEN** the trace SHALL have no `token_cost`
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_mock_reply_carries_latency_and_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_no_price_leaves_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_provider_without_usage_leaves_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_failed_model_call_makes_the_cost_unknown`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_another_model_target_has_no_known_price`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_mock_reply_carries_latency_and_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_no_price_leaves_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_provider_without_usage_leaves_no_cost`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_failed_model_call_makes_the_cost_unknown`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_another_model_target_has_no_known_price`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_a_reply_of_a_fallback_model_has_no_known_price`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_one_fallback_answer_makes_the_cost_unknown`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py` `test_an_answer_of_an_unnamed_model_has_no_known_price`
 
 #### Scenario: One token price alone stops startup
 - **WHEN** only one of the two price settings is set, or a price is 0

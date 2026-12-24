@@ -62,7 +62,7 @@ Four settings switch behaviour: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQ
 | Quota | always on | Chat reply quota (`QUOTA_CHAT_*`), counted in Redis under `QUOTA_REDIS_PREFIX` so every pod shares it. |
 | Rate limiting | always on | Per-principal limit on HTTP and gRPC, counted in Redis (`RATE_LIMIT_*`). There is no per-IP limit: edge limiting is the gateway's job. |
 | Tracing | keys / endpoint | Langfuse starts when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set (and then requires `LANGFUSE_USER_ID_HMAC_KEY`); OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (needs the `otel` extra, see [ops/observability](../ops/observability/README.md)). |
-| Assistant token prices | `ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS`, `ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS` | Unset by default; set both or none. They price `CHAT_MODEL`. With them the assistant trace carries `token_cost` when the provider reports its usage; an arm with its own `model_target` has no cost. `latency_ms` is always written. |
+| Assistant token prices | `ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS`, `ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS` | Unset by default; set both or none. They price `CHAT_MODEL`. With them the assistant trace carries `token_cost` when `CHAT_MODEL` wrote the reply and the provider reports its usage; a reply of a model from `CHAT_FALLBACK_MODELS` or of another `model_target` of the arm has no cost. `latency_ms` is always written. |
 
 ### Completions
 

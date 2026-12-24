@@ -110,7 +110,7 @@ Swap the handler, or add checks through `create_app(completion_guards_factory=..
 - **Evals:** at least one eval case covering the new behavior.
 
 > **Traces are masked in one place, `app/modules/ai/llm/trace_mask.py`.**
-> `_build_langfuse_client` passes `mask_trace_content` as the SDK `mask`, which covers the input, output and metadata of an observation. The SDK does not apply it to attributes set through `propagate_attributes` or to status messages, so the tracker masks trace metadata, tags and the session id itself, and `MaskedCallbackHandler` masks the error text of a failed call. Create clients and handlers only through the tracker. Decimals, UUIDs and 32- or 64-digit hex ids are left alone; a mask error drops the content. Callers still redact what they send to the model. There is no `TRACE_CONTENT` setting. The policy is regex-based: a floor, not a PII guarantee.
+> `_build_langfuse_client` passes `mask_trace_content` as the SDK `mask`, which covers the input, output and metadata of an observation. The SDK does not apply it to attributes set through `propagate_attributes` or to status messages, so the tracker masks trace metadata, tags and the session id itself, and `MaskedCallbackHandler` masks the error text of a failed call. Create clients and handlers only through the tracker. Keys, bearer tokens and email addresses are masked first in the whole text; then decimals, UUIDs and 32- or 64-digit hex ids are left alone while phone, card and CCCD numbers are masked; a mask error drops the content. Callers still redact what they send to the model. There is no `TRACE_CONTENT` setting. The policy is regex-based: a floor, not a PII guarantee.
 
 ## Ship checklist for an AI feature
 

@@ -30,7 +30,7 @@ Bare digit strings without an ID keyword (prices, order numbers) SHALL NOT be ma
 
 Every trace that ai sends to Langfuse SHALL carry the same masks, whatever wrote it: the input, output and metadata of an
 observation, the propagated trace metadata, tags and session id, and the error text of a model call. Decimal numbers, UUIDs and
-32- or 64-digit hex ids SHALL NOT be changed. If the mask fails, the content SHALL be dropped.
+32- or 64-digit hex ids SHALL NOT be changed, unless they are part of a key, a bearer token or an email address. If the mask fails, the content SHALL be dropped.
 
 #### Scenario: Phone and citizen ID are masked before the model
 
@@ -63,6 +63,11 @@ observation, the propagated trace metadata, tags and session id, and the error t
 - **WHEN** a trace carries a cost of 0.123456789, a latency, a 32-hex request id, an arm, a listing id and a price
 - **THEN** all of them SHALL arrive unchanged, while a string that is only a phone number is masked
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py` `test_exported_trace_is_masked_and_keeps_its_figures`; `contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py` `test_figures_and_ids_are_left_alone`; `contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py` `test_a_bare_phone_or_card_number_is_not_a_figure`
+
+#### Scenario: A secret that holds an id is masked
+- **WHEN** a traced text holds an `sk-` key, a bearer token or an email address that contains a UUID or a 32- or 64-digit hex id
+- **THEN** the whole key, token or address SHALL be masked, while an id that stands alone in the same text arrives unchanged
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py` `test_a_secret_or_address_that_holds_an_id_is_masked`
 
 #### Scenario: A mask error drops the content
 - **WHEN** the mask raises an error for a value

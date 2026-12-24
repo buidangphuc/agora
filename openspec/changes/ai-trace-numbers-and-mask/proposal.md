@@ -39,8 +39,8 @@ none
 
 ## Non-goals
 
-The cost of judge calls. A price per model: the two prices belong to `CHAT_MODEL`, so an arm with its own model target has no
-cost, and a reply of a fallback model is priced like the first one. A trace id shared with the gateway. A new timeout default
+The cost of judge calls. A price per model: the two prices belong to `CHAT_MODEL`, so a reply of another
+model target or of a fallback model has no cost. A trace id shared with the gateway. A new timeout default
 for recommendations.
 
 ## Non-functional requirements
@@ -63,6 +63,7 @@ for recommendations.
 | Contact data and ids of a buyer | Information disclosure: a prompt, reply, tag, session id or provider error reaches Langfuse unmasked | one mask on the client, on the propagated attributes and on the error text; a test sends each of them |
 | Same | The mask fails and the raw text is sent | the content is dropped, and only the error type is logged |
 | The figures and the request id | The mask changes a number or an id, and eval cannot join | decimals, UUIDs and long hex ids are left alone |
+| A key, token or address that holds an id | Information disclosure: the exemption of the id keeps the secret readable | keys, tokens and addresses are masked in the whole text before the ids are set apart |
 
 Residual risk: the mask is a set of patterns. It does not find names or addresses in free text.
 
