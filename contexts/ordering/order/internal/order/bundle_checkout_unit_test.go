@@ -21,8 +21,13 @@ type tagCart struct {
 	dropped []string
 }
 
-func (c *tagCart) AddBundleLines(ctx context.Context, userID string, lines []store.CartItem) ([]store.CartItem, error) {
-	for _, l := range lines {
+func (c *tagCart) AddBundleLines(ctx context.Context, userID string, lines []store.CartItem, discounts func(int32) ([]int64, error)) ([]store.CartItem, error) {
+	shares, err := discounts(lines[0].Quantity)
+	if err != nil {
+		return nil, err
+	}
+	for i, l := range lines {
+		l.BundleDiscount = shares[i]
 		if _, err := c.AddItem(ctx, l); err != nil {
 			return nil, err
 		}
@@ -68,9 +73,9 @@ func newTagRig(t *testing.T) *tagRig {
 func (r *tagRig) tag(t *testing.T, bundle, first, second string) {
 	t.Helper()
 	if _, err := r.cart.AddBundleLines(context.Background(), "buyer_1", []store.CartItem{
-		{UserID: "buyer_1", ListingID: first, SellerID: "s1", Quantity: 1, UnitPrice: 100000, BundleID: bundle, BundleDiscount: 20000},
-		{UserID: "buyer_1", ListingID: second, SellerID: "s1", Quantity: 1, UnitPrice: 50000, BundleID: bundle, BundleDiscount: 10000},
-	}); err != nil {
+		{UserID: "buyer_1", ListingID: first, SellerID: "s1", Quantity: 1, UnitPrice: 100000, BundleID: bundle},
+		{UserID: "buyer_1", ListingID: second, SellerID: "s1", Quantity: 1, UnitPrice: 50000, BundleID: bundle},
+	}, func(int32) ([]int64, error) { return []int64{20000, 10000}, nil }); err != nil {
 		t.Fatal(err)
 	}
 }

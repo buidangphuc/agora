@@ -23,7 +23,7 @@ var (
 )
 
 type bundleCartRepo interface {
-	AddBundleLines(ctx context.Context, userID string, lines []store.CartItem) ([]store.CartItem, error)
+	AddBundleLines(ctx context.Context, userID string, lines []store.CartItem, discounts func(quantity int32) ([]int64, error)) ([]store.CartItem, error)
 	DropBundleTag(ctx context.Context, userID, bundleID string) ([]store.CartItem, error)
 }
 
@@ -140,31 +140,24 @@ func (s *CartService) AddBundleToCart(ctx context.Context, userID, bundleID stri
 	if err != nil {
 		return nil, 0, err
 	}
-	existing, err := s.repo.GetCart(ctx, userID)
-	if err != nil {
-		return nil, 0, err
-	}
-	var already int32
-	for _, it := range existing {
-		if it.BundleID == bundleID && it.ListingID == bundle.GetListingIds()[0] {
-			already = it.Quantity
-		}
-	}
-	total := already + quantity
-
 	listings, err := fetchBundleListings(ctx, s.domainClient, bundle.GetListingIds())
 	if err != nil {
 		return nil, 0, err
 	}
-	sum, err := validateBundle(bundle, listings, total, true)
-	if err != nil {
+	if _, err := validateBundle(bundle, listings, quantity, true); err != nil {
 		return nil, 0, err
 	}
 	prices := make([]int64, len(listings))
 	for i, l := range listings {
 		prices[i] = l.GetPrice()
 	}
-	discounts := allocateBundleDiscount(prices, sum, bundle.GetBundlePrice(), total)
+	discounts := func(total int32) ([]int64, error) {
+		sum, err := validateBundle(bundle, listings, total, true)
+		if err != nil {
+			return nil, err
+		}
+		return allocateBundleDiscount(prices, sum, bundle.GetBundlePrice(), total), nil
+	}
 
 	lines := make([]store.CartItem, len(listings))
 	for i, l := range listings {
@@ -173,18 +166,17 @@ func (s *CartService) AddBundleToCart(ctx context.Context, userID, bundleID stri
 			imageURL = l.GetImageKeys()[0]
 		}
 		lines[i] = store.CartItem{
-			UserID:         userID,
-			ListingID:      l.GetId(),
-			Quantity:       quantity,
-			UnitPrice:      l.GetPrice(),
-			Title:          l.GetTitle(),
-			ImageURL:       imageURL,
-			SellerID:       l.GetSellerId(),
-			BundleID:       bundleID,
-			BundleDiscount: discounts[i],
+			UserID:    userID,
+			ListingID: l.GetId(),
+			Quantity:  quantity,
+			UnitPrice: l.GetPrice(),
+			Title:     l.GetTitle(),
+			ImageURL:  imageURL,
+			SellerID:  l.GetSellerId(),
+			BundleID:  bundleID,
 		}
 	}
-	if _, err := repo.AddBundleLines(ctx, userID, lines); err != nil {
+	if _, err := repo.AddBundleLines(ctx, userID, lines, discounts); err != nil {
 		return nil, 0, err
 	}
 	return s.GetCart(ctx, userID)
