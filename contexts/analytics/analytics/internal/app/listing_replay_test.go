@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -325,6 +326,16 @@ func TestListingReplay_EndsBehindATransactionMarker(t *testing.T) {
 	assert.Equal(t, "LISTING_STATUS_PUBLISHED", got["L1"].Status.String)
 	assert.Equal(t, "LISTING_STATUS_BANNED", got["L2"].Status.String)
 	out := logs()
-	assert.Equal(t, 1, strings.Count(out, `"level":"WARN"`), out)
-	assert.Contains(t, out, `"last_offset":1,"end_offset":3`)
+	require.Equal(t, 1, strings.Count(out, "\n"), out)
+	var warn struct {
+		Level      string
+		Partition  *int32
+		LastOffset *int64 `json:"last_offset"`
+		EndOffset  *int64 `json:"end_offset"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(out), &warn), out)
+	assert.Equal(t, "WARN", warn.Level)
+	require.True(t, warn.Partition != nil && warn.LastOffset != nil && warn.EndOffset != nil, out)
+	assert.Equal(t, int32(0), *warn.Partition)
+	assert.Equal(t, *warn.EndOffset-2, *warn.LastOffset, "only the marker is between the last record and the end")
 }
