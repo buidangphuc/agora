@@ -18,7 +18,10 @@ from app.modules.business.ai_assistant.arms import (
     guard_overrides,
 )
 from app.modules.business.ai_assistant.classifier import classify_feature
-from app.modules.business.ai_assistant.grounding import ListingGrounding
+from app.modules.business.ai_assistant.grounding import (
+    ListingGrounding,
+    amount_in_dong,
+)
 from app.modules.business.ai_assistant.guard import AnswerGuard
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
@@ -98,7 +101,10 @@ ASSISTANT_SYSTEM_PROMPT: Final = (
     "Không bịa sản phẩm hay giá."
 )
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
-_PRICE_MENTION = re.compile(r"(\d[\d.,]*)\s*(?:đ|₫|vnđ|vnd)(?!\w)", re.IGNORECASE)
+_PRICE_MENTION = re.compile(
+    r"(\d+(?:[.,]\d+)*)\s*(?:(k|nghin|ngan|trieu|tr)|đ|₫|đong|vnđ|vnd)(?!\w)"
+)
+_RESOLUTION = re.compile(r"(?<![\w.,])[2458]k(?!\w)")
 
 
 def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
@@ -107,11 +113,11 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
     bold = [b.strip().casefold() for b in _BOLD.findall(text)]
     if not bold or any(b not in titles for b in bold):
         return False
-    for raw in _PRICE_MENTION.findall(text):
-        digits = re.sub(r"[.,]", "", raw)
-        if not digits or int(digits) not in prices:
-            return False
-    return True
+    rest = _RESOLUTION.sub(" ", strip_accents(_BOLD.sub(" ", text)))
+    return all(
+        amount_in_dong(digits, unit) in prices
+        for digits, unit in _PRICE_MENTION.findall(rest)
+    )
 
 
 def _reported_usage(result: Any) -> TokenUsage | None:
