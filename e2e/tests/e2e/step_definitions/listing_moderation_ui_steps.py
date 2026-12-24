@@ -236,14 +236,12 @@ def open_edit_listing(world: World) -> None:
 
 
 # ── Whens: report from the PDP ───────────────────────────────────────────
-@when("the visitor opens the reported listing page")
 def open_reported_page(world: World) -> None:
     world.page.goto(
         f"{_base(world)}/listing/{_x(world)['listing_id']}", wait_until="domcontentloaded"
     )
 
 
-@when(parsers.parse('the visitor clicks "{name}"'))
 def click_report_control(world: World, name: str) -> None:
     # A guest sees a login link (returnUrl) instead of a button; accept either role.
     page = world.page
@@ -428,22 +426,6 @@ def row_leaves(world: World) -> None:
     expect(page.rows_of(_x(world)["flagged_title"])).to_have_count(0, timeout=timeouts.NAVIGATION)
     open_queue(world)
     assert page.find_row(_x(world)["flagged_title"]) is None, "row came back after reload"
-
-
-@then(parsers.parse('the browser is on "{path}"'))
-def browser_on(world: World, path: str) -> None:
-    world.page.wait_for_url(
-        re.compile(re.escape(f"{_host(world, path)}{path}") + r"(\?.*)?$"),
-        timeout=timeouts.NAVIGATION,
-    )
-
-
-@then(parsers.parse('the "{name}" tab is selected'))
-def tab_selected(world: World, name: str) -> None:
-    tab = world.page.get_by_role("navigation", name="Hồ sơ cần xử lý").get_by_role(
-        "link", name=name, exact=True
-    )
-    expect(tab).to_have_attribute("aria-current", "page", timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the report is listed under "{filt}" and no longer under "Đang mở"'))

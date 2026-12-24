@@ -56,7 +56,6 @@ def active_campaign(world: World) -> None:
 # ── Thens ────────────────────────────────────────────────────────────────
 
 
-@then(parsers.parse('the campaign is still "{status}"'))
 def campaign_still(world: World, status: str) -> None:
     st = _x(world)
     assert _stored(world, st["campaign"]).get("status") == status

@@ -38,7 +38,7 @@ def order_with_return(dde: OicWorld, order: str, state: str, ret: str) -> None:
 
 
 @when(parsers.parse('the buyer escalates return "{ret}" of order "{order}" as dispute "{name}"'))
-def escalate_named(dde: OicWorld, ret: str, order: str, name: str) -> None:
+def escalate(dde: OicWorld, ret: str, order: str, name: str) -> None:
     order_id = dde.orders[order]
     resp = d.create_dispute(
         dde,
@@ -50,18 +50,6 @@ def escalate_named(dde: OicWorld, ret: str, order: str, name: str) -> None:
     dde.responses["call"] = resp
     if resp.status_code == 200:
         dde.data["disputes"][name] = resp.json()["dispute"]["id"]
-
-
-@when(parsers.parse('the buyer escalates return "{ret}" of order "{order}"'))
-def escalate(dde: OicWorld, ret: str, order: str) -> None:
-    order_id = dde.orders[order]
-    dde.responses["call"] = d.create_dispute(
-        dde,
-        dde.actors["buyer"],
-        order_id,
-        d.order_seller_id(dde, order_id),
-        dde.data["returns"][ret],
-    )
 
 
 @when(parsers.parse('the admin moves dispute "{name}" to "{status}"'))

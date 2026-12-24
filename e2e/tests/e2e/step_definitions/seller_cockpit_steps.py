@@ -92,11 +92,6 @@ def on_path_drawer_closed(world: World, path: str) -> None:
 
 
 # ── Workplace ────────────────────────────────────────────────────────────
-@then(parsers.parse('the browser lands on "{path}"'))
-def browser_lands_on(world: World, path: str) -> None:
-    expect(world.page).to_have_url(
-        re.compile(rf".*{re.escape(path)}(\?.*)?$"), timeout=timeouts.NAVIGATION
-    )
 
 
 # ── Listing studio ───────────────────────────────────────────────────────
@@ -121,11 +116,6 @@ def apply_all_suggestions(world: World) -> None:
 
 
 # ── Orders ───────────────────────────────────────────────────────────────
-
-
-@when("the seller reloads the page")
-def reload_page(world: World) -> None:
-    world.page.reload(wait_until="domcontentloaded")
 
 
 @when("the seller opens the detail of their order")

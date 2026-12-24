@@ -251,8 +251,8 @@ env/        .env.staging (committed), .env.local (gitignored)
 ## Known gaps
 
 - `AGENTS.md` rule 2 forbids `wait_for_timeout`, but it is used in
-  `BasePage.wait_until_interactive` (100 ms poll), in 25 step files and in
-  `support/ai_events_support.py` (`grep -rl wait_for_timeout tests`).
+  `BasePage.wait_until_interactive` (100 ms poll) and in 25 step files
+  (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.
 - No CI workflow in this repo, and no `.env.example` drift gate.

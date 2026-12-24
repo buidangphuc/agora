@@ -96,7 +96,6 @@ def pays_new_order(plp, b, listing):
     _record_paid(plp, listing, _price(plp, listing), order_id, tx_id)
 
 
-@any_step(parsers.parse('"{b}" pays a new order of "{listing}" and the seller is credited'))
 def pays_new_order_credited(plp, b, listing):
     pays_new_order(plp, b, listing)
     price = _price(plp, listing)
@@ -148,12 +147,6 @@ def cancels_order(plp, b):
 def call_succeeds(plp):
     resp = _last(plp)
     assert resp.status_code == 200, f"expected success, got {p.describe(resp)}"
-
-
-@then(parsers.parse('the call fails with "{code}"'))
-def call_fails_with(plp, code):
-    resp = _last(plp)
-    assert code_of(resp) == code, f"expected {code}, got {p.describe(resp)}"
 
 
 @then(parsers.parse('the call fails with "{code}" and the message "{message}"'))

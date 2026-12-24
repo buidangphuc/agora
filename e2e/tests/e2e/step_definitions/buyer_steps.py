@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, when
+from pytest_bdd import given, when
 
 from src.constants import PageName, timeouts
 from src.pages import CartPage
@@ -21,13 +21,6 @@ def buyer_logged_in(world: World) -> None:
 def listing_seeded(world: World) -> None:
     # Seeded by the @needsListing tag hook (seed_by_tags fixture).
     assert world.state.listing and world.state.listing.listing_id, "No seeded listing in state"
-
-
-@when(parsers.parse('the buyer searches for "{term}"'))
-def buyer_searches(world: World, term: str) -> None:
-    world.state.search_term = term
-    home = world.navigate_to(PageName.HOME)
-    home.search_for(term)  # type: ignore[attr-defined]
 
 
 @when("the buyer proceeds to checkout")

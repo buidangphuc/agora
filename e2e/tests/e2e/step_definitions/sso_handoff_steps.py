@@ -8,10 +8,9 @@ the real pages. Persisted state is read back from identity_db (read only) and Qu
 from __future__ import annotations
 
 import re
-import time
 
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, then, when
 
 from config.settings import get_settings
 from src.constants import legal_versions as legal
@@ -30,23 +29,6 @@ def X(world: World) -> dict:
 
 def user(world: World) -> dict:
     return X(world)["u"]
-
-
-def _remember_mint(world: World, out: ho.Outcome) -> None:
-    x = X(world)
-    stamp = out.date or time.time()
-    x.setdefault("first_mint_at", stamp)
-    x["minted_at"] = stamp
-
-
-def _fresh(world: World, app: str, owner: dict | None = None) -> str:
-    owner = owner or user(world)
-    out = ho.mint(owner["token"], app)
-    _remember_mint(world, out)
-    code = ho.minted_code(out)
-    X(world)["code"] = code
-    X(world)["code_app"] = app
-    return code
 
 
 def _new_session_owner(world: World, role: str, username: str | None = None) -> dict:
@@ -80,14 +62,6 @@ def _settle(page) -> None:
     wait_streamed(page)
 
 
-@given(parsers.parse("a signed-in buyer named mallory with a fresh seller-target code"))
-@when(parsers.parse("a signed-in buyer named mallory with a fresh seller-target code"))
-@then(parsers.parse("a signed-in buyer named mallory with a fresh seller-target code"))
-def mallory(world: World) -> None:
-    owner = _new_session_owner(world, "buyer")
-    _fresh(world, ho.SELLER, owner)
-
-
 @given("a signed-in buyer who is a seller on the buyer app")
 @when("a signed-in buyer who is a seller on the buyer app")
 @then("a signed-in buyer who is a seller on the buyer app")
@@ -97,84 +71,6 @@ def seller_on_buyer_app(world: World) -> None:
         [{"name": "session", "value": owner["token"], "url": SETTINGS.base_url}]
     )
     X(world)["buyer_session_cookie"] = owner["token"]
-
-
-@given("a signed-in seller named bob who holds seller cookies")
-@when("a signed-in seller named bob who holds seller cookies")
-@then("a signed-in seller named bob who holds seller cookies")
-def bob(world: World) -> None:
-    owner = ho.new_user("seller", "bob")
-    X(world)["bob"] = owner
-    X(world)["bob_cookies"] = {"seller_session": owner["token"], "seller_refresh": owner["refresh"]}
-
-
-# ── peek ─────────────────────────────────────────────────────────────────────
-
-
-@given("the code is still unredeemed in the table")
-@when("the code is still unredeemed in the table")
-@then("the code is still unredeemed in the table")
-@given("the code stays unredeemed in the table")
-@when("the code stays unredeemed in the table")
-@then("the code stays unredeemed in the table")
-def unredeemed(world: World) -> None:
-    assert ho.redeemed_at_is_null(X(world)["code"])
-
-
-@given("the code is redeemed")
-@when("the code is redeemed")
-@then("the code is redeemed")
-def redeemed(world: World) -> None:
-    deadline = time.time() + 10
-    while time.time() < deadline:
-        if not ho.redeemed_at_is_null(X(world)["code"]):
-            return
-        time.sleep(0.3)
-    raise AssertionError("code was never redeemed")
-
-
-# ── handler over HTTP ────────────────────────────────────────────────────────
-@given(
-    parsers.parse('the {app} app receives GET "/auth/handoff" for the code with next "{next_path}"')
-)
-@when(
-    parsers.parse('the {app} app receives GET "/auth/handoff" for the code with next "{next_path}"')
-)
-@then(
-    parsers.parse('the {app} app receives GET "/auth/handoff" for the code with next "{next_path}"')
-)
-def get_handoff(world: World, app: str, next_path: str) -> None:
-    x = X(world)
-    with ho.app_client() as client:
-        x["resp"] = client.get(ho.handoff_url(app, x["code"], next_path))
-    if app == "seller" and x["resp"].status_code == 200:
-        forms = [f for f in ho.parse_page(x["resp"].text).forms if f["method"] == "post"]
-        if forms:
-            x["fields_key"] = (app, x["code"], next_path)
-            x["fields"] = dict(forms[0]["fields"])
-
-
-@given(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))
-@when(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))
-@then(parsers.parse('the HTML holds "{escaped}" and no executable script element for the name'))
-def escaped(world: World, escaped: str) -> None:
-    html = X(world)["resp"].text
-    assert X(world)["resp"].status_code == 200
-    assert escaped in html
-    assert "<script>alert(1)</script>" not in html
-
-
-@given(
-    parsers.parse('the admin app receives GET "/auth/handoff" for the code with next "{next_path}"')
-)
-@when(
-    parsers.parse('the admin app receives GET "/auth/handoff" for the code with next "{next_path}"')
-)
-@then(
-    parsers.parse('the admin app receives GET "/auth/handoff" for the code with next "{next_path}"')
-)
-def admin_get(world: World, next_path: str) -> None:
-    get_handoff(world, "admin", next_path)
 
 
 # ── browser ──────────────────────────────────────────────────────────────────

@@ -30,13 +30,6 @@ def admin_and_buyer(world: World, n: int) -> None:
     s["buyer"] = buyer
 
 
-@given("a signed-in seller")
-def signed_in_seller(world: World) -> None:
-    s = _s(world)
-    s.setdefault("admin_token", ue.admin_token(world))
-    s["seller"] = ue.register_user("seller", "ue_seller")
-
-
 @given("another active buyer")
 def other_buyer(world: World) -> None:
     _s(world)["other"] = ue.register_user("buyer", "ue_other")
@@ -48,11 +41,6 @@ def admin_bans_buyer(world: World, reason: str) -> None:
     s = _s(world)
     s["before"] = ue.active_session_count(s["buyer"]["token"])
     s["resp"] = ue.set_user_status(world, s["buyer"]["id"], "banned", reason)
-
-
-@when("audit is started again")
-def audit_up(world: World) -> None:
-    aud.start_audit(world)
 
 
 # ── Thens ────────────────────────────────────────────────────────────────

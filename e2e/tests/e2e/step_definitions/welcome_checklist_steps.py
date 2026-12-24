@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from pytest_bdd import given, then, when
 
 from config.settings import get_settings
-from src.api.services import AddressService, CartService, OrderService
+from src.api.services import AddressService, CartService
 from src.api.services.base_service import BaseService
 from src.constants import PageName, timeouts
 from src.models import User
@@ -120,7 +120,6 @@ def _seed_cart(world: World, buyer: dict[str, Any], price: int, quantity: int = 
 
 
 # ── givens ────────────────────────────────────────────────────────────────────
-@given("a welcome buyer holding a NEW_USER voucher is signed in")
 def welcome_buyer_with_voucher(world: World) -> None:
     buyer = _register_buyer()
     buyer["voucher"] = _wait_voucher(buyer["token"])
@@ -156,18 +155,6 @@ def pick_voucher(world: World) -> None:
     expect(offer).to_be_enabled(timeout=timeouts.NAVIGATION)
     checkout.wait_until_interactive(offer)
     offer.click()
-
-
-@when("the welcome buyer places an order")
-def place_order(world: World) -> None:
-    d2.place_order(world, d2.seed_shop())
-    orders = OrderService(token=_buyer(world)["token"])
-    _until(
-        lambda: orders.list_buyer_orders().get("orders"),
-        timeout_s=20,
-        what="the order to be listed",
-        interval_s=0.5,
-    )
 
 
 # ── thens ─────────────────────────────────────────────────────────────────────

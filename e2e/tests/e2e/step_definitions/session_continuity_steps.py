@@ -87,7 +87,6 @@ def _ex(world: World) -> dict:
 
 
 # ── givens: accounts ─────────────────────────────────────────────────────────
-@given("a registered buyer")
 def registered_buyer(world: World) -> None:
     username = fake.unique_username("continuity")
     _ex(world).update(username=username, password=SETTINGS.seed_password)

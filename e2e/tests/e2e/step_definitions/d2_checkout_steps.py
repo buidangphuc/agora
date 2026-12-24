@@ -87,13 +87,6 @@ def back_to_shipping(world: World) -> None:
     ).to_contain_text("Vận chuyển", timeout=timeouts.DEFAULT)
 
 
-@then(parsers.parse('the browser lands on "{path}"'))
-def lands_on(world: World, path: str) -> None:
-    world.page.wait_for_url(
-        re.compile(rf".*{re.escape(path)}(\?.*)?$"), timeout=timeouts.NAVIGATION
-    )
-
-
 # ── Shipping and payment steps ───────────────────────────────────────────
 @then("the payment cards fit the viewport without horizontal scroll")
 def payment_cards_mobile(world: World) -> None:

@@ -10,11 +10,11 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import Locator
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, then, when
 
 from config.settings import get_settings
 from src.api.services import (
@@ -135,18 +135,7 @@ def inviter_with_code(world: World) -> None:
     _make_inviter(world, "ri_inviter")
 
 
-@given("a seller with a published listing")
-def seller_with_listing(world: World) -> None:
-    _shop(world)
-
-
 # ── S1 / S4 ────────────────────────────────────────────────────────────────────
-
-
-@then(parsers.parse('the visitor is on the login page with returnUrl "{expected}"'))
-def on_login_with_return(world: World, expected: str) -> None:
-    query = parse_qs(urlsplit(world.page.url).query)
-    assert query.get("returnUrl") == [expected], world.page.url
 
 
 # ── register ──────────────────────────────────────────────────────────────────

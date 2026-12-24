@@ -103,7 +103,6 @@ def given_inviter(oic, name: str) -> None:
     oic.data.setdefault("ref_codes", {})[name] = body["code"]
 
 
-@when(parsers.parse('"{name}" registers through the gateway with the code of "{inviter}"'))
 def when_register_with_code(oic, name: str, inviter: str) -> None:
     _tap(oic)
     actor = _register(oic, name, oic.data["ref_codes"][inviter])

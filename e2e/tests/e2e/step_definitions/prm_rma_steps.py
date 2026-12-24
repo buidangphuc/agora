@@ -69,7 +69,6 @@ def seller_with_listing(prm, amount):
     prm.data["amount"] = amount
 
 
-@any_step(parsers.parse('"{b}" has paid an order of the listing'))
 def has_paid(prm, b):
     order_id, tx_id = p.place_and_pay(prm, p.buyer(prm, b), "L")
     prm.orders["order"] = order_id

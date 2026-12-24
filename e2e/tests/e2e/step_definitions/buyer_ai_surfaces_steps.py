@@ -18,7 +18,6 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
-from tests.e2e.flows import stop_container
 from tests.e2e.step_definitions.ai_interaction_steps import (
     _ask,
     _assistant,
@@ -26,13 +25,10 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
     _x,
     ensure_answerable,
 )
-from tests.e2e.support import ai_events_support as ai
 from tests.e2e.support import eval_stack as st
 from tests.e2e.support import labeler_role_support as lr
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
-
-_PLACEMENT = "assistant.suggestions"
 
 
 def _base(world: World) -> str:
@@ -84,35 +80,6 @@ def open_and_ask(world: World, question: str) -> None:
     _ask(world, question)
     expect(_cards(world).first).to_be_visible(timeout=timeouts.LONG)
     world.page.wait_for_timeout(1_000)
-
-
-@then(parsers.parse("the response status is {status:d}"))
-def status_is(world: World, status: int) -> None:
-    assert _x(world)["post_status"] == status, _x(world)["post_status"]
-
-
-def _impressions(world: World) -> list[dict]:
-    return [b for b in ai.all_beacons(world) if b.get("type") == "impression"]
-
-
-def _wait_impressions(world: World) -> list[dict]:
-    deadline = 15_000
-    waited = 0
-    while waited < deadline:
-        found = [i for i in _impressions(world) if i.get("placementId") == _PLACEMENT]
-        if found:
-            break
-        world.page.wait_for_timeout(500)
-        waited += 500
-    world.page.wait_for_timeout(int(ai.SETTLE_S * 1000))
-    return [i for i in _impressions(world) if i.get("placementId") == _PLACEMENT]
-
-
-@then("the assistant impression positions are 1 up to the number of cards")
-def positions(world: World) -> None:
-    found = _wait_impressions(world)
-    got = sorted(int(i.get("position", 0)) for i in found)
-    assert got == list(range(1, len(found) + 1)), got
 
 
 _HEX32 = re.compile(r"[0-9a-f]{32}")
@@ -179,13 +146,6 @@ def _wait_feedback(world: World, n: int = 1) -> None:
         if len(_x(world)["fb_calls"]["responses"]) >= n:
             return
         world.page.wait_for_timeout(250)
-
-
-@given("eval is stopped")
-def eval_stopped(world: World) -> None:
-    name = os.getenv("EVAL_CONTAINER", "agora-eval-1")
-    world.add_cleanup(stop_container(name))
-    _x(world)["eval_stopped"] = True
 
 
 def _buyer_session(world: World) -> tuple[str, str]:

@@ -78,11 +78,6 @@ def clicks_nav(world: World, name: str) -> None:
     link.click()
 
 
-@when("the seller reloads the page")
-def reloads(world: World) -> None:
-    world.page.reload(wait_until="domcontentloaded")
-
-
 @when("the seller submits a new voucher with PERCENT 10, quota 100 and a window starting tomorrow")
 def submits_voucher(world: World) -> None:
     st = _s(world)

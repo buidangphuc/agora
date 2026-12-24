@@ -172,19 +172,6 @@ def listing_with_image(world: World) -> None:
     _x(world)["image_keys"] = keys
 
 
-@given("a signed-in buyer")
-def signed_in_buyer(world: World) -> None:
-    token = AuthService().register(
-        fake.unique_username("seo_buyer"), SETTINGS.seed_password, "buyer"
-    )
-    _x(world)["token"] = token
-
-
-@given("a signed-in seller")
-def signed_in_seller(world: World) -> None:
-    _x(world)["token"], _ = _new_seller()
-
-
 @given("4 published listings of 2 sellers created one after another")
 def four_listings_two_sellers(world: World) -> None:
     sellers = [_new_seller(), _new_seller()]

@@ -187,16 +187,9 @@ def holds_three_documents(world: World) -> None:
     assert sub.get("documentCount") == 3, sub
 
 
-@then("the seller has no KYC submission")
-def still_no_submission(world: World) -> None:
-    assert kyc.count("kyc_submissions", _seller_id(world)) == 0
-    assert k.status_of(_token(world)) == k.NOT_SUBMITTED
-
-
 # ── Wallet ───────────────────────────────────────────────────────────────
 
 
-@when("the seller opens the payout dialog")
 def open_payout_dialog(world: World) -> None:
     page = _wallet(world)
     expect(page.payout_button).to_be_enabled(timeout=timeouts.NAVIGATION)
@@ -218,11 +211,3 @@ def confirm_payout(world: World) -> None:
     page.fill_bank_details()
     time.sleep(plp_stack.require_hold_wait() + 4)
     page.confirm_payout.click()
-
-
-# ── Buyer app and shop page ──────────────────────────────────────────────
-
-
-@then(parsers.parse("the response status is {code:d}"))
-def response_status(world: World, code: int) -> None:
-    assert _x(world)["status"] == code, _x(world)["status"]

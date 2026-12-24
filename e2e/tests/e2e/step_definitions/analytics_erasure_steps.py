@@ -182,11 +182,6 @@ def _seed_recsys(w, name: str) -> None:
 
 
 # ── featurestore ─────────────────────────────────────────────────────────
-@given(
-    parsers.parse(
-        'the featurestore online store holds user_activity and user_preferences keys of "{name}"'
-    )
-)
 def fs_keys(aue_world, name):
     uid = aue_world.actors[name].user_id
     keys = [fv.online_key(name, uid) for name in ("user_activity", "user_preferences")]

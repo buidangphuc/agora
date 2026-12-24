@@ -6,14 +6,11 @@ log through QueryAuditLog, and read-only SQL on identity_db for the persisted ro
 
 from __future__ import annotations
 
-import hashlib
 import os
-import re
 import subprocess
 import time
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
-from html.parser import HTMLParser
 
 import httpx
 
@@ -21,7 +18,6 @@ from config.settings import get_settings
 from tests.e2e.support import user_enforcement_support as ue
 
 PKG = "/platform.identity.v1.AuthService"
-MINT = f"{PKG}/CreateHandoffCode"
 REDEEM = f"{PKG}/RedeemHandoffCode"
 REFRESH = f"{PKG}/RefreshSession"
 SELLER = "HANDOFF_APP_SELLER"
@@ -72,17 +68,8 @@ def rpc(path: str, body: dict, token: str | None = None) -> Outcome:
     )
 
 
-def mint(token: str | None, app: str = SELLER) -> Outcome:
-    return rpc(MINT, {"targetApp": app}, token)
-
-
 def redeem(code: str, app: str = SELLER) -> Outcome:
     return rpc(REDEEM, {"code": code, "targetApp": app})
-
-
-def minted_code(out: Outcome) -> str:
-    assert out.ok, f"mint failed: {out.status} {out.body}"
-    return out.body.get("code", "")
 
 
 def new_user(role: str = "buyer", prefix: str = "ho") -> dict:
@@ -119,16 +106,6 @@ def _psql(sql: str) -> str:
     return proc.stdout.strip()
 
 
-def redeemed_at_is_null(code: str) -> bool:
-    digest = hashlib.sha256(code.encode()).hexdigest()
-    return (
-        _psql(
-            f"SELECT redeemed_at IS NULL FROM handoff_codes WHERE code_hash = decode('{digest}', 'hex');"
-        )
-        == "t"
-    )
-
-
 def container_logs(container: str, since_epoch: float) -> str:
     proc = subprocess.run(
         ["docker", "logs", "--since", str(int(since_epoch)), container],
@@ -137,65 +114,3 @@ def container_logs(container: str, since_epoch: float) -> str:
         timeout=60,
     )
     return proc.stdout + proc.stderr
-
-
-class _FormParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.forms: list[dict] = []
-        self.external: list[str] = []
-        self._text: list[str] = []
-        self._skip = False
-
-    def handle_starttag(self, tag, attrs):  # noqa: ANN001
-        a = {k: (v or "") for k, v in attrs}
-        if tag == "form":
-            self.forms.append(
-                {
-                    "method": a.get("method", "get").lower(),
-                    "action": a.get("action", ""),
-                    "fields": {},
-                }
-            )
-        elif tag == "input" and self.forms and a.get("name"):
-            self.forms[-1]["fields"][a["name"]] = a.get("value", "")
-        if tag in ("script", "link", "img", "iframe", "source", "video", "audio"):
-            ref = a.get("src") or a.get("href") or ""
-            if tag == "link" and a.get("rel", "") not in ("stylesheet", "preload", "icon"):
-                ref = ""
-            if re.match(r"^(https?:)?//", ref):
-                self.external.append(ref)
-        if tag in ("script", "style"):
-            self._skip = True
-
-    def handle_endtag(self, tag):  # noqa: ANN001
-        if tag in ("script", "style"):
-            self._skip = False
-
-    def handle_data(self, data):  # noqa: ANN001
-        if not self._skip:
-            self._text.append(data)
-
-
-def parse_page(html: str) -> _FormParser:
-    parser = _FormParser()
-    parser.feed(html)
-    return parser
-
-
-def app_client() -> httpx.Client:
-    return httpx.Client(follow_redirects=False, timeout=20)
-
-
-def app_origin(app: str) -> str:
-    s = get_settings()
-    return (
-        s.seller_base_url if app == "seller" else s.admin_base_url if app == "admin" else s.base_url
-    ).rstrip("/")
-
-
-def handoff_url(app: str, code: str, next_path: str | None = None) -> str:
-    q = f"?code={code}"
-    if next_path is not None:
-        q += f"&next={next_path}"
-    return f"{app_origin(app)}/auth/handoff{q}"
