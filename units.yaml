@@ -470,6 +470,11 @@ inputs:
     - "{gateway}/internal/edge/testdata/"
   identity:
     - "{compose}/services.yaml"
+  order:
+    - "{payment}/internal/payment/testdata/"
+  payment:
+    - "{order}/internal/events/testdata/"
+    - "{identity}/internal/identity/testdata/"
   promotion:
     - "{compose}/services.yaml"
   referral:

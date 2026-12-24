@@ -77,9 +77,11 @@ func (e *feeEnv) seed(ctx context.Context, t *testing.T, amount int64, age time.
 	}
 }
 
-func svcCtx(parent context.Context) context.Context {
-	return auth.WithPrincipal(parent, auth.Principal{ID: "svc-promotion", Type: auth.TypeService, Scopes: []string{"payment:write"}})
+func feeServiceCtx(parent context.Context, scopes ...string) context.Context {
+	return auth.WithPrincipal(parent, auth.Principal{ID: "svc-promotion", Type: auth.TypeService, Scopes: scopes})
 }
+
+func svcCtx(parent context.Context) context.Context { return feeServiceCtx(parent, "payment:write") }
 
 func feeSellerCtx(parent context.Context) context.Context {
 	return auth.WithPrincipal(parent, auth.Principal{ID: feeSeller, Type: auth.TypeUser, Scopes: []string{"payment:read", "payment:write", "listing.write"}})
@@ -445,6 +447,9 @@ func TestChargeSellerFeeAuthz(t *testing.T) {
 		{"A seller cannot charge a fee", feeSellerCtx(base), feeReq(1000, "sub:z:seller"), codes.PermissionDenied},
 		{"An admin cannot charge a fee", auth.WithPrincipal(base, auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"payment:write", "admin"}}), feeReq(1000, "sub:z:admin"), codes.PermissionDenied},
 		{"A seller with an invalid request is denied before validation", feeSellerCtx(base), feeReq(0, ""), codes.PermissionDenied},
+		{"A service without scopes cannot charge a fee", feeServiceCtx(base), feeReq(1000, "sub:z:svc"), codes.PermissionDenied},
+		{"A service that may only read payments cannot charge a fee", feeServiceCtx(base, "payment.internal.read", "payment:read"), feeReq(1000, "sub:z:reader"), codes.PermissionDenied},
+		{"A service of another domain cannot charge a fee", feeServiceCtx(base, "order.read"), feeReq(1000, "sub:z:order"), codes.PermissionDenied},
 		{"An unauthenticated call is rejected", base, feeReq(1000, "sub:z:anon"), codes.Unauthenticated},
 		{"A gateway anonymous principal is rejected", auth.WithPrincipal(base, auth.Principal{ID: "anonymous", Type: auth.TypeAnonymous}), feeReq(1000, "sub:z:anon2"), codes.Unauthenticated},
 	}
@@ -487,6 +492,41 @@ func TestChargeSellerFeeUnpayableAmountTellsWhetherBooked(t *testing.T) {
 				t.Fatalf("booked reference: want AlreadyExists, got %v", err)
 			}
 			if fees, got := e.feeEntries(base, t), e.balance(base, t); len(fees) != 1 || got != 301000 {
+				t.Fatalf("fees %+v balance %d, want one fee and 301000", fees, got)
+			}
+		})
+	}
+}
+
+func TestChargeSellerFeeReferenceBookedForAnotherSellerIsAConflict(t *testing.T) {
+	const other = "seller-fee-2"
+	for _, backend := range feeBackends() {
+		t.Run(backend, func(t *testing.T) {
+			ctx := t.Context()
+			e := newFeeEnv(ctx, t, backend, 0)
+			e.seed(ctx, t, 500000, 0)
+			if _, err := e.ledger.AppendEntry(ctx, store.LedgerEntry{
+				SellerID: other, Type: store.LedgerTypeOrderSettlement, Amount: 500000, ReferenceID: "seed-other",
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := e.h.ChargeSellerFee(svcCtx(ctx), feeReq(199000, "sub:a:1")); err != nil {
+				t.Fatal(err)
+			}
+			req := feeReq(199000, "sub:a:1")
+			req.SellerId = other
+			res, err := e.h.ChargeSellerFee(svcCtx(ctx), req)
+			if status.Code(err) != codes.AlreadyExists || res != nil {
+				t.Fatalf("want AlreadyExists without an entry, got %+v err=%v", res, err)
+			}
+			entries, _, err := e.ledger.ListEntries(ctx, other, 0, 100)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 1 || entries[0].Amount != 500000 {
+				t.Fatalf("the other seller's ledger changed: %+v", entries)
+			}
+			if fees, got := e.feeEntries(ctx, t), e.balance(ctx, t); len(fees) != 1 || got != 301000 {
 				t.Fatalf("fees %+v balance %d, want one fee and 301000", fees, got)
 			}
 		})
