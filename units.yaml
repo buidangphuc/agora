@@ -464,6 +464,8 @@ inputs:
     - "{recsys}/tests/golden/"
     - "{modelserve}/tests/golden/"
     - "{compose}/infra.yaml"
+  search:
+    - "{modelserve}/tests/golden/"
   gateway:
     - "{web}/analytics/testdata/"
   admin:
@@ -486,10 +488,13 @@ inputs:
   recsys:
     - "{modelregistry}/"
     - "{featurestore}/tests/golden/"
+    - "{ai}/app/modules/business/recommendation/contract/"
     - "{compose}/infra.yaml"
     - "{compose}/services.yaml"
     - "{compose}/topics.txt"
     - "{analytics}/internal/config/config.go"
+  forecast:
+    - "{analytics}/internal/export/testdata/"
   finetune:
     - "{modelregistry}/"
     - "{compose}/services.yaml"

@@ -2,6 +2,7 @@ import asyncio
 import math
 import re
 import time
+import unicodedata
 import uuid
 from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol
@@ -18,7 +19,10 @@ from app.modules.business.ai_assistant.arms import (
     guard_overrides,
 )
 from app.modules.business.ai_assistant.classifier import classify_feature
-from app.modules.business.ai_assistant.grounding import ListingGrounding
+from app.modules.business.ai_assistant.grounding import (
+    ListingGrounding,
+    amount_in_dong,
+)
 from app.modules.business.ai_assistant.guard import AnswerGuard
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
@@ -98,7 +102,35 @@ ASSISTANT_SYSTEM_PROMPT: Final = (
     "Không bịa sản phẩm hay giá."
 )
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
-_PRICE_MENTION = re.compile(r"(\d[\d.,]*)\s*(?:đ|₫|vnđ|vnd)(?!\w)", re.IGNORECASE)
+_THOUSAND: Final = r"k|nghìn|nghin|ngàn|ngan"
+_MILLION: Final = r"triệu|trieu|tr"
+_PRICE_WORD: Final = (
+    r"\b(?:gi[áa](?:[\s:]+(?:ch[ỉi]|c[òo]n|c[óo]|l[àa]))*|ch[ỉi]|c[òo]n)"
+    r"(?:[\s:]+(?:kho[ảa]ng|t[ừu]|t[ầa]m))?[\s:]*"
+)
+_MILLION_AND_THOUSAND = re.compile(
+    rf"(\d+)\s*(?:{_MILLION})\s*(\d{{1,3}})\s*(?:{_THOUSAND})(?!\w)"
+)
+_MILLION_AND_FRACTION = re.compile(r"(\d+)tr(\d{1,3})(?:đ|₫)?(?!\w)")
+_PRICE_MENTION = re.compile(
+    r"(\d+(?:[.,]\d+)*)\s*"
+    rf"(?:({_THOUSAND}|{_MILLION})|đ|₫|đồng(?!\s+hồ)|vnđ|vnd|(?<=[.,]\d{{3}})\s*dong)(?!\w)"
+)
+_BARE_PRICE = re.compile(
+    rf"(?=\bgi[áa]\b){_PRICE_WORD}(\d{{1,3}}(?:[.,]\d{{3}})+)"
+    rf"(?!\w|[.,]\d|\s*(?:{_THOUSAND}|{_MILLION})(?!\w))"
+)
+_RESOLUTION = re.compile(rf"({_PRICE_WORD})?(?<![\w.,])[2458]k(?!\w)")
+
+
+def _prices_in(text: str) -> list[int | None]:
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = _MILLION_AND_THOUSAND.sub(lambda m: f"{m[1]}.{int(m[2]):03d}tr", text)
+    text = _MILLION_AND_FRACTION.sub(r"\1.\2tr", text)
+    text = _RESOLUTION.sub(lambda m: m[0] if m[1] else " ", text)
+    mentions = _PRICE_MENTION.findall(text)
+    mentions += [(digits, "") for digits in _BARE_PRICE.findall(text)]
+    return [amount_in_dong(digits, strip_accents(unit)) for digits, unit in mentions]
 
 
 def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
@@ -107,11 +139,7 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
     bold = [b.strip().casefold() for b in _BOLD.findall(text)]
     if not bold or any(b not in titles for b in bold):
         return False
-    for raw in _PRICE_MENTION.findall(text):
-        digits = re.sub(r"[.,]", "", raw)
-        if not digits or int(digits) not in prices:
-            return False
-    return True
+    return all(price in prices for price in _prices_in(_BOLD.sub(" ", text)))
 
 
 def _reported_usage(result: Any) -> TokenUsage | None:

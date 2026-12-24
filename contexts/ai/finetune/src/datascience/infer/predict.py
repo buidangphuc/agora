@@ -69,7 +69,7 @@ class Predictor:
                 except json.JSONDecodeError:
                     bad += 1
                     continue
-                if self.text_field not in obj:
+                if self.text_field not in obj or obj[self.text_field] is None:
                     bad += 1
                     continue
                 rows.append(obj)

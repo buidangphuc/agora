@@ -288,6 +288,8 @@ features:
   - eval-batches
   status: not-testable
   tests:
+    integration:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestParallelNextTaskCallsBuildOneQueue"
     unit:
       - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestNextTaskStableUntilAnswered_EB08"
   notes: "VERIFIED BY the tests above; no e2e scenario."

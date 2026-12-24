@@ -18,7 +18,7 @@ class DataValidation:
         tf, lf = self.config.text_field, self.config.label_field
 
         missing = sum(1 for r in rows if tf not in r or lf not in r)
-        empty_text = sum(1 for r in rows if not str(r.get(tf, "")).strip())
+        empty_text = sum(1 for r in rows if r.get(tf) is None or not str(r[tf]).strip())
         null_label = sum(1 for r in rows if r.get(lf) in (None, ""))
         status = missing == 0 and empty_text == 0 and null_label == 0
 
