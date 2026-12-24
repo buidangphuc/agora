@@ -468,6 +468,8 @@ inputs:
     - "{compose}/services.yaml"
   referral:
     - "{compose}/services.yaml"
+  notification:
+    - "{chat}/internal/events/testdata/"
   recsys:
     - "{modelregistry}/"
   finetune:

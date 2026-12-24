@@ -156,6 +156,11 @@ def test_the_shared_consent_cookie_table_is_an_input_of_the_gateway():
     assert "gateway" in {u.id for u in REAL.affected([table], "go")}
 
 
+def test_the_golden_chat_event_is_an_input_of_notification():
+    golden = REAL.expand("{chat}/internal/events/testdata/chat_message_event.golden.json")
+    assert {"chat", "notification"} <= {u.id for u in REAL.affected([golden], "go")}
+
+
 def test_a_glob_that_matches_no_tracked_file_fails():
     cfg = asdlc_config.load()
     cfg["routing"] = {**cfg["routing"], "pii": [*cfg["routing"]["pii"], "team-ghost/**"]}
