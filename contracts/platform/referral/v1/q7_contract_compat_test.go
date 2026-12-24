@@ -589,7 +589,7 @@ func TestQ7_GetMyAccountResponseRoundTrips(t *testing.T) {
 	f := loadFile(t, identityFile)
 	m, _ := f.mustMessage(t, "GetMyAccountResponse")
 	ts := timestampBytes(time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC).Unix())
-	in := map[string]any{"user_id": "u-1", "created_at": ts}
+	in := map[string]any{"user_id": "u-1", "created_at": ts, "email": "a@b.vn", "email_verified": true, "pending_email": "c@d.vn"}
 	if got := decode(t, m.Field, encode(m, in)); !reflect.DeepEqual(got, in) {
 		t.Errorf("round-trip = %v, want %v", got, in)
 	}
