@@ -1,0 +1,20 @@
+global:
+  registry: localhost:5001
+  imagePullPolicy: IfNotPresent
+  env:
+    ENV: local
+    KAFKA_BROKERS: redpanda:9092
+image:
+  pullPolicy: IfNotPresent
+secrets:
+  enabled: false
+networkPolicy:
+  enabled: false
+autoscaling:
+  enabled: false
+rollout:
+  enabled: false
+replicas: 1
+resources:
+  requests: { cpu: 10m, memory: 32Mi }
+  limits: { cpu: 500m, memory: 256Mi }

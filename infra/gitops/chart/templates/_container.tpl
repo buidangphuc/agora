@@ -38,10 +38,10 @@ The output is byte-identical to the pre-canary inline Deployment pod spec.
   resources:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- if .Values.secrets.enabled }}
+  {{- if or .Values.secrets.enabled .Values.secrets.existingSecret }}
   envFrom:
     - secretRef:
-        name: {{ .Values.name }}-env
+        name: {{ ternary (printf "%s-env" .Values.name) .Values.secrets.existingSecret .Values.secrets.enabled }}
   {{- end }}
   {{- with include "service.env" . | fromYaml }}
   env:
