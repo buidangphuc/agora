@@ -28,7 +28,6 @@ from tests.e2e.step_definitions.plp_steps import (
     any_step,
 )
 from tests.e2e.step_definitions.prm_pay_steps import *  # noqa: F401,F403
-from tests.e2e.step_definitions.seller_fee_charge_steps import *  # noqa: F401,F403
 from tests.e2e.support import multishop_support as ms
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_stack as stack

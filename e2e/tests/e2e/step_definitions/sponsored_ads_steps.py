@@ -1,4 +1,4 @@
-"""Steps for ads/sponsored_click.feature (change promotion-ads-serving).
+"""Steps for sponsored slots and clicks (change promotion-ads-serving).
 
 Black box through the gateway (Connect JSON); campaign state is read through ListMyAdCampaigns.
 """
@@ -132,15 +132,6 @@ def buyer_lists(world: World, placement: str, limit: int) -> None:
     st["ad_resp"] = _list(_buyer_token(world), placement, st["ad_category"], limit)
 
 
-@when(
-    parsers.parse(
-        'an anonymous caller lists the sponsored slots for placement "{placement}" with limit {limit:d}'
-    )
-)
-def anon_lists(world: World, placement: str, limit: int) -> None:
-    _x(world)["ad_resp"] = _list(None, placement, "", limit)
-
-
 @when("the buyer records a click for the served token")
 def buyer_clicks(world: World) -> None:
     st = _x(world)
@@ -149,47 +140,9 @@ def buyer_clicks(world: World) -> None:
     )
 
 
-@then("the slots contain that listing with a non-empty impression token")
-def slots_contain(world: World) -> None:
-    slot = _slot_for(world)
-    assert (
-        slot is not None
-    ), f"listing {_x(world)['ad_listing']} not in slots: {_x(world)['ad_resp'].text}"
-    assert slot.get("impressionToken"), slot
-    assert slot.get("campaignId") == _x(world)["ad_campaign"], slot
-
-
-@then(
-    parsers.parse(
-        "the slots hold 1 to {limit:d} entries that expose only the listing id, "
-        "the campaign id and a non-empty impression token"
-    )
-)
-def slots_bounded(world: World, limit: int) -> None:
-    slots = _slots(_x(world)["ad_resp"])
-    assert 1 <= len(slots) <= limit, f"expected 1..{limit} slots: {slots}"
-    for slot in slots:
-        assert set(slot) <= {"listingId", "campaignId", "impressionToken"}, slot
-        assert slot.get("listingId") and slot.get("impressionToken"), slot
-
-
 @then("the slots do not contain that listing")
 def slots_absent(world: World) -> None:
     assert _slot_for(world) is None, f"listing still served: {_x(world)['ad_resp'].text}"
-
-
-@then("the slots expose only the listing id, the campaign id and the impression token")
-def slots_minimal(world: World) -> None:
-    slot = _slot_for(world)
-    assert slot is not None
-    assert set(slot) <= {"listingId", "campaignId", "impressionToken"}, slot
-
-
-@then(parsers.parse("the seller's campaign reads impressions {impressions:d} and spent {spent:d}"))
-def campaign_impressions(world: World, impressions: int, spent: int) -> None:
-    campaign = _my_campaign(world)
-    assert int(campaign.get("impressions", 0)) == impressions, campaign
-    assert int(campaign.get("spent", 0)) == spent, campaign
 
 
 def _click(world: World, charged: bool) -> None:
@@ -201,20 +154,3 @@ def _click(world: World, charged: bool) -> None:
 @then("the click is charged and names the listing")
 def click_charged(world: World) -> None:
     _click(world, True)
-
-
-@then("the click is not charged and names the listing")
-def click_not_charged(world: World) -> None:
-    _click(world, False)
-
-
-@then(
-    parsers.parse(
-        'the seller\'s campaign reads spent {spent:d} and clicks {clicks:d} with status "{status}"'
-    )
-)
-def campaign_spent(world: World, spent: int, clicks: int, status: str) -> None:
-    campaign = _my_campaign(world)
-    assert int(campaign.get("spent", 0)) == spent, campaign
-    assert int(campaign.get("clicks", 0)) == clicks, campaign
-    assert campaign.get("status") == status, campaign

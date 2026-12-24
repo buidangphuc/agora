@@ -16,6 +16,7 @@ The system SHALL let an admin deactivate a voucher so that no new reservation is
 #### Scenario: V1a next reservation is refused
 - **WHEN** `ValidateAndReserve` is called for SALE10 after the stop
 - **THEN** the system SHALL return `valid=false, reason=inactive`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_inactive_test.go` `TestValidateAndReserve_V1a_inactiveRefusedWithReason`, `TestValidateAndReserve_V1b_inactiveCreatesNoHold`; `edge/gateway/internal/edge/promotion_admin_test.go` `TestV6_AdminDeactivateVoucherForwarded`; `contexts/growth/promotion/internal/rpc/voucher_admin_test.go` `TestDeactivateVoucherReturnsInactiveWithTimestamp_V1`
 
 #### Scenario: V1b no hold is created
 - **WHEN** `ValidateAndReserve` is refused with `inactive`
@@ -399,10 +400,12 @@ The documentation SHALL no longer list gaps G9, G10 and G11.
 #### Scenario: V34 gaps removed
 - **WHEN** a reader opens `docs/frontend/gaps.md` after this change
 - **THEN** the file SHALL contain no row whose id is G9, G10 or G11
+- **VERIFIED BY**: `tools/asdlc/tests/test_frontend_gaps_doc.py` `test_closed_gaps_stay_closed`
 
 #### Scenario: V35 other gaps untouched
 - **WHEN** a reader compares `docs/frontend/gaps.md` on the branch with the base this change is applied to
 - **THEN** rows G9, G10 and G11 are removed, no row is added, and every remaining row is byte-identical to the base, without any other change
+- **VERIFIED BY**: `tools/asdlc/tests/test_frontend_gaps_doc.py` `test_gaps_table_is_well_formed`
 
 ### Requirement: CreateVoucher refuses invalid terms
 

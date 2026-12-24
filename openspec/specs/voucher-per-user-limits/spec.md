@@ -17,7 +17,7 @@ After the existing checks, `ValidateAndReserve` SHALL apply, in this order: (1) 
 #### Scenario: The owner uses the voucher once
 - **WHEN** owner A reserves the voucher with subtotal 200000, the hold is committed, and A reserves it again with a new reservation id
 - **THEN** the first call returns valid with discount 20000 (30000 for the invited voucher); the second returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT`
-- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/voucher_per_user.feature` `The owner uses the voucher once`; unit `contexts/growth/promotion/internal/voucher` `TestSingleUseOwnerVoucher`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_user_test.go` `TestSingleUseOwnerVoucher`, `TestOwnerMismatchRefused`; `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestPerUserLimitRace`; `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersFilters`; `contexts/growth/promotion/internal/store/voucher_reservation_integrity_test.go` `TestPostgresReservationBindCommitRelease`
 
 #### Scenario: Subtotal below the minimum spend is refused for a VOUCHER_KIND_NEW_USER voucher
 - **WHEN** the owner reserves with subtotal 99999 and then with subtotal 100000
@@ -47,7 +47,7 @@ After the existing checks, `ValidateAndReserve` SHALL apply, in this order: (1) 
 #### Scenario: new_user_only refuses a buyer with a completed order
 - **WHEN** a voucher has `new_user_only = true` and `HasCompletedOrder` answers true for buyer B
 - **THEN** `ValidateAndReserve` returns `valid=false` with reason `VOUCHER_NOT_ELIGIBLE` and creates no hold
-- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/voucher_per_user.feature` `new_user_only refuses a buyer with a completed order`; unit `contexts/growth/promotion/internal/voucher` `TestNewUserOnlyRefusesExistingCustomer`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_user_test.go` `TestNewUserOnlyRefusesExistingCustomer`, `TestNewUserOnlyAcceptsNewBuyer`, `TestNewUserOnlyFailsClosed`; `contexts/growth/promotion/internal/upstream/order_test.go` `TestHasCompletedOrderAnswers`; `contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go` `TestQ7HasCompletedOrder_ServiceWithOrderReadGetsAnswer`; `contexts/ordering/order/internal/store/q7_has_completed_order_test.go` `TestQ7HasCompletedOrder_Postgres`
 
 #### Scenario: new_user_only accepts a buyer with no completed order
 - **WHEN** `HasCompletedOrder` answers false for buyer B on a `new_user_only` voucher, subtotal above min spend

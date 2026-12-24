@@ -1,72 +1,20 @@
-"""Steps for promotion-plan-billing: plan subscribe, cancel and lapse through the gateway.
+"""Steps for promotion-plan-billing: the plan fee in the seller's wallet ledger.
 
-Built on the payment-ledger steps (`plp_steps`) for the funded seller. The lapse scenario moves
-current_period_end into the past in promotion_db and then waits for the stack's own renewal
-sweep; no route is faked.
+Built on the payment-ledger steps (`plp_steps`) for the funded seller.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import parsers, then
 
 from tests.e2e.step_definitions.plp_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.plp_steps import _seller
 from tests.e2e.support import plp_support as p
-from tests.e2e.support.oic_order_support import Actor, code_of, ok, post, register
-
-SUBSCRIPTION = "/platform.promotion.v1.SubscriptionService"
-
-
-def _my_subscription(w, actor: Actor) -> dict | None:
-    return ok(post(w, actor, SUBSCRIPTION, "GetMySubscription", {})).get("subscription") or None
-
-
-def _entitlement_tier(w, actor: Actor) -> str:
-    body = ok(post(w, actor, SUBSCRIPTION, "GetEntitlements", {"sellerId": actor.user_id}))
-    return body.get("plan", "")
+from tests.e2e.support.oic_order_support import Actor
 
 
 def _fees(w, actor: Actor) -> list[dict]:
     return p.rows(w, actor, "SUBSCRIPTION_FEE")
-
-
-@given("a seller with no wallet funds")
-def seller_without_funds(plp):
-    register(plp, "seller", "seller")
-
-
-@given(parsers.parse('the seller subscribes to "{plan}" through the gateway'))
-@when(parsers.parse('the seller subscribes to "{plan}" through the gateway'))
-def seller_subscribes(plp, plan):
-    plp.responses["last"] = post(plp, _seller(plp), SUBSCRIPTION, "Subscribe", {"planId": plan})
-    plp.data["subscribe_plan"] = plan
-
-
-@then("the subscription call succeeds")
-def call_succeeds(plp):
-    ok(plp.responses["last"])
-
-
-@then("the subscription call fails with FAILED_PRECONDITION")
-def call_failed_precondition(plp):
-    got = plp.responses["last"]
-    assert code_of(got) == "failed_precondition", f"{got.status_code}: {got.text[:300]}"
-
-
-@then(
-    "the seller's subscription is PRO ACTIVE with auto-renew and a period end about 30 days ahead"
-)
-def seller_is_pro(plp):
-    sub = _my_subscription(plp, _seller(plp))
-    assert sub, "GetMySubscription is empty after a successful Subscribe"
-    assert sub.get("tier") == "PLAN_TIER_PRO", sub
-    assert sub.get("status") == "SUBSCRIPTION_STATUS_ACTIVE", sub
-    assert sub.get("autoRenew") is True, sub
-    end = datetime.fromisoformat(sub["currentPeriodEnd"].replace("Z", "+00:00"))
-    delta = end - datetime.now(timezone.utc)
-    assert timedelta(days=29, hours=23) < delta <= timedelta(days=30, minutes=5), delta
 
 
 @then(parsers.parse("the seller's ledger holds exactly one SUBSCRIPTION_FEE of {amount:d}"))
@@ -74,8 +22,3 @@ def one_fee(plp, amount):
     fees = _fees(plp, _seller(plp))
     assert len(fees) == 1, f"expected one SUBSCRIPTION_FEE, got {fees}"
     assert int(fees[0]["amount"]) == amount, fees[0]
-
-
-@then("the seller has no subscription")
-def seller_has_none(plp):
-    assert _my_subscription(plp, _seller(plp)) is None

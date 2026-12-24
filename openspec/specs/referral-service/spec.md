@@ -383,7 +383,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 #### Scenario: A sweep releases within twice the interval
 - **WHEN** the stack runs with `REFERRAL_RELEASE_SWEEP_INTERVAL=1s` and `RETURN_WINDOW=3s`, and an invitee's first order completes
 - **THEN** the inviter's reward is `RELEASED` within `RETURN_WINDOW` plus 2 seconds and `released_xu` shows 10000 through `GetMyReferral`
-- **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` scenario "A sweep releases within twice the interval"
+- **VERIFIED BY**: `contexts/growth/referral/internal/referral/sweeper_test.go` `TestSweepReleasesDueReward`, `TestSweepKeepsFutureReward`; `contexts/growth/referral/internal/store/attribution_pg_test.go` `TestConcurrentSweepReleasesOnce`; `contexts/growth/referral/internal/app/reward_release_test.go` `TestAppReleasesADueRewardWithinTwiceTheInterval`
 
 ### Requirement: The service publishes through the outbox and runs consumers and the sweeper under the lifecycle
 
@@ -417,7 +417,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 #### Scenario: Invite attribution works end to end through the chain
 - **WHEN** a visitor registers through the gateway with `referral_code` of `alice`, and then completes a first order
 - **THEN** `ReferralAttributed` is observed on `referral.events` within 10 seconds of registering, and `alice`'s `GetMyReferral` shows `pending_xu` 10000 after the order completes
-- **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` scenario "Invite attribution works end to end through the chain"
+- **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` `A return before release voids the reward and the next order qualifies`; `contexts/growth/referral/internal/consumer/identity_test.go` `TestUserRegisteredAttributes`; `contexts/growth/referral/internal/consumer/order_test.go` `TestOrderCompletedCreatesPendingReward`, `TestSecondOrderDoesNotCreateSecondReward`; `contexts/growth/referral/internal/app/workers_test.go` `TestAppAttributesFromIdentityEventsAndDeadLettersMalformedOnes`
 
 #### Scenario: A running call keeps the whole shutdown grace
 - **WHEN** the service is stopped with `SHUTDOWN_GRACE=5s` while a call waits for a lock, and the lock is released 4.6 s later

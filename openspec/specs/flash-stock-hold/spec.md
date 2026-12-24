@@ -12,7 +12,7 @@
 #### Scenario: Reserve holds the units of an active campaign
 - **WHEN** the order service reserves 2 units with the campaign's exact `sale_price` on an active campaign with `stock_cap` 5, `stock_sold` 0 and no holds
 - **THEN** the response is `reserved=true` with an empty `reason` and `GetFlashSaleStock.remaining` is 3
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`
 
 #### Scenario: Reserve is idempotent on the reservation id
 - **WHEN** the same `reservation_id` is reserved twice with identical fields on a campaign with `stock_cap` 5
@@ -130,7 +130,7 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Commit adds the quantity to stock_sold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is committed
 - **THEN** the response is `committed=true`, the campaign's `stock_sold` is 2, and `GetFlashSaleStock.remaining` is 3
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`
 
 #### Scenario: Commit is idempotent
 - **WHEN** the same hold is committed twice
@@ -169,7 +169,7 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Release returns the units of an active hold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is released
 - **THEN** the response is `released=true` and `GetFlashSaleStock.remaining` is 5
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`
 
 #### Scenario: Release returns the units of a committed hold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is committed and then released
@@ -242,7 +242,7 @@ The three RPCs `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlash
 #### Scenario: The order service principal is served
 - **WHEN** a service principal `service-order` with scope `promotion.reserve` calls reserve, commit and release in turn
 - **THEN** each call returns OK
-- **VERIFIED BY**: e2e `features/promo/flash_sale_stock_hold.feature` "The order service principal is served"
+- **VERIFIED BY**: `contexts/ordering/order/internal/upstream/principal_test.go` `TestServiceFlashClientSendsServicePrincipal`; `contexts/growth/promotion/internal/rpc/flashsale_hold_test.go` `TestFlashHoldRPCsAreServiceOnly`
 
 ### Requirement: Holds are persisted in a migration-managed table
 

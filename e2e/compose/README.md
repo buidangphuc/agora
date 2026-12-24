@@ -51,7 +51,6 @@ its file.
 | `@overlay_ga4_fixture` | `analytics` | every overlay here |
 | `@overlay_ga4_relay_e2e` | `ga4-relay` | every overlay here |
 | `@overlay_ga4_user_id` | `buyer` | every overlay here |
-| `@overlay_referral_reward` | `referral`, `order` | every overlay here; not the return-window scenarios, which need the standing 20 s |
 | `@overlay_eval_dashboards` | `prometheus` | every overlay here; not the metrics scenarios, because it drops the `ai` scrape job |
 
 `handoff-ttl` and `legal-versions` both set `identity`, like `account-deletion`: no scenario
@@ -61,7 +60,7 @@ uses either of the two today. `assistant-guard`, `llm-fake-langfuse` and `langfu
 `@needs_langfuse` marks the eval scenarios that post traces to the local Langfuse: the same run starts the `langfuse`
 profile for them and stops it afterwards. For `@needs_next_dev` it starts the buyer app of the test tree under `next dev` on
 a free port, points `BASE_URL` at it and stops it (log: `next-dev.log` in the state directory of the env); the first run
-installs the npm workspace. `@needs_git` names a mode the run does not give: the test tree is a git checkout.
+installs the npm workspace.
 
 | Overlay | Used by | Effect |
 |---|---|---|
@@ -76,7 +75,6 @@ installs the npm workspace. `@needs_git` names a mode the run does not give: the
 | `ga4-user-id.override.yaml` | `tracking/ga4_destination.feature` (`@overlay_ga4_user_id`) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
 | `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
 | `handoff-ttl.override.yaml` | no scenario today | `identity` `ENV=test`, `HANDOFF_TTL_OVERRIDE=5s`; the other hand-off scenarios need the 60 s default |
-| `referral-reward.override.yaml` | `referral/referral_reward.feature` | `referral` 1 s sweep and a daily cap of 2, `order` `RETURN_WINDOW=3s` (replaces the standing 20 s) |
 
 ## The LLM fake (change ai-path-resilience)
 
@@ -171,7 +169,6 @@ where `<e2e env>` names the project's containers (`POSTGRES_CONTAINER`, `REDIS_C
 | GA4 export import | `test_ga4_export_import.py` | `analytics` | `ga4-fixture.override.yaml` on `analytics` | `ANALYTICS_CONTAINER`, `WAREHOUSE_DB_PATH=/data/analytics.duckdb` | - | the file |
 | Search tombstones | `test_srm_deletes.py` | search-indexer | - | - | - | the file |
 | Metrics | `test_cockpit_metrics.py`, `test_session_revocation.py` | `prometheus`, `otel-collector` (profile `observability`: name them in `up`, with `OTEL_ENABLED=true` for the gateway) | - | `PROMETHEUS_URL` (default `http://localhost:9090`) | - | each file; the denylist expiry scenario can fail right after a gateway restart, rerun the file |
-| Git-backed checks | `test_promotion_admin_vouchers.py` | base stack | - | - | - | run from a git checkout (the tests shell out to `git`) |
 | Seller categories | `test_seller.py` | base stack, seller app | - | - | `docker exec -i <postgres container> psql -U listing_svc -d listing_db < e2e/scripts/seed_base_categories.sql` (inserts the base categories, `ON CONFLICT DO NOTHING`, touches nothing else) | the file |
 | UI catalogue | `test_ui_components.py` | base stack, buyer app under `next dev` (`/dev/ui` only exists there) | - | `BASE_URL=http://localhost:<dev port>` | `cd apps/buyer && NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080 GATEWAY_URL=http://localhost:8080 NEXT_PUBLIC_MEDIA_BASE_URL=http://localhost:9000/listing-images npm run dev -- -p <dev port>` | the file |
 | Modelserve, hybrid search, assistant grounding | `test_modelserve.py`, `test_hybrid_retrieval.py`, `test_assistant_grounding.py` | qdrant, `tei-fake`, `modelserve`, `search`, search-indexer, ai | - | `MODELSERVE_URL` (default `http://localhost:18100`), `MS_ROUTER_CONTAINER` | - | each file |

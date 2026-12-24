@@ -22,7 +22,7 @@ from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
 from src.core.base_page import goto_streamed
 from src.models import Listing, User
-from src.pages import HomePage, SearchPage, VouchersPage
+from src.pages import HomePage, SearchPage
 from src.utils import data as fake
 from src.utils import get_test_data_manager
 from tests.e2e.flows import login_via_api
@@ -226,22 +226,6 @@ def voucher_seeded(world: World) -> None:
         api.close()
     assert (resp.get("voucher") or {}).get("code") == code, f"CreateVoucher failed: {resp}"
     world.state.extra["voucher_code"] = code
-
-
-@then("the vouchers hub lists the seeded voucher")
-def hub_lists_seeded_voucher(world: World) -> None:
-    page: VouchersPage = world.get_page(PageName.VOUCHERS)  # type: ignore[assignment]
-    expect(page.card_by_code(world.state.extra["voucher_code"])).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then('no voucher card offers a "Lưu mã" button')
-def no_save_button(world: World) -> None:
-    page: VouchersPage = world.get_page(PageName.VOUCHERS)  # type: ignore[assignment]
-    expect(page.voucher_cards.first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.save_voucher_buttons).to_have_count(0)
-    assert world.page.get_by_text("Đã lưu", exact=True).count() == 0
 
 
 # ── tracking (unchanged behaviour) ───────────────────────────────────────

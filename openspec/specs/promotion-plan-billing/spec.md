@@ -191,12 +191,12 @@ The stack SHALL charge a real wallet through `payment` for a plan subscribed thr
 #### Scenario: Seller upgrades to PRO and the wallet is debited
 - **WHEN** a seller with a withdrawable balance of at least 199000 calls `Subscribe(plan_pro)` through the gateway
 - **THEN** `GetMySubscription` shows PRO ACTIVE with a period end 30 days ahead and the wallet shows one SUBSCRIPTION_FEE of -199000
-- **VERIFIED BY**: e2e `features/promotion/seller_plan_billing.feature` "Seller upgrades to PRO and the wallet is debited"
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/seller_plans.feature` `Paying subscription end to end`; `contexts/growth/promotion/internal/subscription/billing_test.go` `TestSubscribeUpgradeChargesAndActivates`
 
 #### Scenario: Seller without funds cannot upgrade
 - **WHEN** a seller with a zero wallet calls `Subscribe(plan_pro)` through the gateway
 - **THEN** the call fails with FAILED_PRECONDITION and `GetMySubscription` is still empty
-- **VERIFIED BY**: e2e `features/promotion/seller_plan_billing.feature` "Seller without funds cannot upgrade"
+- **VERIFIED BY**: `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`; `contexts/growth/promotion/internal/rpc/subscription_billing_test.go` `TestSubscribeMapsPaymentFailures`; `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable`
 
 #### Scenario: Cancelled plan lapses at period end
 - **WHEN** a PRO seller cancels and the period end is brought forward by the test hook of the stack and the sweep runs

@@ -5,7 +5,7 @@ Feature: Cart and checkout UI
   So that I can review and pay for my order with confidence
 
   # Extends buyer/cart_management.feature (quantity, clear), buyer/purchase.feature
-  # (reach checkout), promo/vouchers.feature (voucher redemption), payment/mock_pay.feature
+  # (reach checkout), journeys/buyer_full_funnel_journey.feature (voucher redemption), payment/mock_pay.feature
   # and order/saga_compensation.feature; none of their scenarios is repeated here.
 
   Scenario: Rapid double click creates one order

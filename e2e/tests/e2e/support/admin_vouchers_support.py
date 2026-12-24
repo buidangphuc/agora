@@ -218,13 +218,6 @@ def redeem(code: str, times: int) -> None:
         assert cstatus == "ok" and cbody.get("committed"), f"seed commit failed: {cstatus} {cbody}"
 
 
-def backdate_end(code: str) -> None:
-    fh.psql(
-        "UPDATE vouchers SET starts_at = now() - interval '3 days', ends_at = now() - interval '1 hour' "
-        f"WHERE code = {fh.sql_lit(code)}"
-    )
-
-
 def audit_count(world: World, code: str, action: str) -> int:
     return len(
         [
