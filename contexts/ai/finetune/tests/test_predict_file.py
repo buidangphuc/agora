@@ -73,3 +73,16 @@ def test_bad_input_lines_shift_no_label_and_no_resume_point(files, done):
     assert [json.loads(line) for line in target.read_text(encoding="utf-8").splitlines()] == [
         _output(i) for i in range(5)
     ]
+
+
+def test_a_null_text_is_skipped_and_never_scored(files):
+    source, target = files
+    source.write_text(
+        _line(_input(0)) + _line({"id": "x", "text": None}) + _line(_input(1)), encoding="utf-8"
+    )
+    predictor = EchoPredictor()
+
+    assert predictor.predict_file(source, target) == 2
+
+    assert predictor.batches == [TEXTS[:2]]
+    assert target.read_text(encoding="utf-8") == _line(_output(0)) + _line(_output(1))
