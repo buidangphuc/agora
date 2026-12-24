@@ -345,7 +345,13 @@ features:
       - And when the recommendation service returns UNAVAILABLE the page still renders and the row is hidden
     tags: [buyer, recommendations]
     status: automated
+    tests:
+      unit:
+        - "apps/buyer/src/features/recommendations/RecommendationsRow.test.tsx::similar items row from a seed listing"
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::the similar-items row replaces its skeleton"
+        - "contexts/ai/ai/tests/unit/test_recommend_servicer.py::test_a_similar_items_request_reports_the_seed_tier_and_similarity_ranker"
     covered_by: "recommendations/recommendations.feature::Logged-in buyer sees a recommendations row sourced from ai"
+    notes: "The e2e scenario walks the home page; the tests above prove the row of the product page."
 
   - id: ui.brand-scale-config
     title: "The brand scale resolves from the config"
@@ -6677,7 +6683,8 @@ features:
     tags: [buyer, ui, recommendations]
     status: planned
     notes: >-
-      Scenarios live in recommendations/recommendations.feature, which cannot be collected in the e2e venv (needs pandas and recsys).
+      No e2e scenario. The similar-items row and its skeleton are proven by
+      apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::the similar-items row replaces its skeleton.
 
   - id: checkout.idempotency-replay-no-second-order
     title: A replayed checkout submission creates no second order

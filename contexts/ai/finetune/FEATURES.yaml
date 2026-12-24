@@ -25,10 +25,10 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history and without its serving half):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_history_kept_and_local_stack_dropped
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    unit:
+      - "contexts/ai/finetune/tests/test_import_history.py::test_history_kept_and_local_stack_dropped"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.import.the-serving-half-is-gone
   title: The serving half is gone
   persona: guest
@@ -48,10 +48,11 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'trim-finetune-serving (The finetune pipeline is imported with history and without its serving half):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_serving_half_is_gone
-    and contexts/ai/finetune/tests/test_import_hygiene.py::test_removed_modules_are_gone. Not a .feature:
-    nothing in it drives the gateway or the UI.'
+  tests:
+    unit:
+      - "contexts/ai/finetune/tests/test_import_history.py::test_no_serving_file_or_manifest_reference_remains"
+      - "contexts/ai/finetune/tests/test_import_hygiene.py::test_removed_modules_are_gone"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.import.the-serving-commands-are-gone
   title: The serving commands are gone
   persona: guest
@@ -91,10 +92,10 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history and without its serving half):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_artifacts_untracked
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    unit:
+      - "contexts/ai/finetune/tests/test_import_history.py::test_artifacts_untracked"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.import.the-imported-history-has-no-secrets
   title: The imported history has no secrets
   persona: guest
@@ -114,10 +115,11 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history and without its serving half):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_detect_secrets_zero_findings
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    unit:
+      - "tools/asdlc/tests/test_finetune_import_secrets.py::test_detect_secrets_zero_findings"
+      - "tools/asdlc/tests/test_finetune_import_secrets.py::test_detect_secrets_zero_findings_in_the_imported_history"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.policy.the-entry-has-the-agreed-values
   title: The entry has the agreed values
   persona: guest
@@ -669,10 +671,10 @@ features:
   - image-compose
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The training image and compose job run the pipeline against agora infra):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_compose_service_in_jobs_profile
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    unit:
+      - "tools/asdlc/tests/test_finetune_job.py::test_finetune_runs_only_in_the_jobs_profile"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.image-compose.the-image-builds-without-a-gpu
   title: The image builds without a GPU
   persona: guest
@@ -692,10 +694,12 @@ features:
   - image-compose
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The training image and compose job run the pipeline against agora infra):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_image_builds_cpu_host
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    integration:
+      - "e2e/tests/e2e/static/test_pft_deploy.py::test_image_builds_cpu_host"
+    unit:
+      - "contexts/ai/finetune/tests/test_import_history.py::test_image_starts_the_pipeline"
+  notes: "VERIFIED BY the tests above; no .feature scenario. The image build is a static test of the e2e suite until the gate has built the image with ci_local.sh --docker-tools."
 - id: finetune.cronjob.the-manifest-is-weekly-non-overlapping-and-bounded
   title: The manifest is weekly, non-overlapping and bounded
   persona: guest
@@ -716,10 +720,12 @@ features:
   - cronjob
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
-    stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_weekly_forbid
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    unit:
+      - "infra/gitops/tests/test_finetune_manifests.py::test_cronjob_is_weekly_non_overlapping_and_bounded"
+      - "infra/gitops/tests/test_finetune_manifests.py::test_job_reads_the_tracking_server_from_its_config_map"
+      - "infra/gitops/tests/test_finetune_manifests.py::test_argo_application_deploys_the_manifests"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.cronjob.the-schedule-is-suspended
   title: The schedule is suspended
   persona: guest
@@ -739,7 +745,7 @@ features:
   - static
   status: not-testable
   notes: 'trim-finetune-serving (The weekly CronJob trains unattended on the GPU pool):
-    VERIFIED BY infra/gitops/tests/test_finetune_manifests.py::FinetuneManifests::test_cronjob_is_suspended.
+    VERIFIED BY infra/gitops/tests/test_finetune_manifests.py::test_cronjob_is_suspended.
     Not a .feature: a manifest render, nothing in it drives the gateway or the UI.'
 - id: finetune.cronjob.the-job-lands-on-a-gpu-node
   title: The job lands on a GPU node
@@ -760,10 +766,10 @@ features:
   - cronjob
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
-    stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_gpu_pool (git,
-    file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway or the
-    UI.'
+  tests:
+    unit:
+      - "infra/gitops/tests/test_finetune_manifests.py::test_job_lands_on_a_gpu_node"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.cronjob.the-pod-is-isolated-and-unreachable
   title: The pod is isolated and unreachable
   persona: guest
@@ -783,10 +789,10 @@ features:
   - cronjob
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
-    stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_networkpolicy_egress_and_no_service
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
+  tests:
+    unit:
+      - "infra/gitops/tests/test_finetune_manifests.py::test_pod_is_isolated_and_unreachable"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.cronjob.a-rejected-run-completes-and-an-outage-run-fails-by-exit-code
   title: A rejected run completes and an outage run fails by exit code
   persona: guest
@@ -828,9 +834,10 @@ features:
   - ci
   - static
   status: not-testable
-  notes: 'add-platform-finetune (CI runs the offline tests without a GPU or dataset): static e2e, no stack
-    and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
-    kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway or the UI.'
+  tests:
+    unit:
+      - "tools/asdlc/tests/test_finetune_job.py::test_the_finetune_check_installs_the_lock_and_swallows_no_failure"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.ci.the-suite-passes-with-the-network-blocked
   title: The suite passes with the network blocked
   persona: guest
@@ -872,6 +879,7 @@ features:
   - ci
   - static
   status: not-testable
-  notes: 'add-platform-finetune (CI runs the offline tests without a GPU or dataset): static e2e, no stack
-    and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
-    kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway or the UI.'
+  tests:
+    unit:
+      - "tools/asdlc/tests/test_finetune_job.py::test_the_finetune_check_installs_the_lock_and_swallows_no_failure"
+  notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -428,8 +428,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-12 Submit counts the label (Submit counts the label)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestSubmitCountsLabel_EB12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-20-the-stored-label-holds-the-submitted-fields
   title: EB-20 The stored label holds the submitted fields
   persona: admin
@@ -1316,8 +1319,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-01 A guard_fail trace becomes a review item (Guard-failed trace becomes a review item)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/review/poll_test.go::TestGuardFailBecomesReviewItemCopyingText_ER01"
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestListReviewItemsPages_ER25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-02-polling-twice-does-not-duplicate
   title: ER-02 Polling twice does not duplicate
   persona: admin
@@ -1550,8 +1557,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentingBuyerThumbStored_ER09"
+  notes: "VERIFIED BY the test above; no e2e scenario of its own. frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label walks the browser path."
 - id: eval.er-10-without-consent-nothing-is-stored
   title: ER-10 Without consent nothing is stored
   persona: buyer
@@ -1569,8 +1579,14 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
+  kind: contract
+  status: not-testable
+  tests:
+    contract:
+      - "contexts/identity/identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse"
+    integration:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestWithoutConsentNothingStored_ER10"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-11-identity-unavailable-fails-closed
   title: ER-11 Identity unavailable fails closed
   persona: buyer
@@ -1822,8 +1838,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/behaviour_labels.feature::ER-16 Behaviour yields weak labels (Behaviour yields weak labels)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/analytics/behaviour_test.go::TestBehaviourYieldsWeakLabels_ER16"
+      - "contexts/ai/eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
+  notes: "VERIFIED BY the tests above; no e2e scenario. Known gap: the files that analytics exports have no action column, so eval cannot read them; no test covers that boundary."
 - id: eval.er-31-the-repeat-window-is-30-minutes
   title: ER-31 The repeat window is 30 minutes
   persona: admin

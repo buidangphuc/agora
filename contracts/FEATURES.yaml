@@ -891,15 +891,16 @@ features:
     - contracts
     acceptance:
     - When the infra stack is started and `GET http://localhost:5050/version` is called
-    - Then the response status is 200 and the body is `3.2.0`
+    - Then the response status is 200 and the body is `3.18.2`
     tags:
     - model-registry
     - registry
     - e2e
-    kind: contract
-    status: automated
-    covered_by: "model_registry/model_registry.feature::mlflow_server_up - Server is up with the pinned version"
-    notes: 'add-model-registry: e2e scenario mlflow_server_up in model_registry/model_registry.feature.'
+    status: not-testable
+    tests:
+      unit:
+        - "packages/python/modelregistry/tests/test_infra_config.py::test_mlflow_pinned_v3_18_2_on_5050"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: model-registry.a-run-and-a-registered-model-version-are-stored-with-artifacts-in-mini
     title: A run and a registered model version are stored with artifacts in MinIO
@@ -916,10 +917,13 @@ features:
     - model-registry
     - registry
     - e2e
-    kind: contract
-    status: automated
-    covered_by: "model_registry/model_registry.feature::run_and_artifact_stored - A run and a registered model version are stored with artifacts in MinIO"
-    notes: 'add-model-registry: e2e scenario run_and_artifact_stored in model_registry/model_registry.feature.'
+    status: not-testable
+    tests:
+      integration:
+        - "packages/python/modelregistry/tests/integration/test_real_server.py::test_run_and_artifact_are_stored_in_minio"
+      unit:
+        - "packages/python/modelregistry/tests/test_infra_config.py::test_mlflow_artifacts_on_minio"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: model-registry.bucket-creation-is-idempotent
     title: Bucket creation is idempotent
@@ -935,10 +939,14 @@ features:
     - model-registry
     - registry
     - e2e
-    kind: contract
-    status: automated
-    covered_by: "model_registry/model_registry.feature::bucket_init_idempotent - Bucket creation is idempotent"
-    notes: 'add-model-registry: e2e scenario bucket_init_idempotent in model_registry/model_registry.feature.'
+    status: not-testable
+    tests:
+      integration:
+        - "packages/python/modelregistry/tests/integration/test_real_server.py::test_a_second_init_run_keeps_the_stored_objects"
+      unit:
+        - "packages/python/modelregistry/tests/test_registry_bucket.py::test_minio_init_only_creates_the_registry_bucket"
+        - "packages/python/modelregistry/tests/test_infra_config.py::test_minio_init_creates_registry_bucket_idempotently"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: model-registry.unit-backend-store-is-not-the-shared-postgres
     title: Backend store is not the shared postgres
@@ -1693,10 +1701,14 @@ features:
     - model-publish-gate
     - registry
     - e2e
-    kind: contract
-    status: automated
-    covered_by: "model_registry/model_registry.feature::gate_against_real_server - Submit against a real MLflow server"
-    notes: 'add-model-registry: e2e scenario gate_against_real_server in model_registry/model_registry.feature.'
+    status: not-testable
+    tests:
+      integration:
+        - "packages/python/modelregistry/tests/integration/test_real_server.py::test_submit_promotes_on_a_real_server"
+      unit:
+        - "packages/python/modelregistry/tests/test_apply.py::test_submit_is_evaluate_then_apply"
+        - "packages/python/modelregistry/tests/test_apply.py::test_apply_moves_champion_and_sets_previous"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: model-publish-gate.unit-unknown-model-has-no-policy
     title: Unknown model has no policy

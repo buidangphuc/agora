@@ -15,9 +15,11 @@ features:
       - "When the infra stack is started with `--profile langfuse` and GET http://localhost:3030/api/public/health is called"
       - "Then the system answers 200 with a body whose `version` equals the pinned Langfuse version"
     tags: [ai, langfuse]
-    status: automated
-    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Langfuse is healthy on the pinned version passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/langfuse-setup/tests/test_infra_config.py::test_langfuse_images_are_the_recorded_version"
+    notes: "VERIFIED BY the test above; no e2e assertion of its own. Every scenario of ai/llm_judge.feature needs a healthy Langfuse."
 
   - id: llm-judge.bootstrap-creates-judges
     title: "Bootstrap creates the binary judges"
@@ -79,7 +81,7 @@ features:
     tags: [ai, langfuse, destructive]
     status: automated
     covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "e2e scenario ai/llm_judge.feature::The judge verdict follows the mock directive; eval-binary-judges task 2.1/2.2; a chat-path twin scenario covers the same directive"
+    notes: "e2e scenario ai/llm_judge.feature::The judge verdict follows the mock directive; eval-binary-judges task 2.1/2.2"
 
   - id: llm-judge.judge-failure-isolated
     title: "A failing judge leaves chat untouched"
@@ -139,9 +141,12 @@ features:
       - "When a control assistant call is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer calls `AIService.ShoppingAssistant`"
       - "Then the buyer receives a complete reply and the second assistant trace has no judge score after 120 s"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves the reply untouched; eval-binary-judges task 2.2: assistant path of judge_failure_isolated; needs eval-inline-guard tracing (wave 2)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py::test_rpc_tracing_failure_answers_ok_with_unchanged_reply"
+    notes: "VERIFIED BY the tests above: the same rules judge chat and assistant traces, and the reply does not depend on tracing. ai/llm_judge.feature::A failing judge leaves chat untouched shows on the stack that a failing judge writes no score."
 
   - id: llm-judge.traces-need-project-key
     title: "Traces are not readable without a project key"
@@ -219,8 +224,8 @@ features:
       - "Then every judge score on that trace follows the directive"
     tags: [ai, langfuse]
     status: automated
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "Renamed by eval-binary-judges to The judge verdict follows the mock directive; the numeric directive is proven on the fake by e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score."
+    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
+    notes: "Renamed by eval-binary-judges to The judge verdict follows the mock directive; the numeric directive is proven on the fake by e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score. The same four evaluators judge chat and assistant traces (contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything), so the steered assistant trace proves the directive."
 
   - id: llm-judge.numeric-experiment-run-scored
     title: "An experiment run is recorded and scored"

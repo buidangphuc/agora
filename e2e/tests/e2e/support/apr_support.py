@@ -1,23 +1,21 @@
 """Shared helpers for the ai-path-resilience e2e scenarios (area apr-e2e).
 
 Everything goes through the public gateway (Connect streaming on ``ChatService/StreamChat``);
-the only side channels are the two the spec names: the fake provider's own record of what it
-received (``LLM_FAKE_URL``, published by compose/standing.yaml) and ai's
-container log (``AI_CONTAINER``).
+the only side channel is the fake provider's own record of what it received (``LLM_FAKE_URL``,
+published by compose/standing.yaml).
 
 Environment (defaults match the local ``agora`` stack):
 
     LLM_FAKE_URL     http://localhost:18099   the fake provider on the host
-    AI_CONTAINER     agora-ai-1        ai, for ``docker logs`` / ``docker inspect``
-    DC_WRAPPER       the stack's compose wrapper (used by the tracing scenario)
+    AI_CONTAINER     agora-ai-1        ai, for ``docker inspect``
+    DC_WRAPPER       the stack's compose wrapper
 
-Settings the scenarios depend on (timeouts, quota, limits, system prompt) are read from the
+Settings the scenarios depend on (timeouts) are read from the
 running ai container's environment, so the numbers in the overlay are not copied here.
 """
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
@@ -28,7 +26,6 @@ import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -37,7 +34,6 @@ from tests.e2e.support import pear_edge_support as pe
 DEFAULT_FAKE_URL = "http://localhost:18099"
 # What the fake appends after the "[<model>] " prefix (fakes/llm_fake/server.py REPLY_WORDS).
 REPLY_TAIL = "xin chào đây là câu trả lời thử nghiệm"
-ALL_400 = "primary=400 fb1=400 fb2=400"
 ASSISTANT = "/platform.ai.v1.AIService/ShoppingAssistant"
 # Words that would betray an exception or a provider body in a client-visible error message.
 
@@ -66,16 +62,6 @@ def fake_set_mode(**modes: str) -> None:
     httpx.post(f"{fake_url()}/_mode", json=modes, timeout=10).raise_for_status()
 
 
-def fake_reset() -> None:
-    httpx.post(f"{fake_url()}/_reset", timeout=10).raise_for_status()
-
-
-def fake_ingested(contains: str) -> list[dict]:
-    resp = httpx.get(f"{fake_url()}/_ingested", params={"contains": contains}, timeout=10)
-    resp.raise_for_status()
-    return resp.json()["ingested"]
-
-
 # ── ai ──────────────────────────────────────────────────────────────
 def ai_env() -> dict[str, str]:
     return pe.container_env(pe.ai_container())
@@ -87,25 +73,6 @@ def ai_setting(name: str, default: str) -> str:
 
 def ai_int(name: str, default: int) -> int:
     return int(float(ai_setting(name, str(default))))
-
-
-def ai_logs(since: datetime | None = None) -> str:
-    args = ["logs"]
-    if since is not None:
-        args += ["--since", since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")]
-    out = pe.docker(*args, pe.ai_container(), check=False)
-    return out.stdout + out.stderr
-
-
-def log_start() -> datetime:
-    """A `--since` anchor safely before the next call (covers small host/VM clock skew)."""
-    return datetime.now(timezone.utc) - timedelta(seconds=5)
-
-
-def jwt_subject(token: str) -> str:
-    payload = token.split(".")[1]
-    payload += "=" * (-len(payload) % 4)
-    return str(json.loads(base64.urlsafe_b64decode(payload))["sub"])
 
 
 # ── StreamChat ───────────────────────────────────────────────────────────
@@ -220,10 +187,6 @@ def answered_by(reply: Reply) -> str | None:
 
 def full_reply(model: str) -> str:
     return f"[{model}] {REPLY_TAIL}"
-
-
-def assistant_call(token: str, message: str) -> httpx.Response:
-    return pe.post_json(ASSISTANT, {"message": message}, token, timeout=60)
 
 
 # ── compose wrapper ──────────────────────────────────────────────────────

@@ -23,9 +23,15 @@ features:
       - "When a client posts \"/embed\" to the router with two unique texts under the key \"texts\""
       - "Then the router answers 200 with embeddings that pass the ai vector validation at dimension 384"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Router serves embeddings conforming to ai parser"
-    notes: "needs modelserve overlay (e2e/compose/standing.yaml)."
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/modelserve/tests/test_embed_golden.py::test_the_router_answer_equals_the_golden_that_ai_reads"
+        - "contexts/ai/ai/tests/unit/modules/test_rag_embeddings.py::test_recorded_modelserve_answer_is_parsed"
+        - "contexts/ai/modelserve/tests/test_contract_conformance.py::test_embed_conformance_ai"
+        - "contexts/ai/ai/tests/unit/modules/test_rag_embeddings.py::test_dimension_mismatch_is_service_unavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.router-accepts-openai-format-embeddings-request
     title: "Router accepts OpenAI format embeddings request"

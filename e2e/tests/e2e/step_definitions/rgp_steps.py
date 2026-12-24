@@ -22,7 +22,6 @@ from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from tests.e2e.flows.recsys_job_flow import JobRun, run_recsys_job
 from tests.e2e.support.world import World
 
-ITEM_ALIAS = "item_als_vectors"
 ALS = "recsys-als"
 # The registry is MLflow (recsys-auto-train). The gate is the `recsys-als` policy (+1 % ndcg@10 over
 # the champion): `better_b` genuinely scores far above `good_a` and `regressing` is `good_a`'s own

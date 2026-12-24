@@ -2,31 +2,12 @@
 Feature: The nightly recsys job is gated by the MLflow model registry (recsys-auto-train)
   The recsys job registers every candidate as a version of recsys-als in MLflow, lets the shared
   gate decide against the seeded champion, and publishes a new generation only when the candidate
-  is promotable. It fails closed when the registry is down, refuses a stale dataset, and never puts
-  user keys into the registry.
+  is promotable.
 
-  # Every scenario rewrites the shared serving pointer, the Qdrant aliases and the MLflow registry,
-  # so the whole feature is @destructive (serial lane). Determinism (D13): each scenario starts with
-  # a reset (delete the recsys-* registered models, forget every generation), then seeds explicitly:
-  # a prior generation g1 published by the job, registry champions through the library's seed. Pass
-  # and fail are driven by a weak or a strong seeded champion. The scenarios assert "the newest
-  # version of recsys-als"; no generation to version mapping is assumed. A module teardown republishes
-  # a real generation, so other recommendation scenarios do not read fixture listings.
-
-  Scenario: RAT-25 A full run leaks no user id
-    Given the recsys serving state and the recsys registry are reset
-    And a weak champion is seeded for "recsys-als"
-    And a dataset of fifty users keyed u-0001 to u-0050
-    When the recsys job runs
-    Then the job exits with code 0
-    And the newest version of "recsys-als" is tagged "gate.outcome" "promoted"
-    And a scan of every run's params, metrics, tags, run name and artifacts, of the registry's model and version tags and descriptions and of the job's stdout finds no fixture user key
-    And no artifact is named like user factors
-    Given a scratch MLflow run with "u-0001" logged as a param and as artifact text
-    And a scratch registered model version with "u-0001" in a version tag
-    When the PII scan runs on that run for the fixture user keys
-    Then the scan reports "u-0001" in a param and in an artifact
-    And the scan reports "u-0001" in a model version tag
+  # The scenario rewrites the shared serving pointer, the Qdrant aliases and the MLflow registry, so
+  # the feature is @destructive (serial lane). Determinism (D13): it starts with a reset (delete the
+  # recsys-* registered models, forget every generation), then seeds weak registry champions through the
+  # library's seed. A module teardown republishes a real generation.
 
   Scenario: RAT-34 The nightly chain end to end on the stack
     Given the recsys serving state and the recsys registry are reset

@@ -50,7 +50,6 @@ markers = [
     "ads: sponsored ad slots, impression tokens and click charging (promotion-ads-serving)",
     "shop: public seller storefront and shop journeys",
     "search: catalog search and filtering journeys",
-    "modelserve: modelserve router contract (compose overlay standing.yaml)",
     "hybrid: hybrid retrieval (lexical + semantic) through the gateway, needs compose/standing.yaml",
     "needsModelserveOverlay: needs e2e/compose/standing.yaml layered on the stack",
     "chat: buyer seller messaging and threads",
@@ -86,19 +85,15 @@ markers = [
     "analytics: analytics warehouse, funnels, and tracking",
     "recsys: recsys pipelines, evaluation, and models",
     "batch: batch processing and offline pipelines",
-    "registry: model registry and promotion gates",
     "integration: end-to-end multi-service integration tests",
     "journeys: end-to-end full user journey scenarios",
     "handoff: one-time hand-off code that opens a session on the other app (change identity-sso-handoff)",
     "eval: eval labelling, review, feedback and operations over gRPC (change eval-labeling-service)",
-    "eval_labeling: batches, blind queue, submit, controls and reliability (change eval-labeling-service)",
     "eval_judges: judge-human agreement and Langfuse write-back (change eval-labeling-service)",
     "eval_covert: review items, buyer thumbs, consent sweep and behaviour labels (change eval-labeling-service)",
     "eval_analytics: needs the Parquet export mount of compose/eval-labeling.override.yaml (change eval-labeling-service)",
     "eval_ops: run history, metrics, dashboard views, retention and erasure (change eval-labeling-service)",
-    "eval_l1: assistant L1 run history in eval (change eval-l1-synthetic)",
     "eval_synthetic: synthetic case generator and tagged experiment traces, needs the langfuse profile (change eval-l1-synthetic)",
-    "assistant_guard: shopping assistant guard, arms, synthetic tag and metrics (change eval-inline-guard); needs compose/assistant-guard.override.yaml on ai",
 ]
 
 [tool.ruff]

@@ -9,8 +9,6 @@ compose wrapper (`DC_WRAPPER`).
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import os
 import subprocess
 import time
@@ -24,7 +22,6 @@ from tests.e2e.support import pear_edge_support as pe
 PUBLIC_KEY = "pk-lf-agora-local"
 SECRET_KEY = "sk-lf-agora-local"
 HMAC_KEY = "agora-local-langfuse-hmac"
-PINNED_VERSION = os.getenv("LANGFUSE_PINNED_VERSION", "4.88.0")
 OVERLAY = pe.REPO_ROOT / "e2e" / "compose" / "langfuse-local.override.yaml"
 DATASET = "chat-mock"
 EVALUATORS = ("relevance", "groundedness", "safety_scope", "language_tone")
@@ -44,10 +41,6 @@ def experiment_gateway_url() -> str:
 
 def auth() -> tuple[str, str]:
     return (PUBLIC_KEY, SECRET_KEY)
-
-
-def pseudonym(principal_id: str) -> str:
-    return hmac.new(HMAC_KEY.encode(), principal_id.encode(), hashlib.sha256).hexdigest()
 
 
 def get(path: str, *, credentials: tuple[str, str] | None = auth(), **params) -> httpx.Response:

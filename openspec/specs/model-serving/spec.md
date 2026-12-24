@@ -13,6 +13,7 @@ The system SHALL provide an HTTP router endpoint on `:8100` that accepts `POST` 
 
 - **WHEN** `ai` sends `POST /embed` with `{"texts": ["apple", "banana"]}`
 - **THEN** the router returns HTTP 200 with `{"embeddings": [[...], [...]]}` where each embedding has the expected dimension (e.g. 384 or 768) and passes `_extract_vectors` validation without error
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_embed_golden.py` `test_the_router_answer_equals_the_golden_that_ai_reads`; `contexts/ai/ai/tests/unit/modules/test_rag_embeddings.py` `test_recorded_modelserve_answer_is_parsed`; `contexts/ai/modelserve/tests/test_contract_conformance.py` `test_embed_conformance_ai`; `contexts/ai/ai/tests/unit/modules/test_rag_embeddings.py` `test_dimension_mismatch_is_service_unavailable`
 
 #### Scenario: Router accepts OpenAI format embeddings request
 

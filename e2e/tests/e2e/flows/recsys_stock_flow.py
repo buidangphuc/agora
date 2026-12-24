@@ -19,9 +19,7 @@ from typing import Any
 
 import httpx
 
-from config.settings import get_settings
 from tests.e2e.flows import srm_events_flow as ev
-from tests.e2e.support import pear_edge_support as pe
 
 DEFAULT_STOCK = 5
 SEEDED_SELLER = "e2e-recsys-stock-seller"
@@ -138,24 +136,6 @@ def serving_listing_ids() -> list[str]:
 def seed_serving_stock() -> None:
     """Give every listing of the serving generation stock in search (live job runs rewrite it)."""
     seed_stock(None, serving_listing_ids())
-
-
-def search_container() -> str:
-    return get_settings().search_container
-
-
-def stop_search() -> None:
-    pe.docker("stop", search_container(), timeout=120)
-
-
-def start_search() -> None:
-    pe.docker("start", search_container(), check=False, timeout=120)
-
-
-def wait_search_healthy(timeout_s: float = 90.0) -> None:
-    from tests.e2e.flows.stack_flow import wait_for_search
-
-    wait_for_search(get_settings().gateway_url, timeout_s)
 
 
 def has_serving_generation() -> bool:

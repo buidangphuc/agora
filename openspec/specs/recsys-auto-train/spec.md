@@ -236,12 +236,12 @@ The job SHALL send to MLflow only numeric metrics, an allow-listed set of params
 #### Scenario: RAT-25 A full run leaks no user id
 - **WHEN** a full run completes on a dataset whose user keys are `u-0001` ... `u-0050`
 - **THEN** a scan of every param, metric, tag (system tags and run name included) and the contents of every artifact file of the run's MLflow runs finds none of those keys, and no artifact named like user factors exists
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_registry_privacy.py` `test_full_run_leaves_no_user_key_in_registry_or_log`; `contexts/ai/recsys/tests/test_registry_client.py` `test_user_keyed_payload_refused`; `contexts/ai/recsys/tests/test_registry_client.py` `test_als_artifact_is_item_factors_only`
 
 #### Scenario: RAT-49 The PII scan detects a planted key
 - **WHEN** the scan runs against a run in which the key `u-0001` was deliberately logged as a param and as artifact text
 - **THEN** the scan reports both hits (negative control: the scan can fail)
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/recsys_auto_train.feature` `RAT-25 A full run leaks no user id`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_registry_privacy.py` `test_the_scan_finds_a_planted_user_key`
 
 #### Scenario: RAT-26 The adapter rejects a payload keyed by user id
 - **WHEN** code passes a param dict or artifact path holding a user key to the recsys registry adapter

@@ -13,16 +13,18 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 import uuid
 from collections.abc import Callable
 from typing import Any
 
+import httpx
+
 from src.api.services import GatewayError
 from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from src.constants import gateway_endpoints as ep
-from tests.e2e.step_definitions.ssa_steps import ssa_point_id, ssa_qdrant
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
@@ -33,6 +35,18 @@ SETTLE_S = 20.0
 POLL_S = 0.4
 _ABSENT = "__absent__"
 _BATCH = 500
+QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
+_POINT_NS = uuid.UUID("6f7a1e2c-9b3d-4c5a-8e21-0d9f4a2b1c00")
+
+
+def point_id(listing_id: str) -> str:
+    return str(uuid.uuid5(_POINT_NS, listing_id))
+
+
+def qdrant(method: str, path: str, body: dict | None = None) -> dict:
+    resp = httpx.request(method, f"{QDRANT_URL}{path}", json=body, timeout=30.0)
+    assert resp.status_code < 300, f"qdrant {method} {path} -> {resp.status_code}: {resp.text}"
+    return resp.json()
 
 
 def state(world: World) -> dict[str, Any]:
@@ -94,7 +108,7 @@ class Catalogue:
         assert re.fullmatch(r"als-.+", version), f"no trained generation is serving: {data}"
         self.model_version = version
         self.collection = f"item_als_vectors__{version}"
-        config = ssa_qdrant("GET", f"/collections/{self.collection}")["result"]["config"]
+        config = qdrant("GET", f"/collections/{self.collection}")["result"]["config"]
         vectors = config["params"]["vectors"]
         self.dim = int(
             vectors["size"] if "size" in vectors else next(iter(vectors.values()))["size"]
@@ -112,9 +126,7 @@ class Catalogue:
             body: dict[str, Any] = {"limit": 1000, "with_payload": True, "with_vector": False}
             if offset is not None:
                 body["offset"] = offset
-            result = ssa_qdrant("POST", f"/collections/{self.collection}/points/scroll", body)[
-                "result"
-            ]
+            result = qdrant("POST", f"/collections/{self.collection}/points/scroll", body)["result"]
             for point in result["points"]:
                 found.append((str(point["id"]), point.get("payload") or {}))
             offset = result.get("next_page_offset")
@@ -135,7 +147,7 @@ class Catalogue:
             for start in range(0, len(ids), _BATCH):
                 batch = ids[start : start + _BATCH]
                 if value == _ABSENT:
-                    ssa_qdrant(
+                    qdrant(
                         "POST",
                         f"/collections/{self.collection}/points/payload/delete?wait=true",
                         {"keys": ["visible"], "points": batch},
@@ -144,14 +156,14 @@ class Catalogue:
                     self._set_payload({"visible": value}, batch)
 
     def _delete_mine(self) -> None:
-        ssa_qdrant(
+        qdrant(
             "POST",
             f"/collections/{self.collection}/points/delete?wait=true",
             {"filter": point_filter(self.run)},
         )
 
     def _set_payload(self, payload: dict[str, Any], point_ids: list[str]) -> None:
-        ssa_qdrant(
+        qdrant(
             "POST",
             f"/collections/{self.collection}/points/payload?wait=true",
             {"payload": payload, "points": point_ids},
@@ -178,15 +190,15 @@ class Catalogue:
             payload["category_id"] = category_id
         if in_stock is not None:
             payload["in_stock"] = in_stock
-        ssa_qdrant(
+        qdrant(
             "PUT",
             f"/collections/{self.collection}/points?wait=true",
-            {"points": [{"id": ssa_point_id(listing_id), "vector": vector, "payload": payload}]},
+            {"points": [{"id": point_id(listing_id), "vector": vector, "payload": payload}]},
         )
         self.points[listing_id] = payload
 
     def patch(self, listing_ids: list[str], **payload: Any) -> None:
-        self._set_payload(payload, [ssa_point_id(lid) for lid in listing_ids])
+        self._set_payload(payload, [point_id(lid) for lid in listing_ids])
         for lid in listing_ids:
             self.points[lid].update(payload)
 
@@ -213,11 +225,11 @@ class Catalogue:
         self.popular = entries
 
     def similarities(self, listing_id: str) -> dict[str, float]:
-        result = ssa_qdrant(
+        result = qdrant(
             "POST",
             f"/collections/{self.collection}/points/query",
             {
-                "query": ssa_point_id(listing_id),
+                "query": point_id(listing_id),
                 "filter": point_filter(self.run),
                 "limit": 200,
                 "with_payload": True,
