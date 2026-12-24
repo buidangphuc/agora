@@ -1264,6 +1264,185 @@ features:
         - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_EmbeddingFailureMarksVectorPending"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.hrp-a-listing-indexed-during-a-model-server-outage-becomes-searchable-by-meaning
+    title: "A listing indexed during a model server outage becomes searchable by meaning"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a published listing was indexed with `vector_pending = true` because the model server failed"
+      - "When the model server answers again and the next sweep runs"
+      - "Then its document holds the vector of its title and description with `vector_pending = false`, a semantic search finds it, and its version, `created_at`, stock and text are unchanged"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/vector_sweep_integration_test.go::TestIT_VectorSweep_ListingIndexedDuringAnOutageBecomesSearchable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-an-event-that-lands-between-the-read-and-the-write-of-a-sweep-wins
+    title: "An event that lands between the read and the write of a sweep wins"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a sweep has read a pending listing"
+      - "When an event changes its title before the sweep writes the vector"
+      - "Then the sweep writes nothing, the listing stays pending with the new title, and the next sweep stores the vector of the new text"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/vector_sweep_integration_test.go::TestIT_VectorSweep_EventBetweenReadAndWriteWins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-a-sweep-never-touches-a-deleted-listing
+    title: "A sweep never touches a deleted listing"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a sweep has read a pending listing"
+      - "When the listing is deleted, or its document is removed, before the sweep writes the vector"
+      - "Then the tombstone keeps its version and gets no vector, and no removed document is created again"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/vector_sweep_integration_test.go::TestIT_VectorSweep_TombstoneStaysATombstone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-a-sweep-during-an-outage-writes-nothing-and-logs-one-line
+    title: "A sweep during an outage writes nothing and logs one line"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given 50 listings are pending and the model server is down"
+      - "When three sweeps run"
+      - "Then each stops after 5 failures in a row, writes no document and logs one line without listing text, and one sweep after the recovery heals all 50"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/vectorsweep/sweep_test.go::TestSweep_ModelServerDownStopsEarlyWithOneLine"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-listings-that-always-fail-do-not-block-the-others
+    title: "Listings that always fail do not block the others"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given more pending listings than one batch, of which more than 5 in a row always fail"
+      - "When the sweep runs three times"
+      - "Then every other listing is healed"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/vectorsweep/sweep_test.go::TestSweep_FailingDocumentsDoNotBlockTheOthers"
+        - "contexts/catalog/search/internal/vectorsweep/sweep_test.go::TestSweep_HealsMoreThanOneBatch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-a-sweep-ends-when-the-index-still-shows-healed-listings-as-pending
+    title: "A sweep ends when the index still shows healed listings as pending"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given the index keeps returning listings that the sweep has already written"
+      - "When one sweep runs"
+      - "Then it embeds each listing once and returns"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/vectorsweep/sweep_test.go::TestSweep_StaleReadsDoNotLoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-two-indexer-replicas-sweep-the-same-listings
+    title: "Two indexer replicas sweep the same listings"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given 125 pending listings"
+      - "When two sweeps run at the same time"
+      - "Then every listing holds the vector of its own text, its version is unchanged and none is pending"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/vector_sweep_integration_test.go::TestIT_VectorSweep_PagesThroughMoreThanOneBatchWithTwoReplicas"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.hrp-the-indexer-sweeps-on-its-interval
+    title: "The indexer sweeps on its interval"
+    persona: seller
+    priority: P1
+    summary: "Change heal-pending-vectors, capability search-retrieval."
+    entry_route: /search
+    services: [search, modelserve]
+    preconditions:
+      login: seller
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given `VECTOR_SWEEP_INTERVAL` is unset, valid, or one of `soon`, `0s` and `-1m`"
+      - "When the indexer starts"
+      - "Then it sweeps every interval, 1 minute by default, and refuses an invalid value with an error that names the key"
+    tags: [buyer, search, hybrid]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerSweepsPendingVectorsOnItsInterval"
+      unit:
+        - "contexts/catalog/search/internal/config/config_test.go::TestVectorSweepIntervalDefaultsAndRefusesInvalid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.hrp-fine-grained-price-or-status-update-preserves-existing-embedding
     title: "Fine-grained price or status update preserves existing embedding"
     persona: seller

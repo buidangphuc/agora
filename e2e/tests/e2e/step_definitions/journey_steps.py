@@ -16,7 +16,7 @@ from playwright.sync_api import expect
 from pytest_bdd import given, then, when
 
 from config.settings import get_settings
-from src.api.services import BaseService
+from src.api.services import AnalyticsService, BaseService
 from src.api.services.sharing_service import SharingService
 from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
@@ -29,6 +29,7 @@ from src.pages import (
     SearchPage,
 )
 from src.utils import data as fake
+from tests.e2e.support.voucher_scope_support import fresh_code, seed_shop_voucher
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -44,7 +45,8 @@ SETTINGS = get_settings()
 
 _INDEX_WAIT_SECONDS = 60
 _FAVORITE_WAIT_SECONDS = 10
-_PURCHASE_VOUCHER = "SAVE10"
+_FUNNEL_WAIT_SECONDS = 90
+_FUNNEL_SETTLE_SECONDS = 3
 # The served placement (recs-serving-safeguards: the storefront uses RecommendResponse.placement_id).
 _RECS_PLACEMENT = "home_feed"
 
@@ -254,10 +256,26 @@ def cart_holds_two_units(world: World) -> None:
     expect(page_cart.order_summary).to_contain_text(shown, timeout=timeouts.DEFAULT)
 
 
+@given("the seller of the listing offers a 10 percent shop voucher")
+def seller_offers_shop_voucher(world: World) -> None:
+    code = seed_shop_voucher(_seller(world).token, fresh_code("FUNNEL"))
+    world.state.extra["shop_voucher"] = code
+
+
+@when("the buyer applies the seller's voucher at checkout")
+def buyer_applies_shop_voucher(world: World) -> None:
+    checkout: CheckoutPage = world.navigate_to(PageName.CHECKOUT)  # type: ignore[assignment]
+    expect(checkout.stepper).to_be_visible(timeout=timeouts.NAVIGATION)
+    checkout.continue_to("payment")
+    slot = checkout.shop_voucher(_seller(world).user_id)
+    slot.locator('input[name="voucher_code"]').fill(world.state.extra["shop_voucher"])
+    slot.get_by_role("button", name="Áp dụng").click()
+
+
 @when("the buyer confirms the order placement")
 def buyer_confirms_order_placement(world: World) -> None:
     checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
-    checkout.continue_to("confirm")  # the voucher stays in ?voucher= across the steps
+    checkout.continue_to("confirm")  # the voucher stays in the URL across the steps
     expect(checkout.place_order_button).to_be_enabled(timeout=timeouts.DEFAULT)
     checkout.place_order_button.click()
     # COD routes to the buyer's order list; a mock-pay method would route to /checkout/pay.
@@ -277,13 +295,14 @@ def order_placed_with_discount_and_listed(world: World) -> None:
     world.state.extra["order_id"] = order_id
 
     subtotal = world.state.extra["subtotal"]
-    discount = subtotal * 10 // 100  # SAVE10: platform voucher, 10%, uncapped
+    discount = subtotal * 10 // 100  # the shop voucher: 10%, uncapped
     assert order.get("buyerId") == buyer.user_id, f"order is not the buyer's: {order}"
     assert order.get("sellerId") == seller.user_id, f"order is not the seller's: {order}"
     assert order.get("status") == "ORDER_STATUS_PENDING", f"order status: {order}"
     assert order.get("paymentMethod") == "PAYMENT_METHOD_COD", f"payment method: {order}"
-    assert order.get("platformVoucherCode") == _PURCHASE_VOUCHER, f"voucher code: {order}"
-    assert int(order.get("platformDiscountAmount", 0)) == discount, f"platform discount: {order}"
+    assert order.get("voucherCode") == world.state.extra["shop_voucher"], f"voucher code: {order}"
+    assert not order.get("platformVoucherCode"), f"platform voucher: {order}"
+    assert int(order.get("platformDiscountAmount", 0)) == 0, f"platform discount: {order}"
     assert int(order.get("itemsSubtotal", 0)) == subtotal, f"items subtotal: {order}"
     assert int(order.get("discountAmount", 0)) == discount, f"discount: {order}"
     assert int(order.get("totalAmount", 0)) == subtotal - discount, f"total: {order}"
@@ -303,22 +322,32 @@ def order_placed_with_discount_and_listed(world: World) -> None:
     expect(detail.first).to_be_visible(timeout=timeouts.DEFAULT)
 
 
-@then(
-    "no purchase event is pushed to the GA4 dataLayer and tracking_events keeps one purchase row "
-    "for that order"
-)
-def no_browser_purchase_row_kept(world: World) -> None:
-    from tests.e2e.support import tii_support as tii
-
+@then("no purchase event is pushed to the GA4 dataLayer")
+def no_browser_purchase(world: World) -> None:
     purchases = _data_layer_events(world, "purchase")
     assert purchases == [], f"the browser must not push purchase to GA4: {purchases}"
-    rows = tii.warehouse_rows(
-        "SELECT event_type FROM tracking_events WHERE transaction_id = ?",
-        [world.state.order_id],
-        until=lambda r: any("purchase" in str(x[0]).lower() for x in r),
-        settle_s=3.0,
-    )
-    assert len([r for r in rows if "purchase" in str(r[0]).lower()]) == 1, rows
+
+
+def _tracked_purchases(world: World) -> int:
+    seller = _seller(world)
+    analytics = AnalyticsService(token=seller.token)
+    try:
+        resp = analytics.funnel_response(seller.user_id)
+    finally:
+        analytics.close()
+    assert resp.status_code == 200, f"GetSellerFunnel: {resp.status_code} {resp.text}"
+    return int(resp.json().get("purchases", 0))
+
+
+@then("the seller's conversion funnel counts one purchase")
+def seller_funnel_counts_one_purchase(world: World) -> None:
+    deadline = time.monotonic() + _FUNNEL_WAIT_SECONDS
+    while (count := _tracked_purchases(world)) == 0 and time.monotonic() < deadline:
+        time.sleep(2)
+    assert count == 1, f"the new seller's funnel counts {count} purchases"
+    time.sleep(_FUNNEL_SETTLE_SECONDS)
+    count = _tracked_purchases(world)
+    assert count == 1, f"the new seller's funnel counts {count} purchases"
 
 
 @then("a viewable impression event is emitted to the data layer when the row is shown")

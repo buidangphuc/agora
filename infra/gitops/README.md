@@ -139,8 +139,9 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 
 ## Known gaps
 
-- Last cluster run: 2026-12-23, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
-- `make -C infra/cluster smoke` has three scenarios that cannot pass on the cluster: the full buyer funnel logs in as the seeded admin (seeding is off here), and the home recommendations and the seller forecast connect to the compose data stores on localhost.
+- Last cluster run: 2026-12-24, `make -C infra/cluster smoke` 5 of 5, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
+- The buyer image is the compose one, so its browser tracking goes to `http://localhost:8080`. `make -C infra/cluster smoke` forwards the gateway there for its run; at any other time the tracking of a cluster page is lost.
+- An order cannot be placed from `http://marketplace.localtest.me`: `crypto.randomUUID` exists only in a secure context. Open the buyer app over `https` (default certificate of ingress-nginx), as `make -C infra/cluster smoke` does.
 - `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. Vault runs in memory, so they are lost when its pod restarts.
 - `agora-finetune` is not built for the cluster: its weekly CronJob is Synced, but a run cannot pull the image.
 - `modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.

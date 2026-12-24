@@ -34,10 +34,12 @@ WHEN the relay receives an `OrderPaidEvent` for a buyer with a mapping, THE SYST
 #### Scenario: Paid order is relayed
 - **WHEN** an `OrderPaidEvent` for order `o1` (2 line items, total 500000 VND, buyer `b1` mapped to `222.2`) is consumed
 - **THEN** the GA4 mock receives exactly 1 request whose body has `client_id=222.2`, one `purchase` event with `transaction_id=o1`, `currency=VND`, `value=500000` and 2 items, each with `item_id`, `quantity`, `price`
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ga4_purchase_relay.feature::Paid order is relayed`
 
 #### Scenario: Payload carries no personal data
 - **WHEN** the request for order `o1` is captured
 - **THEN** the body and URL contain none of `buyer_id`, `user_id`, `email`, `phone`, and the URL carries `measurement_id` and `api_secret` only
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ga4_purchase_relay.feature::Paid order is relayed`
 
 #### Scenario: Item ids and value mapping
 - **WHEN** an `OrderPaidEvent` has `total_amount=500000` and items `(listing l1, variant v1, qty 2, unit_price 200000)` and `(listing l2, no variant, qty 1, unit_price 90000)`

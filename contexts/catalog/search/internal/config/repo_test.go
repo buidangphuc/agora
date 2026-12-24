@@ -61,6 +61,7 @@ func TestReadmeDropsRetiredKeysAndStalePackages(t *testing.T) {
 	for _, key := range []string{
 		"ENV", "GRPC_PORT", "SHUTDOWN_GRACE", "GRPC_REFLECTION_ENABLED",
 		"LOG_KEY_FP_SECRET", "UPSTREAM_AI_ADDR", "TOMBSTONE_TTL", "TOMBSTONE_PURGE_INTERVAL",
+		"VECTOR_SWEEP_INTERVAL",
 	} {
 		if readmeRow(readme, key) == "" {
 			t.Errorf("README.md has no table row for %s", key)

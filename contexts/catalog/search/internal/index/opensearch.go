@@ -69,6 +69,10 @@ func (d ListingDoc) RerankText() string {
 	return strings.TrimSpace(d.Title + "\n" + d.Description)
 }
 
+func EmbedText(title, description string) string {
+	return strings.TrimSpace(title + " " + description)
+}
+
 // FacetBucket is one facet value and the number of matching listings that carry
 // it (key = category_id / seller_id / price-range label).
 type FacetBucket struct {
