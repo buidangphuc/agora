@@ -108,6 +108,7 @@ features:
   tests:
     unit:
       - "contexts/analytics/forecast/tests/test_model_selection.py::test_short_history_is_cold_start"
+      - "contexts/analytics/forecast/tests/test_history_limits.py::test_a_listing_with_exactly_the_minimum_history_is_not_a_cold_start"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.nightly-label-honesty
   title: FNJ-14 A label never overstates the model
