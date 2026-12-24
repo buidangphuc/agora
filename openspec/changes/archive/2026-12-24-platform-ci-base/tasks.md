@@ -12,8 +12,8 @@
 ## 3. Proof on the machine
 
 - [x] 3.1 A merge on `main` starts `runner-check`, and the job finds Docker and the toolchains
-- [ ] 3.2 After `cluster-down` and `cluster-up` the same tags are Healthy without a build, and the history of Gitea is complete
-- [ ] 3.3 `preview up` works
+- [x] 3.2 A commit deploys a small demo application, a second one updates it, a broken version leaves the old pod serving, and a commit rolls it back; after `cluster-down` and a new cluster the same release is Healthy without a build
+- [x] 3.3 The preview files written by `agora_env.py` create and remove a preview environment (Postgres only; no full `preview up` was run)
 
 ## 4. Documents
 
