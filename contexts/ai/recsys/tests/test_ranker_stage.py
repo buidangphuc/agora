@@ -14,6 +14,7 @@ MLflow run, calls ``registry_client.evaluate`` (or ``register_rejected`` for a s
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pandas as pd
@@ -106,6 +107,45 @@ def test_the_holdout_is_strictly_later_than_training(tmp_path, reg):
     h = _run(_settings(tmp_path, reg)).summary["holdout"]
     assert h["train_last_at"] < h["test_first_at"] == h["cutoff"]
     assert h["train_lists"] + h["test_lists"] == fx.LISTS and h["test_lists"] == fx.LISTS // 5
+
+
+def test_a_promotable_run_fits_the_model_twice(tmp_path, reg, monkeypatch):
+    fits = []
+    fit = gbdt.fit
+
+    def counted(x, *args, **kw):
+        fits.append(len(x))
+        return fit(x, *args, **kw)
+
+    monkeypatch.setattr(gbdt, "fit", counted)
+    result = _run(_settings(tmp_path, reg))
+    assert result.decision.outcome == "promotable", result.reason
+    held_out = result.summary["metrics"]["test_events_count"]
+    assert fits == [result.summary["rows"] - held_out, result.summary["rows"]]
+
+
+def test_session_columns_in_the_dataset_change_neither_the_report_nor_the_model(tmp_path, reg):
+    plain = _run(_settings(tmp_path / "plain", reg))
+    settings = _settings(tmp_path / "session", reg)
+    parquet = next((tmp_path / "session" / "rank").glob("as_of=*.parquet"))
+    rows = pd.read_parquet(parquet)
+    rows["session_source"] = ["google" if label else "direct" for label in rows["label"]]
+    rows["session_medium"] = "organic"
+    rows["session_campaign"] = "autumn"
+    rows.to_parquet(parquet, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
+    manifest = parquet.with_name(parquet.name.replace(".parquet", ".manifest.json"))
+    content = json.loads(manifest.read_text())
+    content["file_sha256"] = hashlib.sha256(parquet.read_bytes()).hexdigest()
+    manifest.write_text(json.dumps(content))
+
+    result = _run(settings)
+
+    assert result.decision.outcome == "promotable", result.reason
+    assert {**result.artifact, "trained_at": None} == {**plain.artifact, "trained_at": None}
+    assert result.summary == plain.summary
+    assert set(result.summary) == {
+        "model_version", "decision", "reason", "metrics", "rows", "ctr_source", "holdout",
+    }  # fmt: skip
 
 
 def test_a_candidate_below_its_champion_is_rejected_and_has_no_artifact(tmp_path, reg):
