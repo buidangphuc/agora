@@ -113,12 +113,5 @@ class ListingService(BaseService):
         data = self.post(ep.LISTING_UPSERT_STOREFRONT, {"storefront": storefront})
         return data.get("storefront") or {}
 
-    def get_image_upload_url(self, content_type: str, filename: str) -> dict[str, Any]:
-        """GetImageUploadUrl -> {uploadUrl, imageKey, publicUrl} (seller token)."""
-        return self.post(
-            ep.LISTING_GET_IMAGE_UPLOAD_URL,
-            {"contentType": content_type, "filename": filename},
-        )
-
     def set_listing_status(self, listing_id: str, status: str) -> dict[str, Any]:
         return self.update_listing(listing_id, status=_STATUS_ENUM.get(status, status))

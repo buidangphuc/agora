@@ -147,12 +147,6 @@ def then_fails_with(oic, code):
     ), f"expected {code}, got HTTP {resp.status_code}: {resp.text[:300]}"
 
 
-@then("the call fails")
-def then_fails(oic):
-    resp = _last(oic)
-    assert resp.status_code >= 400, f"call unexpectedly succeeded: {resp.text[:300]}"
-
-
 @then("the call succeeds")
 def then_succeeds(oic):
     resp = _last(oic)

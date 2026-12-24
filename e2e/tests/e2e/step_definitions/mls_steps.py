@@ -1,4 +1,4 @@
-"""Steps for search/search_dynamic_facets.feature and frontend/search_dynamic_facets.feature
+"""Steps for frontend/search_dynamic_facets.feature
 (change add-tag-classifier-filter-enrichment, search read-model side).
 
 Black box through the gateway (Connect JSON) and the storefront. Listings are created by a real
@@ -72,10 +72,6 @@ def _wait_tagged(world: World, label: str) -> None:
 
 
 # ── givens ───────────────────────────────────────────────────────────────
-@given("a seller publishes a listing titled with Bluetooth 5.3, ANC and 65W GaN fast charging")
-def spu_listing(world: World) -> None:
-    _create(world, "A", [])
-    s.wait_indexed(world, "A")
 
 
 @given("published listings with different variant colors indexed for a keyword")
@@ -87,9 +83,6 @@ def colour_listings(world: World) -> None:
 
 
 # ── whens ────────────────────────────────────────────────────────────────
-@when("the listing event has been indexed")
-def event_indexed(world: World) -> None:
-    _wait_tagged(world, "A")
 
 
 @when("a buyer opens /search for that keyword and selects the xanh-navy bucket of the color facet")
@@ -106,37 +99,7 @@ def ui_select(world: World) -> None:
     search.page.wait_for_url(lambda url: "sku.color=xanh-navy" in url, timeout=timeouts.NAVIGATION)
 
 
-@when("an anonymous caller and a signed-in buyer call ClassifyTags through the gateway")
-def classify_at_edge(world: World) -> None:
-    c = s.ctx(world)
-    buyer = s.buyer_of(world)
-    path = "/platform.ai.v1.AIService/ClassifyTags"
-    body = {"title": "Tai nghe Bluetooth 5.3 chống ồn ANC"}
-    c.resps = [s.post(path, body), s.post(path, body, buyer.token)]
-
-
 # ── thens ────────────────────────────────────────────────────────────────
-@then(
-    "SearchListings with the filter tag.connectivity bluetooth-5-3 returns the listing, and the "
-    "same search with tag.connectivity wifi-6 does not"
-)
-def tag_filter(world: World) -> None:
-    listed = s.listing(world, "A")
-    s.eventually(
-        lambda: listed.id in _ids(world, {"tag.connectivity": "bluetooth-5-3"}),
-        "the SPU tag filter to return the listing",
-    )
-    assert listed.id not in _ids(world, {"tag.connectivity": "wifi-6"})
-    # positive control for the absence above: the keyword search itself returns it
-    assert listed.id in _ids(world, {})
-
-
-@then("both calls fail with unimplemented and no classification is returned")
-def classify_unimplemented(world: World) -> None:
-    for resp in s.ctx(world).resps:
-        assert resp.status_code == 501, f"want 501, got {resp.status_code}: {resp.text}"
-        assert resp.json().get("code") == "unimplemented", resp.text
-        assert "tags" not in resp.json(), resp.text
 
 
 @then(

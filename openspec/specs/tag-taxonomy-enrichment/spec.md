@@ -51,6 +51,7 @@ The search indexer SHALL classify every created or updated listing through ai's 
 - **GIVEN** a seller publishes a listing titled "Tai nghe Bluetooth 5.3 chống ồn ANC sạc nhanh 65W GaN"
 - **WHEN** the listing event has been indexed
 - **THEN** `SearchListings` with the filter `tag.connectivity` = `bluetooth-5-3` returns the listing, and the same search with `tag.connectivity` = `wifi-6` does not.
+- **VERIFIED BY**: `contexts/catalog/search/internal/taxonomy/classifier_test.go` `TestClassify_SendsServicePrincipalAndMapsVariants`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_IndexesClassifiedTagsAndSkus`; `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_TagFilterAndCombinedWithSku`; `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_classify_tags_without_variants_returns_spu_tags`
 
 #### Scenario: Classifier Outage Does Not Block Indexing
 
@@ -112,6 +113,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 
 - **WHEN** an anonymous caller and a signed-in buyer call `/platform.ai.v1.AIService/ClassifyTags` through the gateway
 - **THEN** both calls fail with `unimplemented` (HTTP 501) and no classification is returned.
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 ### Requirement: Tag routes require an authenticated principal
 

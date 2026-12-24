@@ -53,6 +53,7 @@ The system SHALL fail open cleanly when an individual retrieval strategy encount
 #### Scenario: Model server unavailability fails open
 - **WHEN** the embedding model server is unreachable
 - **THEN** the search request succeeds by falling back to lexical search
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_FailOpenWhenEmbeddingFails`; `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_SlowEmbeddingDegradesToLexical`; `contexts/catalog/search/internal/retrieval/embed_client_down_test.go` `TestHTTPEmbedClient_ServerDownIsAnError`
 
 #### Scenario: Degraded search responses maintain facet aggregations
 - **WHEN** hybrid search degrades to lexical
@@ -141,6 +142,7 @@ The system SHALL vectorize listings upon ingestion and fail open without blockin
 #### Scenario: Published listing receives embedding at index time
 - **WHEN** a `ListingChanged` event is ingested
 - **THEN** its text is vectorized and indexed into the OpenSearch `embedding` field
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_VectorizesPublishedListing`; `contexts/catalog/search/internal/retrieval/embed_client_test.go` `TestHTTPEmbedClient_EmbedSuccess`
 
 #### Scenario: Embedding failure marks vector_pending without DLQ
 - **WHEN** model server vectorization fails during indexing
@@ -159,6 +161,7 @@ The system SHALL support full index rebuilds including vector embeddings by repl
 #### Scenario: Replaying listing events generates dense embeddings
 - **WHEN** `listing.events` topic is replayed from offset zero
 - **THEN** the target index is fully populated with both text and vector fields
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_replay_integration_test.go` `TestNewGroupRebuildsAnIndexWithEmbeddings`
 
 #### Scenario: Version guard prevents stale events during re-indexing
 - **WHEN** an out-of-order event arrives during replay

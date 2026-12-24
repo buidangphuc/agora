@@ -13,7 +13,7 @@ Defines how a listing and its variants are created and edited in `listing` witho
 - **GIVEN** a listing created with stock 10 whose stock is 7 after a reservation of 3
 - **WHEN** the owner calls `UpdateListing` with a new title, `Listing.stock` 10 and no `stock_delta`
 - **THEN** the stored stock is 7, the title is new and the `ListingChanged` outbox row carries stock 7
-- **VERIFIED BY**: `listing` `internal/store` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/stock_delta_pg_test.go` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`; `contexts/catalog/listing/internal/store/stock_delta_pg_test.go` `TestStockDeltaAndReserveRaceKeepsBoth_Postgres`
 
 #### Scenario: A restock adds to the current stock
 - **GIVEN** a listing whose stock is 7
@@ -71,7 +71,7 @@ Defines how a listing and its variants are created and edited in `listing` witho
 - **GIVEN** a published listing whose search stock is 8
 - **WHEN** the seller restocks through the gateway so that the stored stock becomes 50
 - **THEN** within 30 seconds `SearchListings` returns that listing with `stock` 50
-- **VERIFIED BY**: e2e/tests/e2e/features/search/search_stock_read_model.feature::A seller's stock edit is reflected in search
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/stock_delta_test.go` `TestUpdateWithEventAppliesStockDelta`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_ListingChangedCarriesStock`; `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_NewerListingChangedReplacesStock`
 
 ### Requirement: Variants keep their identity and stock across an update
 

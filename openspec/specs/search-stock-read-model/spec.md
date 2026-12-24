@@ -87,6 +87,7 @@ under the document's own version guard.
 - **GIVEN** a seller's published listing with search stock 8
 - **WHEN** the seller updates the listing's stock to 50 through the gateway
 - **THEN** within 30 seconds `SearchListings` returns that listing with `stock` 50
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/stock_delta_test.go` `TestUpdateWithEventAppliesStockDelta`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_ListingChangedCarriesStock`; `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_NewerListingChangedReplacesStock`
 
 ### Requirement: Buyers can restrict a search to listings in stock
 
@@ -200,6 +201,7 @@ call SHALL complete within 20 ms at p95 on the reference stack (`agora` with the
 
 - **WHEN** a client sends an HTTP request to the gateway for any path derived from `SearchService/GetListingStock`
 - **THEN** the gateway answers HTTP `404` or `501` (unimplemented) (observed at the gateway's HTTP response), and `search` records no `GetListingStock` call
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`; `edge/gateway/internal/edge/unrouted_stock_test.go` `TestGetListingStockIsNotRoutedAtTheEdge`
 
 #### Scenario: An unreachable index fails the call
 
