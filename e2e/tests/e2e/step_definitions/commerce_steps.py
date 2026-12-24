@@ -1,17 +1,13 @@
 """Commerce access control + saga steps (port-security-hardening).
 
-Covers security/promotion_access.feature, payment/mock_payment_gate.feature and ops/boot_guard_payment.feature. Everything runs
-black box through the gateway (Connect JSON) with real, distinct users; the boot-guard
-scenario starts the real payment image with ``docker run --rm`` and never touches
-the running stack.
+Covers security/promotion_access.feature and payment/mock_payment_gate.feature. Everything runs
+black box through the gateway (Connect JSON) with real, distinct users.
 """
 
 from __future__ import annotations
 
 import base64
 import json
-import os
-import subprocess
 import time
 import uuid
 
@@ -213,7 +209,6 @@ def no_preview_hold(world: World) -> None:
     assert rows == "0", f"{rows} hold rows for a preview"
 
 
-# ── plans, ads, entitlements ─────────────────────────────────────────────
 # ── checkout through the saga ────────────────────────────────────────────
 def _checkout(world: World, quantity: int, voucher: bool) -> None:
     x = _x(world)
@@ -283,39 +278,3 @@ def voucher_committed_once(world: World) -> None:
         time.sleep(0.5)
         used = _voucher_used(token, x["voucher_code"])
     assert used == 1, f"voucher {x['voucher_code']} redeemed {used} times, expected exactly 1"
-
-
-# ── a seller buying their own listing ────────────────────────────────────
-
-
-# ── boot guard (black-box docker run) ────────────────────────────────────
-@when(parsers.parse('the payment image is started with ENV "{env}" and MOCK_DATA "{mock}"'))
-def start_payment_image(world: World, env: str, mock: str) -> None:
-    image = os.getenv("PAYMENT_BOOT_IMAGE", "agora-payment:local")
-    cmd = [
-        "docker", "run", "--rm",
-        "-e", f"ENV={env}",
-        "-e", "GRPC_PORT=50056",
-        "-e", f"MOCK_DATA={mock}",
-        image,
-    ]  # fmt: skip
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90, check=False)
-    _x(world)["boot"] = proc
-    world.logger.info(f"{image} exited {proc.returncode}: {proc.stderr.strip()[:300]}")
-
-
-@then("the process exits non-zero")
-def process_exits_nonzero(world: World) -> None:
-    proc = _x(world)["boot"]
-    assert proc.returncode not in (0, 125, 126, 127), (
-        f"expected the service to exit by itself with a failure, got {proc.returncode}: "
-        f"{proc.stderr[:300]}"
-    )
-
-
-@then("its log names MOCK_DATA")
-def log_names_mock_payments(world: World) -> None:
-    proc = _x(world)["boot"]
-    assert (
-        "MOCK_DATA" in proc.stdout + proc.stderr
-    ), f"log does not name MOCK_DATA: {proc.stdout[-300:]} {proc.stderr[-300:]}"

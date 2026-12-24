@@ -600,9 +600,14 @@ features:
       - "When the ai image is started with `ENVIRONMENT=production` and `DOCS_ENABLED=true`"
       - "Then the process exits non-zero and its log names `DOCS_ENABLED`"
     tags: [ai, ops, destructive]
-    status: automated
-    covered_by: "ops/boot_guard_ai.feature::Production refuses the API docs"
-    notes: "Scenario: ops/boot_guard_ai.feature::Production refuses the API docs. The rate-limit boot guard is gone (flag-trim: the limits are always on, in Redis); this keeps one production-only settings check black box."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_config.py::test_production_rejects_openapi_docs"
+        - "contexts/ai/ai/tests/unit/test_serve_production_settings.py::test_the_process_refuses_to_start_with_docs_on_in_production"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_docs.py::test_docs_endpoints_exposed_when_enabled"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-the-system-prompt-is-always-first
     title: "The system prompt is always first"

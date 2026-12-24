@@ -11526,9 +11526,18 @@ features:
       - "When a consumer starts and its DLQ topic is absent"
       - "Then the topic-init job has created it before the consumer service becomes healthy, otherwise the service exits non-zero rather than running without a DLQ"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure_stores.feature::AUE-34 A missing DLQ topic stops the consumer"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue34_a_missing_dlq_topic_stops_the_consumer)."
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_erasure_compose.py::test_aue33_topic_init_creates_the_three_dlq_topics"
+        - "contexts/ai/recsys/tests/test_erasure_compose.py::test_aue34_consumers_wait_for_topic_init"
+        - "contexts/ai/recsys/tests/test_erasure_compose.py::test_aue34_recsys_erasure_waits_for_topic_init_and_is_non_root"
+      integration:
+        - "contexts/ai/recsys/tests/test_erasure_stores.py::test_aue34_a_poison_record_without_a_dlq_topic_stops_the_process_and_is_replayed"
+        - "contexts/ai/ai/tests/integration/test_erasure_missing_dlq.py::test_aue34_a_poison_record_without_a_dlq_topic_is_never_committed"
+        - "contexts/analytics/analytics/internal/app/erasure_missing_dlq_test.go::TestErasureConsumerPassesNoRecordWhileItsDLQTopicIsMissing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: aidata.contract-exposure-value-present-at-22
     title: "Exposure value present at 22"
@@ -12528,9 +12537,13 @@ features:
       - "When the admin saves it with overwrite"
       - "Then grafana answers 400 with a message that the dashboard is provisioned"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A dashboard cannot be saved from the UI"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A dashboard cannot be saved from the UI"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_llm_eval_dashboards_files.py::test_provider_blocks_ui_updates__scenario_dashboard_cannot_be_saved_from_ui"
+      integration:
+        - "infra/observability/tests/test_grafana_container.py::test_a_provisioned_dashboard_cannot_be_saved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.provisioning-is-idempotent
     title: "Provisioning is idempotent"
@@ -12632,9 +12645,13 @@ features:
       - "When every panel of dashboard \"l1-pass-rate\" is queried"
       - "Then every result is empty"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::An empty window shows no data"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An empty window shows no data"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_llm_eval_dashboards_files.py::test_empty_window_is_not_filled_with_zero__scenario_empty_window_shows_no_data"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_an_empty_window_returns_no_row"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.precision-and-recall-per-judge
     title: "Precision and recall per judge"
@@ -12698,9 +12715,13 @@ features:
       - "Then the precision result has series \"relevance\" and no series named \"groundedness\""
       - "And the recall result has series \"relevance\" and no series named \"groundedness\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A judge without human labels is not drawn as zero"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A judge without human labels is not drawn as zero"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_judge_human_alignment_file.py::test_no_series_is_filled_with_zero__scenario_judge_without_human_labels_is_not_drawn_as_zero"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.reliability-table
     title: "Reliability table"
@@ -12802,9 +12823,13 @@ features:
       - "Then the result is empty"
       - "And the query raised no error"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::No guarded replies in the window"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::No guarded replies in the window"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_inline_guard_file.py::test_empty_window_is_no_data__scenario_no_guarded_replies_in_the_window"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_guard_panels_are_empty_without_decisions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.two-arms-side-by-side
     title: "Two arms side by side"
@@ -12945,9 +12970,13 @@ features:
       - "When the panel \"Card click rate\" of dashboard \"ab-arms\" is queried"
       - "Then the result has the series \"control\" and no series named \"candidate\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::An arm with 0 replies"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An arm with 0 replies"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_ab_arms_file.py::test_rate_panels_skip_arms_with_zero_replies__scenario_an_arm_with_0_replies"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_an_arm_with_zero_replies_has_no_rate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-datasource-passes-its-health-check
     title: "The datasource passes its health check"
@@ -12963,9 +12992,11 @@ features:
       - "When the eval-db datasource health is requested"
       - "Then grafana answers 200 with status OK"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::The datasource passes its health check"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The datasource passes its health check"
+    status: not-testable
+    tests:
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_evaldb_health_check_reports_a_wrong_password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-write-through-the-datasource-is-rejected
     title: "A write through the datasource is rejected"
@@ -13057,9 +13088,13 @@ features:
       - "Given grafana is recreated with GRAFANA_EVAL_DB_PASSWORD \"wrong\""
       - "Then grafana health answers 200"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A wrong password fails only the datasource"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A wrong password fails only the datasource"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_grafana_compose_env.py::test_scenario_wrong_password_fails_only_the_datasource_value_is_forwarded_verbatim"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_evaldb_health_check_reports_a_wrong_password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-wrong-password-is-reported-by-the-datasource-health-check
     title: "A wrong password is reported by the datasource health check"
@@ -13097,9 +13132,13 @@ features:
       - "When grafana is recreated with the default environment"
       - "Then grafana health answers 200"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A missing eval_db affects only its panels"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A missing eval_db affects only its panels"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_grafana_compose_env.py::test_scenario_missing_eval_db_affects_only_its_panels_no_new_depends_on"
+      integration:
+        - "infra/observability/tests/test_grafana_container.py::test_grafana_is_healthy_without_eval_db"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.prometheus-dashboards-load-without-eval-db
     title: "Prometheus dashboards load without eval_db"
@@ -13117,9 +13156,13 @@ features:
       - "And the dashboard \"inline-guard\" is requested as admin"
       - "Then grafana answers 200"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Prometheus dashboards load without eval_db"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Prometheus dashboards load without eval_db"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_inline_guard_file.py::test_reads_prometheus_only__scenario_outcome_rates"
+      integration:
+        - "infra/observability/tests/test_grafana_container.py::test_inline_guard_loads_without_eval_db"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-anonymous-request-is-refused
     title: "An anonymous request is refused"
@@ -13135,9 +13178,13 @@ features:
       - "When GET /api/search is called without credentials"
       - "Then grafana answers 401"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An anonymous request is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_grafana_compose_env.py::test_scenario_anonymous_request_is_refused_anonymous_disabled"
+      integration:
+        - "infra/observability/tests/test_grafana_container.py::test_anonymous_requests_and_sign_up_are_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.sign-up-is-disabled
     title: "Sign-up is disabled"
@@ -13154,9 +13201,13 @@ features:
       - "Then grafana answers 401 or 403"
       - "And no grafana user exists for that email"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Sign-up is disabled"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_grafana_compose_env.py::test_scenario_sign_up_is_disabled"
+      integration:
+        - "infra/observability/tests/test_grafana_container.py::test_anonymous_requests_and_sign_up_are_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-unauthenticated-query-is-refused
     title: "An unauthenticated query is refused"
@@ -13172,9 +13223,13 @@ features:
       - "When POST /api/ds/query on eval-db for eval_dash.labeler_reliability is called without credentials"
       - "Then grafana answers 401"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An unauthenticated query is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_grafana_compose_env.py::test_scenario_anonymous_request_is_refused_anonymous_disabled"
+      integration:
+        - "infra/observability/tests/test_grafana_container.py::test_anonymous_requests_and_sign_up_are_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.guard-p95-over-budget-turns-red
     title: "Guard p95 over budget turns red"
@@ -13191,9 +13246,13 @@ features:
       - "When an admin opens the dashboard \"inline-guard\" in the browser"
       - "Then the guard budget panel draws the series \"price\" in red"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Guard p95 over budget turns red"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Guard p95 over budget turns red"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_inline_guard_file.py::test_budget_panel_p95_hold_only_with_red_threshold__scenario_guard_p95_over_budget_turns_red"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_guard_p95_panel_rates_hold_features_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-flag-feature-is-not-compared-with-the-budget
     title: "A flag feature is not compared with the budget"
@@ -13211,9 +13270,13 @@ features:
       - "When an admin opens the dashboard \"inline-guard\" in the browser"
       - "Then the guard budget panel lists the series \"price\" and no series named \"general\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A flag feature is not compared with the budget"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature is not compared with the budget"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_inline_guard_file.py::test_flag_feature_is_not_in_budget_panel__scenario_flag_feature_is_not_compared_with_the_budget"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_guard_p95_panel_rates_hold_features_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-labeller-below-threshold-is-highlighted
     title: "A labeller below threshold is highlighted"
@@ -13230,9 +13293,14 @@ features:
       - "When an admin opens the dashboard \"labeler-reliability\" in the browser"
       - "Then the table row for \"lbl-0000\" is coloured red"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A labeller below threshold is highlighted"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A labeller below threshold is highlighted"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_labeler_reliability_file.py::test_weight_zero_row_is_red__scenario_labeller_below_threshold_is_highlighted"
+        - "infra/observability/tests/test_labeler_reliability_file.py::test_weight_zero_row_is_solid_red__scenario_labeller_below_threshold_is_highlighted"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_labeler_reliability_table_has_the_latest_row_per_pseudonym"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-guardrail-breach-is-visible-next-to-a-business-gain
     title: "A guardrail breach is visible next to a business gain"
@@ -13251,9 +13319,15 @@ features:
       - "Then the \"P95 latency\" panel shows a red breach point beside the series \"candidate\""
       - "And the \"Card click rate\" panel does not draw the series \"candidate\" in red"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A guardrail breach is visible next to a business gain"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A guardrail breach is visible next to a business gain"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_ab_arms_file.py::test_breach_override_colours_red__scenario_guardrail_breach_is_visible_next_to_business_gain"
+        - "infra/observability/tests/test_ab_arms_file.py::test_only_latency_has_breach_rule__scenario_breach_column_is_computed_in_sql"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
+        - "infra/observability/tests/test_dashboard_queries.py::test_card_click_gain_is_shown_beside_a_latency_breach"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-judge-with-too-few-traces-is-marked
     title: "A judge with too few traces is marked"
@@ -13270,9 +13344,13 @@ features:
       - "When an admin opens the dashboard \"judge-human-alignment\" in the browser"
       - "Then the table row for \"groundedness\" is marked \"low sample\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A judge with too few traces is marked"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A judge with too few traces is marked"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_judge_human_alignment_file.py::test_low_sample_mark_uses_constant_twenty__scenario_judge_with_too_few_traces_is_marked"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_a_judge_with_few_traces_is_marked_low_sample"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.arm-colours-are-shared
     title: "Arm colours are shared"
@@ -13289,9 +13367,14 @@ features:
       - "When an admin opens the dashboard \"ab-arms\" in the browser"
       - "Then each arm has the same colour in all five panels"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Arm colours are shared"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Arm colours are shared"
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_ab_arms_file.py::test_arm_colours_are_shared_by_name__scenario_arm_colours_are_shared"
+        - "infra/observability/tests/test_ab_arms_file.py::test_p95_series_is_named_by_the_arm_alone__scenario_arm_colours_are_shared"
+      integration:
+        - "infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.unit-a-dashboard-referring-to-an-unknown-datasource-fails-the-gate
     title: "A dashboard referring to an unknown datasource fails the gate"

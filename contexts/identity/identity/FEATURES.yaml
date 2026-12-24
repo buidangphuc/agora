@@ -503,8 +503,13 @@ features:
       - When the identity image is started with ENV=production and the development signing key from the local compose file
       - Then the process exits non-zero and its log names the signing key
     tags: [auth]
-    status: automated
-    covered_by: "ops/boot_guard_identity.feature::identity refuses the development signing key in production"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/config/config_test.go::TestStrictEnvRefusesDevSigningKey"
+        - "contexts/identity/identity/internal/app/run_test.go::TestRunRefusesDevSigningKeyBeforeConnecting"
+        - "contexts/identity/identity/cmd/server/dev_signing_key_test.go::TestServerExitsNonZeroOnDevSigningKey"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.identity-boot-guard-reset-token-staging
     title: identity refuses an exposed reset token in staging

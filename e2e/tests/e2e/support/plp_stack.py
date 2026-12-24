@@ -179,11 +179,6 @@ def rpk(*args: str, check: bool = True, timeout: int = 60) -> subprocess.Complet
     return docker("exec", redpanda_container(), "rpk", *args, check=check, timeout=timeout)
 
 
-def group_exists(group: str = SETTLEMENT_GROUP) -> bool:
-    out = rpk("group", "list", check=False).stdout
-    return any(group in line.split()[:2] for line in out.splitlines())
-
-
 def group_lag(group: str = SETTLEMENT_GROUP) -> int | None:
     """TOTAL-LAG of the group, None when the group does not exist yet."""
     proc = rpk("group", "describe", group, check=False)

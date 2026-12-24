@@ -10,7 +10,6 @@ compose defaults:
     GATEWAY_CONTAINER      agora-gateway-1
     AI_CONTAINER           agora-ai-1
     PAYMENT_CONTAINER      agora-payment-1
-    GATEWAY_BOOT_IMAGE     agora-gateway:local
     IDENTITY_BOOT_IMAGE    agora-identity:local   (falls back to IDENTITY_IMAGE)
     DC_WRAPPER             the stack's compose wrapper script
 """
@@ -51,14 +50,8 @@ def payment_container() -> str:
     return os.getenv("PAYMENT_CONTAINER", "agora-payment-1")
 
 
-def gateway_boot_image() -> str:
-    return os.getenv("GATEWAY_BOOT_IMAGE", "agora-gateway:local")
-
-
 def identity_boot_image() -> str:
-    return os.getenv(
-        "IDENTITY_BOOT_IMAGE", os.getenv("IDENTITY_IMAGE", "agora-identity:local")
-    )
+    return os.getenv("IDENTITY_BOOT_IMAGE", os.getenv("IDENTITY_IMAGE", "agora-identity:local"))
 
 
 def stack_network() -> str:
