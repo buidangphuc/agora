@@ -170,13 +170,13 @@ func (r *PostgresUserRepository) GetByIDs(ctx context.Context, ids []string) ([]
 }
 
 // UpdatePassword updates user password hash.
-func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error {
+func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, checkedHash, newPasswordHash, keepSessionID string, revoke EnqueueFn) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockUser(ctx, tx, userID); err != nil {
+	if err := lockUserWithPassword(ctx, tx, userID, checkedHash); err != nil {
 		return err
 	}
 	if err := r.applyPassword(ctx, tx, userID, newPasswordHash, keepSessionID, revoke); err != nil {
@@ -195,6 +195,20 @@ func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
 			return ErrNotFound
 		}
 		return fmt.Errorf("lock user: %w", err)
+	}
+	return nil
+}
+
+func lockUserWithPassword(ctx context.Context, tx pgx.Tx, userID, checkedHash string) error {
+	var current string
+	if err := tx.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&current); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("lock user: %w", err)
+	}
+	if current != checkedHash {
+		return ErrPasswordChanged
 	}
 	return nil
 }

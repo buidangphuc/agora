@@ -377,7 +377,11 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 	if err != nil {
 		return err
 	}
-	return s.repo.UpdatePassword(ctx, userID, string(newHash), keepSessionID, s.revokedEvent(ctx, s.clock()))
+	err = s.repo.UpdatePassword(ctx, userID, u.PasswordHash, string(newHash), keepSessionID, s.revokedEvent(ctx, s.clock()))
+	if errors.Is(err, store.ErrPasswordChanged) {
+		return ErrInvalidCredentials
+	}
+	return err
 }
 
 const resetTokenTTL = 15 * time.Minute

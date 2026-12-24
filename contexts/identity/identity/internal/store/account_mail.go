@@ -49,16 +49,8 @@ type IssuedAccountMail struct {
 
 func (r *PostgresUserRepository) SetPendingEmail(ctx context.Context, userID, passwordHash, email string, mail NewAccountMail, limit MailCap) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
-		var current string
-		err := tx.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&current)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		if current != passwordHash {
-			return ErrPasswordChanged
+		if err := lockUserWithPassword(ctx, tx, userID, passwordHash); err != nil {
+			return err
 		}
 		if err := checkMailCap(ctx, tx, userID, mail.CreatedAt, limit); err != nil {
 			return err

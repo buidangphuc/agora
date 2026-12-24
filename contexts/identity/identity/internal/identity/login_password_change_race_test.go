@@ -18,7 +18,11 @@ import (
 type accountChange func(ctx context.Context, users *storetest.InMemoryUserRepository, userID string) error
 
 func replacePassword(ctx context.Context, users *storetest.InMemoryUserRepository, userID string) error {
-	return users.UpdatePassword(ctx, userID, "another-hash", "", func(store.Session) (store.OutboxRow, error) { return store.OutboxRow{}, nil })
+	u, err := users.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return users.UpdatePassword(ctx, userID, u.PasswordHash, "another-hash", "", func(store.Session) (store.OutboxRow, error) { return store.OutboxRow{}, nil })
 }
 
 func loginInterruptedBy(t *testing.T, change accountChange) (sessions int, history []store.LoginEvent, err error) {

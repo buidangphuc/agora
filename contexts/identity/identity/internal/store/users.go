@@ -100,7 +100,7 @@ type UserRepository interface {
 	CreateRegistered(ctx context.Context, u User, referralCode string, enqueue RegisteredEnqueueFn) (User, error)
 	GetByUsername(ctx context.Context, username string) (User, error)
 	GetByID(ctx context.Context, id string) (User, error)
-	UpdatePassword(ctx context.Context, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error
+	UpdatePassword(ctx context.Context, userID, checkedHash, newPasswordHash, keepSessionID string, revoke EnqueueFn) error
 	ResetPassword(ctx context.Context, tokenHash, newPasswordHash string, now time.Time, revoke EnqueueFn) error
 	CreateResetToken(ctx context.Context, token PasswordResetToken) error
 	GetResetToken(ctx context.Context, tokenHash string) (PasswordResetToken, error)
