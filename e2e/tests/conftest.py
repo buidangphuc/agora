@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -141,13 +142,14 @@ def seed_by_tags(request, world):  # noqa: ANN001
 # ── Failure screenshot (bds AfterStep) ───────────────────────────────────
 @pytest.hookimpl(optionalhook=True)
 def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func_args, exception):  # noqa: ANN001, PLR0913
-    if world is None:
-        return
     try:
+        world = request.getfixturevalue("world")
         SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
         safe = scenario.name.replace(" ", "_").replace("/", "_")[:60]
         path = SCREENSHOT_DIR / f"{safe}.png"
         world.page.screenshot(path=str(path), full_page=True)
         world.logger.error(f"Step failed: '{step.name}' -> screenshot {path}")
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("e2e").error(
+            "[%s] Step failed: '%s' -> screenshot not saved: %r", scenario.name, step.name, exc
+        )
