@@ -40,13 +40,15 @@ TOKEN = re.compile(rf"`([^`]+)`|\"([^\"]+)\"|“([^”]+)”|({SEGMENT}(?:/{SEGM
 BARE_TITLE = re.compile(r"(?<!`)([\w./\-\[\]()]+\.(?:feature|tsx?))(?:::| › )([^`;\"]+?)(?=\. |\.?$|;| \()")
 FILLER = r"(?:scenarios?|checks?|subtests?|feature|cases?|tests?)"
 GAP = re.compile(rf"[\s,;+&/›>:`-]*(?:and\s+|unit\s+)?{FILLER}?[\s:]*(?:and\s+)?")
+AFTER_TEST_WORD = re.compile(r"\b(?:e2e|tests?|scenarios?)[\s:`]*$")
+COMMAND = re.compile(r"(?:make|npm|npx|go|python3?|pytest|openspec|buf|helm|git|docker)\s")
 PACKAGE = re.compile(r"(internal|cmd|pkg)(/[\w.-]+)*")
 STRING = r"""(?:'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|`((?:\\.|[^`\\])*)`)"""
-JS_TITLES = (
-    re.compile(r"\b(?:it|test|describe|specify)(?:\.(?!each)\w+)*\s*\(\s*" + STRING),
-    re.compile(r"\)\s*\(\s*" + STRING + r"\s*,\s*(?:async\s*)?(?:\(|\w+\s*=>|function)"),
-    re.compile(r"`\s*\(\s*" + STRING + r"\s*,"),
-)
+JS_CALL = re.compile(r"\b(it|test|describe|specify)((?:\.(?!each)\w+)*)\s*\(\s*" + STRING)
+JS_EACH = re.compile(r"\b(it|test|describe|specify)((?:\.(?!each)\w+)*)\.each\b")
+JS_EACH_TITLE = re.compile(r"[)`]\s*\(\s*" + STRING + r"\s*,")
+JS_STRING = re.compile(STRING)
+MIN_LITERAL = 8
 JS_TEST = re.compile(r"\.(test|spec)\.|/tests?/|/e2e/")
 VARIABLE = re.compile(r"\$\{[^}]*\}|\$[\w.]+|%[sdifjoOp#]")
 CLOSING = re.compile(r"^#{1,3} ", re.M)
@@ -81,6 +83,7 @@ class Tree:
         self.dirs = {p.as_posix() for f in self.files for p in Path(f).parents}
         self.named: dict[str, set[str]] = defaultdict(set)
         self.titles: dict[str, list[tuple[str, re.Pattern | None]]] = defaultdict(list)
+        self.containers: dict[str, list[tuple[str, re.Pattern | None]]] = defaultdict(list)
         self.text: dict[str, str] = {}
         self.by_base: dict[str, list[str]] = defaultdict(list)
         unit_map = units.load(root)
@@ -110,20 +113,31 @@ class Tree:
                 self.named["".join(name)].add(path)
                 self.titles[path].append((_norm("".join(name).removeprefix("test")), None))
         elif path.endswith(".feature"):
-            for title in re.findall(r"^\s*(?:Scenario(?: Outline)?|Feature|Rule):\s*(.+?)\s*$", text, re.M):
-                self._title(path, title)
+            for keyword, title in re.findall(r"^\s*(Scenario(?: Outline)?|Feature|Rule):\s*(.+?)\s*$", text, re.M):
+                self._title(path, title, keyword in ("Feature", "Rule"))
         elif JS_TEST.search(path):
-            for pattern in JS_TITLES:
-                for groups in pattern.findall(text):
-                    self._title(path, "".join(groups))
+            self._read_js(path, text)
 
-    def _title(self, path: str, title: str) -> None:
+    def _read_js(self, path: str, text: str) -> None:
+        for word, chain, *title in JS_CALL.findall(text):
+            self._title(path, "".join(title), "describe" in word + chain)
+        for each in JS_EACH.finditer(text):
+            title = JS_EACH_TITLE.search(text, each.end())
+            if not title:
+                continue
+            container = "describe" in each[1] + each[2]
+            self._title(path, "".join(filter(None, title.groups())), container)
+            for value in JS_STRING.findall(text[each.end():title.start()]):
+                if len(_norm("".join(value))) >= MIN_LITERAL:
+                    self._title(path, "".join(value), container)
+
+    def _title(self, path: str, title: str, container: bool = False) -> None:
         title = re.sub(r"\\(.)", r"\1", title)
         parts = VARIABLE.split(title)
         pattern = None
-        if len(parts) > 1:
+        if len(parts) > 1 and sum(len(_norm(p)) for p in parts) >= MIN_LITERAL:
             pattern = re.compile(r"\s*.*?\s*".join(re.escape(_norm(p)) for p in parts) + r"\Z")
-        self.titles[path].append((_norm(title), pattern))
+        (self.containers if container else self.titles)[path].append((_norm(title), pattern))
 
     def resolve(self, place: str) -> list[str]:
         place = place.removeprefix("./")
@@ -145,12 +159,30 @@ class Tree:
         wanted = _norm(name)
         if not wanted:
             return False
+        if any(wanted == title for title, _ in self.containers.get(path, ())):
+            return True
+        return any(self._is_test(path, rest) for rest in self._without_containers(path, wanted))
+
+    def _without_containers(self, path: str, wanted: str) -> set[str]:
+        """The name itself, and what is left of it after the describe, Feature or Rule names in front."""
+        seen, todo = set(), [wanted]
+        while todo:
+            text = todo.pop()
+            if text in seen:
+                continue
+            seen.add(text)
+            for title, pattern in self.containers.get(path, ()):
+                if title and text.startswith(title + " "):
+                    todo.append(text[len(title) + 1:])
+                elif pattern:
+                    todo += [text[m.end():] for m in re.finditer(" ", text) if pattern.fullmatch(text[:m.start()])]
+        return seen
+
+    def _is_test(self, path: str, wanted: str) -> bool:
         for title, pattern in self.titles.get(path, ()):
-            if wanted == title or (pattern and pattern.search(wanted)):
+            if wanted == title or (pattern and pattern.fullmatch(wanted)):
                 return True
-            if len(title) > 5 and (wanted.startswith(title + " ") or wanted.endswith(" " + title)):
-                return True
-            if len(wanted) > 7 and wanted in title:
+            if len(wanted) >= MIN_LITERAL and wanted in title:
                 return True
         return False
 
@@ -172,18 +204,20 @@ class Tree:
 def proofs(line: str, unit_dirs: dict[str, str]) -> list[tuple[str, str, str]]:
     """(place kind, place, name) per proof of a line; an empty name stands for the file itself.
 
-    A quoted text is a name only right after a file or another name; elsewhere it is prose.
+    A quoted text is a name right after a file or another name. A quoted text of several words is one too right after a
+    directory or the words test, scenario or e2e (place kind "text"). Elsewhere it is prose.
     """
     out: list[tuple[str, str, str]] = []
     kind = place = unit = ""
-    end, chained = 0, False
+    end, chained, after_dir = 0, False, False
     line = BARE_TITLE.sub(lambda m: f"`{m[1]}` `{m[2]}`", line)
     for token in TOKEN.finditer(line):
         quoted = token[1] or token[2] or token[3]
         if not quoted and re.fullmatch(rf"and|unit|{FILLER}", token[4]):
             continue
         linked = chained and GAP.fullmatch(line[end:token.start()]) is not None
-        chained, end = False, token.end()
+        titled = after_dir and GAP.fullmatch(line[end:token.start()]) is not None
+        chained, after_dir, end = False, False, token.end()
         text = (quoted or token[4]).strip().rstrip(".,;:")
         file = FILE.match(text)
         if file and " " in file[1]:
@@ -197,14 +231,18 @@ def proofs(line: str, unit_dirs: dict[str, str]) -> list[tuple[str, str, str]]:
             chained = True
         elif quoted and folder in unit_dirs and not (linked and place.endswith((".ts", ".tsx"))):
             kind, place = "dir", unit_dirs[folder]
-            unit = place
+            unit, after_dir = place, True
         elif PACKAGE.fullmatch(folder) and "/" in folder:
-            kind, place = "dir", f"{unit}/{folder}" if unit else folder
+            kind, place, after_dir = "dir", f"{unit}/{folder}" if unit else folder, True
         elif re.fullmatch(r"[\w.-]+(/[\w.-]+)+", folder):
-            kind, place = "dir", folder
+            kind, place, after_dir = "dir", folder, True
         elif quoted and kind == "file" and linked and not text.startswith("make "):
             out.append((kind, place, text))
             chained = True
+        elif quoted and " " in text and not COMMAND.match(text):
+            if titled or AFTER_TEST_WORD.search(line[:token.start()]):
+                out.append(("text", place if titled else "", text))
+                chained = True
     return out
 
 
@@ -253,6 +291,10 @@ def _line_findings(tree: Tree, cap: str, number: int, found: list[tuple[str, str
             if not name or any(tree.holds(f, name) for f in files):
                 continue
             where = tree.anywhere(name)
+        elif kind == "text":
+            where = [f for f in sorted(tree.titles) if tree.holds(f, name)]
+            if where and (not place or tree.inside(place, where)):
+                continue
         else:
             where = tree.anywhere(name)
             if where and (not place or tree.inside(place, where)):
