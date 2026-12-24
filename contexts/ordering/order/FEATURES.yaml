@@ -5135,6 +5135,7 @@ features:
     notes: "VERIFIED BY order `internal/order` `TestQuoteCheckoutFreeShippingPerGroup`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-totals-equal-the-placed-orders
     title: "Multishop checkout: Preview totals equal the placed orders"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
@@ -5148,6 +5149,9 @@ features:
     tags: [order, checkout]
     status: automated
     covered_by: "order/multishop_checkout.feature::Multishop checkout: Each shop voucher discounts its own group"
+    tests:
+      property:
+        - "contexts/ordering/order/internal/order/preview_matches_order_property_test.go::TestPreviewShowsThePriceTheOrdersArePlacedAt"
   - id: order.omc-preview-reserves-nothing
     title: "Multishop checkout: Preview reserves nothing"
     persona: buyer
@@ -6892,6 +6896,9 @@ features:
       - "The event envelope contract is unchanged"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/type_contract_test.go::TestEveryOrderEventIsTypedAsItsPayloadMessage"
     notes: "VERIFIED BY order `internal/events` `TestPaidEnvelopeMatchesContract`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-settled-payment-moves-the-order-to-paid-once
     title: "A settled payment moves the order to PAID once"
@@ -7565,6 +7572,7 @@ features:
 
   - id: order.ols-a-payment-emits-the-new-absolute-value
     title: "A payment emits the new absolute value"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
@@ -7579,6 +7587,8 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/listing_sales_test.go::TestListingSales_PaymentEmitsAbsoluteValue"
+      property:
+        - "contexts/ordering/order/internal/store/listing_sales_property_test.go::TestSoldCountIsTheQuantityOfTheOrdersThatStillCount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ols-cancel-from-paid-subtracts-the-order-quantity
@@ -8689,6 +8699,7 @@ features:
 
   - id: order.obc-adding-the-same-bundle-again-increases-every-line
     title: "Adding the same bundle again increases every line"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
@@ -8708,6 +8719,9 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddSameBundleAgainIncreasesEveryLine"
+      integration:
+        - "contexts/ordering/order/internal/order/bundle_stock_limit_test.go::TestAddingABundleBeyondItsStockLeavesTheCartAsItWas"
+        - "contexts/ordering/order/internal/order/bundle_concurrency_test.go::TestConcurrentAddsOfOneBundleDiscountTheirWholeQuantity"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-bundle-line-stays-separate-from-a-plain-line-of-the-same-listing
@@ -9584,6 +9598,7 @@ features:
     notes: "VERIFIED BY order `internal/store` `TestFindReleasableExcludesUnexpiredPending_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-sweep-never-releases-a-committed-reservation
     title: "Fulfilment: The sweep never releases a COMMITTED reservation of a live order"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Unit-verified scenario of change order-fulfilment-integrity."
@@ -9594,6 +9609,11 @@ features:
       - "Then no `ReleaseStock` call is made for it"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/sweep_placement_race_test.go::TestAnOrderNeverExistsWithItsStockBackOnSale"
+      integration:
+        - "contexts/ordering/order/internal/store/claim_release_pg_test.go::TestOnlyAnUnboundReservationIsClaimedForRelease"
     notes: "VERIFIED BY order `internal/store` `TestFindReleasableExcludesCommitted_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-updateorderstatus-ships-a-cod-order-from-pending
     title: "Fulfilment: UpdateOrderStatus ships a COD order from Pending"
