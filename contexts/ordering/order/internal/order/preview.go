@@ -2,7 +2,6 @@ package order
 
 import (
 	"context"
-	"strings"
 
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -25,7 +24,7 @@ func (s *OrderService) resolvePreviewAddress(ctx context.Context, addressID stri
 	}
 	for _, a := range resp.GetAddresses() {
 		if (addressID != "" && a.GetId() == addressID) || (addressID == "" && a.GetIsDefault()) {
-			if strings.TrimSpace(a.GetCity()) == "" {
+			if !HasDeliveryUnits(a) {
 				break
 			}
 			return a, true, nil
@@ -92,11 +91,7 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 	if resolved.platform.valid {
 		platformDiscount = resolved.platform.discount
 	}
-	city := ""
-	if quoted {
-		city = addr.GetCity()
-	}
-	quote := quoteInput{city: city, platformDiscount: platformDiscount, withoutShipping: !quoted, groups: inputs}
+	quote := quoteInput{province: addr.GetProvince(), platformDiscount: platformDiscount, withoutShipping: !quoted, groups: inputs}
 	q := s.quoteCheckout(quote)
 	resp := &orderv1.PreviewCheckoutResponse{ShippingQuoted: quoted}
 	resp.XuBalance, resp.XuAvailable = s.xuBalance(ctx, buyerID)

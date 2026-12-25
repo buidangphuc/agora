@@ -69,16 +69,21 @@ vi.mock("@/features/address/AddressModal", () => ({
 }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
-function addr(id: string, city: string, isDefault = false): ViewAddress {
+function addr(
+  id: string,
+  provinceName: string,
+  isDefault = false,
+): ViewAddress {
   return {
     id,
     userId: "u1",
     recipientName: `Người ${id}`,
     phone: "0900000000",
     street: "1 Đường A",
-    ward: "",
-    district: "",
-    city,
+    province: provinceName === "Hà Nội" ? 1 : 48,
+    provinceName,
+    wardCode: provinceName === "Hà Nội" ? "00004" : "20242",
+    wardName: "Phường A",
     isDefault,
   };
 }
@@ -511,9 +516,10 @@ describe("/checkout groups and totals from the preview", () => {
           recipientName: "Người Preview",
           phone: "0911111111",
           street: "99 Phố Preview",
-          ward: "",
-          district: "",
-          city: "Đà Nẵng",
+          province: 48,
+          provinceName: "Đà Nẵng",
+          wardCode: "20242",
+          wardName: "Phường A",
         },
       }),
     );

@@ -19,9 +19,8 @@ type Address struct {
 	RecipientName string
 	Phone         string
 	Street        string
-	Ward          string
-	District      string
-	City          string
+	Province      int32
+	WardCode      string
 	IsDefault     bool
 }
 
@@ -42,10 +41,10 @@ func NewPostgresAddressRepository(pool *pgxpool.Pool) *PostgresAddressRepository
 	return &PostgresAddressRepository{pool: pool}
 }
 
-const addressColumns = `id, user_id, recipient_name, phone, street, ward, district, city, is_default`
+const addressColumns = `id, user_id, recipient_name, phone, street, province_code, ward_code, is_default`
 
 func scanAddress(row pgx.Row, a *Address) error {
-	return row.Scan(&a.ID, &a.UserID, &a.RecipientName, &a.Phone, &a.Street, &a.Ward, &a.District, &a.City, &a.IsDefault)
+	return row.Scan(&a.ID, &a.UserID, &a.RecipientName, &a.Phone, &a.Street, &a.Province, &a.WardCode, &a.IsDefault)
 }
 
 func (r *PostgresAddressRepository) List(ctx context.Context, userID string) ([]Address, error) {
@@ -107,11 +106,11 @@ func (r *PostgresAddressRepository) Create(ctx context.Context, a Address) (Addr
 		}
 	}
 
-	const q = `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, ward, district, city, is_default)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	const q = `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code, is_default)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING ` + addressColumns
 	var out Address
-	if err := scanAddress(tx.QueryRow(ctx, q, a.ID, a.UserID, a.RecipientName, a.Phone, a.Street, a.Ward, a.District, a.City, a.IsDefault), &out); err != nil {
+	if err := scanAddress(tx.QueryRow(ctx, q, a.ID, a.UserID, a.RecipientName, a.Phone, a.Street, a.Province, a.WardCode, a.IsDefault), &out); err != nil {
 		return Address{}, fmt.Errorf("create address: %w", err)
 	}
 
@@ -138,11 +137,11 @@ func (r *PostgresAddressRepository) Update(ctx context.Context, a Address) (Addr
 	}
 
 	const q = `UPDATE user_addresses
-		SET recipient_name = $3, phone = $4, street = $5, ward = $6, district = $7, city = $8, is_default = $9, updated_at = now()
+		SET recipient_name = $3, phone = $4, street = $5, province_code = $6, ward_code = $7, is_default = $8, updated_at = now()
 		WHERE id = $1 AND user_id = $2
 		RETURNING ` + addressColumns
 	var out Address
-	if err := scanAddress(tx.QueryRow(ctx, q, a.ID, a.UserID, a.RecipientName, a.Phone, a.Street, a.Ward, a.District, a.City, a.IsDefault), &out); err != nil {
+	if err := scanAddress(tx.QueryRow(ctx, q, a.ID, a.UserID, a.RecipientName, a.Phone, a.Street, a.Province, a.WardCode, a.IsDefault), &out); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 			return Address{}, ErrAddressNotFound
 		}

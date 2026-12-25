@@ -57,9 +57,9 @@ func TestExportStoreE1ListsAllRecordsNewestFirst(t *testing.T) {
 	seedExportUser(exec, "u-e1")
 	seedExportUser(exec, "u-other")
 	for i := 1; i <= 2; i++ {
-		exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ($1, 'u-e1', 'n', 'p', 's', 'c')`, fmt.Sprintf("a-e1-%d", i))
+		exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ($1, 'u-e1', 'n', 'p', 's', 79, '26740')`, fmt.Sprintf("a-e1-%d", i))
 	}
-	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ('a-other', 'u-other', 'n', 'p', 's', 'c')`)
+	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ('a-other', 'u-other', 'n', 'p', 's', 79, '26740')`)
 	exec(`INSERT INTO sessions (id, user_id, created_at, refresh_hash, prev_refresh_hash)
 		SELECT 's-e1-' || g, 'u-e1', $1::timestamptz + g * interval '1 minute', 'rt-secret-' || g, 'prev-secret-' || g FROM generate_series(1, 3) g`, exportEpoch)
 	exec(`INSERT INTO sessions (id, user_id) VALUES ('s-other', 'u-other')`)
@@ -266,7 +266,7 @@ func TestExportStoreE13ErrorReturnsZeroExport(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			repo, exec, _ := newExportRepo(t)
 			seedExportUser(exec, "u-e13")
-			exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ('a13', 'u-e13', 'n', 'p', 's', 'c')`)
+			exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ('a13', 'u-e13', 'n', 'p', 's', 79, '26740')`)
 			breakIt(exec)
 			got, err := repo.ExportUserData(context.Background(), "u-e13")
 			if err == nil {
@@ -304,8 +304,8 @@ func TestExportStoreE13UnknownUserIsNotFound(t *testing.T) {
 func TestExportMyDataLatencyP95(t *testing.T) {
 	repo, exec, _ := newExportRepo(t)
 	seedExportUser(exec, "u-ref")
-	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, ward, district, city)
-		SELECT 'ref-a-' || g, 'u-ref', 'name', '0900000000', 'street', 'ward', 'district', 'city' FROM generate_series(1, 20) g`)
+	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code)
+		SELECT 'ref-a-' || g, 'u-ref', 'name', '0900000000', 'street', 79, '26740' FROM generate_series(1, 20) g`)
 	exec(`INSERT INTO sessions (id, user_id, device, ip, created_at) SELECT 'ref-s-' || g, 'u-ref', 'dev', '10.0.0.1', $1::timestamptz + g * interval '1 second' FROM generate_series(1, 200) g`, exportEpoch)
 	seedLoginEvents(t, adapter(exec), "u-ref", 1000, 120)
 	exec(`INSERT INTO consents (user_id, purpose, granted, version, source) SELECT 'u-ref', 'analytics', g % 2 = 0, 'v' || g, 'banner' FROM generate_series(1, 12) g`)

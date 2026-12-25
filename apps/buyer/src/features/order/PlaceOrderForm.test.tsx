@@ -52,9 +52,8 @@ const CONFIRMED = {
   recipientName: "Nguyễn An",
   phone: "0901234567",
   street: "12 Lê Lợi",
-  ward: "Hải Châu 1",
-  district: "Hải Châu",
-  city: "Đà Nẵng",
+  province: 48,
+  wardCode: "20242",
 };
 
 const quote = (over: Partial<ViewVoucherQuote>): ViewVoucherQuote => ({
@@ -494,9 +493,12 @@ describe("PlaceOrderForm checkout coherence", () => {
   it("Checkout coherence: the confirmed address is sent with the order - a different confirmed address is a new attempt key", async () => {
     const user = setupUser();
     vi.mocked(checkoutAction).mockResolvedValue({ ok: false, error: "x" });
-    const ui = (city: string) => (
+    const ui = (street: string) => (
       <CheckoutPendingProvider>
-        <PlaceOrderForm {...props} confirmedAddress={{ ...CONFIRMED, city }} />
+        <PlaceOrderForm
+          {...props}
+          confirmedAddress={{ ...CONFIRMED, street }}
+        />
       </CheckoutPendingProvider>
     );
     const { rerender } = render(ui("Đà Nẵng"));

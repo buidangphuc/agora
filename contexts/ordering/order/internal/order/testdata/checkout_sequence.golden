@@ -21,7 +21,7 @@ stock.commit U3
 saga.recordVouchers U4 [U2 platform:U4]
 voucher.bind U2 U2
 voucher.bind platform:U4 U2
-orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
 cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- before at 1 cart.get
@@ -48,7 +48,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- before at 4 listing.get
@@ -82,7 +82,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -138,7 +138,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -340,7 +340,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- after at 4 listing.get
@@ -376,7 +376,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- after at 10 flash.reserve
@@ -421,7 +421,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- after at 14 voucher.reserve
@@ -597,7 +597,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- refuse at 4 listing.get
@@ -629,7 +629,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -683,7 +683,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4]
    voucher.bind U2 U2
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -885,7 +885,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4] ctx=context canceled
    voucher.bind U2 U2 ctx=context canceled
    voucher.bind platform:U4 U2 ctx=context canceled
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
 -- cancel at 4 listing.get
@@ -919,7 +919,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4] ctx=context canceled
    voucher.bind U2 U2 ctx=context canceled
    voucher.bind platform:U4 U2 ctx=context canceled
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -975,7 +975,7 @@ cart.remove [ci_a ci_b]
    saga.recordVouchers U4 [U2 platform:U4] ctx=context canceled
    voucher.bind U2 U2 ctx=context canceled
    voucher.bind platform:U4 U2 ctx=context canceled
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -1224,7 +1224,7 @@ stock.commit U3
 saga.recordVouchers U4 [U2 platform:U4]
 voucher.bind U2 U2
 voucher.bind platform:U4 U2
-orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
 saga.recordFlash U4 [U2:lst_a:]
 flash.release U2:lst_a:
 saga.clearFlash U2:lst_a:
@@ -1263,7 +1263,7 @@ stock.commit U3
 saga.recordVouchers U4 [U2 platform:U4]
 voucher.bind U2 U2
 voucher.bind platform:U4 U2
-orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
 order.get U2
 order.get U5
 => orders=0 err=order placement outcome unknown: commit ack lost | stored=1 saga=1 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
@@ -1285,7 +1285,7 @@ saga.recordFlash U4 [U2:lst_a:]
 flash.commit U2:lst_a:
 stock.commit U1
 stock.commit U3
-orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
 cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- before at 1 cart.get
@@ -1307,7 +1307,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a:
    stock.commit U1
    stock.commit U3
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- before at 4 listing.get
@@ -1336,7 +1336,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a:
    stock.commit U1
    stock.commit U3
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -1382,7 +1382,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a:
    stock.commit U1
    stock.commit U3
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -1473,7 +1473,7 @@ stock.commit U1
 stock.commit U3
 saga.recordVouchers U4 [platform:U4]
 voucher.bind platform:U4 U2
-orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
 cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[platform:U4] flash=[U2:lst_a:] heldVouchers=1
 -- before at 1 cart.get
@@ -1498,7 +1498,7 @@ cart.remove [ci_a ci_b]
    stock.commit U3
    saga.recordVouchers U4 [platform:U4]
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[platform:U4] flash=[U2:lst_a:] heldVouchers=1
 -- before at 4 listing.get
@@ -1530,7 +1530,7 @@ cart.remove [ci_a ci_b]
    stock.commit U3
    saga.recordVouchers U4 [platform:U4]
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -1582,7 +1582,7 @@ cart.remove [ci_a ci_b]
    stock.commit U3
    saga.recordVouchers U4 [platform:U4]
    voucher.bind platform:U4 U2
-   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -2027,7 +2027,7 @@ saga.recordFlash U4 [U2:lst_a:]
 flash.commit U2:lst_a:
 stock.commit U1
 stock.commit U3
-orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
 cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- before at 1 saga.create
@@ -2052,7 +2052,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a:
    stock.commit U1
    stock.commit U3
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- before at 5 listing.get
@@ -2081,7 +2081,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a:
    stock.commit U1
    stock.commit U3
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -2127,7 +2127,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a:
    stock.commit U1
    stock.commit U3
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -2219,7 +2219,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a: ctx=context canceled
    stock.commit U1 ctx=context canceled
    stock.commit U3 ctx=context canceled
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
    cart.remove [ci_a ci_b]
 => orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- cancel at 5 listing.get
@@ -2248,7 +2248,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a: ctx=context canceled
    stock.commit U1 ctx=context canceled
    stock.commit U3 ctx=context canceled
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -2294,7 +2294,7 @@ cart.remove [ci_a ci_b]
    flash.commit U2:lst_a: ctx=context canceled
    stock.commit U1 ctx=context canceled
    stock.commit U3 ctx=context canceled
-   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND province=1/00004 voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:

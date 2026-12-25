@@ -37,7 +37,7 @@ Estimated delivery date on shipping quotes and fail-closed shipping address reso
 #### Scenario: Address and ETA: An empty city gets no delivery date
 - **WHEN** `CalculateShippingFee` is called with an empty city
 - **THEN** `estimated_delivery_days` is 0 and `estimated_delivery_at` is unset
-- **VERIFIED BY**: `order` `internal/rpc` `TestCalculateShippingFeeEmptyCityNoETA`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCalculateShippingFeeWithoutProvinceNoETA`
 
 #### Scenario: Address and ETA: Fee amounts are unchanged
 - **WHEN** `CalculateShippingFee` is called with city "Hà Nội" and items_subtotal 200000, then city "Đà Nẵng" and items_subtotal 200000, then city "Đà Nẵng" and items_subtotal 500000
@@ -81,7 +81,7 @@ Estimated delivery date on shipping quotes and fail-closed shipping address reso
 #### Scenario: Address and ETA: An address with an empty city is refused
 - **WHEN** a buyer whose only address is the default and has city "" (or only spaces) calls `CreateOrder` with an empty `address_id`
 - **THEN** the call fails `FAILED_PRECONDITION` with message "address not found", zero stock reservations exist, no order is placed and no shipping fee is charged
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderEmptyCityAddressRefused`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderAddressWithoutUnitsRefused`
 
 #### Scenario: Address and ETA: Another buyer's address id is refused
 - **WHEN** buyer 1 calls `CreateOrder` with the `address_id` of an address owned by buyer 2

@@ -90,11 +90,11 @@ func newBoundaryRPCs(t *testing.T) boundaryRPCs {
 				return err
 			}),
 			"CreateAddress": wrap(func(ctx context.Context) error {
-				_, err := dh.CreateAddress(ctx, &identityv1.CreateAddressRequest{RecipientName: "a", Phone: "1", Street: "s", City: "c"})
+				_, err := dh.CreateAddress(ctx, &identityv1.CreateAddressRequest{RecipientName: "a", Phone: "1", Street: "s", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004"})
 				return err
 			}),
 			"UpdateAddress": wrap(func(ctx context.Context) error {
-				_, err := dh.UpdateAddress(ctx, &identityv1.UpdateAddressRequest{Id: "x", RecipientName: "a", Phone: "1", Street: "s", City: "c"})
+				_, err := dh.UpdateAddress(ctx, &identityv1.UpdateAddressRequest{Id: "x", RecipientName: "a", Phone: "1", Street: "s", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004"})
 				return err
 			}),
 			"DeleteAddress": wrap(func(ctx context.Context) error {
@@ -321,7 +321,7 @@ func (uniqueViolationAddrs) Create(context.Context, store.Address) (store.Addres
 // Scenario: An unmapped unique violation returns AlreadyExists
 func TestUniqueViolationMapsToAlreadyExists(t *testing.T) {
 	h := rpc.NewAddressHandler(uniqueViolationAddrs{}, nil)
-	_, err := h.CreateAddress(principalContext("user-1"), &identityv1.CreateAddressRequest{RecipientName: "a", Phone: "1", Street: "s", City: "c"})
+	_, err := h.CreateAddress(principalContext("user-1"), &identityv1.CreateAddressRequest{RecipientName: "a", Phone: "1", Street: "s", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004"})
 	if status.Code(err) != codes.AlreadyExists {
 		t.Fatalf("code = %v (%v), want AlreadyExists", status.Code(err), err)
 	}

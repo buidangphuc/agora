@@ -123,7 +123,7 @@ def orders_cls_zero(world: World) -> None:
 @then("no recipient, item or amount of that order appears in the page")
 def forbidden_leaks_nothing(world: World) -> None:
     body = world.page.locator("main").inner_text()
-    for needle in ("Nguyen Van A", "Phuong Lieu Giai", "Order #", "Tổng thanh toán", "x1"):
+    for needle in ("Nguyen Van A", "Phường Ngọc Hà", "Order #", "Tổng thanh toán", "x1"):
         assert needle not in body, f"{needle!r} leaked into the 403 page"
 
 

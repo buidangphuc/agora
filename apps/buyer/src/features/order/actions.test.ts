@@ -49,9 +49,8 @@ const ADDRESS = {
   recipientName: "Nguyễn An",
   phone: "0901234567",
   street: "12 Lê Lợi",
-  ward: "Hải Châu 1",
-  district: "Hải Châu",
-  city: "Đà Nẵng",
+  province: 48,
+  wardCode: "20242",
 };
 
 describe("checkoutAction", () => {

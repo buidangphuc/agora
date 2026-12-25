@@ -33,10 +33,13 @@ class AddressesPage(BasePage):
         self.page.fill('input[name="recipientName"]', recipient)
         self.page.fill('input[name="phone"]', phone)
         self.page.fill('input[name="street"]', "123 Đường Test")
-        self.page.fill('input[name="ward"]', "P. Test")
-        self.page.fill('input[name="district"]', "Quận 1")
-        self.page.fill('input[name="city"]', "TP. HCM")
+        self._choose_unit("Tỉnh / Thành phố", "ho chi minh", "Hồ Chí Minh")
+        self._choose_unit("Phường / Xã", "sai gon", "Phường Sài Gòn")
         self.save_button.click()
+
+    def _choose_unit(self, field: str, typed: str, option: str) -> None:
+        self.page.get_by_role("combobox", name=field, exact=True).fill(typed)
+        self.page.get_by_role("option", name=option, exact=True).click()
 
     # ── Card list, delete confirmation (ui-phase-account) ────────────────
 

@@ -35,9 +35,10 @@ const protoAddress = {
   recipientName: "Nguyen Van A",
   phone: "0900000000",
   street: "1 Main",
-  ward: "W",
-  district: "D",
-  city: "HCM",
+  province: 79,
+  provinceName: "HCM",
+  wardCode: "26740",
+  wardName: "W",
   isDefault: true,
 };
 
@@ -45,7 +46,8 @@ const input: AddressInput = {
   recipientName: "Nguyen Van A",
   phone: "0900000000",
   street: "1 Main",
-  city: "HCM",
+  province: 79,
+  wardCode: "26740",
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -64,9 +66,10 @@ describe("addresses gateway wrapper", () => {
         recipientName: "Nguyen Van A",
         phone: "0900000000",
         street: "1 Main",
-        ward: "W",
-        district: "D",
-        city: "HCM",
+        province: 79,
+        provinceName: "HCM",
+        wardCode: "26740",
+        wardName: "W",
         isDefault: true,
       },
     ]);
@@ -79,7 +82,7 @@ describe("addresses gateway wrapper", () => {
     await expect(listAddresses()).resolves.toEqual([]);
   });
 
-  it("createAddress maps optional fields to empty-string defaults", async () => {
+  it("createAddress sends the codes and no names", async () => {
     const address = stubAddress({
       createAddress: vi.fn().mockResolvedValue({ address: protoAddress }),
     });
@@ -88,9 +91,8 @@ describe("addresses gateway wrapper", () => {
       recipientName: "Nguyen Van A",
       phone: "0900000000",
       street: "1 Main",
-      ward: "",
-      district: "",
-      city: "HCM",
+      province: 79,
+      wardCode: "26740",
       isDefault: false,
     });
   });
@@ -110,9 +112,8 @@ describe("addresses gateway wrapper", () => {
       recipientName: "Nguyen Van A",
       phone: "0900000000",
       street: "1 Main",
-      ward: "",
-      district: "",
-      city: "HCM",
+      province: 79,
+      wardCode: "26740",
       isDefault: true,
     });
   });

@@ -13,6 +13,7 @@ import uuid
 
 from pytest_bdd import given, parsers, then, when
 
+from src.api.services import address_units
 from tests.e2e.step_definitions import referral_erasure_pending_steps as rep
 from tests.e2e.step_definitions import referral_reward_steps as rr
 from tests.e2e.support import erasure_events_support as ev
@@ -30,7 +31,7 @@ RECIPIENT = "Nguyễn Văn A"
 PHONE = "0901234567"
 STREET = "29 Liễu Giai"
 RETURN_REASON = "Hàng bị vỡ"
-ADDRESS_FIELDS = ("recipientName", "phone", "street", "ward", "district", "city")
+ADDRESS_FIELDS = ("recipientName", "phone", "street", "wardName", "provinceName")
 KEPT_ORDER_FIELDS = (
     "id",
     "buyerId",
@@ -84,9 +85,7 @@ def _address(oic, buyer: s.Actor) -> None:
                 "recipientName": RECIPIENT,
                 "phone": PHONE,
                 "street": STREET,
-                "city": "Hà Nội",
-                "ward": "Phường Liễu Giai",
-                "district": "Quận Ba Đình",
+                **address_units(),
                 "isDefault": True,
             },
         )
@@ -148,7 +147,7 @@ def _masked(oic, name: str) -> bool:
 
 @then(
     parsers.parse(
-        'every order of "{name}" reads recipient name, phone, street, ward, district and city "Đã xóa"'
+        'every order of "{name}" reads recipient name, phone, street, ward and province "Đã xóa"'
     )
 )
 def then_orders_masked(oic, name: str) -> None:
