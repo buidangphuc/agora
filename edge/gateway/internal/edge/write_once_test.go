@@ -94,6 +94,7 @@ var repeatableReads = []string{
 	"platform.order.v1.OrderService/PreviewCheckout",
 	"platform.payment.v1.PaymentService/GetOrderSettlement",
 	"platform.payment.v1.PaymentService/GetPayment",
+	"platform.payment.v1.PaymentService/GetPaymentAttempt",
 	"platform.payment.v1.PaymentService/GetSellerWallet",
 	"platform.payment.v1.PaymentService/GetWalletBalance",
 	"platform.payment.v1.PaymentService/ListLedgerEntries",
