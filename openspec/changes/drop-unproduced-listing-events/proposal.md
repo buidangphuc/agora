@@ -22,6 +22,10 @@ code that never runs.
 
 `contracts`, `search`, `engagement`, the e2e envelope helper. No migration and no new setting.
 
+## Non-functional requirements
+
+- Less work per event: an unknown type is acknowledged without a call to the index or the database.
+
 ## Data classification
 
 Public: listing data. No personal data is added.

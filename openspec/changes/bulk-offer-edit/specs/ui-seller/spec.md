@@ -13,6 +13,7 @@ client islands on the lists; the tables and the pagination are server-rendered.
 
 - **WHEN** the seller types "iphone" in the product search box on `/seller`
 - **THEN** the URL becomes `/seller?q=iphone` (page reset), and the table shows only matching rows
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerFilterBar.test.tsx` `debounces typing into a single router.replace with the page reset`
 
 #### Scenario: Order status tab is a link and survives reload
 

@@ -849,6 +849,23 @@ features:
         - "apps/seller/src/features/listing/ListingForm.variantLimits.test.tsx::names a variant over the maximum at %s and sends the maximum"
     notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.search-is-reflected-in-the-url
+    title: "Search is reflected in the URL"
+    persona: seller
+    priority: P1
+    summary: "Search is reflected in the URL (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When the seller types \"iphone\" in the product search box on `/seller`"
+      - "Then the URL becomes `/seller?q=iphone` (page reset), and the table shows only matching rows"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerFilterBar.test.tsx::debounces typing into a single router.replace with the page reset"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.quick-edit.three-products-are-saved-at-once-and-one-conflict-stays-on-its-row
     title: "Quick edit: three products are saved at once and one conflict stays on its row"
     persona: seller

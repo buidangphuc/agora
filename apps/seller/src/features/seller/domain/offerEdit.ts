@@ -9,7 +9,6 @@ import type {
   OfferChange,
   OfferResultView,
 } from "@/lib/gateway/listings-offers";
-import { formatPrice } from "@fe-platform/ui";
 
 /** The most updates `BatchUpdateOffers` takes. */
 export const MAX_OFFER_CHANGES = 50;
@@ -104,7 +103,7 @@ export function refusalMessage(r: OfferResultView): OfferMessage | undefined {
     case "conflict":
       return {
         field: "price",
-        text: `Giá đã đổi ở nơi khác, hiện là ${formatPrice(r.price)}.`,
+        text: `Giá đã đổi ở nơi khác, hiện là ₫${r.price.toLocaleString("vi-VN")}.`,
       };
     case "stock_below_zero":
       return {

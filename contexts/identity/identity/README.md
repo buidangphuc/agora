@@ -89,7 +89,6 @@ Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used b
 | Produces | `identity.events` | `platform.identity.v1.UserStatusChanged` in an `EventEnvelope` (on every `SetUserStatus` call, and with reason `suspension_expired` when an expired suspension is lifted at login, hand-off mint or hand-off redeem) | user id |
 =======
 | Produces | `identity.events` | `platform.identity.v1.UserStatusChanged` in an `EventEnvelope` (on every `SetUserStatus` call, and with reason `suspension_expired` when an expired suspension is lifted at login, hand-off mint, hand-off redeem or by the session sweeper) | user id |
-| Produces | `identity.events` | `platform.identity.v1.UserRoleGranted` in an `EventEnvelope` (when `BecomeSeller` adds the `seller` role; `internal/events/publisher.go:97`) | user id |
 >>>>>>> next/backlog
 | Produces | `identity.events` | `platform.identity.v1.UserRegistered` in an `EventEnvelope` (one per successful `Register`, same transaction as the user row; payload `user_id`, `referral_code` (empty when none), `registered_at`; the seed admin emits none; relay logs hash `referral_code`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserErased` in an `EventEnvelope` (one per account the erasure sweeper erases, same transaction; payload `user_id`, `roles`, `erased_at`; internal only; `internal/identity/erasure_sweeper.go:18`) | user id |

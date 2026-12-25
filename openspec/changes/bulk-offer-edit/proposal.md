@@ -25,6 +25,11 @@ times could also overwrite edits made in another tab.
 - No CSV and no edit of more than one page.
 - The changes of 50 listings send 50 `ListingChanged` events, the same as single edits.
 
+## Non-functional requirements
+
+- A save of 50 rows is at most 50 short transactions; each locks one listing only for its own write.
+- The stored results take at most one row per listing and save, and are deleted after a day.
+
 ## Data classification
 
 Internal: the stored results hold a seller id, an idempotency key, listing ids, prices and stock for one day. They are deleted with the listing.

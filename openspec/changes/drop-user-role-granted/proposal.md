@@ -20,6 +20,10 @@
 
 `contracts`, `identity`, one test of `order`. No migration and no new setting.
 
+## Non-functional requirements
+
+- `BecomeSeller` writes one row less; the time of the call does not grow.
+
 ## Data classification
 
 Personal data: the event carried a user id. After this change the grant is stored in `users` and in the audit trail only.
