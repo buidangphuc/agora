@@ -5,18 +5,18 @@
 
 ## 2. Service
 
-- [ ] 2.1 `ListMyShareLinks` and `DeleteShareLink` in the contract
-- [ ] 2.2 Migration `0006_share_link_lifecycle`, key, reuse, use time, erasure
-- [ ] 2.3 Daily job
-- [ ] 2.4 Gateway forwarder
+- [x] 2.1 `ListMyShareLinks` and `DeleteShareLink` in the contract
+- [x] 2.2 Migration `0006_share_link_lifecycle`, key, reuse, use time, erasure
+- [x] 2.3 Daily job
+- [x] 2.4 Gateway forwarder
 
 ## 3. Buyer app
 
-- [ ] 3.1 Section "Link đã chia sẻ" with a delete dialog
+- [x] 3.1 Section "Link đã chia sẻ" with a delete dialog
 
 ## 4. Docs
 
-- [ ] 4.1 READMEs and `FEATURES.yaml`
+- [x] 4.1 READMEs and `FEATURES.yaml`
 
 ## 5. Verification
 

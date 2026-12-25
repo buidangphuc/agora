@@ -2910,6 +2910,191 @@ features:
   status: not-testable
   notes: "VERIFIED BY contexts/growth/referral/internal/app TestErasureConsumerWiredOnIdentityTopic. Not producible end to end through the gateway (database, log or metadata level)."
 
+- id: sharing-lifecycle.sharing-twice-gives-one-link
+  title: "Share link lifecycle: Sharing twice gives one link"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Sharing twice gives one link (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user shares one listing twice with the `utm` pairs in another order, 20 times in parallel, and once with another `utm` value"
+    - "Then all calls but the last return one short code, the last returns a second one, and the table holds two rows"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestSharingTwiceGivesOneLink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.different-links-have-different-keys
+  title: "Share link lifecycle: Different links have different keys"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Different links have different keys (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When links differ in the creator, the target type, the target id, or only in where one `utm` text ends and the next begins"
+    - "Then each has its own key, and equal links have the same key"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/sharelink/dedupe_test.go::TestDifferentLinksHaveDifferentKeys"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.a-code-collision-does-not-return-the-link-of-another
+  title: "Share link lifecycle: A code collision does not return the link of another"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: A code collision does not return the link of another (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a new link gets a short code that another link has"
+    - "Then the call stores the link under a new code and the other link is unchanged"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestACodeCollisionIsNotMistakenForTheSameLink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.erasure-removes-the-key-of-the-user
+  title: "Share link lifecycle: Erasure removes the key of the user"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Erasure removes the key of the user (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user and a visitor shared the same target and the user is erased"
+    - "Then the link of the user has no creator and no key, both links resolve, and a visitor who shares again gets the link of the visitor"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestErasureRemovesTheKeyOfTheUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.only-unused-links-without-an-owner-are-deleted
+  title: "Share link lifecycle: Only unused links without an owner are deleted"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Only unused links without an owner are deleted (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When the job runs over links that were used 181 and 179 days ago, with and without an owner, and a `referral` link without an owner that was never used"
+    - "Then only the link without an owner that was used 181 days ago is deleted, and no scan of a link in use fails"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestOnlyUnusedLinksWithoutAnOwnerAreDeleted"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.a-use-keeps-the-link
+  title: "Share link lifecycle: A use keeps the link"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: A use keeps the link (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a link without an owner that was used 181 days ago is resolved, and another one is shared again, and the job runs"
+    - "Then both links still resolve"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestAUseKeepsTheLink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.the-job-runs-with-the-service
+  title: "Share link lifecycle: The job runs with the service"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: The job runs with the service (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When `referral` starts over a table with an expired link"
+    - "Then the link is gone without a call"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/app/share_link_purge_test.go::TestTheServiceDeletesExpiredShareLinks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.a-user-sees-only-the-own-links
+  title: "Share link lifecycle: A user sees only the own links"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: A user sees only the own links (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user with three links, a user without links and an anonymous caller list their links"
+    - "Then the first gets three links over two pages, newest first, the second gets none, and the third gets `UNAUTHENTICATED`"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/sharing_owner_test.go::TestAUserSeesOnlyTheOwnLinks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.only-the-owner-deletes-a-link
+  title: "Share link lifecycle: Only the owner deletes a link"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Only the owner deletes a link (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When another user, an anonymous caller and the owner delete a link, and the owner deletes it again"
+    - "Then they get `NOT_FOUND`, `UNAUTHENTICATED`, success and `NOT_FOUND`, and the code resolves until the owner deleted it"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/sharing_owner_test.go::TestOnlyTheOwnerDeletesALink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.an-invite-link-is-not-deleted
+  title: "Share link lifecycle: An invite link is not deleted"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: An invite link is not deleted (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When the owner deletes a link of the type `referral`, and another user tries the same"
+    - "Then the owner gets `FAILED_PRECONDITION`, the other `NOT_FOUND`, and the invite still resolves"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/sharing_owner_test.go::TestAnInviteLinkIsNotDeleted"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.share-delete-and-invite-end-to-end
+  title: "Share link lifecycle: Share, delete and invite end to end"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Share, delete and invite end to end (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a buyer shares a listing twice through the gateway, deletes the link, and opens the short address of the link and of the own invite"
+    - "Then both shares gave one code, the deleted code answers `not_found` and leads to the home page, and the invite still leads to the sign-up"
+  tags: [sharing]
+  status: automated
+  covered_by: "referral/share_links.feature::A shared link is reused, deleted by its owner, and the invite stays"
+  notes: "What a lower test misses: the short address of the buyer app after a delete through the gateway."
+
 - id: referral-runtime.the-initial-migration-sets-defaults-checks-and-indexes
   title: "The initial migration sets defaults, checks and indexes"
   persona: buyer
