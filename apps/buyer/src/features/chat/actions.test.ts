@@ -85,21 +85,21 @@ describe("getOrCreateThreadAction", () => {
 
 describe("sendMessageAction", () => {
   it("sends directly when the thread exists", async () => {
-    vi.mocked(sendMessage).mockResolvedValue({} as never);
+    vi.mocked(sendMessage).mockResolvedValue({ id: "m1" } as never);
     const res = await sendMessageAction("t1", "hello");
     expect(sendMessage).toHaveBeenCalledWith("t1", "hello");
-    expect(res).toEqual({ ok: true });
+    expect(res).toEqual({ ok: true, messageId: "m1" });
   });
 
   it("recovers by creating a thread when the first send fails", async () => {
     vi.mocked(sendMessage)
       .mockRejectedValueOnce(new Error("no thread"))
-      .mockResolvedValueOnce({} as never);
+      .mockResolvedValueOnce({ id: "m1" } as never);
     vi.mocked(getOrCreateThread).mockResolvedValue({ id: "t9" } as never);
 
     const res = await sendMessageAction("seller-1", "hello", "seller-1");
     expect(getOrCreateThread).toHaveBeenCalledWith("seller-1", "");
-    expect(res).toEqual({ ok: true, newThreadId: "t9" });
+    expect(res).toEqual({ ok: true, messageId: "m1", newThreadId: "t9" });
   });
 
   it("returns an error when recovery also fails", async () => {

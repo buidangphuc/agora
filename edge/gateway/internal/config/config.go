@@ -29,6 +29,7 @@ type Settings struct {
 	Edge     Edge
 	Events   Events
 	Identity IdentityEvents
+	Chat     ChatEvents
 }
 
 // Upstream is the routing table: which gRPC service backs each contract.
@@ -147,6 +148,11 @@ type Events struct {
 // IdentityEvents configures the revocation consumer (ADR-0003 addendum).
 type IdentityEvents struct {
 	Topic string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
+}
+
+// ChatEvents configures the feed of the live chat rooms.
+type ChatEvents struct {
+	Topic string `env:"CHAT_EVENTS_TOPIC" default:"chat.events"`
 }
 
 // Load reads the environment into Settings, applies defaults and validates.
