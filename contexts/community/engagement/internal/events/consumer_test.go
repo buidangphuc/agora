@@ -56,11 +56,11 @@ func (s *countingStore) UpsertSellerListing(ctx context.Context, sellerID, listi
 	return s.FakeRepository.UpsertSellerListing(ctx, sellerID, listingID, at)
 }
 
-func (s *countingStore) RemoveSellerListing(ctx context.Context, listingID string) error {
+func (s *countingStore) RemoveSellerListing(ctx context.Context, listingID string, at time.Time) error {
 	if s.fails(listingID) {
 		return errors.New(s.msg)
 	}
-	return s.FakeRepository.RemoveSellerListing(ctx, listingID)
+	return s.FakeRepository.RemoveSellerListing(ctx, listingID, at)
 }
 
 type listingRun struct {
