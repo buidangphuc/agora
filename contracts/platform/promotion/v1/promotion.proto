@@ -10,6 +10,7 @@ package platform.promotion.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
+import "platform/promotion/v1/voucher_refusal.proto";
 
 enum DiscountType {
   DISCOUNT_TYPE_UNSPECIFIED = 0;
@@ -52,12 +53,12 @@ service VoucherService {
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc UpdateVoucher(UpdateVoucherRequest) returns (UpdateVoucherResponse);
   // Idempotent on reservation_id: same id returns the same discount without
-  // decrementing quota twice. Reject (valid=false + reason) if expired,
+  // decrementing quota twice. Reject (valid=false + refusal) if expired,
   // below min_spend, or quota exhausted. A user-bound voucher used by any other
   // buyer or after its single use, and a new_user_only voucher for a buyer with
-  // a completed order, are refused with valid=false and reason
-  // VOUCHER_NOT_ELIGIBLE; per-user-limit exhaustion is refused with valid=false
-  // and reason VOUCHER_PER_USER_LIMIT. Only an unavailable eligibility check
+  // a completed order, are refused with valid=false and refusal
+  // VOUCHER_REFUSAL_NOT_ELIGIBLE; per-user-limit exhaustion is refused with valid=false
+  // and refusal VOUCHER_REFUSAL_PER_USER_LIMIT. Only an unavailable eligibility check
   // answers gRPC UNAVAILABLE (fail closed). buyer_id is honoured only from a
   // service principal holding `promotion.reserve`; otherwise the principal id is
   // used.
@@ -389,12 +390,15 @@ message ValidateAndReserveRequest {
 
 message ValidateAndReserveResponse {
   bool valid = 1;
-  string reason = 2; // human-readable reason when valid=false
+  // Never set: use refusal.
+  string reason = 2 [deprecated = true];
   int64 discount_amount = 3;
   string voucher_id = 4;
   VoucherScope scope = 5;
   // The shop the voucher belongs to; empty for PLATFORM.
   string seller_id = 6;
+  // Set exactly when valid=false.
+  VoucherRefusal refusal = 7;
 }
 
 message CommitReservationRequest {
