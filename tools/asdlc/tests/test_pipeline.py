@@ -27,9 +27,11 @@ def repo(world, steps, monkeypatch):  # noqa: F811
         ci(world, name)
     (world / "infra/gitops/platform").mkdir()
     (world / "infra/gitops/platform/pg.yaml").write_text("a: 1\n")
+    (world / "infra/gitops/platform/Chart.yaml").write_text("name: stores\n")
+    (world / "infra/gitops/envs/common.yaml").write_text("a: 1\n")
     save(world)
     gitea.publish(world)
-    monkeypatch.setattr(deploy, "running", lambda env: True)
+    monkeypatch.setattr(deploy, "running", lambda: True)
     monkeypatch.setattr(pipeline, "BORROWED", INPUTS)
     return world
 
@@ -60,6 +62,12 @@ def test_only_changed_contexts_are_released(repo):
     (repo / "infra/gitops/platform/pg.yaml").write_text("a: 2\n")
     save(repo)
     assert auto(repo) == ["platform"]
+    (repo / "infra/gitops/platform/Chart.yaml").write_text("name: other\n")
+    save(repo)
+    assert auto(repo) == ["platform"]
+    (repo / "infra/gitops/envs/common.yaml").write_text("a: 2\n")
+    save(repo)
+    assert auto(repo) == ["audit", "growth", "edge"]
 
 
 def test_a_manual_context_waits_for_the_form(repo, capsys):
@@ -152,7 +160,7 @@ def test_one_failing_context_does_not_stop_the_others(repo, monkeypatch):
 
 def test_without_the_environment_nothing_is_released(repo, steps, monkeypatch, capsys):  # noqa: F811
     before = commits(repo)
-    monkeypatch.setattr(deploy, "running", lambda env: False)
+    monkeypatch.setattr(deploy, "running", lambda: False)
     pipeline.auto("dev", repo)
     assert "dev does not run" in capsys.readouterr().out
     for args in (["dev", "audit"], ["dev", "audit", "--rollback"]):

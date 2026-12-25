@@ -39,7 +39,7 @@ class OneFilePerService(unittest.TestCase):
                     self.assertEqual(workload(helm(svc, env))["metadata"]["name"], svc)
 
     def test_no_applicationset_carries_inline_values_or_a_missing_file(self):
-        parameters = {"dev": ["images.agora-{{.name}}", "migrate.tag"], "e2e": []}
+        parameters = {"dev": ["images.agora-{{.name}}", "migrate.tag", "running"], "e2e": []}
         for env, path in APPSETS.items():
             with self.subTest(env=env):
                 source = next(s for s in appset(path)["spec"]["template"]["spec"]["sources"] if "helm" in s)
@@ -49,7 +49,7 @@ class OneFilePerService(unittest.TestCase):
                 self.assertIn("$values/services/{{.name}}.yaml", source["helm"]["valueFiles"])
                 for name in source["helm"]["valueFiles"]:
                     for svc in DEV_SERVICES if env == "dev" else SERVICES:
-                        rel = name.replace("$values/", "").replace("{{.name}}", svc)
+                        rel = name.replace("$values/", "").replace("{{.name}}", svc).replace("{{.path.basename}}", env)
                         self.assertTrue("{{" in rel or (ROOT / rel).is_file(), rel)
 
     def test_registry_tag_and_env_come_from_the_environment_file(self):
@@ -78,7 +78,7 @@ class KeptManifests(unittest.TestCase):
         stores += agora_env.INFRA_FILES.values()
         deployed = {store.split("/")[0] for store in stores}
         self.assertIn("infra/qdrant.yaml", stores)
-        folders = {p.name for p in (ROOT / "platform").iterdir() if p.is_dir()}
+        folders = {p.name for p in (ROOT / "platform").iterdir() if p.is_dir() and p.name != "templates"}
         self.assertEqual(folders - deployed, NOT_DEPLOYED | {"ingress-nginx"})
         paths = set()
         for path in APPSETS.values():
@@ -87,7 +87,8 @@ class KeptManifests(unittest.TestCase):
                 for source in spec.get("sources") or [spec["source"]]:
                     paths.add(source.get("path"))
                     if source.get("path") == "platform":
-                        self.assertIn(source["directory"]["include"], ("{{.stores}}", "{{.infraInclude}}"))
+                        listed = {p["name"]: p["value"] for p in source.get("helm", {}).get("parameters", [])}
+                        self.assertIn(listed.get("stores") or source["directory"]["include"], ("{{.stores}}", "{{.infraInclude}}"))
         self.assertEqual(paths, {None, "chart", "platform"})
         readme = (ROOT / "platform/README.md").read_text()
         self.assertEqual(NOT_DEPLOYED - set(re.findall(r"`([a-z-]+)`", readme)), set())

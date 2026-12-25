@@ -68,7 +68,7 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "{go-image}/migrations.Dockerfile*"
   release:
     - "{gitops}/envs/**"
-    - "{gitops}/dev/**"
+    - "{gitops}/environments/**"
 
 # --- per-profile strictness (both profiles must define exactly the same keys) ---
 profiles:

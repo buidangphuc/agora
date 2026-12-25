@@ -1,10 +1,10 @@
 # infra/gitops/platform
 
-Raw manifests, no Helm.
+Raw manifests. The previews read the files of their stores directly. An environment renders the same files through `templates/stores.tpl`, which only takes the pods and Jobs away when the environment is off.
 
 | Folder | Deployed by |
 |---|---|
-| `postgres`, `infra` | `dev` (`envs/dev/stores.yaml` names the files) and the previews (`tools/devenv/agora_env.py` names them) |
+| `postgres`, `infra` | the environments (`envs/<env>/stores.yaml` names the files) and the previews (`tools/devenv/agora_env.py` names them) |
 | `ingress-nginx` | Nothing yet. Its ConfigMap holds the log format and the snippet permission that the Ingresses of `buyer` and `seller` need. A preview runs `buyer` without them: `agora_env.py` removes the annotations, so the access log of a preview is not redacted and shows hand-off codes. Apply it with the first environment that keeps the annotations |
 | `analytics`, `featurestore`, `finetune`, `forecast`, `mlflow`, `modelserve`, `monitoring`, `recsys`, `search-indexer` | **Nothing.** The machine learning, data and monitoring manifests are kept as files, and their tests still check them |
 

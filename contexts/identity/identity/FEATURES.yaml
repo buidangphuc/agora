@@ -1541,7 +1541,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_the_secrets_of_dev_are_generated_once"
+        - "infra/gitops/tests/test_environments.py::test_the_secrets_of_dev_are_generated_once"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-prev-token-replay-within-grace-after-logout

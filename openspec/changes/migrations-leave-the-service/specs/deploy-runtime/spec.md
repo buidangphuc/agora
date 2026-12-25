@@ -32,7 +32,7 @@ When the Job fails, the sync SHALL fail and the old pods SHALL keep running, exc
 #### Scenario: The secret exists before the migrate Job runs
 - **WHEN** the steps of `make -C infra/cluster dev-cluster-up` are read
 - **THEN** the script that creates the Secrets of `dev` runs before the ApplicationSets of `dev` are applied
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_secrets_exist_before_the_first_sync`
 
 #### Scenario: The ServiceAccount exists before the migrate Job runs
 - **WHEN** the chart is rendered for `order`

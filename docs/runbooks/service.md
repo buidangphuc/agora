@@ -9,14 +9,14 @@ SVC=identity; NS=agora-dev      # NS=e2e-<id> for a preview
 | | |
 |---|---|
 | Ports, health, upstreams, policy callers | `infra/gitops/services/$SVC.yaml`: `containerPort`, `grpcPort`, `healthPath`, `env`, `networkPolicy.allowFrom` |
-| Image tag | `envs/dev/releases/<context>.yaml` in the repository `ci/gitops` of the local Gitea |
+| Image tag | `envs/<env>/releases/<context>.yaml` in the repository `ci/gitops` of the local Gitea |
 | Calls and database | `calls` and `db` of the unit in `units.yaml` |
 | Logs | `kubectl -n $NS logs deploy/$SVC --tail=200` |
 
 ## Triage
 
 1. `kubectl -n $NS get pods -l app=$SVC`, then `kubectl -n $NS describe pod -l app=$SVC | tail -30`: probe failures, OOMKilled, image pull.
-   `CreateContainerConfigError` means a missing Secret `$SVC-env`: run `infra/cluster/dev-secrets.sh`, which creates the missing ones of `dev`.
+   `CreateContainerConfigError` means a missing Secret `$SVC-env`: run `infra/cluster/env-secrets.sh <env>`, which creates the missing ones.
    New pods do not appear at all: look at the migration Job, which runs first with the Secret `$SVC-migrate`: `kubectl -n $NS get job $SVC-migrate` and
    `kubectl -n $NS logs job/$SVC-migrate`. The same script creates a missing `$SVC-migrate`. The old pods keep running while the Job fails.
 2. `kubectl -n $NS logs deploy/$SVC --tail=200`: look for errors of a dependency.

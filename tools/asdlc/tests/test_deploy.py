@@ -36,7 +36,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
     monkeypatch.setattr(gitea, "remote", lambda repo: str(tmp_path / f"{repo}.git"))
     monkeypatch.setattr(gitea, "SECRET", tmp_path / "password")
-    monkeypatch.setattr(deploy, "refresh", lambda env: None)
+    monkeypatch.setattr(deploy, "refresh", lambda: None)
+    monkeypatch.setattr(deploy, "add_secrets", lambda root, env: None)
     return root
 
 
@@ -44,7 +45,7 @@ def world(tmp_path, monkeypatch):
 def steps(world, monkeypatch):
     seen = {"tested": [], "built": [], "fail": {}, "waited": 0}
 
-    def build(root, services, commit):
+    def build(root, services, commit, addresses):
         seen["built"] += services
         made = {s: f"sha-{s}-{(root / PATHS[s] / 'main.go').read_text()}" for s in services}
         return {s: {"tag": tag, "migrateTag": tag} for s, tag in made.items()}
@@ -140,6 +141,7 @@ def test_contexts_released_together_are_one_commit(world, steps):
 @pytest.mark.parametrize("env,name,message", [
     ("dev", "shop", "unknown context shop"),
     ("dev", "messaging", "messaging has no settings in envs/dev/services"),
+    ("dev", "ai", "ai has no settings in envs/dev/services"),
     ("prod", "audit", "unknown environment prod"),
 ])
 def test_an_unknown_target_changes_nothing(world, steps, env, name, message):
@@ -262,7 +264,7 @@ def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path)
     monkeypatch.setattr(ae, "gen_stubs", lambda root, path: None)
     monkeypatch.setattr(ae, "push_image", lambda ref, repo: f"sha-{ref}")
     monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
-    tags = deploy.build(tmp_path, ["audit", "promotion"], "0123456789abcdef")
+    tags = deploy.build(tmp_path, ["audit", "promotion"], "0123456789abcdef", {})
     assert tags == {name: {"tag": f"sha-agora-{name}:0123456789ab", "migrateTag": f"sha-agora-{context}-migrations:0123456789ab"}
                     for name, context in (("audit", "audit"), ("promotion", "growth"))}
     locked = [c for c in seen if c[0].endswith("buildlock.sh")]
@@ -271,8 +273,9 @@ def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path)
     assert "-f infra/docker/migrations.Dockerfile --build-arg UNIT=contexts/growth/migrations " in locked[0][-1]
 
 
-@pytest.mark.parametrize("code,message", [(1, "tests failed: audit promotion"), (0, None)])
-def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, code, message):
+@pytest.mark.parametrize("services,jobs", [(["audit", "promotion"], ["go"]), (["admin"], ["web"]), (["audit", "admin"], ["go", "web"])])
+@pytest.mark.parametrize("code", [1, 0])
+def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, services, jobs, code):
     units, seen = ae.unit_map(ROOT), {}
     monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
 
@@ -281,12 +284,106 @@ def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, code, message)
         return code
 
     monkeypatch.setattr(deploy.subprocess, "call", call)
-    if message:
-        with pytest.raises(SystemExit, match=message):
-            deploy.test_units(tmp_path, ["audit", "promotion"])
+    if code:
+        with pytest.raises(SystemExit, match=f"tests failed: {' '.join(services)}"):
+            deploy.test_units(tmp_path, services)
     else:
-        deploy.test_units(tmp_path, ["audit", "promotion"])
-    assert seen == {"cmd": ["tools/asdlc/ci_local.sh", "go"], "cwd": tmp_path, "units": "audit promotion"}
+        deploy.test_units(tmp_path, services)
+    assert seen == {"cmd": ["tools/asdlc/ci_local.sh", *jobs], "cwd": tmp_path, "units": " ".join(services)}
+
+
+def test_a_python_service_is_refused(monkeypatch, tmp_path):
+    units = ae.unit_map(ROOT)
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
+    monkeypatch.setattr(deploy.subprocess, "call", lambda *args, **kw: pytest.fail("the gate must not run"))
+    with pytest.raises(SystemExit, match="not python"):
+        deploy.test_units(tmp_path, ["audit", "ai"])
+
+
+def test_a_missing_secret_stops_the_release(world, steps, monkeypatch):
+    gitea.publish(world)
+    before, seen = commits(world), []
+
+    def fail(root, env):
+        seen.append((root, env))
+        raise SystemExit("deploy: the secrets of dev are not complete")
+
+    monkeypatch.setattr(deploy, "add_secrets", fail)
+    with pytest.raises(SystemExit, match="not complete"):
+        deploy.deploy("dev", ["audit"], root=world)
+    assert (seen, commits(world), steps["tested"], steps["built"]) == ([(world, "dev")], before, [], [])
+
+
+@pytest.mark.parametrize("code", [1, 0])
+def test_the_secrets_script_of_the_checkout_runs_for_the_environment(monkeypatch, tmp_path, code):
+    calls = []
+    monkeypatch.setattr(deploy.subprocess, "call", lambda cmd, **kw: calls.append(cmd) or code)
+    if code:
+        with pytest.raises(SystemExit, match="secrets of staging"):
+            deploy.add_secrets(tmp_path, "staging")
+    else:
+        deploy.add_secrets(tmp_path, "staging")
+    assert calls == [["bash", str(tmp_path / "infra/cluster/env-secrets.sh"), "staging"]]
+    assert (ROOT / "infra/cluster/env-secrets.sh").is_file()
+
+
+ADMIN = "infra/gitops/envs/dev/services/admin.yaml"
+
+
+def web_app(root, address="https://api.dev.localtest.me"):
+    (root / "apps/admin").mkdir(parents=True, exist_ok=True)
+    (root / "apps/admin/main.go").write_text("1")
+    (root / "apps/admin/Dockerfile").write_text(
+        'ARG NEXT_PUBLIC_APP_ENV=""\nENV NEXT_PUBLIC_APP_ENV=${NEXT_PUBLIC_APP_ENV}\nARG NEXT_PUBLIC_GATEWAY_URL=""\nARG NODE=22\n')
+    (root / ADMIN).write_text(yaml.safe_dump({"build": {"NEXT_PUBLIC_APP_ENV": "dev", "NEXT_PUBLIC_GATEWAY_URL": address}}))
+    save(root)
+
+
+def test_a_web_app_is_built_with_the_addresses_of_its_environment(world, monkeypatch):
+    web_app(world, "https://api.dev.localtest.me/a b")
+    stubs, seen = [], []
+    monkeypatch.setattr(ae, "gen_stubs", lambda root, path: stubs.append(path))
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: f"sha-{repo}")
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
+    addresses = deploy.addresses_of(world, "dev", ["audit", "promotion", "admin"])
+    built = deploy.build(world, ["audit", "promotion", "admin"], "0123456789abcdef", addresses)
+    assert built["admin"] == {"tag": "sha-agora-admin", "migrateTag": "sha-agora-admin"}
+    (script,) = [c[-1] for c in seen if c[0].endswith("buildlock.sh")]
+    (command,) = [c for c in script.split(" && ") if "agora-admin:" in c]
+    assert command == ("docker build -q -t agora-admin:0123456789ab -f apps/admin/Dockerfile --build-arg NEXT_PUBLIC_APP_ENV=dev "
+                       "--build-arg 'NEXT_PUBLIC_GATEWAY_URL=https://api.dev.localtest.me/a b' .")
+    assert "NEXT_PUBLIC" not in script.replace(command, "")
+    assert stubs == [PATHS["promotion"], "apps/admin"]
+
+
+def test_a_web_app_without_an_address_is_refused(world, steps):
+    web_app(world, "")
+    gitea.publish(world)
+    before = commits(world)
+    with pytest.raises(SystemExit, match="admin.*NEXT_PUBLIC_GATEWAY_URL.*envs/dev/services/admin.yaml"):
+        deploy.deploy("dev", ["audit", "admin"], root=world)
+    assert (commits(world), steps["tested"], steps["built"]) == (before, [], [])
+
+
+def test_every_web_app_of_an_environment_has_its_addresses():
+    found = {}
+    for stores in (ROOT / "infra/gitops/envs").glob("*/stores.yaml"):
+        services = [f.stem for f in (stores.parent / "services").glob("*.yaml")]
+        found[stores.parent.name] = deploy.addresses_of(ROOT, stores.parent.name, services)
+    assert found["dev"]["admin"]["NEXT_PUBLIC_GATEWAY_URL"] == "https://api.dev.localtest.me"
+
+
+def test_a_changed_address_builds_only_the_web_app_again(world, steps, monkeypatch):
+    monkeypatch.setitem(PATHS, "admin", "apps/admin")
+    web_app(world)
+    deploy.deploy("dev", ["admin", "audit"], root=world)
+    deploy.deploy("dev", ["admin", "audit"], root=world)
+    assert steps["built"] == ["admin", "audit"]
+    web_app(world, "https://api.other.localtest.me")
+    (world / "infra/gitops/envs/dev/services/audit.yaml").write_text("env: { A: b }\n")
+    save(world)
+    deploy.deploy("dev", ["admin", "audit"], root=world)
+    assert steps["built"] == ["admin", "audit", "admin"]
 
 
 def test_a_failed_release_returns_to_the_last_healthy_one(world, steps):
@@ -455,6 +552,15 @@ def test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error(cluster)
     cluster["apps"] = [application(status__operationState=own, status__sync__status="OutOfSync")]
     assert deploy.wait("dev", AUDIT, 0.05) == {"audit": "OutOfSync: migrate failed"}
     assert cluster["patches"] == [("dev-audit", {"status": {"operationState": {"phase": "Terminating"}}})]
+
+
+def test_the_command_asks_for_the_applicationsets_of_the_template(monkeypatch):
+    asked = set()
+    monkeypatch.setattr(ae, "kube", lambda *args, **kw: asked.add(args[args.index("applicationset") + 1]) or subprocess.CompletedProcess(args, 0, "", ""))
+    assert deploy.running()
+    deploy.refresh()
+    sets = yaml.safe_load_all((ROOT / "infra/gitops/environments/appsets.yaml").read_text())
+    assert asked == {s["metadata"]["name"] for s in sets}
 
 
 def test_a_release_waits_for_its_migration_image(cluster):

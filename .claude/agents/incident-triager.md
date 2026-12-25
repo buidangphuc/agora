@@ -16,7 +16,7 @@ alert name or symptom, service, environment (namespace `agora-dev`, or `e2e-<id>
 
 ## Procedure
 1. Scope: `kubectl -n <ns> get pods,deploy,jobs -o wide`; `kubectl -n argocd get applications -o wide` (Synced/Healthy?).
-2. Recent change: the release file `envs/dev/releases/<context>.yaml` in `ci/gitops` of the local Gitea (commit, tags, status) and its history; `git log -p` of the code and settings between the last two commits it names.
+2. Recent change: the release file `envs/<env>/releases/<context>.yaml` in `ci/gitops` of the local Gitea (commit, tags, status) and its history; `git log -p` of the code and settings between the last two commits it names.
 3. Signals: `kubectl logs` (errors, last 200 lines, previous container if restarting), `kubectl describe pod` (probes, OOMKilled, image pull, missing secret). Nothing deploys Prometheus today.
 4. Dependencies from the runbook: check each one (Postgres, Kafka, the Secret `<service>-env`, upstream services) before blaming the service itself.
 5. Rank at most 3 hypotheses; discard those the evidence contradicts.

@@ -1,4 +1,4 @@
-{{- if and .Values.autoscaling.enabled (eq (.Values.autoscaling.type | default "cpu") "cpu") }}
+{{- if and .Values.running .Values.autoscaling.enabled (eq (.Values.autoscaling.type | default "cpu") "cpu") }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

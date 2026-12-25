@@ -216,7 +216,7 @@ $PY tools/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --
 $PY tools/devenv/agora_env.py preview e2e <id>
 
 # 8-9  Release to dev, roll back
-make -C infra/cluster dev-cluster-up
+make -C infra/cluster cluster-up
 $PY tools/devenv/deploy.py dev <context>
 $PY tools/devenv/deploy.py dev <context> --rollback
 

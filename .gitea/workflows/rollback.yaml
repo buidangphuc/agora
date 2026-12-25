@@ -6,7 +6,7 @@ on:
       context:
         type: choice
         required: true
-        options: [audit, growth, identity, edge, platform]
+        options: [audit, growth, identity, edge, admin, platform]
       environment:
         type: choice
         required: true

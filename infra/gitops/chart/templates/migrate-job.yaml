@@ -1,4 +1,4 @@
-{{- if .Values.migrate.enabled }}
+{{- if and .Values.running .Values.migrate.enabled }}
 {{- if not .Values.secrets.enabled }}
 {{- fail "migrate.enabled needs secrets.enabled: the Job reads the Secret <name>-migrate and the pod <name>-env" }}
 {{- end }}
@@ -36,6 +36,11 @@ spec:
       serviceAccountName: {{ .Values.name }}-migrate
       automountServiceAccountToken: false
       restartPolicy: Never
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do sleep 2; done"]
+          securityContext: { runAsNonRoot: true, runAsUser: 70, allowPrivilegeEscalation: false }
       containers:
         - name: migrate
           image: "{{ include "service.migrateImage" . }}"

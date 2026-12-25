@@ -111,11 +111,11 @@ GitOps settings file; run `proto-change` /
    - HTTP only: `healthPath: /healthz` in place of `grpcPort` and `probes`; `ingress: {enabled: true, host: <host>, path: /}` only
      when it is reached from outside. A worker has no `service`, `grpcPort`, `healthPath` or `ingress`.
    - Autoscaling: `autoscaling: {enabled: true, minReplicas: 1, maxReplicas: 4, targetCPUUtilizationPercentage: 50}`; it needs a CPU request.
-   - `secrets.keys` names every key the service reads from the Secret `<name>-env`. The migrate Job reads only `<name>-migrate`; `infra/cluster/dev-secrets.sh`
+   - `secrets.keys` names every key the service reads from the Secret `<name>-env`. The migrate Job reads only `<name>-migrate`; `infra/cluster/env-secrets.sh`
      creates both. With a database, append `<name>` to `SERVICES` in
      `infra/gitops/platform/postgres/postgres.yaml`.
    - To run it in `dev`: `infra/gitops/envs/dev/services/<name>.yaml` with `secrets: {enabled: true}`; a key other than `DATABASE_URL` also
-     goes into `infra/cluster/dev-secrets.sh`. A new context needs a `ci.yaml` and an entry in both forms (`infra/cluster/README.md`).
+     goes into `infra/cluster/env-secrets.sh`. A new context needs a `ci.yaml` and an entry in both forms (`infra/cluster/README.md`).
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
    → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;

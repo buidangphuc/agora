@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: dev-platform
+  name: environment-platform
   namespace: argocd
 spec:
   goTemplate: true
@@ -9,27 +9,39 @@ spec:
   syncPolicy:
     preserveResourcesOnDeletion: true
   generators:
-    - git:
-        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
-        revision: main
-        files:
-          - path: envs/dev/releases/platform.yaml
+    - matrix:
+        generators:
+          - git:
+              repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+              revision: main
+              files:
+                - path: envs/*/state.yaml
+          - git:
+              repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+              revision: main
+              pathParamPrefix: release
+              files:
+                - path: envs/{{.path.basename}}/releases/platform.yaml
   template:
     metadata:
-      name: dev-platform
+      name: '{{.path.basename}}-platform'
       namespace: argocd
     spec:
       project: default
       destination:
         server: https://kubernetes.default.svc
-        namespace: agora-dev
+        namespace: 'agora-{{.path.basename}}'
       source:
         repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
         targetRevision: '{{.configRevision}}'
         path: platform
-        directory:
-          recurse: true
-          include: '{{.stores}}'
+        helm:
+          releaseName: stores
+          parameters:
+            - name: stores
+              value: '{{.stores}}'
+            - name: running
+              value: '{{.running}}'
       syncPolicy:
         automated: { prune: true, selfHeal: true }
         syncOptions: [CreateNamespace=true]
@@ -37,7 +49,7 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: dev-services
+  name: environment-services
   namespace: argocd
 spec:
   goTemplate: true
@@ -45,25 +57,33 @@ spec:
   generators:
     - matrix:
         generators:
-          - git:
-              repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
-              revision: main
-              files:
-                - path: envs/dev/releases/*.yaml
-                - path: envs/dev/releases/platform.yaml
-                  exclude: true
+          - matrix:
+              generators:
+                - git:
+                    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+                    revision: main
+                    files:
+                      - path: envs/*/state.yaml
+                - git:
+                    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+                    revision: main
+                    pathParamPrefix: release
+                    files:
+                      - path: envs/{{.path.basename}}/releases/*.yaml
+                      - path: envs/{{.path.basename}}/releases/platform.yaml
+                        exclude: true
           - list:
               elementsYaml: '{{ .services | toJson }}'
   template:
     metadata:
-      name: 'dev-{{.name}}'
+      name: '{{.path.basename}}-{{.name}}'
       namespace: argocd
       labels: { agora/context: '{{.context}}' }
     spec:
       project: default
       destination:
         server: https://kubernetes.default.svc
-        namespace: agora-dev
+        namespace: 'agora-{{.path.basename}}'
       sources:
         - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
           targetRevision: '{{.configRevision}}'
@@ -75,8 +95,9 @@ spec:
             releaseName: '{{.name}}'
             valueFiles:
               - $values/services/{{.name}}.yaml
-              - $values/envs/dev/values.yaml
-              - $values/envs/dev/services/{{.name}}.yaml
+              - $values/envs/common.yaml
+              - $values/envs/{{.path.basename}}/values.yaml
+              - $values/envs/{{.path.basename}}/services/{{.name}}.yaml
             parameters:
               - name: 'images.agora-{{.name}}'
                 value: '{{.tag}}'
@@ -84,6 +105,8 @@ spec:
               - name: migrate.tag
                 value: '{{.migrateTag}}'
                 forceString: true
+              - name: running
+                value: '{{.running}}'
       syncPolicy:
         automated: { prune: true, selfHeal: true }
         syncOptions: [CreateNamespace=true]

@@ -1,7 +1,7 @@
 import subprocess
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import ROOT, container, of_kind, workload, yq_docs
+from test_deploy_go_sdk_v1_manifests import DB_SERVICES, ROOT, SERVICES, container, helm, jobs, of_kind, workload, yq_docs
 
 LIVENESS = "probes.livenessService=liveness"
 PROBES = ("readinessProbe", "livenessProbe", "startupProbe")
@@ -17,6 +17,8 @@ def render_text(svc, sets=()):
         "agora-dev",
         "-f",
         str(ROOT / "services" / f"{svc}.yaml"),
+        "-f",
+        str(ROOT / "envs/common.yaml"),
         "-f",
         str(ROOT / "envs/dev/values.yaml"),
     ]
@@ -48,6 +50,27 @@ class ChartRender(unittest.TestCase):
         for probe in present:
             self.assertIn("httpGet", c[probe], probe)
         self.assertNotIn("service: liveness", raw)
+
+    def test_a_service_that_does_not_run_has_no_pod_no_job_and_no_autoscaler(self):
+        scaled = ["autoscaling.enabled=true", "autoscaling.type=cpu"], ["autoscaling.enabled=true", "autoscaling.type=keda"]
+        for svc in SERVICES:
+            for sets in ([], *scaled):
+                with self.subTest(svc=svc, sets=sets):
+                    off = helm(svc, sets=[*sets, "running=false"])
+                    self.assertEqual(workload(off)["spec"]["replicas"], 0)
+                    self.assertEqual(of_kind(off, "Job", "HorizontalPodAutoscaler", "ScaledObject"), [])
+                    self.assertTrue(of_kind(off, "Service"))
+            self.assertEqual(workload(helm(svc))["spec"]["replicas"], 1)
+        self.assertNotIn("replicas", workload(helm("gateway", sets=scaled[0]))["spec"])
+
+    def test_the_migrate_job_waits_for_the_database(self):
+        for svc in DB_SERVICES:
+            with self.subTest(svc=svc):
+                (wait,) = jobs(helm(svc))[0]["spec"]["template"]["spec"]["initContainers"]
+                self.assertEqual(wait["image"], "postgres:16-alpine")
+                self.assertEqual(wait["command"], ["sh", "-c", "until pg_isready -h postgres -p 5432; do sleep 2; done"])
+                self.assertFalse({"env", "envFrom", "volumeMounts"} & set(wait))
+                self.assertEqual(wait["securityContext"], {"runAsNonRoot": True, "runAsUser": 70, "allowPrivilegeEscalation": False})
 
 
 if __name__ == "__main__":

@@ -66,7 +66,7 @@ def baseline(svc):
 
 def appset(path):
     return next(d for d in yq_docs((ROOT / path).read_text()) if d["kind"] == "ApplicationSet"
-                and d["metadata"]["name"] in ("dev-services", "e2e-services"))
+                and d["metadata"]["name"] in ("environment-services", "e2e-services"))
 
 
 UNITS = {unit.get("name", key): unit for key, unit in yq_json(UNIT_MAP.read_text())["units"].items()}
@@ -85,21 +85,29 @@ GO_SERVICES = [s for s in go_units() if s in SERVICES]
 DATABASES = [s for s in go_units() if UNITS[s].get("db")]
 DB_SERVICES = [s for s in DATABASES if s in SERVICES]
 DEV_SERVICES = sorted(p.stem for p in (ROOT / "envs/dev/services").glob("*.yaml"))
-APPSETS = {"dev": "dev/appset-dev.yaml", "e2e": "preview/appset-e2e.yaml"}
-SHARED = {"dev": "envs/dev/values.yaml", "e2e": "envs/e2e.yaml"}
+APPSETS = {"dev": "environments/appsets.yaml", "e2e": "preview/appset-e2e.yaml"}
+SHARED = {"dev": ("envs/common.yaml", "envs/dev/values.yaml"), "e2e": ("envs/e2e.yaml",)}
 
 
 def rendered_envs(svc):
     return ["e2e", "dev"] if svc in DEV_SERVICES else ["e2e"]
 
 
+def merged(old, new):
+    both = {k: merged(old[k], new[k]) for k in old.keys() & new.keys() if isinstance(old[k], dict) and isinstance(new[k], dict)}
+    return {**old, **new, **both}
+
+
 def shared_values(env):
-    return yq_json((ROOT / SHARED[env]).read_text())
+    found = {}
+    for name in SHARED[env]:
+        found = merged(found, yq_json((ROOT / name).read_text()))
+    return found
 
 
 def layers(svc, env):
     helm_source = next(s["helm"] for s in appset(APPSETS[env])["spec"]["template"]["spec"]["sources"] if "helm" in s)
-    files = [ROOT / f.replace("$values/", "").replace("{{.name}}", svc) for f in helm_source["valueFiles"]]
+    files = [ROOT / f.replace("$values/", "").replace("{{.name}}", svc).replace("{{.path.basename}}", env) for f in helm_source["valueFiles"]]
     return [f for f in files if "{{" not in str(f)]
 
 

@@ -1,4 +1,4 @@
-{{- if and .Values.autoscaling.enabled (eq .Values.autoscaling.type "keda") }}
+{{- if and .Values.running .Values.autoscaling.enabled (eq .Values.autoscaling.type "keda") }}
 # KEDA ScaledObject — event/metric-driven autoscaling for IO-bound services.
 # Scales on the triggers below (e.g. Prometheus request rate) instead of CPU, so a
 # service saturated by concurrent IO scales even while its CPU stays low.
@@ -21,5 +21,5 @@ spec:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   triggers:
-    {{- toYaml .Values.autoscaling.keda.triggers | nindent 4 }}
+    {{- tpl (toYaml .Values.autoscaling.keda.triggers) . | nindent 4 }}
 {{- end }}

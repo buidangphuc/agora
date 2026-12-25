@@ -45,31 +45,31 @@ a service cannot start without SHALL be generated when the cluster is created, i
 
 - **WHEN** each service with settings for `dev` is rendered
 - **THEN** its containers and its migration Job run the tags of the release, every object is in `agora-dev`, and no address names another environment
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_dev_services_run_the_released_image_inside_their_own_namespace`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_dev_services_run_the_released_image_inside_their_own_namespace`
 
 #### Scenario: The stores of dev exist
 
 - **WHEN** the list of stores is read
 - **THEN** every entry is a manifest of `infra/gitops/platform`
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_stores_of_dev_exist`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_stores_of_dev_exist`
 
 #### Scenario: Removing a release file keeps the stores
 
 - **WHEN** the release file of the stores is removed
 - **THEN** the ApplicationSet does not delete the stores
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_removing_a_release_file_keeps_the_stores`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_removing_a_release_file_keeps_the_stores`
 
 #### Scenario: The secrets of dev are named, not committed
 
 - **WHEN** the services of `dev` that own a database are rendered
 - **THEN** the pod reads the Secret `<service>-env` of the cluster, the migration Job reads `<service>-migrate`, and no file of `dev` holds a private key or a database address
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_of_dev_are_named_not_committed`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_secrets_of_dev_are_named_not_committed`
 
 #### Scenario: The secrets of dev are generated once
 
 - **WHEN** the secrets script runs on a cluster without Secrets, and again when they exist
 - **THEN** the first run creates exactly `postgres-passwords` and the Secrets that the services of `dev` read: `<service>-env` with exactly the keys that `secrets.keys` of the service names, and `<service>-migrate` with `DATABASE_URL`; the random keys differ from each other, the second run changes none, and no value is printed
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_of_dev_are_generated_once`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_secrets_of_dev_are_generated_once`
 
 ### Requirement: A context can be rolled back
 

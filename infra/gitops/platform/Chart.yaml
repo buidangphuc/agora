@@ -1,0 +1,5 @@
+apiVersion: v2
+name: stores
+description: The stores of an environment, from the manifests beside this file. With running false they have no pods.
+type: application
+version: 0.1.0

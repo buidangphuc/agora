@@ -13,12 +13,12 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 - After a rollback the automatic run leaves the context alone until a later merge changes it. The form `deploy` releases it at once.
 - A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails.
 - Do not use `kubectl rollout undo`: ArgoCD reverts it (selfHeal).
-- A release from before 2026-12-25 cannot run any more: it asks for old Secret names and has no migration image. Remove those release files once (`infra/cluster/README.md`, Limits).
+- A release from before the environment template cannot run any more: its commit has no environment folder to render, and the oldest ones also ask for old Secret names. Remove those release files once (`infra/cluster/README.md`, "Release files from before the template").
 
 ## Drill
 1. Note the version: `kubectl -n agora-dev get deploy <service> -o jsonpath='{.spec.template.spec.containers[0].image}'`.
 2. Release a change of the context, then run the rollback.
-3. The image is the one of step 1, `kubectl -n argocd get applications` shows the context Synced and Healthy, and `curl http://api.dev.localtest.me/healthz` answers 200.
+3. The image is the one of step 1, `kubectl -n argocd get applications` shows the context Synced and Healthy, and `curl -k https://api.dev.localtest.me/healthz` answers 200.
 4. Fill in the log.
 
 ## Drill log

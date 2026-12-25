@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "services/referral.yaml"
-OVERLAYS = {"dev": ["envs/dev/values.yaml", "envs/dev/services/referral.yaml"], "e2e": ["envs/e2e.yaml"]}
+OVERLAYS = {"dev": ["envs/common.yaml", "envs/dev/values.yaml", "envs/dev/services/referral.yaml"], "e2e": ["envs/e2e.yaml"]}
 
 
 def yq_json(text: str) -> dict:

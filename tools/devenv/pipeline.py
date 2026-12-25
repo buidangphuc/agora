@@ -101,8 +101,8 @@ def settings_of(root, env, name, names):
     here = f"{GITOPS}/envs/{env}"
     if name == deploy.PLATFORM:
         stores = yaml.safe_load((root / here / "stores.yaml").read_text())["stores"]
-        return [f"{here}/stores.yaml", *(f"{GITOPS}/platform/{s}" for s in stores.strip("{}").split(","))]
-    return [f"{GITOPS}/chart", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
+        return [f"{here}/stores.yaml", *(f"{GITOPS}/platform/{s}" for s in ["Chart.yaml", "values.yaml", "templates", *stores.strip("{}").split(",")])]
+    return [f"{GITOPS}/chart", f"{GITOPS}/envs/common.yaml", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
 
 
 def ancestor(root, old, new):
@@ -122,11 +122,11 @@ def due(root, env, name, names, docs):
     settings = settings_of(root, env, name, names)
     if gitea.run(["git", "diff", "--name-only", newest, "HEAD", "--", *settings], cwd=root).stdout:
         return True
-    return bool(names) and bool(deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}))
+    return bool(names) and bool(deploy.changed_services(root, env, names, {"commit": newest, "services": [{"name": s} for s in names]}))
 
 
 def auto(env, root=ae.REPO):
-    if not deploy.running(env):
+    if not deploy.running():
         print(f"pipeline: {env} does not run on this machine; nothing is released")
         return
     if wrong := errors(root):

@@ -15,23 +15,28 @@ import agora_env as ae
 import gitea
 
 PLATFORM = "platform"
+RELEASED = ("go", "web")
+ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)")
 NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**"]
 
 
 def releases(root):
     units, found = ae.unit_map(root), {}
-    for unit in units.of_kind("go", "ai", "frontend"):
+    for unit in units.of_kind("go", "python", "web"):
         found.setdefault(units.context(unit) or ("edge" if unit.id == "gateway" else unit.id), []).append(unit.name or unit.id)
     return found
+
+
+def settings_file(env, service):
+    return f"infra/gitops/envs/{env}/services/{service}.yaml"
 
 
 def services_of(root, env, name):
     known = releases(root)
     if name not in known:
         sys.exit(f"deploy: unknown context {name} (known: {', '.join(sorted(known))})")
-    settings = root / "infra/gitops/envs" / env / "services"
-    found = sorted(s for s in known[name] if (settings / f"{s}.yaml").exists())
+    found = sorted(s for s in known[name] if (root / settings_file(env, s)).exists())
     if not found:
         sys.exit(f"deploy: {name} has no settings in envs/{env}/services")
     return found
@@ -83,49 +88,75 @@ def write_docs(env, docs, message):
     gitea.write(f"{env}: {message}", change)
 
 
-def changed_services(root, services, base):
+def changed_services(root, env, services, base):
     if not base or not base.get("commit"):
         return list(services)
     diff = gitea.run(["git", "diff", "--name-only", base["commit"], "HEAD"], check=False, cwd=root)
     if diff.returncode != 0:
         return list(services)
-    units = ae.unit_map(root)
-    touched = {u.name or u.id for u in units.affected([f for f in diff.stdout.splitlines() if not NOT_CODE.search(f)])}
+    units, files = ae.unit_map(root), diff.stdout.splitlines()
+    touched = {u.name or u.id for u in units.affected([f for f in files if not NOT_CODE.search(f)])}
+    touched |= {s for s in services if units.by_name(s).kind == "web" and settings_file(env, s) in files}
     released = {s["name"] for s in base.get("services", [])}
     return [s for s in services if s in touched or s not in released]
 
 
 def test_units(root, services):
     kinds = {ae.unit_map(root).by_name(s).kind for s in services}
-    if kinds != {"go"}:
-        sys.exit(f"deploy: only Go services can be released so far, not {', '.join(sorted(kinds - {'go'}))}")
+    if other := sorted(kinds - set(RELEASED)):
+        sys.exit(f"deploy: only Go services and web apps can be released so far, not {', '.join(other)}")
     names = " ".join(services)
-    if subprocess.call(["tools/asdlc/ci_local.sh", "go"], cwd=root, env={**os.environ, "UNITS": names}) != 0:
+    if subprocess.call(["tools/asdlc/ci_local.sh", *sorted(kinds)], cwd=root, env={**os.environ, "UNITS": names}) != 0:
         sys.exit(f"deploy: tests failed: {names}")
 
 
-def build(root, services, commit):
+def add_secrets(root, env):
+    if subprocess.call(["bash", str(root / "infra/cluster/env-secrets.sh"), env]) != 0:
+        sys.exit(f"deploy: the secrets of {env} are not complete")
+
+
+def addresses_of(root, env, services):
+    found = {}
+    for service in services:
+        unit = ae.unit_map(root).by_name(service)
+        if unit.kind != "web":
+            continue
+        given = (yaml.safe_load((root / settings_file(env, service)).read_text()) or {}).get("build") or {}
+        wanted = ADDRESS.findall((root / unit.path / "Dockerfile").read_text())
+        if missing := [name for name in wanted if not given.get(name)]:
+            sys.exit(f"deploy: {service} needs {', '.join(missing)} under build in {settings_file(env, service)}")
+        found[service] = {name: given[name] for name in wanted}
+    return found
+
+
+def recipe(dockerfile, args):
+    return ["-f", dockerfile, *(part for name, value in args.items() for part in ("--build-arg", f"{name}={value}"))]
+
+
+def build(root, services, commit, addresses):
     units = {service: ae.unit_map(root).by_name(service) for service in services}
-    ae.gen_stubs(root, next(iter(units.values())).path)
-    recipes = {f"agora-{service}": ("go.Dockerfile", unit.path) for service, unit in units.items()}
+    for path in {unit.kind: unit.path for unit in units.values()}.values():
+        ae.gen_stubs(root, path)
+    recipes = {f"agora-{service}": recipe(f"{unit.path}/Dockerfile", addresses[service]) if unit.kind == "web"
+               else recipe("infra/docker/go.Dockerfile", {"UNIT": unit.path}) for service, unit in units.items()}
     migrations = {service: f"agora-{ae.unit_map(root).context(unit)}-migrations" for service, unit in units.items() if unit.migrations}
-    recipes.update({image: ("migrations.Dockerfile", os.path.dirname(units[service].migrations)) for service, image in migrations.items()})
+    recipes.update({image: recipe("infra/docker/migrations.Dockerfile", {"UNIT": os.path.dirname(units[service].migrations)})
+                    for service, image in migrations.items()})
     refs = {image: f"{image}:{commit[:12]}" for image in recipes}
     print(f"deploy: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[image], "-f", f"infra/docker/{recipe}",
-                                     "--build-arg", f"UNIT={path}", "."]) for image, (recipe, path) in recipes.items())
+    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[image], *how, "."]) for image, how in recipes.items())
     ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
     tags = {image: ae.push_image(ref, image) for image, ref in refs.items()}
     ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
     return {s: {"tag": tags[f"agora-{s}"], "migrateTag": tags[migrations.get(s, f"agora-{s}")]} for s in services}
 
 
-def running(env):
-    return ae.kube("-n", "argocd", "get", "applicationset", f"{env}-services", check=False).returncode == 0
+def running():
+    return ae.kube("-n", "argocd", "get", "applicationset", "environment-services", check=False).returncode == 0
 
 
-def refresh(env):
-    for name in (f"{env}-platform", f"{env}-services"):
+def refresh():
+    for name in ("environment-platform", "environment-services"):
         ae.kube("-n", "argocd", "annotate", "applicationset", name, "argocd.argoproj.io/application-set-refresh=true", "--overwrite")
 
 
@@ -197,7 +228,7 @@ def wait(env, written, timeout):
 
 
 def settle(env, docs, timeout):
-    refresh(env)
+    refresh()
     return wait(env, docs, timeout)
 
 
@@ -231,12 +262,13 @@ def deploy(env, names, root=ae.REPO, timeout=240):
         sys.exit("deploy: uncommitted changes; a release names the commit it was built from")
     commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
     bases = gitea.read(lambda tree: {name: next(healthy(history(tree, env, name)), None) for name in names})
-    changed = [s for name, services in plan.items() for s in changed_services(root, services, bases[name])]
+    changed = [s for name, services in plan.items() for s in changed_services(root, env, services, bases[name])]
     print(f"deploy: changed services: {' '.join(changed) or 'none'}", flush=True)
-    built = {}
+    addresses, built = addresses_of(root, env, changed), {}
+    add_secrets(root, env)
     if changed:
         test_units(root, changed)
-        built = build(root, changed, commit)
+        built = build(root, changed, commit, addresses)
     gitea.publish(root)
     docs = {}
 
@@ -284,8 +316,8 @@ def main(argv=None):
     parser.add_argument("--rollback", action="store_true", help="return to the healthy release before the current one")
     parser.add_argument("--timeout", type=int, default=240)
     args = parser.parse_args(argv)
-    if not running(args.env):
-        sys.exit(f"deploy: {args.env} does not run on this machine (make -C infra/cluster {args.env}-cluster-up)")
+    if not running():
+        sys.exit(f"deploy: {args.env} does not run on this machine (make -C infra/cluster cluster-up)")
     (rollback if args.rollback else deploy)(args.env, args.context, timeout=args.timeout)
 
 

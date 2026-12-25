@@ -1,5 +1,5 @@
 # Local GitOps deploy plane (EKS/ECR/ALB/ArgoCD stand-ins). See README.md.
-.PHONY: ci-up ci-down preview-cluster-up dev-cluster-up cluster-down argocd-ui gitops-push status
+.PHONY: ci-up ci-down preview-cluster-up cluster-up cluster-down argocd-ui gitops-push status
 
 GITEA := $(CURDIR)/../../tools/devenv/gitea.py
 
@@ -14,10 +14,10 @@ preview-cluster-up:    ## kind + registry + ingress + argocd + gitea + only the 
 	bash kind/bootstrap.sh
 	ROOT_APP=preview-root-app.yaml bash gitea/bootstrap-gitea.sh
 
-dev-cluster-up:        ## kind + registry + ingress + argocd + gitea + only the `dev` environment (tools/devenv/deploy.py)
+cluster-up:            ## kind + registry + ingress + argocd + gitea + every environment of infra/gitops/envs (tools/devenv/deploy.py)
 	bash kind/bootstrap.sh
-	bash dev-secrets.sh
-	ROOT_APP=dev-root-app.yaml bash gitea/bootstrap-gitea.sh
+	for stores in ../gitops/envs/*/stores.yaml; do bash env-secrets.sh "$$(basename "$$(dirname "$$stores")")" || exit 1; done
+	ROOT_APP=environments-root-app.yaml bash gitea/bootstrap-gitea.sh
 
 gitops-push:           ## publish infra/gitops to LOCAL Gitea only (scratch clone; no commit/push in the agora repo)
 	bash gitea/publish-gitops.sh

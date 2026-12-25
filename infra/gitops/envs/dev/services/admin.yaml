@@ -1,0 +1,8 @@
+env:
+  COOKIE_SECURE: "true"
+  OTEL_SERVICE_NAME: admin
+ingress:
+  host: admin.dev.localtest.me
+build:
+  NEXT_PUBLIC_APP_ENV: dev
+  NEXT_PUBLIC_GATEWAY_URL: https://api.dev.localtest.me

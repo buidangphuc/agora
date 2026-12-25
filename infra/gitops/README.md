@@ -13,14 +13,15 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 |---|---|
 | `preview/` | E2E preview ApplicationSets (namespace `e2e-<id>` per initiative), watched by `infra/cluster/argocd/preview-root-app.yaml` only. |
 | `services/<svc>.yaml` | **The one settings file of a service** deployed by the chart: ports, probes, sizing, env, policy callers, ingress. No `ENV`, broker address, image repository or value equal to a code default. |
-| `envs/dev/`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches. `envs/dev/` also has `stores.yaml` (the stores it runs) and `services/<svc>.yaml` (one file per service that runs in `dev`). |
-| `envs/e2e/initiatives/`, `envs/dev/releases/` | Preview and release files, written to the local Gitea only. |
-| `chart/` | The **only** Helm chart. Renders Deployment, migrate Job, Service, Ingress, NetworkPolicy, and HPA or KEDA ScaledObject (no environment turns autoscaling on, and no cluster has KEDA). The knob surface is `chart/values.yaml`. A new service is not a new chart. |
-| `dev/` | The ApplicationSets of `dev`: they read the release files in Gitea and pin chart and settings to the commit named there (`infra/cluster/README.md` "Releases per context"). |
-| `platform/` | Raw manifests, no Helm: the stores (`postgres`, `infra`) and folders that are kept but that **nothing deploys** (machine learning, data, monitoring). `platform/README.md` says which. |
+| `envs/<env>/` | **One environment per folder**: `stores.yaml` (the stores it runs), `state.yaml` (`running`), `values.yaml` (`ENV`) and `services/<svc>.yaml` (one file per service that runs there). `dev` is the only one so far. |
+| `envs/common.yaml`, `envs/e2e.yaml` | What all environments share, and what the previews use: registry, `KAFKA_BROKERS`, policy switches. |
+| `envs/e2e/initiatives/`, `envs/<env>/releases/` | Preview and release files, written to the local Gitea only. |
+| `chart/` | The **only** Helm chart of the services. Renders Deployment, migrate Job, Service, Ingress, NetworkPolicy, and HPA or KEDA ScaledObject (no environment turns autoscaling on, and no cluster has KEDA). `running: false` renders 0 replicas, no Job and no autoscaler. The knob surface is `chart/values.yaml`. A new service is not a new chart. |
+| `environments/` | The two ApplicationSets of all environments: they read `state.yaml` and the release files in Gitea at `main`, and pin chart and settings to the commit named in the release (`infra/cluster/README.md` "Releases per context"). |
+| `platform/` | Raw manifests: the stores (`postgres`, `infra`) and folders that are kept but that **nothing deploys** (machine learning, data, monitoring). `platform/README.md` says which. The small chart beside them renders the stores of an environment from the same files. |
 | `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and the key names of the Secrets agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
 
-The root Applications are in `infra/cluster/argocd/`: `dev-root-app.yaml` watches `dev/`, `preview-root-app.yaml` watches `preview/`. Gitea (`http://localhost:3030`, repo
+The root Applications are in `infra/cluster/argocd/`: `environments-root-app.yaml` watches `environments/`, `preview-root-app.yaml` watches `preview/`. Gitea (`http://localhost:3030`, repo
 `ci/gitops`) is started by `tools/devenv/gitea.py`; Applications read it in-cluster at
 `http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git`, branch `main`.
 
@@ -32,7 +33,7 @@ Skill `new-go-service`, step 8. Minimum edits:
 2. If it needs a database: `SERVICES` in `platform/postgres/postgres.yaml`, the same list as in `infra/compose/postgres-init`.
 3. Gateway routing: add `UPSTREAM_<X>_ADDR` to `services/gateway.yaml`.
 4. A new synchronous call goes to `calls` in the root `units.yaml` and to `allowFrom` of the called service; the tests compare them.
-5. To run it in `dev`: `envs/dev/services/<svc>.yaml` (`infra/cluster/README.md` "Releases per context", limits).
+5. To run it in an environment: `envs/<env>/services/<svc>.yaml` (`infra/cluster/README.md` "Releases per context", limits). It sets every public address again: `BUYER_APP_URL` of `notification` and the host of `buyer` are shared defaults, and a test refuses them in an environment.
 
 Never `kubectl apply` or `helm upgrade` by hand.
 
@@ -42,7 +43,7 @@ Later wins. The container and the migrate Job both read `global.env`, and `env` 
 
 | Environment | Layers after `chart/values.yaml` |
 |---|---|
-| dev | `services/<svc>.yaml`, `envs/dev/values.yaml`, `envs/dev/services/<svc>.yaml`, then the image tags of the release file |
+| an environment | `services/<svc>.yaml`, `envs/common.yaml`, `envs/<env>/values.yaml`, `envs/<env>/services/<svc>.yaml`, then the image tags of the release file and `running` |
 | e2e preview | `services/<svc>.yaml`, `envs/e2e.yaml`, `envs/e2e/initiatives/<id>/<svc>.yaml` |
 
 The image is `<global.registry>/agora-<name>:<images.agora-<name>>` unless a service sets `image.repo`.
@@ -50,13 +51,13 @@ The image is `<global.registry>/agora-<name>:<images.agora-<name>>` unless a ser
 ## Migrations
 
 With `migrate.enabled` the chart renders the PreSync Job `<svc>-migrate`. It runs `<global.registry>/<migrate.image>`, the migration image of the context, with the name of the service as
-its argument. The tag is `migrate.tag`, else the tag of that image in `images`, else `defaultTag`. The Job has its own ServiceAccount and reads only the Secret `<svc>-migrate`; rendering fails
+its argument. An init container waits until Postgres answers. The tag is `migrate.tag`, else the tag of that image in `images`, else `defaultTag`. The Job has its own ServiceAccount and reads only the Secret `<svc>-migrate`; rendering fails
 without `secrets.enabled`. No pod of a service and no Job mounts a token of the cluster.
 
 The Deployment carries the migration tag in the annotation `agora/migrations`. ArgoCD ignores hooks when it compares, so without the annotation a release with only new SQL would look
 unchanged and the Job would not run. The annotation is not on the pod template, so no pod restarts.
 
-`networkPolicy.enabled` in the environment file is the switch for all services. It is off in `dev` and in the previews (local is exempt, ADR-0010). With the switch on, each service admits its `allowFrom`, plus the ingress controller when its ingress is on.
+`networkPolicy.enabled` in the environment file is the switch for all services. It is off in the environments and in the previews (local is exempt, ADR-0010). With the switch on, each service admits its `allowFrom`, plus the ingress controller when its ingress is on.
 
 `probes.livenessService` (gRPC services only) names the health service the livenessProbe checks (for example `liveness`); empty means overall health.
 
@@ -85,14 +86,14 @@ With `secrets.enabled: true` the container reads the Secret `<svc>-env` of its o
 
 `secrets.keys` in `services/<svc>.yaml` names the keys the Secret holds; `test_config_agreement.py` compares them with the code.
 
-- `dev`: `infra/cluster/dev-secrets.sh` creates the Secrets before the first sync. It calls `db-secrets.sh` and adds every other key that `secrets.keys` of the service names, with a random `ERASURE_TOMBSTONE_SECRET`, `LOG_KEY_FP_SECRET`
-  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key, and stops at a key it cannot generate. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`.
+- Environments: `infra/cluster/env-secrets.sh <env>` creates the Secrets before the first sync and before each release. It calls `db-secrets.sh` and adds every other key that `secrets.keys` of the service and `secrets.extraKeys` of the environment name, with a random `ERASURE_TOMBSTONE_SECRET`, `LOG_KEY_FP_SECRET`
+  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key whose id is the name of the environment, and stops with the names of the keys it cannot generate. Only `dev` names `SEED_ADMIN_*`, for the login to the admin app; no manifest holds a value of them. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`.
 - Previews: `agora_env.py preview up` calls `db-secrets.sh` for `e2e-<id>`. A service without a database reads no Secret there; the keys that are not of the database come from the preview file.
 
 `platform/postgres` reads the passwords from `postgres-passwords`. It runs the same bootstrap as `infra/compose/postgres-init` (a test compares the two) when its data folder is empty, and the Job
-`postgres-users` runs it again after each sync, which also sets the passwords again. The volume is an `emptyDir`: a new Postgres pod starts with empty databases.
-Nothing migrates them by itself, and the services still show Synced and Healthy. Start a sync of each service with a database; it runs the migrate Job again:
-`kubectl -n argocd patch application dev-<svc> --type merge -p '{"operation":{"sync":{}}}'` (not yet tried on a cluster).
+`postgres-users` runs it again after each sync, which also sets the passwords again. The data is on the claim `postgres-data` (not yet tried on a cluster). When the claim is deleted, Postgres starts with empty databases,
+nothing migrates them by itself, and the services still show Synced and Healthy. Start a sync of each service with a database; it runs the migrate Job again:
+`kubectl -n argocd patch application <env>-<svc> --type merge -p '{"operation":{"sync":{}}}'` (not yet tried on a cluster).
 For a new unit run `db-secrets.sh` first: the bootstrap stops when a password is missing.
 
 ## Cluster up and down
@@ -109,13 +110,13 @@ need it: it contends for resources and caused flakes. Commands, releases and rol
 ## Known gaps
 
 - An order cannot be placed over plain `http`: `crypto.randomUUID` exists only in a secure context.
-- `promotion`, `referral` and `ga4-relay` need an `ERASURE_TOMBSTONE_SECRET` that never changes: with a new one a service no longer recognises the users it erased before. `dev-secrets.sh` generates it once for `promotion` and `referral`; nothing deploys `ga4-relay`.
+- `promotion`, `referral` and `ga4-relay` need an `ERASURE_TOMBSTONE_SECRET` that never changes: with a new one a service no longer recognises the users it erased before. `env-secrets.sh` generates it once for `promotion` and `referral`; nothing deploys `ga4-relay`.
 - `modelserve` names the tei-fake stand-in for TEI (no real embeddings).
 - `eval` is not deployed (its empty database exists), so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
 - `payment` has no payment provider and `notification` no mail sender in the cluster: `MOCK_DATA` stays out of manifests, and a requested account mail ends on `identity.events.notification-mail.dlq`.
 - MinIO of the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
 - One list is still kept by hand: `SERVICES` in `platform/postgres/postgres.yaml`. The tests compare it with `units.yaml` and compose.
-- `buyer`, `seller` (3001) and `admin` (3002) have a file in `services/`, but not in `envs/dev/services/`, so only a preview runs one of them (`buyer`). An environment that serves one over https sets `COOKIE_SECURE: "true"`. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
+- `admin` (3002) runs in `dev`. `buyer` and `seller` (3001) have a file in `services/`, but in no environment, so only a preview runs one of them (`buyer`). An environment serves web apps over https and sets `COOKIE_SECURE: "true"`. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
 - Nothing applies `platform/ingress-nginx`: the Ingresses of `buyer` and `seller` use its log format `handoff_redacted`, so it has to be applied with the first environment that keeps these annotations. A preview drops them, so its access log is not redacted and shows hand-off codes.
 - No kubeconform or ArgoCD diff check is wired.
 

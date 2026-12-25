@@ -36,7 +36,7 @@ autoscaling:
     triggers:
       - type: prometheus
         metadata:
-          serverAddress: http://prometheus.marketplace.svc:9090
+          serverAddress: "http://prometheus.{{ .Release.Namespace }}.svc:9090"
           query: sum(rate(ai_grpc_requests_total[30s]))
           threshold: "5"     # ~5 rps per replica → scale up
 # gRPC callers: the gateway, search-indexer for the internal ClassifyTags and
