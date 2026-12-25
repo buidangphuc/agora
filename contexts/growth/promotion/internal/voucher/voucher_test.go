@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
@@ -202,43 +203,43 @@ func TestValidateAndReserveRejections(t *testing.T) {
 	now := time.Date(2026, 9, 3, 12, 0, 0, 0, time.UTC)
 
 	cases := []struct {
-		name       string
-		voucher    CreateVoucherParams
-		subtotal   int64
-		sellerID   string
-		wantReason string
+		name        string
+		voucher     CreateVoucherParams
+		subtotal    int64
+		sellerID    string
+		wantRefusal promotionv1.VoucherRefusal
 	}{
 		{
-			name:       "expired",
-			voucher:    CreateVoucherParams{Code: "OLD", DiscountType: discountTypeFixed, DiscountValue: 500, EndsAt: now.Add(-time.Hour)},
-			subtotal:   10000,
-			wantReason: "voucher expired",
+			name:        "expired",
+			voucher:     CreateVoucherParams{Code: "OLD", DiscountType: discountTypeFixed, DiscountValue: 500, EndsAt: now.Add(-time.Hour)},
+			subtotal:    10000,
+			wantRefusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED,
 		},
 		{
-			name:       "not yet active",
-			voucher:    CreateVoucherParams{Code: "FUTURE", DiscountType: discountTypeFixed, DiscountValue: 500, StartsAt: now.Add(time.Hour)},
-			subtotal:   10000,
-			wantReason: "voucher not yet active",
+			name:        "not yet active",
+			voucher:     CreateVoucherParams{Code: "FUTURE", DiscountType: discountTypeFixed, DiscountValue: 500, StartsAt: now.Add(time.Hour)},
+			subtotal:    10000,
+			wantRefusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_STARTED,
 		},
 		{
-			name:       "below min spend",
-			voucher:    CreateVoucherParams{Code: "MIN", DiscountType: discountTypeFixed, DiscountValue: 500, MinSpend: 50000},
-			subtotal:   10000,
-			wantReason: "order subtotal below minimum spend",
+			name:        "below min spend",
+			voucher:     CreateVoucherParams{Code: "MIN", DiscountType: discountTypeFixed, DiscountValue: 500, MinSpend: 50000},
+			subtotal:    10000,
+			wantRefusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND,
 		},
 		{
-			name:       "unknown code",
-			voucher:    CreateVoucherParams{Code: "EXISTS", DiscountType: discountTypeFixed, DiscountValue: 500},
-			subtotal:   10000,
-			sellerID:   "",
-			wantReason: "voucher code not found",
+			name:        "unknown code",
+			voucher:     CreateVoucherParams{Code: "EXISTS", DiscountType: discountTypeFixed, DiscountValue: 500},
+			subtotal:    10000,
+			sellerID:    "",
+			wantRefusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND,
 		},
 		{
-			name:       "shop scope mismatch",
-			voucher:    CreateVoucherParams{Code: "SHOP", Scope: voucherScopeShop, SellerID: "seller-A", DiscountType: discountTypeFixed, DiscountValue: 500},
-			subtotal:   10000,
-			sellerID:   "seller-B",
-			wantReason: "voucher not valid for this seller",
+			name:        "shop scope mismatch",
+			voucher:     CreateVoucherParams{Code: "SHOP", Scope: voucherScopeShop, SellerID: "seller-A", DiscountType: discountTypeFixed, DiscountValue: 500},
+			subtotal:    10000,
+			sellerID:    "seller-B",
+			wantRefusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER,
 		},
 	}
 
@@ -261,8 +262,8 @@ func TestValidateAndReserveRejections(t *testing.T) {
 			if res.Valid {
 				t.Fatalf("expected rejection, got valid result: %+v", res)
 			}
-			if res.Reason != tc.wantReason {
-				t.Fatalf("reason = %q, want %q", res.Reason, tc.wantReason)
+			if res.Refusal != tc.wantRefusal {
+				t.Fatalf("refusal = %s, want %s", res.Refusal, tc.wantRefusal)
 			}
 		})
 	}
@@ -294,7 +295,7 @@ func TestQuotaExhaustedRejected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reserve B: %v", err)
 	}
-	if res.Valid || res.Reason != "voucher quota exhausted" {
+	if res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED {
 		t.Fatalf("expected quota exhausted rejection, got %+v", res)
 	}
 }
@@ -712,7 +713,7 @@ func TestValidateAndReservePlatformMinSpendBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if low.Valid || low.Reason != "order subtotal below minimum spend" {
+	if low.Valid || low.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND {
 		t.Fatalf("below min spend: %+v", low)
 	}
 	assertScope(t, low, scopePlatformWant, "")
@@ -725,7 +726,7 @@ func TestValidateAndReserveWrongSellerReportsOwnerScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Valid || res.Reason != "voucher not valid for this seller" {
+	if res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER {
 		t.Fatalf("res=%+v", res)
 	}
 	assertScope(t, res, scopeShopWant, "S1")
@@ -739,7 +740,7 @@ func TestValidateAndReserveShopVoucherRequiresSeller(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Valid || res.Reason != "voucher not valid for this seller" {
+	if res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER {
 		t.Fatalf("res=%+v", res)
 	}
 	if res.Scope != scopeShopWant {
@@ -751,29 +752,29 @@ func TestValidateAndReserveShopVoucherRequiresSeller(t *testing.T) {
 func TestValidateAndReserveRejectionsReportScope(t *testing.T) {
 	now := time.Now()
 	cases := []struct {
-		name       string
-		create     func(*testing.T, *Service)
-		code       string
-		sellerID   string
-		wantReason string
-		wantScope  int32
-		wantSeller string
+		name        string
+		create      func(*testing.T, *Service)
+		code        string
+		sellerID    string
+		wantRefusal promotionv1.VoucherRefusal
+		wantScope   int32
+		wantSeller  string
 	}{
 		{"expired platform", func(t *testing.T, s *Service) {
 			scopePlatformVoucher(t, s, "OLD", func(p *CreateVoucherParams) { p.EndsAt = now.Add(-time.Hour) })
-		}, "OLD", "", "voucher expired", scopePlatformWant, ""},
+		}, "OLD", "", promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED, scopePlatformWant, ""},
 		{"not yet active platform", func(t *testing.T, s *Service) {
 			scopePlatformVoucher(t, s, "FUT", func(p *CreateVoucherParams) { p.StartsAt = now.Add(time.Hour) })
-		}, "FUT", "", "voucher not yet active", scopePlatformWant, ""},
+		}, "FUT", "", promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_STARTED, scopePlatformWant, ""},
 		{"below min spend shop", func(t *testing.T, s *Service) {
 			scopeShopVoucher(t, s, "MIN", "S1", func(p *CreateVoucherParams) { p.MinSpend = 999999 })
-		}, "MIN", "S1", "order subtotal below minimum spend", scopeShopWant, "S1"},
+		}, "MIN", "S1", promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND, scopeShopWant, "S1"},
 		{"quota exhausted shop", func(t *testing.T, s *Service) {
 			v := scopeShopVoucher(t, s, "FULL", "S1", func(p *CreateVoucherParams) { p.Quota = 1 })
 			if err := s.vouchers.IncrementUsed(t.Context(), v.ID, 1); err != nil {
 				t.Fatal(err)
 			}
-		}, "FULL", "S1", "voucher quota exhausted", scopeShopWant, "S1"},
+		}, "FULL", "S1", promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED, scopeShopWant, "S1"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -783,8 +784,8 @@ func TestValidateAndReserveRejectionsReportScope(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if res.Valid || res.Reason != tc.wantReason {
-				t.Fatalf("res=%+v, want reason %q", res, tc.wantReason)
+			if res.Valid || res.Refusal != tc.wantRefusal {
+				t.Fatalf("res=%+v, want refusal %s", res, tc.wantRefusal)
 			}
 			assertScope(t, res, tc.wantScope, tc.wantSeller)
 		})
@@ -793,12 +794,12 @@ func TestValidateAndReserveRejectionsReportScope(t *testing.T) {
 
 func TestValidateAndReserveUnknownCodeNoScope(t *testing.T) {
 	svc, _ := newScopeSvc(t, nil)
-	for code, reason := range map[string]string{"NOPE": "voucher code not found", "": "voucher code is required"} {
+	for code, refusal := range map[string]promotionv1.VoucherRefusal{"NOPE": promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND, "": promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_REQUIRED} {
 		res, err := svc.ValidateAndReserve(t.Context(), "r-"+code, code, "b", 5000, "S1")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if res.Valid || res.Reason != reason {
+		if res.Valid || res.Refusal != refusal {
 			t.Fatalf("code %q: %+v", code, res)
 		}
 		assertScope(t, res, scopeUnspecifiedWant, "")
@@ -838,7 +839,7 @@ func TestValidateAndReserveReleasedReplayReportsScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Valid || res.Reason != "reservation already released" {
+	if res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_RESERVATION_RELEASED {
 		t.Fatalf("res=%+v", res)
 	}
 	assertScope(t, res, scopePlatformWant, "")

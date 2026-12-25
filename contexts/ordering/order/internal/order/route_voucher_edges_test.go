@@ -39,23 +39,23 @@ func resolveScripted(t *testing.T, slots voucherSlots, answers map[string]*promo
 }
 
 func TestVoucherCountsOnlyInASlotOfItsScopeAndShop(t *testing.T) {
-	const wrongSlot = "voucher cannot be used in this slot"
+	const wrongSlot = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SLOT
 	for _, tc := range []struct {
 		name         string
 		platformSlot bool
 		answer       *promotionv1.ValidateAndReserveResponse
 		valid        bool
 		discount     int64
-		reason       string
+		refusal      promotionv1.VoucherRefusal
 		released     bool
 	}{
 		{name: "own shop", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, Scope: shopScope, SellerId: "A", DiscountAmount: 700}, valid: true, discount: 700},
-		{name: "voucher of another shop", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, Scope: shopScope, SellerId: "B", DiscountAmount: 700}, reason: wrongSlot, released: true},
+		{name: "voucher of another shop", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, Scope: shopScope, SellerId: "B", DiscountAmount: 700}, refusal: wrongSlot, released: true},
 		{name: "shop not named", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, Scope: shopScope, DiscountAmount: 700}, valid: true, discount: 700},
-		{name: "no scope in a shop slot", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, SellerId: "A", DiscountAmount: 700}, reason: wrongSlot, released: true},
-		{name: "no scope in the platform slot", platformSlot: true, answer: &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: 700}, reason: wrongSlot, released: true},
+		{name: "no scope in a shop slot", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, SellerId: "A", DiscountAmount: 700}, refusal: wrongSlot, released: true},
+		{name: "no scope in the platform slot", platformSlot: true, answer: &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: 700}, refusal: wrongSlot, released: true},
 		{name: "negative discount", answer: &promotionv1.ValidateAndReserveResponse{Valid: true, Scope: shopScope, SellerId: "A", DiscountAmount: -5}, valid: true},
-		{name: "refused without a reason", answer: &promotionv1.ValidateAndReserveResponse{Scope: shopScope, SellerId: "A", DiscountAmount: 700}, reason: "voucher is not valid"},
+		{name: "refused", answer: &promotionv1.ValidateAndReserveResponse{Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED, Scope: shopScope, SellerId: "A", DiscountAmount: 700}, refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			slots, hold := voucherSlots{shops: []shopVoucherSlot{{sellerID: "A", code: "CODE"}}}, "shop:chk_1:A"
@@ -72,8 +72,8 @@ func TestVoucherCountsOnlyInASlotOfItsScopeAndShop(t *testing.T) {
 			if tc.platformSlot {
 				got = out.platform
 			}
-			if got.valid != tc.valid || got.discount != tc.discount || got.reason != tc.reason {
-				t.Errorf("outcome = %+v, want valid %v, discount %d, reason %q", got, tc.valid, tc.discount, tc.reason)
+			if got.valid != tc.valid || got.discount != tc.discount || got.refusal != tc.refusal {
+				t.Errorf("outcome = %+v, want valid %v, discount %d, refusal %s", got, tc.valid, tc.discount, tc.refusal)
 			}
 			var wantHolds, wantReleased []string
 			if tc.valid {

@@ -1,4 +1,5 @@
 import { Timestamp } from "@bufbuild/protobuf";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -65,11 +66,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("previewVoucher", () => {
-  it("a failed check returns the generic message, never err.message", async () => {
+  it("a failed check says that the voucher could not be checked, never err.message", async () => {
     rpc.validateAndReserve.mockRejectedValue(new Error("unavailable"));
     await expect(previewVoucher("SALE", 1000)).resolves.toMatchObject({
       valid: false,
-      reason: "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+      refusal: VoucherRefusal.UNAVAILABLE,
     });
   });
 });

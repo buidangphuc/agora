@@ -1,5 +1,6 @@
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentStep } from "./CheckoutSteps";
@@ -50,7 +51,7 @@ const quotes: ViewVoucherQuote[] = [
     scope: CheckoutVoucherScope.SHOP,
     sellerId: "s2",
     valid: false,
-    reason: "voucher belongs to another shop",
+    refusal: VoucherRefusal.WRONG_SELLER,
     discountAmount: 0,
   },
   {
@@ -58,7 +59,7 @@ const quotes: ViewVoucherQuote[] = [
     scope: CheckoutVoucherScope.PLATFORM,
     sellerId: "",
     valid: false,
-    reason: "voucher expired",
+    refusal: VoucherRefusal.EXPIRED,
     discountAmount: 0,
   },
 ];
@@ -89,17 +90,17 @@ describe("PaymentStep scoped voucher entry", () => {
     );
     expect(
       within(screen.getByTestId("shop-voucher-s2")).getByText(
-        "voucher belongs to another shop",
+        "Mã giảm giá không áp dụng cho shop này.",
       ),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("platform-voucher")).getByText(
-        "voucher expired",
+        "Mã giảm giá đã hết hạn.",
       ),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("shop-voucher-s1")).queryByText(
-        "voucher belongs to another shop",
+        "Mã giảm giá không áp dụng cho shop này.",
       ),
     ).toBeNull();
   });

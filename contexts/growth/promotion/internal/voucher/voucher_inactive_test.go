@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
@@ -41,7 +42,7 @@ func TestValidateAndReserve_V1a_inactiveRefusedWithReason(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ValidateAndReserve: %v", err)
 	}
-	if res.Valid || res.Reason != "inactive" || res.DiscountAmount != 0 {
+	if res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE || res.DiscountAmount != 0 {
 		t.Fatalf("want valid=false reason=inactive, got %+v", res)
 	}
 }
@@ -89,7 +90,7 @@ func TestValidateAndReserve_V1c_inactiveWinsOverExpiredAndOtherRules(t *testing.
 			if err != nil {
 				t.Fatalf("ValidateAndReserve: %v", err)
 			}
-			if res.Valid || res.Reason != "inactive" {
+			if res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE {
 				t.Fatalf("want reason inactive, got %+v", res)
 			}
 		})
@@ -103,7 +104,7 @@ func TestValidateAndReserve_V1_activeVoucherStillReserves(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ValidateAndReserve: %v", err)
 	}
-	if !res.Valid || res.Reason != "" {
+	if !res.Valid || res.Refusal != 0 {
 		t.Fatalf("active voucher must reserve, got %+v", res)
 	}
 }
