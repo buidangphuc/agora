@@ -26,17 +26,10 @@ data; there is no admin or cross-user path. There are no `RequireScopes` / scope
 
 | RPC | Behavior | Errors |
 |---|---|---|
-<<<<<<< HEAD
 | `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated`; `NotFound` erased caller |
 | `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
 | `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code or erased caller; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
-| `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
-=======
-| `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated` |
-| `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated` |
-| `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
 | `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `reward_reason`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
->>>>>>> feat/typed-sets-app
 
 ### SharingService
 

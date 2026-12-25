@@ -47,17 +47,6 @@ proto name of the payload), `occurred_at`, `principal`, `traceparent`, `request_
 
 ## Shared lists
 
-<<<<<<< HEAD
-Lists that units in several languages need live once in `contracts/testdata`. Tests of each side compare their own copy with the file.
-
-| File | Read by the tests of |
-|---|---|
-| `categories.json` | `listing` (category table), `ai` (Magic Listing) |
-| `recommendation-tiers.json` | `ai` (candidate ladder), `analytics` (fallback share) |
-| `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
-| `refusal-reasons.json` | the services that refuse with a reason, the three apps |
-| `listing-events.json` | `listing`, `search` |
-=======
 A list that several languages need and that is not a proto enum lives once under `contracts/testdata`. Tests of each side compare
 their own copy with it.
 
@@ -68,7 +57,9 @@ their own copy with it.
 | `payout-banks.json` | `payment`, `packages/web/contract` |
 | `facet-groups.json` | the tag classifier of `ai`, the buyer app |
 | `listing-events.json` | the consumers of `listing.events` |
->>>>>>> feat/typed-sets-app
+| `categories.json` | `listing` (category table), `ai` (Magic Listing) |
+| `recommendation-tiers.json` | `ai` (candidate ladder), `analytics` (fallback share) |
+| `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
 
 ## Build, test and lint
 
