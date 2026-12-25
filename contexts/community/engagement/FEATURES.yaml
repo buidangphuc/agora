@@ -5199,6 +5199,23 @@ features:
     covered_by: "engagement/user_erasure.feature::A review keeps rating and text under an anonymised author"
     notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_a_review_keeps_rating_and_text_under_an_anonymised_author)."
 
+  - id: engagement.display-name-a-review-carries-the-name-of-its-author
+    title: "Display name: A review carries the name of its author"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a review is written by a user with a name, by one without, and while `identity` does not answer"
+      - "Then the review shows the name in the first case and \"Người mua\" in the others, and is stored each time"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/review_name_test.go::TestCreateReviewStoresTheDisplayName"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.cue-a-question-and-its-answers-keep-their-text-under-an-anonymised-author
     title: "A question and its answers keep their text under an anonymised author"
     persona: buyer

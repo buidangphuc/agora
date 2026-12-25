@@ -5911,7 +5911,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/eval/labelerActions.test.ts::rejects a duplicate username"
+        - "apps/admin/src/features/eval/labelerActions.test.ts::rejects a duplicate identifier"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: labeling-ui.an-anonymous-visitor-is-redirected-to-login
