@@ -48,6 +48,11 @@ func (a *accountAdminUpstream) SetUserStatus(ctx context.Context, in *identityv1
 	return &identityv1.SetUserStatusResponse{SessionsRevoked: 3}, nil
 }
 
+func (a *accountAdminUpstream) GetAccountStats(context.Context, *identityv1.GetAccountStatsRequest, ...grpc.CallOption) (*identityv1.GetAccountStatsResponse, error) {
+	a.listCalls.Add(1)
+	return &identityv1.GetAccountStatsResponse{Weeks: []*identityv1.AccountWeek{{Week: "2026-12-21", NewAccounts: 7}}}, nil
+}
+
 func (a *accountAdminUpstream) ListUsers(context.Context, *identityv1.ListUsersRequest, ...grpc.CallOption) (*identityv1.ListUsersResponse, error) {
 	a.listCalls.Add(1)
 	return &identityv1.ListUsersResponse{}, nil

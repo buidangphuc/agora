@@ -38,6 +38,7 @@ vi.mock("./session.js", () => ({
 //   and results never carry err.message. Time comes from Date.now().
 
 type Fn = ReturnType<typeof vi.fn>;
+const getAccountStats = vi.fn();
 const DAY = 86_400_000;
 const NOW = new Date("2026-11-14T10:00:00Z");
 
@@ -61,7 +62,10 @@ function stub(over: Partial<Record<string, Fn>> = {}) {
       .mockResolvedValue({ rows: [{ surface: "assistant" }] }),
     ...over,
   };
-  vi.mocked(makeClients).mockReturnValue({ analytics } as never);
+  vi.mocked(makeClients).mockReturnValue({
+    analytics,
+    accountAdmin: { getAccountStats },
+  } as never);
   return analytics;
 }
 
@@ -201,6 +205,16 @@ describe("fetchers send the selected parameters", () => {
     const a = stub();
     await fetchInsights(parseInsightParams({ weeks: "26" }));
     expect(a.getRetentionCohorts.mock.calls[0][0]).toMatchObject({ weeks: 26 });
+  });
+
+  it("asks for the account numbers of the same weeks as the cohorts", async () => {
+    const a = stub();
+    getAccountStats.mockResolvedValueOnce({ weeks: [{ week: "2026-11-09" }] });
+    const res = await fetchInsights(parseInsightParams({ weeks: "4" }));
+    expect(res.accounts.status).toBe("ok");
+    const [req, options] = getAccountStats.mock.lastCall ?? [];
+    expect(req).toEqual(a.getRetentionCohorts.mock.calls[0][0]);
+    expect(options).toEqual({ timeoutMs: 5000 });
   });
 
   // Scenario: Weeks above the upper bound is not sent

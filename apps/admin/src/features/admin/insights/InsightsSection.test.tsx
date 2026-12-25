@@ -58,6 +58,7 @@ const base = () => ({
   },
   experiment: { status: "no_flag" },
   aiSurfaces: { status: "empty" },
+  accounts: { status: "unavailable" },
 });
 
 const ui = (insights: unknown) => (
@@ -73,11 +74,12 @@ const IDS = [
   "insights_retention",
   "insights_experiments",
   "insights_ai_surfaces",
+  "insights_accounts",
 ];
 
 describe("InsightsSection", () => {
   // Scenario: Admin sees all four panels
-  it("renders all four panels", () => {
+  it("renders every panel", () => {
     render(ui(base()));
     for (const id of IDS) expect(screen.getByTestId(id)).toBeTruthy();
   });
@@ -116,6 +118,7 @@ describe("InsightsSection", () => {
         retention: leaky,
         experiment: { ...leaky, status: "invalid" },
         aiSurfaces: leaky,
+        accounts: leaky,
       }),
     );
     for (const id of IDS) expect(html).toContain(id);

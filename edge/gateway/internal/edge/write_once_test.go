@@ -58,6 +58,7 @@ var repeatableReads = []string{
 	"platform.eval.v1.EvalAdminService/GetJudgeAgreement",
 	"platform.eval.v1.EvalAdminService/ListLabelerStats",
 	"platform.eval.v1.EvalAdminService/ListReviewItems",
+	"platform.identity.v1.AccountAdminService/GetAccountStats",
 	"platform.identity.v1.AccountAdminService/ListUsers",
 	"platform.identity.v1.AddressService/ListAddresses",
 	"platform.identity.v1.AuthService/GetMyAccount",
