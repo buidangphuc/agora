@@ -58,13 +58,13 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. | `chat.events.dlq` |
 | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the Vietnamese text (`internal/mail/template.go`) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
-| `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with carrier and tracking code. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
+| `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the carrier and the tracking code; without a code the body names the order instead. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
-`OrderPaymentReminder`, `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
+`OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
 `ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
-The payment deadline, the return deadline and the ship-by date of a new order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
+The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
