@@ -48,6 +48,7 @@ services:
 
   listing:
     environment:
+      UPSTREAM_AI_TIMEOUT_SECONDS: "4"
       RESERVATION_TTL: 20s
       RESERVATION_SWEEP_INTERVAL: 2s
 
