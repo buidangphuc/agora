@@ -65,8 +65,8 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 
 | Topic | Envelope type | Effect |
 |---|---|---|
-| `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `referral.identity.dlq`. |
-| `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `referral.order.dlq`. |
+| `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `identity.events.referral-signup.dlq`. |
+| `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `order.events.referral.dlq`. |
 | `identity.events` | `platform.identity.v1.UserErased` | Own group `referral.erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` and `HELD` rewards (as referrer) to `VOID` and clears the user as `seller_id` and `resolved_by` of any reward, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
 | `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` or `HELD` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
 
@@ -98,7 +98,7 @@ Database `referral_db` (role `referral_svc`), five migrations in `internal/store
 | `referral_codes` | One code per user (`user_id` PK, `code` unique, trimmed upper case; every lookup normalises the code). |
 | `referrals` | `referrer_id`, `referee_id` (unique, so a user is referred once), `code`, `status` (`ATTRIBUTED`, `QUALIFIED`, `REWARDED`, `CAPPED`), `attributed_at`; index on `referrer_id`. |
 | `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `HELD`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`, `seller_id`, `order_total` (money paid), `signals`, `resolution` (empty, `RELEASE`, `VOID`), `resolved_by`, `resolved_at`, `note`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
-| `referral_accounts` | `user_id` PK, `registered_at` from `UserRegistered`. |
+| `referral_accounts` | `user_id` PK, `registered_at`: the earliest time a `UserRegistered` gave. |
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
 | `referral_erased_users` | Erased users: `user_hmac` PK (hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged. |
@@ -148,8 +148,8 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 | `REFERRAL_EVENTS_TOPIC` | `referral.events` | Produced topic. |
 | `REFERRAL_IDENTITY_CONSUMER_GROUP` | `referral.identity` | Consumer group for `identity.events`. |
 | `REFERRAL_ORDER_CONSUMER_GROUP` | `referral.order` | Consumer group for `order.events`. |
-| `REFERRAL_IDENTITY_DLQ_TOPIC` | `referral.identity.dlq` | Dead-letter topic for `identity.events`. |
-| `REFERRAL_ORDER_DLQ_TOPIC` | `referral.order.dlq` | Dead-letter topic for `order.events`. |
+| `REFERRAL_IDENTITY_DLQ_TOPIC` | `identity.events.referral-signup.dlq` | Dead-letter topic for `identity.events`. |
+| `REFERRAL_ORDER_DLQ_TOPIC` | `order.events.referral.dlq` | Dead-letter topic for `order.events`. |
 | `LOG_KEY_FP_SECRET` | none (`.env.example`: `local-dev-log-key-fp-secret`) | Optional key of the fingerprints that replace record keys and principal ids in logs. Unset: a random key per process for record keys, and for principal ids outside a local `ENV`. |
 
 ## Health
@@ -209,6 +209,8 @@ Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with
 - The review limits are guesses without data. Accounts that share an address, a device or a phone are not seen, and an honest group that buys
   in one shop can be held.
 - `ListReferralRewards` `page.total` is the page length, not the ledger size.
+- Accepted: redeeming a code takes no lock on the referee; the unique `referee_id` refuses the second row. A reward is missed when the order event
+  is read before the sign-up event, which needs an outage longer than the time from sign-up to a completed order.
 - `CreateShareLink` is open to anonymous callers and this service has no rate limit, so anyone can mint links.
 - Share links have no expiry, deletion or list per creator; `created_by` is stored but no RPC returns it, and nothing
   uses the index on the target yet.

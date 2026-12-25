@@ -4004,6 +4004,22 @@ features:
         - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockPrincipals"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.lsl-a-refused-caller-learns-nothing-about-the-request
+    title: "A refused caller learns nothing about the request"
+    persona: buyer
+    priority: P2
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When an anonymous caller calls `GetListingStock` with no ids"
+      - "Then the call fails with `unauthenticated`, not with `invalid_argument`"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockChecksTheCallerFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.lsl-the-gateway-does-not-expose-the-lookup
     title: "The gateway does not expose the lookup"
     persona: buyer

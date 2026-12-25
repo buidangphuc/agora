@@ -21,6 +21,7 @@ identity.events.order.dlq
 identity.events.payment.dlq
 identity.events.promotion.dlq
 identity.events.recsys.dlq
+identity.events.referral-signup.dlq
 identity.events.referral.dlq
 identity.events.search.dlq
 identity.events.verification.dlq
@@ -30,14 +31,12 @@ listing.events.dlq
 order.events
 order.events.dlq
 order.events.payment-settlement.dlq
+order.events.referral.dlq
 payment.events
 payment.events.dlq
-promotion.events
 referral.events
 referral.events.notification.dlq
 referral.events.promotion.dlq
-referral.identity.dlq
-referral.order.dlq
 search-indexer.engagement.events.dlq
 search-indexer.listing.events.dlq
 search-indexer.order.events.dlq

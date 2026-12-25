@@ -58,7 +58,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` (and `identity.events` for erasure) into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
-| **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
+| **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release) | :50061 |
 | **referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
 | **audit** | Go | Audit event log (owns its DB) | :50066 |

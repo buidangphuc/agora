@@ -816,6 +816,36 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredWithoutCode`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-later-signup-event-does-not-make-the-account-younger
+  title: "A later signup event does not make the account younger"
+  persona: buyer
+  priority: P2
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a second `UserRegistered` of a user has another event id and a later time"
+    - "Then the registration time stays the first one"
+  tags: [referral]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestALaterSignupEventDoesNotMakeTheAccountYounger"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-runtime.default-names-of-the-dead-letter-topics
+  title: "Default names of the dead-letter topics"
+  persona: admin
+  priority: P2
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When `referral` loads its settings without the keys of the dead-letter topics"
+    - "Then the names are `order.events.referral.dlq` and `identity.events.referral-signup.dlq`"
+  tags: [referral]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/config/referral_settings_test.go::TestReferralSettingsDefaults"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.a-redelivered-signup-creates-nothing-twice
   title: A redelivered signup creates nothing twice
   persona: buyer

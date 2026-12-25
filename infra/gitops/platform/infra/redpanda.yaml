@@ -97,7 +97,7 @@ spec:
 #   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
 #   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist) and the erasure consumers
-#   promotion.events, analytics.events — producers/consumers per their services
+#   analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -122,7 +122,7 @@ spec:
                        order.events order.events.dlq order.events.payment-settlement.dlq \
                        chat.events chat.events.dlq \
                        listing.events listing.events.dlq \
-                       identity.events promotion.events analytics.events referral.events \
+                       identity.events analytics.events referral.events \
                        engagement.events engagement.events.analytics.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 || true
               done
@@ -130,7 +130,7 @@ spec:
               rpk topic create analytics.ga4-relay.dlq -X brokers="$BROKERS" -p 1 -r 1 -c retention.ms=604800000 || true
               rpk topic alter-config analytics.ga4-relay.dlq --set retention.ms=604800000 -X brokers="$BROKERS"
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
-                       referral.identity.dlq referral.order.dlq \
+                       identity.events.referral-signup.dlq order.events.referral.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
                        referral.events.notification.dlq \
                        identity.events.search.dlq \

@@ -19,14 +19,14 @@ var campaignClock = time.Date(2030, 1, 10, 12, 0, 0, 0, time.UTC)
 func newCampaignRepo(t *testing.T) (*pgxpool.Pool, *store.PostgresFlashSaleRepository) {
 	t.Helper()
 	pool := newTestPool(t)
-	return pool, store.NewPostgresFlashSaleRepository(pool, newOutbox(t, pool))
+	return pool, store.NewPostgresFlashSaleRepository(pool)
 }
 
 func seedCampaign(t *testing.T, repo *store.PostgresFlashSaleRepository, id string, starts, ends time.Time, capacity int64) store.FlashSaleCampaign {
 	t.Helper()
 	c, err := repo.Create(t.Context(), store.FlashSaleCampaign{
 		ID: id, ListingID: "listing-" + id, VariantID: "v", SalePrice: 100, StockCap: capacity, StartsAt: starts, EndsAt: ends,
-	}, campaignEvent)
+	})
 	if err != nil {
 		t.Fatalf("seed %s: %v", id, err)
 	}
@@ -372,7 +372,7 @@ func TestCampaignIdempotencyConcurrent(t *testing.T) {
 			<-start
 			c, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-1", store.FlashSaleCampaign{
 				ListingID: "l-1", VariantID: "v", SalePrice: 100, StockCap: 5, StartsAt: now.Add(time.Hour), EndsAt: now.Add(2 * time.Hour),
-			}, now, campaignEvent)
+			}, now)
 			results[i] = outcome{c, created, err}
 		}()
 	}
@@ -402,9 +402,6 @@ func TestCampaignIdempotencyConcurrent(t *testing.T) {
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM flash_sale_campaigns`).Scan(&campaigns); err != nil || campaigns != 1 {
 		t.Fatalf("campaign rows = %d err=%v, want 1", campaigns, err)
 	}
-	if n := outboxCount(t, pool); n != 1 {
-		t.Fatalf("outbox rows = %d, want 1", n)
-	}
 }
 
 func TestCampaignIdempotencyReplayAndMismatch_RetryAfterTimeoutReturnsSameCampaign(t *testing.T) {
@@ -415,15 +412,15 @@ func TestCampaignIdempotencyReplayAndMismatch_RetryAfterTimeoutReturnsSameCampai
 	if _, err := repo.LookupIdempotent(t.Context(), "admin-a", "retry-key-0001", now); !errors.Is(err, store.ErrIdempotencyNotFound) {
 		t.Fatalf("lookup before create err = %v, want ErrIdempotencyNotFound", err)
 	}
-	first, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-1", in, now, campaignEvent)
+	first, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-1", in, now)
 	if err != nil || !created {
 		t.Fatalf("first create: created=%v err=%v", created, err)
 	}
-	again, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-1", in, now.Add(time.Minute), campaignEvent)
+	again, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-1", in, now.Add(time.Minute))
 	if err != nil || created || again.ID != first.ID {
 		t.Fatalf("replay: id=%q created=%v err=%v, want id %q created=false", again.ID, created, err, first.ID)
 	}
-	_, _, err = repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-2", in, now.Add(time.Minute), campaignEvent)
+	_, _, err = repo.CreateIdempotent(t.Context(), "admin-a", "retry-key-0001", "hash-2", in, now.Add(time.Minute))
 	if !errors.Is(err, store.ErrIdempotencyMismatch) {
 		t.Fatalf("different payload err = %v, want ErrIdempotencyMismatch", err)
 	}
@@ -434,9 +431,6 @@ func TestCampaignIdempotencyReplayAndMismatch_RetryAfterTimeoutReturnsSameCampai
 	var campaigns int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM flash_sale_campaigns`).Scan(&campaigns); err != nil || campaigns != 1 {
 		t.Fatalf("campaign rows = %d err=%v, want 1", campaigns, err)
-	}
-	if n := outboxCount(t, pool); n != 1 {
-		t.Fatalf("outbox rows = %d, want 1", n)
 	}
 
 	if _, err := repo.Cancel(t.Context(), first.ID, now.Add(2*time.Minute)); err != nil {
@@ -457,11 +451,11 @@ func TestCampaignIdempotencyScopeAndExpiry_KeyIsScopedPerAdminAndExpires(t *test
 	now := campaignClock
 	in := store.FlashSaleCampaign{ListingID: "l-1", VariantID: "v", SalePrice: 100, StockCap: 5, StartsAt: now.Add(48 * time.Hour), EndsAt: now.Add(72 * time.Hour)}
 
-	a, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "shared-key-01", "hash-a", in, now, campaignEvent)
+	a, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "shared-key-01", "hash-a", in, now)
 	if err != nil || !created {
 		t.Fatalf("admin a create: created=%v err=%v", created, err)
 	}
-	b, created, err := repo.CreateIdempotent(t.Context(), "admin-b", "shared-key-01", "hash-b", in, now.Add(time.Second), campaignEvent)
+	b, created, err := repo.CreateIdempotent(t.Context(), "admin-b", "shared-key-01", "hash-b", in, now.Add(time.Second))
 	if err != nil || !created || b.ID == a.ID {
 		t.Fatalf("admin b create: id=%q (a=%q) created=%v err=%v, want its own campaign", b.ID, a.ID, created, err)
 	}
@@ -478,7 +472,7 @@ func TestCampaignIdempotencyScopeAndExpiry_KeyIsScopedPerAdminAndExpires(t *test
 	if _, err := repo.LookupIdempotent(t.Context(), "admin-a", "shared-key-01", expired); !errors.Is(err, store.ErrIdempotencyNotFound) {
 		t.Fatalf("lookup after expiry err = %v, want ErrIdempotencyNotFound", err)
 	}
-	reuse, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "shared-key-01", "hash-a2", in, expired, campaignEvent)
+	reuse, created, err := repo.CreateIdempotent(t.Context(), "admin-a", "shared-key-01", "hash-a2", in, expired)
 	if err != nil || !created || reuse.ID == a.ID {
 		t.Fatalf("reuse after expiry: id=%q created=%v err=%v, want a new campaign", reuse.ID, created, err)
 	}
@@ -492,10 +486,10 @@ func TestPurgeIdempotency_KeyIsScopedPerAdminAndExpires(t *testing.T) {
 	_, repo := newCampaignRepo(t)
 	now := campaignClock
 	in := store.FlashSaleCampaign{ListingID: "l-1", VariantID: "v", SalePrice: 100, StockCap: 5, StartsAt: now.Add(48 * time.Hour), EndsAt: now.Add(72 * time.Hour)}
-	if _, _, err := repo.CreateIdempotent(t.Context(), "admin-a", "old-key-0001", "h", in, now, campaignEvent); err != nil {
+	if _, _, err := repo.CreateIdempotent(t.Context(), "admin-a", "old-key-0001", "h", in, now); err != nil {
 		t.Fatalf("old: %v", err)
 	}
-	if _, _, err := repo.CreateIdempotent(t.Context(), "admin-a", "new-key-0001", "h", in, now.Add(20*time.Hour), campaignEvent); err != nil {
+	if _, _, err := repo.CreateIdempotent(t.Context(), "admin-a", "new-key-0001", "h", in, now.Add(20*time.Hour)); err != nil {
 		t.Fatalf("new: %v", err)
 	}
 	at := now.Add(25 * time.Hour)
@@ -521,7 +515,7 @@ func TestActiveQueriesExcludeCancelled(t *testing.T) {
 				ID: id, ListingID: listing, VariantID: "v", SalePrice: 100, StockCap: 5,
 				StartsAt: now.Add(-startsAgo), EndsAt: now.Add(time.Hour),
 			}
-			if _, err := repo.Create(ctx, c, campaignEvent); err != nil {
+			if _, err := repo.Create(ctx, c); err != nil {
 				t.Fatalf("seed %s: %v", id, err)
 			}
 			if cancelled {

@@ -15,7 +15,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const FlagFlashSaleEnabled = "flash-sale-enabled"
@@ -28,7 +27,6 @@ type Service struct {
 	flags     flags.Evaluator
 	listings  listing.Getter
 	audit     *auditx.Gate
-	event     func(context.Context, store.FlashSaleCampaign) (outbox.Row, error)
 	logger    *slog.Logger
 	nowFn     func() time.Time
 }
@@ -39,7 +37,6 @@ func New(
 	flags flags.Evaluator,
 	listings listing.Getter,
 	audit *auditx.Gate,
-	event func(context.Context, store.FlashSaleCampaign) (outbox.Row, error),
 	logger *slog.Logger,
 ) *Service {
 	if logger == nil {
@@ -51,7 +48,6 @@ func New(
 		flags:     flags,
 		listings:  listings,
 		audit:     audit,
-		event:     event,
 		logger:    logger,
 		nowFn:     time.Now,
 	}
@@ -78,7 +74,7 @@ type CreateCampaignParams struct {
 
 type idempotentCreator interface {
 	LookupIdempotent(ctx context.Context, actorID, key string, now time.Time) (store.IdempotentCampaign, error)
-	CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, now time.Time, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, bool, error)
+	CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, now time.Time) (store.FlashSaleCampaign, bool, error)
 }
 
 func invalidField(field, why string) error {
@@ -172,14 +168,9 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 		c.SellerID = p.CallerID
 	}
 	var created store.FlashSaleCampaign
-	eventFn := func(ctx context.Context) func(store.FlashSaleCampaign) (outbox.Row, error) {
-		return func(cc store.FlashSaleCampaign) (outbox.Row, error) {
-			return s.event(ctx, cc)
-		}
-	}
 	if !p.IsAdmin {
 		var err error
-		created, err = s.campaigns.Create(ctx, c, eventFn(ctx))
+		created, err = s.campaigns.Create(ctx, c)
 		if err != nil {
 			return store.FlashSaleCampaign{}, err
 		}
@@ -196,9 +187,9 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 	insert := func(ctx context.Context) error {
 		var err error
 		if useKey {
-			created, _, err = idem.CreateIdempotent(ctx, p.CallerID, p.IdempotencyKey, hash, c, now, eventFn(ctx))
+			created, _, err = idem.CreateIdempotent(ctx, p.CallerID, p.IdempotencyKey, hash, c, now)
 		} else {
-			created, err = s.campaigns.Create(ctx, c, eventFn(ctx))
+			created, err = s.campaigns.Create(ctx, c)
 		}
 		return err
 	}

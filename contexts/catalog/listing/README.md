@@ -163,7 +163,6 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda expo
 ## Known gaps
 
 - No service-to-service authentication beyond trusting `x-principal-*` metadata: a caller that reaches port 50051 directly can forge a service principal (ADR-0010 adds only an interim NetworkPolicy).
-- `listing.stock-reservation` and `listing.event-durability` have no e2e coverage.
 
 ## Links
 

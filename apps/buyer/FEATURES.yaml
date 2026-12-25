@@ -13960,6 +13960,22 @@ features:
         - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W20 renders neither banner nor checklist for a 30 day old account even with no cookies"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend-welcome-checklist.w27-an-old-account-costs-one-read
+    title: "W27 An old account costs one read"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a buyer whose account is 30 days old, or whose age is unknown, opens `/`"
+      - "Then `GetMyAccount` is called once and none of the other four reads is made"
+    tags: [buyer, welcome]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W27 an account outside the window costs one read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-welcome-checklist.w21-slow-read-times-out-at-2-s
     title: "W21 Slow read times out at 2 s"
     persona: buyer

@@ -83,15 +83,10 @@ Two facts follow:
 | `order.events` | order | payment, notification, referral, search, analytics |
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
-| `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification |
+| `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
-| `promotion.events` | promotion | none |
-
-One side is missing for these event types:
-
-- `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
 
 ## Relationships
 

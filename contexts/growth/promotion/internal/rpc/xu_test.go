@@ -18,7 +18,7 @@ const xuPerCheckIn = 200
 
 func startXu(t *testing.T, clock *time.Time) promotionv1.XuServiceClient {
 	t.Helper()
-	pool, _ := newPostgres(t)
+	pool := newPostgres(t)
 	h := rpc.NewXuHandler(store.NewPostgresXuRepository(pool), xuPerCheckIn, slog.New(slog.DiscardHandler)).
 		WithClock(func() time.Time { return *clock })
 	return promotionv1.NewXuServiceClient(startRig(t, rigOpts{xu: h}).conn)
