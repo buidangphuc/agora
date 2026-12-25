@@ -997,24 +997,6 @@ features:
     notes: 'add-model-registry: verified by infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
-  - id: model-registry.unit-argocd-application-points-at-the-manifests
-    title: ArgoCD application points at the manifests
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - contracts
-    acceptance:
-    - When `infra/gitops/apps/mlflow.yaml` is parsed
-    - Then its source path is `platform/mlflow` and it defines a destination namespace
-    tags:
-    - model-registry
-    - registry
-    - unit
-    status: not-testable
-    notes: 'add-model-registry: verified by infra/gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path.
-      Platform library / infra / docs behaviour with no user journey; not producible end to end.'
-
   - id: model-registry.unit-supersession-is-visible-from-the-old-adrs
     title: Supersession is visible from the old ADRs
     persona: guest
@@ -13923,14 +13905,14 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "When `units.yaml`, the compose file, the chart values, the image list and the database and Vault lists are read for each Go unit"
+      - "When `units.yaml`, the compose file, the chart values and the database list are read for each Go unit"
       - "Then each names the unit by its id, the image is `agora-<id>`, no service of the unit has a `container_name`, and the chart sets its `GRPC_PORT`"
     tags: [go-module, unit]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_unit_names.py::test_the_map_compose_and_the_cluster_use_the_id"
-        - "tools/asdlc/tests/test_unit_names.py::test_the_chart_the_image_list_and_the_secret_lists_use_the_id"
+        - "tools/asdlc/tests/test_unit_names.py::test_the_chart_and_the_database_list_use_the_id"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.callers-reach-a-moved-unit-by-its-id

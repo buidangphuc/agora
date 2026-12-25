@@ -1,6 +1,6 @@
 # ADR-0006 — RS256 + JWKS issuer/verifier split
 
-**Status:** Accepted · **Date:** 2026-09-02 · **Extends/supersedes:** ADR-0003 (HS256 clause)
+**Status:** Accepted; amended 2026-12-25 (no Vault: the key is in the Secret `identity-env`, which only `identity` reads) · **Date:** 2026-09-02 · **Extends/supersedes:** ADR-0003 (HS256 clause)
 
 ## Context
 

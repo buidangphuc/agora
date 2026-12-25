@@ -83,8 +83,8 @@ GitOps settings file; run `proto-change` /
    `internal/rpc` with one per RPC of the new contract.
    → verify: `make check UNIT=contexts/<context>/<name>` green.
 
-8. **Deploy it (GitOps).** One settings file; there is no new chart and no new Application, because the ApplicationSet
-   `infra/gitops/apps/services.yaml` renders `infra/gitops/chart` for every file in `services/`. Read
+8. **Deploy it (GitOps).** One settings file; there is no new chart, because the ApplicationSets of the previews and of
+   `dev` render `infra/gitops/chart` with it. Read
    `infra/gitops/services/search.yaml` and `infra/gitops/chart/values.yaml` (every knob) first, then write
    `infra/gitops/services/<name>.yaml`:
 
@@ -99,7 +99,7 @@ GitOps settings file; run `proto-change` /
    env: {GRPC_PORT: "<port>"}
    probes: {livenessService: liveness}
    migrate: {enabled: true}
-   secrets: {enabled: true}
+   secrets: {enabled: true, keys: [DATABASE_URL]}
    networkPolicy: {allowFrom: [<caller>]}
    ```
 
@@ -108,13 +108,14 @@ GitOps settings file; run `proto-change` /
    - HTTP only: `healthPath: /healthz` in place of `grpcPort` and `probes`; `ingress: {enabled: true, host: <host>, path: /}` only
      when it is reached from outside. A worker has no `service`, `grpcPort`, `healthPath` or `ingress`.
    - Autoscaling: `autoscaling: {enabled: true, minReplicas: 1, maxReplicas: 4, targetCPUUtilizationPercentage: 50}`; it needs a CPU request.
-   - `infra/gitops/envs/local.yaml`: add `agora-<name>: local` under `images`.
-   - With secrets, append `<name>` to `SERVICES` in `infra/gitops/platform/vault-config/vault-config.yaml`; keys beyond the
-     defaults go into its `vault kv put` block. With a database, also to `SERVICES` in `infra/gitops/platform/postgres/postgres.yaml`.
+   - `secrets.keys` names every key the service reads from the Secret `<name>-env`. With a database, append `<name>` to `SERVICES` in
+     `infra/gitops/platform/postgres/postgres.yaml`.
+   - To run it in `dev`: `infra/gitops/envs/dev/services/<name>.yaml` with `secrets: {enabled: true}`; a key other than `DATABASE_URL` also
+     goes into `infra/cluster/dev-secrets.sh`. A new context needs a `ci.yaml` and an entry in both forms (`infra/cluster/README.md`).
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
-   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/envs/local.yaml -f infra/gitops/services/<name>.yaml` renders;
-     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green. Ship with `make -C infra/cluster images gitops-push`.
+   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;
+     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green. Release it with `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>`.
 
 ## Then
 - If this service introduced/changed any proto, that change belongs in

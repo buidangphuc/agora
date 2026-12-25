@@ -24,5 +24,6 @@ migrate:
   enabled: true
 secrets:
   enabled: true
+  keys: [DATABASE_URL]
 networkPolicy:
   allowFrom: [gateway, order, listing]

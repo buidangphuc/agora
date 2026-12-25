@@ -191,9 +191,9 @@ WHEN the GA4 relay is enabled, the `ga4-relay` process SHALL consume `identity.e
 - **VERIFIED BY**: `analytics` `internal/config` `TestLoadRejectsEmptyRelayErasureSettings`
 - **VERIFIED BY**: `analytics` `internal/config` `TestEnvExampleListsRelayErasureKeys`
 
-### Requirement: The GA4 relay remembers whom it erased
+### Requirement: The GA4 relay keeps a record of whom it erased
 
-The `ga4-relay` process SHALL keep a table `ga4_relay_erased(user_hmac, erased_at)` in its own DuckDB file, where `user_hmac = HMAC-SHA256(user_id, ERASURE_TOMBSTONE_SECRET)`. Erasing a user SHALL insert that row and delete the user's mapping in one transaction. Writing a mapping SHALL check the table, and no order of a mapping write and an erasure that run at the same time SHALL leave a mapping behind. The table SHALL hold no clear user id. On the cluster the secret SHALL come from Vault, and a new run of the Vault seed SHALL keep it, because a new secret would make the relay forget the users it erased.
+The `ga4-relay` process SHALL keep a table `ga4_relay_erased(user_hmac, erased_at)` in its own DuckDB file, where `user_hmac = HMAC-SHA256(user_id, ERASURE_TOMBSTONE_SECRET)`. Erasing a user SHALL insert that row and delete the user's mapping in one transaction. Writing a mapping SHALL check the table, and no order of a mapping write and an erasure that run at the same time SHALL leave a mapping behind. The table SHALL hold no clear user id. On a cluster the secret SHALL come from a Secret and never from the manifest. An environment that deploys the relay SHALL generate it once and keep it, because a new secret would make the relay forget the users it erased; no environment does so today.
 
 #### Scenario: AUE-48 Erasure and a mapping write at the same time leave no mapping
 - **WHEN** the erasure of U and a mapping write for U run at the same time, many times
@@ -210,7 +210,8 @@ The `ga4-relay` process SHALL keep a table `ga4_relay_erased(user_hmac, erased_a
 - **THEN** the relay sends 0 requests to GA4
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/app/relay_test.go` `TestLateConsentedEventOfErasedBuyerSendsNothing`
 
-#### Scenario: AUE-51 The relay gets its tombstone secret from Vault
-- **WHEN** the relay manifest is read, and the Vault seed runs once on an empty store and once with a stored secret
-- **THEN** the pod reads `ERASURE_TOMBSTONE_SECRET` from its secret, the first run writes a random value and the second run keeps the stored one
-- **VERIFIED BY**: `infra/gitops/tests/test_ga4_relay_manifests.py` `test_the_tombstone_secret_is_random_and_survives_the_next_seed`
+#### Scenario: AUE-51 The relay reads its tombstone secret from a Secret
+
+- **WHEN** the relay manifest is read
+- **THEN** the pod reads `ERASURE_TOMBSTONE_SECRET` from its Secret, and the manifest holds no value
+- **VERIFIED BY**: `infra/gitops/tests/test_ga4_relay_manifests.py` `test_every_key_the_pod_reads_from_the_secret_is_declared_by_the_externalsecret`

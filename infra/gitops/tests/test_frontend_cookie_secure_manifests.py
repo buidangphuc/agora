@@ -38,17 +38,10 @@ def rendered_env(app: str, *files: str) -> dict:
 
 
 class FrontendCookieSecureManifest(unittest.TestCase):
-    def test_scenario_cookie_secure_staging_sets_it_and_keeps_the_base_env(self):
-        env = rendered_env("buyer", "services/buyer.yaml", "envs/staging/values.yaml",
-                           "envs/staging/buyer.yaml")
-        self.assertEqual(env.get("COOKIE_SECURE"), "true")
-        for k, v in base("buyer")["env"].items():
-            self.assertEqual(env.get(k), v, k)
-
     def test_scenario_cookie_secure_local_compose_leaves_it_unset_boundary(self):
         for app in APPS:
             with self.subTest(app=app):
-                self.assertNotIn("COOKIE_SECURE", rendered_env(app, "envs/local.yaml", f"services/{app}.yaml"))
+                self.assertNotIn("COOKIE_SECURE", rendered_env(app, f"services/{app}.yaml", "envs/e2e.yaml"))
         for name in ("infra/compose/services.yaml", "e2e/compose/standing.yaml"):
             self.assertNotIn("COOKIE_SECURE", (REPO / name).read_text(), name)
 

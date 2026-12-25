@@ -379,7 +379,6 @@ units:
     risk: []
     calls: {}
     specs:
-      - backup-dr
       - context-releases
       - deploy-runtime
       - local-ci-platform

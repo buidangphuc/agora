@@ -8,15 +8,8 @@ metadata:
     app: {{ .Values.name }}
 spec:
   scaleTargetRef:
-    {{- if .Values.rollout.enabled }}
-    # Argo Rollouts is HPA-compatible only if the HPA targets the Rollout, not the
-    # Deployment (the Rollout owns replica count). See add-canary-deploys D5.
-    apiVersion: argoproj.io/v1alpha1
-    kind: Rollout
-    {{- else }}
     apiVersion: apps/v1
     kind: Deployment
-    {{- end }}
     name: {{ .Values.name }}
   minReplicas: {{ .Values.autoscaling.minReplicas | default 1 }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas | default 5 }}

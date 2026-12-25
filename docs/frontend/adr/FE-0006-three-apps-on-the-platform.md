@@ -40,7 +40,7 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 ## Open risks
 
 - Admin ingress is not limited to a VPN or an IP allow-list; the admin host is reachable by anyone who knows it, protected only by sign-in, scope `admin` and the gateway.
-- The seller and admin apps are not wired into ArgoCD: no `infra/gitops/apps/` Application, excluded in `infra/gitops/apps/services.yaml`, no image tag in `envs/*/values.yaml` (`infra/gitops/README.md`). The deployed gateway `TRUSTED_PROXIES` still names only `buyer`, so once they deploy, the gateway records their pod IP instead of the browser IP on login and refresh.
+- The seller and admin apps are not wired into ArgoCD: no file in `infra/gitops/envs/dev/services/` (`infra/gitops/README.md`). The deployed gateway `TRUSTED_PROXIES` still names only `buyer`, so once they deploy, the gateway records their pod IP instead of the browser IP on login and refresh.
 - No single sign-on (gap G8 in `docs/frontend/gaps.md`): users sign in once per app until identity offers a one-time hand-off RPC; admin stays excluded from any hand-off.
 - Gateway helpers, auth forms, UI facades are duplicated in the three apps until promoted; a fix in one must be repeated in the others.
 - Seller and admin `OTEL_SERVICE_NAME` default to `buyer`, so their gateway calls look like the buyer app until each environment sets it.

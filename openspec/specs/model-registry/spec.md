@@ -29,25 +29,6 @@ The infra compose stack SHALL run an MLflow server of version 3.18.2 reachable a
 - **THEN** the `mlflow` backend store URI points at host `postgres-mlflow` and no `mlflow` database exists in the shared `postgres` init script
 - **VERIFIED BY**: `packages/python/modelregistry/tests/test_infra_config.py::test_backend_store_is_dedicated`
 
-### Requirement: Registry is deployed cluster-internal through gitops
-
-The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD application `mlflow`. The manifests SHALL define a ClusterIP Service on port 5050, a `postgres-mlflow` backend, and SHALL define no Ingress. Database and S3 credentials SHALL come from Vault references, never as literals in a manifest.
-
-#### Scenario: No ingress is rendered
-- **WHEN** `kustomize build infra/gitops/platform/mlflow` is rendered
-- **THEN** the output contains zero resources of kind `Ingress` and exactly one Service of type ClusterIP exposing port 5050
-- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only`
-
-#### Scenario: Manifests without a literal secret
-- **WHEN** the rendered manifests are scanned for `password`, `secret` and `access_key` values
-- **THEN** every such value is a reference to a Secret or ExternalSecret and a literal credential string fails the test
-- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs`
-
-#### Scenario: ArgoCD application points at the manifests
-- **WHEN** `infra/gitops/apps/mlflow.yaml` is parsed
-- **THEN** its source path is `platform/mlflow` and it defines a destination namespace
-- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path`
-
 ### Requirement: ADR-0017 records the decision
 
 `docs/adr/0017-unified-model-registry-and-publish-gate.md` SHALL exist with Status, Context, Decision, Alternatives and Consequences, SHALL state that it supersedes ADR-0014 and the MLflow rejection in ADR-0013, and SHALL record the consumer rule that MLflow must not store person identifiers.
@@ -89,3 +70,17 @@ ADR-0017 SHALL state the version states (`pending`, `promotable`, `promoted`, `r
 - **WHEN** the ADR text lacks `concurrencyPolicy: Forbid` or any of the four state names
 - **THEN** the check fails and names the missing term
 - **VERIFIED BY**: `tests/test_adr.py::test_adr_rejects_missing_sections`
+
+### Requirement: The registry manifests are cluster-internal
+
+The gitops repo SHALL contain `platform/mlflow` manifests, which no environment deploys today. The manifests SHALL define a ClusterIP Service on port 5050, a `postgres-mlflow` backend, and SHALL define no Ingress. Database and S3 credentials SHALL come from Vault references, never as literals in a manifest.
+
+#### Scenario: No ingress is rendered
+- **WHEN** `kustomize build infra/gitops/platform/mlflow` is rendered
+- **THEN** the output contains zero resources of kind `Ingress` and exactly one Service of type ClusterIP exposing port 5050
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only`
+
+#### Scenario: Manifests without a literal secret
+- **WHEN** the rendered manifests are scanned for `password`, `secret` and `access_key` values
+- **THEN** every such value is a reference to a Secret or ExternalSecret and a literal credential string fails the test
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs`

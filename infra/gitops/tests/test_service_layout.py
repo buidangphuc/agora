@@ -1,60 +1,62 @@
+import re
+import sys
 import unittest
 
 from test_deploy_go_sdk_v1_manifests import (
     APPSETS,
+    DEV_SERVICES,
     ROOT,
     SERVICES,
+    WORKSPACE,
     appset,
     baseline,
     container,
     helm,
     jobs,
-    local_services,
-    of_kind,
     rendered_envs,
-    staging_services,
+    shared_values,
     workload,
     yq_docs,
     yq_json,
 )
 
-NOT_DEPLOYED = {"seller", "admin"}
+sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
+import agora_env  # noqa: E402
+
+NOT_DEPLOYED = {"analytics", "featurestore", "finetune", "forecast", "mlflow", "modelserve", "monitoring", "recsys", "search-indexer"}
 
 
 class OneFilePerService(unittest.TestCase):
     def test_the_applicationset_serves_every_service_file(self):
         self.assertGreater(len(SERVICES), 10)
-        self.assertEqual(set(SERVICES) - set(local_services()), NOT_DEPLOYED)
+        self.assertLessEqual(set(DEV_SERVICES), set(SERVICES))
         for svc in SERVICES:
             with self.subTest(svc=svc):
                 self.assertEqual(baseline(svc)["name"], svc)
-        for path in (ROOT / "apps").glob("*.yaml"):
-            for app in of_kind(yq_docs(path.read_text()), "Application"):
-                spec = app["spec"]
-                paths = [s.get("path") for s in [spec.get("source") or {}, *spec.get("sources", [])]]
-                self.assertNotIn("chart", paths, path.name)
+                for env in rendered_envs(svc):
+                    self.assertEqual(workload(helm(svc, env))["metadata"]["name"], svc)
 
     def test_no_applicationset_carries_inline_values_or_a_missing_file(self):
+        parameters = {"dev": ["images.agora-{{.name}}", "migrate.tag"], "e2e": []}
         for env, path in APPSETS.items():
             with self.subTest(env=env):
                 source = next(s for s in appset(path)["spec"]["template"]["spec"]["sources"] if "helm" in s)
                 self.assertEqual(source["path"], "chart")
-                self.assertFalse({"values", "valuesObject", "parameters"} & set(source["helm"]))
+                self.assertFalse({"values", "valuesObject"} & set(source["helm"]))
+                self.assertEqual([p["name"] for p in source["helm"].get("parameters", [])], parameters[env])
                 self.assertIn("$values/services/{{.name}}.yaml", source["helm"]["valueFiles"])
                 for name in source["helm"]["valueFiles"]:
-                    for svc in staging_services() if env == "staging" else local_services():
+                    for svc in DEV_SERVICES if env == "dev" else SERVICES:
                         rel = name.replace("$values/", "").replace("{{.name}}", svc)
                         self.assertTrue("{{" in rel or (ROOT / rel).is_file(), rel)
 
     def test_registry_tag_and_env_come_from_the_environment_file(self):
-        for svc in local_services():
-            for env, path in (("local", "envs/local.yaml"), ("staging", "envs/staging/values.yaml")):
-                if env not in rendered_envs(svc):
-                    continue
+        for svc in SERVICES:
+            for env in rendered_envs(svc):
                 with self.subTest(svc=svc, env=env):
-                    shared = yq_json((ROOT / path).read_text())
-                    docs = helm(svc, env)
-                    want = f"{shared['global']['registry']}/agora-{svc}:{shared['images'][f'agora-{svc}']}"
+                    shared = shared_values(env)
+                    docs = helm(svc, env, sets=[f"images.agora-{svc}=sha-1"])
+                    want = f"{shared['global']['registry']}/agora-{svc}:sha-1"
                     for c in [container(workload(docs))] + [container(j) for j in jobs(docs)]:
                         self.assertEqual(c["image"], want)
                         env_map = {e["name"]: e["value"] for e in c["env"]}
@@ -66,24 +68,25 @@ class OneFilePerService(unittest.TestCase):
             self.assertEqual([e["value"] for e in c["env"] if e["name"] == "KAFKA_BROKERS"], ["other:9092"])
 
 
-class Canary(unittest.TestCase):
-    def test_only_the_staging_gateway_is_a_rollout(self):
-        for svc in local_services():
-            for env in rendered_envs(svc):
-                with self.subTest(svc=svc, env=env):
-                    docs = helm(svc, env)
-                    want = "Rollout" if (svc, env) == ("gateway", "staging") else "Deployment"
-                    self.assertEqual(workload(docs)["kind"], want)
-                    self.assertEqual(len(of_kind(docs, "AnalysisTemplate")), int(want == "Rollout"))
-
-    def test_the_rollouts_controller_is_declared_before_the_services(self):
-        app = yq_docs((ROOT / "apps/argo-rollouts.yaml").read_text())[0]
-        wave = "argocd.argoproj.io/sync-wave"
-        for path in (APPSETS["local"], APPSETS["staging"]):
-            services = appset(path)["metadata"].get("annotations", {}).get(wave, "0")
-            self.assertLess(int(app["metadata"]["annotations"][wave]), int(services), path)
-        self.assertIn("argo-rollouts", str(app["spec"]["source"]))
-        self.assertRegex((ROOT / "apps/argo-rollouts.yaml").read_text(), r"(?s)crds:\s*\n\s*install: true|installCRDs: true")
+class KeptManifests(unittest.TestCase):
+    def test_nothing_deploys_the_ml_data_and_monitoring_folders(self):
+        stores = yq_json((ROOT / "envs/dev/stores.yaml").read_text())["stores"].strip("{}").split(",")
+        stores += agora_env.INFRA_FILES.values()
+        deployed = {store.split("/")[0] for store in stores}
+        self.assertIn("infra/qdrant.yaml", stores)
+        folders = {p.name for p in (ROOT / "platform").iterdir() if p.is_dir()}
+        self.assertEqual(folders - deployed, NOT_DEPLOYED | {"ingress-nginx"})
+        paths = set()
+        for path in APPSETS.values():
+            for doc in yq_docs((ROOT / path).read_text()):
+                spec = doc["spec"]["template"]["spec"]
+                for source in spec.get("sources") or [spec["source"]]:
+                    paths.add(source.get("path"))
+                    if source.get("path") == "platform":
+                        self.assertIn(source["directory"]["include"], ("{{.stores}}", "{{.infraInclude}}"))
+        self.assertEqual(paths, {None, "chart", "platform"})
+        readme = (ROOT / "platform/README.md").read_text()
+        self.assertEqual(NOT_DEPLOYED - set(re.findall(r"`([a-z-]+)`", readme)), set())
 
 
 if __name__ == "__main__":

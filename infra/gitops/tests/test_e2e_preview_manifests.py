@@ -30,6 +30,16 @@ class InfraIsNamespaceAgnostic(unittest.TestCase):
         self.assertIn("--advertise-kafka-addr=PLAINTEXT://redpanda.$(POD_NAMESPACE).svc:9092", text)
         self.assertIn("fieldPath: metadata.namespace", text)
 
+    def test_flipt_serves_both_ports_in_any_namespace_and_keeps_its_flags(self):
+        docs = {d["kind"]: d for d in yq_docs(ROOT / "platform/infra/flipt.yaml")}
+        self.assertEqual([d["metadata"].get("namespace") for d in docs.values()], [None] * len(docs))
+        self.assertEqual({p["name"]: p["port"] for p in docs["Service"]["spec"]["ports"]}, {"grpc": 9000, "http": 8080})
+        self.assertEqual(docs["Service"]["metadata"]["name"], "flipt")
+        pod = docs["Deployment"]["spec"]["template"]["spec"]
+        claims = {v["name"]: v["persistentVolumeClaim"]["claimName"] for v in pod["volumes"]}
+        mounts = {m["mountPath"]: claims[m["name"]] for m in pod["containers"][0]["volumeMounts"]}
+        self.assertEqual(mounts, {"/var/opt/flipt": docs["PersistentVolumeClaim"]["metadata"]["name"]})
+
 
 class PreviewApplicationSets(unittest.TestCase):
     def setUp(self):
@@ -62,10 +72,9 @@ class PreviewApplicationSets(unittest.TestCase):
     def test_preview_root_only_watches_the_preview_dir(self):
         root = yq_docs(PREVIEW_ROOT)[0]
         self.assertEqual(root["spec"]["source"]["path"], "preview")
-        self.assertFalse(list((ROOT / "apps").glob("*e2e*")))
 
 
-class E2EOverlayRendersWithoutVault(unittest.TestCase):
+class E2EOverlayRendersWithoutSecrets(unittest.TestCase):
     def test_referral_renders_plain_env_without_secrets_or_network_policy(self):
         with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
             f.write("images: {agora-referral: sha-abc}\nenv:\n  DATABASE_URL: postgres://referral_svc:referral_pass@postgres:5432/referral_db\n")
@@ -74,7 +83,7 @@ class E2EOverlayRendersWithoutVault(unittest.TestCase):
                                   "-f", str(ROOT / "services/referral.yaml"), "-f", str(ROOT / "envs/e2e.yaml"), "-f", f.name],
                                  capture_output=True, text=True, check=True).stdout
         kinds = set(re.findall(r"(?m)^kind: (\w+)", out))
-        self.assertNotIn("ExternalSecret", kinds)
+        self.assertNotIn("envFrom", out)
         self.assertNotIn("NetworkPolicy", kinds)
         self.assertIn("Deployment", kinds)
         self.assertIn(":sha-abc", out)

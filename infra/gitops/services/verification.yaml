@@ -22,5 +22,6 @@ migrate:
   enabled: true
 secrets:
   enabled: true
+  keys: [DATABASE_URL, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY]
 networkPolicy:
   allowFrom: [gateway, payment]

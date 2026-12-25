@@ -18,20 +18,16 @@ spec:
         app: {{ .Values.name }}-migrate
     spec:
       restartPolicy: Never
-      {{- if .Values.secrets.enabled }}
-      serviceAccountName: {{ .Values.name }}
-      {{- end }}
       containers:
         - name: migrate
           image: "{{ include "service.migrateImage" . }}"
           imagePullPolicy: {{ include "service.pullPolicy" . }}
           args:
             {{- toYaml .Values.migrate.args | nindent 12 }}
-          {{- $secret := ternary (printf "%s-env" .Values.name) .Values.secrets.existingSecret .Values.secrets.enabled }}
-          {{- if $secret }}
+          {{- if .Values.secrets.enabled }}
           envFrom:
             - secretRef:
-                name: {{ $secret }}
+                name: {{ .Values.name }}-env
           {{- end }}
           env:
             {{- $env := include "service.env" . | fromYaml }}
@@ -39,7 +35,7 @@ spec:
             - name: {{ $k }}
               value: {{ get $env $k | quote }}
             {{- end }}
-            {{- if not $secret }}
+            {{- if not .Values.secrets.enabled }}
             - name: DATABASE_URL
               value: {{ .Values.env.DATABASE_URL | quote }}
             {{- end }}
