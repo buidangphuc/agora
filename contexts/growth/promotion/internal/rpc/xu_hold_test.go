@@ -133,7 +133,7 @@ func TestHoldXuRefusesOtherSharesAndBadInput(t *testing.T) {
 }
 
 func TestHoldXuOfAnErasedUserIsNotFound(t *testing.T) {
-	pool, _ := newPostgres(t)
+	pool := newPostgres(t)
 	if err := store.NewPostgresErasureRepository(pool).WithTombstoneSecret("s").EraseUser(t.Context(), "buyer-1", time.Now()); err != nil {
 		t.Fatal(err)
 	}
