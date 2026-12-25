@@ -26,6 +26,7 @@ var (
 	errVoucherFieldsMixed   = errors.New("voucher_code and platform_voucher_code cannot be combined")
 	errShopVoucherPerSeller = errors.New("only one shop voucher per seller")
 	errVoucherCodeRepeated  = errors.New("a voucher code can be used only once")
+	errXuAmountNegative     = errors.New("xu_amount must not be negative")
 )
 
 func refusal(target error, code codes.Code, message, reason string) grpcx.Rule {
@@ -51,6 +52,9 @@ func errorRules() []grpcx.Rule {
 		refusal(errVoucherFieldsMixed, codes.InvalidArgument, "", reasonVoucherCombination),
 		refusal(errShopVoucherPerSeller, codes.InvalidArgument, "", reasonVoucherCombination),
 		refusal(errVoucherCodeRepeated, codes.InvalidArgument, "", reasonVoucherCombination),
+		{Target: errXuAmountNegative, Code: codes.InvalidArgument},
+		refusal(order.ErrXuShort, codes.FailedPrecondition, "", "XU_SHORT"),
+		refusal(order.ErrXuAmountChanged, codes.FailedPrecondition, "the amount to pay has changed", "XU_AMOUNT_CHANGED"),
 		refusal(order.ErrEmptyCart, codes.FailedPrecondition, "", "CART_EMPTY"),
 		refusal(order.ErrSelfPurchase, codes.FailedPrecondition, "", "OWN_LISTING"),
 		refusal(order.ErrAddressNotFound, codes.FailedPrecondition, "", "ADDRESS_NOT_FOUND"),

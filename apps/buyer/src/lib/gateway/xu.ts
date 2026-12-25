@@ -29,7 +29,13 @@ export interface CheckInResult {
   balance: number;
 }
 
-export type ViewXuEntryKind = "CHECK_IN" | "REFERRAL" | "EXPIRE" | "OTHER";
+export type ViewXuEntryKind =
+  | "CHECK_IN"
+  | "REFERRAL"
+  | "EXPIRE"
+  | "SPEND"
+  | "RETURN"
+  | "OTHER";
 
 export interface ViewXuEntry {
   id: string;
@@ -47,6 +53,8 @@ const KINDS: Partial<Record<XuEntryKind, ViewXuEntryKind>> = {
   [XuEntryKind.CHECK_IN]: "CHECK_IN",
   [XuEntryKind.REFERRAL]: "REFERRAL",
   [XuEntryKind.EXPIRE]: "EXPIRE",
+  [XuEntryKind.SPEND]: "SPEND",
+  [XuEntryKind.RETURN]: "RETURN",
 };
 
 export async function getMyXu(): Promise<ViewXu> {

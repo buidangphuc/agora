@@ -40,6 +40,8 @@
   {"domain": "order", "reason": "TRACKING_CODE_TAKEN", "code": "AlreadyExists", "audience": ["seller"]},
   {"domain": "order", "reason": "VOUCHER_COMBINATION_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "VOUCHER_REJECTED", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "order", "reason": "XU_AMOUNT_CHANGED", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "order", "reason": "XU_SHORT", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "payment", "reason": "FUNDS_ON_HOLD", "code": "FailedPrecondition", "audience": ["seller"]},
   {"domain": "payment", "reason": "INSUFFICIENT_BALANCE", "code": "FailedPrecondition", "audience": ["seller"]},
   {"domain": "payment", "reason": "PAYMENT_METHOD_DISABLED", "code": "FailedPrecondition", "audience": ["buyer"]},

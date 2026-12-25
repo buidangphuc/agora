@@ -54,13 +54,15 @@ type OrderService struct {
 	addrClient   identityv1.AddressServiceClient
 	promo        PromotionClient
 	orderFlash   OrderFlashClient
+	xu           XuClient
 	logger       *slog.Logger
 
 	reservationTTL time.Duration
 	releaseCfg     releaseRetryConfig
 
-	owedFlashMu    sync.Mutex
-	owedFlashAfter store.FlashReleaseCursor
+	owedMu         sync.Mutex
+	owedFlashAfter store.OwedReleaseCursor
+	owedXuAfter    store.OwedReleaseCursor
 
 	// placer places a checkout's orders and binds their reservations atomically
 	// (design D6). Resolved in NewOrderService.
@@ -129,6 +131,7 @@ func NewOrderService(
 		{"saga repository", s.sagaRepo == nil},
 		{"promotion client", s.promo == nil},
 		{"flash sale client", s.orderFlash == nil},
+		{"xu client", s.xu == nil},
 		{"listing client", isNilClient(domainClient)},
 		{"address client", isNilClient(addrClient)},
 		{"return repository", isNilClient(returnRepo)},

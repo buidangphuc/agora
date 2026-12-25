@@ -330,6 +330,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		CheckoutId:             o.CheckoutID,
 		PlatformVoucherCode:    o.PlatformVoucherCode,
 		PlatformDiscountAmount: o.PlatformDiscountAmount,
+		XuAmount:               o.XuAmount,
 	}
 }
 

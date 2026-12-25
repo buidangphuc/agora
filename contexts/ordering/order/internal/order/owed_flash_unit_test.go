@@ -51,7 +51,7 @@ func (r *owedFlashRig) failRelease(id string, code codes.Code) {
 func (r *owedFlashRig) sweep(t *testing.T, after time.Duration) []string {
 	t.Helper()
 	r.flash.released = nil
-	if err := r.svc.SweepOwedFlashReleases(context.Background(), time.Now().Add(after)); err != nil {
+	if err := r.svc.SweepOwedReleases(context.Background(), time.Now().Add(after)); err != nil {
 		t.Fatal(err)
 	}
 	return r.flash.releasedIDs()
@@ -59,7 +59,7 @@ func (r *owedFlashRig) sweep(t *testing.T, after time.Duration) []string {
 
 func (r *owedFlashRig) requireOwed(t *testing.T, want ...string) {
 	t.Helper()
-	owed, err := r.orders.ListFlashReleaseOwed(context.Background(), time.Now().Add(time.Hour), store.FlashReleaseCursor{}, 100)
+	owed, err := r.orders.ListFlashReleaseOwed(context.Background(), time.Now().Add(time.Hour), store.OwedReleaseCursor{}, 100)
 	if err != nil {
 		t.Fatal(err)
 	}

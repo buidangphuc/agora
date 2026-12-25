@@ -10628,6 +10628,201 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`. Service-level only, no e2e scenario."
 
+  - id: order.order-multishop-checkout.voucher-share-cap-an-oversized-voucher-pair-keeps-the-breakdown-of-the-order
+    title: "Voucher share cap: An oversized voucher pair keeps the breakdown of the order"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a shop voucher and a platform voucher each cover the whole subtotal of an order, the order is placed and its `OrderPaidEvent` is built"
+      - "Then items_subtotal + shipping_fee - discount_amount equals total_amount 0, and the event carries items, fee, shop and platform discount"
+    tags: [voucher-share-cap]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_share_cap_test.go::TestAnOversizedVoucherPairKeepsTheBreakdown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-multishop-checkout.voucher-share-cap-a-preview-without-an-address-adds-up
+    title: "Voucher share cap: A preview without an address adds up"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer without an address previews a shop group with a shop voucher and a platform voucher that together exceed its items"
+      - "Then the group shows shipping_fee 0, total_amount 0 and a platform share of items_subtotal - shop discount"
+    tags: [voucher-share-cap]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_share_cap_test.go::TestAPreviewWithoutAnAddressCapsTheShareWithoutAFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-9-the-split-is-exact-for-every-checkout
+    title: "XUH-9 The split is exact for every checkout"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When any X from 0 to the total is split over 1 to 20 orders of up to 10,000,000,000,000 dong"
+      - "Then the shares sum to X, none exceeds its order, and X equal to the total leaves 0 for every order"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_split_test.go::TestXuSplitIsExactAndNeverExceedsAnOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-11-a-failure-after-any-step-gives-the-xu-back
+    title: "XUH-11 A failure after any step gives the xu back"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout with xu fails at the hold, at the bind or at the placement, or its answer to the hold is lost"
+      - "Then no order exists, the balance is whole and the saga holds nothing"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestAFailedCheckoutGivesItsXuBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-12-an-unknown-placement-keeps-the-xu
+    title: "XUH-12 An unknown placement keeps the xu"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the placement fails and the orders cannot be looked up"
+      - "Then `ReleaseXu` is not called and the saga stays `PENDING` with `xu_held`"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestAnUnknownPlacementReleasesNoXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-13-a-release-that-promotion-misses-waits-for-the-sweep
+    title: "XUH-13 A release that promotion misses waits for the sweep"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When `promotion` is down while the xu of failed checkouts are released, and answers again later"
+      - "Then the sagas stay `PENDING`, a sweep tick makes one call while it is down, and the next tick settles them"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestTheStaleSagaSweepReturnsXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-14-amounts-that-do-not-fit-are-refused
+    title: "XUH-14 Amounts that do not fit are refused"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer asks for more xu than the balance, more xu than the total, another expected total, or -1 xu"
+      - "Then the answers are `XU_SHORT`, `XU_AMOUNT_CHANGED`, `XU_AMOUNT_CHANGED` and `INVALID_ARGUMENT`, and stock and xu are not held"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestXuAmountsThatDoNotFitAreRefused"
+        - "contexts/ordering/order/internal/rpc/xu_test.go::TestXuRefusalsCarryTheirReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-15-a-repeated-key-places-nothing-twice
+    title: "XUH-15 A repeated key places nothing twice"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout with xu is sent twice with one idempotency key"
+      - "Then both answers name the same orders and the xu are taken once"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestARepeatedCheckoutTakesXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-16-every-unpaid-ending-returns-the-xu-of-its-order
+    title: "XUH-16 Every unpaid ending returns the xu of its order"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When an unpaid order with xu is cancelled by its buyer, by the payment deadline, by an admin or because its seller is banned, and a cash-on-delivery order is cancelled"
+      - "Then the order returns its xu once, the other order of the checkout keeps its xu, and nothing is owed after the sweep"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestEveryUnpaidEndingReturnsTheXuOfItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-17-a-paid-order-does-not-owe-xu-by-the-cancel
+    title: "XUH-17 A paid order does not owe xu by the cancel"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a paid order with xu, and an unpaid order without xu, are cancelled"
+      - "Then `xu_release_owed` is false for both and `ReleaseXu` is not called"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestACancelWithoutUnpaidXuOwesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-18-the-preview-works-without-promotion
+    title: "XUH-18 The preview works without promotion"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer with 5000 xu previews an order of 22000 dong with 9000 xu, and again while the balance cannot be read"
+      - "Then the first shows 5000 usable xu and 17000 dong, the second 22000 dong with `xu_available` false, and nothing is held"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestThePreviewShowsXuAndHoldsNone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-19-the-stored-order-and-its-event-carry-the-xu
+    title: "XUH-19 The stored order and its event carry the xu"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When an order with 400 xu is placed and read back"
+      - "Then the order and its `OrderPlaced` have `xu_amount` 400, and items + fee - discount - xu equals `total_amount`"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestAPlacedOrderCarriesItsXu"
+      unit:
+        - "contracts/platform/order/v1/xu_contract_test.go::TestTheOrderContractNamesXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.runtime-integrity.an-anonymous-caller-is-unauthenticated
     title: "An anonymous caller is unauthenticated"
     persona: buyer

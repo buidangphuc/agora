@@ -20,6 +20,24 @@ service XuService {
   rpc ListMyXuEntries(ListMyXuEntriesRequest) returns (ListMyXuEntriesResponse);
   // admin-only (scopes `admin` and `promotion.admin`). A read, so it is not audited.
   rpc GetXuLiability(GetXuLiabilityRequest) returns (GetXuLiabilityResponse);
+
+  // The four calls below are SERVICE-ONLY: a service principal with the scope promotion.reserve;
+  // any other authenticated caller gets PERMISSION_DENIED. The gateway never exposes them.
+
+  // Xu of the user that are not expired; 0 for a user without an account.
+  rpc GetXuBalance(GetXuBalanceRequest) returns (GetXuBalanceResponse);
+  // Takes the shares of a checkout from the account, the earliest expiry first, one hold per
+  // order. All shares or none: too few xu is FAILED_PRECONDITION with reason XU_SHORT. Idempotent
+  // on checkout_id: a replay answers the stored hold, other shares are ALREADY_EXISTS. A hold that
+  // is not bound within 15 minutes ends and its xu return.
+  rpc HoldXu(HoldXuRequest) returns (HoldXuResponse);
+  // Binds every hold of the checkout to its order: it no longer ends by time. Idempotent. A hold
+  // that ended is FAILED_PRECONDITION with reason XU_HOLD_ENDED, an unknown checkout NOT_FOUND.
+  rpc BindXu(BindXuRequest) returns (BindXuResponse);
+  // Returns what a checkout or one order still holds and closes the hold. Idempotent: a repeat, an
+  // unknown id and the hold of an erased user answer success with 0. Xu keep their expiry date; xu
+  // that expired meanwhile return once, for 30 days.
+  rpc ReleaseXu(ReleaseXuRequest) returns (ReleaseXuResponse);
 }
 
 enum XuEntryKind {
@@ -27,6 +45,8 @@ enum XuEntryKind {
   XU_ENTRY_KIND_CHECK_IN = 1;
   XU_ENTRY_KIND_REFERRAL = 2;
   XU_ENTRY_KIND_EXPIRE = 3;
+  XU_ENTRY_KIND_SPEND = 4;
+  XU_ENTRY_KIND_RETURN = 5;
 }
 
 message CheckInRequest {}
@@ -82,4 +102,48 @@ message GetXuLiabilityResponse {
   int64 expiring_xu = 2;
   // Xu earned in the last 30 days, one row per source that earned any.
   repeated XuEarned earned = 3;
+}
+
+message GetXuBalanceRequest {
+  string user_id = 1;
+}
+
+message GetXuBalanceResponse {
+  int64 balance_xu = 1;
+}
+
+message XuShare {
+  string order_id = 1;
+  // 0 holds nothing for this order.
+  int64 amount_xu = 2;
+}
+
+message HoldXuRequest {
+  string checkout_id = 1;
+  string user_id = 2;
+  // At most one share per order_id.
+  repeated XuShare shares = 3;
+}
+
+message HoldXuResponse {
+  // Sum of the holds of the checkout.
+  int64 held_xu = 1;
+}
+
+message BindXuRequest {
+  string checkout_id = 1;
+}
+
+message BindXuResponse {}
+
+message ReleaseXuRequest {
+  oneof target {
+    string checkout_id = 1;
+    string order_id = 2;
+  }
+}
+
+message ReleaseXuResponse {
+  // Xu returned by this call.
+  int64 released_xu = 1;
 }

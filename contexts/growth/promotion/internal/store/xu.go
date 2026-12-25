@@ -19,6 +19,8 @@ const (
 	XuCheckIn  XuKind = "CHECK_IN"
 	XuReferral XuKind = "REFERRAL"
 	XuExpire   XuKind = "EXPIRE"
+	XuSpend    XuKind = "SPEND"
+	XuReturn   XuKind = "RETURN"
 )
 
 const (
