@@ -34,6 +34,9 @@ SHIPPED = "ORDER_STATUS_SHIPPED"
 COMPLETED = "ORDER_STATUS_COMPLETED"
 CANCELLED = "ORDER_STATUS_CANCELLED"
 
+COD = "PAYMENT_METHOD_COD"
+ONLINE = "PAYMENT_METHOD_MOCK_BANK"
+
 # Short-TTL overlay (e2e/compose/standing.yaml): RESERVATION_TTL=20s,
 # RESERVATION_SWEEP_INTERVAL=2s. TTL scenarios wait TTL + 2 x interval + margin.
 
@@ -214,8 +217,10 @@ def checkout(
     buyer: Actor,
     key: str | None = None,
     voucher: str = "",
+    method: str = COD,
 ) -> httpx.Response:
-    body: dict[str, Any] = {"paymentMethod": "PAYMENT_METHOD_COD"}
+    """Check out the cart. An order that is then paid with `pay_order` needs ``method=ONLINE``."""
+    body: dict[str, Any] = {"paymentMethod": method}
     if voucher:
         body["voucherCode"] = voucher
     headers = {"Idempotency-Key": key} if key else None
@@ -239,13 +244,19 @@ def order_status(w: OicWorld, actor: Actor, order_id: str) -> str:
 
 
 def place_order(
-    w: OicWorld, buyer: Actor, listing: str, qty: int, key: str | None = None, voucher: str = ""
+    w: OicWorld,
+    buyer: Actor,
+    listing: str,
+    qty: int,
+    key: str | None = None,
+    voucher: str = "",
+    method: str = COD,
 ) -> str:
     """One-listing checkout from a clean cart; returns the new order id."""
     post(w, buyer, CART, "ClearCart", {})
     ensure_address(w, buyer)
     add_to_cart(w, buyer, listing, qty)
-    orders = ok(checkout(w, buyer, key, voucher)).get("orders", [])
+    orders = ok(checkout(w, buyer, key, voucher, method)).get("orders", [])
     assert len(orders) == 1, orders
     return orders[0]["id"]
 
@@ -253,7 +264,8 @@ def place_order(
 def put_in_status(w: OicWorld, order_id: str, buyer: Actor, seller: Actor, target: str) -> None:
     """Drive a fresh Pending order to ``target`` along legal paths only.
 
-    Paid: online mock payment (settlement consumer). Shipped/Completed: the seller.
+    Paid: online mock payment (settlement consumer) of an order placed with ``ONLINE``.
+    Shipped/Completed: the seller, on a ``COD`` order.
     """
     if target == PENDING:
         return
@@ -277,7 +289,7 @@ def pay_order(w: OicWorld, buyer: Actor, order_id: str, success: bool = True) ->
             buyer,
             PAYMENT,
             "CreatePayment",
-            {"orderId": order_id, "method": "PAYMENT_METHOD_MOCK_BANK"},
+            {"orderId": order_id, "method": ONLINE},
         )
     ).get("transaction", {})
     ok(
@@ -298,7 +310,7 @@ def open_payment(w: OicWorld, buyer: Actor, order_id: str) -> str:
             buyer,
             PAYMENT,
             "CreatePayment",
-            {"orderId": order_id, "method": "PAYMENT_METHOD_MOCK_BANK"},
+            {"orderId": order_id, "method": ONLINE},
         )
     ).get("transaction", {})
     assert tx.get("id"), tx
