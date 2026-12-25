@@ -11,5 +11,5 @@ routed_files:
   auth: 551
   payment: 166
   pii: 229
-  proto: 87
+  proto: 85
   release: 4
