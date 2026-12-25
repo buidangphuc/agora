@@ -34,7 +34,7 @@ import {
 import {
   FIELD_MESSAGES,
   type FieldErrors,
-  MAX_VARIANT_STOCK,
+  MAX_STOCK,
   NEGATIVE_RESULT_MESSAGE,
   STOCK_OVER_MESSAGE,
   type SellField,
@@ -108,7 +108,7 @@ function toDelta(value: string): number {
 function deltaError(stock: number, delta: number): string | undefined {
   if (!Number.isInteger(delta)) return FIELD_MESSAGES.stockDelta;
   if (stock + delta < 0) return NEGATIVE_RESULT_MESSAGE;
-  if (stock + delta > MAX_VARIANT_STOCK) return STOCK_OVER_MESSAGE;
+  if (stock + delta > MAX_STOCK) return STOCK_OVER_MESSAGE;
   return undefined;
 }
 
