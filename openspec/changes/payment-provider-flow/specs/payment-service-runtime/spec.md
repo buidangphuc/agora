@@ -2,7 +2,7 @@
 
 ### Requirement: One attempt pays one or more orders of a checkout
 
-`StartPayment` SHALL take 1 to 20 order ids. Every order SHALL belong to the caller, be PENDING and be before its payment deadline; all orders SHALL have the same online method, which the active adapter serves, and the same non-empty `checkout_id` (one order alone needs none). The method SHALL be read from the orders. The amount SHALL be the sum of the order totals and the attempt SHALL end at the earlier of 15 minutes and the first payment deadline. The same set of orders SHALL return its open attempt. Another set that shares an order SHALL mark the old attempt SUPERSEDED. A refused call SHALL store nothing. An order with a total of 0 SHALL be paid at once without the provider and without an attempt. The redirect address SHALL be a path of the shop or an https address on a host that the adapter names.
+`StartPayment` SHALL take 1 to 20 order ids. Every order SHALL belong to the caller, be PENDING and be before its payment deadline; all orders SHALL have the same online method, which the active adapter serves, and the same non-empty `checkout_id` (one order alone needs none). The method SHALL be read from the orders. The amount SHALL be the sum of the order totals and the attempt SHALL end at the earlier of 15 minutes and the first payment deadline. The same set of orders SHALL return its open attempt. Another set that shares an order SHALL mark the old attempt SUPERSEDED. A refused call SHALL store nothing. An order with a total of 0 SHALL be refused, because its placement settles it. The redirect address SHALL be a path of the shop or an https address on a host that the adapter names.
 
 #### Scenario: Provider payment: two shops are paid with one attempt
 - **WHEN** a buyer starts a payment for two PENDING orders of one checkout, 300000 and 120000 VND, and pays at the provider
@@ -24,10 +24,10 @@
 - **THEN** the attempt expires after 4 minutes, while an attempt for an order with more time expires after 15 minutes
 - **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestAnAttemptEndsAtTheFirstPaymentDeadline`
 
-#### Scenario: Provider payment: an order of zero is paid without the provider
-- **WHEN** a buyer starts a payment twice for an order with a total of 0
-- **THEN** the order is paid, one `PaymentSettled` row exists and there is no attempt; together with another order only the other one is in the attempt
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestAnOrderOfZeroIsPaidWithoutTheProvider`
+#### Scenario: Provider payment: an order of zero opens no payment
+- **WHEN** a buyer starts a payment for an order with a total of 0, alone or with another order
+- **THEN** the call fails and no payment is stored
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestAFreeOrderOpensNoPayment`
 
 #### Scenario: Provider payment: a refused payment can be tried again
 - **WHEN** the provider reports a refused payment and the buyer starts the payment again

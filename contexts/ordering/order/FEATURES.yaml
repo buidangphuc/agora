@@ -10857,6 +10857,70 @@ features:
         - "contracts/platform/order/v1/xu_contract_test.go::TestTheOrderContractNamesXu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.order-unpaid-expiry.order-expiry-an-order-of-0-dong-is-never-reminded
+    title: "Order expiry: An order of 0 dong is never reminded"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a Pending order with a total of 0 is inside the reminder window"
+      - "Then no `OrderPaymentReminder` outbox row exists for it, and it expires at its deadline like any other order"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/payment_reminder_test.go::TestReminderContract_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-paid-price-breakdown.an-order-with-xu-keeps-its-breakdown
+    title: "An order with xu keeps its breakdown"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When an order with items_subtotal 200000, shipping_fee 30000, xu_amount 40000 and total_amount 190000 moves to PAID, and one whose 230000 are all xu"
+      - "Then both events carry fields 9-12 and their xu_amount"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/paid_breakdown_test.go::TestPaidEventOfAnOrderWithXuKeepsItsBreakdown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-settlement.xus-2-a-client-cannot-ask-for-an-order-without-payment
+    title: "XUS-2 A client cannot ask for an order without payment"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a buyer sends `CreateOrder` with `PAYMENT_METHOD_NOT_NEEDED`"
+      - "Then the call fails with `INVALID_ARGUMENT` and no order exists"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/xu_test.go::TestCreateOrderRefusesTheMethodOfAFreeOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-settlement.xus-1-a-checkout-with-one-free-order-keeps-the-method-of-the-other
+    title: "XUS-1 A checkout with one free order keeps the method of the other"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a buyer checks out two shops with cash on delivery and a shop voucher covers one of the orders"
+      - "Then the covered order has `PAYMENT_METHOD_NOT_NEEDED` and a payment deadline, and the other one is cash on delivery without a deadline"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/zero_total_test.go::TestAnOrderOfZeroNeedsNoPaymentAndItsSiblingKeepsTheMethod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.runtime-integrity.an-anonymous-caller-is-unauthenticated
     title: "An anonymous caller is unauthenticated"
     persona: buyer

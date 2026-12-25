@@ -1083,6 +1083,22 @@ features:
         - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestOrderFactsParquetExportHasBuyerColumn"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: analytics.xu-settlement.xus-10-the-sales-facts-do-not-change-with-xu
+    title: "XUS-10 The sales facts do not change with xu"
+    persona: seller
+    priority: P1
+    entry_route: "/seller"
+    services: [analytics]
+    acceptance:
+      - "When the same order is paid with money and with xu"
+      - "Then both give the same order facts"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_test.go::TestOrderFactsAreTheSameWithXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: analytics.recs-paid-order-attributed
     title: "A purchase after a recommended click is attributed"
     persona: admin

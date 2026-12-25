@@ -2709,6 +2709,22 @@ features:
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesDoNotFollowTheHostZone`. Unit level; no e2e scenario."
 
+  - id: notification.notification-order-work.order-work-a-new-order-names-its-value-with-xu
+    title: "Order work: A new order names its value with xu"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders"
+    services: [notification]
+    acceptance:
+      - "When a COD `OrderPlaced` with 60000 dong and 40000 xu, and an `OrderPaidEvent` with 0 dong and 100000 xu are consumed"
+      - "Then the body of each notification names 100000 VND"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsValueWithXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: referral-reward-notification.the-inviter-hears-about-a-reward-once
     title: "Referral reward: The inviter hears about a reward once"
     persona: buyer
