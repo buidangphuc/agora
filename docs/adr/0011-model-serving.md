@@ -1,18 +1,18 @@
 # ADR-0011 — Model serving (platform-modelserve)
 
-**Status:** Accepted · **Date:** 2026-09-19 · **Relates to:** ADR-0004, ADR-0010
+**Status:** Accepted · **Date:** 2026-09-19 (state updated 2026-12-25) · **Relates to:** ADR-0004, ADR-0010
 
 ## Context
 
-`team-ai` already defines the ML decoupling seam: `RAG_EMBED_BACKEND=model_server` delegates vectorization over HTTP (`POST {path} {"texts":[…]}` → `{"embeddings":[[…]]}`, OpenAI-shaped replies also accepted) and `app/modules/ai/rag/embeddings.py` validates that contract in pure, offline-tested code. No server implements it. The default backend is mock, so RAG runs on deterministic fake vectors.
+`team-ai` defined the ML decoupling seam: its RAG embedding backend `model_server` delegated vectorization over HTTP (`POST {path} {"texts":[…]}` → `{"embeddings":[[…]]}`, OpenAI-shaped replies also accepted) and its embedding client validated that contract in pure, offline-tested code. No server implemented it. The default backend was mock, so RAG ran on deterministic fake vectors. RAG and its settings are gone from `ai` since 2026-12-25; the consumer of the contract is `search` (`MODEL_SERVER_URL`, `ENABLE_RERANKER`).
 
-Three consequences follow. (1) Retrieval is single-stage — top-k vector only, no reranker — so `RAG_DEFAULT_TOP_K` is one knob carrying two opposed goals (recall vs prompt cost/noise). (2) `ModelRouter` fails over only reactively, after its 4xx circuit breaker trips; there is no capacity-driven routing. (3) We have no home for GPU inference workloads at all.
+Three consequences followed. (1) Retrieval was single-stage — top-k vector only, no reranker — so its top-k setting was one knob carrying two opposed goals (recall vs prompt cost/noise). (2) `ModelRouter` fails over only reactively, after its 4xx circuit breaker trips; there is no capacity-driven routing. (3) We have no home for GPU inference workloads at all.
 
 Inference has a resource profile unlike every other service here: GPU/VRAM-bound rather than I/O-bound, throughput-bound rather than latency-bound, multi-GB images, 30s–5min cold starts, and a deploy cadence tied to model versions rather than sprints. Five differing properties across one boundary is the signal to split.
 
 ## Decision
 
-A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` service: it owns no business tables, defines no proto, and is not reachable from the browser. It is a platform capability, following the `platform-recsys` precedent — internal, called only by `team-ai`, never routed through `team-gateway`.
+A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` service: it owns no business tables, defines no proto, and is not reachable from the browser. It is a platform capability, following the `platform-recsys` precedent — internal, called only by `search` and `search-indexer` (`team-ai` when this was decided), never routed through `team-gateway`.
 
 - **Adopt vendor runtimes; write no inference code.** Hugging Face text-embeddings-inference (TEI) serves embed and rerank; vLLM serves generation. Both implement continuous/dynamic batching, which is the dominant throughput lever — a hand-written one-request-one-forward-pass server forfeits most of the hardware. What we own is the router: contract, cache, admission control, routing, metrics.
 - **The contract is the one `team-ai` already codes against.** The server adapts to the existing consumer, not the reverse. `_extract_vectors` is its conformance test.
@@ -24,6 +24,7 @@ A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` 
 - **GPU scheduling is explicit.** `nvidia.com/gpu` limits, node selector + toleration for the GPU pool; a Helm sub-chart per role in `platform-gitops`.
 - **Ports (free against §5 of AGENTS.md):** router `:8100`, TEI embed `:8101`, TEI rerank `:8102`, vLLM `:8103`.
 - **Delivered in four independently shippable stages:** 0 compose + TEI CPU + router + Redis, flipping `team-ai` off mock; 1 per-role Deployments + HPA; 2 KEDA queue-depth scaling, PVC cache, admission control; 3 overflow routing + metrics federation.
+  State on 2026-12-25: stage 0 is built, with a deterministic TEI fake as the upstream. Stages 1 to 3 are not planned until a real quality test needs a model.
 
 ## Alternatives rejected
 
@@ -38,8 +39,8 @@ A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` 
 
 - One more repo and one more network hop on every RAG request; the hop is justified only while ≥2 of the router's four reasons hold — revisit if they stop holding.
 - A GPU node pool is a standing cost, and `minReplicas` ≥ 1 means it is never free. Cold start is bounded, not eliminated.
-- `team-ai` gains a rerank stage, which changes `KnowledgeRetrievalService.retrieve`: retrieve wide, rerank down. `RAG_DEFAULT_TOP_K` stops being overloaded.
+- The rerank stage is in `search`: with `ENABLE_RERANKER` it reorders the top fused candidates through `/rerank`.
 - Cache entries are invalidated by model-version bump, so `model_version` must be part of the key and surfaced in responses — the `platform-recsys` `model_version.py` convention carries over.
 - The mock backend stays: offline tests and CI must not require a model server.
-- Serving ports are internal. ADR-0010's NetworkPolicy must be extended so only `team-ai` may reach `:8100`; the runtimes accept no auth of their own.
+- Serving ports are internal. The NetworkPolicy `modelserve-isolation` (ADR-0010) lets only `search`, `search-indexer` and `prometheus` reach `:8100`; the runtimes accept no auth of their own.
 - No proto, no gateway forwarder, no change to `contracts`.
