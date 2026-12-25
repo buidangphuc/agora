@@ -160,7 +160,7 @@ async def test_a_colour_or_size_tag_cannot_be_promoted(group):
         before = await client.get(f"{BASE}/tags", headers=ADMIN)
         response = await client.post(
             f"{BASE}/tags/promote",
-            json={"tag_slugs": ["do-tuoi"], "target_facet_group": group},
+            json={"tag_slugs": ["bluetooth-5-3"], "target_facet_group": group},
             headers=ADMIN,
         )
         after = await client.get(f"{BASE}/tags", headers=ADMIN)
