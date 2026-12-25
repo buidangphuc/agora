@@ -121,6 +121,19 @@ def apply_platform_code(page: Page, code: str) -> None:
     expect(slot.get_by_role("button", name=f"Bỏ mã {code}")).to_be_visible(timeout=timeouts.DEFAULT)
 
 
+@when("the buyer applies that code on the payment step")
+def apply_refused_on_payment(world: World) -> None:
+    apply_platform_code(world.page, world.state.extra["d2_refused_code"])
+
+
+@then(parsers.parse('the platform voucher field shows the refusal "{text}" and no discount'))
+def refused_on_payment(world: World, text: str) -> None:
+    slot = world.page.get_by_test_id("platform-voucher")
+    expect(slot.get_by_role("alert")).to_have_text(text, timeout=timeouts.DEFAULT)
+    rows = summary_rows(world.page)
+    assert rows["total"] == rows["subtotal"] + rows["shipping"], rows
+
+
 # ── Order summary ────────────────────────────────────────────────────────
 @when(parsers.parse('the buyer applies the code "{code}" on the payment step'))
 def apply_on_payment(world: World, code: str) -> None:
