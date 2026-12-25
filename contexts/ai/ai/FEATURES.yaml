@@ -3186,6 +3186,51 @@ features:
         - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_budget_of_millions_and_thousands_is_read_whole"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: ai.asg-half-million-and-bare-thousands
+    title: 'Half a million and bare thousands are read whole'
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the messages dưới 1 triệu rưỡi, dưới 1 triệu 200 and dưới 1 triệu 200 cái are parsed"
+      - "Then the parsed ceilings are 1500000, 1200000 and 1000000"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_half_a_million_and_bare_thousands_are_read_whole"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: ai.asg-size-is-not-a-budget
+    title: 'A size after "dưới" is not a budget'
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the messages giày size dưới 42, giày size dưới 42 giá dưới 500k, dưới 999 and dưới 1000 are parsed"
+      - "Then the parsed ceilings are none, 500000, none and 1000"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_bare_number_under_a_thousand_dong_is_not_a_budget"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: ai.asg-reply-price-half-million
+    title: 'A reply may write a price with "rưỡi"'
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When a model reply names a card of 1500000 dong with the price 1 triệu rưỡi"
+      - "Then the reply is kept"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_reply_price_with_half_a_million_matches_the_card"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: ai.asg-number-beside-budget
     title: "A number beside the budget is not money"
     persona: buyer
