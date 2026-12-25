@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
@@ -80,6 +81,12 @@ type ReviewRepository interface {
 	// HideReview hides a review. Idempotent: changed=false when already hidden
 	// (existing hidden_* state is kept). ErrReviewNotFound if absent.
 	HideReview(ctx context.Context, id, adminID, reason string) (bool, error)
+	// UnhideReview shows a hidden review again. Idempotent: changed=false when it
+	// is visible. ErrReviewNotFound if absent.
+	UnhideReview(ctx context.Context, id string) (bool, error)
+	// ListHiddenReviews returns one page of a listing's hidden reviews, the latest
+	// hide first, and their total.
+	ListHiddenReviews(ctx context.Context, listingID string, offset, limit int) ([]Review, int64, error)
 }
 
 type PostgresReviewRepository struct {
@@ -308,46 +315,81 @@ func (r *PostgresReviewRepository) GetReview(ctx context.Context, id string) (Re
 }
 
 func (r *PostgresReviewRepository) HideReview(ctx context.Context, id, adminID, reason string) (bool, error) {
+	return r.moderate(ctx, id, func(tx pgx.Tx, listingID string) (proto.Message, error) {
+		var at time.Time
+		err := tx.QueryRow(ctx,
+			`UPDATE reviews SET hidden_at = clock_timestamp(), hidden_by = $2, hide_reason = $3 WHERE id = $1 AND hidden_at IS NULL RETURNING hidden_at`,
+			id, adminID, reason).Scan(&at)
+		return &engagementv1.ReviewHidden{ReviewId: id, ListingId: listingID, HiddenAt: timestamppb.New(at)}, err
+	})
+}
+
+func (r *PostgresReviewRepository) UnhideReview(ctx context.Context, id string) (bool, error) {
+	return r.moderate(ctx, id, func(tx pgx.Tx, listingID string) (proto.Message, error) {
+		var at time.Time
+		err := tx.QueryRow(ctx,
+			`UPDATE reviews SET hidden_at = NULL, hidden_by = '', hide_reason = '' WHERE id = $1 AND hidden_at IS NOT NULL RETURNING clock_timestamp()`,
+			id).Scan(&at)
+		return &engagementv1.ReviewUnhidden{ReviewId: id, ListingId: listingID, UnhiddenAt: timestamppb.New(at)}, err
+	})
+}
+
+// moderate runs change under the listing's rating lock and enqueues its fact and
+// the new rating. change takes its time from clock_timestamp(): now() is the start
+// of the transaction, which can lie before an action this one waited for. It
+// returns pgx.ErrNoRows when the review is already in the wanted state. Moderator
+// identity and reason stay out of the fact.
+func (r *PostgresReviewRepository) moderate(ctx context.Context, id string, change func(tx pgx.Tx, listingID string) (proto.Message, error)) (bool, error) {
 	changed := false
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		var listingID string
-		var hiddenAt time.Time
-		err := tx.QueryRow(ctx, `SELECT listing_id FROM reviews WHERE id = $1`, id).Scan(&listingID)
-		if err == nil {
-			err = lockListingRating(ctx, tx, listingID)
-		}
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("hide review: %w", err)
-		}
-		err = tx.QueryRow(ctx,
-			`UPDATE reviews SET hidden_at = now(), hidden_by = $2, hide_reason = $3 WHERE id = $1 AND hidden_at IS NULL RETURNING listing_id, hidden_at`,
-			id, adminID, reason).Scan(&listingID, &hiddenAt)
-		if err == nil {
-			changed = true
-			// Moderator identity and reason stay out of the fact.
-			if err := enqueueFact(ctx, r.outbox, tx, "Listing", listingID, &engagementv1.ReviewHidden{
-				ReviewId: id, ListingId: listingID, HiddenAt: timestamppb.New(hiddenAt),
-			}); err != nil {
-				return err
+		if err := tx.QueryRow(ctx, `SELECT listing_id FROM reviews WHERE id = $1`, id).Scan(&listingID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrReviewNotFound
 			}
-			return r.enqueueRatingChanged(ctx, tx, listingID)
+			return fmt.Errorf("moderate review: %w", err)
 		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("hide review: %w", err)
+		if err := lockListingRating(ctx, tx, listingID); err != nil {
+			return err
 		}
-		var exists bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reviews WHERE id = $1)`, id).Scan(&exists); err != nil {
-			return fmt.Errorf("hide review: %w", err)
+		fact, err := change(tx, listingID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
 		}
-		if !exists {
-			return ErrReviewNotFound
+		if err != nil {
+			return fmt.Errorf("moderate review: %w", err)
 		}
-		return nil
+		changed = true
+		if err := enqueueFact(ctx, r.outbox, tx, "Listing", listingID, fact); err != nil {
+			return err
+		}
+		return r.enqueueRatingChanged(ctx, tx, listingID)
 	})
 	if err != nil {
 		return false, err
 	}
 	return changed, nil
+}
+
+func (r *PostgresReviewRepository) ListHiddenReviews(ctx context.Context, listingID string, offset, limit int) ([]Review, int64, error) {
+	var total int64
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM reviews WHERE listing_id = $1 AND hidden_at IS NOT NULL`, listingID).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count hidden reviews: %w", err)
+	}
+	rows, err := r.pool.Query(ctx, `SELECT `+reviewColumns+` FROM reviews WHERE listing_id = $1 AND hidden_at IS NOT NULL
+		ORDER BY hidden_at DESC, id DESC LIMIT $2 OFFSET $3`, listingID, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("query hidden reviews: %w", err)
+	}
+	reviews, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Review, error) {
+		var rev Review
+		err := scanReview(row, &rev)
+		return rev, err
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("query hidden reviews: %w", err)
+	}
+	return reviews, total, nil
 }
 
 var _ ReviewRepository = (*PostgresReviewRepository)(nil)

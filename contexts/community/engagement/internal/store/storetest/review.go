@@ -185,4 +185,34 @@ func (r *FakeReviewRepository) HideReview(_ context.Context, id, adminID, reason
 	return false, store.ErrReviewNotFound
 }
 
+func (r *FakeReviewRepository) UnhideReview(_ context.Context, id string) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.data {
+		if r.data[i].ID != id {
+			continue
+		}
+		if r.data[i].HiddenAt == nil {
+			return false, nil
+		}
+		r.data[i].HiddenAt, r.data[i].HiddenBy, r.data[i].HideReason = nil, "", ""
+		return true, nil
+	}
+	return false, store.ErrReviewNotFound
+}
+
+func (r *FakeReviewRepository) ListHiddenReviews(_ context.Context, listingID string, offset, limit int) ([]store.Review, int64, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var hidden []store.Review
+	for _, rev := range r.data {
+		if rev.ListingID == listingID && rev.HiddenAt != nil {
+			hidden = append(hidden, rev)
+		}
+	}
+	sort.SliceStable(hidden, func(i, j int) bool { return hidden[i].HiddenAt.After(*hidden[j].HiddenAt) })
+	start := min(offset, len(hidden))
+	return hidden[start:min(start+limit, len(hidden))], int64(len(hidden)), nil
+}
+
 var _ store.ReviewRepository = (*FakeReviewRepository)(nil)

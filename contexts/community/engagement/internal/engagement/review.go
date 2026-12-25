@@ -24,8 +24,8 @@ var (
 	ErrReasonTooLong    = errors.New("reason must be at most 500 characters")
 )
 
-// maxHideReasonRunes bounds the moderation reason after trimming.
-const maxHideReasonRunes = 500
+// maxModerationReasonRunes bounds the reason of a hide or an unhide after trimming.
+const maxModerationReasonRunes = 500
 
 // OrderVerifier consults the order service to confirm a buyer completed an order for a
 // listing. Implemented by internal/upstream.OrderClient.
@@ -111,15 +111,7 @@ func (s *ReviewService) ListReviews(
 	if listingID == "" {
 		return nil, 0, ErrEmptyListing
 	}
-	if offset < 0 {
-		offset = 0
-	}
-	if limit <= 0 {
-		limit = DefaultReviewPageSize
-	}
-	if limit > MaxReviewPageSize {
-		limit = MaxReviewPageSize
-	}
+	offset, limit = reviewPage(offset, limit)
 	return s.repo.ListReviews(ctx, listingID, ratingFilter, offset, limit)
 }
 
@@ -150,11 +142,26 @@ func (s *ReviewService) GetShopRatingSummary(ctx context.Context, sellerID strin
 // HideReview hides a review after durably writing an audit event. Hiding an
 // already-hidden review is a no-op. The reason is never logged.
 func (s *ReviewService) HideReview(ctx context.Context, adminID, reviewID, reason string) error {
+	return s.moderate(ctx, adminID, reviewID, reason, auditx.ActionReviewHide, true, func(ctx context.Context, reason string) error {
+		_, err := s.repo.HideReview(ctx, reviewID, adminID, reason)
+		return err
+	})
+}
+
+// UnhideReview shows a hidden review again, under the rules of HideReview.
+func (s *ReviewService) UnhideReview(ctx context.Context, adminID, reviewID, reason string) error {
+	return s.moderate(ctx, adminID, reviewID, reason, auditx.ActionReviewUnhide, false, func(ctx context.Context, _ string) error {
+		_, err := s.repo.UnhideReview(ctx, reviewID)
+		return err
+	})
+}
+
+func (s *ReviewService) moderate(ctx context.Context, adminID, reviewID, reason, action string, hide bool, change func(ctx context.Context, reason string) error) error {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
 		return ErrEmptyReason
 	}
-	if utf8.RuneCountInString(reason) > maxHideReasonRunes {
+	if utf8.RuneCountInString(reason) > maxModerationReasonRunes {
 		return ErrReasonTooLong
 	}
 	if reviewID == "" {
@@ -164,17 +171,31 @@ func (s *ReviewService) HideReview(ctx context.Context, adminID, reviewID, reaso
 	if err != nil {
 		return err
 	}
-	if review.HiddenAt != nil {
+	if (review.HiddenAt != nil) == hide {
 		return nil
 	}
 	return s.gate.Do(ctx, auditx.Event{
 		ActorID:    adminID,
-		Action:     auditx.ActionReviewHide,
+		Action:     action,
 		TargetType: auditx.TargetReview,
 		TargetID:   reviewID,
 		Metadata:   map[string]string{"reason": reason, "listing_id": review.ListingID},
-	}, func(ctx context.Context) error {
-		_, err := s.repo.HideReview(ctx, reviewID, adminID, reason)
-		return err
-	})
+	}, func(ctx context.Context) error { return change(ctx, reason) })
+}
+
+// ListHiddenReviews returns one page of a listing's hidden reviews, the latest hide
+// first, with the paging rules of ListReviews.
+func (s *ReviewService) ListHiddenReviews(ctx context.Context, listingID string, offset, limit int) ([]store.Review, int64, error) {
+	if listingID == "" {
+		return nil, 0, ErrEmptyListing
+	}
+	offset, limit = reviewPage(offset, limit)
+	return s.repo.ListHiddenReviews(ctx, listingID, offset, limit)
+}
+
+func reviewPage(offset, limit int) (int, int) {
+	if limit <= 0 {
+		limit = DefaultReviewPageSize
+	}
+	return max(offset, 0), min(limit, MaxReviewPageSize)
 }

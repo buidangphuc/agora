@@ -55,6 +55,15 @@ message ReviewHidden {
   google.protobuf.Timestamp hidden_at = 3;
 }
 
+// A hidden review was shown again by a moderator. Published on `engagement.events` (key = listing id)
+// as the payload of an EventEnvelope with type "platform.engagement.v1.ReviewUnhidden".
+// By design this carries NO user id and NO review text or title: only ids and the time.
+message ReviewUnhidden {
+  string review_id = 1;
+  string listing_id = 2;
+  google.protobuf.Timestamp unhidden_at = 3;
+}
+
 // A listing's rating aggregate changed. Published on `engagement.events` (key = listing_id) as the
 // payload of an EventEnvelope with type "platform.engagement.v1.ListingRatingChanged".
 // By design this carries no reviewer id and no review text.

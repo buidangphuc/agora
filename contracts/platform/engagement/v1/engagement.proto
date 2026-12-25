@@ -37,6 +37,13 @@ service EngagementService {
   // audit sink is unavailable; the review is left visible. Internal when the
   // hide fails after the audit write.
   rpc HideReview(HideReviewRequest) returns (HideReviewResponse);
+  // UnhideReview shows a hidden review again, in listings and in ratings.
+  // Same callers, limits and errors as HideReview. Idempotent: a visible review
+  // returns OK and is not audited. Unavailable leaves the review hidden.
+  rpc UnhideReview(UnhideReviewRequest) returns (UnhideReviewResponse);
+  // ListHiddenReviews lists the hidden reviews of one listing, latest hide first.
+  // admin-only, like HideReview. It does not say who hid a review.
+  rpc ListHiddenReviews(ListHiddenReviewsRequest) returns (ListHiddenReviewsResponse);
 
   // ── Wishlist Collections (named lists on top of favorites) ──
   rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
@@ -256,6 +263,29 @@ message HideReviewRequest {
 }
 
 message HideReviewResponse {}
+
+message UnhideReviewRequest {
+  string review_id = 1;
+  string reason = 2;
+}
+
+message UnhideReviewResponse {}
+
+message ListHiddenReviewsRequest {
+  string listing_id = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message HiddenReview {
+  Review review = 1;
+  google.protobuf.Timestamp hidden_at = 2;
+  string reason = 3;
+}
+
+message ListHiddenReviewsResponse {
+  repeated HiddenReview reviews = 1;
+  platform.common.v1.PageResponse page = 2;
+}
 
 // ── Wishlist Collection Messages ──
 

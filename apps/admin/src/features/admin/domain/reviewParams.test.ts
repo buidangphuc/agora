@@ -14,7 +14,10 @@ describe("parseReviewParams", () => {
       { listing: " l-1 ", rating: "2", page: "3" },
       { listing: "l-1", rating: 2, page: 3, hidden: false },
     ],
-    [{ listing: ["l-1", "l-2"] }, { listing: "l-1", rating: 0, page: 1, hidden: false }],
+    [
+      { listing: ["l-1", "l-2"] },
+      { listing: "l-1", rating: 0, page: 1, hidden: false },
+    ],
     [
       { listing: "l-1", rating: "6", page: "0" },
       { listing: "l-1", rating: 0, page: 1, hidden: false },

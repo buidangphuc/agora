@@ -27,6 +27,7 @@ const (
 	ActionReturnAdminStatusUpdate = "return.admin_status_update"
 	ActionReturnDisputeRefund     = "return.dispute_refund"
 	ActionReviewHide              = "review.hide"
+	ActionReviewUnhide            = "review.unhide"
 	ActionShipmentAdminCreate     = "shipment.admin_create"
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
@@ -76,6 +77,7 @@ var actions = []string{
 	ActionReturnAdminStatusUpdate,
 	ActionReturnDisputeRefund,
 	ActionReviewHide,
+	ActionReviewUnhide,
 	ActionShipmentAdminCreate,
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,

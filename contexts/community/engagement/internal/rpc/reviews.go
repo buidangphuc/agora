@@ -51,15 +51,10 @@ func (h *Handler) ListReviews(
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
 
-	offset := 0
-	if c := req.GetPage().GetCursor(); c != "" {
-		n, err := strconv.Atoi(c)
-		if err != nil || n < 0 {
-			return nil, status.Error(codes.InvalidArgument, "invalid page cursor")
-		}
-		offset = n
+	offset, pageSize, err := reviewPage(req.GetPage())
+	if err != nil {
+		return nil, err
 	}
-	pageSize := pagination.Clamp(int(req.GetPage().GetPageSize()), engagement.DefaultReviewPageSize, engagement.MaxReviewPageSize)
 
 	revs, total, err := h.reviewSvc.ListReviews(ctx, req.GetListingId(), req.GetRatingFilter(), offset, pageSize)
 	if err != nil {
@@ -71,18 +66,25 @@ func (h *Handler) ListReviews(
 		wireRevs = append(wireRevs, toWireReview(r))
 	}
 
-	nextCursor := ""
-	if next := offset + len(revs); int64(next) < total && len(revs) > 0 {
-		nextCursor = strconv.Itoa(next)
-	}
+	return &engagementv1.ListReviewsResponse{Reviews: wireRevs, Page: reviewPageResponse(offset, len(revs), total)}, nil
+}
 
-	return &engagementv1.ListReviewsResponse{
-		Reviews: wireRevs,
-		Page: &commonv1.PageResponse{
-			NextCursor: nextCursor,
-			Total:      total,
-		},
-	}, nil
+func reviewPage(page *commonv1.PageRequest) (offset, size int, err error) {
+	if c := page.GetCursor(); c != "" {
+		offset, err = strconv.Atoi(c)
+		if err != nil || offset < 0 {
+			return 0, 0, status.Error(codes.InvalidArgument, "invalid page cursor")
+		}
+	}
+	return offset, pagination.Clamp(int(page.GetPageSize()), engagement.DefaultReviewPageSize, engagement.MaxReviewPageSize), nil
+}
+
+func reviewPageResponse(offset, shown int, total int64) *commonv1.PageResponse {
+	page := &commonv1.PageResponse{Total: total}
+	if next := offset + shown; int64(next) < total && shown > 0 {
+		page.NextCursor = strconv.Itoa(next)
+	}
+	return page
 }
 
 func (h *Handler) GetListingRatingSummary(
@@ -181,4 +183,42 @@ func (h *Handler) HideReview(
 		return nil, h.fail(ctx, err)
 	}
 	return &engagementv1.HideReviewResponse{}, nil
+}
+
+func (h *Handler) UnhideReview(
+	ctx context.Context, req *engagementv1.UnhideReviewRequest,
+) (*engagementv1.UnhideReviewResponse, error) {
+	if err := requireScopes(ctx, "admin"); err != nil {
+		return nil, err
+	}
+	if err := h.reviewSvc.UnhideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason()); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.UnhideReviewResponse{}, nil
+}
+
+func (h *Handler) ListHiddenReviews(
+	ctx context.Context, req *engagementv1.ListHiddenReviewsRequest,
+) (*engagementv1.ListHiddenReviewsResponse, error) {
+	if err := requireScopes(ctx, "admin"); err != nil {
+		return nil, err
+	}
+	if req.GetListingId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
+	}
+	offset, pageSize, err := reviewPage(req.GetPage())
+	if err != nil {
+		return nil, err
+	}
+	revs, total, err := h.reviewSvc.ListHiddenReviews(ctx, req.GetListingId(), offset, pageSize)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	hidden := make([]*engagementv1.HiddenReview, 0, len(revs))
+	for _, r := range revs {
+		hidden = append(hidden, &engagementv1.HiddenReview{
+			Review: toWireReview(r), HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
+		})
+	}
+	return &engagementv1.ListHiddenReviewsResponse{Reviews: hidden, Page: reviewPageResponse(offset, len(revs), total)}, nil
 }

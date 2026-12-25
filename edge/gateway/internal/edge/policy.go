@@ -30,6 +30,8 @@ var adminProcedures = map[string]string{
 	verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:           adminScope,
 	engagementv1connect.EngagementServiceResolveDisputeProcedure:                  adminScope,
 	engagementv1connect.EngagementServiceHideReviewProcedure:                      adminScope,
+	engagementv1connect.EngagementServiceUnhideReviewProcedure:                    adminScope,
+	engagementv1connect.EngagementServiceListHiddenReviewsProcedure:               adminScope,
 	engagementv1connect.EngagementServiceListDisputesProcedure:                    adminScope,
 	engagementv1connect.EngagementServiceListReportsProcedure:                     adminScope,
 	engagementv1connect.EngagementServiceResolveReportProcedure:                   adminScope,

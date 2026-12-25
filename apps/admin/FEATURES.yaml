@@ -3082,6 +3082,73 @@ features:
     status: automated
     covered_by: "admin/review_moderation.feature::Review moderation: An admin hides a review of a reported listing"
 
+  - id: admin-moderation-ui.review-moderation-an-admin-shows-a-hidden-review-again
+    title: "Review moderation: An admin shows a hidden review again"
+    persona: admin
+    priority: P1
+    summary: "End-to-end scenario of change review-unhide."
+    entry_route: /admin/reviews
+    services: [admin]
+    acceptance:
+      - "When a listing has verified reviews of 5, 3 and 1 stars, and an admin hides the 1-star review and shows it again from \"Đã ẩn\""
+      - "Then the hidden view is empty, the product page shows the three reviews and the average 3.0 of 3, and the audit log holds one review.unhide event with the reason"
+    tags: [admin, e2e]
+    status: automated
+    covered_by: "admin/review_moderation.feature::Review moderation: An admin shows a hidden review again"
+
+  - id: admin-moderation-ui.review-moderation-the-hidden-view-shows-when-and-why
+    title: "Review moderation: The hidden view shows when and why"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "When an admin opens ?view=hidden for a listing"
+      - "Then the hidden reviews are listed with time and reason, \"Hiện lại\" replaces \"Ẩn\", and the page links keep the view"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::lists the hidden reviews with the time and the reason"
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::reads the hidden reviews in the hidden view"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: admin-moderation-ui.review-moderation-showing-again-needs-a-reason
+    title: "Review moderation: Showing again needs a reason"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "When the reason is empty or has 501 characters"
+      - "Then the dialog shows \"Vui lòng nhập lý do hiện lại.\" or \"Lý do hiện lại tối đa 500 ký tự.\" and no call is made"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::does not show a review again without a reason"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses to show again without a valid reason"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: admin-moderation-ui.review-moderation-a-failed-or-forbidden-unhide-keeps-the-review-hidden
+    title: "Review moderation: A failed or forbidden unhide keeps the review hidden"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "When the caller has no admin scope, or the gateway refuses or is down"
+      - "Then the action answers with its own text, does not log the reason, and the dialog stays open"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/reviewActions.test.ts::answers a failed unhide with its own text"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
   - id: admin-review-moderation.the-hide-dialog-needs-a-reason
     title: "Review moderation: The hide dialog needs a reason"
     persona: admin

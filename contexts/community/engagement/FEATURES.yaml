@@ -938,6 +938,228 @@ features:
     status: not-testable
     notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestHideReviewHidesFromList`"
 
+  - id: review-hidden-event.showing-a-review-enqueues-one-fact-and-the-new-rating
+    title: "Showing a review enqueues one fact and the new rating"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an admin shows a hidden review, and then shows it again"
+      - "Then the outbox gains one ReviewUnhidden row with the review and the listing and one ListingRatingChanged row with the rating from before the hide, and nothing for the second call"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_unhide_test.go::TestUnhideReviewEnqueuesOneFactAndTheOldRating"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-hidden-event.a-failed-enqueue-keeps-the-review-hidden
+    title: "A failed enqueue keeps the review hidden"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the outbox insert fails while an admin shows a review"
+      - "Then UnhideReview returns an error, and the review is still hidden with its reason"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_unhide_test.go::TestUnhideReviewRollsBackWhenEnqueueFails"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-hidden-event.an-unknown-review-to-show-is-an-error
+    title: "An unknown review to show is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the review id does not exist"
+      - "Then the repository returns ErrReviewNotFound and the outbox gains no row"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_unhide_test.go::TestUnhideUnknownReview"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-hidden-event.an-action-that-waited-for-the-lock-is-stamped-after-the-wait
+    title: "An action that waited for the lock is stamped after the wait"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a hide or an unhide waits for the lock of its listing, which an open transaction holds"
+      - "Then its time is not earlier than the moment the lock was released"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_unhide_test.go::TestModerationTimeIsTakenAfterTheLock"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-hidden-event.an-action-without-a-wait-error-keeps-its-order
+    title: "An action without a wait error keeps its order"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a review is hidden, shown and hidden again"
+      - "Then each of the three facts carries a later time than the one before"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_unhide_test.go::TestModerationTimesIncrease"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.showing-a-review-restores-the-list-and-the-ratings
+    title: "Showing a review restores the list and the ratings"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an admin hides the 1-star review among verified reviews of 5, 3 and 1 stars and shows it again"
+      - "Then ListReviews returns the three reviews, and the listing and shop summaries return to average 3.0 of 3"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewRestoresTheListAndTheRatings"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.the-audit-event-of-a-shown-review
+    title: "The audit event of a shown review"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an admin shows a hidden review with the reason \"  wrong hide  \""
+      - "Then one audit event is written with action review.unhide, the review, the admin, the listing and the reason \"wrong hide\", and the reason is in no log line"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewIsAudited"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.audit-failure-leaves-the-review-hidden
+    title: "Audit failure leaves the review hidden"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When audit returns an error during UnhideReview"
+      - "Then the call returns Unavailable and the review stays hidden"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewAuditDownKeepsTheReviewHidden"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.showing-a-visible-review-changes-nothing
+    title: "Showing a visible review changes nothing"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an admin shows a review that is visible"
+      - "Then the call returns OK and no audit event is written"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideVisibleReviewIsANoOp"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.invalid-requests-to-show-a-review-are-refused
+    title: "Invalid requests to show a review are refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the review id is empty or unknown, or the reason is empty, only spaces or has 501 characters"
+      - "Then the call returns InvalidArgument, or NotFound for an unknown id, and no audit event is written"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestUnhideReviewRefusesInvalidRequests"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.only-an-admin-shows-or-lists-hidden-reviews
+    title: "Only an admin shows or lists hidden reviews"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a buyer, a seller or an anonymous caller calls UnhideReview or ListHiddenReviews"
+      - "Then the call returns PermissionDenied, or Unauthenticated for the anonymous caller, before validation, and the review stays hidden"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/gates_test.go::TestAdminRpcsDenyNonAdminBeforeValidation"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.hidden-reviews-are-listed-with-the-time-and-the-reason
+    title: "Hidden reviews are listed with the time and the reason"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a listing has two hidden reviews and one visible review, and another listing has a hidden one"
+      - "Then an admin gets the two hidden reviews, the latest hide first, with time and reason and without a moderator, one per page when the page size is 1"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestListHiddenReviews"
+        - "contexts/community/engagement/internal/store/review_unhide_test.go::TestListHiddenReviewsNewestHideFirst"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: review-moderation.an-invalid-request-for-hidden-reviews-is-refused
+    title: "An invalid request for hidden reviews is refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the listing id is empty, or the page cursor is not a number"
+      - "Then the call returns InvalidArgument"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_unhide_test.go::TestListHiddenReviewsRefusesInvalidRequests"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
   - id: engagement-review-integrity.hide-removes-the-review-from-both-summaries
     title: "Hide removes the review from both summaries"
     persona: guest
