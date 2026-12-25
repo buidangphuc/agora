@@ -217,7 +217,7 @@ Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with
 - `ListReferralRewards` `page.total` is the page length, not the ledger size.
 - `CreateShareLink` is open to anonymous callers and this service has no rate limit. One row per target and `utm` bounds repeated clicks, but
   invented `utm` values still make new rows; the rate limit of the gateway and the 180 days bound those.
-- All visitors who share one target share one click count. Nothing uses the index on the target of a share link yet.
+- Links with an empty `created_by` belong to nobody: all visitors who share one target share one click count, and none of them can delete the link. Nothing uses the index on the target of a share link yet.
 
 ## Links
 
