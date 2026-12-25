@@ -54,6 +54,41 @@ func TestVerifyEmailTemplate(t *testing.T) {
 	}
 }
 
+// Scenario: Password reset: The reset text holds the link and no user-supplied text
+func TestResetPasswordTemplate(t *testing.T) {
+	in := issued()
+	in.Purpose = identityv1.AccountMailPurpose_ACCOUNT_MAIL_PURPOSE_RESET_PASSWORD
+	for _, base := range []string{"https://shop.example", "https://shop.example/"} {
+		m, err := mail.Render(in, base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.UserID != "user-1" || m.To != "an.nguyen@example.com" {
+			t.Fatalf("recipient = %q, %q", m.UserID, m.To)
+		}
+		if m.Subject != "Đặt lại mật khẩu tài khoản Agora" || strings.ContainsAny(m.Subject, "\r\n") {
+			t.Errorf("subject = %q", m.Subject)
+		}
+		for _, want := range []string{
+			"\nhttps://shop.example/reset-password#token=" + testToken + "\n",
+			"01:05 25/12/2026",
+			"giờ Việt Nam",
+			"một lần",
+			"đăng xuất khỏi mọi thiết bị",
+			"bỏ qua thư này",
+		} {
+			if !strings.Contains(m.Body, want) {
+				t.Errorf("body lacks %q:\n%s", want, m.Body)
+			}
+		}
+		for _, wrong := range []string{"an.nguyen", "user-1", "verify-email"} {
+			if strings.Contains(m.Subject+m.Body, wrong) {
+				t.Errorf("the text contains %q", wrong)
+			}
+		}
+	}
+}
+
 // Scenario: Account email: A malformed mail request is dead-lettered
 func TestRenderRefusesAPurposeWithoutATemplate(t *testing.T) {
 	in := issued()
