@@ -1553,12 +1553,18 @@ features:
       - Given /seller is requested while its data is pending, then a skeleton with the KPI row and table rows is shown and the content height does not shift
       - Given a seller page throws during render, then error.tsx shows a Result with "Thử lại" calling reset and a link to /seller
       - Given a seller has no listings, then the product table area shows Empty "Shop chưa có sản phẩm" with a "Thêm sản phẩm" link
-      - Given listMyListings throws, then an Alert with a retry link is shown above an empty table instead of a raw error string
+      - Given listMyListings throws, then an Alert with a retry link replaces the table and no raw error string is shown
     tags: [seller]
-    status: planned
-    notes: >-
-      Skeleton timing, route errors and gateway failures need fault injection or slow responses; they are
-      covered by Vitest (states.test.tsx, page.test.tsx). The e2e drives the empty product state.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/states.test.tsx::loading renders a busy skeleton"
+        - "apps/seller/src/app/seller/states.test.tsx::error offers retry (reset) and a link to /seller"
+        - "apps/seller/src/app/seller/states.test.tsx::not-found renders a 404 Result linking to /seller"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::renders the same KPI cells (and so heights) as the page"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::shows the empty product state with a call to action"
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::an Alert with retry replaces the table when the list read fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.responsive-375
     title: Seller layouts at 375px

@@ -3879,10 +3879,23 @@ features:
       - "B12: Given a bundle stored before the rules whose price is at or above the sum, when requested through GetBundle and ListBundlesBySeller, then both return it unchanged"
       - "B13: Given an unknown bundle id, when GetBundle is called, then NOT_FOUND"
     tags: [seller]
-    status: planned
-    notes: >-
-      Each of B1 to B13 has its own entry below with the test that proves it (domain-bundle-integrity);
-      order/bundle_checkout.feature uses a real bundle on the stack.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B1_OwnListingsStoredInRequestOrder"
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B6_TenAcceptedElevenRejected"
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B7_RepeatedListingRejected"
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B8_VariantListingRejected"
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B10_OneMinorUnitBelowSumAccepted"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB2_ForeignListingPermissionDenied"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB3_UnknownListingSameAnswerAsForeign"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB4_MissingWriteScopeStoresNothing"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB5B6B7_CountAndDuplicateInvalidArgument"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB9_PriceEqualToSumInvalidArgument"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB11_NonPositivePriceInvalidArgument"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB12_LegacyBundleStillReadable"
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB13_UnknownBundleNotFound"
+    notes: "Umbrella of the bundle-integrity.b1 to b13 entries. VERIFIED BY the tests above; no e2e scenario of its own. order/bundle_checkout.feature uses a real bundle on the stack."
 
   - id: bundle-integrity.b1
     title: "B1 A seller bundles their own listings"
@@ -4780,8 +4793,9 @@ features:
       - When a UserErased event for the seller is consumed
       - Then every listing, the storefront and the bundles are deleted and one ListingChanged DELETED event is emitted per listing
     tags: [user-erasure, seller]
-    status: planned
-    notes: "domain-seller-erasure: umbrella entry; scenarios below, e2e in domain/seller_erasure.feature (red before implementation)."
+    status: automated
+    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
+    notes: "domain-seller-erasure: umbrella entry; the scenarios below hold the storefront and bundle checks."
 
   - id: domain.dse-erased-seller-s-listings-in-every-status-are-deleted
     title: "Erased seller's listings in every status are deleted"
