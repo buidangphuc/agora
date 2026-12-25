@@ -2160,7 +2160,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `apps/seller/src/features/listing/ModerationBanner.test.tsx` `falls back to the raw reason code`. Unit level; not producible end to end.
+    notes: VERIFIED BY `apps/seller/src/features/listing/ModerationBanner.test.tsx` `shows a reason that this build does not know as unknown`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-a-save-that-ends-pending-is-explained
     title: 'Moderation UI: A save that ends pending is explained'
@@ -2856,7 +2856,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::ledger rows show Vietnamese labels, fallback and dash"
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::ledger rows show Vietnamese types and statuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.zero-commission-is-shown-not-hidden
@@ -5175,6 +5175,41 @@ features:
         - "apps/seller/src/features/seller/domain/listParams.test.ts::falls back for invalid values without throwing"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.typed-unlimited-plan-text
+    title: "Typed values: An unread allowance is not shown"
+    persona: seller
+    priority: P2
+    summary: "Typed values: An unread allowance is not shown (change typed-value-sets)"
+    entry_route: /seller/plans
+    services: [seller]
+    acceptance:
+      - "When the entitlements of the seller could not be read"
+      - "Then the plan page shows no line \"Số tin tối đa\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/plans/page.test.tsx::shows no allowance when it could not be read"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-kyc-form-asks-the-type
+    title: "Typed values: The KYC form asks for the document type"
+    persona: seller
+    priority: P2
+    summary: "Typed values: The KYC form asks for the document type (change typed-value-sets)"
+    entry_route: /seller/verification
+    services: [seller]
+    acceptance:
+      - "When a seller opens the upload form"
+      - "Then it offers the three document types with none chosen, and nothing can be sent until one is chosen"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/verification/KycUploadForm.test.tsx::offers the three document types and sends nothing until one is chosen"
+        - "apps/seller/src/features/seller/verification/actions.test.ts::refuses a document type outside the contract before any call"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: sspu.title-search-runs-in-listing
     title: "Title search runs in listing"
     persona: seller
@@ -5931,7 +5966,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller whose latest submission is `REJECTED` with `reject_reason_code` `document_unreadable` opens the page"
+      - "When a seller whose latest submission is `REJECTED` with `reject_reason` `DOCUMENT_UNREADABLE` opens the page"
       - "Then the page shows \"Bị từ chối\" with the Vietnamese text for that code and renders the upload form again"
     tags: [seller-kyc-ui]
     status: not-testable
@@ -5950,7 +5985,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the status response carries a `reject_reason_code` the UI has no text for"
+      - "When the status response carries a `reject_reason` that this build does not know"
       - "Then the page shows the generic text \"Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại\" and never renders the raw code"
     tags: [seller-kyc-ui, unit]
     status: not-testable

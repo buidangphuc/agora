@@ -20,7 +20,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 
 | Service / RPC | Authorization (as implemented) |
 |---|---|
-| `VoucherService/CreateVoucher` | Principal required. Scope `PLATFORM` (and unspecified) needs `admin` and `promotion.admin`. Scope `SHOP` needs `listing.write` or `promotion.admin`; `seller_id` is forced to the caller's id. `InvalidArgument` for: `per_user_limit` outside 0..1000, no `discount_type`, a `discount_value` that is not positive (or over 100 for a percent), a negative `quota`, `min_spend` or `max_discount`, `ends_at` not after `starts_at`. A code already in use is `AlreadyExists`. The voucher is always `VOUCHER_KIND_STANDARD` with no owner. |
+| `VoucherService/CreateVoucher` | Principal required. Scope `PLATFORM` (and unspecified) needs `admin` and `promotion.admin`. Scope `SHOP` needs `listing.write` or `promotion.admin`; `seller_id` is forced to the caller's id. `InvalidArgument` for: `per_user_limit` outside 0..1000, no `discount_type`, a `discount_value` that is not positive (or over 100 for a percent), a negative `quota`, `min_spend` or `max_discount`, `ends_at` not after `starts_at`. The code is trimmed and stored in upper case, and every lookup by code does the same. A code already in use is `AlreadyExists`. The voucher is always `VOUCHER_KIND_STANDARD` with no owner. |
 | `VoucherService/GetVoucher` | None (public read by code). A user-bound voucher (`owner_user_id` set) is readable only by its owner; anyone else, anonymous included, gets `NotFound`. |
 | `VoucherService/ListVouchers` | None. Filters by `seller_id` from the request (empty = platform). User-bound vouchers are never listed. |
 | `VoucherService/ListMyVouchers` | Any signed-in principal, no scope; `Unauthenticated` for anonymous. The caller's own usable vouchers (active, started, not expired, not used up), soonest expiry first, at most 50. |
@@ -41,7 +41,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `SubscriptionService/Subscribe` | Requires `listing.write` (buyer-only is `PermissionDenied`); seller id is the caller's id. Empty `plan_id` is `InvalidArgument`, unknown `NotFound`. Under a per-seller lock (`internal/subscription/billing.go`): an upgrade or a new paid plan charges the full plan price (no proration) through `ChargeSellerFee` with key `sub:<id>:<period_seq+1>:<plan_id>`, then starts a `term_days` period with `auto_renew` on; a lower tier while a paid plan is active is deferred as `pending_plan_id` (no charge); the current plan resumes `auto_renew` and clears a pending downgrade (no charge); FREE without an active paid plan changes nothing. Insufficient withdrawable balance is `FailedPrecondition`, any other payment error `Unavailable`; both leave the plan and period unchanged. The attempted plan, period and amount are committed before the charge (`internal/subscription/attempt.go`). If an earlier attempt for another plan or price is open, it is checked first, also when the request itself needs no charge (current plan, lower tier, FREE): already paid means that plan starts and is returned with no new charge (a lower requested plan becomes `pending_plan_id`), so compare the returned `plan_id` with the requested one; not paid means the attempt is replaced or removed, unknown is `Unavailable`. |
 | `SubscriptionService/GetMySubscription` | Requires `listing.write`; returns the caller's active subscription with `current_period_end` and `auto_renew`, or an empty response when there is none (`internal/rpc/subscription.go:74`). |
 | `SubscriptionService/CancelSubscription` | Requires `listing.write`; turns `auto_renew` off and clears `pending_plan_id`, the plan stays until `current_period_end`; no active paid plan is `FailedPrecondition` (`internal/subscription/billing.go`). |
-| `SubscriptionService/GetEntitlements` | Principal required. Only a `service` principal may read another seller; every other type (user, admin, unspecified) reads only its own id (fail closed). |
+| `SubscriptionService/GetEntitlements` | Principal required. Only a `service` principal may read another seller; every other type (user, admin, unspecified) reads only its own id (fail closed). Answers `plan_limits` (allowances with `unlimited` or `count`, analytics level, priority support); the text map `limits` is never set. |
 | `SponsoredService/CreateAdCampaign` | Requires `listing.write`; callers without `promotion.admin` must own the listing (same `listing` check as `CreateCampaign`, fails closed). A `bid`/`budget` above `MAX_AD_BID`/`MAX_AD_BUDGET`, a `bid` below `MIN_AD_BID` and a `budget` below the bid are `InvalidArgument`. Seller id is the caller's id. |
 | `SponsoredService/ListSponsoredSlots` | None (public). With `placement` `search` (needs `category_id`, else no slots) or `home` (all categories) it returns up to `limit` (default 2, max 4) `slots` of servable campaigns (active, budget left covers the bid), best bid first, oldest first on ties, one per listing, each with a single-use `impression_token`; tokens and impression counts are written in one transaction and a failed write is `Unavailable`. Unknown placement or `limit` outside 0..4 is `InvalidArgument`. Without `placement` it keeps the legacy `listing_ids` answer. |
 | `SponsoredService/ListMyAdCampaigns` | Requires `listing.write` (or `promotion.admin`); returns only the caller's campaigns, newest first (`created_at`, `id` descending) with a keyset cursor; `page_size` default 50, clamped to 100; a malformed cursor is `InvalidArgument` (`ListMyAdCampaigns` in `internal/sponsored/sponsored.go`). Each campaign carries `spent`, `impressions`, `clicks` and `category_id` (`internal/rpc/common.go:209`). |
@@ -130,18 +130,19 @@ by the SDK outbox relay, so a Kafka outage delays publication but never fails th
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). Two migrations in `internal/store/migrations/`
-(golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`:
+Own database `promotion_db` (user `promotion_svc`). Three migrations in `internal/store/migrations/`
+(golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`,
+`0003_typed_sets` turns voucher codes into upper case and types the plan limits:
 
 | Table | Notes |
 |---|---|
-| `vouchers` | unique `code`; `active` (default true), `deactivated_at`; `owner_user_id`, `kind`, `per_user_limit`, `new_user_only`; one new-user voucher (`kind` 2) per owner |
+| `vouchers` | unique `code` (CHECK: trimmed upper case); `active` (default true), `deactivated_at`; `owner_user_id`, `kind`, `per_user_limit`, `new_user_only`; one new-user voucher (`kind` 2) per owner |
 | `voucher_reservations` | unique `reservation_id`; `expires_at`; `order_id` (default `''`) and `bound_at` once bound to an order; partial index `voucher_reservations_live_idx` on the `reserved` holds of a voucher |
 | `new_user_voucher_state` | one row per registered user: `has_code`, `verdict`, `issued_at`; the referral code itself is not stored |
 | `flash_sale_campaigns` | `cancelled_at`; `seller_id` (default `''`, unassigned) with a partial index |
 | `flash_sale_holds` | Flash-sale stock holds, primary key `reservation_id` (`reserve`, `commit`, `release`; see Flash stock holds) |
 | `campaign_idempotency` | PK `actor_id`, `key`; payload hash, campaign id |
-| `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0) |
+| `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0); `limits` JSONB with typed allowances (CHECK) |
 | `seller_subscriptions` | unique `seller_id`; period, `auto_renew`, `pending_plan_id`, `period_seq`; nullable `attempt_plan_id`, `attempt_period_seq`, `attempt_amount`: the plan charge sent but not yet settled |
 | `ad_campaigns` | `spent`, `impressions`, `clicks`, `category_id`; indexes for bid order and serving |
 | `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at` (30 minutes after issue), `clicked_at`; the verdict sweeper purges rows older than 30 days |
