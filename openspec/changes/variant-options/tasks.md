@@ -4,8 +4,8 @@
 
 ## 2. Contract
 
-- [ ] 2.1 Red test and `contracts/variant-options`: the list, its Go loader and its checks
-- [ ] 2.2 Red test and `VariantOption`, `VariantOptionGroup`, `Variant.options`
+- [x] 2.1 Red test and `contracts/variant-options`: the list, its Go loader and its checks
+- [x] 2.2 Red test and `VariantOption`, `VariantOptionGroup`, `Variant.options`
 
 ## 3. listing
 

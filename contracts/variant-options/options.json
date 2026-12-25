@@ -1,0 +1,111 @@
+{
+  "customTextMaxLength": 50,
+  "groups": [
+    {
+      "id": "color",
+      "label": "Màu sắc",
+      "sets": [
+        {
+          "id": "basic",
+          "categories": ["cat-electronics", "cat-fashion", "cat-home", "cat-beauty", "cat-sports", "cat-books", "cat-appliances"],
+          "values": [
+            { "slug": "den", "label": "Đen" },
+            { "slug": "trang", "label": "Trắng" },
+            { "slug": "xam", "label": "Xám" },
+            { "slug": "bac", "label": "Bạc" },
+            { "slug": "do", "label": "Đỏ" },
+            { "slug": "do-do", "label": "Đỏ đô" },
+            { "slug": "hong", "label": "Hồng" },
+            { "slug": "cam", "label": "Cam" },
+            { "slug": "vang", "label": "Vàng" },
+            { "slug": "vang-dong", "label": "Vàng đồng" },
+            { "slug": "be", "label": "Be" },
+            { "slug": "kem", "label": "Kem" },
+            { "slug": "nau", "label": "Nâu" },
+            { "slug": "xanh-la", "label": "Xanh lá" },
+            { "slug": "xanh-reu", "label": "Xanh rêu" },
+            { "slug": "xanh-ngoc", "label": "Xanh ngọc" },
+            { "slug": "xanh-mint", "label": "Xanh mint" },
+            { "slug": "xanh-duong", "label": "Xanh dương" },
+            { "slug": "xanh-navy", "label": "Xanh navy" },
+            { "slug": "tim", "label": "Tím" },
+            { "slug": "nhieu-mau", "label": "Nhiều màu" },
+            { "slug": "trong-suot", "label": "Trong suốt" }
+          ]
+        },
+        {
+          "id": "finish",
+          "categories": ["cat-electronics", "cat-home", "cat-sports", "cat-appliances"],
+          "values": [
+            { "slug": "den-nham", "label": "Đen nhám" },
+            { "slug": "trang-ngoc-trai", "label": "Trắng ngọc trai" }
+          ]
+        },
+        {
+          "id": "metal",
+          "categories": ["cat-electronics"],
+          "values": [
+            { "slug": "titan-tu-nhien", "label": "Titan tự nhiên" },
+            { "slug": "vang-hong", "label": "Vàng hồng" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "size",
+      "label": "Kích cỡ",
+      "sets": [
+        {
+          "id": "clothing",
+          "label": "Cỡ áo quần",
+          "categories": ["cat-fashion", "cat-sports"],
+          "values": [
+            { "slug": "xs", "label": "XS" },
+            { "slug": "s", "label": "S" },
+            { "slug": "m", "label": "M" },
+            { "slug": "l", "label": "L" },
+            { "slug": "xl", "label": "XL" },
+            { "slug": "2xl", "label": "2XL" },
+            { "slug": "3xl", "label": "3XL" },
+            { "slug": "freesize", "label": "Freesize" }
+          ]
+        },
+        {
+          "id": "waist",
+          "label": "Cỡ lưng quần",
+          "categories": ["cat-fashion"],
+          "values": [
+            { "slug": "26", "label": "26" },
+            { "slug": "27", "label": "27" },
+            { "slug": "28", "label": "28" },
+            { "slug": "29", "label": "29" },
+            { "slug": "30", "label": "30" },
+            { "slug": "31", "label": "31" },
+            { "slug": "32", "label": "32" },
+            { "slug": "33", "label": "33" },
+            { "slug": "34", "label": "34" }
+          ]
+        },
+        {
+          "id": "shoes",
+          "label": "Cỡ giày",
+          "categories": ["cat-fashion", "cat-sports"],
+          "values": [
+            { "slug": "35", "label": "35" },
+            { "slug": "36", "label": "36" },
+            { "slug": "37", "label": "37" },
+            { "slug": "38", "label": "38" },
+            { "slug": "39", "label": "39" },
+            { "slug": "40", "label": "40" },
+            { "slug": "41", "label": "41" },
+            { "slug": "42", "label": "42" },
+            { "slug": "43", "label": "43" },
+            { "slug": "44", "label": "44" },
+            { "slug": "45", "label": "45" },
+            { "slug": "46", "label": "46" }
+          ]
+        }
+      ]
+    }
+  ]
+}
