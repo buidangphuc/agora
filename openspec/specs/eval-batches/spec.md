@@ -183,7 +183,7 @@ tasks and the labeller's weight resolved at read time.
 #### Scenario: EB-12 Submit counts the label
 - **WHEN** a labeler submits FAIL with critique "wrong price" and an edited answer for its current task
 - **THEN** the response is empty, GetBatchReport shows ordinary_done 1 (or controls_done 1 for a control task) and the next NextTask returns a different task
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/labeling_submit.feature` `Submit counts the label`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitCountsLabel_EB12`
 
 #### Scenario: EB-20 The stored label holds the submitted fields
 - **WHEN** a labeler submits FAIL with critique "wrong price" and an edited answer for a batch task

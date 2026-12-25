@@ -20,14 +20,14 @@ parked on the DLQ at once without retries, leaving the document untouched. An in
 - **GIVEN** a published listing L is indexed with `sold_count` 0
 - **WHEN** `ListingSalesChanged{listing_id: L, sold_count: 5}` is published to `order.events`
 - **THEN** within 30 seconds a `SearchListings` call that returns L carries `sold_count` 5 on the hit of L
-- **VERIFIED BY**: `search` tests and `e2e` `search/search_best_selling_rating.feature` "A sales event sets the sold count within 30 seconds"
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/projection_test.go` `TestSalesHandler_BR1_AppliesAbsoluteValueAtChangedAtNanos`; `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerParksMalformedSalesAndRatingEvents`; `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR19_BR20_HitCarriesProjectedValuesAndZeros`
 
 #### Scenario: BR-2 A rating event sets the average and the review count
 
 - **GIVEN** a published listing L is indexed
 - **WHEN** `ListingRatingChanged{listing_id: L, average_rating: 4.5, review_count: 2}` is published to `engagement.events`
 - **THEN** within 30 seconds the hit of L carries `rating_avg` 4.5 and `review_count` 2
-- **VERIFIED BY**: `search` tests and `e2e` `e2e/tests/e2e/features/search/search_best_selling_rating.feature` `A sales event sets the sold count within 30 seconds`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`; `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR19_BR20_HitCarriesProjectedValuesAndZeros`; `contexts/community/engagement/internal/store/listing_rating_event_test.go` `TestCreateReviewWritesListingRatingChanged`
 
 #### Scenario: BR-3 A later lower sold count replaces the earlier value
 
@@ -101,7 +101,7 @@ explicit sorts. A listing with no recorded sales SHALL count as `sold_count` 0 a
 - **GIVEN** published listings A, B and C matching one keyword with `sold_count` 7, 0 and 3
 - **WHEN** a buyer calls `SearchListings` for the keyword with `SORT_BY_BEST_SELLING`
 - **THEN** the hits are returned in the order A, C, B
-- **VERIFIED BY**: `search` tests and `e2e` `search/search_best_selling_rating.feature` "Best-selling lists the highest sold count first"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR9_BestSellingOrdersBySoldCountMissingCountsAsZero`; `contexts/catalog/search/internal/rpc/rating_test.go` `TestSearchListings_BR9_BR11_BestSellingReachesTheIndexInEveryMode`
 
 #### Scenario: BR-10 Ties are broken by creation time then id
 
@@ -139,7 +139,7 @@ value there SHALL fail with `INVALID_ARGUMENT`.
 - **GIVEN** published listings matching one keyword with `rating_avg` 4.5, 3.5, 2 and one with no review
 - **WHEN** a buyer calls `SearchListings` for the keyword with `min_rating` 4, then with `min_rating` 3
 - **THEN** the first call returns only the 4.5 listing and the second returns the 4.5 and 3.5 listings
-- **VERIFIED BY**: `search` tests and `e2e` `e2e/tests/e2e/features/search/search_best_selling_rating.feature` `A sales event sets the sold count within 30 seconds`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR13_BR15_MinRatingKeepsOnlyListingsAtOrAboveIt`
 
 #### Scenario: BR-14 A rating at the boundary is included
 

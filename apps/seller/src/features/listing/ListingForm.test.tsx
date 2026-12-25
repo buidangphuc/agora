@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   fireEvent,
   render,
@@ -84,6 +85,40 @@ describe("ListingForm validation", () => {
     submit();
     expect(screen.getByText("Chọn ngành hàng.")).toBeInTheDocument();
     expect(screen.getByText("Tồn kho không hợp lệ.")).toBeInTheDocument();
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListingForm whole dong prices", () => {
+  it("names a fraction in the price and sends no request", () => {
+    render(<ListingForm categories={categories} submitLabel="Đăng bán ngay" />);
+    fillValid();
+    fill("Giá bán", "29990.9");
+    submit();
+    expect(screen.getByLabelText(/Giá bán/)).toHaveAccessibleDescription(
+      "Giá không hợp lệ.",
+    );
+    expect(saveListingAction).not.toHaveBeenCalled();
+  });
+
+  it("names a fraction at the variant that has it and sends no request", () => {
+    render(
+      <ListingForm
+        categories={categories}
+        submitLabel="Đăng bán ngay"
+        defaults={{
+          variants: [
+            { name: "Đỏ", price: 1000 },
+            { name: "Xanh", price: 1000.5 },
+          ],
+        }}
+      />,
+    );
+    fillValid();
+    submit();
+    const [red, blue] = screen.getAllByLabelText("Giá (₫)");
+    expect(red).not.toHaveAttribute("aria-invalid");
+    expect(blue).toHaveAccessibleDescription("Giá phân loại không hợp lệ.");
     expect(saveListingAction).not.toHaveBeenCalled();
   });
 });
@@ -660,5 +695,39 @@ describe("ListingForm upload", () => {
       "image/webp",
     );
     vi.unstubAllGlobals();
+  });
+});
+
+describe("ListingForm accessibility", () => {
+  const variants = [
+    { id: "v1", name: "Đỏ", stock: 2, price: 1000 },
+    { id: "v2", name: "Xanh", stock: 4, price: 1000.5 },
+  ];
+
+  it("a new listing with two variants has no axe violations, before and after a refused submit", async () => {
+    render(
+      <ListingForm
+        categories={categories}
+        submitLabel="Đăng bán ngay"
+        defaults={{ imageKeys: ["k1"], variants }}
+      />,
+    );
+    expect(await violations(document.body)).toEqual([]);
+    submit();
+    expect(
+      document.querySelectorAll("[aria-invalid=true]").length,
+    ).toBeGreaterThanOrEqual(5);
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("the stock changes of a saved listing have no axe violations", async () => {
+    render(
+      <ListingForm
+        listingId="l1"
+        categories={categories}
+        defaults={{ id: "l1", title: "Phone", price: 5, stock: 1, variants }}
+      />,
+    );
+    expect(await violations(document.body)).toEqual([]);
   });
 });

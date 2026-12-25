@@ -1,8 +1,4 @@
-"""Steps for seller/seller_terms_consent.feature (change frontend-legal-pages).
-
-Reuses the seller onboarding browser steps and the user-enforcement account steps through the shared
-`ueui` state bucket; only the link check and the ledger read-back are new.
-"""
+"""Ledger read-back of the seller terms for frontend/seller_onboarding_ui.feature (change frontend-legal-pages)."""
 
 from __future__ import annotations
 

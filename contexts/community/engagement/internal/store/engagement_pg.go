@@ -159,11 +159,12 @@ func (r *PostgresRepository) GetRecentlyViewed(ctx context.Context, userID, curs
 		return []string{}, "", 0, nil
 	}
 	limit := pagination.Clamp(int(pageSize), DefaultPageSize, MaxPageSize)
+	before, cursorErr := time.Parse(time.RFC3339Nano, cursor)
 	rows, err := r.pool.Query(ctx,
 		`SELECT listing_id, viewed_at FROM view_history
-		 WHERE user_id = $1 AND ($2 = '' OR viewed_at < $2::timestamptz)
-		 ORDER BY viewed_at DESC LIMIT $3`,
-		userID, cursor, limit+1)
+		 WHERE user_id = $1 AND ($2 OR ($3 AND viewed_at < $4))
+		 ORDER BY viewed_at DESC LIMIT $5`,
+		userID, cursor == "", cursorErr == nil, before, limit+1)
 	if err != nil {
 		return nil, "", 0, fmt.Errorf("recently viewed: %w", err)
 	}

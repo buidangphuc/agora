@@ -5,6 +5,7 @@ import {
   ReturnStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,6 +116,38 @@ describe("OrderDetailView", () => {
       screen.getByRole("button", { name: "Đánh giá" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
+  });
+
+  it("a completed order reads Đã hoàn thành", () => {
+    render(view(makeOrder("o1", OrderStatus.COMPLETED)));
+    expect(screen.getByTestId("order-status")).toHaveTextContent(
+      "Đã hoàn thành",
+    );
+  });
+
+  it("shows the breadcrumb link, the recipient and the payment figures", () => {
+    render(
+      view(
+        makeOrder("order-1234-abcd", OrderStatus.SHIPPED, {
+          recipientName: "Nguyen Van A",
+        }),
+      ),
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+        "link",
+        { name: "Đơn hàng của tôi" },
+      ),
+    ).toHaveAttribute("href", "/account/orders");
+    const value = (label: string) =>
+      screen.getByText(label, { selector: "dt" }).nextElementSibling;
+    expect(value("Người nhận")).toHaveTextContent("Nguyen Van A");
+    expect(value("Hình thức thanh toán")).toHaveTextContent(
+      "Thanh toán khi nhận hàng",
+    );
+    expect(value("Tổng tiền hàng")).toHaveTextContent("100.000");
+    expect(value("Phí vận chuyển")).toHaveTextContent("20.000");
+    expect(value("Tổng thanh toán")).toHaveTextContent("120.000");
   });
 
   it("replaces the Stepper by an Alert on a cancelled order", () => {
@@ -446,5 +479,33 @@ describe("OrderDetailView lifecycle", () => {
       ).toBeNull();
       unmount();
     }
+  });
+});
+
+describe("OrderDetailView accessibility", () => {
+  it.each([
+    ["shipped", OrderStatus.SHIPPED],
+    ["completed", OrderStatus.COMPLETED],
+    ["cancelled", OrderStatus.CANCELLED],
+  ])("a %s order has no axe violations", async (_name, status) => {
+    render(view(makeOrder("o1", status, { trackingNumber: "TRK9" })));
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("the return dialog with every field refused has no axe violations", async () => {
+    const user = setupUser();
+    render(view(makeOrder("o1", OrderStatus.COMPLETED)));
+    await user.click(
+      screen.getAllByRole("button", { name: "Yêu cầu trả hàng" })[0],
+    );
+    await user.clear(screen.getByRole("spinbutton"));
+    await user.click(screen.getByTestId("return-submit"));
+    expect(
+      screen.getByText("Vui lòng chọn lý do trả hàng."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Số tiền hoàn phải lớn hơn 0."),
+    ).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

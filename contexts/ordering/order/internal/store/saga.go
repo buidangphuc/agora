@@ -93,6 +93,7 @@ type SagaRepository interface {
 	CreateReservation(ctx context.Context, r Reservation) (Reservation, error)
 	GetReservation(ctx context.Context, id string) (Reservation, error)
 	UpdateReservationStatus(ctx context.Context, id string, status ReservationStatus) error
+	ClaimRelease(ctx context.Context, id string) (bool, error)
 	// CommitReservation marks a reservation COMMITTED and records its owning order.
 	// A committed reservation is never released by compensation or the sweep (M7).
 	CommitReservation(ctx context.Context, id, orderID string) error
@@ -309,8 +310,9 @@ func (r *PostgresSagaRepository) GetReservation(ctx context.Context, id string) 
 }
 
 func (r *PostgresSagaRepository) UpdateReservationStatus(ctx context.Context, id string, status ReservationStatus) error {
-	const q = `UPDATE order_reservations SET status = $2, updated_at = now() WHERE id = $1`
-	ct, err := r.pool.Exec(ctx, q, id, int32(status))
+	const q = `UPDATE order_reservations SET status = $2, updated_at = now()
+		WHERE id = $1 AND ($2::int <> $3::int OR status IN ($3::int, $4::int))`
+	ct, err := r.pool.Exec(ctx, q, id, int32(status), int32(ReservationStatusReserved), int32(ReservationStatusPending))
 	if err != nil {
 		return fmt.Errorf("update reservation status: %w", err)
 	}
@@ -318,6 +320,15 @@ func (r *PostgresSagaRepository) UpdateReservationStatus(ctx context.Context, id
 		return ErrReservationNotFound
 	}
 	return nil
+}
+
+func (r *PostgresSagaRepository) ClaimRelease(ctx context.Context, id string) (bool, error) {
+	const q = `UPDATE order_reservations SET status = $2, updated_at = now() WHERE id = $1 AND status IN ($2, $3, $4)`
+	ct, err := r.pool.Exec(ctx, q, id, int32(ReservationStatusReleaseFailed), int32(ReservationStatusPending), int32(ReservationStatusReserved))
+	if err != nil {
+		return false, fmt.Errorf("claim release of reservation %q: %w", id, err)
+	}
+	return ct.RowsAffected() == 1, nil
 }
 
 func (r *PostgresSagaRepository) CommitReservation(ctx context.Context, id, orderID string) error {

@@ -14,14 +14,14 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 - **GIVEN** listing L with `sold_count` 0 and a PENDING order O with 2 units of L
 - **WHEN** O moves to PAID
 - **THEN** `listing_sales.sold_count` for L is 2
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/listing_sales.feature` `Payment adds the order quantity`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/listing_sales_test.go` `TestListingSalesChanged_PayloadHoldsOnlyListingCountAndTime`; `contexts/catalog/search/internal/events/projection_test.go` `TestSalesHandler_BR1_AppliesAbsoluteValueAtChangedAtNanos`; `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_PaymentEmitsAbsoluteValue`
 
 #### Scenario: Cancel from PAID subtracts the order quantity
 
 - **GIVEN** a PAID order O with 2 units of L, `sold_count` 5
 - **WHEN** O is cancelled from PAID
 - **THEN** `sold_count` for L is 3
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/listing_sales.feature` `Cancel from PAID subtracts the order quantity`
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/projection_test.go` `TestSalesHandler_BR3_ZeroAndLowerValuesAreForwardedForTheIndexGuard`; `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_CancelFromPaidSubtractsOrderQuantity`
 
 #### Scenario: Refunded return subtracts the order quantity
 

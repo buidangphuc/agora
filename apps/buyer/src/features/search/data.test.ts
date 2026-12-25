@@ -41,6 +41,18 @@ describe("loadSearch request mapping", () => {
     expect((await optsFor({ q: "ao", sort: "best_selling" })).sortBy).toBe(5);
   });
 
+  it("sku.color and tag.* from the URL reach the gateway request", async () => {
+    const o = await optsFor({
+      q: "ao",
+      "sku.color": "xanh-navy",
+      "tag.material": "cotton",
+    });
+    expect(o.attrs).toEqual({
+      "sku.color": ["xanh-navy"],
+      "tag.material": ["cotton"],
+    });
+  });
+
   it("An unknown sort value falls back to relevance", async () => {
     expect((await optsFor({ q: "ao", sort: "top_rated" })).sortBy).toBe(1);
   });

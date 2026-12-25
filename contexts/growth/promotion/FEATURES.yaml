@@ -27,8 +27,14 @@ features:
       - Then the discount is applied and the order total is reduced
     tags: [buyer, promotion]
     status: automated
-    covered_by: "promo/vouchers.feature::Buyer redeems a valid voucher at checkout"
-    notes: "Also negative-path covered by 'Invalid voucher code is rejected at checkout' in the same feature file."
+    covered_by: "journeys/buyer_full_funnel_journey.feature::Complete buyer full funnel journey from search to checkout and GA4 purchase"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestValidateAndReserveUnknownCodeNoScope"
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::Checkout coherence: an invalid voucher shows its reason and no discount: an invalid platform code shows its reason in the platform slot"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Checkout coherence: the frontend adds nothing up: summary shows the response totals unchanged at step %s"
+    notes: "The journey runs in the full funnel scenario; a refused code is proven by the tests above."
 
   - id: promotion.flash-sale-live-stock
     title: Flash-sale listing shows sale price and live stock
@@ -50,8 +56,16 @@ features:
       - When a buyer views the listing
       - Then the sale price and a live remaining-stock meter are shown
     tags: [buyer, promotion]
-    status: automated
-    covered_by: "promo/vouchers.feature::Flash-sale listing shows sale price and live remaining-stock meter"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::shows the real flash-sale discount: regular price struck through, sale price, computed percent"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestGetFlashSaleStockCountsHolds"
+        - "apps/buyer/src/features/listing/LiveFlashSaleStock.meter.test.tsx::shows price and remaining, updates on poll, keeps the last value on error, renders nothing without a campaign"
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::an active campaign renders the stock meter with its price, cap and remaining"
+      contract:
+        - "apps/buyer/src/lib/gateway/promotion.contract.test.ts::getFlashSaleStock sends the campaign id and maps the polled numbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.buyer-previews-voucher-own-namespace
     title: A buyer previews a voucher under their own namespace
@@ -95,8 +109,19 @@ features:
       - Then the checkout is refused while the voucher is used 0 times
       - And the checkout succeeds after the first order is cancelled
     tags: [promotion]
-    status: automated
-    covered_by: "order/fulfilment_integrity.feature::Live holds count toward the quota"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestQuotaCountsLiveHolds"
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestBoundHoldKeepsQuota"
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestReleaseFreesBoundHoldQuota"
+        - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelLastOrderReleasesPlatformVoucher"
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_ReleasesTheVoucherOnceAndToleratesItsFailure"
+        - "contexts/ordering/order/internal/order/redemption_test.go::TestCreateOrders_InvalidVoucher_RejectedAndStockReleased"
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestPromotionCallsCarryPromotionScope"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_reservation_integrity_test.go::TestPostgresReservationBindCommitRelease"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.preview-never-counts-toward-per-user-limit
     title: A preview never counts toward the per-user limit
@@ -116,8 +141,13 @@ features:
       - Then both previews return the discount and no hold exists
       - And the buyer redeems it in a paid order
     tags: [promotion]
-    status: automated
-    covered_by: "security/promotion_access.feature::A preview never counts toward the per-user limit"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestPreviewDoesNotCountTowardPerUserLimit"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_bind_test.go::TestValidateAndReservePreviewWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.buyer-cannot-reserve-outside-preview
     title: A buyer cannot hold a reservation outside the preview namespace
@@ -276,8 +306,16 @@ features:
       - "And the voucher exists"
       - "And the audit log holds exactly one \"voucher.platform_create\" event for the voucher by the admin with discount type \"DISCOUNT_TYPE_PERCENT\" and value \"10\""
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Admin creates a platform voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/audit_test.go::TestCreateVoucherUnspecifiedScopeAudited"
+      contract:
+        - "contexts/growth/promotion/internal/upstream/audit_test.go::TestAuditClientUsesServicePrincipal"
+        - "contexts/audit/audit/internal/rpc/producers_contract_test.go::TestAuditAcceptsPromotionVoucherEvents"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherCreateIsActive_V1"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-unspecified-scope-is-audited-like-platform
     title: "Unspecified scope is audited like platform"
@@ -323,8 +361,15 @@ features:
       - "Then the promotion call fails with code \"unavailable\""
       - "And the voucher is not found"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Audit down blocks a platform voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/audit_test.go::TestCreateVoucherAuditDownUnavailable"
+        - "edge/gateway/internal/edge/promotion_unavailable_test.go::TestV23_AuditUnavailableReasonKept_V23a_RawMessageDropped"
+      contract:
+        - "contexts/growth/promotion/internal/upstream/audit_test.go::TestAuditClientUpstreamErrorIsReturned"
+        - "contexts/growth/promotion/internal/upstream/audit_test.go::TestAuditClientTimeoutBounded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-promotion-audit-upstream-not-configured
     title: "Promotion audit upstream not configured"
@@ -742,9 +787,14 @@ features:
     acceptance:
       - "Reserve holds the units of an active campaign"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
-    notes: "Feature scenario: Reserve holds the units of an active campaign (promo/flash_sale_stock_hold.feature). Unit: promotion `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestReserveFlashSaleStockHoldsUnits"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestGetFlashSaleStockCountsHolds"
+      integration:
+        - "contexts/growth/promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-reserve-is-idempotent-on-the-reservation-id
     title: "Reserve is idempotent on the reservation id"
     persona: admin
@@ -1018,6 +1068,7 @@ features:
     title: "Concurrent commits and reserves keep the invariant"
     persona: admin
     priority: P2
+    kind: invariant
     summary: Unit-verified scenario of change promotion-flash-stock-hold.
     entry_route: /
     services: [promotion]
@@ -1025,6 +1076,12 @@ features:
       - "Concurrent commits and reserves keep the invariant"
     tags: [promotion, flash-stock-hold, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestFlashHoldConcurrentCommitAndReserve"
+      property:
+        - "contexts/growth/promotion/internal/store/flashsale_hold_property_test.go::TestFlashStockSoldAndHeldNeverExceedTheCap"
+        - "contexts/growth/promotion/internal/store/flashsale_hold_property_test.go::TestPostgresFlashStockSoldAndHeldNeverExceedTheCap"
     notes: "VERIFIED BY promotion `internal/flashsale` `TestFlashHoldConcurrentCommitAndReserve`. Not producible end to end through the gateway (unit level)."
   - id: promotion.flash-stock-hold-commit-adds-the-quantity-to-stock-sold
     title: "Commit adds the quantity to stock_sold"
@@ -1038,9 +1095,14 @@ features:
     acceptance:
       - "Commit adds the quantity to stock_sold"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
-    notes: "Feature scenario: Commit adds the quantity to stock_sold (promo/flash_sale_stock_hold.feature). Unit: promotion `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestCommitFlashSaleStockAddsToSold"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestCommitFlashSaleStockIdempotent"
+      integration:
+        - "contexts/growth/promotion/internal/store/flashsale_hold_test.go::TestFlashHoldRepoCommit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-commit-is-idempotent
     title: "Commit is idempotent"
     persona: admin
@@ -1130,9 +1192,14 @@ features:
     acceptance:
       - "Release returns the units of an active hold"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
-    notes: "Feature scenario: Release returns the units of an active hold (promo/flash_sale_stock_hold.feature). Unit: promotion `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestReleaseFlashSaleStockReturnsUnits"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go::TestGetFlashSaleStockCountsHolds"
+      integration:
+        - "contexts/growth/promotion/internal/store/flashsale_hold_test.go::TestFlashHoldRepoRelease"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-release-returns-the-units-of-a-committed-hold
     title: "Release returns the units of a committed hold"
     persona: admin
@@ -1311,9 +1378,13 @@ features:
     acceptance:
       - "The order service principal is served"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
-    notes: "Feature scenario: The order service principal is served (promo/flash_sale_stock_hold.feature)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestServiceFlashClientSendsServicePrincipal"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/flashsale_hold_test.go::TestFlashHoldRPCsAreServiceOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-migration-applies-and-rolls-back
     title: "Migration applies and rolls back"
     persona: admin
@@ -1634,8 +1705,12 @@ features:
     acceptance:
       - "A buyer preview receives the scope"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::A buyer preview receives the scope"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReservePreviewEchoesScope"
+        - "contexts/growth/promotion/internal/rpc/voucher_bind_test.go::TestValidateAndReservePreviewWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-a-buyer-outside-the-preview-namespace-is-denied
     title: "A buyer outside the preview namespace is denied"
@@ -1755,6 +1830,11 @@ features:
       - "Discount and reasons are unchanged"
     tags: [promotion, voucher-scope, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestComputeDiscount"
+      property:
+        - "contexts/growth/promotion/internal/voucher/discount_property_test.go::TestDiscountIsTheExactCappedShareOfAnySubtotal"
     notes: "VERIFIED BY promotion `internal/voucher` `TestValidateAndReserveIdempotent`, `TestValidateAndReserveRejections`, `TestQuotaExhaustedRejected`, `TestComputeDiscount`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.voucher-scope-the-order-service-receives-the-scope
@@ -2697,8 +2777,15 @@ features:
       - "When the buyer previews the voucher through the gateway"
       - "Then the last reservation is refused with reason \"inactive\""
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V1a next reservation is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1a_inactiveRefusedWithReason"
+        - "contexts/growth/promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1b_inactiveCreatesNoHold"
+        - "edge/gateway/internal/edge/promotion_admin_test.go::TestV6_AdminDeactivateVoucherForwarded"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherReturnsInactiveWithTimestamp_V1"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v1b-no-hold-is-created
     title: "V1b no hold is created"
@@ -4058,9 +4145,16 @@ features:
       - "And audit is stopped for the voucher admin checks"
       - "When the admin submits the form"
       - "Then the admin app shows \"audit is down, nothing created\""
-    tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V26 admin UI audit-down message"
+    tags: [promotion, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx::keeps the dialog open with the audit-down message"
+        - "apps/admin/src/lib/gateway/vouchers.test.ts::V23 maps Unavailable with reason AUDIT_UNAVAILABLE to audit_unavailable on create"
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestCreateVoucherAuditDownUnavailable"
+      contract:
+        - "edge/gateway/internal/edge/promotion_unavailable_test.go::TestV23_AuditUnavailableReasonKept_V23a_RawMessageDropped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v26a-admin-ui-audit-down-message-on-stop-and-edit
     title: "V26a admin UI audit-down message on stop and edit"
@@ -4238,8 +4332,13 @@ features:
       - "When the buyer applies the stopped code at checkout"
       - "Then the checkout voucher alert reads \"Mã giảm giá đã ngừng áp dụng.\" and no raw reason"
     tags: [promotion, buyer]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V28a buyer sees a stopped voucher as not applicable"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1a_inactiveRefusedWithReason"
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::V28a: a platform quote refused with reason inactive shows the Vietnamese text and no raw reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v28b-other-reasons-keep-their-text
     title: "V28b other reasons keep their text"
@@ -4413,8 +4512,14 @@ features:
       - "When a signed-in seller opens the vouchers page"
       - "Then the page shows the forbidden screen with no Stop or Edit control"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V32 non-admin sees no controls"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/vouchers/page.test.tsx::V32 a non-admin sees the forbidden screen with no Stop or Edit control"
+      contract:
+        - "edge/gateway/internal/edge/promotion_admin_test.go::TestV6_V7b_V17_NonAdminDeniedAtEdge_NoUpstreamCall"
+        - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherNonAdminDeniedLeavesNoTrace_V6_V6a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v33-create-dialog-no-longer-claims-immutability
     title: "V33 create dialog no longer claims immutability"
@@ -4455,8 +4560,11 @@ features:
       - "Given the gaps document of the change"
       - "Then the gaps document has no row whose id is G9, G10 or G11"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V34 gaps removed"
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_frontend_gaps_doc.py::test_closed_gaps_stay_closed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v35-other-gaps-untouched
     title: "V35 other gaps untouched"
@@ -4474,8 +4582,11 @@ features:
       - "Then rows G9, G10 and G11 are removed from the base and no row is added"
       - "And every row has the table format of the header"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V35 other gaps untouched"
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_frontend_gaps_doc.py::test_gaps_table_is_well_formed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- promotion-admin-campaigns (e2e-author)
   - id: promotion.admin-campaigns-list-filters-by-status
@@ -4585,8 +4696,18 @@ features:
       - "And the campaign shows status \"CAMPAIGN_STATUS_CANCELLED\" and stock_sold 3"
       - "And GetActiveFlashSale for the listing returns active false"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Cancel stops new holds, keeps existing holds and sold"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/flashsale/flashsale_cancel_test.go::TestCancelCampaignStopsNewHoldsKeepsExistingAndSold"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_cancel_test.go::TestCancelledCampaignNotActive"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/flashsale_hold_test.go::TestReserveRefusalReasonsReachTheCallerAndHoldNothing"
+      integration:
+        - "contexts/growth/promotion/internal/store/flashsale_campaign_test.go::TestCancelKeepsExistingHoldsAndSold_CancelStopsNewHoldsKeepsExisting"
+        - "contexts/growth/promotion/internal/store/flashsale_campaign_test.go::TestActiveQueriesExcludeCancelled"
+        - "contexts/growth/promotion/internal/store/flashsale_campaign_test.go::TestCancelRacesReserve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-cancel-while-audit-is-down
     title: "Cancel while audit is down"
@@ -5336,7 +5457,7 @@ features:
     title: "Promotion admin scope: the admin deactivates a platform voucher"
     persona: admin
     priority: P0
-    kind: authz
+    kind: contract
     summary: "Promotion admin scope: the admin deactivates a platform voucher (promotion-admin-scope)."
     entry_route: /
     services: [gateway, promotion]
@@ -5346,8 +5467,12 @@ features:
       - "When the seeded admin creates a PLATFORM voucher and then calls `DeactivateVoucher` on it through the gateway"
       - "Then the call succeeds and the returned voucher is inactive"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: the admin deactivates a platform voucher"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherReturnsInactiveWithTimestamp_V1"
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-promotion-admin-without-admin-is-denied-by-the-service
     title: "Promotion admin scope: promotion.admin without admin is denied by the service"
     persona: admin
@@ -5492,8 +5617,15 @@ features:
       - "When a visitor registers with no referral code"
       - "Then within 10 seconds ListMyVouchers returns exactly one VOUCHER_KIND_NEW_USER voucher of 20000, min spend 100000, quota 1, per-user limit 1 and a 336h lifetime"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/new_user_vouchers.feature::Registration without a referral code issues the welcome voucher"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/events/userregistered_test.go::TestBuildUserRegisteredEnvelopeEmptyCode"
+      integration:
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestEmptyCodeIssuesWelcome"
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestRedeliveryIdempotent"
+        - "contexts/growth/promotion/internal/app/newuser_kafka_test.go::TestAppGivesEachNewUserOneVoucherFromIdentityAndReferralEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-invited-signup-waits-for-the-verdict-and-gets-the-invited-voucher
     title: "Non-empty code waits for the verdict, then an attributed verdict issues the invited voucher"
@@ -5511,6 +5643,9 @@ features:
       - "Then within 10 seconds the user owns exactly one new-user voucher of 30000"
     tags: [promotion, promo]
     status: automated
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/app/newuser_kafka_test.go::TestAppGivesEachNewUserOneVoucherFromIdentityAndReferralEvents"
     covered_by: "promotion/new_user_vouchers.feature::Non-empty code waits for the verdict, then an attributed verdict issues the invited voucher"
 
   - id: promotion.nuv-a-rejected-referral-falls-back-to-the-welcome-voucher
@@ -5528,8 +5663,15 @@ features:
       - "When a visitor registers with an unknown well-formed code and ReferralRejected is published"
       - "Then the user owns exactly one new-user voucher of 20000"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/new_user_vouchers.feature::A rejected referral falls back to the welcome voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredUnknownCode"
+      integration:
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestRejectedGetsWelcome"
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestRejectedBeforeRegistration"
+        - "contexts/growth/referral/internal/events/relayer_test.go::TestRelayerPublishesReferralEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-missing-verdict-falls-back-to-the-welcome-voucher-after-the-timeout
     title: "Missing verdict falls back to the welcome voucher after the timeout"
@@ -5546,8 +5688,14 @@ features:
       - "When a visitor registers with a code while no verdict is published and the 2s timeout elapses"
       - "Then the user owns exactly one voucher of 20000 and a late ReferralAttributed changes nothing"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/new_user_vouchers.feature::Missing verdict falls back to the welcome voucher after the timeout"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestVerdictTimeoutFallback"
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestSweeperTimeoutBoundary"
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestLateAttributedDoesNotUpgrade"
+        - "contexts/growth/promotion/internal/app/verdict_timeout_test.go::TestRunIssuesTheWelcomeVoucherAfterTheVerdictTimeout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-another-buyer-cannot-use-a-user-bound-voucher
     title: "Another buyer cannot use a user-bound voucher"
@@ -5585,8 +5733,17 @@ features:
       - "When the owner reserves and commits the voucher and reserves it again"
       - "Then the first call is valid with discount 20000 and the second is refused with VOUCHER_PER_USER_LIMIT"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/voucher_per_user.feature::The owner uses the voucher once"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestSingleUseOwnerVoucher"
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestOwnerMismatchRefused"
+        - "contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go::TestPerUserLimitRace"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListMyVouchersFilters"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_reservation_integrity_test.go::TestPostgresReservationBindCommitRelease"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-new-user-only-refuses-a-buyer-with-a-completed-order
     title: "new_user_only refuses a buyer with a completed order"
@@ -5603,8 +5760,18 @@ features:
       - "When a buyer with a completed order reserves a new_user_only shop voucher"
       - "Then the reservation is refused with VOUCHER_NOT_ELIGIBLE and a buyer without a completed order is accepted"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/voucher_per_user.feature::new_user_only refuses a buyer with a completed order"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestNewUserOnlyRefusesExistingCustomer"
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestNewUserOnlyAcceptsNewBuyer"
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestNewUserOnlyFailsClosed"
+      contract:
+        - "contexts/growth/promotion/internal/upstream/order_test.go::TestHasCompletedOrderAnswers"
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_ServiceWithOrderReadGetsAnswer"
+      integration:
+        - "contexts/ordering/order/internal/store/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-a-signed-in-buyer-sees-only-their-own-vouchers
     title: "A signed-in buyer sees only their own vouchers"
@@ -5621,8 +5788,16 @@ features:
       - "When buyer A calls ListMyVouchers while buyer B also holds a voucher"
       - "Then the response has exactly A's voucher and none owned by B"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/my_vouchers.feature::A signed-in buyer sees only their own vouchers"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestGetVoucherOwnerOnly"
+        - "edge/gateway/internal/edge/q7_promotion_test.go::TestListMyVouchersAnonymous"
+        - "edge/gateway/internal/edge/edge_logging_test.go::TestVerifiedCallerContextCarriesSDKPrincipal"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListMyVouchersOwnerOnly"
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::W5 sends no user id in the request (the principal comes from the bearer)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-an-anonymous-caller-cannot-list-vouchers
     title: "An anonymous caller cannot list vouchers"
@@ -5916,6 +6091,7 @@ features:
     title: "Per-user limit counts live and committed holds, not released or expired ones"
     persona: buyer
     priority: P1
+    kind: invariant
     summary: "Per-user limit counts live and committed holds, not released or expired ones (promotion-new-user-vouchers)."
     entry_route: /
     services: [promotion]
@@ -5925,6 +6101,12 @@ features:
       - "Per-user limit counts live and committed holds, not released or expired ones (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestPerUserLimitCountsLiveHolds"
+      property:
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestHoldsNeverExceedQuotaOrPerUserLimit"
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestPostgresHoldsNeverExceedQuotaOrPerUserLimit"
     notes: "promotion-new-user-vouchers: VERIFIED BY promotion `internal/voucher/voucher_user_test.go` TestPerUserLimitCountsLiveHolds. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-an-expired-hold-stops-counting-at-its-expiry
@@ -6121,8 +6303,18 @@ features:
       - "Search slot is served for the category"
     tags: [promotion, ads]
     status: automated
-    covered_by: "ads/sponsored_click.feature::Click and budget burn end to end"
-    notes: "Change promotion-ads-serving; green in the initiative e2e run on env monetization (2026-11-15)."
+    covered_by: "frontend/buyer_sponsored_slots.feature::Click charges the campaign once and opens the listing"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go::TestListSlotsLimitBounds"
+        - "contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go::TestListSlotsHomeIgnoresCategory"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_slots_test.go::TestListSponsoredSlotsPublicAndMinimal"
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::listSponsoredSlotSet maps slots"
+      integration:
+        - "contexts/growth/promotion/internal/store/sponsored_serving_test.go::TestServeInsertsTokensAndCountsImpressions"
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksSameTokenChargeOnce"
+    notes: "The served slot and the charge run in the buyer app scenario; the replayed click and the slot fields are proven by the tests above."
 
   - id: promotion.ads-click-charges-the-bid-once
     title: "Click and budget burn end to end"
@@ -6137,8 +6329,18 @@ features:
       - "Click charges the bid once"
     tags: [promotion, ads]
     status: automated
-    covered_by: "ads/sponsored_click.feature::Click and budget burn end to end"
-    notes: "Change promotion-ads-serving; green in the initiative e2e run on env monetization (2026-11-15)."
+    covered_by: "frontend/buyer_sponsored_slots.feature::Click charges the campaign once and opens the listing"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go::TestListSlotsLimitBounds"
+        - "contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go::TestListSlotsHomeIgnoresCategory"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_slots_test.go::TestListSponsoredSlotsPublicAndMinimal"
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::listSponsoredSlotSet maps slots"
+      integration:
+        - "contexts/growth/promotion/internal/store/sponsored_serving_test.go::TestServeInsertsTokensAndCountsImpressions"
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksSameTokenChargeOnce"
+    notes: "The served slot and the charge run in the buyer app scenario; the replayed click and the slot fields are proven by the tests above."
 
   - id: promotion.ads-exhausted-campaign-stops-being-served
     title: "Budget exhaustion stops serving end to end"
@@ -6582,6 +6784,7 @@ features:
     title: "Concurrent clicks never overspend"
     persona: seller
     priority: P2
+    kind: invariant
     summary: "Concurrent clicks never overspend (promotion-ads-serving)."
     entry_route: /
     services: [promotion]
@@ -6591,6 +6794,12 @@ features:
       - "Concurrent clicks never overspend (unit-verified)"
     tags: [promotion, ads, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksNeverOverspend"
+      property:
+        - "contexts/growth/promotion/internal/store/sponsored_property_test.go::TestAdSpendIsBidTimesClicksWithinTheBudget"
+        - "contexts/growth/promotion/internal/store/sponsored_property_test.go::TestPostgresAdSpendIsBidTimesClicksWithinTheBudget"
     notes: "promotion-ads-serving: VERIFIED BY promotion `internal/store` TestConcurrentClicksNeverOverspend. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.ads-unit-concurrent-clicks-on-one-token-charge-once
@@ -7017,6 +7226,7 @@ features:
     title: "Auto-renew charges one fee per period"
     persona: seller
     priority: P2
+    kind: invariant
     summary: "Auto-renew charges one fee per period (promotion-plan-billing)."
     entry_route: /
     services: [promotion]
@@ -7026,6 +7236,11 @@ features:
       - "Auto-renew charges one fee per period (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/renewal_test.go::TestSweepRenewsOncePerPeriod"
+      property:
+        - "contexts/growth/promotion/internal/consumer/billing_property_test.go::TestEveryPeriodIsPaidOnceAndEveryFeeGivesATerm"
     notes: "promotion-plan-billing: VERIFIED BY promotion `internal/consumer` `TestSweepRenewsOncePerPeriod`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.ppb-unit-cancelled-subscription-lapses-to-free
@@ -7163,8 +7378,11 @@ features:
       - "Seller upgrades to PRO and the wallet is debited"
     tags: [promotion, seller]
     status: automated
-    covered_by: "promotion/seller_plan_billing.feature::Seller upgrades to PRO and the wallet is debited"
-    notes: "Change promotion-plan-billing; green in the initiative e2e run on env monetization (2026-11-15)."
+    covered_by: "seller/seller_plans.feature::Paying subscription end to end"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/subscription/billing_test.go::TestSubscribeUpgradeChargesAndActivates"
+    notes: "The journey runs in the seller plans scenario; the charge and the period are proven by the tests above."
 
   - id: promotion.ppb-seller-without-funds-cannot-upgrade
     title: "Seller without funds cannot upgrade"
@@ -7180,9 +7398,15 @@ features:
     acceptance:
       - "Seller without funds cannot upgrade"
     tags: [promotion, seller]
-    status: automated
-    covered_by: "promotion/seller_plan_billing.feature::Seller without funds cannot upgrade"
-    notes: "Change promotion-plan-billing; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/subscription_billing_test.go::TestSubscribeMapsPaymentFailures"
+      integration:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeWithdrawable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.ppb-cancelled-plan-lapses-at-period-end
     title: "Cancelled plan lapses at period end"
@@ -7333,8 +7557,16 @@ features:
       - "Seller sees campaigns after reload through the gateway"
     tags: [promotion, ads, seller]
     status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway"
-    notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
+    covered_by: "frontend/seller_ads_ui.feature::Pause an active campaign"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
+        - "edge/gateway/internal/edge/promotion_ad_campaigns_test.go::TestPromotionAdCampaigns_UpstreamNotFoundPassedThrough_SuccessForwarded"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignStopsServing"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignServesAgain"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters"
+    notes: "List, pause and resume run in the seller app scenario; the RPC rules are proven by the tests above."
 
   - id: promotion.acm-active-campaign-is-paused-and-stops-being-served
     title: "Active campaign is paused and stops being served"
@@ -7455,8 +7687,16 @@ features:
       - "Seller pauses a campaign through the gateway"
     tags: [promotion, ads, seller]
     status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway"
-    notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
+    covered_by: "frontend/seller_ads_ui.feature::Pause an active campaign"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
+        - "edge/gateway/internal/edge/promotion_ad_campaigns_test.go::TestPromotionAdCampaigns_UpstreamNotFoundPassedThrough_SuccessForwarded"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignStopsServing"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignServesAgain"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters"
+    notes: "List, pause and resume run in the seller app scenario; the RPC rules are proven by the tests above."
 
   - id: promotion.acm-paused-campaign-with-budget-resumes-and-is-served-again
     title: "Paused campaign with budget resumes and is served again"
@@ -7590,8 +7830,16 @@ features:
       - "Seller resumes a paused campaign through the gateway"
     tags: [promotion, ads, seller]
     status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway"
-    notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
+    covered_by: "frontend/seller_ads_ui.feature::Pause an active campaign"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
+        - "edge/gateway/internal/edge/promotion_ad_campaigns_test.go::TestPromotionAdCampaigns_UpstreamNotFoundPassedThrough_SuccessForwarded"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignStopsServing"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignServesAgain"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters"
+    notes: "List, pause and resume run in the seller app scenario; the RPC rules are proven by the tests above."
 
   - id: promotion.acm-resume-without-budget-is-refused-through-the-gateway
     title: "Resume without budget is refused through the gateway"
@@ -7686,8 +7934,16 @@ features:
     acceptance:
       - "Seller sees only their own campaigns with status"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller sees only their own campaigns with status"
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/promotion_seller_test.go::TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/campaign_seller_test.go::TestListMyCampaignsOwn_SellerSeesOnlyTheirOwnCampaignsWithStatus"
+      integration:
+        - "contexts/growth/promotion/internal/store/campaign_seller_test.go::TestListMyCampaignsScopesToSeller_SellerSeesOnlyOwnWithStatus"
+        - "contexts/growth/promotion/internal/store/campaign_seller_test.go::TestCampaignSellerCreateStoresOwner_NewCampaignRecordsListingOwner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-status-filter-narrows-the-list
     title: "Status filter narrows the list"
@@ -7871,8 +8127,15 @@ features:
     acceptance:
       - "Seller deactivates their voucher"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller deactivates their voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId"
+        - "contexts/growth/promotion/internal/rpc/authz_test.go::TestValidateAndReserveDualMode"
+        - "edge/gateway/internal/edge/promotion_seller_test.go::TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-deactivating-another-seller-s-voucher-is-denied-like-an-unknown-id
     title: "Deactivating another seller's voucher is denied like an unknown id"
@@ -8452,9 +8715,14 @@ features:
       - "When a `UserErased` event for that seller is consumed"
       - "Then the slots for that category no longer contain the listing, a click on the earlier token is not charged, and the seller's listed campaign reads status ENDED and spent 0"
     tags: [promotion, user-erasure, monetization]
-    status: automated
-    covered_by: "promotion/seller_erasure_monetization.feature::An erased seller's ads stop serving"
-    notes: "promotion-seller-erasure-monetization: e2e in promotion/seller_erasure_monetization.feature."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/erasure_monetization_test.go::TestEraseUserCampaignsNotServed"
+        - "contexts/growth/promotion/internal/store/erasure_monetization_test.go::TestEraseUserEndsAdCampaigns"
+        - "contexts/growth/promotion/internal/app/erasure_test.go::TestErasureConsumerWiredOnIdentityTopic"
+        - "contexts/growth/promotion/internal/store/erasure_monetization_test.go::TestEraseUserSubscriptionNotDueForRenewal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.flash-sale-admin.cancel-removes-the-campaign-from-the-active-read
     title: "Cancel removes the campaign from the active read"
@@ -8468,7 +8736,7 @@ features:
       - "Then the response has `active=false`"
     tags: [promotion, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/flashsale` `TestCancelledCampaignNotActive`; e2e `features/promo/promotion_admin_campaigns.feature` `Cancel stops new holds, keeps existing holds and sold`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY promotion `internal/flashsale` `TestCancelledCampaignNotActive`. Service-level only, no e2e scenario."
 
   - id: promotion.flash-sale-admin.cancelled-campaigns-are-not-listed-as-active
     title: "Cancelled campaigns are not listed as active"
@@ -8638,6 +8906,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/voucher` `TestCreateVoucherRefusesNegativeMinSpend`. Service-level only, no e2e scenario."
 
+  - id: promotion.promotion-admin-vouchers.negative-maximum-discount-is-refused
+    title: "Negative maximum discount is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change voucher-negative-max-discount."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with `max_discount = -1`, and again with 0 and with 1"
+      - "Then the first fails `INVALID_ARGUMENT` naming `max_discount` and writes no row, no event and no audit entry; 0 (uncapped) and 1 are created"
+    tags: [promotion, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_create_validation_test.go::TestCreateVoucherRefusesNegativeMaxDiscount"
+    notes: "VERIFIED BY promotion `internal/voucher` `TestCreateVoucherRefusesNegativeMaxDiscount`. Service-level only, no e2e scenario."
+
   - id: promotion.promotion-admin-vouchers.a-buyer-gets-permissiondenied-before-validation
     title: "A buyer gets PermissionDenied before validation"
     persona: seller
@@ -8768,6 +9053,7 @@ features:
     title: "An expired unbound hold frees quota and an order-bound hold does not"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "Unit-verified scenario of change promotion-quota-integrity."
     entry_route: /
     services: [promotion]
@@ -8776,6 +9062,13 @@ features:
       - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`"
     tags: [promotion, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestExpiredHoldFreesQuota"
+        - "contexts/growth/promotion/internal/voucher/voucher_integrity_test.go::TestBoundHoldKeepsQuota"
+      property:
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestHoldsNeverExceedQuotaOrPerUserLimit"
+        - "contexts/growth/promotion/internal/voucher/reservation_property_test.go::TestPostgresHoldsNeverExceedQuotaOrPerUserLimit"
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestExpiredHoldFreesQuota`, `TestBoundHoldKeepsQuota`. Service-level only, no e2e scenario."
 
   - id: promotion.voucher-reservation-integrity.quota-zero-is-unlimited

@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,5 +149,12 @@ describe("/account/privacy", () => {
     expect(
       screen.getByRole("link", { name: /tin nhắn|trò chuyện|chat/i }),
     ).toHaveAttribute("href", "/chat");
+  });
+});
+
+describe("/account/privacy accessibility", () => {
+  it("the page has no axe violations", async () => {
+    render(await PrivacyPage({}));
+    expect(await violations(document.body)).toEqual([]);
   });
 });

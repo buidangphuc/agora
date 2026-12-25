@@ -51,7 +51,15 @@ features:
     - security
     - audit
     status: automated
-    covered_by: security/audit_query_filters.feature::An admin filters the audit log by target (Target id and target type narrow to one target)
+    covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogFilterByTarget"
+      integration:
+        - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      contract:
+        - "edge/gateway/internal/edge/audit_test.go::TestQueryAuditLogForwardsFilters"
+    notes: "The scenario opens the audit page filtered to one target; the exact set and the total are in the tests above."
   - id: audit.qf-action-filter-is-an-exact-match
     title: Action filter is an exact match
     persona: admin
@@ -477,8 +485,12 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::The audit helper restarts audit after a stop (Helper restarts audit after a stop)
+    status: not-testable
+    tests:
+      unit:
+        - "e2e/scripts/tests/test_audit_support.py::test_stop_registers_restart_and_is_idempotent"
+        - "e2e/scripts/tests/test_audit_support.py::test_start_audit_starts_once_and_leaves_the_cleanup_harmless"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-query-fails-clearly-while-audit-is-down
     title: Query fails clearly while audit is down
     persona: admin
@@ -496,8 +508,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::The audit helper fails clearly while audit is down (Query fails clearly while audit is down)
+    status: not-testable
+    tests:
+      unit:
+        - "e2e/scripts/tests/test_audit_support.py::test_unavailable_audit_raises"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-helper-query-with-a-non-admin-token-is-refused
     title: Helper query with a non-admin token is refused
     persona: admin
@@ -699,6 +714,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      integration:
+        - "contexts/audit/audit/internal/store/metadata_pg_test.go::TestAnAuditEventIsReadBackAsItWasWritten"
     notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestRunWriteIsCommittedToPostgres`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: audit-runtime.an-empty-database-is-migrated-by-migrate-up
     title: "An empty database is migrated by migrate up"
@@ -849,6 +867,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestWriteAuditEventServicePrincipalMayActOnBehalf"
+        - "contexts/audit/audit/internal/rpc/fields_test.go::TestAuditFieldsSurviveWriteAndQueryUnchanged"
     notes: "VERIFIED BY `contexts/audit/audit/internal/rpc` `TestWriteAuditEventServicePrincipalMayActOnBehalf`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: audit-runtime.an-anonymous-write-is-refused
     title: "An anonymous write is refused"

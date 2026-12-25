@@ -27,8 +27,3 @@ def seed(w: OicWorld, stage: str) -> None:
     w.data["dispute_id"] = ok(resp)["dispute"]["id"]
     if stage == "investigating":
         ok(d.resolve(w, d.admin(w), w.data["dispute_id"], d.INVESTIGATING))
-
-
-def order_disputes(w: OicWorld) -> list[dict]:
-    resp = d.list_order_disputes(w, w.actors["buyer"], w.orders["order"])
-    return ok(resp).get("disputes", [])

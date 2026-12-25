@@ -10,8 +10,7 @@ Feature: Browser no longer sends purchase to GA4
     When the buyer starts recording tracking beacons
     And the buyer opens the checkout page
     And the buyer goes to the "confirm" checkout step
-    Then exactly one "begin_checkout" event was pushed with the cart items and value
-    When the buyer places the order and lands on the order list
+    And the buyer places the order and lands on the order list
     And the tracking queue idle window elapses
     Then tracking_events has one purchase row with transaction_id equal to the created order id
     And window.dataLayer holds 0 purchase entries

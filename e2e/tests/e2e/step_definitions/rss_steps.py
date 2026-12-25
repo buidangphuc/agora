@@ -1,7 +1,6 @@
-"""Steps for recs-serving-safeguards (area rss-e2e), through the gateway and the storefront.
+"""Steps for recs-serving-safeguards (area rss-e2e), through the storefront.
 
-Destructive scenarios save every Redis key they write and restore it exactly in teardown; the
-Redis outage restores the container and waits until ai serves a real model again.
+Every Redis key that a scenario writes is saved and restored exactly in teardown.
 """
 
 from __future__ import annotations
@@ -10,11 +9,10 @@ import json
 import time
 
 from playwright.sync_api import expect
-from pytest_bdd import parsers, then, when
+from pytest_bdd import then, when
 
 from src.constants import PageName, timeouts
 from tests.e2e.step_definitions.pdp_streaming_steps import _record_beacons
-from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
@@ -25,38 +23,6 @@ def _x(world: World) -> dict:
     return world.state.extra.setdefault("rss", {})
 
 
-# ── Redis outage ─────────────────────────────────────────────────────────
-@when(
-    "the Redis used by ai is stopped and a buyer requests homepage recommendations through the gateway"
-)
-def rss_redis_outage(world: World) -> None:
-    def settle() -> None:
-        rss.compose("start", "redis")
-        pe.wait_healthy(rss.REDIS_CONTAINER, 120)
-        rss.await_serving_again(world)
-
-    world.add_cleanup(settle)
-    rss.compose("stop", "redis")
-    # A call may still be answered from the 5 s pointer memo; every answer must be OK, and the
-    # response must settle on the fallback.
-    _x(world)["response"] = rss.await_recommend(
-        world,
-        lambda r: str(r.get("modelVersion", "")).startswith(rss.FALLBACK_PREFIX),
-        "Recommend did not answer OK with serving-fallback while Redis is down",
-        timeout_s=15,
-    )
-
-
-@then(parsers.parse('the call succeeds with a model_version that starts with "{prefix}"'))
-def rss_call_succeeds_with_version(world: World, prefix: str) -> None:
-    assert str(_x(world)["response"].get("modelVersion", "")).startswith(prefix), _x(world)[
-        "response"
-    ]
-
-
-# ── Cold start ───────────────────────────────────────────────────────────
-# ── Attribution through the gateway ──────────────────────────────────────
-# ── Online features ──────────────────────────────────────────────────────
 # ── Storefront attribution ───────────────────────────────────────────────
 @when("a buyer opens the homepage and its recommendation row is shown")
 def rss_open_home_with_row(world: World) -> None:

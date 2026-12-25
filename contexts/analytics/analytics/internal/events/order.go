@@ -46,6 +46,9 @@ func OrderFactsFromEnvelope(value []byte) (records []*warehouse.OrderFactRecord,
 	if err != nil {
 		return nil, false, err
 	}
+	if env.GetEventId() == "" {
+		return nil, false, errors.New("envelope has no event_id")
+	}
 	return records, true, nil
 }
 

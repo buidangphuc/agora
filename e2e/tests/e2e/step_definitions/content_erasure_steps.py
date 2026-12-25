@@ -1,10 +1,7 @@
 """Steps for the engagement, chat and notification `user_erasure.feature` files (change content-user-erasure).
 
 A `UserErased` envelope is produced to the real `identity.events` topic; every observation is through
-public gateway RPCs or the broker (DLQ topics, consumer-group lag). The only direct database reads are
-engagement_db fields that no RPC exposes (hide_reason, hidden_by, hidden_at, reports.reporter_id,
-review_helpful_votes, follows.seller_id); seeding a moderator id into hidden_by is the one write, because
-the shared seed admin must not be erased.
+public gateway RPCs.
 """
 
 from __future__ import annotations
@@ -26,7 +23,6 @@ CHAT = "/platform.chat.v1.ChatService"
 NOTIF = "/platform.notification.v1.NotificationService"
 MASK_NAME = "Người dùng đã xóa"
 MASK_TEXT = "Tin nhắn đã bị xóa"
-SETTLE_S = 8.0
 GROUPS = {
     "engagement": ev.ENGAGEMENT_GROUP,
     "chat": ev.CHAT_GROUP,
@@ -67,14 +63,6 @@ def _buyer(oic, name: str) -> s.Actor:
     return oic.actors.get(name) or s.register(oic, name, "buyer")
 
 
-def _psql(sql: str) -> str:
-    return ros.engagement_psql(sql)
-
-
-def _lit(v: str) -> str:
-    return ros.sql_lit(v)
-
-
 def _intact(oic, name: str, probe: Callable[[], bool]) -> None:
     _sub(oic, "intact")[name] = probe
 
@@ -84,13 +72,6 @@ def _intact(oic, name: str, probe: Callable[[], bool]) -> None:
 def given_seller_listing(oic, name: str, listing: str) -> None:
     seller = oic.actors.get(name) or s.register(oic, name, "seller")
     s.create_listing(oic, listing, seller, 200, price=100_000)
-
-
-@given(parsers.parse('a seller "{name}" with listings "{l1}" and "{l2}"'))
-def given_seller_two(oic, name: str, l1: str, l2: str) -> None:
-    seller = oic.actors.get(name) or s.register(oic, name, "seller")
-    s.create_listing(oic, l1, seller, 200, price=100_000)
-    s.create_listing(oic, l2, seller, 200, price=100_000)
 
 
 @given(parsers.re(r'a buyer "(?P<name>[^"]+)"'))
@@ -104,14 +85,7 @@ def when_event(oic, name: str) -> None:
     _sub(oic, "events")[name] = ev.publish_user_erased(_uid(oic, name))
 
 
-@when(parsers.parse('a UserErased event for the seller "{name}" is consumed'))
-def when_event_seller(oic, name: str) -> None:
-    _sub(oic, "events")[name] = ev.publish_user_erased(_uid(oic, name), roles=("seller",))
-
-
 # ── state snapshots used by the replay scenario ──────────────────────────
-def _state(oic, service: str, name: str) -> Any:
-    return _sub(oic, "state_fn")[name]()
 
 
 def _remember_settled(oic, name: str, fn: Callable[[], Any]) -> None:
@@ -191,10 +165,6 @@ def _questions(oic, listing: str) -> list[dict]:
 
 # rating summary
 # moderation
-@given(parsers.parse('the admin hides the review of "{name}" with the reason "{reason}"'))
-def given_hide(oic, name: str, reason: str) -> None:
-    admin = oic.actors.get("admin") or s.login_admin(oic)
-    _call(oic, admin, ENG, "HideReview", {"reviewId": _sub(oic, "review")[name], "reason": reason})
 
 
 # isolation
@@ -228,40 +198,6 @@ def given_content_recorded(oic, name: str) -> None:
 @then(parsers.parse('the content of "{name}" is unchanged'))
 def then_content_unchanged(oic, name: str) -> None:
     assert _content(oic, name) == _sub(oic, "content")[name], f"content of {name} changed"
-
-
-# wrong-topic
-# deletes
-@given(parsers.parse('buyers "{a}", "{b}" and "{c}" who follow "{s1}" and "{s2}"'))
-def given_followers(oic, a: str, b: str, c: str, s1: str, s2: str) -> None:
-    for n in (a, b, c):
-        buyer = _buyer(oic, n)
-        for sel in (s1, s2):
-            _call(oic, buyer, ENG, "FollowSeller", {"sellerId": _uid(oic, sel)})
-    _d(oic)["followers"] = (a, b, c)
-    _d(oic)["follow_other"] = s2
-
-
-def _followed(oic, n: str) -> list[str]:
-    return _call(oic, _a(oic, n), ENG, "ListFollowedSellers", {"page": {"pageSize": 100}}).get(
-        "sellerIds", []
-    )
-
-
-@then(
-    parsers.parse(
-        'zero follows with seller "{seller}" remain and each of "{a}", "{b}" and "{c}" still follows only "{other}"'
-    )
-)
-def then_followers_gone(oic, seller: str, a: str, b: str, c: str, other: str) -> None:
-    sid = _uid(oic, seller)
-    ev.wait_for(
-        lambda: int(_psql(f"SELECT count(*) FROM follows WHERE seller_id = {_lit(sid)}") or 0),
-        lambda n: n == 0,
-        f"followers of {seller} not deleted",
-    )
-    for n in (a, b, c):
-        assert _followed(oic, n) == [_uid(oic, other)], f"follows of {n}: {_followed(oic, n)}"
 
 
 # reports about content

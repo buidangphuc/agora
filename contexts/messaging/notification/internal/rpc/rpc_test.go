@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -170,6 +171,9 @@ func TestListNotificationsPageSizeClamp(t *testing.T) {
 		{"page 3 of 10", 10, 3, 10, 20},
 		{"page 0 is page 1", 10, 0, 10, 0},
 		{"offset uses the clamped size", 500, 2, 100, 100},
+		{"negative page is page 1", 10, -1, 10, 0},
+		{"smallest page is page 1", 0, math.MinInt32, 20, 0},
+		{"largest page does not overflow", 100, math.MaxInt32, 100, 214748364600},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

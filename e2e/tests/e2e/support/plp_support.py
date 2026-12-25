@@ -26,11 +26,8 @@ QUIET_S = 3.0
 
 SETTLEMENT = "ORDER_SETTLEMENT"
 DEDUCTION = "REFUND_DEDUCTION"
-PAYOUT = "PAYOUT"
 PAID = "PAYMENT_STATUS_PAID"
-REFUNDED = "PAYMENT_STATUS_REFUNDED"
 PARTIALLY_REFUNDED = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
-CANCELLED = "PAYMENT_STATUS_CANCELLED"
 SENTINEL_PRICE = 600_000  # >= the free-shipping subtotal: the payment equals the price
 SHIPPING_FEE = 35_000
 FREE_SHIPPING_FROM = 500_000
@@ -40,10 +37,6 @@ def price_for(amount: int) -> int:
     """Listing price whose one-item order pays exactly `amount` (the order service adds a 35000 shipping
     fee below a 500000 subtotal)."""
     return amount if amount >= FREE_SHIPPING_FROM else amount - SHIPPING_FEE
-
-
-def net_of_commission(amount: int) -> int:
-    return amount - (price_for(amount) + 10) // 20
 
 
 def seller_with_listing(w: OicWorld, amount: int, name: str = "L", stock: int = 200) -> Actor:
@@ -114,11 +107,6 @@ def balance(w: OicWorld, seller: Actor) -> int:
     return int(ok(post(w, seller, PAYMENT, "GetWalletBalance", {})).get("balance", 0))
 
 
-def wallet_balance(w: OicWorld, seller: Actor) -> int:
-    wallet = ok(post(w, seller, PAYMENT, "GetSellerWallet", {})).get("wallet") or {}
-    return int(wallet.get("balance", 0))
-
-
 def wait_rows(
     w: OicWorld,
     seller: Actor,
@@ -171,11 +159,6 @@ def settle_sentinel(w: OicWorld, seller: Actor) -> None:
     o.wait_status(w, b, order_id, o.PAID)
     wait_rows(w, seller, SETTLEMENT, price, 1)
     w.data.setdefault("sentinel_amounts", []).append(price)
-
-
-def non_sentinel(w: OicWorld, seller: Actor, type_: str) -> list[dict]:
-    sent = set(w.data.get("sentinel_amounts", []))
-    return [e for e in rows(w, seller, type_) if int(e["amount"]) not in sent]
 
 
 def quiet(w: OicWorld, check, seconds: float = QUIET_S) -> None:
@@ -232,23 +215,6 @@ def ensure_verified(w: OicWorld, seller: Actor) -> None:
     verify_seller(seller.token)
 
 
-def bank_payout(w: OicWorld, seller: Actor, amount: int) -> httpx.Response:
-    ensure_verified(w, seller)
-    return post(
-        w,
-        seller,
-        PAYMENT,
-        "RequestPayout",
-        {
-            "idempotencyKey": uuid.uuid4().hex,
-            "amount": amount,
-            "bankCode": "VCB",
-            "accountNumber": "0123456789",
-            "accountName": "E2E SELLER",
-        },
-    )
-
-
 def payout_history(w: OicWorld, seller: Actor) -> list[dict]:
     return ok(post(w, seller, PAYMENT, "ListPayoutHistory", {})).get("payouts", [])
 
@@ -277,15 +243,6 @@ def credit_and_age(w: OicWorld, seller: Actor, b: Actor, listing: str, price: in
     wait_past_window(entry["createdAt"])
     w.data.setdefault("tx", {})[order_id] = tx_id
     return order_id
-
-
-def fresh_credit(
-    w: OicWorld, seller: Actor, b: Actor, listing: str, price: int
-) -> tuple[str, dict]:
-    """One paid order of `listing` and its observed (fresh) credit entry."""
-    order_id, _ = place_and_pay(w, b, listing)
-    entry = wait_rows(w, seller, SETTLEMENT, price, 1)[-1]
-    return order_id, entry
 
 
 def message_of(resp: httpx.Response) -> str:

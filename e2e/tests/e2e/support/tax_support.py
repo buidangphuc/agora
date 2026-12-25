@@ -19,7 +19,6 @@ its own wattage (hence its own `cong-suat-<W>w` slug) that no other test or run 
 from __future__ import annotations
 
 import os
-import random
 from typing import Any
 
 import httpx
@@ -55,25 +54,3 @@ def post(path: str, body: dict[str, Any], token: Any = None) -> httpx.Response:
     return httpx.post(
         base_url() + TAGS + path, json=body, headers=_headers(path, token), timeout=30.0
     )
-
-
-def get(params: dict[str, str] | None = None, token: Any = None) -> httpx.Response:
-    return httpx.get(base_url() + TAGS, params=params, headers=_headers("", token), timeout=30.0)
-
-
-def list_tags(status: str = "") -> list[dict[str, Any]]:
-    r = get({"status": status} if status else {})
-    assert r.status_code == 200, r.text
-    return r.json()["tags"]
-
-
-def fresh_watts(n: int) -> list[int]:
-    """`n` wattages (100..999, so the slug `cong-suat-<W>w` is a 3-digit one) not in the taxonomy."""
-    taken = {t["slug"] for t in list_tags()}
-    pool = [w for w in range(100, 1000) if f"cong-suat-{w}w" not in taken]
-    assert len(pool) >= n, "ai taxonomy has no unused wattage left"
-    return random.sample(pool, n)
-
-
-def slug_for(watt: int) -> str:
-    return f"cong-suat-{watt}w"

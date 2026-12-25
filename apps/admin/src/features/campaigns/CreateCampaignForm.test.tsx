@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -173,5 +174,20 @@ describe("CreateCampaignForm", () => {
     review();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(createCampaignAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("CreateCampaignForm accessibility", () => {
+  it("a refused form and the confirmation have no axe violations", async () => {
+    render(<CreateCampaignForm />);
+    review();
+    expect(
+      document.querySelectorAll("[aria-invalid=true]").length,
+    ).toBeGreaterThan(0);
+    expect(await violations(document.body)).toEqual([]);
+    fill();
+    review();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

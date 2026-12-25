@@ -7,7 +7,7 @@ summary there. It prints one PASS, FAIL or SKIP line per job and fails when a jo
 BASE=origin/main tools/asdlc/ci_local.sh                     # all default jobs, against the PR base
 tools/asdlc/ci_local.sh repo tests-asdlc                      # some jobs
 UNITS="order search" tools/asdlc/ci_local.sh go               # some units (map key, final id or shared id); UNITS=all for every one
-tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy, semgrep from images; also build the web images
+tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy, semgrep from images; also build the web and finetune images
 ```
 
 `BASE` defaults to `origin/main`; an unknown ref exits with 2. `ALLOW_DIRTY=1` lets `tdd` ignore uncommitted changes.
@@ -23,8 +23,8 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | tests-asdlc | pytest for `tools/asdlc/tests`, `tools/asdlc/kev_eval/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
 | tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
 | security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH and CRITICAL, unfixed ignored, reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks and trivy yes; semgrep is advisory until its rule pack has a clean baseline |
-| go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test -race` (a data race that a test runs into fails the job) with real containers and 20 minutes per package; also the shared Go packages, and the tests of `contracts` when it changes (they generate the other languages with the remote BSR plugins, so they need network). `OPENSEARCH_TEST_URL` enables the search index tests | yes |
-| python | per changed Python unit, in throwaway `uv` environments from its `uv.lock`: lint, types, tests, eval gates, and for `ai` the Redis tests against a throwaway container (or `REAL_REDIS_URL`) and a start on the core dependencies only. recsys `eval` needs Java 17 | yes |
+| go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test -race` (a data race that a test runs into fails the job) with real containers and 20 minutes per package; also the shared Go packages, and the tests of `contracts` when it changes (they generate the other languages with the remote BSR plugins, so they need network). A changed `.go` or `.py` file under `contexts` or `edge`, tests excepted, runs only the root package of the `contracts` tests, which scans that code for refusal reasons and event types. `OPENSEARCH_TEST_URL` enables the search index tests | yes |
+| python | per changed Python unit, in throwaway `uv` environments from its `uv.lock`: lint, types, tests, eval gates, and for `ai` the Redis tests against a throwaway container (or `REAL_REDIS_URL`) and a start on the core dependencies only. recsys `test-host` and `eval` need Java 17, and the erasure tests of `ai` and recsys start throwaway containers; `--docker-tools` also builds the finetune image | yes |
 | web | `npm ci` once, then proto, check and build per changed app and for `packages/web`; `--docker-tools` also builds the app images | yes |
 | mutation | not a default job. mutmut (ai), gremlins (Go), Stryker (buyer) on the changed files; read the scores | never |
 | security-review | not a default job. `claude -p "/security-review"` | never |

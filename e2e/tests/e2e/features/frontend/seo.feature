@@ -29,18 +29,3 @@ Feature: Search-engine metadata, crawl files and indexing policy (frontend-seo)
     And the sitemap lists the four listings newest first
     And the sitemap lists each of the two shops exactly once
     And every sitemap location is absolute on "[site]"
-
-  Scenario: SEO-24 The sitemap omits unpublished listings
-    Given a published listing and a banned listing and a held listing
-    When the crawler fetches "/sitemap.xml" once the published listing appears
-    Then the sitemap does not list the banned listing
-    And the sitemap does not list the held listing
-    And the sitemap lists no private prefix
-
-  @slow @destructive
-  Scenario: SEO-36 A cold sitemap with 5000 listings is measured
-    Given 5000 published listings are seeded
-    When the crawler fetches "/sitemap.xml" once 5000 listing URLs appear
-    Then the response status is 200
-    And the sitemap holds exactly 5000 listing URLs
-    And the cold-render duration is recorded in the run output

@@ -1,15 +1,13 @@
 """Steps for frontend/discovery_ui.feature (ui-phase-discovery).
 
-Scenario names echo the spec scenarios of openspec/changes/ui-phase-discovery. Listings are
-seeded through the gateway under a unique keyword and waited for in the search index. Image
-requests to the object store are intercepted so cards render real pictures (or slow ones) without
-a MinIO upload. Assertions are on the rendered page.
+Listings are seeded through the gateway under a unique keyword and waited for in the search index.
+Image requests to the object store are intercepted so cards render slow pictures without a MinIO
+upload. Assertions are on the rendered page.
 """
 
 from __future__ import annotations
 
 import base64
-import re
 import time
 import uuid
 
@@ -22,12 +20,9 @@ from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
 from src.core.base_page import goto_streamed
 from src.models import Listing, User
-from src.pages import HomePage, SearchPage, VouchersPage
-from src.pages.saved_searches_page import SavedSearchesPage
+from src.pages import HomePage, SearchPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
-from tests.e2e.step_definitions.pdp_streaming_steps import _record_beacons
-from tests.e2e.step_definitions.recommendation_flow_steps import row_shown
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -38,7 +33,6 @@ _PNG = base64.b64decode(
 _INDEX_WAIT_S = 90
 _RESULTS = '[data-testid="search-results"]'
 _CARDS = f"{_RESULTS} > .grid > div"
-_MOBILE = {"width": 375, "height": 812}
 
 
 # ── helpers ──────────────────────────────────────────────────────────────
@@ -173,51 +167,6 @@ def no_height_change(world: World) -> None:
         assert abs(b["h"] - a["h"]) < 1, f"card height changed {b['h']} -> {a['h']}"
 
 
-# ── Unsupported features / tokens / hubs ─────────────────────────────────
-
-
-# ── Category, filters, pagination ────────────────────────────────────────
-# ── Saved search ─────────────────────────────────────────────────────────
-# ── Vouchers ─────────────────────────────────────────────────────────────
-@when("the visitor opens the vouchers page")
-def visitor_opens_vouchers(world: World) -> None:
-    page: VouchersPage = world.navigate_to(PageName.VOUCHERS)  # type: ignore[assignment]
-    expect(page.voucher_cards.first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("voucher cards are one per row and the page does not scroll sideways")
-def vouchers_one_per_row(world: World) -> None:
-    cards = VouchersPage(world.page).voucher_cards
-    assert cards.count() >= 2
-    lefts = {round(cards.nth(i).bounding_box()["x"]) for i in range(min(cards.count(), 6))}
-    assert len(lefts) == 1, f"voucher cards sit in several columns at 375px: {lefts}"
-    width = world.page.evaluate("() => document.documentElement.scrollWidth")
-    assert width <= _MOBILE["width"], f"page is {width}px wide at 375px"
-    overflow = world.page.evaluate(
-        "() => { const u = document.querySelector('nav[aria-label=Tabs] ul');"
-        " return u ? getComputedStyle(u).overflowX : 'none'; }"
-    )
-    assert overflow in ("auto", "scroll"), f"voucher tabs do not scroll horizontally ({overflow})"
-
-
-# ── Search bar ───────────────────────────────────────────────────────────
-def _searchbox(world: World) -> Locator:
-    return world.page.get_by_role("combobox", name="Tìm kiếm sản phẩm")
-
-
-@when(parsers.parse('the visitor types "{text}" in the search bar and presses Enter'))
-def type_and_enter(world: World, text: str) -> None:
-    box = _searchbox(world)
-    SavedSearchesPage(world.page).wait_until_interactive(box)
-    box.fill(text)
-    box.press("Enter")
-
-
-@then(parsers.parse('the browser navigates to "{route}"'))
-def navigated_to(world: World, route: str) -> None:
-    world.page.wait_for_url(re.compile(re.escape(BASE + route) + r"$"), timeout=timeouts.NAVIGATION)
-
-
 # ── Home feed ────────────────────────────────────────────────────────────
 @given("a seller has just published a new product")
 def new_product_published(world: World) -> None:
@@ -248,47 +197,3 @@ def new_product_in_feed(world: World, heading: str) -> None:
     assert listing and listing.listing_id, "the new product was not created"
     card = home.feed_card(heading, listing.listing_id)
     expect(card.first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-# ── Tracking attribution on the streamed home row ────────────────────────
-@given("a buyer with the home page open while recording tracking beacons")
-def home_recording_beacons(world: World) -> None:
-    login_via_api(world, User(fake.unique_username("d1_buyer"), SETTINGS.seed_password, "buyer"))
-    _record_beacons(world)
-    _goto(world, "/")
-
-
-@when(
-    "the home page has streamed in and the buyer opens the first recommended card, if there is one"
-)
-def click_recommendation_card(world: World) -> None:
-    world.state.extra["recs_row"] = row_shown(world)
-    if not world.state.extra["recs_row"]:
-        return
-    row = world.page.locator("[data-recs-request-id]").first
-    card = row.locator('a[href^="/listing/"]').first
-    card.scroll_into_view_if_needed()
-    deadline = time.monotonic() + 15
-    beacons: list[dict] = world.state.extra["beacons"]
-    while time.monotonic() < deadline and not any(
-        b.get("type") == "impression" and b.get("placementId") == "home_feed" for b in beacons
-    ):
-        world.page.wait_for_timeout(500)
-    card.click()
-    world.page.wait_for_url(re.compile(r".*/listing/"), timeout=timeouts.NAVIGATION)
-
-
-@then('its impression and click beacons carry placementId "home_feed", or no such beacon was sent')
-def beacons_attributed(world: World) -> None:
-    beacons: list[dict] = world.state.extra["beacons"]
-    if not world.state.extra["recs_row"]:
-        assert not [b for b in beacons if b.get("placementId") == "home_feed"], beacons
-        return
-    deadline = time.monotonic() + 12
-    while time.monotonic() < deadline and not any(
-        b.get("type") == "click" and b.get("placementId") == "home_feed" for b in beacons
-    ):
-        world.page.wait_for_timeout(500)
-    for kind in ("impression", "click"):
-        mine = [b for b in beacons if b.get("type") == kind and b.get("placementId") == "home_feed"]
-        assert mine, f"no {kind} beacon with placementId home_feed in {beacons}"

@@ -304,8 +304,8 @@ func TestSortNewest_BothLegsUseCreatedAtThenID(t *testing.T) {
 
 func TestSortPrice_BothLegsOrderByPrice(t *testing.T) {
 	for sortBy, want := range map[searchv1.SortBy]string{
-		searchv1.SortBy_SORT_BY_PRICE_ASC:  `"sort":[{"price":{"order":"asc"}}]`,
-		searchv1.SortBy_SORT_BY_PRICE_DESC: `"sort":[{"price":{"order":"desc"}}]`,
+		searchv1.SortBy_SORT_BY_PRICE_ASC:  `"sort":[{"price":{"order":"asc"}},{"id":{"order":"asc"}}]`,
+		searchv1.SortBy_SORT_BY_PRICE_DESC: `"sort":[{"price":{"order":"desc"}},{"id":{"order":"asc"}}]`,
 	} {
 		for _, leg := range []string{"lexical", "vector"} {
 			var captured capturedRequest
@@ -415,6 +415,28 @@ func TestFilters_SameClausesInBothLegs(t *testing.T) {
 	}
 	if !strings.Contains(vec, `"knn":{"embedding":{"filter":{"bool":{"filter":[`) {
 		t.Errorf("filters are not inside knn.filter (post-filtering): %s", vec)
+	}
+}
+
+func TestBothLegsLeaveTheEmbeddingOutOfTheHits(t *testing.T) {
+	var captured capturedRequest
+	idx := fakeOpenSearch(t, 200, `{"hits": {"total": {"value": 0}, "hits": []}}`, &captured)
+	for leg, search := range map[string]func() error{
+		"lexical": func() error {
+			_, err := idx.Search(context.Background(), "x", nil, "", 0, 0, 0, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, 200)
+			return err
+		},
+		"semantic": func() error {
+			_, err := idx.SearchVector(context.Background(), []float32{0.1}, nil, "", 0, 0, 0, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, 200)
+			return err
+		},
+	} {
+		if err := search(); err != nil {
+			t.Fatalf("%s: %v", leg, err)
+		}
+		if !strings.Contains(captured.body, `"_source":{"excludes":["embedding"]}`) {
+			t.Errorf("%s leg asks for the embedding of every hit: %s", leg, captured.body)
+		}
 	}
 }
 

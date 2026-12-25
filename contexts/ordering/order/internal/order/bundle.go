@@ -23,7 +23,7 @@ var (
 )
 
 type bundleCartRepo interface {
-	AddBundleLines(ctx context.Context, userID string, lines []store.CartItem) ([]store.CartItem, error)
+	AddBundleLines(ctx context.Context, userID string, lines []store.CartItem, discounts func(quantity int32) ([]int64, error)) ([]store.CartItem, error)
 	DropBundleTag(ctx context.Context, userID, bundleID string) ([]store.CartItem, error)
 }
 
@@ -112,18 +112,19 @@ func validateBundle(b *listingv1.Bundle, listings []*listingv1.Listing, qty int3
 }
 
 // allocateBundleDiscount splits (sum-bundlePrice)*qty across the listings pro rata to price,
-// flooring every share and giving the remainder to the last one.
+// flooring every share and giving the remainder to the last line that has room for it.
 func allocateBundleDiscount(prices []int64, sum, bundlePrice int64, qty int32) []int64 {
 	total := (sum - bundlePrice) * int64(qty)
 	out := make([]int64, len(prices))
-	var given int64
+	rest := total
 	for i, p := range prices {
-		if i == len(prices)-1 {
-			out[i] = total - given
-			break
-		}
-		out[i] = total * p / sum
-		given += out[i]
+		out[i] = proRata(total, p, sum)
+		rest -= out[i]
+	}
+	for i := len(prices) - 1; i >= 0 && rest > 0; i-- {
+		add := min(rest, prices[i]*int64(qty)-out[i])
+		out[i] += add
+		rest -= add
 	}
 	return out
 }
@@ -140,31 +141,24 @@ func (s *CartService) AddBundleToCart(ctx context.Context, userID, bundleID stri
 	if err != nil {
 		return nil, 0, err
 	}
-	existing, err := s.repo.GetCart(ctx, userID)
-	if err != nil {
-		return nil, 0, err
-	}
-	var already int32
-	for _, it := range existing {
-		if it.BundleID == bundleID && it.ListingID == bundle.GetListingIds()[0] {
-			already = it.Quantity
-		}
-	}
-	total := already + quantity
-
 	listings, err := fetchBundleListings(ctx, s.domainClient, bundle.GetListingIds())
 	if err != nil {
 		return nil, 0, err
 	}
-	sum, err := validateBundle(bundle, listings, total, true)
-	if err != nil {
+	if _, err := validateBundle(bundle, listings, quantity, true); err != nil {
 		return nil, 0, err
 	}
 	prices := make([]int64, len(listings))
 	for i, l := range listings {
 		prices[i] = l.GetPrice()
 	}
-	discounts := allocateBundleDiscount(prices, sum, bundle.GetBundlePrice(), total)
+	discounts := func(total int32) ([]int64, error) {
+		sum, err := validateBundle(bundle, listings, total, true)
+		if err != nil {
+			return nil, err
+		}
+		return allocateBundleDiscount(prices, sum, bundle.GetBundlePrice(), total), nil
+	}
 
 	lines := make([]store.CartItem, len(listings))
 	for i, l := range listings {
@@ -173,18 +167,17 @@ func (s *CartService) AddBundleToCart(ctx context.Context, userID, bundleID stri
 			imageURL = l.GetImageKeys()[0]
 		}
 		lines[i] = store.CartItem{
-			UserID:         userID,
-			ListingID:      l.GetId(),
-			Quantity:       quantity,
-			UnitPrice:      l.GetPrice(),
-			Title:          l.GetTitle(),
-			ImageURL:       imageURL,
-			SellerID:       l.GetSellerId(),
-			BundleID:       bundleID,
-			BundleDiscount: discounts[i],
+			UserID:    userID,
+			ListingID: l.GetId(),
+			Quantity:  quantity,
+			UnitPrice: l.GetPrice(),
+			Title:     l.GetTitle(),
+			ImageURL:  imageURL,
+			SellerID:  l.GetSellerId(),
+			BundleID:  bundleID,
 		}
 	}
-	if _, err := repo.AddBundleLines(ctx, userID, lines); err != nil {
+	if _, err := repo.AddBundleLines(ctx, userID, lines, discounts); err != nil {
 		return nil, 0, err
 	}
 	return s.GetCart(ctx, userID)

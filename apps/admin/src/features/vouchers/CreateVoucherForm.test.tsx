@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -192,5 +193,18 @@ describe("CreateVoucherForm", () => {
       ).toBeInTheDocument(),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("CreateVoucherForm accessibility", () => {
+  it("a refused form and the confirmation have no axe violations", async () => {
+    render(<CreateVoucherForm />);
+    review();
+    expect(screen.getByText("Chọn thời điểm bắt đầu.")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
+    fill();
+    review();
+    expect(dialog()).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

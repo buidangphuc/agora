@@ -14,6 +14,7 @@ SHALL NOT render and `ListMyVouchers` SHALL NOT be called for an anonymous visit
 #### Scenario: W1 Own vouchers listed above the platform list
 - **WHEN** a signed-in buyer holding one active `NEW_USER` voucher opens `/vouchers`
 - **THEN** the system SHALL render a "Voucher của bạn" section containing that voucher's code, amount and expiry before the platform voucher list
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/vouchers/page.test.tsx` `W1 renders Voucher của bạn with the code, amount, minimum spend and expiry before the platform list`, `apps/buyer/src/lib/gateway/promotion.test.ts` `W1 returns an ok result with the vouchers mapped including kind and ownerUserId`, `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersOwnerOnly`, `contexts/growth/promotion/internal/rpc/card_contract_test.go` `TestListMyVouchersAnswersTheExpiry`
 
 #### Scenario: W2 No own vouchers (boundary)
 - **WHEN** a signed-in buyer whose `ListMyVouchers` returns an empty list opens `/vouchers`
@@ -70,10 +71,12 @@ An expired or used `NEW_USER` voucher SHALL show no code and no pending text.
 #### Scenario: W9 Banner shows the voucher
 - **WHEN** a buyer whose account is 2 days old and who holds a `NEW_USER` voucher opens `/`
 - **THEN** the system SHALL render a banner with the voucher code, the amount in đ and the expiry date
+- **VERIFIED BY**: `apps/buyer/src/features/welcome/WelcomePanel.test.tsx` `W9 shows the NEW_USER voucher code, amount in đ and expiry`, `contexts/growth/promotion/internal/rpc/card_contract_test.go` `TestListMyVouchersAnswersTheExpiry`
 
 #### Scenario: W10 Voucher not yet issued
 - **WHEN** a buyer whose account is 1 minute old opens `/account/addresses` and `ListMyVouchers` returns no `NEW_USER` voucher
 - **THEN** the system SHALL render the text "Voucher đang được chuẩn bị" and no voucher code
+- **VERIFIED BY**: `apps/buyer/src/features/welcome/WelcomePanel.test.tsx` `W10 account 1 minute old with no NEW_USER voucher shows the pending text and no code`, `apps/buyer/src/features/welcome/WelcomePanel.test.tsx` `W9 shows the NEW_USER voucher code, amount in đ and expiry`, `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestEmptyCodeIssuesWelcome`
 
 #### Scenario: W11 Voucher read failed
 - **WHEN** `ListMyVouchers` fails for a buyer in the 14-day window
@@ -114,6 +117,7 @@ done or when `agora_checklist_dismissed=1` is present.
 #### Scenario: W16 Steps ticked from the reads
 - **WHEN** a buyer in the window follows one shop, has no address and no order
 - **THEN** the system SHALL render the first step done and the second and third steps not done
+- **VERIFIED BY**: `apps/buyer/src/features/welcome/WelcomePanel.test.tsx` `W16 renders welcome-checklist with one welcome-step per step carrying data-done`, `apps/buyer/src/lib/gateway/follow.test.ts` `listFollowedSellers resolves names with one batch call`, `apps/buyer/src/lib/gateway/addresses.test.ts` `listAddresses maps proto addresses to view models`, `apps/buyer/src/lib/gateway/orders.test.ts` `listBuyerOrders defaults the status filter and maps results`
 
 #### Scenario: W17 All done hides the checklist
 - **WHEN** all three reads return at least one item

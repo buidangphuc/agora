@@ -274,6 +274,9 @@ func (r *InMemoryListingRepository) Delete(_ context.Context, id string) (store.
 
 func (r *InMemoryListingRepository) reserveLocked(listingID, variantID string, quantity int32) error {
 	l, ok := r.byID[listingID]
+	if !ok && variantID != "" {
+		return store.ErrVariantNotFound
+	}
 	if !ok {
 		return store.ErrNotFound
 	}

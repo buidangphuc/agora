@@ -128,7 +128,7 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 
 - **WHEN** a buyer sends two `CancelOrder` calls for the same `Pending` order (quantity 2, listing stock 8) at the same time
 - **THEN** exactly one succeeds, the other fails with `failed_precondition`, and the listing's stock is 10
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Concurrent cancels restore stock once"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_ConcurrentCancelsReleaseOnce`; `contexts/ordering/order/internal/store/status_cas_test.go` `TestUpdateOrderStatusFrom_Postgres`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_ReleaseReservation`
 
 #### Scenario: A cancel racing a shipment applies exactly one of them
 
@@ -165,7 +165,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
 
 - **WHEN** a buyer cancels their `Paid` order for quantity 2 of a listing with stock 8
 - **THEN** the order is `Cancelled` and the listing's stock is 10
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Cancelling a paid order restores its stock once"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_PaidOrderRestoresStock`; `contexts/catalog/listing/internal/store/pg_stock_events_test.go` `TestPG_StockEvents_RealChangesOnly`
 
 #### Scenario: Cancelling a shipped order is refused and keeps its stock
 
@@ -179,7 +179,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
   `listing` is then started again
 - **THEN** the cancel succeeds with the order `Cancelled`, and within the configured reservation TTL plus two sweep
   intervals the listing's stock is 10, and stays 10
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "A cancel whose stock release fails is retried until the stock returns"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_FailingReleaseIsParkedAndSwept`; `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_HangingReleaseIsBoundedAndParked`; `contexts/ordering/order/internal/order/compensation_retry_test.go` `TestCompensationReleaseParksAfterThreeFailures`; `contexts/ordering/order/internal/app/sweep_test.go` `TestReservationSweepRetriesAfterFailure`
 
 #### Scenario: Fulfilment: Cancelling an order releases its bound voucher hold
 - **WHEN** a buyer cancels a `Pending` order whose shop voucher hold was bound to it at placement
@@ -211,7 +211,7 @@ the order is `Cancelled` SHALL be refused by `payment` (see `unpaid-order-paymen
 
 - **WHEN** a buyer's online payment succeeds while the buyer cancels the same `Pending` order at the same time
 - **THEN** the order ends `Cancelled` and its listing's stock is restored once
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Payment racing cancel ends cancelled with stock restored once"
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/unpaid_cancel_test.go` `TestVoidLosingToSettleRefunds`; `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_PaidOrderRestoresStock`; `contexts/ordering/order/internal/events/payment_test.go` `TestPaymentConsumer_PaymentRacingCancelEndsCancelled`; `contexts/payment/payment/internal/payment/unpaid_cancel_test.go` `TestSettleAndCancelRaceConverges`
 
 #### Scenario: A late payment of a cancelled voucher order leaves the voucher unused
 
@@ -371,7 +371,7 @@ from `Pending`.
 #### Scenario: Seller ban: A suspended seller keeps the unshipped orders
 - **WHEN** an admin suspends a seller who has a paid and a cash-on-delivery order
 - **THEN** the orders are still `Paid` and `Pending` after several sweep ticks
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/banned_seller_orders.feature` `Seller ban: A suspended seller keeps the unshipped orders`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/enforcement_suspend_test.go` `TestSetUserStatusSuspendPublishesSuspended`; `contexts/catalog/listing/internal/events/identity_test.go` `TestUserStatusChangedSuspendedHolds`; `contexts/catalog/listing/internal/rpc/listing_test.go` `TestGetListingHeldHiddenFromNonOwner`; `contexts/ordering/order/internal/events/seller_enforcement_test.go` `TestOnlyABanIsStoredAsBanned`; `contexts/ordering/order/internal/order/banned_seller_test.go` `TestSweepKeepsTheOrdersOfASellerWhoIsNotBanned`
 
 #### Scenario: Seller ban: Every unshipped order is cancelled whatever its payment method
 - **WHEN** the sweep runs twice for a banned seller with `Paid`, unpaid online, cash-on-delivery, legacy method 0, `Shipped` and `Completed` orders

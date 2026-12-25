@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -234,5 +235,20 @@ describe("KycUploadForm", () => {
     expect((refs as unknown[]).every((r) => typeof r === "string")).toBe(true);
     expect(container.innerHTML).not.toContain("https://s3/");
     expect(container.innerHTML).not.toMatch(/ref-\d/);
+  });
+});
+
+describe("KycUploadForm accessibility", () => {
+  it("a chosen file and a refused file have no axe violations", async () => {
+    const { container } = render(<KycUploadForm />);
+    expect(await violations(document.body)).toEqual([]);
+    select(container, [
+      PNG(),
+      mkFile("b.exe", "application/x-msdownload", 1000),
+    ]);
+    const [accepted, refused] = screen.getAllByRole("listitem");
+    expect(accepted).toHaveTextContent(/^a\.png$/);
+    expect(refused).toHaveTextContent(/^b\.exe.+/);
+    expect(await violations(document.body)).toEqual([]);
   });
 });

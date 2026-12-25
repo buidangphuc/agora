@@ -40,9 +40,9 @@ Behaviour of `SearchListings`:
 - Lexical: `multi_match` over `title^2` and `description` plus term and price filters. Both legs
   share `buildFilterClauses`: the published-only default, and `in_stock="true"` as `stock > 0`
   (a listing with no projected stock does not match). Any other `in_stock` value is `InvalidArgument`.
-- Sort: `SORT_BY_NEWEST` is `created_at` desc (unknown last), ties by `id`. A HYBRID (or
-  defaulted) request with `NEWEST` / `PRICE_ASC` / `PRICE_DESC` is served by the lexical leg with
-  that sort and page; RRF only runs for relevance order.
+- Sort: `SORT_BY_NEWEST` is `created_at` desc (unknown last), ties by `id`; equal prices of
+  `PRICE_ASC` / `PRICE_DESC` are ordered by `id` too. A HYBRID (or defaulted) request with one of
+  these sorts is served by the lexical leg with that sort and page; RRF only runs for relevance order.
 - `SORT_BY_BEST_SELLING` is `sold_count` desc (missing counts as 0), then `created_at` desc (unknown last), then `id` asc;
   it runs only the lexical leg in every search mode. `SearchHit` carries `sold_count`, `rating_avg` and `review_count`
   (0 when nothing is projected). `RunSavedSearch` reads `filters_json` key `min_rating` (a string, 0..5; outside is
@@ -52,8 +52,8 @@ Behaviour of `SearchListings`:
   `hybrid+rerank` when the reranker reordered the fused list; a fail-open answer reports the leg that served it). `RunSavedSearch`
   always reports `lexical`.
 - Semantic: embeds the query through modelserve `POST /embed`, then runs a `knn` query on `embedding`.
-- Hybrid: runs lexical and semantic concurrently (pool = `from + size`, at least 50, capped at
-  `HYBRID_FUSION_WINDOW`), then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
+- Hybrid: runs lexical and semantic concurrently, always `HYBRID_FUSION_WINDOW` candidates per leg
+  so that pages never repeat or skip a listing, then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
   and weights `HYBRID_LEXICAL_WEIGHT` / `HYBRID_SEMANTIC_WEIGHT`.
 - Fail-open: in HYBRID mode the query embed is bounded to 1.5 s. If it errors, times out, or semantic returns
   zero hits, the lexical list is returned. If lexical errors or returns zero hits, the semantic
@@ -74,7 +74,7 @@ Behaviour of `SearchListings`:
   neighbours are found among matching listings rather than post-filtered.
 - Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
   over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
-  total is the larger of the lexical total and the fused count, not the k-NN leg's k);
+  total is the fused count, at most `HYBRID_FUSION_WINDOW`, or the lexical total when that is larger than the window, not the k-NN leg's k);
   see `facetAggs` in `internal/index/facets.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
   (listings with `rating_avg` >= 4 and >= 3, zero counts included); it ignores `min_rating` but applies the other filters.
   It is an empty list when the index returns no aggregation.
@@ -131,7 +131,9 @@ Handling (`internal/events/listing.go`):
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
-  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, under the same guard.
+  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, each only when the event is newer than
+  the `stock_version` of that sku. A `ListingChanged` follows the same rule, so a late event of one variant is neither lost
+  behind an event of another variant nor able to roll it back.
 - A malformed event is `consume.Permanent` and parked on the DLQ at once without retries: a payload that cannot be
   decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
   `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
@@ -254,9 +256,9 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` in this directory (214 features: 29 `automated`, 185 `not-testable`), with
+- Feature manifest: `FEATURES.yaml` in this directory (219 features: 13 `automated`, 206 `not-testable`), with
   `automated` entries mapped to feature files in `e2e/tests/e2e/features/` (for example
-  `search/search_dynamic_facets.feature`, `search/hybrid_retrieval.feature`).
+  `search/search_attribution.feature`, `search/hybrid_retrieval.feature`).
 - Verify coverage: `make -C e2e features-check`; for an OpenSpec change,
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes are proposed and archived through OpenSpec (`openspec/changes/<id>`) per the root
@@ -292,7 +294,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
 - `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
 - Root compose runs a `modelserve` but does not set `MODEL_SERVER_URL` for `search` (see Run locally).
-- In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/hybrid.go:177`).
+- In hybrid mode with more lexical matches than `HYBRID_FUSION_WINDOW`, `Total` is the lexical total, while the facets count the fused candidates (`fusedTotals` in `internal/retrieval/hybrid.go`).
 
 ## References
 

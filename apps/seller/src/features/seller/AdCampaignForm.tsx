@@ -28,9 +28,14 @@ export function validateAdCampaign(
   const errors: Partial<Record<Field, string>> = {};
   if (!listingId) errors.listing = "Chọn sản phẩm cần quảng cáo.";
   if (!(budget > 0)) errors.budget = "Ngân sách phải lớn hơn 0.";
+  else if (!Number.isSafeInteger(budget)) {
+    errors.budget = "Ngân sách phải là số nguyên.";
+  }
   if (!(bid > 0)) errors.bid = "Giá thầu phải lớn hơn 0.";
   else if (bid < 500) errors.bid = "Giá thầu tối thiểu là ₫500.";
-  else if (budget > 0 && budget < bid) {
+  else if (!Number.isSafeInteger(bid)) {
+    errors.bid = "Giá thầu phải là số nguyên.";
+  } else if (budget > 0 && budget < bid) {
     errors.budget = "Ngân sách phải lớn hơn hoặc bằng giá thầu.";
   }
   return errors;

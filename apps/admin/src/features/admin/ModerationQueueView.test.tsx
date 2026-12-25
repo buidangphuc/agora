@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -359,4 +360,18 @@ describe("ModerationQueueView review items", () => {
     expect(screen.getByText("Trả lời thứ hai.")).toBeInTheDocument();
     expect(screen.getByText("Thuốc lá lậu")).toBeInTheDocument();
   });
+});
+
+describe("ModerationQueueView accessibility", () => {
+  it.each(["Từ chối", "Khóa"])(
+    "the queue and the dialog of %s without a reason have no axe violations",
+    async (decision) => {
+      render(<ModerationQueueView {...base} nextCursor="20" />);
+      expect(await violations(document.body)).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: decision }));
+      fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+      expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+      expect(await violations(document.body)).toEqual([]);
+    },
+  );
 });

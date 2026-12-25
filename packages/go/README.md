@@ -36,7 +36,7 @@ All under `pkg/`.
 | `flags` | OpenFeature client over Flipt that fails open; `BooleanEnabled(ctx, flag, def, opts...)` with `WithTargetingKey` and `WithAttributes`; `NewOrDisabled`. Built on `openfeature/isolated`, which upstream marks experimental. |
 | `mockdata` | `New(cfg config.MockData, known...)` declares the adapters a service can mock; `Select` picks the mock for an active name; `LogActive` logs the active adapters once at boot. Mock data, not mock services: the real service serves the mock data. |
 | `auditx` | `Dial` (service principal, `config.Audit`), `Writer` interface the service implements over its audit client, and a fail-closed `Gate.Do` that refuses the privileged action with `Unavailable` "audit trail unavailable" when the audit write fails. |
-| `testkit` | Postgres and Redpanda containers (`RestartableRedpanda` can be stopped and started again), `WaitServing`, `SharedPostgres` + `Schema`, `FreePort`, `Eventually`, `Recorder`, `Produce`/`ReadAll`. |
+| `testkit` | Postgres and Redpanda containers (`RestartableRedpanda` can be stopped and started again), `WaitServing`, `SharedPostgres` + `Schema`, `FreePort`, `Eventually`, `Recorder`, `Produce`/`ReadAll`, and `GoldenEvent`/`MatchGoldenEvent`: one JSON file of an event that the producer's and the consumer's tests share. |
 
 `examples/hello` is the reference service. It wires `config`, `logx`, `otelx`, `healthx`, `postgres`, `auth`, `grpcx` and `lifecycle`; it has no Kafka, outbox, flags or upstream client.
 

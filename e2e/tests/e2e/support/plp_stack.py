@@ -30,8 +30,6 @@ from config.settings import get_settings
 DEFAULT_HOLD_DAYS = 7
 OVERLAY = "e2e/compose/standing.yaml"
 SETTLEMENT_GROUP = os.getenv("PLP_SETTLEMENT_GROUP", "payment.settlement")
-ORDER_EVENTS_TOPIC = "order.events"
-DLQ_TOPIC = os.getenv("PLP_SETTLEMENT_DLQ", "order.events.payment-settlement.dlq")
 _DOCKER_TIMEOUT_S = 90
 _UNITS = {"ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1.0, "m": 60.0, "h": 3600.0}
 
@@ -43,10 +41,6 @@ def _key(service: str) -> str:
 def container_name(service: str) -> str:
     """Compose container of `payment` etc. (default `agora-payment-1`)."""
     return os.getenv(f"PLP_{_key(service)}_CONTAINER", f"agora-{service}-1")
-
-
-def image_name(service: str) -> str:
-    return os.getenv(f"PLP_{_key(service)}_IMAGE", f"agora-{service}:local")
 
 
 def postgres_container() -> str:
@@ -167,21 +161,9 @@ def start_payment() -> None:
     docker("start", container_name("payment"))
 
 
-def payment_running() -> bool:
-    out = docker(
-        "inspect", container_name("payment"), "--format", "{{.State.Running}}", check=False
-    ).stdout
-    return out.strip() == "true"
-
-
 # ── rpk on the redpanda container ────────────────────────────────────────
 def rpk(*args: str, check: bool = True, timeout: int = 60) -> subprocess.CompletedProcess[str]:
     return docker("exec", redpanda_container(), "rpk", *args, check=check, timeout=timeout)
-
-
-def group_exists(group: str = SETTLEMENT_GROUP) -> bool:
-    out = rpk("group", "list", check=False).stdout
-    return any(group in line.split()[:2] for line in out.splitlines())
 
 
 def group_lag(group: str = SETTLEMENT_GROUP) -> int | None:
@@ -264,39 +246,3 @@ def find_records(topic: str, needle: bytes, timeout_s: float = 20.0, settle_s: f
     finally:
         c.close()
     return found
-
-
-# ── throwaway payment service boot (startup validation scenario) ────────────
-def run_payment_with_env(env: dict[str, str], timeout_s: float = 12.0) -> tuple[int | None, str]:
-    """Start the payment image on the stack network with `env`; (exit code | None, logs).
-
-    The exit code is None when the process was still running after `timeout_s` (it is removed).
-    ENV is local and the database URL points nowhere, so configuration loading and validation
-    run first and nothing reaches the stack's database or Kafka.
-    """
-    name = f"plp-startup-{uuid.uuid4().hex[:8]}"
-    args = ["run", "-d", "--name", name, "--network", stack_network()]
-    base = {
-        "ENV": "local",
-        "DATABASE_URL": "postgres://e2e@invalid.invalid:5432/none",
-        "GRPC_PORT": "50999",
-    }
-    for k, v in {**base, **env}.items():
-        args += ["-e", f"{k}={v}"]
-    args.append(image_name("payment"))
-    docker(*args)
-    try:
-        deadline = time.monotonic() + timeout_s
-        code: int | None = None
-        while time.monotonic() < deadline:
-            state = docker(
-                "inspect", name, "--format", "{{.State.Running}} {{.State.ExitCode}}"
-            ).stdout.split()
-            if state[0] == "false":
-                code = int(state[1])
-                break
-            time.sleep(0.5)
-        logs = docker("logs", name, check=False)
-        return code, logs.stdout + logs.stderr
-    finally:
-        docker("rm", "-f", name, check=False)

@@ -18,6 +18,7 @@ import {
   DigestFrequency,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { violations } from "@fe-platform/ui/testing/axe";
 import { act, render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -377,5 +378,12 @@ describe("alert subscriptions and preferences", () => {
     await user.click(screen.getByRole("button", { name: "Lưu tùy chọn" }));
     expect(toast.error).toHaveBeenCalledWith("Lưu thất bại.");
     expect(chat).toBeChecked();
+  });
+});
+
+describe("/notifications accessibility", () => {
+  it("the list, the alerts and the preferences have no axe violations", async () => {
+    render(await NotificationsPage({}));
+    expect(await violations(document.body)).toEqual([]);
   });
 });

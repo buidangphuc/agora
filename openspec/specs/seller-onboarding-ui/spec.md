@@ -87,7 +87,7 @@ For a signed-in principal without `listing.write` whose token has no `status: "r
 #### Scenario: Seller onboarding UI: an anonymous visitor is sent to login
 - **WHEN** a visitor with no session opens `/sell`
 - **THEN** the browser lands on the seller `/login` with `returnUrl` equal to the seller path, not on the onboarding screen
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: an anonymous visitor is sent to login`
+- **VERIFIED BY**: `apps/seller/src/app/sell/page.test.ts` `sell redirects to seller new`; `apps/seller/src/app/seller/restrictedGuard.test.tsx` `no principal calls redirectGuestToLogin with the page's own path`; `apps/seller/src/features/auth/actions.test.ts` `login redirects to returnUrl`; `apps/seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`
 
 ### Requirement: A restricted, suspended or banned account gets no onboarding
 
@@ -106,7 +106,7 @@ A principal whose token carries `status: "restricted"` SHALL see the restricted 
 #### Scenario: Seller onboarding UI: a suspended buyer is sent to login in the browser
 - **WHEN** a buyer is signed in on the seller app, an admin sets the buyer to "suspended" (sessions revoked), and the buyer clicks "Đồng ý và trở thành Người Bán"
 - **THEN** `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, no onboarding is shown, and the `seller_session` cookie does not carry `listing.write`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a suspended buyer is sent to login in the browser`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCRevokedSessionUnauthenticated`; `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerRefusesNonActiveStatuses`; `contexts/identity/identity/internal/store/user_enforcement_test.go` `TestSetUserStatusRevokingTargets`; `apps/seller/src/features/seller/onboarding.test.ts` `[Seller onboarding UI: an expired session on accept goes to login] unauthenticated redirects to login`
 
 #### Scenario: Seller onboarding UI: a banned buyer is sent to login in the browser
 - **WHEN** a buyer is signed in on the seller app, an admin sets the buyer to "banned" (sessions revoked), and the buyer clicks "Đồng ý và trở thành Người Bán"

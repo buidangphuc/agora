@@ -18,11 +18,6 @@ class ShopFollowPage(BasePage):
     name = "shop follow"
 
     @property
-    def follow_toggle(self) -> Locator:
-        """The follow/unfollow button (matches both states — one element)."""
-        return self.page.get_by_role("button", name="Theo dõi")
-
-    @property
     def following_state(self) -> Locator:
         """Matches the toggle only while it reads "✓ Đang theo dõi"."""
         return self.page.get_by_role("button", name="Đang theo dõi")
@@ -32,6 +27,3 @@ class ShopFollowPage(BasePage):
 
     def open(self, shop_id: str) -> None:
         self.navigate(shop_id=shop_id)
-
-    def toggle_follow(self) -> None:
-        self.follow_toggle.click()

@@ -37,20 +37,8 @@ def _admin(w: s.OicWorld) -> s.Actor:
     return w.actors.get("admin") or s.login_admin(w)
 
 
-def _preview_ok(w: s.OicWorld, label: str) -> dict[str, Any]:
-    resp = _d(w)["preview"][label]
-    return s.ok(resp)
-
-
 def _placed(w: s.OicWorld, label: str) -> list[dict[str, Any]]:
     return _d(w)["placed"][label]
-
-
-def _placed_by_shop(w: s.OicWorld, label: str, shop: str) -> dict[str, Any]:
-    sid = _shop_id(w, shop)
-    found = [o for o in _placed(w, label) if o.get("sellerId") == sid]
-    assert len(found) == 1, f"no single placed order for shop {shop}: {_placed(w, label)}"
-    return found[0]
 
 
 @given(parsers.parse('a shop "{shop}" selling a listing priced {price:d}'))
@@ -69,14 +57,6 @@ def buyer_with_cart(msw: s.OicWorld, label: str, city: str) -> None:
     for name in [k for k in msw.listings if k.startswith("shop-")]:
         s.add_to_cart(msw, buyer, name, 1)
     assert len(s.cart_items(msw, buyer)) == len([k for k in msw.listings if k.startswith("shop-")])
-
-
-@given(parsers.parse('a shop voucher "{name}" of shop "{shop}" worth {pct:d} percent off'))
-def shop_voucher_percent(msw: s.OicWorld, name: str, shop: str, pct: int) -> None:
-    code = ms.fresh_code("MSV")
-    _d(msw)["vouchers"][name] = ms.seed_voucher(
-        msw, msw.actors[f"shop-{shop}"], "VOUCHER_SCOPE_SHOP", code, percent=pct
-    )
 
 
 @given(parsers.parse('a shop voucher "{name}" of shop "{shop}" worth {amount:d} off'))
@@ -107,16 +87,6 @@ def apply_platform_voucher(msw: s.OicWorld, label: str, name: str) -> None:
     _req(msw, label)["platform"] = _d(msw)["vouchers"][name]
 
 
-@when(parsers.parse('"{label}" previews the checkout'))
-def preview(msw: s.OicWorld, label: str) -> None:
-    _d(msw)["preview"][label] = ms.preview(msw, msw.actors[label], _req(msw, label))
-
-
-@when("an anonymous visitor previews the checkout")
-def anonymous_preview(msw: s.OicWorld) -> None:
-    _d(msw)["preview"]["anonymous"] = ms.preview(msw, None, {})
-
-
 @when(parsers.parse('"{label}" places the order with the same selection'))
 def place(msw: s.OicWorld, label: str) -> None:
     resp = ms.place(msw, msw.actors[label], _req(msw, label))
@@ -129,106 +99,6 @@ def place(msw: s.OicWorld, label: str) -> None:
 def cancel_first(msw: s.OicWorld, label: str) -> None:
     order = _placed(msw, label)[0]
     s.ok(s.post(msw, msw.actors[label], s.ORDER, "CancelOrder", {"id": order["id"]}))
-
-
-@then(
-    parsers.parse(
-        "the preview holds {count:d} groups each with items subtotal {sub:d}, "
-        "shipping fee {fee:d} and no free shipping"
-    )
-)
-def groups_quoted(msw: s.OicWorld, count: int, sub: int, fee: int) -> None:
-    body = _preview_ok(msw, "b1")
-    groups = body.get("groups", [])
-    assert len(groups) == count, body
-    assert {g["sellerId"] for g in groups} == {
-        a.user_id for k, a in msw.actors.items() if k.startswith("shop-")
-    }, body
-    for g in groups:
-        assert ms.n(g.get("itemsSubtotal")) == sub, g
-        assert ms.n(g.get("shippingFee")) == fee, g
-        assert not g.get("isFreeShipping", False), g
-    assert body.get("shippingQuoted") is True, body
-
-
-@then(parsers.parse("the preview total amount is {total:d}"))
-def preview_total(msw: s.OicWorld, total: int) -> None:
-    assert ms.n(_preview_ok(msw, "b1").get("totalAmount")) == total
-
-
-@then(
-    parsers.parse(
-        "the preview total amount equals the sum of the {count:d} placed orders' total amount"
-    )
-)
-def preview_equals_placed(msw: s.OicWorld, count: int) -> None:
-    placed = _placed(msw, "b1")
-    assert len(placed) == count, placed
-    quoted = ms.n(_preview_ok(msw, "b1").get("totalAmount"))
-    assert quoted == sum(ms.n(o.get("totalAmount")) for o in placed), (quoted, placed)
-
-
-@then(parsers.parse('the anonymous preview is rejected as "{code}"'))
-def anonymous_rejected(msw: s.OicWorld, code: str) -> None:
-    resp = _d(msw)["preview"]["anonymous"]
-    assert s.code_of(resp) == code, resp.text[:300]
-
-
-@then(
-    parsers.parse(
-        'the group of shop "{a}" has shop discount {da:d} and the group of shop "{b}" has {db:d}'
-    )
-)
-def shop_discounts(msw: s.OicWorld, a: str, da: int, b: str, db: int) -> None:
-    groups = ms.groups_by_seller(_preview_ok(msw, "b1"))
-    assert ms.n(groups[_shop_id(msw, a)].get("shopDiscountAmount")) == da, groups
-    assert ms.n(groups[_shop_id(msw, b)].get("shopDiscountAmount")) == db, groups
-
-
-@then(
-    parsers.parse(
-        'the placed order of shop "{shop}" stores voucher "{name}" with discount {amount:d}'
-    )
-)
-def placed_voucher(msw: s.OicWorld, shop: str, name: str, amount: int) -> None:
-    order = _placed_by_shop(msw, "b1", shop)
-    got = s.get_order(msw, msw.actors["b1"], order["id"])
-    assert got.get("voucherCode") == _d(msw)["vouchers"][name], got
-    assert ms.n(got.get("discountAmount")) == amount, got
-
-
-@then(
-    parsers.parse(
-        'each of the {count:d} placed orders has platform discount {amount:d}, voucher "{name}", '
-        "total amount {total:d} and one shared non-empty checkout id"
-    )
-)
-def placed_platform_split(msw: s.OicWorld, count: int, amount: int, name: str, total: int) -> None:
-    placed = _placed(msw, "b1")
-    assert len(placed) == count, placed
-    for order in placed:
-        got = s.get_order(msw, msw.actors["b1"], order["id"])
-        assert ms.n(got.get("platformDiscountAmount")) == amount, got
-        assert got.get("platformVoucherCode") == _d(msw)["vouchers"][name], got
-        assert ms.n(got.get("totalAmount")) == total, got
-    ids = {s.get_order(msw, msw.actors["b1"], o["id"]).get("checkoutId") for o in placed}
-    assert len(ids) == 1 and next(iter(ids)), ids
-
-
-@then(parsers.parse("the {count:d} placed orders carry one shared non-empty checkout id"))
-def shared_checkout_id(msw: s.OicWorld, count: int) -> None:
-    placed = _placed(msw, "b1")
-    assert len(placed) == count, placed
-    ids = {o.get("checkoutId") for o in placed}
-    assert len(ids) == 1 and next(iter(ids)), placed
-    _d(msw)["checkout_id"] = next(iter(ids))
-
-
-@then("GetOrder returns that checkout id for each placed order")
-def get_order_checkout_id(msw: s.OicWorld) -> None:
-    for order in _placed(msw, "b1"):
-        got = s.get_order(msw, msw.actors["b1"], order["id"])
-        assert got.get("checkoutId") == _d(msw)["checkout_id"], got
 
 
 @then("the first placed order is cancelled")

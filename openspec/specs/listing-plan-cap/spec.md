@@ -186,7 +186,7 @@ On the running stack, a seller on each plan SHALL be limited by that plan's `max
 - **GIVEN** a seeded seller on FREE who owns 12 listings
 - **WHEN** the seller opens their listings
 - **THEN** all 12 are returned and none is hidden or removed
-- **VERIFIED BY**: e2e `listing/listing_plan_cap.feature::Over-cap seller keeps their listings end to end`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/plan_cap_test.go` `TestOverCapSellerKeepsListings`; `contexts/catalog/listing/internal/rpc/listing_plan_cap_test.go` `TestCreateRejectedAtPlanCapOverRPC`; `edge/gateway/internal/edge/listing_plan_cap_test.go` `TestCreateListingKeepsPlanListingLimitReason`
 
 #### Scenario: Another seller's listings are not exposed to the capped seller
 - **GIVEN** the running stack with seller A at the cap and seller B owning 3 listings

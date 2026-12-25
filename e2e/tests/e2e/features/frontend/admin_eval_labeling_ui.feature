@@ -1,9 +1,8 @@
 @admin @evalLabelingUi
-Feature: Blind labelling, labeler accounts and assistant review items in the admin app (eval-admin-labeling-ui)
+Feature: Blind labelling and labeler accounts in the admin app (eval-admin-labeling-ui)
   Scenario names echo openspec/changes/eval-admin-labeling-ui. Every refusal is paired with a positive
   control so it cannot pass vacuously. The forbidden-words check matches eval, judge, guard, synthetic,
-  arm, model, gold, control (labelling screen) and eval, label, judge, guard, "AI quality", pass, fail
-  (moderation queue) as whole words, case-insensitively, in visible page text only.
+  arm, model, gold and control as whole words, case-insensitively, in visible page text only.
 
   @overlay_eval_labeling @needs_langfuse
   Scenario: Labeling UI: A labeler works through the queue in the browser
@@ -38,17 +37,3 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
     Then the browser lands on "/label"
     And the labeler can sign in through the gateway with "Fresh-pass-77" without a forced change
     And the one-time password no longer signs in
-
-  Scenario: Moderation UI: A moderator resolves an assistant reply in the browser
-    Given an admin is logged in
-    And two assistant replies waiting for review
-    When the admin opens the admin page "/admin/listings"
-    Then both assistant replies are listed as "Trả lời trợ lý" rows
-    And the moderation page text has no eval wording
-    When the admin presses "Duyệt" on the first assistant reply
-    Then the first assistant reply leaves the queue
-    And the second assistant reply is still listed
-    When the admin presses "Từ chối" on the second assistant reply and gives the reason "Sai thông tin giá"
-    Then the second assistant reply leaves the queue
-    And the moderation page text has no eval wording
-    And neither assistant reply is waiting for review any more

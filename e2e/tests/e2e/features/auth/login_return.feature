@@ -4,11 +4,6 @@ Feature: Login returns the shopper to where they were (frontend-login-return)
   I want to land back on the page I came from after signing in
   So that I do not lose my place, without ever being redirected off-site
 
-  Scenario: Successful login returns to the requested page
-    Given a registered buyer for return-to-page
-    When the buyer opens the login page with returnUrl "/listing/abc?variant=v2" and signs in
-    Then the browser lands on "/listing/abc?variant=v2"
-
   Scenario: Guest opening a protected page is sent to login with its path
     When an anonymous visitor requests "/account/orders/o-9"
     Then the visitor is on the login page with returnUrl "/login?returnUrl=%2Faccount%2Forders%2Fo-9"

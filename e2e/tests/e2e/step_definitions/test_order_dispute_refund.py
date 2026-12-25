@@ -37,19 +37,6 @@ def admin_rules(odr: OicWorld, ruling: str) -> None:
     x.rule(odr, ruling)
 
 
-@when("audit is stopped")
-def audit_stopped(odr: OicWorld) -> None:
-    _docker("stop", d.audit_container())
-    odr.data["audit_stopped"] = True
-
-
-@when("audit is started again")
-def audit_started(odr: OicWorld) -> None:
-    _docker("start", d.audit_container())
-    odr.data["audit_stopped"] = False
-    d.wait_audit_up(odr)
-
-
 @then(parsers.parse("within {secs:d} seconds the buyer reads the return as REFUNDED"))
 def refunded(odr: OicWorld, secs: int) -> None:
     x.wait_return_state(odr, r.REFUNDED, secs)

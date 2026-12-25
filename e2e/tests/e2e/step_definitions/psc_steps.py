@@ -22,19 +22,15 @@ from tests.e2e.step_definitions.order_multishop_checkout_steps import place as _
 from tests.e2e.step_definitions.plp_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.plp_steps import (
     _last,
-    _paid,
     _record_paid,
     _seller,
     any_step,
 )
 from tests.e2e.step_definitions.prm_pay_steps import *  # noqa: F401,F403
-from tests.e2e.step_definitions.seller_fee_charge_steps import *  # noqa: F401,F403
 from tests.e2e.support import multishop_support as ms
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
-
-COMMISSION = "COMMISSION"
 
 
 @pytest.fixture
@@ -80,12 +76,6 @@ def _fields(resp: httpx.Response) -> dict[str, int]:
     }
 
 
-@given("the call succeeds")
-def call_succeeds_given(plp):
-    resp = _last(plp)
-    assert resp.status_code == 200, f"expected success, got {p.describe(resp)}"
-
-
 @given(parsers.parse('"{label}" places the order with the same selection'))
 def places_given(msw, label):
     _place_when(msw, label)
@@ -110,33 +100,6 @@ def pay_first_credited(plp, label):
     _record_paid(plp, "shop-A", total, order_id, tx_id)
     plp.data["last_rows"] = p.wait_rows(plp, _seller(plp), p.SETTLEMENT, credit, 1)
     plp.data["credited"].append(credit)
-
-
-@then("the seller's ORDER_SETTLEMENT entry is the order's total amount plus its platform discount")
-def settlement_entry_is_credit(plp):
-    credit = _facts(plp)["credit"]
-    got = p.rows(plp, _seller(plp), p.SETTLEMENT, credit)
-    assert len(got) == 1, f"want one ORDER_SETTLEMENT of {credit}: {p.ledger(plp, _seller(plp))}"
-
-
-@then(parsers.parse("the seller's balance is the order's credit minus {amount:d}"))
-def balance_is_credit_minus(plp, amount):
-    want = _facts(plp)["credit"] - amount
-    got = p.balance(plp, _seller(plp)) - plp.data["balance0"]
-    assert got == want, f"balance grew by {got}, want {want}: {p.ledger(plp, _seller(plp))}"
-
-
-@then(
-    parsers.parse("exactly {n:d} COMMISSION entry of -{amount:d} references the credited payment")
-)
-def one_commission_references_payment(plp, n, amount):
-    rows = p.wait_rows(plp, _seller(plp), COMMISSION, -amount, n)
-    assert len(rows) == n, rows
-    got = stack.psql(
-        f"SELECT reference_id FROM wallet_ledger WHERE id = {stack.sql_lit(rows[-1]['id'])}",
-        check=False,
-    )
-    assert got.stdout.strip() == _paid(plp)["tx"], got.stderr.strip()[:300] or got.stdout
 
 
 # ── GetOrderSettlement ───────────────────────────────────────────────────
@@ -169,20 +132,8 @@ def settlement_reports(plp, commission, reversed_, deducted, rate):
     assert {k: got[k] for k in want} == want, got
 
 
-@then("the settlement credited amount is the order's total amount plus its platform discount")
-def settlement_credited(plp):
-    assert _fields(_last(plp))["credited"] == _facts(plp)["credit"]
-
-
 @then("the settlement net equals the seller's balance growth")
 def settlement_net_is_balance(plp):
     net = _fields(_last(plp))["net"]
     grew = p.balance(plp, _seller(plp)) - plp.data["balance0"]
     assert net == grew, f"net {net}, balance grew by {grew}: {p.ledger(plp, _seller(plp))}"
-
-
-# ── refunds ──────────────────────────────────────────────────────────────
-
-
-# ── held net of commission ───────────────────────────────────────────────
-# ── store constraints ────────────────────────────────────────────────────

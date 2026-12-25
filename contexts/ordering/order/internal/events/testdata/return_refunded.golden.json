@@ -1,0 +1,36 @@
+{
+  "envelope": {
+    "eventId": "5d774d15-941f-5481-987b-d0bbe63ffaa2",
+    "type": "platform.order.v1.ReturnRefunded",
+    "occurredAt": "2026-12-04T09:30:00Z"
+  },
+  "payload": {
+    "returnId": "return-1",
+    "orderId": "order-1",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "refundAmount": "120000",
+    "currency": "VND",
+    "refundedAt": "2026-12-04T09:30:00Z",
+    "items": [
+      {
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "sellerId": "seller-1",
+        "quantity": 2,
+        "unitPrice": "100000",
+        "currency": "VND"
+      },
+      {
+        "listingId": "listing-2",
+        "sellerId": "seller-1",
+        "quantity": 1,
+        "unitPrice": "100000",
+        "currency": "VND"
+      }
+    ],
+    "paidAt": "2026-12-01T09:30:00Z",
+    "goodsAmount": "270000",
+    "cumulativeRefundedAmount": "120000"
+  }
+}

@@ -107,7 +107,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 #### Scenario: Hide a review end to end
 - **WHEN** an admin hides a review through the gateway with reason "spam link"
 - **THEN** ListReviews through the gateway no longer returns it, the listing summary excludes it, and QueryAuditLog (admin) returns one event with action `review.hide`, target_id the review id, actor_id the admin's id and the reason in metadata
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "Hide a review end to end"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewUpdatesSummaries`, `TestHideReviewAuditEventFields`; `edge/gateway/internal/edge/policy_edge_hidereview_test.go` `TestHideReviewNonAdminPermissionDenied`; `contexts/community/engagement/internal/upstream/audit_test.go` `TestAuditClientUsesServicePrincipal`; `contexts/audit/audit/internal/rpc/audit_test.go` `TestWriteAuditEventServicePrincipalMayActOnBehalf`; `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsExcludesHidden`
 
 #### Scenario: Re-hide writes no second audit event, end to end
 - **WHEN** the admin hides the same review a second time through the gateway

@@ -72,6 +72,7 @@ action, and `src/app/loading.tsx` SHALL render a skeleton that reserves the layo
 
 - **WHEN** a user opens `/does-not-exist`
 - **THEN** the page shows a "not found" result with a visible link back to `/`, and the HTTP status is 404
+- **VERIFIED BY**: `apps/buyer/src/app/shells.test.tsx` `not-found shows a 404 result with a link home`
 
 #### Scenario: A thrown page error is recoverable
 

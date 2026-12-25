@@ -677,6 +677,7 @@ func TestRunIndexerFailsStartupOnAnEmptyTopic_BR7(t *testing.T) {
 		"order topic":      func(s *config.IndexerSettings) { s.Events.OrderTopic = "" },
 		"engagement topic": func(s *config.IndexerSettings) { s.Events.EngagementTopic = "" },
 		"listing topic":    func(s *config.IndexerSettings) { s.Events.ListingTopic = "" },
+		"identity topic":   func(s *config.IndexerSettings) { s.Events.IdentityTopic = "" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			stub := &indexStub{updates: map[string]string{}}

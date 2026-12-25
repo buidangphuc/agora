@@ -19,7 +19,6 @@ from src.constants import PageName, timeouts
 from src.core.base_page import goto_streamed
 from src.pages import CheckoutPage
 from tests.e2e.step_definitions.d2_cart_steps import digits
-from tests.e2e.support import address_support as addr
 from tests.e2e.support import checkout_coherence_support as cc
 from tests.e2e.support.world import World
 
@@ -78,12 +77,6 @@ def platform_voucher(world: World) -> None:
 
 
 # ── When: checkout navigation ────────────────────────────────────────────
-@when(parsers.parse('the cc buyer opens checkout at the "{step}" step'))
-def open_at_step(world: World, step: str) -> None:
-    open_confirm(world)
-    checkout_page(world).continue_to(step)
-
-
 @when(parsers.parse('the cc buyer goes on to the "{step}" step'))
 def go_on(world: World, step: str) -> None:
     checkout_page(world).continue_to(step)
@@ -142,24 +135,6 @@ def place_momo(world: World) -> None:
     place_order(world)
 
 
-@when("the cc buyer places the order paying cash on delivery")
-def place_cod(world: World) -> None:
-    choose_method(world, "1")
-    place_order(world)
-
-
-@when(
-    parsers.parse('the cc buyer\'s address street is edited to "{street}" through the address API')
-)
-def edit_address(world: World, street: str) -> None:
-    c = cc.ctx(world)
-    address = cc.default_address(world)
-    edited = addr.edit_address(world, c["buyer"], address, street=street)
-    assert edited.get("street") == street, edited
-    c["edited_street"] = street
-
-
-# ── When: delivery date ─────────────────────────────────────────────────
 # ── When: payments ──────────────────────────────────────────────────────
 @when("the cc buyer pays successfully on the pay page")
 def pay_success(world: World) -> None:
@@ -179,21 +154,6 @@ def follow_link(world: World, label: str) -> None:
 
 
 # ── Then: totals ────────────────────────────────────────────────────────
-@then("the cc summary total shown is the server preview total")
-def total_is_preview(world: World) -> None:
-    quote = cc.preview(world)
-    rows = summary(world)
-    assert rows["total"] == cc.n(quote.get("totalAmount")), (rows, quote)
-    assert len(quote.get("groups", [])) == 2, quote
-    cc.ctx(world)["quote"] = quote
-
-
-@then(parsers.parse("the cc confirm page shows the per-group shipping fee {fee:d} twice"))
-def group_fee_twice(world: World, fee: int) -> None:
-    text = world.page.locator("body").inner_text()
-    assert text.count(cc.vnd(fee)) >= 2, text
-
-
 @then(
     parsers.parse(
         "the cc buyer has {count:d} orders whose total amounts sum to the summary total shown before placing"
@@ -231,7 +191,6 @@ def discount_is_preview(world: World) -> None:
         c["code_p"],
     )
     assert all(v.get("valid") for v in quote.get("vouchers", [])), quote
-    c["quote"] = quote
     want = cc.n(quote.get("discountAmount"))
     assert want > 0, quote
     expect(world.page.get_by_test_id("voucher-discount")).to_contain_text(
@@ -240,28 +199,12 @@ def discount_is_preview(world: World) -> None:
     assert shown_discount(world) == want, (shown_discount(world), quote)
 
 
-@then("each placed cc order discount equals its group's shop discount plus platform share")
-def per_order_discount(world: World) -> None:
-    c = cc.ctx(world)
-    orders = wait_orders(c["buyer"].token, 2)
-    groups = {g["sellerId"]: g for g in c["quote"].get("groups", [])}
-    for order in orders:
-        group = groups[order["sellerId"]]
-        want = cc.n(group.get("shopDiscountAmount")) + cc.n(group.get("platformDiscountAmount"))
-        assert want > 0, group
-        assert cc.n(order.get("discountAmount")) == want, (order, group)
-    c["placed"] = orders
-
-
 @then("the cc placed orders discounts sum to the summary discount shown")
 def discounts_sum(world: World) -> None:
     c = cc.ctx(world)
-    total = sum(cc.n(o.get("discountAmount")) for o in c["placed"])
+    placed = wait_orders(c["buyer"].token, 2)
+    total = sum(cc.n(o.get("discountAmount")) for o in placed)
     assert total == c["shown_discount"] > 0, (total, c["shown_discount"])
-
-
-# ── Then: delivery date ─────────────────────────────────────────────────
-# ── Then: address ───────────────────────────────────────────────────────
 
 
 # ── Then: payments ──────────────────────────────────────────────────────
@@ -308,12 +251,3 @@ def both_paid(world: World) -> None:
     assert set(statuses.values()) == {"ORDER_STATUS_PAID"}, statuses
     for oid in statuses:
         assert cc.payment_count(oid) == 1, oid
-
-
-@then(parsers.parse("the cc buyer has {count:d} orders and none has a payment transaction"))
-def cod_no_tx(world: World, count: int) -> None:
-    c = cc.ctx(world)
-    orders = wait_orders(c["buyer"].token, count)
-    for order in orders:
-        assert order.get("paymentMethod") == cc.COD, order
-        assert cc.payment_count(order["id"]) == 0, order

@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -189,5 +190,16 @@ describe("KycQueueView", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận" }));
     expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
     expect(reviewKycAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("KycQueueView accessibility", () => {
+  it("the queue and the reject dialog without a reason have no axe violations", async () => {
+    view([row(), row({ id: "k-2" })], { nextCursor: "c1" });
+    expect(await violations(document.body)).toEqual([]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Từ chối" })[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

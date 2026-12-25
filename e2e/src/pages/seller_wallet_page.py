@@ -14,10 +14,6 @@ class SellerWalletPage(BasePage):
     name = "seller wallet"
 
     @property
-    def balance_label(self) -> Locator:
-        return self.page.get_by_text("Số dư khả dụng", exact=True).first
-
-    @property
     def payout_button(self) -> Locator:
         return self.page.get_by_role("button", name="Rút tiền", exact=True)
 

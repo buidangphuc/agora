@@ -13,12 +13,12 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 - **WHEN** any page (`/`, `/login`, `/admin/audit`) is requested
 - **THEN** the response contains the header `Referrer-Policy` with the value `strict-origin-when-cross-origin`
 - **AND** the `Content-Security-Policy` header is still present
-- **VERIFIED BY**: `apps/buyer/next.config.test.ts` `headers() sets Referrer-Policy and keeps CSP`
+- **VERIFIED BY**: `apps/buyer/next.config.test.ts` `headers() sets Referrer-Policy and keeps CSP`, `apps/admin/next.config.test.ts` `keeps the strict referrer policy and forbids framing`
 
 #### Scenario: Referrer hygiene: a weaker Referrer-Policy value is not configured
 - **WHEN** the `headers()` result is inspected for all sources
 - **THEN** exactly one `Referrer-Policy` entry exists, and the configuration does not contain a weaker value such as `unsafe-url`, `no-referrer-when-downgrade` or `origin-when-cross-origin`
-- **VERIFIED BY**: `next.config.test.ts` `weaker Referrer-Policy is not configured`
+- **VERIFIED BY**: `apps/buyer/next.config.test.ts` `weaker Referrer-Policy is not configured`
 
 ### Requirement: Login and admin pages send no referrer
 

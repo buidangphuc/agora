@@ -19,6 +19,7 @@ gateway-forwarded principal; the gateway stays a plain forwarder.
 
 - **WHEN** a signed-in seller requests `GetSellerFunnel` for their own id
 - **THEN** the funnel is returned
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/handler_test.go` `TestSellerReadsOwnFunnel`
 
 #### Scenario: A seller cannot read another seller's revenue
 

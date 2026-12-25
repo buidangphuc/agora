@@ -110,6 +110,9 @@ async def test_explore_then_promote_then_list():
 
     assert explored.json()["new_candidate_count"] == 1
     assert promoted.json()["total_promoted"] == 1
+    assert [
+        (tag["slug"], tag["is_canonical"]) for tag in promoted.json()["promoted_tags"]
+    ] == [("cong-suat-77w", True)]
     by_slug = {t["slug"]: t for t in listed.json()["tags"]}
     assert "77 w" in by_slug["cong-suat-77w"]["synonyms"]
 

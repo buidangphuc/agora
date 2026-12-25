@@ -90,6 +90,9 @@ func (r *PostgresAddressRepository) Create(ctx context.Context, a Address) (Addr
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := lockUser(ctx, tx, a.UserID); err != nil {
+		return Address{}, err
+	}
 	// If this is the first address or marked default, reset other defaults
 	if a.IsDefault {
 		if _, err := tx.Exec(ctx, `UPDATE user_addresses SET is_default = false WHERE user_id = $1`, a.UserID); err != nil {
@@ -126,6 +129,9 @@ func (r *PostgresAddressRepository) Update(ctx context.Context, a Address) (Addr
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if a.IsDefault {
+		if err := lockUser(ctx, tx, a.UserID); err != nil {
+			return Address{}, err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE user_addresses SET is_default = false WHERE user_id = $1`, a.UserID); err != nil {
 			return Address{}, fmt.Errorf("reset default: %w", err)
 		}
@@ -168,6 +174,9 @@ func (r *PostgresAddressRepository) SetDefault(ctx context.Context, id, userID s
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := lockUser(ctx, tx, userID); err != nil {
+		return Address{}, err
+	}
 	if _, err := tx.Exec(ctx, `UPDATE user_addresses SET is_default = false WHERE user_id = $1`, userID); err != nil {
 		return Address{}, fmt.Errorf("reset default: %w", err)
 	}

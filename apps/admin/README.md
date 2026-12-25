@@ -89,6 +89,7 @@ Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `buil
 
 ## 5. Known gaps
 
+- `/admin/users` shows an erased account (`USER_STATUS_DELETED`) as active: `fromPb` in `src/lib/gateway/users.ts` does not know the status, and the status filter does not offer it. The status form of such a row is refused by `identity` (`FAILED_PRECONDITION`).
 - `/admin/eval/labelers` and `/admin/eval/batches` have no entry in the navigation (`src/components/shell/nav.ts`); an admin opens them by URL.
 - Duplicated with `apps/buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
 - Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.

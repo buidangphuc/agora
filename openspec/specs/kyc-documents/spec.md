@@ -20,7 +20,7 @@ from 1 to 5 MiB, and SHALL allow at most 10 open grants per user.
 #### Scenario: Upload that differs from the signature is refused by storage
 - **WHEN** the seller PUTs a body of a different content type or length than the one requested to `upload_url`
 - **THEN** the storage endpoint refuses the request with 403 and no object exists under `doc_ref`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Upload that differs from the signature is refused by storage
+- **VERIFIED BY**: `contexts/identity/verification/internal/objects/objects_test.go` `TestMinioStorageBehaviour`; `contexts/identity/verification/internal/objects/objects_test.go` `TestPresignPutSignsContentTypeAndLength`
 
 #### Scenario: Invalid type or size is rejected
 - **WHEN** a seller calls `CreateKycUploadUrl` with `image/gif`, or with `size_bytes` 0, or with `size_bytes` 5242881
@@ -51,7 +51,7 @@ unused, unexpired and uploaded with the granted size and content type, and keys 
 #### Scenario: Submit with one uploaded document
 - **WHEN** a seller uploads one image to a granted `doc_ref` and calls `SubmitKyc` with `doc_type` `national_id` and that `doc_ref`
 - **THEN** the call returns status `PENDING` and `GetVerificationStatus` for the seller returns `PENDING`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Submit with one uploaded document
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestSubmitKycWithOneUploadedDocument`; `contexts/identity/verification/internal/store/documents_test.go` `TestSubmitWithDocumentsHappyPath`
 
 #### Scenario: Submit with three documents
 - **WHEN** a seller uploads three granted objects and calls `SubmitKyc` with one `doc_ref` and two `additional_doc_refs`
@@ -188,12 +188,12 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Admin opens a document
 - **WHEN** an admin calls `GetKycDocumentUrl` with a pending submission id and index 0
 - **THEN** the response `expires_at` is 5 minutes (+-30 s) ahead, a GET of `url` returns the uploaded bytes, and `audit` holds exactly one `kyc.document_view` event by that admin for that submission
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Admin opens a document
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/kyc_queue.feature` `KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry`; `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetKycDocumentUrlAdminOpensDocument`; `contexts/identity/verification/internal/objects/objects_test.go` `TestMinioStorageBehaviour`
 
 #### Scenario: Audit outage blocks the document
 - **WHEN** `audit` is unavailable and an admin calls `GetKycDocumentUrl`
 - **THEN** the call fails `UNAVAILABLE` and the response contains no `url`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Audit outage blocks the document
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetKycDocumentUrlAuditOutageBlocksDocument`
 
 #### Scenario: Index out of range or unknown submission
 - **WHEN** an admin calls `GetKycDocumentUrl` with index 3 on a submission with 3 documents, or with an unknown submission id
@@ -213,7 +213,7 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Bucket is not publicly readable
 - **WHEN** an anonymous client requests an object in `kyc-documents` without a signature
 - **THEN** the storage endpoint refuses the request with 403 and the bucket is configured with default server-side encryption
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Bucket is not publicly readable
+- **VERIFIED BY**: `contexts/identity/verification/internal/objects/objects_test.go` `TestMinioStorageBehaviour`; `contexts/identity/verification/internal/objects/compose_init_test.go` `TestComposeInitMakesPrivateEncryptedBucket`
 
 ### Requirement: Public badge exposes only a boolean
 
@@ -240,12 +240,13 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 `verification` SHALL delete the stored documents of a REJECTED submission 90 days after its rejection and of a superseded
 submission 90 days after its supersession, keep VERIFIED unsuperseded documents while the account exists, and on
 `identity.events/UserErased` SHALL delete all objects and rows of that user idempotently, with own consumer group and DLQ
-`identity.events.verification.dlq`.
+`identity.events.verification.dlq`. The upload grants of that user SHALL lose their owner and count as unused instead of being
+deleted at once, so that the sweep of abandoned grants also deletes an object uploaded later through a URL that was still valid.
 
 #### Scenario: Rejected documents are deleted after 90 days
 - **WHEN** the sweeper runs on a submission rejected 91 days ago
 - **THEN** its objects no longer exist in the bucket, `GetKycDocumentUrl` for it fails `NOT_FOUND`, and its status remains `REJECTED`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Rejected documents are deleted after 90 days
+- **VERIFIED BY**: `contexts/identity/verification/internal/retention/sweeper_test.go` `TestScenarioRejectedDocumentsAreDeletedAfter90Days`; `contexts/identity/verification/internal/verification/verification_test.go` `TestDocumentKeyOfSweptDocumentIsNotFound`; `contexts/identity/verification/internal/app/retention_run_test.go` `TestRunSweepsRejectedDocumentsAfterRetention`
 
 #### Scenario: Documents inside the window are kept
 - **WHEN** the sweeper runs on a submission rejected 89 days ago, and on a verified unsuperseded submission
@@ -281,6 +282,11 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 - **WHEN** MinIO is unavailable while `UserErased` is consumed and stays unavailable past the retry limit
 - **THEN** the event lands on `identity.events.verification.dlq` and no database row of that user was deleted before the object delete succeeded
 - **VERIFIED BY**: `verification` `internal/events` `TestUserErasedStorageOutageRetriesThenDLQ`
+
+#### Scenario: An upload after the erasure is swept
+- **WHEN** `UserErased` was consumed twice, a document is then uploaded through a URL issued before the erasure, for a grant that was submitted and for one that was not, and the sweeper runs 2 hours after the grant expired
+- **THEN** the document is no longer in storage, no row is left, and a submission with that grant was refused
+- **VERIFIED BY**: `contexts/identity/verification/internal/events/user_erased_late_upload_pg_test.go` `TestDocumentUploadedAfterErasureWithAStillValidURLIsSwept`
 
 ### Requirement: Gateway exposes the new RPCs with the right policy
 
@@ -335,3 +341,22 @@ The `verification` retention sweeper SHALL, on every tick, delete every upload g
 - **WHEN** a submission marks the grant used between the sweeper's selection and its row delete
 - **THEN** the grant row is not deleted
 - **VERIFIED BY**: `verification` `internal/store` `TestDeleteAbandonedGrantSkipsUsed`
+
+### Requirement: One current submission per user
+
+`SubmitKyc` calls of one user SHALL take effect one after another, whatever documents they use. The last one SHALL be the only submission without `superseded_at` and the latest submission of the user.
+
+#### Scenario: Concurrent submissions leave one current submission
+- **WHEN** three `SubmitKyc` calls of one user with different documents overlap
+- **THEN** all succeed, exactly one submission has no `superseded_at`, and 91 days later only its document is still in storage
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/submit_supersede_race_pg_test.go` `TestConcurrentSubmitsOfOneUserLeaveOneCurrentSubmission`
+
+#### Scenario: The submission that finishes last is the latest
+- **WHEN** a submission that started first commits after a second submission of the same user
+- **THEN** it is the current submission and the one that `GetVerificationStatus` reads
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/submit_supersede_race_pg_test.go` `TestTheSubmissionThatFinishesLastIsTheLatestAndTheCurrentOne`
+
+#### Scenario: A failed submission supersedes nothing
+- **WHEN** a user has one submission and a second `SubmitKyc` fails at any step of its transaction
+- **THEN** no submission or document is stored, the grants stay unused and the first submission stays the current one
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/submit_test.go` `TestSubmitWithDocumentsFailureAtEachStepStoresNothing`

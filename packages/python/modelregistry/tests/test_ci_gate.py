@@ -19,7 +19,7 @@ def test_a_library_change_selects_the_library_check():
     unit_path = ROOT / "tools/asdlc/unit_path.sh"
     out = subprocess.run(["bash", str(unit_path), "modelregistry"], capture_output=True, text=True, check=True).stdout
     assert out.strip() == LIBRARY
-    assert "if shared_selected modelregistry; then check_unit check_python modelregistry" in GATE
+    assert re.search(r"(?m)^\s*if shared_selected modelregistry\b.*; then check_unit check_python modelregistry\b", GATE)
     assert re.search(r"(?m)^\[ \$\{#JOBS\[@\]\} -eq 0 \] && JOBS=\(.*\bpython\b.*\)$", GATE), "python is not a default job"
 
 

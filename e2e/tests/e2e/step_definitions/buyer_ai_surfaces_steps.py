@@ -18,7 +18,6 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
-from tests.e2e.flows import stop_container
 from tests.e2e.step_definitions.ai_interaction_steps import (
     _ask,
     _assistant,
@@ -26,12 +25,10 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
     _x,
     ensure_answerable,
 )
-from tests.e2e.support import ai_events_support as ai
 from tests.e2e.support import eval_stack as st
 from tests.e2e.support import labeler_role_support as lr
+from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
-
-_PLACEMENT = "assistant.suggestions"
 
 
 def _base(world: World) -> str:
@@ -57,22 +54,8 @@ def _utf8(text: str) -> str:
 
 @given("the browser records assistant replies")
 def records_replies(world: World) -> None:
-    actions: list[str] = []
-    streams: list[str] = []
     bodies: list[str] = []
-    x = _x(world)
-    x.update(ai_action_urls=actions, ai_stream_urls=streams, ai_action_bodies=bodies)
-
-    def on_request(request) -> None:  # noqa: ANN001
-        if "/api/assistant/stream" in request.url:
-            streams.append(request.url)
-        elif (
-            request.method == "POST"
-            and "/assistant" in request.url
-            and "next-action" in request.headers
-            and (request.post_data or "[]") != "[]"
-        ):
-            actions.append(request.url)
+    _x(world)["ai_action_bodies"] = bodies
 
     def on_route(route) -> None:  # noqa: ANN001
         req = route.request
@@ -87,7 +70,6 @@ def records_replies(world: World) -> None:
         else:
             route.continue_()
 
-    world.page.on("request", on_request)
     world.page.route("**/assistant*", on_route)
 
 
@@ -97,57 +79,7 @@ def open_and_ask(world: World, question: str) -> None:
     goto_streamed(world.page, f"{_base(world)}/assistant")
     _ask(world, question)
     expect(_cards(world).first).to_be_visible(timeout=timeouts.LONG)
-    _x(world)["ai_reply_text"] = _assistant(world).ai_replies.last.inner_text()
     world.page.wait_for_timeout(1_000)
-
-
-@then("the assistant page made exactly 1 assistant action request and 0 stream requests")
-def one_call_no_stream(world: World) -> None:
-    x = _x(world)
-    assert len(x["ai_action_urls"]) == 1, x["ai_action_urls"]
-    assert not x["ai_stream_urls"], x["ai_stream_urls"]
-
-
-@then("the assistant bubble text equals the reply text of that response")
-def bubble_equals_reply(world: World) -> None:
-    x = _x(world)
-    body = "\n".join(_action_bodies(world))
-    lines = [ln.strip() for ln in x["ai_reply_text"].splitlines() if len(ln.strip()) >= 12]
-    assert lines, "the assistant bubble has no text"
-    first = lines[0]
-    encoded = json.dumps(first, ensure_ascii=False)[1:-1]
-    assert (
-        first in body or encoded in body
-    ), f"bubble line {first!r} is not part of the unary response {[b[:200] for b in _action_bodies(world)]}"
-
-
-@then(parsers.parse("the response status is {status:d}"))
-def status_is(world: World, status: int) -> None:
-    assert _x(world)["post_status"] == status, _x(world)["post_status"]
-
-
-def _impressions(world: World) -> list[dict]:
-    return [b for b in ai.all_beacons(world) if b.get("type") == "impression"]
-
-
-def _wait_impressions(world: World) -> list[dict]:
-    deadline = 15_000
-    waited = 0
-    while waited < deadline:
-        found = [i for i in _impressions(world) if i.get("placementId") == _PLACEMENT]
-        if found:
-            break
-        world.page.wait_for_timeout(500)
-        waited += 500
-    world.page.wait_for_timeout(int(ai.SETTLE_S * 1000))
-    return [i for i in _impressions(world) if i.get("placementId") == _PLACEMENT]
-
-
-@then("the assistant impression positions are 1 up to the number of cards")
-def positions(world: World) -> None:
-    found = _wait_impressions(world)
-    got = sorted(int(i.get("position", 0)) for i in found)
-    assert got == list(range(1, len(found) + 1)), got
 
 
 _HEX32 = re.compile(r"[0-9a-f]{32}")
@@ -171,7 +103,6 @@ def _record_feedback(world: World) -> dict:
     if _x(world).get("fb_listening"):
         return fb
     _x(world)["fb_listening"] = True
-    ask_count = len(_x(world)["ai_action_urls"])
 
     def on_request(request) -> None:  # noqa: ANN001
         if (
@@ -186,7 +117,6 @@ def _record_feedback(world: World) -> dict:
         if req.method == "POST" and "next-action" in req.headers and "/assistant" in req.url:
             fb["responses"].append(response)
 
-    fb["asks_before"] = ask_count
     world.page.on("request", on_request)
     world.page.on("response", on_response)
     return fb
@@ -216,27 +146,6 @@ def _wait_feedback(world: World, n: int = 1) -> None:
         if len(_x(world)["fb_calls"]["responses"]) >= n:
             return
         world.page.wait_for_timeout(250)
-
-
-@given("eval is stopped")
-def eval_stopped(world: World) -> None:
-    name = os.getenv("EVAL_CONTAINER", "agora-eval-1")
-    world.add_cleanup(stop_container(name))
-    _x(world)["eval_stopped"] = True
-
-
-@then(
-    "the latest assistant reply shows exactly 1 thumbs up button and 1 thumbs down button, "
-    "both enabled and none pressed"
-)
-def thumbs_present(world: World) -> None:
-    up, down = _thumbs(world, "up"), _thumbs(world, "down")
-    expect(up).to_have_count(1, timeout=timeouts.DEFAULT)
-    expect(down).to_have_count(1, timeout=timeouts.DEFAULT)
-    expect(up).to_be_enabled()
-    expect(down).to_be_enabled()
-    expect(up).to_have_attribute("aria-pressed", "false")
-    expect(down).to_have_attribute("aria-pressed", "false")
 
 
 def _buyer_session(world: World) -> tuple[str, str]:
@@ -286,11 +195,6 @@ def click_thumbs(world: World, which: str) -> None:
     world.page.wait_for_timeout(1_000)
 
 
-@then("the thumbs up button is pressed")
-def up_pressed(world: World) -> None:
-    expect(_thumbs(world, "up")).to_have_attribute("aria-pressed", "true", timeout=timeouts.DEFAULT)
-
-
 @then(
     "the feedback call for the latest reply request id was answered with status 200 and stored true"
 )
@@ -331,3 +235,10 @@ def covert_label_exists(world: World) -> None:
             break
         time.sleep(1)
     assert count >= 1, f"no covert label stored for {request_id}"
+
+
+@then(parsers.parse('the gateway refuses that buyer the eval review queue with "{code}"'))
+def gateway_refuses_review_queue(world: World, code: str) -> None:
+    token = _buyer_session(world)[1]
+    resp = ue.call("/platform.eval.v1.EvalAdminService/ListReviewItems", {}, token)
+    assert (resp.status_code, ue.code_of(resp)) == (403, code), resp.text

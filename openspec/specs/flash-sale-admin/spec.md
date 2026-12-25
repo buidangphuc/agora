@@ -51,7 +51,7 @@ Lets an admin list, create, edit and cancel flash-sale campaigns, with validatio
 #### Scenario: Cancel stops new holds, keeps existing holds and sold
 - **WHEN** an admin cancels an active campaign that has 2 units sold and 1 unit held, then a buyer tries to reserve 1 unit, then the held unit commits
 - **THEN** the new reserve returns reserved=false reason `not_active`, the commit returns OK, and the campaign shows stock_sold 3
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Cancel stops new holds, keeps existing holds and sold"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_cancel_test.go` `TestCancelCampaignStopsNewHoldsKeepsExistingAndSold`, `TestCancelledCampaignNotActive`; `contexts/growth/promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`; `contexts/growth/promotion/internal/store/flashsale_campaign_test.go` `TestCancelKeepsExistingHoldsAndSold_CancelStopsNewHoldsKeepsExisting`, `TestActiveQueriesExcludeCancelled`, `TestCancelRacesReserve`
 
 #### Scenario: Cancel is audited before the write
 - **WHEN** an admin cancels a campaign
@@ -286,7 +286,7 @@ Every active-campaign read SHALL exclude a campaign whose `cancelled_at` is set:
 #### Scenario: Cancel removes the campaign from the active read
 - **WHEN** an admin cancels an active campaign and anyone calls `GetActiveFlashSale` for its listing
 - **THEN** the response has `active=false`
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCancelledCampaignNotActive`; e2e `features/promo/promotion_admin_campaigns.feature` `Cancel stops new holds, keeps existing holds and sold`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCancelledCampaignNotActive`
 
 #### Scenario: Cancelled campaigns are not listed as active
 - **WHEN** one active and one cancelled campaign are in window and `ListActiveCampaigns` is called

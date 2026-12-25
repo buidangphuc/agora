@@ -200,7 +200,7 @@ func computeDiscount(v store.Voucher, subtotal int64) int64 {
 	var d int64
 	switch v.DiscountType {
 	case discountTypePercent:
-		d = subtotal * v.DiscountValue / 100
+		d = subtotal/100*v.DiscountValue + subtotal%100*v.DiscountValue/100
 		if v.MaxDiscount > 0 && d > v.MaxDiscount {
 			d = v.MaxDiscount
 		}

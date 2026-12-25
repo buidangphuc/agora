@@ -12,17 +12,17 @@ The infra compose stack SHALL run an MLflow server of version 3.18.2 reachable a
 #### Scenario: Server is up with the pinned version
 - **WHEN** the infra stack is started and `GET http://localhost:5050/version` is called
 - **THEN** the response status is 200 and the body is `3.18.2`
-- **VERIFIED BY**: `e2e/tests/e2e/features/model_registry/model_registry.feature` `mlflow_server_up`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/test_infra_config.py` `test_mlflow_pinned_v3_18_2_on_5050`
 
 #### Scenario: A run and a registered model version are stored with artifacts in MinIO
 - **WHEN** a client logs one run with a model artifact and creates a version of registered model `e2e-registry-probe` against `http://localhost:5050`
 - **THEN** the version exists in the registry and the artifact object exists in bucket `mlflow-artifacts`
-- **VERIFIED BY**: `e2e/tests/e2e/features/model_registry/model_registry.feature` `run_and_artifact_stored`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/integration/test_real_server.py` `test_run_and_artifact_are_stored_in_minio`; `packages/python/modelregistry/tests/test_infra_config.py` `test_mlflow_artifacts_on_minio`
 
 #### Scenario: Bucket creation is idempotent
 - **WHEN** `minio-init` runs a second time on a stack where `mlflow-artifacts` already exists
 - **THEN** the job exits with status 0 and the bucket and its objects are unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/model_registry/model_registry.feature` `bucket_init_idempotent`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/integration/test_real_server.py` `test_a_second_init_run_keeps_the_stored_objects`; `packages/python/modelregistry/tests/test_registry_bucket.py` `test_minio_init_only_creates_the_registry_bucket`; `packages/python/modelregistry/tests/test_infra_config.py` `test_minio_init_creates_registry_bucket_idempotently`
 
 #### Scenario: Backend store is not the shared postgres
 - **WHEN** the rendered infra compose config is inspected

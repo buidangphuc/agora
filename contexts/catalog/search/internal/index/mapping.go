@@ -65,6 +65,7 @@ const indexMapping = `{
           "name":        { "type": "text" },
           "price":       { "type": "long" },
           "stock":       { "type": "integer" },
+          "stock_version": { "type": "long" },
           "is_in_stock": { "type": "boolean" },
           "attrs":       { "type": "keyword" }
         }
@@ -100,6 +101,7 @@ const additiveMapping = `{
         "name":        { "type": "text" },
         "price":       { "type": "long" },
         "stock":       { "type": "integer" },
+        "stock_version": { "type": "long" },
         "is_in_stock": { "type": "boolean" },
         "attrs":       { "type": "keyword" }
       }

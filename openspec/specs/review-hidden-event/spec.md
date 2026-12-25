@@ -61,7 +61,7 @@ With the e2e stack running, an admin hide through the gateway SHALL produce one 
 #### Scenario: Review hidden event: admin hide appears on engagement.events
 - **WHEN** an admin hides a buyer's review through the gateway
 - **THEN** within 30 s exactly one `ReviewHidden` envelope for that review id and its listing id appears on `engagement.events`, keyed by the listing id, and its payload does not contain the hide reason
-- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_hide_fact_test.go` `TestHideReviewEnqueuesReviewHiddenOnce`, `TestReviewHiddenFactOmitsAdminAndReason`; `contexts/community/engagement/internal/events/relay_test.go` `TestRelayPublishesPerKeyInOrder`
 
 #### Scenario: Review hidden event: repeated hide publishes nothing new
 - **WHEN** an admin hides the same review twice through the gateway
@@ -76,4 +76,4 @@ With the e2e stack running, an admin hide through the gateway SHALL produce one 
 #### Scenario: Review hidden event: analytics records review_hidden
 - **WHEN** an admin hides a review through the gateway
 - **THEN** within 30 s `analytics` holds one `review_hidden` record for that review id and listing id, using the query surface defined by `analytics-review-hidden`
-- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/engagement_test.go` `TestEngagementFactFromEnvelopeReviewHidden`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestReviewHiddenIdempotent`

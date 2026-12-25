@@ -1,0 +1,92 @@
+{
+  "source": "recorded from flipt/flipt:v1.54.0",
+  "flipt_image": "flipt/flipt:v1.54.0",
+  "exchanges": {
+    "treatment_with_model_target": {
+      "request": {
+        "namespaceKey": "default",
+        "flagKey": "arm-treatment",
+        "entityId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "context": {}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "match": true,
+          "segmentKeys": [
+            "everyone"
+          ],
+          "reason": "MATCH_EVALUATION_REASON",
+          "variantKey": "treatment",
+          "variantAttachment": "{\"model_target\":\"openai:fake-b\"}",
+          "requestId": "4bb9753e-7ace-4141-ba41-33a432584cab",
+          "requestDurationMillis": 0.95553,
+          "timestamp": "2026-12-24T13:33:06.847657479Z",
+          "flagKey": "arm-treatment"
+        }
+      }
+    },
+    "control_without_attachment": {
+      "request": {
+        "namespaceKey": "default",
+        "flagKey": "arm-control",
+        "entityId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "context": {}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "match": true,
+          "segmentKeys": [
+            "everyone"
+          ],
+          "reason": "MATCH_EVALUATION_REASON",
+          "variantKey": "control",
+          "variantAttachment": "",
+          "requestId": "a6abae33-53b9-48dd-8f02-ec5d95a79675",
+          "requestDurationMillis": 0.506349,
+          "timestamp": "2026-12-24T13:33:06.852402378Z",
+          "flagKey": "arm-control"
+        }
+      }
+    },
+    "disabled_flag": {
+      "request": {
+        "namespaceKey": "default",
+        "flagKey": "arm-off",
+        "entityId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "context": {}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "match": false,
+          "segmentKeys": [],
+          "reason": "FLAG_DISABLED_EVALUATION_REASON",
+          "variantKey": "",
+          "variantAttachment": "",
+          "requestId": "32a9d663-665e-4bad-8630-2b559d86e0a4",
+          "requestDurationMillis": 0.24455,
+          "timestamp": "2026-12-24T13:33:06.854968834Z",
+          "flagKey": "arm-off"
+        }
+      }
+    },
+    "missing_flag": {
+      "request": {
+        "namespaceKey": "default",
+        "flagKey": "absent",
+        "entityId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "context": {}
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "code": 5,
+          "message": "flag \"default/absent\" not found",
+          "details": []
+        }
+      }
+    }
+  }
+}

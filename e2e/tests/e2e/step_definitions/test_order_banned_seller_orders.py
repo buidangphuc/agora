@@ -69,13 +69,6 @@ def given_paid_checkout(oic, buyer, first, n, a, second, m, b):
         _pay(oic, actor, oic.orders[slot])
 
 
-@given(parsers.parse('"{buyer}" has paid the order "{slot}" for {qty:d} of "{listing}"'))
-def given_paid(oic, buyer, slot, qty, listing):
-    b = oic.actors[buyer]
-    oic.orders[slot] = ol.place(oic, b, listing, qty, BANK)
-    _pay(oic, b, oic.orders[slot])
-
-
 @given(
     parsers.parse('"{buyer}" has the cash-on-delivery order "{slot}" for {qty:d} of "{listing}"')
 )
@@ -159,19 +152,3 @@ def then_on_sale(oic, listing, stock):
 def then_new_order_stays(oic, buyer, qty, listing):
     b = oic.actors[buyer]
     s.stays_status(oic, b, ol.place(oic, b, listing, qty, COD), s.PENDING, seconds=HOLD_S)
-
-
-@then(parsers.parse('the listing "{listing}" leaves the store'))
-def then_leaves_store(oic, listing):
-    _wait_listing(oic, listing, 404)
-
-
-@then(
-    parsers.parse(
-        'the order "{paid}" stays Paid and the order "{cash}" stays Pending for "{buyer}"'
-    )
-)
-def then_kept(oic, paid, cash, buyer):
-    b = oic.actors[buyer]
-    s.stays_status(oic, b, oic.orders[paid], s.PAID, seconds=HOLD_S)
-    s.stays_status(oic, b, oic.orders[cash], s.PENDING, seconds=1)

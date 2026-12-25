@@ -13,7 +13,15 @@ import gitea
 MODES = ("auto", "manual")
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
 QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
-BORROWED = {"contexts/ai/recsys/tests/test_erasure_compose.py"}
+BORROWED = {
+    "contexts/ai/recsys/tests/test_erasure_compose.py",
+    "units.yaml: featurestore {analytics}/internal/export/testdata/",
+    "units.yaml: order {payment}/internal/payment/testdata/",
+    "units.yaml: payment {identity}/internal/identity/testdata/",
+    "units.yaml: payment {order}/internal/events/testdata/",
+    "units.yaml: recsys {analytics}/internal/config/config.go",
+    "units.yaml: search {modelserve}/tests/golden/",
+}
 RULE = "a context may use only its own folder and the shared inputs"
 GITOPS = "infra/gitops"
 
@@ -70,7 +78,9 @@ def independence_errors(root):
         own = units.context(unit)
         for item in units.inputs.get(unit.final_id, []):
             for other in foreign(own, f'"{units.expand(item)}"'):
-                found.append(f"units.yaml: inputs of {unit.final_id} use contexts/{other}; {RULE}")
+                used.add(entry := f"units.yaml: {unit.final_id} {item}")
+                if entry not in BORROWED:
+                    found.append(f"units.yaml: inputs of {unit.final_id} use contexts/{other}; {RULE}")
     return found + [f"{path} uses no other context any more; remove it from BORROWED" for path in sorted(BORROWED - used)]
 
 

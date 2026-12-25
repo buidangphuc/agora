@@ -199,6 +199,9 @@ export async function createBundleAction(
   if (!title.trim()) return fail("Nhập tên combo.");
   if (listingIds.length < 2) return fail("Chọn ít nhất 2 sản phẩm cho combo.");
   if (!(bundlePrice > 0)) return fail("Giá combo phải lớn hơn 0.");
+  if (!Number.isSafeInteger(bundlePrice)) {
+    return fail("Giá combo phải là số nguyên.");
+  }
   try {
     const bundle = await createBundle(title, listingIds, bundlePrice);
     revalidatePath("/seller/bundles");
@@ -220,6 +223,10 @@ export async function createAdCampaignAction(
     return fail("Ngân sách và giá thầu phải lớn hơn 0.");
   }
   if (bid < 500) return fail("Giá thầu tối thiểu là ₫500.");
+  if (!Number.isSafeInteger(budget)) {
+    return fail("Ngân sách phải là số nguyên.");
+  }
+  if (!Number.isSafeInteger(bid)) return fail("Giá thầu phải là số nguyên.");
   try {
     const campaign = await createAdCampaign(listingId, budget, bid);
     revalidatePath("/seller/ads");
@@ -272,6 +279,9 @@ function defaultSlug(sellerId: string): string {
     .replace(/[^a-z0-9]/g, "")
     .slice(0, 12)}`;
 }
+
+const FEATURED_OVER_PLAN =
+  "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.";
 
 export interface StorefrontInput {
   displayName?: string;
@@ -344,8 +354,12 @@ export async function upsertStorefrontAction(
     revalidatePath("/seller");
     revalidatePath(`/shop/${me.id}`);
     return ok({ displayName: saved.displayName });
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err: unknown) {
+    return fail(
+      errorReason(err) === "PLAN_FEATURED_LIMIT"
+        ? FEATURED_OVER_PLAN
+        : GENERIC_ERROR_MESSAGE,
+    );
   }
 }
 

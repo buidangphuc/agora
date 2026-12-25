@@ -13,7 +13,6 @@ from playwright.sync_api import Locator, Page
 from src.constants import timeouts
 from src.core.base_page import BasePage
 
-FORBIDDEN_TITLE = "Không có quyền"
 EMPTY_QUEUE = "Hàng chờ trống"
 EMPTY_REPORTS = "Không có báo cáo nào"
 NEXT_LINK = "Trang sau"
@@ -33,10 +32,6 @@ class AdminModerationPage(BasePage):
     @property
     def table(self) -> Locator:
         return self.page.get_by_role("table")
-
-    @property
-    def forbidden(self) -> Locator:
-        return self.page.get_by_text(FORBIDDEN_TITLE)
 
     @property
     def content_or_empty(self) -> Locator:

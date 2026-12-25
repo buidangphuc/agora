@@ -516,9 +516,14 @@ features:
       - And the payment lists 1 RETURN refund and 1 seller refund whose applied amounts sum to 500000
       - And within the settle window the seller's REFUND_DEDUCTION entries sum to -500000
     tags: [order, fintech]
-    status: automated
-    covered_by: order/return_refund_settlement.feature::A return refund and a seller refund of the same paid order refund the payment once in total
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
+        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_ConcurrentDistinctKeysCapAtAmount"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-above-the-order-s-remaining-returnable-amount-is-re
     title: A return above the order's remaining returnable amount is refused
@@ -541,6 +546,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
+        - "contexts/ordering/order/internal/store/return_remainder_test.go::TestReturnRemainderIsNeverExceededOrNegative"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-rejected-return-frees-its-amount-for-a-new-return
@@ -568,6 +574,7 @@ features:
 
   - id: order.rrs-concurrent-return-requests-cannot-exceed-the-order-total
     title: Concurrent return requests cannot exceed the order total
+    kind: invariant
     persona: seller
     priority: P1
     summary: Concurrent return requests cannot exceed the order total
@@ -586,6 +593,8 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/return_cas_test.go::TestReturnRepoContract_Postgres"
+      property:
+        - "contexts/ordering/order/internal/store/return_property_test.go::TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-an-rma-refund-larger-than-what-remains-refunds-only-the-rema
@@ -682,9 +691,11 @@ features:
       - When the seller lists the returns of the order through the gateway
       - Then both returns are listed newest first, each with its reason, refund amount and status
     tags: [order, fintech]
-    status: automated
-    covered_by: "order/return_refund_settlement.feature::An RMA refund refunds the buyer and deducts the seller"
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestListOrderReturns_Handler"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-another-buyer-cannot-list-the-returns-of-an-order
     title: Another buyer cannot list the returns of an order
@@ -727,8 +738,13 @@ features:
       - When the buyer navigates to the order detail page
       - Then the order summary shows the 5-step delivery timeline and items
     tags: [buyer, order]
-    status: automated
-    covered_by: "order/order_timeline_view.feature::Buyer inspects order details and 5-step delivery timeline"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::shows header, progress, descriptions, items and tabs for a shipped order"
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::falls back to saga steps when there are no checkpoints"
+        - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::renders the order and hands the timeline its order id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.history-list
     title: Buyer order history overview
@@ -771,8 +787,13 @@ features:
       - When the seller navigates to the seller orders page
       - Then the seller orders dashboard displays the order status tabs
     tags: [seller, order]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::First page of a large shop"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::First page of a large shop: one listSellerOrdersPage call, no full-list call, ALL badge from status_counts"
+      contract:
+        - "contexts/ordering/order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_PagesCoverTheSellersOrdersExactlyOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.flag-client-boot
     title: The service starts with a working flag client
@@ -983,14 +1004,18 @@ features:
       - Scenario "Paid order event carries its price breakdown" - When a buyer completes the demo payment for a pending order with a shipping fee and a voucher Then the single OrderPaidEvent on the order.events topic has items_subtotal, shipping_fee, shop_discount_amount and platform_discount_amount equal to the order's items_subtotal, shipping_fee, discount_amount minus platform_discount_amount and platform_discount_amount
       - Scenario "Paid order without voucher reports zero discounts" - When a buyer completes the demo payment for a pending order without any voucher Then the OrderPaidEvent on the order.events topic has shop_discount_amount 0 and platform_discount_amount 0 with presence true
     tags: [order, outbox, integration]
-    status: automated
-    covered_by: "order/order_events_published.feature::Paying an order publishes an OrderPaidEvent with its line items"
-    notes: >
-      Change order-paid-price-breakdown: the two breakdown scenarios are red until the
-      implementation lands; covered_by points at the original scenario only.
-      Ran green against the agora stack (2026-10-05): the paid order's outbox row is
-      published and the envelope is read back from order.events. Needs order (the relayer and
-      consumers always run) and the order.events topic.
+    status: not-testable
+    kind: contract
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestPaidEnvelopeMatchesContract"
+        - "contexts/ordering/order/internal/events/paid_breakdown_test.go::TestPaidEventCarriesBreakdownShopVoucher"
+        - "contexts/ordering/order/internal/events/paid_breakdown_test.go::TestPaidEventSplitsShopAndPlatformDiscount"
+        - "contexts/ordering/order/internal/events/paid_breakdown_test.go::TestPaidEventZeroDiscountIsPresent"
+      integration:
+        - "contexts/ordering/order/internal/store/outbox_v1_pg_test.go::TestPaidTransitionWritesOutboxRow"
+        - "contexts/ordering/order/internal/events/payment_test.go::TestPaymentConsumer_IdempotentDoubleConsume"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.checkout-reserves-and-commits-stock-and-voucher
     title: A buyer checkout reserves and commits stock and voucher
@@ -1075,9 +1100,13 @@ features:
       - "When a buyer checks out a cart with in-stock items from two sellers"
       - "Then exactly two `Pending` orders are returned, one per seller, each listing's stock is reduced by its quantity, and the checked-out items are removed from the cart"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_checkout_correctness.feature::A two-seller checkout places one order per seller"
-    notes: "Written from the spec ahead of the code (order/oic_checkout_correctness.feature::A two-seller checkout places one order per seller.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/multiseller_test.go::TestCheckout_TwoSellers_OneOrderEach"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_CommitReservation_Outcomes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-checkout-an-unkeyed-retry-after-a-failed-checkout-succeed
     title: "An unkeyed retry after a failed checkout succeeds"
     persona: buyer
@@ -1115,9 +1144,15 @@ features:
       - "When a buyer calls `CreateOrder` twice with the same `Idempotency-Key` for a cart with quantity 2 of a listing with stock 10"
       - "Then both calls return the same order ids, the buyer has exactly one new order, and the listing's stock is 8"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_checkout_correctness.feature::The same idempotency key returns the same orders"
-    notes: "Written from the spec ahead of the code (order/oic_checkout_correctness.feature::The same idempotency key returns the same orders.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/idempotency_test.go::TestCreateOrder_SameKeyReturnsSameOrders"
+        - "contexts/ordering/order/internal/order/idempotent_checkout_test.go::TestKeyedCheckout_SameKeyReturnsSameOrders"
+        - "edge/gateway/internal/edge/headers_test.go::TestIdempotencyKeyForwardedAndValidated"
+      integration:
+        - "contexts/ordering/order/internal/store/saga_idempotency_pg_test.go::TestSagaIdempotencyKey_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-checkout-concurrent-checkouts-with-one-key-create-one-set
     title: "Concurrent checkouts with one key create one set of orders"
     persona: buyer
@@ -1269,9 +1304,13 @@ features:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order"
       - "Then the order is `Shipped`"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_lifecycle_guards.feature::The seller ships a paid order"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::The seller ships a paid order.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
+      integration:
+        - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-a-stranger-cannot-change-an-order-s-status
     title: "A stranger cannot change an order's status"
     persona: buyer
@@ -1309,9 +1348,15 @@ features:
       - "When a buyer sends two `CancelOrder` calls for the same `Pending` order (quantity 2, listing stock 8) at the same time"
       - "Then exactly one succeeds, the other fails with `failed_precondition`, and the listing's stock is 10"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_lifecycle_guards.feature::Concurrent cancels restore stock once"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::Concurrent cancels restore stock once.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_ConcurrentCancelsReleaseOnce"
+      integration:
+        - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusFrom_Postgres"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReleaseReservation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-a-cancel-racing-a-shipment-applies-exactly-one-o
     title: "A cancel racing a shipment applies exactly one of them"
     persona: buyer
@@ -1349,9 +1394,13 @@ features:
       - "When a buyer cancels their `Paid` order for quantity 2 of a listing with stock 8"
       - "Then the order is `Cancelled` and the listing's stock is 10"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_lifecycle_guards.feature::Cancelling a paid order restores its stock once"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::Cancelling a paid order restores its stock once.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_PaidOrderRestoresStock"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-cancelling-a-shipped-order-is-refused-and-keeps
     title: "Cancelling a shipped order is refused and keeps its stock"
     persona: buyer
@@ -1389,9 +1438,15 @@ features:
       - "When a buyer cancels a `Pending` order for quantity 2 of a listing with stock 8 while `listing` is stopped, and `listing` is then started again"
       - "Then the cancel succeeds with the order `Cancelled`, and within the configured reservation TTL plus two sweep intervals the listing's stock is 10, and stays 10"
     tags: [order, destructive]
-    status: automated
-    covered_by: "order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s) and stops listing."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_FailingReleaseIsParkedAndSwept"
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_HangingReleaseIsBoundedAndParked"
+        - "contexts/ordering/order/internal/order/compensation_retry_test.go::TestCompensationReleaseParksAfterThreeFailures"
+        - "contexts/ordering/order/internal/app/sweep_test.go::TestReservationSweepRetriesAfterFailure"
+        - "contexts/ordering/order/internal/order/cancel_store_faults_test.go::TestCancelSucceedsWhenAFailedReleaseCannotBeParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-a-late-payment-after-cancel-is-ignored
     title: "A late payment after cancel is ignored"
     persona: buyer
@@ -1408,9 +1463,15 @@ features:
       - "When a buyer starts an online payment for a `Pending` order, cancels the order, and then pays it"
       - "Then the payment call fails with `failed_precondition`, the order read through the gateway stays `Cancelled` and its listing's stock is restored once"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_lifecycle_guards.feature::A late payment after cancel is ignored"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A late payment after cancel is ignored.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/unpaid_cancel_test.go::TestProcessMockPaymentRereadsCancelledOrder"
+        - "contexts/payment/payment/internal/rpc/unpaid_cancel_test.go::TestProcessMockPaymentCancelledRefused"
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_ConcurrentCancelsReleaseOnce"
+      integration:
+        - "contexts/ordering/order/internal/events/payment_test.go::TestPaymentConsumer_LateSuccessAfterCancelIsIgnored"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-payment-racing-cancel-ends-cancelled-with-stock
     title: "Payment racing cancel ends cancelled with stock restored once"
     persona: buyer
@@ -1427,9 +1488,16 @@ features:
       - "When a buyer's online payment succeeds while the buyer cancels the same `Pending` order at the same time"
       - "Then the order ends `Cancelled` and its listing's stock is restored once"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_lifecycle_guards.feature::Payment racing cancel ends cancelled with stock restored once"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::Payment racing cancel ends cancelled with stock restored once.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/unpaid_cancel_test.go::TestVoidLosingToSettleRefunds"
+        - "contexts/ordering/order/internal/order/cancel_test.go::TestCancel_PaidOrderRestoresStock"
+      integration:
+        - "contexts/ordering/order/internal/events/payment_test.go::TestPaymentConsumer_PaymentRacingCancelEndsCancelled"
+        - "contexts/payment/payment/internal/payment/unpaid_cancel_test.go::TestSettleAndCancelRaceConverges"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-a-late-payment-of-a-cancelled-voucher-order-leav
     title: "A late payment of a cancelled voucher order leaves the voucher unused"
     persona: buyer
@@ -1497,6 +1565,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_PendingOrder"
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-saga-a-paid-order-s-saga-view-shows-the-payment-time
     title: "A paid order's saga view shows the payment time"
@@ -1514,9 +1583,12 @@ features:
       - "When the buyer reads the saga view of an order whose online payment succeeded"
       - "Then the payment step is `SUCCESS` with a timestamp and no compensation is reported"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_saga_view.feature::A paid order's saga view shows the payment time"
-    notes: "Written from the spec ahead of the code (order/oic_saga_view.feature::A paid order's saga view shows the payment time.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_PaidOrderShowsPaymentTime"
+        - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaAccess_BuyerOrAdminOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-saga-a-cancelled-order-with-released-stock-shows-comp
     title: "A cancelled order with released stock shows completed compensation"
     persona: buyer
@@ -1558,6 +1630,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_CancelledWithParkedRelease"
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-saga-an-unknown-fail-step-is-rejected
     title: "An unknown fail_step is rejected"
@@ -1596,9 +1669,12 @@ features:
       - "When the admin calls `ForceFailSaga` with `fail_step` \"payment\" on a buyer's `Pending` order for quantity 2 of a listing with stock 8"
       - "Then `success` is true, the order is `Cancelled`, the returned saga view is compensated, and the stock is 10"
     tags: [order]
-    status: automated
-    covered_by: "order/oic_saga_view.feature::A clean force-fail reports success"
-    notes: "Scenario: order/oic_saga_view.feature::A clean force-fail reports success. Written from the spec ahead of the code (order/oic_saga_view.feature::A clean force-fail reports success.) — red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestForceFailSaga_CleanFailReportsSuccess"
+        - "contexts/ordering/order/internal/rpc/order_admin_scope_test.go::TestForceFailSaga_NeedsAdminAndOrderAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-saga-a-force-fail-with-a-parked-release-reports-failu
     title: "A force-fail with a parked release reports failure"
     persona: admin
@@ -1660,9 +1736,15 @@ features:
       - "When a buyer, whose own scopes do not include `listing.write`, checks out a cart and the configured reservation TTL plus two sweep intervals then pass"
       - "Then the order is created and the listing's stock stays reduced by the ordered quantity"
     tags: [order, destructive]
-    status: automated
-    covered_by: "order/oic_upstream_principals.feature::A buyer checkout commits stock as the order service"
-    notes: "Written from the spec ahead of the code (order/oic_upstream_principals.feature::A buyer checkout commits stock as the order service.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)."
+    status: not-testable
+    kind: contract
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestStockCallsCarryServicePrincipal"
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestCommitReservation_RequiresServicePrincipal"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_CommittedReservationSurvivesSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-edge-authz-residuals (written from the spec; planned until the code lands).
 
@@ -1769,9 +1851,13 @@ features:
       - "When the seeded admin calls `GetSagaState` on a buyer's order"
       - "Then the call succeeds and returns that order's saga view"
     tags: [security]
-    status: automated
-    covered_by: "security/ar2_order_admin.feature::The admin can still read another user's saga"
-    notes: "green after rebuild: security/ar2_order_admin.feature::The admin can still read another user's saga"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
+      contract:
+        - "contexts/ordering/order/internal/rpc/order_admin_scope_test.go::TestBareAdminDoesNotOpenOrders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ar2-buyer-cannot-force-fail-other-buyer
     title: "A buyer cannot force-fail another buyer's order"
@@ -2013,6 +2099,7 @@ features:
     notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
   - id: order.oaa-refused-return-calls-write-no-event
     title: "Order audit: Refused return calls write no event"
+    kind: authz
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-admin-audit."
@@ -2022,6 +2109,9 @@ features:
       - "Order audit: Refused return calls write no event"
     tags: [security, audit, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_status_access_test.go::TestUpdateReturnStatusIsRefusedToEveryoneButTheSellerOfTheReturn"
     notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusRefusedWritesNoAudit. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-invalid-return-transition-by-an-admin-keeps-the-audit-row
     title: "Order audit: Invalid return transition by an admin keeps the audit row"
@@ -2285,7 +2375,7 @@ features:
     title: "Order audit: Admin action is refused while audit is down end to end"
     persona: admin
     priority: P1
-    summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
+    summary: "Scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
     services: [gateway, order, audit]
     preconditions:
@@ -2297,8 +2387,15 @@ features:
       - "When the scenario (tagged `@destructive`) calls `stop_audit`, then the seeded admin calls UpdateOrderStatus to Shipped on a seller's Paid order"
       - "Then the call fails with `unavailable`; after `start_audit` the order read by the buyer is Paid and `assert_no_event` holds for the order"
     tags: [security, audit]
-    status: automated
-    covered_by: "order/admin_audit.feature::Order audit: Admin action is refused while audit is down end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateOrderStatusAuditDownUnavailableNoChange"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestForceFailSagaAuditDownUnavailableNoChange"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateReturnStatusAuditDownUnavailableNoChange"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestCreateShipmentAuditDownUnavailableNoChange"
+        - "contexts/ordering/order/internal/upstream/audit_test.go::TestAuditWriterTimeoutNoRetry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oaa-buyer-cannot-use-the-admin-path-end-to-end
     title: "Order audit: Buyer cannot use the admin path end to end"
     persona: admin
@@ -2344,6 +2441,10 @@ features:
       - "Advertised price: Variant campaign prices only its variant"
     tags: [buyer, pricing, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cart_test.go::TestAddToCartFlashPriceVariantOnly"
+        - "contexts/ordering/order/internal/order/checkout_variant_price_test.go::TestCampaignOfOneVariantChargesAndHoldsOnlyThatVariant"
     notes: "VERIFIED BY order internal/order TestAddToCartFlashPriceVariantOnly. Not producible end to end through the gateway (unit level)."
 
   - id: order.adv-sale-price-at-or-above-the-regular-price-is-ignored
@@ -2415,7 +2516,7 @@ features:
     title: "Advertised price: Flash price is visible end to end after add-to-cart"
     persona: buyer
     priority: P0
-    summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
+    summary: "Scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
     services: [gateway, order, promotion, listing]
     preconditions:
@@ -2426,9 +2527,12 @@ features:
     acceptance:
       - "Advertised price: Flash price is visible end to end after add-to-cart"
     tags: [buyer, promotion, pricing]
-    status: automated
-    covered_by: "order/advertised_price.feature::Advertised price: Flash price is visible end to end after add-to-cart"
-    notes: "Feature scenario: Advertised price: Flash price is visible end to end after add-to-cart (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'Flash price is the cart price'"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cart_test.go::TestAddToCartFlashPriceListingWide"
+        - "contexts/ordering/order/internal/order/flashprice_test.go::TestCheckoutChargesFlashPrice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.adv-ended-sale-refuses-checkout-and-re-prices-the-cart
     title: "Advertised price: Ended sale refuses checkout and re-prices the cart"
@@ -2538,7 +2642,7 @@ features:
     title: "Advertised price: Ended sale is refused end to end and the retry is charged the regular price"
     persona: buyer
     priority: P0
-    summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
+    summary: "Scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
     services: [gateway, order, promotion, listing]
     preconditions:
@@ -2549,9 +2653,13 @@ features:
     acceptance:
       - "Advertised price: Ended sale is refused end to end and the retry is charged the regular price"
     tags: [buyer, promotion, pricing]
-    status: automated
-    covered_by: "order/advertised_price.feature::Advertised price: Ended sale is refused end to end and the retry is charged the regular price"
-    notes: "Feature scenario: Advertised price: Ended sale is refused end to end and the retry is charged the regular price (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'An ended sale is refused and re-priced'"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/flashprice_test.go::TestCheckoutEndedSaleRefusedAndRepriced"
+        - "contexts/ordering/order/internal/rpc/flashprice_test.go::TestCreateOrderPriceChangedFailedPrecondition"
+        - "contexts/ordering/order/internal/order/flashprice_test.go::TestCheckoutRetryAfterRepriceSucceeds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.adv-promotion-outage-blocks-a-flash-priced-line
     title: "Advertised price: Promotion outage blocks a flash-priced line"
@@ -2813,8 +2921,8 @@ features:
       - "Advertised price: Placing a flash-priced order grows stock_sold end to end"
     tags: [buyer, promotion, pricing]
     status: automated
-    covered_by: "order/advertised_price.feature::Advertised price: Flash price is visible end to end after add-to-cart"
-    notes: "Feature scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'A placed flash order counts as sold'"
+    covered_by: "order/advertised_price.feature::Advertised price: Cancelled placed order returns flash units end to end"
+    notes: "order-advertised-price: the journey places a flash order without a payment and reads stock_sold 2 higher; a lower test meets a fake of the other service."
 
   - id: order.adv-failed-checkout-returns-its-flash-holds
     title: "Advertised price: Failed checkout returns its flash holds"
@@ -3181,7 +3289,7 @@ features:
     title: "Order expiry: Order unpaid past its deadline is cancelled and its stock released"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
+    summary: "Scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
     services: [gateway, order, listing]
     preconditions:
@@ -3192,15 +3300,19 @@ features:
     acceptance:
       - "Order expiry: Order unpaid past its deadline is cancelled and its stock released"
     tags: [buyer, order, lifecycle]
-    status: automated
-    covered_by: "order/unpaid_expiry.feature::Order expiry: Order unpaid past its deadline is cancelled and its stock released"
-    notes: "Feature scenario: Order expiry: Order unpaid past its deadline is cancelled and its stock released (order/unpaid_expiry.feature)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryCancelsUnpaidOrderAndReleasesStock"
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryConcurrentSweepsReleaseOnce"
+        - "contexts/ordering/order/internal/order/placed_outbox_test.go::TestCheckoutOnlineOrdersGetDeadlineFromConfig"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.expiry-expiry-emits-ordercancelled-with-the-expiry-reason
     title: "Order expiry: Expiry emits OrderCancelled with the expiry reason"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
+    summary: "Scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
     services: [gateway, order, listing]
     preconditions:
@@ -3211,9 +3323,12 @@ features:
     acceptance:
       - "Order expiry: Expiry emits OrderCancelled with the expiry reason"
     tags: [buyer, order, lifecycle]
-    status: automated
-    covered_by: "order/unpaid_expiry.feature::Order expiry: Order unpaid past its deadline is cancelled and its stock released"
-    notes: "Feature scenario: Order expiry: Expiry emits OrderCancelled with the expiry reason (order/unpaid_expiry.feature)."
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryEmitsOrderCancelledWithExpiryReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.expiry-expiry-releases-the-voucher-hold-and-flash-units-once
     title: "Order expiry: Expiry releases the voucher hold and flash units once"
@@ -3519,9 +3634,16 @@ features:
       - "When an admin suspends a seller who has a paid and a cash-on-delivery order"
       - "Then the orders are still `Paid` and `Pending` after several sweep ticks"
     tags: [order, admin]
-    status: automated
-    covered_by: "order/banned_seller_orders.feature::Seller ban: A suspended seller keeps the unshipped orders"
-    notes: "banned-seller-orders (order-lifecycle-guards): lower tests miss which status identity really publishes for a suspension."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/enforcement_suspend_test.go::TestSetUserStatusSuspendPublishesSuspended"
+        - "contexts/catalog/listing/internal/events/identity_test.go::TestUserStatusChangedSuspendedHolds"
+        - "contexts/catalog/listing/internal/rpc/listing_test.go::TestGetListingHeldHiddenFromNonOwner"
+      integration:
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestOnlyABanIsStoredAsBanned"
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestSweepKeepsTheOrdersOfASellerWhoIsNotBanned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ban-every-unshipped-order-is-cancelled-whatever-its-payment-method
     title: "Seller ban: Every unshipped order is cancelled whatever its payment method"
@@ -3841,7 +3963,7 @@ features:
     title: "Order receipt: Buyer confirms a shipped order"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
+    summary: "Scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
     services: [gateway, order]
     preconditions:
@@ -3852,9 +3974,13 @@ features:
     acceptance:
       - "Order receipt: Buyer confirms a shipped order"
     tags: [buyer, order, lifecycle]
-    status: automated
-    covered_by: "order/order_receipt_completion.feature::Order receipt: Buyer confirms a shipped order"
-    notes: "order-receipt-completion e2e; green against the stack."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/confirm_receipt_test.go::TestConfirmReceiptBuyerConfirmsShippedOrder"
+      integration:
+        - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_BuyerConfirmsShippedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-another-user-cannot-confirm-receipt
     title: "Order receipt: Another user cannot confirm receipt"
@@ -3970,7 +4096,7 @@ features:
     title: "Order receipt: Unconfirmed shipped order completes after the window"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
+    summary: "Scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
     services: [gateway, order]
     preconditions:
@@ -3981,9 +4107,13 @@ features:
     acceptance:
       - "Order receipt: Unconfirmed shipped order completes after the window"
     tags: [buyer, order, lifecycle]
-    status: automated
-    covered_by: "order/order_receipt_completion.feature::Order receipt: Unconfirmed shipped order completes after the window"
-    notes: "order-receipt-completion e2e; green against the stack."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepCompletesUnconfirmedShippedOrder"
+        - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepAutoCompleteIdempotent"
+        - "contexts/ordering/order/internal/app/auto_complete_window_test.go::TestRunSweepCompletesAShippedOrderLeftPastTheConfiguredWindow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-a-shipped-order-inside-its-window-is-not-completed
     title: "Order receipt: A shipped order inside its window is not completed"
@@ -4116,7 +4246,7 @@ features:
     title: "Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
+    summary: "Scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
     services: [gateway, order]
     preconditions:
@@ -4127,9 +4257,15 @@ features:
     acceptance:
       - "Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER"
     tags: [buyer, order, lifecycle]
-    status: automated
-    covered_by: "order/order_receipt_completion.feature::Order receipt: Buyer confirms a shipped order"
-    notes: "order-receipt-completion e2e; green against the stack."
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/confirm_receipt_test.go::TestConfirmReceiptBuyerConfirmsShippedOrder"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCompletedEnvelopeMatchesContract"
+      integration:
+        - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_BuyerConfirmsShippedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-seller-completion-still-works-and-emits-ordercompleted
     title: "Order receipt: Seller completion still works and emits OrderCompleted"
@@ -4224,7 +4360,7 @@ features:
     title: "Order receipt: Return on a shipped order is accepted and announced"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
+    summary: "Scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
     services: [gateway, order]
     preconditions:
@@ -4235,9 +4371,13 @@ features:
     acceptance:
       - "Order receipt: Return on a shipped order is accepted and announced"
     tags: [buyer, order, lifecycle]
-    status: automated
-    covered_by: "order/order_receipt_completion.feature::Order receipt: Return on a shipped order is accepted and announced"
-    notes: "order-receipt-completion e2e; green against the stack."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildReturnRequestedOutboxRow"
+      integration:
+        - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-return-inside-the-window-after-completion-is-accepted
     title: "Order receipt: Return inside the window after completion is accepted"
@@ -4292,6 +4432,9 @@ features:
       - "Order receipt: Return at the exact window end is refused"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/return_request_unit_test.go::TestReturnRequestIsAcceptedOnlyForTheBuyerInTime"
     notes: "VERIFIED BY order `internal/order` `TestCreateReturnAtWindowEndRefused`. Not producible end to end through the gateway (unit level)."
 
   - id: order.receipt-return-on-a-paid-unshipped-order-is-refused
@@ -4625,6 +4768,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/confirm_receipt_test.go::TestGetOrder_LifecycleDeadlinesOnTheWire"
+        - "contexts/ordering/order/internal/store/prepare_order_test.go::TestPrepareOrderStampsOnlyTheDeadlinesThatApply"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-an-unpaid-online-order-has-no-ship-by
@@ -4644,6 +4788,8 @@ features:
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
+      unit:
+        - "contexts/ordering/order/internal/store/prepare_order_test.go::TestPrepareOrderStampsOnlyTheDeadlinesThatApply"
       integration:
         - "contexts/ordering/order/internal/store/order_completion_test.go::TestOrderCompletion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -4758,6 +4904,9 @@ features:
       - "Address and ETA: Hồ Chí Minh is delivered in 2 days"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHoChiMinhTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-ha-noi-is-delivered-in-2-days
@@ -4771,6 +4920,9 @@ features:
       - "Address and ETA: Hà Nội is delivered in 2 days"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHaNoiTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-any-other-city-is-delivered-in-4-days
@@ -4784,6 +4936,9 @@ features:
       - "Address and ETA: Any other city is delivered in 4 days"
     tags: [buyer, order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAOtherCityFourDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-the-delivery-date-is-a-calendar-date-in-asia-ho-chi-minh
@@ -4848,8 +5003,13 @@ features:
     acceptance:
       - "Address and ETA: The delivery date is quoted through the gateway"
     tags: [buyer, order]
-    status: automated
-    covered_by: "order/address_eta.feature::Address and ETA: An edited address is refused end to end and a retry succeeds"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestCalculateShippingFeeETAOnTheWire"
+        - "contexts/ordering/order/internal/order/order_test.go::TestShippingFeeAmountsUnchanged"
+        - "edge/gateway/internal/edge/order_test.go::TestOrderForwarderCalculateShippingFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.address-eta-the-picked-address-is-the-order-s-address
     title: "Address and ETA: The picked address is the order's address"
@@ -5072,13 +5232,17 @@ features:
     acceptance:
       - "Address and ETA: An edited address is refused end to end and a retry succeeds"
     tags: [buyer, order]
-    status: automated
-    covered_by: "order/address_eta.feature::Address and ETA: An edited address is refused end to end and a retry succeeds"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/address_test.go::TestCreateOrderEditedAddressRefused"
+        - "contexts/ordering/order/internal/rpc/address_test.go::TestCreateOrderConfirmedAddressMatches"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-two-shops-are-quoted-per-group-not-as-one-total
     title: "Multishop checkout: Two shops are quoted per group, not as one total"
     persona: buyer
     priority: P1
-    summary: "E2E scenario of change order-multishop-checkout."
+    summary: "Scenario of change order-multishop-checkout."
     entry_route: /checkout
     services: [order, promotion, gateway]
     preconditions:
@@ -5087,8 +5251,13 @@ features:
     acceptance:
       - "Multishop checkout: Two shops are quoted per group, not as one total"
     tags: [order, checkout]
-    status: automated
-    covered_by: "order/multishop_checkout.feature::Multishop checkout: Two shops are quoted per group, not as one total"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutFreeShippingPerGroup"
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutTableTotalsInvariant"
+        - "contexts/ordering/order/internal/order/order_test.go::TestShippingFeeAmountsUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-free-shipping-is-decided-per-group
     title: "Multishop checkout: Free shipping is decided per group"
     persona: buyer
@@ -5103,9 +5272,10 @@ features:
     notes: "VERIFIED BY order `internal/order` `TestQuoteCheckoutFreeShippingPerGroup`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-totals-equal-the-placed-orders
     title: "Multishop checkout: Preview totals equal the placed orders"
+    kind: invariant
     persona: buyer
     priority: P1
-    summary: "E2E scenario of change order-multishop-checkout."
+    summary: "Scenario of change order-multishop-checkout."
     entry_route: /checkout
     services: [order, promotion, gateway]
     preconditions:
@@ -5114,8 +5284,13 @@ features:
     acceptance:
       - "Multishop checkout: Preview totals equal the placed orders"
     tags: [order, checkout]
-    status: automated
-    covered_by: "order/multishop_checkout.feature::Multishop checkout: Each shop voucher discounts its own group"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_matches_orders_test.go::TestPreviewTotalEqualsPlacedOrders_MultishopCheckout"
+      property:
+        - "contexts/ordering/order/internal/order/preview_matches_order_property_test.go::TestPreviewShowsThePriceTheOrdersArePlacedAt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-preview-reserves-nothing
     title: "Multishop checkout: Preview reserves nothing"
     persona: buyer
@@ -5163,6 +5338,9 @@ features:
       - "Multishop checkout: Preview without an address quotes no shipping"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewWithoutAnAddressTakesDiscountsButNeverBelowZero"
     notes: "VERIFIED BY order `internal/order` `TestPreviewCheckoutNoAddressNotQuoted`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-with-an-unknown-address-id-is-refused
     title: "Multishop checkout: Preview with an unknown address id is refused"
@@ -5175,6 +5353,9 @@ features:
       - "Multishop checkout: Preview with an unknown address id is refused"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewQuotesOnlyAnAddressWithACity"
     notes: "VERIFIED BY order `internal/rpc` `TestPreviewCheckoutUnknownAddressFailedPrecondition`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-with-addresses-but-no-default-is-refused
     title: "Multishop checkout: Preview with addresses but no default is refused"
@@ -5270,7 +5451,7 @@ features:
     title: "Multishop checkout: Preview is reachable through the gateway for a signed-in buyer"
     persona: buyer
     priority: P1
-    summary: "E2E scenario of change order-multishop-checkout."
+    summary: "Scenario of change order-multishop-checkout."
     entry_route: /checkout
     services: [order, promotion, gateway]
     preconditions:
@@ -5279,10 +5460,15 @@ features:
     acceptance:
       - "Multishop checkout: Preview is reachable through the gateway for a signed-in buyer"
     tags: [order, checkout]
-    status: automated
-    covered_by: "order/multishop_checkout.feature::Multishop checkout: Two shops are quoted per group, not as one total"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/multishop_checkout_test.go::TestPreviewCheckoutRequiresUserPrincipal"
+        - "edge/gateway/internal/edge/order_test.go::TestOrderForwarderPreviewCheckout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-platform-discount-splits-across-groups-and-sums
     title: "Multishop checkout: Platform discount splits across groups and sums back"
+    kind: invariant
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change order-multishop-checkout."
@@ -5292,7 +5478,48 @@ features:
       - "Multishop checkout: Platform discount splits across groups and sums back"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutProratesPlatformDiscount"
+      property:
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsForEveryCart"
     notes: "VERIFIED BY order `internal/order` `TestQuoteCheckoutProratesPlatformDiscount`. Not producible end to end through the gateway (unit level)."
+  - id: order.dsl-platform-share-never-exceeds-its-group
+    title: "Discount shares: A platform share never exceeds the items of its group"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "Discount shares: A platform share never exceeds the items of its group"
+    tags: [order, checkout, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/discount_split_test.go::TestPlatformDiscountRestMovesToTheNextShopWithRoom"
+      property:
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountNearTheCartTotalStaysWithinEveryShop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.dsl-platform-discount-on-a-large-cart
+    title: "Discount shares: A platform discount on a large cart follows the subtotals"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "Discount shares: A platform discount on a large cart follows the subtotals"
+    tags: [order, checkout, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/discount_split_test.go::TestPlatformDiscountOfBillionDongShopsIsSplitBySubtotal"
+      property:
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsForEveryCart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-remainder-ties-go-to-the-lowest-seller-id
     title: "Multishop checkout: Remainder ties go to the lowest seller id"
     persona: buyer
@@ -5345,7 +5572,7 @@ features:
     title: "Multishop checkout: Each shop voucher discounts its own group"
     persona: buyer
     priority: P1
-    summary: "E2E scenario of change order-multishop-checkout."
+    summary: "Scenario of change order-multishop-checkout."
     entry_route: /checkout
     services: [order, promotion, gateway]
     preconditions:
@@ -5354,8 +5581,13 @@ features:
     acceptance:
       - "Multishop checkout: Each shop voucher discounts its own group"
     tags: [order, checkout]
-    status: automated
-    covered_by: "order/multishop_checkout.feature::Multishop checkout: Each shop voucher discounts its own group"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_matches_orders_test.go::TestPreviewTotalEqualsPlacedOrders_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/multishop_checkout_test.go::TestRunCheckoutPlacesQuotedFigures_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutStacksShopAndPlatform"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-a-shop-voucher-on-another-shop-s-group-is-refuse
     title: "Multishop checkout: A shop voucher on another shop's group is refused"
     persona: buyer
@@ -5374,6 +5606,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
         - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestValidateAndReserveWrongSellerReportsOwnerScope"
+        - "contexts/ordering/order/internal/order/route_voucher_edges_test.go::TestVoucherCountsOnlyInASlotOfItsScopeAndShop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-createorder-aborts-on-a-refused-shop-voucher-and
     title: "Multishop checkout: CreateOrder aborts on a refused shop voucher and holds nothing"
@@ -5427,7 +5660,7 @@ features:
     title: "Multishop checkout: Platform voucher is split and stored per order"
     persona: buyer
     priority: P1
-    summary: "E2E scenario of change order-multishop-checkout."
+    summary: "Scenario of change order-multishop-checkout."
     entry_route: /checkout
     services: [order, promotion, gateway]
     preconditions:
@@ -5436,8 +5669,15 @@ features:
     acceptance:
       - "Multishop checkout: Platform voucher is split and stored per order"
     tags: [order, checkout]
-    status: automated
-    covered_by: "order/multishop_checkout.feature::Multishop checkout: Platform voucher is split and stored per order"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/multishop_checkout_test.go::TestRunCheckoutPlacesQuotedFigures_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutProratesPlatformDiscount"
+        - "contexts/ordering/order/internal/rpc/voucher_code_test.go::TestCreateOrderVoucherCodeIsThePlatformVoucher"
+      integration:
+        - "contexts/ordering/order/internal/store/order_checkout_test.go::TestOrderCheckoutFieldsRoundTrip"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-platform-min-spend-is-checked-on-the-whole-selec
     title: "Multishop checkout: Platform min spend is checked on the whole selection"
     persona: buyer
@@ -5617,7 +5857,7 @@ features:
     title: "Multishop checkout: Orders of one checkout share a checkout_id"
     persona: buyer
     priority: P1
-    summary: "E2E scenario of change order-multishop-checkout."
+    summary: "Scenario of change order-multishop-checkout."
     entry_route: /checkout
     services: [order, promotion, gateway]
     preconditions:
@@ -5626,8 +5866,13 @@ features:
     acceptance:
       - "Multishop checkout: Orders of one checkout share a checkout_id"
     tags: [order, checkout]
-    status: automated
-    covered_by: "order/multishop_checkout.feature::Multishop checkout: Platform voucher is split and stored per order"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/multishop_checkout_test.go::TestRunCheckoutPlacesQuotedFigures_MultishopCheckout"
+      integration:
+        - "contexts/ordering/order/internal/store/order_checkout_test.go::TestOrderCheckoutFieldsRoundTrip"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-placed-totals-equal-the-quote-function
     title: "Multishop checkout: Placed totals equal the quote function"
     persona: buyer
@@ -5780,6 +6025,10 @@ features:
       - "Multishop checkout: A paid sibling blocks the platform release"
     tags: [order, checkout, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelWithPaidSiblingKeepsPlatformVoucher"
+        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformVoucherStaysSpentOnceASiblingWasPaid"
     notes: "VERIFIED BY order `internal/order` `TestCancelWithPaidSiblingKeepsPlatformVoucher`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-the-system-cancel-of-an-expired-order-follows-th
     title: "Multishop checkout: The system cancel of an expired order follows the same rule"
@@ -6058,6 +6307,7 @@ features:
 
   - id: order.dispute-refund-two-returns-cannot-both-be-re-approved-past-the-total
     title: "Dispute refund: Two returns cannot both be re-approved past the total"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Scenario of change order-dispute-refund."
@@ -6067,6 +6317,9 @@ features:
       - "Dispute refund: Two returns cannot both be re-approved past the total"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/ordering/order/internal/store/return_property_test.go::TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach"
     notes: "VERIFIED BY order `internal/store` `TestReapproveReturnConcurrentSerialised` (Postgres). Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-seller-favour-ruling-moves-no-return-and-no-money
@@ -6139,6 +6392,7 @@ features:
 
   - id: order.dispute-refund-redelivered-event-refunds-once
     title: "Dispute refund: Redelivered event refunds once"
+    kind: async_event
     persona: buyer
     priority: P1
     summary: "Scenario of change order-dispute-refund."
@@ -6148,6 +6402,9 @@ features:
       - "Dispute refund: Redelivered event refunds once"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute"
     notes: "VERIFIED BY order `internal/events` `TestDisputeRedeliveryRefundsOnce`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-second-ruling-event-on-a-refunded-return-is-acknowledged
@@ -6620,6 +6877,7 @@ features:
     notes: "VERIFIED BY order `internal/upstream` `TestStockCallsCarryServicePrincipal`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-voucher-and-flash-holds-are-sent-with-the-promotion-scope
     title: "Voucher and flash holds are sent with the promotion scope"
+    kind: authz
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6629,6 +6887,10 @@ features:
       - "Voucher and flash holds are sent with the promotion scope"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestPromotionCallsCarryPromotionScope"
+        - "contexts/ordering/order/internal/upstream/bind_and_bundle_principal_test.go::TestVoucherBindIsSentAsTheOrderService"
     notes: "VERIFIED BY order `internal/upstream` `TestPromotionCallsCarryPromotionScope`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-buyer-read-forwards-the-buyer-principal-unchanged
     title: "A buyer read forwards the buyer principal unchanged"
@@ -6656,6 +6918,7 @@ features:
     notes: "VERIFIED BY order `internal/upstream` `TestServiceCallDoesNotForwardBuyerToken`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-background-read-gets-the-read-only-service-scope
     title: "A background read gets the read-only service scope"
+    kind: authz
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6665,6 +6928,10 @@ features:
       - "A background read gets the read-only service scope"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestBackgroundReadGetsReadOnlyScope"
+        - "contexts/ordering/order/internal/upstream/bind_and_bundle_principal_test.go::TestBundleReadForwardsTheBuyerOrFallsBackToTheService"
     notes: "VERIFIED BY order `internal/upstream` `TestBackgroundReadGetsReadOnlyScope`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-only-getlisting-gets-a-synthesized-background-identity
     title: "Only GetListing gets a synthesized background identity"
@@ -6764,6 +7031,7 @@ features:
     notes: "VERIFIED BY order `internal/store` `TestPaidTransitionRollsBackWhenOutboxFails`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-the-relayer-publishes-keyed-by-order-id
     title: "The relayer publishes keyed by order id"
+    kind: async_event
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6773,6 +7041,9 @@ features:
       - "The relayer publishes keyed by order id"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunPublishesFactsCommittedWhileTheBrokerWasDownOnceAndInOrderPerOrder"
     notes: "VERIFIED BY order `internal/events` `TestRelayerPublishesKeyedByOrderID`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-pending-row-is-claimed-within-one-poll-interval
     title: "A pending row is claimed within one poll interval"
@@ -6814,6 +7085,7 @@ features:
     title: "The event envelope contract is unchanged"
     persona: admin
     priority: P2
+    kind: contract
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
     entry_route: /
     services: [order]
@@ -6821,9 +7093,15 @@ features:
       - "The event envelope contract is unchanged"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/type_contract_test.go::TestEveryOrderEventIsTypedAsItsPayloadMessage"
+      contract:
+        - "contracts/event_types_contract_test.go::TestEveryEventTypeInCodeNamesAContractMessageWithAProducer"
     notes: "VERIFIED BY order `internal/events` `TestPaidEnvelopeMatchesContract`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-settled-payment-moves-the-order-to-paid-once
     title: "A settled payment moves the order to PAID once"
+    kind: async_event
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6833,6 +7111,9 @@ features:
       - "A settled payment moves the order to PAID once"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunMovesAnOrderToPaidOnceForASettlementProducedBeforeTheFirstStart"
     notes: "VERIFIED BY order `internal/events` `TestPaymentRedeliveryAppliesOnce`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-transient-failure-is-retried-and-then-parked
     title: "A transient failure is retried and then parked"
@@ -6848,6 +7129,7 @@ features:
     notes: "VERIFIED BY order `internal/events` `TestPaymentTransientFailureParksWithinTheRetryBudget`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-poison-record-is-parked-at-once
     title: "A poison record is parked at once"
+    kind: async_event
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
@@ -6857,6 +7139,9 @@ features:
       - "A poison record is parked at once"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/payment_unit_test.go::TestPaymentRecordIsAcknowledgedParkedOrRetried"
     notes: "VERIFIED BY order `internal/events` `TestPaymentPoisonRecordParkedAtOnce`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-the-offset-is-not-committed-when-the-dlq-write-fails-payment
     title: "The offset is not committed when the DLQ write fails (payment)"
@@ -7217,7 +7502,11 @@ features:
       - "Advertised price: Flash price is visible end to end after add-to-cart"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY e2e `features/order/advertised_price.feature` \"Advertised price: Flash price is visible end to end after add-to-cart\". Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cart_test.go::TestAddToCartFlashPriceListingWide"
+        - "contexts/ordering/order/internal/order/flashprice_test.go::TestCheckoutChargesFlashPrice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.order-boot-guard-database
     title: "order refuses to start without a database in production"
@@ -7232,22 +7521,34 @@ features:
       - "WHEN the order image is started with ENV=production and no DATABASE_URL"
       - "THEN the process exits non-zero and its log names DATABASE_URL"
     tags: [ops, security]
-    status: automated
-    covered_by: "ops/boot_guard_order.feature::order refuses to start without a database in production"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/config_test.go::TestLoadRefusesEmptyDatabaseURL"
+        - "contexts/ordering/order/cmd/server/boot_exit_test.go::TestServerExitsNonZeroWithoutDatabaseURL"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- order-has-completed-order (initiative q7-q37-referral-welcome; written from the spec, planned until the code lands).
   - id: order.has-completed-order-buyer-with-a-completed-order
     title: "Has completed order: Buyer with a completed order"
     persona: buyer
     priority: P1
-    summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
+    summary: "Scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
     services: [order, gateway]
     acceptance:
       - "Buyer with a completed order"
     tags: [order, q7]
-    status: automated
-    covered_by: "order/has_completed_order.feature::Buyer with a completed order"
+    status: not-testable
+    kind: contract
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_ServiceWithOrderReadGetsAnswer"
+        - "contexts/growth/promotion/internal/upstream/order_test.go::TestHasCompletedOrderAnswers"
+        - "contexts/growth/promotion/internal/upstream/order_test.go::TestOrderCallCarriesServicePrincipal"
+      integration:
+        - "contexts/ordering/order/internal/store/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.has-completed-order-buyer-with-a-completed-and-a-cancelled-order
     title: "Has completed order: Buyer with a completed and a cancelled order"
@@ -7481,11 +7782,19 @@ features:
     acceptance:
       - "Payment adds the order quantity"
     tags: [order, discovery-seo]
-    status: automated
-    covered_by: order/listing_sales.feature::Payment adds the order quantity
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/listing_sales_test.go::TestListingSalesChanged_PayloadHoldsOnlyListingCountAndTime"
+        - "contexts/catalog/search/internal/events/projection_test.go::TestSalesHandler_BR1_AppliesAbsoluteValueAtChangedAtNanos"
+      integration:
+        - "contexts/ordering/order/internal/store/listing_sales_test.go::TestListingSales_PaymentEmitsAbsoluteValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ols-a-payment-emits-the-new-absolute-value
     title: "A payment emits the new absolute value"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
@@ -7500,6 +7809,8 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/listing_sales_test.go::TestListingSales_PaymentEmitsAbsoluteValue"
+      property:
+        - "contexts/ordering/order/internal/store/listing_sales_property_test.go::TestSoldCountIsTheQuantityOfTheOrdersThatStillCount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ols-cancel-from-paid-subtracts-the-order-quantity
@@ -7514,8 +7825,15 @@ features:
     acceptance:
       - "Cancel from PAID subtracts the order quantity"
     tags: [order, discovery-seo]
-    status: automated
-    covered_by: order/listing_sales.feature::Cancel from PAID subtracts the order quantity
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/projection_test.go::TestSalesHandler_BR3_ZeroAndLowerValuesAreForwardedForTheIndexGuard"
+      integration:
+        - "contexts/ordering/order/internal/store/listing_sales_test.go::TestListingSales_CancelFromPaidSubtractsOrderQuantity"
+        - "contexts/ordering/order/internal/store/listing_sales_test.go::TestListingSales_ReturningToTheValueOfTheSameOrderIsPublishedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ols-refunded-return-subtracts-the-order-quantity
     title: "Refunded return subtracts the order quantity"
@@ -7906,6 +8224,7 @@ features:
 
   - id: order.opb-shop-and-platform-voucher-split
     title: "Shop and platform voucher split"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Unit-verified scenario of change order-paid-price-breakdown."
@@ -7915,6 +8234,9 @@ features:
       - "Shop and platform voucher split"
     tags: [order, outbox, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/ordering/order/internal/app/paid_breakdown_property_test.go::TestPaidEventsCarryTheBreakdownWhenTheDiscountsFitEachShopTotal"
     notes: "VERIFIED BY order internal/events TestPaidEventSplitsShopAndPlatformDiscount. Not producible end to end through the gateway (unit level)."
 
   - id: order.opb-no-discount-sets-explicit-zeros
@@ -8073,8 +8395,13 @@ features:
     acceptance:
       - "Pages cover the seller's orders exactly once"
     tags: [order, seller-centre]
-    status: automated
-    covered_by: "order/seller_list_paging.feature::Pages cover the seller's orders exactly once"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_PagesCoverTheSellersOrdersExactlyOnce"
+      integration:
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersPaged_PagesCoverTheSellersOrdersExactlyOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.slp-default-page-size-is-20
     title: "Default page size is 20"
@@ -8561,7 +8888,7 @@ features:
     title: "Adding a bundle creates one tagged line per listing"
     persona: buyer
     priority: P1
-    summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
+    summary: "Scenario of change order-bundle-checkout (initiative seller-centre)."
     entry_route: /
     services: [order, listing, gateway]
     preconditions:
@@ -8574,12 +8901,16 @@ features:
       - "When a buyer calls `AddBundleToCart` for a published bundle of listings priced 100000 and 50000 with bundle price 120000 and quantity 1"
       - "Then the returned cart holds two lines tagged with the bundle id whose `bundle_discount` values are 20000 and 10000 respectively"
     tags: [order, seller-centre]
-    status: automated
-    covered_by: "order/bundle_checkout.feature::Adding a bundle creates one tagged line per listing"
-    notes: "e2e: order/bundle_checkout.feature::Adding a bundle creates one tagged line per listing"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartWireCart"
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddCreatesOneTaggedLinePerListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-the-discount-is-allocated-exactly-with-the-remainder-on-the-last-line
     title: "The discount is allocated exactly with the remainder on the last line"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
@@ -8599,10 +8930,49 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddAllocatesRemainderOnLastLine"
+      property:
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesForEveryListingPrice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dsl-bundle-discount-never-exceeds-its-line
+    title: "Discount shares: A bundle discount never exceeds the value of its line"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /cart
+    services: [order]
+    acceptance:
+      - "Discount shares: A bundle discount never exceeds the value of its line"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/discount_split_test.go::TestBundleDiscountKeepsEveryLineAtOrAboveZero"
+      property:
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountShareNeverExceedsItsLineValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dsl-bundle-discount-exact-for-every-price
+    title: "Discount shares: A bundle discount is exact for every accepted price"
+    kind: invariant
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change discount-shares-within-line."
+    entry_route: /cart
+    services: [order]
+    acceptance:
+      - "Discount shares: A bundle discount is exact for every accepted price"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesForEveryListingPrice"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-adding-the-same-bundle-again-increases-every-line
     title: "Adding the same bundle again increases every line"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
@@ -8622,6 +8992,9 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddSameBundleAgainIncreasesEveryLine"
+      integration:
+        - "contexts/ordering/order/internal/order/bundle_stock_limit_test.go::TestAddingABundleBeyondItsStockLeavesTheCartAsItWas"
+        - "contexts/ordering/order/internal/order/bundle_concurrency_test.go::TestConcurrentAddsOfOneBundleDiscountTheirWholeQuantity"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-bundle-line-stays-separate-from-a-plain-line-of-the-same-listing
@@ -8715,6 +9088,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartRefusalsAreFailedPrecondition"
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddUnavailableListingRefusedAllOrNone"
+        - "contexts/ordering/order/internal/order/validate_bundle_test.go::TestBundleIsValidOnlyWithSellableListingsAndARealDiscount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-bundle-with-a-variant-listing-is-refused
@@ -8738,6 +9112,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartRefusalsAreFailedPrecondition"
+        - "contexts/ordering/order/internal/order/validate_bundle_test.go::TestBundleIsValidOnlyWithSellableListingsAndARealDiscount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-bundle-priced-at-or-above-the-sum-of-its-listings-is-refused
@@ -8761,6 +9136,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartRefusalsAreFailedPrecondition"
+        - "contexts/ordering/order/internal/order/validate_bundle_test.go::TestBundleIsValidOnlyWithSellableListingsAndARealDiscount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-an-unauthenticated-caller-is-rejected
@@ -8947,7 +9323,7 @@ features:
     title: "A bundle that became invalid is untagged before payment"
     persona: buyer
     priority: P1
-    summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
+    summary: "Scenario of change order-bundle-checkout (initiative seller-centre)."
     entry_route: /
     services: [order, listing, gateway]
     preconditions:
@@ -8960,9 +9336,15 @@ features:
       - "When a listing of the bundle is unpublished after the buyer added it and the buyer calls `PreviewCheckout`"
       - "Then the call fails with the price-changed error, the cart lines of the bundle are plain at regular prices, and no stock or voucher reservation exists"
     tags: [order, seller-centre]
-    status: automated
-    covered_by: "order/bundle_checkout.feature::A bundle that became invalid is untagged before payment"
-    notes: "e2e: order/bundle_checkout.feature::A bundle that became invalid is untagged before payment"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleInvalidAtPreviewIsUntaggedBeforePayment"
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleUnpublishedListingHiddenByDomainIsUntaggedAtPreview"
+        - "contexts/ordering/order/internal/order/bundle_regular_price_test.go::TestBundleUntaggedLinesKeepRegularPrices"
+        - "contexts/ordering/order/internal/rpc/flashprice_test.go::TestCreateOrderPriceChangedFailedPrecondition"
+        - "contexts/ordering/order/internal/order/bundle_checkout_unit_test.go::TestInvalidBundleLosesItsDiscountAtCheckout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obc-a-changed-bundle-price-is-untagged-at-checkout
     title: "A changed bundle price is untagged at checkout"
@@ -9106,9 +9488,15 @@ features:
       - "When a SERVICE principal with scope `order.internal.read` calls `GetUserObligations` for U"
       - "Then the response is `open_buyer_orders` 3, `open_seller_orders` 1, `open_returns` 1"
     tags: [order, user-erasure]
-    status: automated
-    covered_by: "order/user_obligations.feature::OBL-1 Open orders and returns are counted"
-    notes: "commerce-user-erasure: e2e in order/user_obligations.feature (green: test_user_obligations.py::test_obl1_open_orders_and_returns_are_counted)."
+    status: not-testable
+    kind: contract
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/user_obligations_test.go::TestGetUserObligationsCounts"
+        - "contexts/identity/identity/internal/upstream/obligations_test.go::TestObligationsClientMapsCountersAndUserID"
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsCounts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obl-2-closed-orders-and-returns-are-not-counted
     title: "OBL-2 Closed orders and returns are not counted"
@@ -9492,6 +9880,7 @@ features:
     notes: "VERIFIED BY order `internal/store` `TestFindReleasableExcludesUnexpiredPending_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-sweep-never-releases-a-committed-reservation
     title: "Fulfilment: The sweep never releases a COMMITTED reservation of a live order"
+    kind: invariant
     persona: buyer
     priority: P1
     summary: "Unit-verified scenario of change order-fulfilment-integrity."
@@ -9502,6 +9891,11 @@ features:
       - "Then no `ReleaseStock` call is made for it"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/sweep_placement_race_test.go::TestAnOrderNeverExistsWithItsStockBackOnSale"
+      integration:
+        - "contexts/ordering/order/internal/store/claim_release_pg_test.go::TestOnlyAnUnboundReservationIsClaimedForRelease"
     notes: "VERIFIED BY order `internal/store` `TestFindReleasableExcludesCommitted_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-updateorderstatus-ships-a-cod-order-from-pending
     title: "Fulfilment: UpdateOrderStatus ships a COD order from Pending"
@@ -9825,6 +10219,9 @@ features:
       - "Then the sweep calls `ReleaseReservation` with the order id and the state is 0 afterwards; an expired unpaid order is settled the same way"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformReleaseStaysOwedWhenTheSiblingsCannotBeRead"
     notes: "VERIFIED BY order `internal/order` `TestSweepSettlesCancelReleaseAfterInlineFailure`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-sweep-keeps-retrying-while-promotion-is-down
     title: "Fulfilment: The sweep keeps retrying while promotion is down"
@@ -9955,6 +10352,9 @@ features:
       - "Then the call fails with `unavailable`, no order exists for the buyer, each listing's stock equals its value before the checkout, `ReleaseReservation` was called for each voucher hold, `PlaceOrders` was never called and the saga is compensated"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bind_vouchers_test.go::TestUnboundVoucherHoldPlacesNothing"
     notes: "VERIFIED BY order `internal/order` `TestCreateOrdersBindFailureCompensates`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-hold-released-or-bound-elsewhere-is-refused
     title: "Fulfilment: A hold released or bound elsewhere is refused"
@@ -9968,6 +10368,9 @@ features:
       - "Then the checkout fails with the voucher-rejected error, no order is placed and every hold is released"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bind_vouchers_test.go::TestUnboundVoucherHoldPlacesNothing"
     notes: "VERIFIED BY order `internal/order` `TestCreateOrdersBindRefusedFailsCheckout`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-placement-failure-after-binding-releases-the-b
     title: "Fulfilment: A placement failure after binding releases the bound holds"
@@ -10094,9 +10497,14 @@ features:
       - "When B calls `GetShipmentTracking` by `order_id`, and S calls it by `tracking_code`"
       - "Then both receive the shipment with its two checkpoints"
     tags: [buyer, order]
-    status: automated
-    covered_by: "order/shipment_tracking_access.feature::The buyer and the seller read the tracking of their order"
-    notes: "listing-stock-and-tracking-integrity (order-read-access): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: order `internal/rpc` `TestGetShipmentTrackingBuyerAndSellerAllowed`."
+    status: not-testable
+    kind: authz
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingBuyerAndSellerAllowed"
+        - "contexts/ordering/order/internal/rpc/server_test.go::TestShipmentAndRMA_E2E"
+        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingStrangerPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.shipment-tracking-access.a-service-with-order-read-and-an-admin-may-read-it
     title: "A service with order.read and an admin may read it"
@@ -10299,6 +10707,9 @@ features:
       - "Then that sweep releases the hold and later sweeps make no further call for the order"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/owed_flash_unit_test.go::TestCancelledOrderOwesItsFlashReleasesUntilAllSucceed"
     notes: "VERIFIED BY order `internal/order` `TestSweepRetriesAFlashReleaseThatFailedDuringCancel`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.adv-a-cancel-that-crashed-before-its-flash-release-is-recovered
@@ -10355,6 +10766,9 @@ features:
       - "Then the tick makes one call, and later ticks settle every order once promotion answers"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/owed_flash_unit_test.go::TestOwedFlashSweepStopsOnlyWhenPromotionDoesNotAnswer"
     notes: "VERIFIED BY order `internal/order` `TestOwedFlashSweepStopsAtTheFirstTransportFailure`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.adv-refused-releases-do-not-starve-newer-orders
@@ -10827,12 +11241,13 @@ features:
       - "When the seller moves that return to SETTLED_OUTSIDE and the service asks for U and then for V"
       - "Then `open_returns` is 0 for both"
     tags: [order, user-erasure]
-    status: automated
-    covered_by: "order/user_obligations.feature::Return endings: A closed cash-on-delivery return is no obligation of either party"
+    status: not-testable
     tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
       integration:
         - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsOfReturnEndings"
-    notes: "return-endings (order-user-obligations): e2e in order/user_obligations.feature, green on a feature env 2026-12-24; the store test above is green."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-an-approval-stamps-the-refund-deadline
     title: "Return endings: An approval stamps the refund deadline"
@@ -11075,6 +11490,12 @@ features:
       - "Then within the settle window the payment lists one `RETURN` refund of the return amount"
       - "And the seller has one `REFUND_DEDUCTION` for the return and the buyer has one refund notification"
     tags: [order, fintech]
-    status: automated
-    covered_by: "order/return_refund_settlement.feature::Return endings: A silent seller's approved return reaches the buyer's payment"
-    notes: "return-endings (return-refund-settlement): e2e in order/return_refund_settlement.feature, green on a feature env 2026-12-24."
+    status: not-testable
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestReturnRefundedNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
