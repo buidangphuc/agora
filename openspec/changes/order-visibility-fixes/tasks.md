@@ -28,4 +28,4 @@
 ## 6. Verification
 
 - [x] 6.1 `openspec validate order-visibility-fixes --strict` and `spec_sync.py order-visibility-fixes --strict`
-- [ ] 6.2 Gate jobs `specs`, `features`, `repo`, `proto`, `tdd`, `go` and `web`
+- [x] 6.2 Gate jobs `specs`, `features`, `repo`, `proto`, `tdd`, `go` and `web`
