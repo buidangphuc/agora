@@ -9,7 +9,15 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 
 import { viewKycDocumentAction } from "./kycActions";
 
-export function KycDocuments({ item }: { item: KycSubmissionView }) {
+export function KycDocuments({
+  item,
+  changedError,
+  onChanged,
+}: {
+  item: KycSubmissionView;
+  changedError?: string;
+  onChanged: (error: string) => void;
+}) {
   const [revealed, setRevealed] = useState<{
     url: string;
     expiresAt: string;
@@ -28,6 +36,7 @@ export function KycDocuments({ item }: { item: KycSubmissionView }) {
     if (!result.ok) return;
     const res = result.value;
     if (res.ok) setRevealed({ url: res.url, expiresAt: res.expiresAt });
+    else if (res.documentChanged) onChanged(res.error);
     else setError(res.error);
   }
 
@@ -61,6 +70,13 @@ export function KycDocuments({ item }: { item: KycSubmissionView }) {
           <span className="text-text-secondary">
             Hết hạn lúc {formatVnSeconds(revealed.expiresAt)}
           </span>
+        </p>
+      ) : null}
+      {changedError ? (
+        <p role="alert" className="text-sm text-danger">
+          {item.status === "PENDING"
+            ? `${changedError} Chỉ có thể từ chối hồ sơ này.`
+            : changedError}
         </p>
       ) : null}
       {error ? (

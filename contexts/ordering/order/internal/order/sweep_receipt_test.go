@@ -8,6 +8,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -31,6 +32,7 @@ func newRCRig(t *testing.T) *rcRig {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(
 		store.WithCompletedOutbox(BuildCompletedOutboxRow),
+		store.WithShipReminderOutbox(events.BuildShipReminderOutboxRow),
 		store.WithAutoCompleteAfter(rcAutoComplete),
 		store.WithReturnWindow(15*24*time.Hour),
 		store.WithShipByAfter(2*24*time.Hour))
@@ -468,7 +470,7 @@ func TestAutoApproveBatchBound(t *testing.T) {
 	}
 }
 
-// Scenario: Order receipt: A passed ship_by changes nothing
+// Scenario: Order receipt: A passed ship_by only reminds the seller
 func TestPassedShipByDoesNotChangeOrder(t *testing.T) {
 	r := newRCRig(t)
 	ctx := context.Background()
@@ -483,11 +485,15 @@ func TestPassedShipByDoesNotChangeOrder(t *testing.T) {
 	if paid.ShipBy == nil {
 		t.Fatal("setup: payment must stamp ship_by")
 	}
-	rows := len(r.outbox.EnqueuedRows(ctx))
+	before := len(r.outbox.EnqueuedRows(ctx))
 	r.svc.SweepLifecycle(ctx, paid.ShipBy.Add(24*time.Hour))
 	got := r.order(t, o.ID)
-	if got.Status != store.OrderStatusPaid || !got.UpdatedAt.Equal(paid.UpdatedAt) || len(r.outbox.EnqueuedRows(ctx)) != rows {
-		t.Fatalf("a passed ship_by must change nothing: %+v, outbox %d -> %d", got, rows, len(r.outbox.EnqueuedRows(ctx)))
+	if got.Status != store.OrderStatusPaid || !got.UpdatedAt.Equal(paid.UpdatedAt) || got.ShipBy == nil || !got.ShipBy.Equal(*paid.ShipBy) {
+		t.Fatalf("a passed ship_by must not change the order: %+v", got)
+	}
+	added := r.outbox.EnqueuedRows(ctx)[before:]
+	if len(added) != 1 || added[0].EventType != events.OrderShipReminderEventType || added[0].AggregateID != o.ID {
+		t.Fatalf("outbox rows of the sweep = %+v, want one %s for %s", added, events.OrderShipReminderEventType, o.ID)
 	}
 }
 

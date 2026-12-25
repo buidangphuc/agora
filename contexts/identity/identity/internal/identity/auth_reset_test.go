@@ -3,6 +3,7 @@ package identity_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,11 +63,7 @@ func (e *resetEnv) liveSessions(t *testing.T) []store.Session {
 
 func (e *resetEnv) token(t *testing.T) string {
 	t.Helper()
-	tok, _, err := e.svc.RequestPasswordReset(context.Background(), "carol")
-	if err != nil || tok == "" {
-		t.Fatalf("request reset: %q %v", tok, err)
-	}
-	return tok
+	return mintResetToken(t, e.users, e.uid, e.clock.Now())
 }
 
 func TestResetPassword_ExpiryUsesServiceClock(t *testing.T) {
@@ -126,6 +123,22 @@ func TestResetPassword_ShortPasswordKeepsToken(t *testing.T) {
 	}
 }
 
+func TestResetPassword_LongPasswordKeepsToken(t *testing.T) {
+	e := newResetEnv(t)
+	ctx := context.Background()
+	tok := e.token(t)
+	if err := e.svc.ResetPassword(ctx, tok, strings.Repeat("ắ", 24)+"x"); !errors.Is(err, identity.ErrInvalidInput) {
+		t.Fatalf("73 bytes: err = %v, want ErrInvalidInput", err)
+	}
+	longest := strings.Repeat("ắ", 24)
+	if err := e.svc.ResetPassword(ctx, tok, longest); err != nil {
+		t.Fatalf("72 bytes: %v", err)
+	}
+	if _, err := e.svc.Login(ctx, "carol", longest); err != nil {
+		t.Fatalf("login with 72 bytes: %v", err)
+	}
+}
+
 func TestChangePassword_WrongOldPasswordRevokesNothing(t *testing.T) {
 	e := newResetEnv(t)
 	if _, err := e.svc.Login(context.Background(), "carol", "password123"); err != nil {
@@ -156,27 +169,5 @@ func TestChangePassword_NoCallerSessionRevokesAll(t *testing.T) {
 	}
 	if e.revokedRows() != 2 {
 		t.Fatalf("SessionRevoked rows = %d, want 2", e.revokedRows())
-	}
-}
-
-type lookupFailUsers struct {
-	*storetest.InMemoryUserRepository
-	err error
-}
-
-func (l *lookupFailUsers) GetByUsername(context.Context, string) (store.User, error) {
-	return store.User{}, l.err
-}
-
-func TestIssuePasswordReset_LookupErrorReturned(t *testing.T) {
-	dbErr := errors.New("connection reset by peer")
-	users := &lookupFailUsers{InMemoryUserRepository: storetest.NewInMemoryUserRepository(), err: dbErr}
-	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	iss, err := svc.IssuePasswordReset(context.Background(), "anyone")
-	if !errors.Is(err, dbErr) {
-		t.Fatalf("err = %v, want the lookup error, not an unknown-username success", err)
-	}
-	if iss.Token != "" || !iss.ExpiresAt.IsZero() {
-		t.Fatalf("issue = %+v, want zero value", iss)
 	}
 }

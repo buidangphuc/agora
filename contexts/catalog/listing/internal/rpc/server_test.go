@@ -370,6 +370,7 @@ func TestGetImageUploadUrl_Success(t *testing.T) {
 	resp, err := client.GetImageUploadUrl(ctx, &listingv1.GetImageUploadUrlRequest{
 		ContentType: "image/jpeg",
 		Filename:    "photo.jpg",
+		SizeBytes:   1024,
 	})
 	if err != nil {
 		t.Fatalf("GetImageUploadUrl: %v", err)

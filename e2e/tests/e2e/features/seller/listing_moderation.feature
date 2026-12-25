@@ -18,3 +18,9 @@ Feature: Listing moderation
     Then the listing is found by a search within 90 seconds
     When the admin bans the listing with reason "prohibited_item"
     Then the listing is absent from search within 60 seconds
+
+  Scenario: Moderation: A banned listing sends its seller one notice
+    Given a seller for moderation checks
+    And the seller has a flagged listing awaiting review
+    When the admin bans the listing with reason "prohibited_item"
+    Then the seller receives exactly one notice that links to the listing

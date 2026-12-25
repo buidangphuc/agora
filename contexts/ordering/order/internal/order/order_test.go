@@ -462,6 +462,14 @@ func (m *mockOrderServiceRepo) MarkReminderSent(context.Context, string, time.Ti
 	return store.Order{}, nil
 }
 
+func (m *mockOrderServiceRepo) FindLateShipments(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) MarkShipReminderSent(context.Context, string, time.Time) (store.Order, error) {
+	return store.Order{}, nil
+}
+
 func (m *mockOrderServiceRepo) FindExpired(context.Context, time.Time, int) ([]store.Order, error) {
 	return nil, nil
 }

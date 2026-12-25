@@ -15,6 +15,9 @@ service VerificationService {
   // A user with no submission gets VERIFICATION_STATUS_NOT_SUBMITTED.
   rpc GetVerificationStatus(GetVerificationStatusRequest) returns (GetVerificationStatusResponse);
   // Approve/reject a submitted KYC document (called by a reviewer/admin).
+  // An approval fails with FAILED_PRECONDITION and reason DOCUMENT_CHANGED when a
+  // stored document is missing or is not the file that was submitted; a
+  // rejection does not look at the documents.
   rpc ReviewKyc(ReviewKycRequest) returns (ReviewKycResponse);
   // Reserve an upload slot for a KYC document. Requires a USER principal; an
   // unsupported content type or a size above 5 MiB is rejected with
@@ -25,6 +28,8 @@ service VerificationService {
   // Mint a short-lived URL for one submitted document. admin only. The
   // kyc.document_view audit event is written first and the call must fail closed:
   // when the audit store cannot be written it returns UNAVAILABLE and no URL.
+  // A document that is missing or was replaced after the submission fails with
+  // FAILED_PRECONDITION and reason DOCUMENT_CHANGED, and no URL.
   rpc GetKycDocumentUrl(GetKycDocumentUrlRequest) returns (GetKycDocumentUrlResponse);
   // Report whether each requested user holds the verified badge. Open to
   // anonymous callers and returns no other data; an empty list or more than

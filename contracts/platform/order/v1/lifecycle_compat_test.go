@@ -732,6 +732,19 @@ func TestLifecycleContract_ReminderAndReturnEventsRoundTrip(t *testing.T) {
 	assertEqual(t, roundTrip(t, s, ret, inQ), inQ)
 }
 
+func TestLifecycleContract_ShipReminderIsFixedAndDocumented(t *testing.T) {
+	s := loadSet(t)
+	f := s.file(t, orderFile)
+	m, _ := f.message(t, "OrderShipReminder")
+	requireFields(t, m, []wf{str("order_id", 1), str("seller_id", 2), ts("ship_by", 3)}, 0)
+	in := map[string]any{"order_id": "O-1", "seller_id": "S-1", "ship_by": stamp(1760200000)}
+	assertEqual(t, roundTrip(t, s, m, in), in)
+	cm, ok := msgComment(t, f, "OrderShipReminder")
+	if err := checkKeys(cm, ok, "once per order", "after ship_by", "outbox", "order.events", "EventEnvelope.type", "cancels nothing"); err != nil {
+		t.Error(err)
+	}
+}
+
 // ---- PAYMENT_STATUS_CANCELLED ----------------------------------------------
 
 func TestLifecycleContract_PaymentStatusCancelledExists(t *testing.T) {

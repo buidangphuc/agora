@@ -31,6 +31,7 @@ func newTickRig(t *testing.T) *tickRig {
 	for _, o := range []store.Order{
 		{ID: "expired", Status: store.OrderStatusPending, PaymentMethod: onlineMethod, PaymentDueAt: &past},
 		{ID: "reminder", Status: store.OrderStatusPending, PaymentMethod: onlineMethod, PaymentDueAt: &soon},
+		{ID: "late", Status: store.OrderStatusPaid, PaymentMethod: onlineMethod, ShipBy: &past},
 		{ID: "complete", Status: store.OrderStatusShipped, AutoCompleteAt: &past},
 		{ID: "approve-order", Status: store.OrderStatusShipped},
 		{ID: "refund-order", Status: store.OrderStatusShipped, PaidAt: &past},
@@ -75,6 +76,7 @@ func (r *tickRig) done(t *testing.T) map[string]bool {
 	return map[string]bool{
 		"expired":  get("expired").Status == store.OrderStatusCancelled,
 		"reminder": get("reminder").PaymentReminderSentAt != nil,
+		"late":     get("late").ShipReminderSentAt != nil,
 		"complete": get("complete").Status == store.OrderStatusCompleted,
 		"approve":  ret("approve") == store.ReturnStatusApproved,
 		"refund":   ret("refund") == store.ReturnStatusRefunded,
@@ -84,7 +86,7 @@ func (r *tickRig) done(t *testing.T) map[string]bool {
 }
 
 func TestLifecyclePassThatCannotReadItsWorkStopsNoOtherPass(t *testing.T) {
-	for _, broken := range []string{"none", "expired", "reminder", "complete", "approve", "refund", "banned", "voucher"} {
+	for _, broken := range []string{"none", "expired", "reminder", "late", "complete", "approve", "refund", "banned", "voucher"} {
 		t.Run(broken, func(t *testing.T) {
 			r := newTickRig(t)
 			r.orders.listErr[broken] = errStoreDown

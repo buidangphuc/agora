@@ -40,7 +40,7 @@ func TestAccountEmail_FieldsAndCallsAreFixed(t *testing.T) {
 		"purpose": "1 " + aePurpose, "user_id": "2 string", "to_address": "3 string", "token": "4 string", "expires_at": "5 " + idTS,
 	})
 	tcEnum(t, fd, "AccountMailPurpose", map[string]int{
-		"ACCOUNT_MAIL_PURPOSE_UNSPECIFIED": 0, "ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL": 1,
+		"ACCOUNT_MAIL_PURPOSE_UNSPECIFIED": 0, "ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL": 1, "ACCOUNT_MAIL_PURPOSE_RESET_PASSWORD": 2,
 	})
 }
 
