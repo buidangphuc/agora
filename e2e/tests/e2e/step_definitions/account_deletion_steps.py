@@ -177,6 +177,7 @@ def status_not_pending(world: World, name: str) -> None:
 def names_orders(world: World) -> None:
     msg = ad.message_of(_resp(world))
     assert ad.names_category(msg, "open orders"), f"message does not name open orders: {msg!r}"
+    assert ad.carries_reason(_resp(world), "OPEN_ORDERS"), _resp(world).text[:300]
 
 
 # ── then: sweeper ────────────────────────────────────────────────────────────
