@@ -22,6 +22,7 @@ export interface ViewAdCampaign {
   spent: number;
   impressions: number;
   clicks: number;
+  unbilledClicks: number;
   status: AdCampaignStatus;
   statusText: string;
   createdAt: string;
@@ -52,6 +53,7 @@ function mapAdCampaign(c: AdCampaign): ViewAdCampaign {
     spent: Number(c.spent),
     impressions: Number(c.impressions),
     clicks: Number(c.clicks),
+    unbilledClicks: Number(c.unbilledClicks),
     status: c.status,
     statusText: adCampaignStatusText(c.status),
     createdAt: tsToString(c.createdAt),

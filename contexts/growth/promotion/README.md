@@ -46,7 +46,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `SponsoredService/ListSponsoredSlots` | None (public). With `placement` `search` (needs `category_id`, else no slots) or `home` (all categories) it returns up to `limit` (default 2, max 4) `slots` of servable campaigns (active, budget left covers the bid), best bid first, oldest first on ties, one per listing, each with a single-use `impression_token`; tokens and impression counts are written in one transaction and a failed write is `Unavailable`. Unknown placement or `limit` outside 0..4 is `InvalidArgument`. Without `placement` it keeps the legacy `listing_ids` answer. |
 | `SponsoredService/ListMyAdCampaigns` | Requires `listing.write` (or `promotion.admin`); returns only the caller's campaigns, newest first (`created_at`, `id` descending) with a keyset cursor; `page_size` default 50, clamped to 100; a malformed cursor is `InvalidArgument` (`ListMyAdCampaigns` in `internal/sponsored/sponsored.go`). Each campaign carries `spent`, `impressions`, `clicks` and `category_id` (`internal/rpc/common.go:209`). |
 | `SponsoredService/PauseAdCampaign`, `ResumeAdCampaign` | Requires `listing.write` (or `promotion.admin`); empty `campaign_id` is `InvalidArgument`. One conditional `UPDATE` scoped to the caller's seller id (`internal/store/sponsored.go:37`): pause moves `ACTIVE`, `PAUSED` or `PAUSED_BUDGET` to `PAUSED`; resume moves `PAUSED` to `ACTIVE` only while `budget - spent >= bid`, and an `ACTIVE` campaign is returned unchanged. Any other state (ended, `PAUSED_BUDGET` on resume, budget left below the bid) is `FailedPrecondition`; an unknown id or another seller's campaign is `NotFound`. |
-| `SponsoredService/RecordAdClick` | None (public). Empty `impression_token` is `InvalidArgument`, unknown `NotFound`. Consumes the token and charges the bid in one transaction; an expired or already clicked token, a click by the campaign's own seller, a non-active campaign or budget left below the bid is answered with `charged=false`; a charge that leaves less than one bid sets `PAUSED_BUDGET` (`internal/store/sponsored.go:270`). Store errors are `Unavailable`. |
+| `SponsoredService/RecordAdClick` | None (public). Empty `impression_token` is `InvalidArgument`, unknown `NotFound`. Consumes the token in one transaction and charges the bid only for the first click of a signed-in user per campaign and Vietnam day; an anonymous or repeated click adds 1 to `unbilled_clicks` and is answered with `charged=false`; an expired or already clicked token, a click by the campaign's own seller, a non-active campaign or budget left below the bid is answered with `charged=false`; a charge that leaves less than one bid sets `PAUSED_BUDGET` (`internal/store/sponsored.go:270`). Store errors are `Unavailable`. |
 | `XuService/CheckIn`, `GetMyXu`, `ListMyXuEntries` | A signed-in `user` principal, no scope; `Unauthenticated` for anonymous, `PermissionDenied` for a service. The user is the caller. See [Xu](#xu). |
 | `XuService/GetXuLiability` | Admin (scopes `admin` and `promotion.admin`). Sums over all users: live xu, live xu that expire within 30 days, xu earned in the last 30 days by source. Not audited. |
 
@@ -136,10 +136,11 @@ for a remembered user, whose access token can still be valid: they answer `NotFo
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). Five migrations in `internal/store/migrations/`
+Own database `promotion_db` (user `promotion_svc`). Six migrations in `internal/store/migrations/`
 (golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`,
 `0003_typed_sets` turns voucher codes into upper case and types the plan limits, `0004_xu_accounts` adds the xu tables,
-`0005_drop_promotion_outbox` drops the event outbox:
+`0005_drop_promotion_outbox` drops the event outbox,
+`0006_ad_click_days` adds the free click counter and `ad_click_days`:
 
 | Table | Notes |
 |---|---|
@@ -151,8 +152,9 @@ Own database `promotion_db` (user `promotion_svc`). Five migrations in `internal
 | `campaign_idempotency` | PK `actor_id`, `key`; payload hash, campaign id |
 | `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0); `limits` JSONB with typed allowances (CHECK) |
 | `seller_subscriptions` | unique `seller_id`; period, `auto_renew`, `pending_plan_id`, `period_seq`; nullable `attempt_plan_id`, `attempt_period_seq`, `attempt_amount`: the plan charge sent but not yet settled |
-| `ad_campaigns` | `spent`, `impressions`, `clicks`, `category_id`; indexes for bid order and serving |
+| `ad_campaigns` | `spent`, `impressions`, `clicks` (paid), `unbilled_clicks` (free), `category_id`; indexes for bid order and serving |
 | `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at` (30 minutes after issue), `clicked_at`; the verdict sweeper purges rows older than 30 days |
+| `ad_click_days` | who already cost a bid: PK `campaign_id`, `day` (Vietnam), `clicker_key` (SHA-256 of campaign id and user id, personal data); the verdict sweeper purges rows more than 2 days old |
 | `promotion_processed_events` | consumer dedupe ledger |
 | `promotion_erased_users` | erased users: `user_hmac` (primary key, hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged |
 | `xu_accounts` | PK `user_id`; `streak`, `last_checkin` (Vietnam day); the lock row of every xu write |

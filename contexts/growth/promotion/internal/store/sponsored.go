@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 // ErrAdCampaignNotFound is returned when an ad-campaign lookup misses.
@@ -97,6 +100,8 @@ type AdCampaign struct {
 	Impressions int64
 	Clicks      int64
 	CategoryID  string
+
+	UnbilledClicks int64
 }
 
 // AdCampaignRepository is the persistence seam for sponsored ad campaigns.
@@ -116,9 +121,9 @@ type AdCampaignRepository interface {
 	Resume(ctx context.Context, id, sellerID string) (AdCampaign, error)
 	ListServable(ctx context.Context, category string, limit int) ([]AdCampaign, error)
 	IssueImpressions(ctx context.Context, issues []ImpressionIssue) error
-	// RecordClick consumes token at instant now and charges the campaign's bid in one
-	// transaction. principalID is the forwarded caller ("" when anonymous); a principal
-	// equal to the campaign's seller is never charged and leaves the token unconsumed.
+	// RecordClick consumes token at instant now. The first click of a user per campaign
+	// and Vietnam day charges the bid; an anonymous (principalID "") or repeated click is
+	// counted as unbilled. The campaign's own seller changes nothing.
 	RecordClick(ctx context.Context, token, principalID string, now time.Time) (ClickResult, error)
 	// Ping verifies the backing store is reachable.
 	Ping(ctx context.Context) error
@@ -141,10 +146,10 @@ func (r *PostgresAdCampaignRepository) WithTombstoneSecret(secret string) *Postg
 	return r
 }
 
-const adCampaignColumns = `id, seller_id, listing_id, budget, bid, status, created_at, spent, impressions, clicks, category_id`
+const adCampaignColumns = `id, seller_id, listing_id, budget, bid, status, created_at, spent, impressions, clicks, category_id, unbilled_clicks`
 
 func scanAdCampaign(row pgx.Row, c *AdCampaign) error {
-	return row.Scan(&c.ID, &c.SellerID, &c.ListingID, &c.Budget, &c.Bid, &c.Status, &c.CreatedAt, &c.Spent, &c.Impressions, &c.Clicks, &c.CategoryID)
+	return row.Scan(&c.ID, &c.SellerID, &c.ListingID, &c.Budget, &c.Bid, &c.Status, &c.CreatedAt, &c.Spent, &c.Impressions, &c.Clicks, &c.CategoryID, &c.UnbilledClicks)
 }
 
 func (r *PostgresAdCampaignRepository) Create(ctx context.Context, c AdCampaign) (AdCampaign, error) {
@@ -279,6 +284,19 @@ func (r *PostgresAdCampaignRepository) IssueImpressions(ctx context.Context, iss
 	return tx.Commit(ctx)
 }
 
+func firstClickOfDay(ctx context.Context, tx pgx.Tx, campaignID, principalID string, now time.Time) (bool, error) {
+	if principalID == "" {
+		return false, nil
+	}
+	key := sha256.Sum256([]byte(campaignID + ":" + principalID))
+	ct, err := tx.Exec(ctx, `INSERT INTO ad_click_days (campaign_id, day, clicker_key) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+		campaignID, vntime.Day(now), hex.EncodeToString(key[:]))
+	if err != nil {
+		return false, fmt.Errorf("remember click day: %w", err)
+	}
+	return ct.RowsAffected() == 1, nil
+}
+
 func (r *PostgresAdCampaignRepository) RecordClick(ctx context.Context, token, principalID string, now time.Time) (ClickResult, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -315,13 +333,22 @@ func (r *PostgresAdCampaignRepository) RecordClick(ctx context.Context, token, p
 	if status != AdCampaignStatusActive || budget-spent < bid {
 		return res, nil
 	}
-	newStatus := status
-	if budget-spent-bid < bid {
-		newStatus = AdCampaignStatusPausedBudget
+	billed, err := firstClickOfDay(ctx, tx, campaignID, principalID, now)
+	if err != nil {
+		return ClickResult{}, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE ad_campaigns SET spent = spent + $2, clicks = clicks + 1, status = $3 WHERE id = $1`,
-		campaignID, bid, newStatus); err != nil {
-		return ClickResult{}, fmt.Errorf("charge click: %w", err)
+	if billed {
+		newStatus := status
+		if budget-spent-bid < bid {
+			newStatus = AdCampaignStatusPausedBudget
+		}
+		_, err = tx.Exec(ctx, `UPDATE ad_campaigns SET spent = spent + $2, clicks = clicks + 1, status = $3 WHERE id = $1`,
+			campaignID, bid, newStatus)
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE ad_campaigns SET unbilled_clicks = unbilled_clicks + 1 WHERE id = $1`, campaignID)
+	}
+	if err != nil {
+		return ClickResult{}, fmt.Errorf("count click: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ad_impressions SET clicked_at = $2 WHERE token = $1`, token, now); err != nil {
 		return ClickResult{}, fmt.Errorf("consume impression: %w", err)
@@ -329,6 +356,6 @@ func (r *PostgresAdCampaignRepository) RecordClick(ctx context.Context, token, p
 	if err := tx.Commit(ctx); err != nil {
 		return ClickResult{}, fmt.Errorf("commit click: %w", err)
 	}
-	res.Charged = true
+	res.Charged = billed
 	return res, nil
 }

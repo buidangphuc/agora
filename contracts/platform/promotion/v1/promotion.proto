@@ -614,8 +614,11 @@ message AdCampaign {
   // Amount charged so far in integer VND.
   int64 spent = 8;
   int64 impressions = 9;
+  // Clicks that cost one bid: the first of a signed-in buyer per campaign and Vietnam day.
   int64 clicks = 10;
   string category_id = 11;
+  // Valid clicks that cost nothing: of logged-out visitors, and further clicks of a buyer on one day.
+  int64 unbilled_clicks = 12;
 }
 
 message CreateAdCampaignRequest {
