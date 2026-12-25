@@ -12,8 +12,8 @@ import (
 var (
 	// ErrNotFound is returned when a user lookup misses.
 	ErrNotFound = errors.New("user not found")
-	// ErrConflict is returned when a username already exists.
-	ErrConflict = errors.New("username already exists")
+	// ErrConflict is returned when a phone number or a confirmed address has an account.
+	ErrConflict = errors.New("account already exists")
 	// ErrTokenNotFound is returned when a reset token lookup misses.
 	ErrTokenNotFound    = errors.New("reset token not found")
 	ErrTokenAlreadyUsed = errors.New("reset token already used")
@@ -23,7 +23,8 @@ var (
 // User is the persistence-layer account.
 type User struct {
 	ID                 string
-	Username           string
+	Phone              string
+	DisplayName        string
 	PasswordHash       string
 	Roles              []string
 	MustChangePassword bool
@@ -98,11 +99,16 @@ type PasswordResetToken struct {
 type UserRepository interface {
 	Create(ctx context.Context, u User) (User, error)
 	CreateRegistered(ctx context.Context, u User, referralCode string, enqueue RegisteredEnqueueFn) (User, error)
-	GetByUsername(ctx context.Context, username string) (User, error)
+	GetByLogin(ctx context.Context, login LoginID) (User, error)
 	GetByID(ctx context.Context, id string) (User, error)
 	UpdatePassword(ctx context.Context, userID, checkedHash, newPasswordHash, keepSessionID string, revoke EnqueueFn) error
 	ResetPassword(ctx context.Context, tokenHash, newPasswordHash string, now time.Time, revoke EnqueueFn) error
 	GetResetToken(ctx context.Context, tokenHash string) (PasswordResetToken, error)
+	SetDisplayName(ctx context.Context, userID, name string) error
+	LoginBlockedUntil(ctx context.Context, key []byte) (time.Time, error)
+	RecordLoginFailure(ctx context.Context, key []byte, now time.Time) error
+	ClearLoginFailures(ctx context.Context, keys ...[]byte) error
+	KnownLoginIP(ctx context.Context, login LoginID, ip string, since time.Time) (bool, error)
 }
 
 // ProfileReader is the narrow read port behind GetPublicProfiles. Unknown ids

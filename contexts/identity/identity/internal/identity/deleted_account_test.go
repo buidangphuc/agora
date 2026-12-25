@@ -22,25 +22,25 @@ func TestLoginToDeletedAccountFailsLikeUnknownUsername(t *testing.T) {
 	e := newRefreshEnv(t)
 	e.setDirect(t, store.StatusDeleted, time.Time{})
 
-	res, err := e.svc.Login(context.Background(), "alice", "password123")
+	res, err := e.svc.Login(context.Background(), storetest.Phone("alice"), "password123")
 	if !errors.Is(err, identity.ErrInvalidCredentials) || errors.Is(err, identity.ErrAccountLocked) {
 		t.Fatalf("err = %v, want ErrInvalidCredentials exactly like an unknown username", err)
 	}
 	if res.Token != "" || res.RefreshToken != "" {
 		t.Fatalf("no tokens may be issued: %+v", res)
 	}
-	_, unknownErr := e.svc.Login(context.Background(), "no-such-user", "password123")
+	_, unknownErr := e.svc.Login(context.Background(), storetest.Phone("no-such-user"), "password123")
 	if err == nil || unknownErr == nil || err.Error() != unknownErr.Error() {
 		t.Fatalf("deleted error %v differs from unknown-user error %v", err, unknownErr)
 	}
 
 	users := storetest.NewInMemoryUserRepository()
-	if _, err := users.Create(context.Background(), store.User{ID: "u-erased", Username: "deleted_0123456789abcdef", Status: store.StatusDeleted}); err != nil {
+	if _, err := users.Create(context.Background(), store.User{ID: "u-erased", Phone: storetest.Phone("deleted_0123456789abcdef"), Status: store.StatusDeleted}); err != nil {
 		t.Fatal(err)
 	}
 	spy := &compareSpy{}
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository()).WithPasswordComparer(spy.compare)
-	_, erasedErr := svc.Login(context.Background(), "deleted_0123456789abcdef", "password123")
+	_, erasedErr := svc.Login(context.Background(), storetest.Phone("deleted_0123456789abcdef"), "password123")
 	if erasedErr == nil || erasedErr.Error() != unknownErr.Error() {
 		t.Fatalf("erased error %v differs from unknown-user error %v", erasedErr, unknownErr)
 	}
@@ -66,7 +66,7 @@ func TestRefreshDeletedAccountFailsLikeUnknownToken(t *testing.T) {
 // Scenario: identity.account-deletion-login-to-an-erased-account-fails (handoff exchange)
 func TestRedeemHandoffDeletedAccountIsRefused(t *testing.T) {
 	users := storetest.NewInMemoryUserRepository()
-	if _, err := users.Create(context.Background(), store.User{ID: hoUser, Username: "minter", Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
+	if _, err := users.Create(context.Background(), store.User{ID: hoUser, Phone: storetest.Phone("minter"), Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
 		t.Fatal(err)
 	}
 	repo := &hoRepo{}
@@ -130,7 +130,7 @@ func TestPendingDeletionDoesNotBlockSignIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	users := &pendingRepo{InMemoryUserRepository: storetest.NewInMemoryUserRepository()}
-	if _, err := users.Create(context.Background(), store.User{ID: "u-pend", Username: "pending", PasswordHash: string(hash), Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
+	if _, err := users.Create(context.Background(), store.User{ID: "u-pend", Phone: storetest.Phone("pending"), PasswordHash: string(hash), Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
 		t.Fatal(err)
 	}
 	del := identity.NewAccountDeletionService(identity.AccountDeletionDeps{Users: users, Obligations: noObligations{}, Window: 48 * time.Hour, Now: func() time.Time { return hoNow }})
@@ -138,7 +138,7 @@ func TestPendingDeletionDoesNotBlockSignIn(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	res, err := svc.Login(context.Background(), "pending", "password123")
+	res, err := svc.Login(context.Background(), storetest.Phone("pending"), "password123")
 	if err != nil || res.Token == "" {
 		t.Fatalf("login with pending deletion = %v, %v; want success", res, err)
 	}

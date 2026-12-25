@@ -93,7 +93,7 @@ shopping assistant builds its cards from `search` with and without it.
 
 ```bash
 docker compose up -d --build                                         # infra + services
-tools/seed/seed-marketplace.sh                              # seed accounts + catalog; the script approves the KYC and the listings as admin (ADMIN_USERNAME/ADMIN_PASSWORD)
+tools/seed/seed-marketplace.sh                              # seed accounts + catalog; the script approves the KYC and the listings as admin (ADMIN_EMAIL/ADMIN_PASSWORD)
 ```
 
 Then:

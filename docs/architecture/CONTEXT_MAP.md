@@ -52,9 +52,9 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | referral | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
-| engagement | order (order, return request), audit |
+| engagement | order (order, return request), identity (display name of a reviewer), audit |
 | notification | listing (storefront names), identity (profile names, account mails) |
-| chat | listing (listing owner) |
+| chat | listing (listing owner), identity (display name of a sender) |
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
 | eval | identity (consent) |

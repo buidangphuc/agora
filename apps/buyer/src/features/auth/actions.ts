@@ -24,7 +24,12 @@ import {
 import { clientContextFrom } from "@fe-platform/gateway-server";
 
 import {
+  type CredentialErrors,
   type CredentialState,
+  INVALID_DISPLAY_NAME,
+  INVALID_PHONE,
+  LOGIN_BACKOFF,
+  WRONG_CREDENTIALS,
   credentialFailure,
   validateLogin,
   validateRegister,
@@ -32,6 +37,8 @@ import {
 import { safeReturnUrl } from "@fe-platform/session/return-url";
 
 const INVALID_EMAIL = "Vui lòng nhập địa chỉ email hợp lệ.";
+const PHONE_TAKEN = "Số điện thoại đã được đăng ký.";
+const INVALID_FORM = "Vui lòng kiểm tra lại thông tin đăng ký.";
 const REFERRAL_COOKIE = "agora_ref";
 const REFERRAL_CODE_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
@@ -54,13 +61,13 @@ export async function loginAction(
   _prev: CredentialState,
   formData: FormData,
 ): Promise<CredentialState> {
-  const username = String(formData.get("username") ?? "").trim();
+  const identifier = String(formData.get("identifier") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  const missing = validateLogin({ username, password });
+  const missing = validateLogin({ identifier, password });
   if (Object.keys(missing).length > 0) {
     return credentialFailure(
-      username,
+      { identifier },
       "Vui lòng nhập đầy đủ thông tin đăng nhập.",
       missing,
     );
@@ -71,7 +78,7 @@ export async function loginAction(
   try {
     const res = await makeClients(undefined, {
       client: clientContextFrom(await headers()),
-    }).auth.login({ username, password });
+    }).auth.login({ identifier, password });
     token = res.result?.token ?? "";
     refreshToken = res.result?.refreshToken ?? "";
   } catch (err) {
@@ -80,29 +87,32 @@ export async function loginAction(
         err.code === Code.Unauthenticated ||
         err.code === Code.InvalidArgument
       ) {
-        return credentialFailure(
-          username,
-          "Tên đăng nhập hoặc mật khẩu không chính xác.",
-        );
+        return credentialFailure({ identifier }, WRONG_CREDENTIALS);
+      }
+      if (err.code === Code.ResourceExhausted) {
+        return credentialFailure({ identifier }, LOGIN_BACKOFF);
       }
       if (err.code === Code.PermissionDenied) {
         return credentialFailure(
-          username,
+          { identifier },
           "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
         );
       }
       return credentialFailure(
-        username,
+        { identifier },
         `Đăng nhập không thành công: ${GENERIC_ERROR_MESSAGE}`,
       );
     }
     return credentialFailure(
-      username,
+      { identifier },
       "Không thể kết nối đến máy chủ xác thực.",
     );
   }
   if (!token)
-    return credentialFailure(username, "Không nhận được phiên đăng nhập.");
+    return credentialFailure(
+      { identifier },
+      "Không nhận được phiên đăng nhập.",
+    );
   await setSession(token, refreshToken);
   (await cookies()).set(
     AUTH_EVENT_COOKIE,
@@ -116,7 +126,8 @@ export async function registerAction(
   _prev: CredentialState,
   formData: FormData,
 ): Promise<CredentialState> {
-  const username = String(formData.get("username") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const displayName = String(formData.get("displayName") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "buyer");
@@ -126,23 +137,19 @@ export async function registerAction(
     validReferralCode(jar.get(REFERRAL_COOKIE)?.value) ??
     "";
 
-  const registerFailure = (
-    ...args: Parameters<typeof credentialFailure>
-  ): CredentialState => ({ ...credentialFailure(...args), email });
+  const registerFailure = (error: string, fields?: CredentialErrors) =>
+    credentialFailure({ phone, displayName, email }, error, fields);
 
   const invalid = validateRegister({
-    username,
+    phone,
+    displayName,
     email,
     password,
     acceptTerms: formData.get("acceptTerms") === "on",
     acceptPrivacy: formData.get("acceptPrivacy") === "on",
   });
   if (Object.keys(invalid).length > 0) {
-    return registerFailure(
-      username,
-      "Tên đăng nhập ≥ 3 ký tự, mật khẩu ≥ 4 ký tự.",
-      invalid,
-    );
+    return registerFailure(INVALID_FORM, invalid);
   }
 
   let token = "";
@@ -151,7 +158,8 @@ export async function registerAction(
     const res = await makeClients(undefined, {
       client: clientContextFrom(await headers()),
     }).auth.register({
-      username,
+      phone,
+      displayName,
       email,
       password,
       role,
@@ -164,24 +172,28 @@ export async function registerAction(
     refreshToken = res.result?.refreshToken ?? "";
   } catch (err) {
     if (err instanceof ConnectError && err.code === Code.AlreadyExists) {
-      return registerFailure(username, "Tên đăng nhập đã tồn tại.", {
-        username: "Tên đăng nhập đã tồn tại.",
-      });
+      return registerFailure(PHONE_TAKEN, { phone: PHONE_TAKEN });
     }
     const reason = errorReason(err, "identity");
     if (reason === "TERMS_OUTDATED" || reason === "PRIVACY_POLICY_OUTDATED") {
       return registerFailure(
-        username,
         "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại.",
       );
     }
     if (reason === "EMAIL_INVALID") {
-      return registerFailure(username, INVALID_EMAIL, { email: INVALID_EMAIL });
+      return registerFailure(INVALID_EMAIL, { email: INVALID_EMAIL });
     }
-    return registerFailure(username, GENERIC_ERROR_MESSAGE);
+    if (reason === "PHONE_INVALID") {
+      return registerFailure(INVALID_PHONE, { phone: INVALID_PHONE });
+    }
+    if (reason === "DISPLAY_NAME_INVALID") {
+      return registerFailure(INVALID_DISPLAY_NAME, {
+        displayName: INVALID_DISPLAY_NAME,
+      });
+    }
+    return registerFailure(GENERIC_ERROR_MESSAGE);
   }
-  if (!token)
-    return registerFailure(username, "Không nhận được phiên đăng nhập.");
+  if (!token) return registerFailure("Không nhận được phiên đăng nhập.");
   await setSession(token, refreshToken);
   (await cookies()).set(
     AUTH_EVENT_COOKIE,

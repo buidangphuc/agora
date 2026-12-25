@@ -8,11 +8,10 @@ seller_analytics_access_steps; "an admin is logged in" from common_steps.
 
 from __future__ import annotations
 
-import uuid
-
 import httpx
 from pytest_bdd import given, parsers, then, when
 
+from src.utils import data as fake
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -20,7 +19,7 @@ PASSWORD = "Sup3r-secret-pass!"
 
 @given("a signed-in buyer acting against that seller")
 def buyer_acting_against_seller(world: World) -> None:
-    username = f"e2e_buyer_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     token = world.service_factory.auth.register(username, PASSWORD, role="buyer")
     world.service_factory.set_token(token)
 

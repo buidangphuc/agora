@@ -48,7 +48,7 @@ async function registerText(err: ConnectError) {
   } as never);
   const form = new FormData();
   for (const [name, value] of Object.entries({
-    username: "alice",
+    phone: "0912345678",
     email: "alice@example.com",
     password: "pass1234",
     acceptTerms: "on",

@@ -27,8 +27,8 @@ type HandoffRepository interface {
 }
 
 type PeekResult struct {
-	Username  string
-	ExpiresAt time.Time
+	AccountLabel string
+	ExpiresAt    time.Time
 }
 
 const handoffCodeLen = 43
@@ -204,7 +204,7 @@ func (s *AuthService) Peek(ctx context.Context, code string, target identityv1.H
 	if err == nil {
 		var u store.User
 		if u, err = s.handoffEligible(ctx, c, false); err == nil {
-			return PeekResult{Username: u.Username, ExpiresAt: c.ExpiresAt}, nil
+			return PeekResult{AccountLabel: accountLabel(u), ExpiresAt: c.ExpiresAt}, nil
 		}
 	}
 	if errors.Is(err, store.ErrHandoffInvalid) || errors.Is(err, errHandoffRejected) {

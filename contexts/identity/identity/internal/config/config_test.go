@@ -24,7 +24,7 @@ var managedKeys = []string{
 	"OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME", "OUTBOX_POLL_INTERVAL",
 	"OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "OUTBOX_PURGE_RETENTION", "OUTBOX_PURGE_INTERVAL",
 	"UPSTREAM_AUDIT_ADDR", "IDENTITY_EVENTS_TOPIC", "JWT_PRIVATE_KEY", "JWT_KID", "JWKS_HTTP_PORT",
-	"JWT_TTL_SECONDS", "REFRESH_TOKEN_HMAC_SECRET", "SEED_ADMIN_ENABLED", "SEED_ADMIN_USERNAME", "SEED_ADMIN_PASSWORD",
+	"JWT_TTL_SECONDS", "REFRESH_TOKEN_HMAC_SECRET", "SEED_ADMIN_ENABLED", "SEED_ADMIN_EMAIL", "SEED_ADMIN_PASSWORD",
 	"SESSION_RETENTION", "LOGIN_HISTORY_RETENTION", "SESSION_SWEEP_INTERVAL",
 	"SESSION_SWEEP_BATCH_SIZE", "JWT_SECRET", "DATABASE_ENABLED", "KAFKA_ENABLED", "OUTBOX_ENABLED",
 	"OUTBOX_MAX_ATTEMPTS", "OUTBOX_CLAIM_LOCK_SECONDS", "SESSION_SWEEP_ENABLED",
@@ -378,7 +378,7 @@ func TestSeedAdminValidation(t *testing.T) {
 	}{
 		{"enabled without password", "true", "admin", "", "SEED_ADMIN_PASSWORD"},
 		{"enabled 11 chars", "true", "admin", "elevenchars", "SEED_ADMIN_PASSWORD"},
-		{"enabled blank username", "true", " ", "a-long-enough-password", "SEED_ADMIN_USERNAME"},
+		{"enabled blank address", "true", " ", "a-long-enough-password", "SEED_ADMIN_EMAIL"},
 		{"enabled 12 chars", "true", "admin", "twelve-chars", ""},
 		{"unset ignores password", "", "admin", "", ""},
 	}
@@ -388,7 +388,7 @@ func TestSeedAdminValidation(t *testing.T) {
 			if c.enabled != "" {
 				t.Setenv("SEED_ADMIN_ENABLED", c.enabled)
 			}
-			t.Setenv("SEED_ADMIN_USERNAME", c.user)
+			t.Setenv("SEED_ADMIN_EMAIL", c.user)
 			t.Setenv("SEED_ADMIN_PASSWORD", c.pw)
 			_, err := config.Load()
 			if c.wantErr == "" {
@@ -407,8 +407,8 @@ func TestSeedAdminDefaultsOff(t *testing.T) {
 	localEnv(t)
 	s := mustLoad(t)
 	if valueByEnv(t, s, "SEED_ADMIN_ENABLED") != false || valueByEnv(t, s, "SEED_ADMIN_PASSWORD") != "" ||
-		valueByEnv(t, s, "SEED_ADMIN_USERNAME") != "admin" {
-		t.Errorf("seed defaults must be disabled, empty password, username admin")
+		valueByEnv(t, s, "SEED_ADMIN_EMAIL") != "admin@agora.test" {
+		t.Errorf("seed defaults must be disabled, empty password, address admin@agora.test")
 	}
 }
 

@@ -20,7 +20,7 @@ func revokedAtPG(t *testing.T) (*pgxpool.Pool, *store.PostgresSessionRepository)
 	pool := latestPool(t)
 	for _, q := range []string{
 		`DELETE FROM identity_outbox_events`, `DELETE FROM sessions`, `DELETE FROM users WHERE id LIKE 'u-ra%'`,
-		`INSERT INTO users (id, username, password_hash) VALUES ('u-ra1','u-ra1','x'), ('u-ra2','u-ra2','x')`,
+		`INSERT INTO users (id, phone, password_hash) VALUES ('u-ra1','u-ra1','x'), ('u-ra2','u-ra2','x')`,
 	} {
 		if _, err := pool.Exec(ctx, q); err != nil {
 			t.Fatalf("reset (%s): %v", q, err)

@@ -45,7 +45,7 @@ func (h *ProfileHandler) GetPublicProfiles(ctx context.Context, req *identityv1.
 	}
 	out := make([]*identityv1.PublicProfile, 0, len(users))
 	for _, u := range users {
-		out = append(out, &identityv1.PublicProfile{UserId: u.ID, DisplayName: u.Username})
+		out = append(out, &identityv1.PublicProfile{UserId: u.ID, DisplayName: u.DisplayName})
 	}
 	return &identityv1.GetPublicProfilesResponse{Profiles: out}, nil
 }

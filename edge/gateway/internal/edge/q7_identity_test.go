@@ -129,7 +129,7 @@ func TestQ7RegisterForwardsReferralCodeUnchanged(t *testing.T) {
 	for _, code := range []string{"AB12cd", " AB12 ", "bad code;DROP TABLE", "ABé12", ""} {
 		f := newQ7IdentityFixture(t)
 		_, err := f.client.Register(context.Background(), connect.NewRequest(&identityv1.RegisterRequest{
-			Username: "alice", Password: "password123", Role: "buyer", ReferralCode: code,
+			Phone: "0912345678", Password: "password123", Role: "buyer", ReferralCode: code,
 		}))
 		if err != nil {
 			t.Fatalf("Register(%q): %v", code, err)
@@ -140,7 +140,7 @@ func TestQ7RegisterForwardsReferralCodeUnchanged(t *testing.T) {
 		if got := f.spy.registerReq.GetReferralCode(); got != code {
 			t.Fatalf("referral_code forwarded = %q, want %q", got, code)
 		}
-		if f.spy.registerReq.GetUsername() != "alice" || f.spy.registerReq.GetRole() != "buyer" {
+		if f.spy.registerReq.GetPhone() != "0912345678" || f.spy.registerReq.GetRole() != "buyer" {
 			t.Fatalf("other Register fields altered: %+v", f.spy.registerReq)
 		}
 	}
@@ -150,7 +150,7 @@ func TestQ7RegisterForwardsReferralCodeUnchanged(t *testing.T) {
 func TestQ7RegisterStaysPublicWithReferralCode(t *testing.T) {
 	f := newQ7IdentityFixture(t)
 	_, err := f.client.Register(context.Background(), connect.NewRequest(&identityv1.RegisterRequest{
-		Username: "bob", Password: "password123", ReferralCode: "AB12cd",
+		Phone: "0987654321", Password: "password123", ReferralCode: "AB12cd",
 	}))
 	if code := connect.CodeOf(err); err != nil && (code == connect.CodeUnauthenticated || code == connect.CodePermissionDenied) {
 		t.Fatalf("anonymous Register = %v, must not be refused", err)

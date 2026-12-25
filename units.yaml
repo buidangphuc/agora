@@ -158,6 +158,7 @@ units:
     risk: []
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]
+      identity: [UPSTREAM_IDENTITY_ADDR]
       order: [UPSTREAM_ORDER_ADDR]
     specs:
       - engagement-facts
@@ -172,6 +173,7 @@ units:
     cluster: chart
     risk: []
     calls:
+      identity: [UPSTREAM_IDENTITY_ADDR]
       listing: [UPSTREAM_LISTING_ADDR]
     specs: []
   notification:

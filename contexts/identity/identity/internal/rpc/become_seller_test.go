@@ -98,7 +98,7 @@ func newBSRPCAudit(t *testing.T, w auditx.Writer) *bsRPC {
 		sess:  storetest.NewInMemorySessionRepository(),
 	}
 	svc := newSvcWith(t, e.users, e.sess, w, nil).WithSellerTerms([]string{bsCurrent, "V0"})
-	reg, err := svc.Register(context.Background(), "alice", "password123", "buyer")
+	reg, err := svc.Register(context.Background(), storetest.Phone("alice"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}

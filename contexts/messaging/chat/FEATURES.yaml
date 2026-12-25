@@ -492,7 +492,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-short-id-gets-the-fallback-sender-name
     title: "A short id gets the fallback sender name"
@@ -509,7 +509,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-non-participant-cannot-change-another-pair-s-unread-count
     title: "A non-participant cannot change another pair's unread count"
@@ -1840,4 +1840,21 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/chat/Chat.test.tsx::removes a message that could not be sent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.display-name-a-chat-message-carries-the-name-of-its-sender
+    title: "Display name: A chat message carries the name of its sender"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a message is sent by a user with a name, by one without, and while `identity` does not answer"
+      - "Then the message shows the name in the first case and \"Người dùng\" in the others, and is stored each time"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/sender_name_test.go::TestSendMessageStoresTheDisplayName"
     notes: "VERIFIED BY the tests above; no e2e scenario."

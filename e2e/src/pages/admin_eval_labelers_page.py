@@ -11,11 +11,11 @@ class AdminEvalLabelersPage(BasePage):
     base_url_setting = "admin_base_url"
 
     def is_displayed(self) -> bool:
-        return self.username_input.is_visible()
+        return self.identifier_input.is_visible()
 
     @property
-    def username_input(self) -> Locator:
-        return self.page.get_by_label("Tên đăng nhập").or_(self.page.locator("#username")).first
+    def identifier_input(self) -> Locator:
+        return self.page.get_by_label("Số điện thoại hoặc email")
 
     @property
     def submit(self) -> Locator:
@@ -31,5 +31,5 @@ class AdminEvalLabelersPage(BasePage):
 
     def create(self, username: str) -> None:
         self.wait_until_interactive(self.submit)
-        self.username_input.fill(username)
+        self.identifier_input.fill(username)
         self.submit.click()

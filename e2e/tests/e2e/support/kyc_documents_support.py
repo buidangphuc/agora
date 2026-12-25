@@ -26,6 +26,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from config.settings import get_settings
+from src.utils import data as fake
 
 BUCKET = os.getenv("KYC_BUCKET", "kyc-documents")
 DLQ_TOPIC = "identity.events.verification.dlq"
@@ -95,7 +96,7 @@ def parse_ts(value: str) -> datetime:
 
 
 def register(world, role: str = "seller") -> tuple[str, str]:
-    username = f"e2e_kyc_{role}_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     token = world.service_factory.auth.register(username, PASSWORD, role=role)
     return token, jwt_sub(token)
 

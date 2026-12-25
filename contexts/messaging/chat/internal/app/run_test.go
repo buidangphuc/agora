@@ -102,6 +102,7 @@ func chatSettings(port int, url string) config.Settings {
 		Outbox:   sdkconfig.Outbox{PollInterval: 50 * time.Millisecond, BatchSize: 100, ClaimLock: 60 * time.Second},
 		Events:   config.Events{ChatTopic: "chat.events"},
 		Domain:   config.Domain{Addr: "127.0.0.1:1"},
+		Identity: config.Identity{Addr: "127.0.0.1:1"},
 		OTel:     config.OTel{ServiceName: "chat"},
 	}
 }

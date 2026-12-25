@@ -19,7 +19,9 @@ export type AccountStatusName = UserStatusName | "deleted" | "unknown";
 
 export interface AdminUserView {
   id: string;
-  username: string;
+  displayName: string;
+  /** Masked phone number or email address. */
+  loginHint: string;
   roles: string[];
   status: AccountStatusName;
   statusReason: string;
@@ -66,7 +68,8 @@ const FROM_PB: Record<Pb, AccountStatusName> = {
 
 function toView(u: {
   id: string;
-  username: string;
+  displayName: string;
+  loginHint: string;
   roles: string[];
   status: Pb;
   statusReason?: string;
@@ -74,7 +77,8 @@ function toView(u: {
 }): AdminUserView {
   return {
     id: u.id,
-    username: u.username,
+    displayName: u.displayName,
+    loginHint: u.loginHint,
     roles: [...u.roles],
     status: FROM_PB[u.status] ?? "unknown",
     statusReason: u.statusReason ?? "",

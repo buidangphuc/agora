@@ -69,7 +69,7 @@ func newAccEnv(t *testing.T) *accEnv {
 	t.Helper()
 	e := &accEnv{t: t, users: storetest.NewInMemoryUserRepository(), sess: storetest.NewInMemorySessionRepository(), audit: &accAudit{}, logs: &bytes.Buffer{}}
 	e.adminID = "admin-1"
-	if _, err := e.users.Create(context.Background(), store.User{ID: e.adminID, Username: "root", PasswordHash: "x", Roles: []string{"admin"}}); err != nil {
+	if _, err := e.users.Create(context.Background(), store.User{ID: e.adminID, Phone: storetest.Phone("root"), PasswordHash: "x", Roles: []string{"admin"}}); err != nil {
 		t.Fatal(err)
 	}
 	e.users.AttachSessions(e.sess)
@@ -83,11 +83,11 @@ func newAccEnv(t *testing.T) *accEnv {
 func (e *accEnv) seller(name string) string {
 	e.t.Helper()
 	ctx := context.Background()
-	if _, err := e.svc.Register(ctx, name, "password123", "seller"); err != nil {
+	if _, err := e.svc.RegisterAccount(ctx, identity.NewAccount{Phone: storetest.Phone(name), Password: "password123", Role: "seller", DisplayName: name}); err != nil {
 		e.t.Fatal(err)
 	}
 	// Register already issues exactly one live session; no Login here.
-	u, err := e.users.GetByUsername(ctx, name)
+	u, err := e.users.GetByLogin(ctx, storetest.Login(name))
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -336,14 +336,17 @@ func TestListUsersNoCredentialsNoAudit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.GetUsers()) != 2 || res.GetUsers()[0].GetUsername() != "alice" || res.GetUsers()[1].GetUsername() != "alina" {
+	if len(res.GetUsers()) != 2 || res.GetUsers()[0].GetDisplayName() != "alina" || res.GetUsers()[1].GetDisplayName() != "alice" {
 		t.Fatalf("users = %v", res.GetUsers())
 	}
 	if res.GetUsers()[0].GetStatus() != identityv1.UserStatus_USER_STATUS_ACTIVE {
 		t.Fatalf("status = %v", res.GetUsers()[0].GetStatus())
 	}
-	if strings.Contains(prototext.Format(res), stored.PasswordHash) {
-		t.Fatal("password hash serialized in ListUsers response")
+	if text := prototext.Format(res); strings.Contains(text, stored.PasswordHash) || strings.Contains(text, stored.Phone[3:]) {
+		t.Fatal("the ListUsers response holds a password hash or a phone number")
+	}
+	if hint := res.GetUsers()[1].GetLoginHint(); hint != "••••••"+stored.Phone[len(stored.Phone)-3:] {
+		t.Errorf("login hint = %q", hint)
 	}
 	if e.audit.count() != 0 {
 		t.Fatalf("audit calls = %d, want 0", e.audit.count())
