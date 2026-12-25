@@ -103,12 +103,13 @@ func TestListingEventTape(t *testing.T) {
 	created, updated, deleted := listingv1.ChangeType_CHANGE_TYPE_CREATED, listingv1.ChangeType_CHANGE_TYPE_UPDATED, listingv1.ChangeType_CHANGE_TYPE_DELETED
 	const (
 		docHead  = `upsert {"id":"l1","title":" Shoe ","description":"red ","status":"published","currency":"VND","price":10,"category_id":"c1","seller_id":"s1","version":` + version + `,"stock":4`
-		docTags  = `,"facet_tags":["t:1"],"skus":[{"variant_id":"v1","price":0,"stock":0,"is_in_stock":false,"attrs":null}]`
+		docSkus  = `,"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":[]}]`
+		docTags  = `,"facet_tags":["t:1"],"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":["t:2"]}]`
 		baseHead = `partial "l1" {"category_id":"c1","description":"red",`
 		baseTail = `"id":"l1","seller_id":"s1","status":"draft",`
 	)
 	down := errors.New("down")
-	tags := taxonomy.Classification{FacetTags: []string{"t:1"}, SKUs: []index.SkuDoc{{VariantID: "v1"}}}
+	tags := taxonomy.Classification{FacetTags: []string{"t:1"}, VariantTags: map[string][]string{"v1": {"t:2"}}}
 
 	cases := []struct {
 		name         string
@@ -141,16 +142,16 @@ func TestListingEventTape(t *testing.T) {
 		},
 		{
 			name: "listing with enrichment down", typ: changed, msg: listingEvent(updated), embedErr: down, classifyErr: down,
-			want:      docHead + `,"vector_pending":true,"tags_pending":true}`,
+			want:      docHead + `,"vector_pending":true,"tags_pending":true` + docSkus + `}`,
 			wantEmbed: "Shoe  red", wantClassify: "{ Shoe  red  c1 [{v1 Red SKU 11 2}]}",
 		},
 		{
 			name: "listing with an empty vector", typ: changed, msg: listingEvent(updated), embedVec: []float32{}, noClassifier: true,
-			want: docHead + `,"vector_pending":true}`, wantEmbed: "Shoe  red",
+			want: docHead + `,"vector_pending":true` + docSkus + `}`, wantEmbed: "Shoe  red",
 		},
 		{
 			name: "listing without enrichment clients", typ: changed, msg: listingEvent(updated), noEmbed: true, noClassifier: true,
-			want: docHead + `}`,
+			want: docHead + docSkus + `}`,
 		},
 		{
 			name: "created listing without text or time", typ: changed, noTime: true, noClassifier: true,

@@ -70,7 +70,7 @@ func TestClassify_SendsServicePrincipalAndMapsVariants(t *testing.T) {
 	f := &fakeAI{resp: &aiv1.ClassifyTagsResponse{
 		Tags: []*aiv1.ClassifiedTag{
 			tag("feature", "chong-nuoc-ipx7"), tag("connectivity", "bluetooth-5-3"),
-			tag("feature", "Bad Slug"), tag("connectivity", "bluetooth-5-3"),
+			tag("feature", "Bad Slug"), tag("connectivity", "bluetooth-5-3"), tag("color", "den"),
 		},
 		Skus: []*aiv1.SkuClassification{
 			{VariantId: "v1", Tags: []*aiv1.ClassifiedTag{tag("color", "titan-tu-nhien"), tag("capacity", "256gb")}},
@@ -103,14 +103,8 @@ func TestClassify_SendsServicePrincipalAndMapsVariants(t *testing.T) {
 	if want := []string{"connectivity:bluetooth-5-3", "feature:chong-nuoc-ipx7"}; !reflect.DeepEqual(res.FacetTags, want) {
 		t.Errorf("FacetTags = %v, want %v (sorted, deduped, malformed dropped)", res.FacetTags, want)
 	}
-	if len(res.SKUs) != 2 {
-		t.Fatalf("SKUs = %+v", res.SKUs)
-	}
-	if want := []string{"capacity:256gb", "color:titan-tu-nhien"}; !reflect.DeepEqual(res.SKUs[0].Attrs, want) || !res.SKUs[0].InStock {
-		t.Errorf("sku0 = %+v", res.SKUs[0])
-	}
-	if want := []string{"capacity:512gb", "color:xanh-navy"}; !reflect.DeepEqual(res.SKUs[1].Attrs, want) || res.SKUs[1].InStock {
-		t.Errorf("sku1 = %+v (sold out must not be in stock)", res.SKUs[1])
+	if want := map[string][]string{"v1": {"capacity:256gb"}, "v2": {"capacity:512gb"}}; !reflect.DeepEqual(res.VariantTags, want) {
+		t.Errorf("VariantTags = %v, want %v (no colour from the classifier)", res.VariantTags, want)
 	}
 }
 
@@ -120,7 +114,7 @@ func TestClassify_WithoutVariantsHasNoSkus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(res.FacetTags, []string{"connectivity:bluetooth-5-3"}) || len(res.SKUs) != 0 {
+	if !reflect.DeepEqual(res.FacetTags, []string{"connectivity:bluetooth-5-3"}) || len(res.VariantTags) != 0 {
 		t.Errorf("res = %+v", res)
 	}
 }
