@@ -22,18 +22,20 @@ func TestInitialMigrationFilesAndDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_report_reasons.down.sql", "0002_report_reasons.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	ctx := context.Background()
 	pool := testPool(t)
-	down, err := fs.ReadFile(store.Migrations(), "0001_init.down.sql")
-	if err != nil {
-		t.Fatalf("read down: %v", err)
-	}
-	if _, err := pool.Exec(ctx, string(down)); err != nil {
-		t.Fatalf("down: %v", err)
+	for _, name := range []string{"0002_report_reasons.down.sql", "0001_init.down.sql"} {
+		down, err := fs.ReadFile(store.Migrations(), name)
+		if err != nil {
+			t.Fatalf("read down: %v", err)
+		}
+		if _, err := pool.Exec(ctx, string(down)); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
 	}
 	var left int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

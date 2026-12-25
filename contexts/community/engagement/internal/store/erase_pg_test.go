@@ -110,7 +110,7 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 		cid := "col-" + u
 		exec(t, pool, `INSERT INTO collections (id, user_id, name) VALUES ($1,$2,'wish')`, cid, u)
 		exec(t, pool, `INSERT INTO collection_items (collection_id, listing_id) VALUES ($1,'l1'),($1,'l2')`, cid)
-		exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id) VALUES ($1,'listing','lx','spam',$2)`, "rep-by-"+u, u)
+		exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id) VALUES ($1,'listing','lx','scam',$2)`, "rep-by-"+u, u)
 		seedReview(t, pool, "rev-"+u, "l1", u, "Name "+u, 4, "text "+u)
 		exec(t, pool, `INSERT INTO product_questions (id, listing_id, user_id, question_text) VALUES ($1,'l1',$2,'q text')`, "q-"+u, u)
 		seedDispute(t, pool, "d-"+u, u, "seller-d", "RESOLVED")
@@ -247,7 +247,7 @@ func TestEraseErasedModeratorNoLongerHiddenBy(t *testing.T) {
 	seedReview(t, pool, "r1", "l1", "u1", "U1", 1, "x")
 	seedReview(t, pool, "r2", "l1", "u2", "U2", 1, "y")
 	seedReview(t, pool, "r3", "l1", "u3", "U3", 1, "z")
-	exec(t, pool, `UPDATE reviews SET hidden_at = now(), hidden_by = $1, hide_reason = 'spam' WHERE id IN ('r1','r2')`, victim)
+	exec(t, pool, `UPDATE reviews SET hidden_at = now(), hidden_by = $1, hide_reason = 'scam' WHERE id IN ('r1','r2')`, victim)
 	exec(t, pool, `UPDATE reviews SET hidden_at = now(), hidden_by = 'admin-2', hide_reason = 'abuse' WHERE id = 'r3'`)
 	eraseOK(t, eraser(t, pool), victim)
 	for _, id := range []string{"r1", "r2"} {
@@ -347,7 +347,7 @@ func TestEraseReportsAboutErasedContentStayOpen(t *testing.T) {
 	pool := testPool(t)
 	seedReview(t, pool, "r1", "l1", victim, "V", 2, "meh")
 	exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id, status)
-		VALUES ('rep1','review','r1','spam','reporter-1','OPEN')`)
+		VALUES ('rep1','review','r1','scam','reporter-1','OPEN')`)
 	eraseOK(t, eraser(t, pool), victim)
 	rows := rowsJSON(t, pool, `SELECT status, target_id FROM reports WHERE id = 'rep1'`)
 	if len(rows) != 1 || rows[0]["status"] != "OPEN" || rows[0]["target_id"] != "r1" {
