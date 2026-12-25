@@ -18,7 +18,7 @@ func TestReservationsAreReadByID(t *testing.T) {
 	if err := repo.CommitReservation(t.Context(), "committed"); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.ReleaseReservation(t.Context(), "released"); err != nil {
+	if _, err := repo.ReleaseReservation(t.Context(), "released"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := repo.ReservationStates(t.Context(), []string{"released", "active", "unknown", "committed"})

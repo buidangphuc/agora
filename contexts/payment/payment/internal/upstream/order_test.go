@@ -61,7 +61,7 @@ func TestOrderClientUsesServicePrincipal(t *testing.T) {
 	want := map[string]string{
 		"x-principal-id":     "service-payment",
 		"x-principal-type":   "service",
-		"x-principal-scopes": "order.read",
+		"x-principal-scopes": "order.read,order.internal.read",
 	}
 	for k, v := range want {
 		if vals := rec.mds[0].Get(k); len(vals) != 1 || vals[0] != v {
