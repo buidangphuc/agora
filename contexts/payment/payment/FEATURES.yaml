@@ -7526,3 +7526,144 @@ features:
       unit:
         - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestTheRefundListIsPagedAndFiltered"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-1-any-split-of-refunds-closes-both-parts
+    title: "XUR-1 Any split of refunds closes both parts"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of any money and xu is refunded in any number of parts until nothing is left"
+      - "Then the parts sum to its money and its xu, and no single part is negative"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/refundsplit/refundsplit_test.go::TestAnySplitClosesBothParts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-2-two-refunds-of-a-mixed-payment-return-both-parts
+    title: "XUR-2 Two refunds of a mixed payment return both parts"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of 60000 dong and 40000 xu is refunded 50000 twice at the same time"
+      - "Then each refund applies 30000 dong and 20000 xu, and the payment reads `REFUNDED` with 60000 dong and 40000 xu refunded"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestTwoRefundsAtOnceReturnBothParts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-3-a-payment-of-xu-alone-is-refunded
+    title: "XUR-3 A payment of xu alone is refunded"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of 0 dong and 100000 xu gets a refund of 30000, one of 80000 and a cancel"
+      - "Then the first applies 30000 xu and no money, the second is refused, and the cancel applies the other 70000 xu"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestAPaymentOfXuAloneIsRefunded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-4-a-full-refund-leaves-the-seller-nothing
+    title: "XUR-4 A full refund leaves the seller nothing"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When orders paid with money, with both and with xu alone, each with a platform voucher, are refunded in two parts, before and after the credit"
+      - "Then each seller has a net of 0, with the money as deductions, the xu as xu clawbacks and the voucher share as a voucher clawback"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/xu_refund_test.go::TestAFullRefundLeavesTheSellerNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-5-a-refunded-sale-is-no-longer-held
+    title: "XUR-5 A refunded sale is no longer held"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a sale of 60000 dong and 40000 xu inside the hold window is refunded in full"
+      - "Then nothing of it is held"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/xu_refund_test.go::TestARefundedXuSaleIsNotHeld"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-6-the-settlement-view-adds-up
+    title: "XUR-6 The settlement view adds up"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When the seller reads the settlement of a sale of 60000 dong and 40000 xu after a refund of 50000"
+      - "Then `refund_deducted` is 30000, `xu_clawback` is 20000 and `net` is the balance that the sale gave"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuTakenBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-7-a-refund-of-xu-alone-is-announced-and-sends-no-money
+    title: "XUR-7 A refund of xu alone is announced and sends no money"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of 0 dong and 100000 xu, and one of 60000 dong and 40000 xu paid through a provider, are refunded in full"
+      - "Then the first event has an amount of 0 and 100000 xu and no provider refund exists for it, and the provider refund of the second is 60000"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestARefundOfXuAloneIsAnnouncedWithoutMoney"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-15-each-ending-settles-each-kind-of-payment
+    title: "XUR-15 Each ending settles each kind of payment"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When orders paid with money, with both, with xu alone and with a platform voucher end by a cancel before the settle, a cancel after it, two returns, and a direct refund followed by a cancel"
+      - "Then in each case the refunds sum to the money and the xu of the order, the events carry the same sums, and the net of the seller is 0"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/xu_refund_test.go::TestEveryOnlineEndingGivesBothPartsBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-16-returns-and-a-cancel-give-xu-and-money-back-end-to-end
+    title: "XUR-16 Returns and a cancel give xu and money back end to end"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a buyer returns an order paid with money and 40000 xu in two parts, and cancels a paid order bought with xu alone"
+      - "Then the first return gives its share of the xu back and the second one the rest, the payment reads `REFUNDED`, the cancel gives all its xu back, and both sellers have a balance of 0"
+    tags: [xu-refunds]
+    status: automated
+    covered_by: "payment/xu_refunds.feature::XUR-16 Returns and a cancel give xu and money back end to end"

@@ -19008,3 +19008,19 @@ features:
       unit:
         - "apps/buyer/src/features/payment/actions.test.ts::names a refused method and hides every other cause"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.xu-refunds.xur-14-the-order-page-shows-both-parts-of-a-refund
+    title: "XUR-14 The order page shows both parts of a refund"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders/[id]"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens an order with a refund of 30000 dong and 20000 xu and one of xu alone"
+      - "Then the first shows both parts and the second only its xu"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::shows the money and the xu of each refund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
