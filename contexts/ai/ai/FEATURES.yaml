@@ -562,6 +562,8 @@ features:
         - "contexts/ai/ai/tests/unit/transport/test_chat_servicer.py::test_errors_map_to_fixed_status_and_message"
         - "contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py::test_quota_subject_is_caller_key"
         - "contexts/ai/ai/tests/unit/modules/test_quota.py::test_redis_store_is_atomic_across_concurrent_reserves"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_chat_quota.py::test_the_configured_reply_quota_refuses_the_next_chat_of_that_buyer_only"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-a-failed-call-does-not-consume-quota
