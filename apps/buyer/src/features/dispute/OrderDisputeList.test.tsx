@@ -3,6 +3,7 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { OrderDisputeList } from "./OrderDisputeList";
 
@@ -87,4 +88,51 @@ describe("OrderDisputeList", () => {
     expect(screen.getAllByText(markup).length).toBeGreaterThan(0);
     expect(container.querySelector("img")).toBeNull();
   });
+
+  const NO_CASH =
+    "Agora không giữ tiền của đơn COD nên không thể hoàn thay người bán";
+  const won = {
+    ...base,
+    status: "RESOLVED" as const,
+    ruling: "BUYER_FAVOUR" as const,
+  };
+
+  it.each([
+    ["settled outside", won, ReturnStatus.SETTLED_OUTSIDE, "", true],
+    ["an approved cash return", won, ReturnStatus.APPROVED, "", true],
+    [
+      "an approved online return",
+      won,
+      ReturnStatus.APPROVED,
+      "2026-12-28T00:00:00.000Z",
+      false,
+    ],
+    ["a refunded return", won, ReturnStatus.REFUNDED, "", false],
+    ["an open claim", base, ReturnStatus.SETTLED_OUTSIDE, "", false],
+    [
+      "a lost claim",
+      { ...won, ruling: "SELLER_FAVOUR" as const },
+      ReturnStatus.SETTLED_OUTSIDE,
+      "",
+      false,
+    ],
+    [
+      "a claim on another return",
+      { ...won, returnId: "r9" },
+      ReturnStatus.SETTLED_OUTSIDE,
+      "",
+      false,
+    ],
+  ])(
+    "says that Agora holds no cash only for a won claim on a cash return: %s",
+    (_name, dispute, status, autoRefundAt, shown) => {
+      render(
+        <OrderDisputeList
+          disputes={[dispute]}
+          returns={[{ id: "r1", status, autoRefundAt }]}
+        />,
+      );
+      expect(screen.queryAllByText(NO_CASH)).toHaveLength(shown ? 1 : 0);
+    },
+  );
 });

@@ -58,8 +58,8 @@ func TestSettledOutside_Handler(t *testing.T) {
 		for _, st := range []orderv1.ReturnStatus{approvedSt, rejectedSt, refundedSt, settledSt} {
 			wantCode(t, e.setStatus(rmaSeller(), id, st), codes.FailedPrecondition)
 		}
-		if got := e.read(t, rmaSeller(), id); got.GetStatus() != settledSt || got.GetCanEscalate() {
-			t.Fatalf("return = %v, want SETTLED_OUTSIDE without escalation", got)
+		if got := e.read(t, rmaSeller(), id); got.GetStatus() != settledSt || !got.GetCanEscalate() {
+			t.Fatalf("return = %v, want SETTLED_OUTSIDE that the buyer can still dispute", got)
 		}
 		if n := len(e.outbox.EnqueuedRows(t.Context())); n != 0 {
 			t.Fatalf("outbox rows = %d, want 0", n)

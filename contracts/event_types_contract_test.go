@@ -118,6 +118,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.order.v1.OrderShipped",
 		"platform.order.v1.ReturnRefunded",
 		"platform.order.v1.ReturnRequested",
+		"platform.order.v1.ReturnSettledOutside",
 	},
 	"contexts/ordering/order": {
 		"platform.engagement.v1.DisputeResolved",
