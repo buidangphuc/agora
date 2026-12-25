@@ -44,3 +44,12 @@ def test_variants_of_one_seeded_product_differ():
     for product in load_seed().PRODUCTS_CATALOG:
         seen = [json.dumps(variant.get("options"), sort_keys=True) for variant in product["variants"]]
         assert len(seen) == len(set(seen)), product["title"]
+
+
+def test_an_option_outside_the_list_is_reported():
+    seed = load_seed()
+    [size] = seed.variant_options(size="l")
+    [text] = seed.variant_options(other_size="x" * 51)
+    assert refusal(size, "cat-fashion") is None
+    assert refusal(size, "cat-home") == "l is not a size of cat-home"
+    assert refusal(text, "cat-home").startswith("bad custom text")

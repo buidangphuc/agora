@@ -141,3 +141,9 @@ The products of `tools/seed/seed_full_marketplace.py` SHALL send options that `l
 - **WHEN** the seed catalogue is checked against `contracts/variant-options/options.json`
 - **THEN** every variant has one or two options, each listed for the category of its product or a custom text of at most 50 characters
 - **VERIFIED BY**: `tools/seed/tests/test_seed_variant_options.py` `test_every_seeded_variant_has_options_listing_accepts`
+
+#### Scenario: A seeded option outside the list is reported
+
+- **WHEN** a seeded variant has the size `l` in `cat-home`, or a custom text of 51 characters
+- **THEN** the check fails and names the option
+- **VERIFIED BY**: `tools/seed/tests/test_seed_variant_options.py` `test_an_option_outside_the_list_is_reported`

@@ -5627,6 +5627,23 @@ features:
         - "tools/seed/tests/test_seed_variant_options.py::test_every_seeded_variant_has_options_listing_accepts"
     notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.options.a-seeded-option-outside-the-list-is-reported
+    title: "A seeded option outside the list is reported"
+    persona: seller
+    priority: P1
+    summary: "A seeded option outside the list is reported (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When a seeded variant has the size `l` in `cat-home`, or a custom text of 51 characters"
+      - "Then the check fails and names the option"
+    tags: [listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/seed/tests/test_seed_variant_options.py::test_an_option_outside_the_list_is_reported"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.stock-edits.an-update-keeps-variant-ids-and-their-stock
     title: "An update keeps variant ids and their stock"
     persona: seller
