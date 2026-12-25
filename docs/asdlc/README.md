@@ -132,8 +132,8 @@ Parallel agents are only useful if they do not collide:
 4. **Track isolation.** Inside a change the e2e track and the code track are written by
    different agents from the same spec; the gate is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
-   (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, host ports
-   +30000 (+1000 more for each further env), images `agora-<unit>:<id>` only for the services it changes. Main runs as project `agora`
+   (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, its own
+   block of 100 host ports from 20000 up (10 envs at most), images `agora-<unit>:<id>` for the services it changes and the web apps. Main runs as project `agora`
    with `:local` images, rebuilt only after a merge (`promote`). Slice workers run unit tests and
    red-first only, no containers.
 6. **Pre-merge preview.** `agora_env.py preview up <id>` deploys the initiative through ArgoCD

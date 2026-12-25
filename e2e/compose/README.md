@@ -16,6 +16,7 @@ workspace root so that relative build contexts resolve:
 | `listing`, `order` | `RESERVATION_TTL=20s`, `RESERVATION_SWEEP_INTERVAL=2s` | expired holds are visible in seconds; placed orders are committed and never swept |
 | `order` | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `RETURN_AUTO_REFUND_AFTER=90s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then; the automatic refund leaves 90 s for a scenario to answer an approved return, so one that needs it APPROVED for longer uses a cash-on-delivery order |
 | `payment` | `PAYOUT_HOLD_WINDOW=20s` | a fresh sale can be paid out (default 7 days) |
+| `analytics` | `PARQUET_EXPORT_INTERVAL_SECONDS=15` | scenarios that wait for the warehouse export wait seconds, not the 5 minutes of the plain stack |
 | search-indexer | `TOMBSTONE_TTL=30s`, `TOMBSTONE_PURGE_INTERVAL=2s` | the purge scenario; only deleted-listing tombstones are purged |
 | ai | `RECS_RETRIEVE_TIMEOUT_MS=200` | a local Docker stack exceeds the 15 ms product default, and Recommend then answers empty |
 | ai, `llm-fake` | see "The LLM fake" | the real `llm_router` chat path against a provider that fails on request |
@@ -61,7 +62,7 @@ installs the npm workspace.
 | `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
 | `eval-labeling.override.yaml` | `eval/*.feature` and `frontend/admin_eval_labeling_ui.feature` (`@overlay_eval_labeling`; `@eval_analytics` needs its Parquet export mount) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, mounts `${EVAL_ANALYTICS_EXPORT_HOST_DIR:-/tmp/agora-eval-export}` read-only at `/exports/analytics`, and sets short `EVAL_*` worker intervals |
 | `ga4-user-id.override.yaml` | no scenario today (`tools/asdlc/tests/test_agora_env.py` reads it) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
-| `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
+| `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120; `agora_env.py` gives each env its own) and publishes 50059 |
 
 ## The LLM fake (change ai-path-resilience)
 
@@ -102,7 +103,7 @@ without it. It is not part of the standing suite (machine budget); run it with `
 
     DC=~/.cache/agora-env/<env>/dc.sh
     $DC --profile langfuse up -d langfuse-web langfuse-worker
-    e2e/.venv/bin/pytest -m langfuse e2e/tests/e2e/step_definitions/test_llm_judge.py
+    e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env> tests/e2e/step_definitions/test_llm_judge.py -m langfuse
 
 The steps read Langfuse at `LANGFUSE_URL` (default `http://localhost:3030`) with the dev key pair and run
 `langfuse-setup` and the experiment through `$DC --profile langfuse run --rm`.
@@ -136,7 +137,7 @@ so scenarios that recreate a service keep it. After recreating a service, `docke
 <gateway container>` and wait ~10 s. Restore each recreated service without the overlay afterwards
 (`DC up -d --no-build --no-deps --force-recreate <svc>`). Run each file one at a time:
 `python tools/asdlc/gate_digest.py run --cwd . -- "<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>"`,
-where `<e2e env>` names the project's containers (`POSTGRES_CONTAINER`, `REDIS_CONTAINER`,
+where `<e2e env>` sets `AGORA_ENV` and names the project's containers (`POSTGRES_CONTAINER`, `REDIS_CONTAINER`,
 `UIF_*`/`PLP_*`/`OIC_INV_*` names, `STACK_NETWORK`, `ANALYTICS_VOLUME`,
 `KAFKA_BROKERS=localhost:19092`, `DC_WRAPPER`) and, on a project not named `agora`,
 `UIF_COMPOSE_PROJECT=<project>`.

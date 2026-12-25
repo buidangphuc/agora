@@ -117,10 +117,22 @@ def test_closure_follows_owner_upstreams_and_optional_hosts_on_request():
     assert "otel-collector" in ae.closure(SERVICES, {"identity"}, with_optional=True)
 
 
-def test_feature_port_offsets_and_stays_valid():
-    assert ae.feature_port(8080, 0) == 38080
-    assert ae.feature_port(50060, 0) == 50160
-    assert ae.feature_port(8080, 1) == 39080
+def test_feature_ports_of_all_slots_are_disjoint_and_below_the_random_port_range():
+    seen = [ae.feature_port(p, slot) for slot in range(ae.SLOTS) for p in ae.PORTS]
+    assert len(set(seen)) == len(seen) == ae.SLOTS * len(ae.PORTS)
+    assert 1024 < min(seen) and max(seen) < 32768
+
+
+def test_a_port_without_a_place_in_the_table_stops_the_tool():
+    with pytest.raises(SystemExit, match="12345"):
+        ae.feature_port(12345, 0)
+
+
+def test_the_port_table_holds_every_port_compose_and_the_overlays_publish(monkeypatch):
+    monkeypatch.setattr(ae, "unit_map", LOAD_MAP)
+    overlays = sorted(str(f.relative_to(ae.REPO)) for f in (ae.REPO / "e2e" / "compose").glob(f"*{ae.OVERLAY_SUFFIX}"))
+    published = set(ae.publishers(ae.config(ae.REPO, [*ae.default_overlays(), *overlays])))
+    assert published | {ae.GA4_MOCK} <= set(ae.PORTS)
 
 
 def test_override_retags_the_images_of_the_owners():
@@ -135,12 +147,12 @@ def test_override_retags_the_images_of_the_owners():
 def test_override_remaps_ports_redpanda_and_localhost_env():
     pm = ae.port_map(SERVICES, 0)
     ov = ae.make_override("q7", SERVICES, [], pm)["services"]
-    assert ov["gateway"]["ports"].value == ["127.0.0.1:38080:8080"]
+    assert ov["gateway"]["ports"].value == [f"127.0.0.1:{ae.feature_port(8080, 0)}:8080"]
     assert "environment" not in ov["gateway"]
     with_fe = {**SERVICES, "buyer": {"image": "agora-buyer:local", "ports": [{"published": "3000", "target": 3000}]}}
     ov_fe = ae.make_override("q7", with_fe, [], ae.port_map(with_fe, 0))["services"]
-    assert ov_fe["gateway"]["environment"] == {"CORS_ORIGINS": "http://localhost:33000"}
-    assert any("external://127.0.0.1:49092" in c for c in ov["redpanda"]["command"])
+    assert ov_fe["gateway"]["environment"] == {"CORS_ORIGINS": f"http://localhost:{ae.feature_port(3000, 0)}"}
+    assert any(f"external://127.0.0.1:{ae.feature_port(19092, 0)}" in c for c in ov["redpanda"]["command"])
     assert not any("external://localhost" in c for c in ov["redpanda"]["command"])
     dumped = yaml.dump(ae.make_override("q7", SERVICES, [], pm))
     assert "!override" in dumped
@@ -254,8 +266,8 @@ def test_down_removes_leftover_job_containers_and_volumes(monkeypatch, tmp_path)
         return ""
 
     monkeypatch.setattr(ae, "out", fake_out)
-    monkeypatch.setattr(ae, "run", lambda cmd, **kw: calls.append(cmd))
-    ae.cmd_down(type("A", (), {"env": "recs-attrs"})())
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: calls.append(cmd) or types.SimpleNamespace(returncode=0))
+    ae.cmd_down(types.SimpleNamespace(env="recs-attrs", force=True))
     label = "label=com.docker.compose.project=recs-attrs"
     assert ["docker", "ps", "-aq", "--filter", label] in calls
     assert ["docker", "rm", "-f", "c1", "c2"] in calls
@@ -559,7 +571,7 @@ def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
 
 def _up_args(**kw):
     base = {"env": "feat", "src": "/r", "services": None, "slices": None, "with_": None, "with_optional": False,
-            "branch": None, "overlay": None, "no_build": False, "seed_wait": 0}
+            "branch": None, "overlay": None, "no_build": False, "seed_wait": 0, "force": False}
     return types.SimpleNamespace(**{**base, **kw})
 
 
@@ -577,13 +589,21 @@ def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
 def test_up_seeds_recsys_once_when_recsys_is_in_the_env(monkeypatch, tmp_path):
     services = {**SERVICES, "recsys": {"image": "agora-recsys:local", "build": {"context": "/r/contexts/ai/recsys"},
                                                  "depends_on": {"redis": {}}},
-                "redis": {"image": "redis:7"}}
+                "redis": {"image": "redis:7"}, "analytics": {"image": "agora-analytics:local"}}
     seen = _up_env(monkeypatch, tmp_path, None, services)
-    ae.cmd_up(_up_args(services=["recsys"]))
+    ae.cmd_up(_up_args(services=["recsys"], with_=["analytics"]))
     assert seen["seeded"] == 1
     assert json.loads((tmp_path / "feat" / "state.json").read_text())["recsys_seeded"] == "run1"
-    ae.cmd_up(_up_args(services=["recsys"]))
+    ae.cmd_up(_up_args(services=["recsys"], with_=["analytics"]))
     assert seen["seeded"] == 1
+
+
+def test_up_does_not_wait_for_an_export_that_no_service_writes(monkeypatch, tmp_path):
+    services = {**SERVICES, "recsys": {"image": "agora-recsys:local", "build": {"context": "/r/contexts/ai/recsys"}}}
+    seen = _up_env(monkeypatch, tmp_path, None, services)
+    monkeypatch.setattr(ae, "wait_recsys_export", lambda *a: pytest.fail("waited"))
+    ae.cmd_up(_up_args(services=["recsys"], seed_wait=420))
+    assert seen["seeded"] == 0
 
 
 def test_up_without_recsys_does_not_seed(monkeypatch, tmp_path):
@@ -667,11 +687,11 @@ def test_seed_recsys_reads_the_listings_as_the_role_of_the_service(monkeypatch):
 
 
 def test_up_waits_for_the_export_after_seeding(monkeypatch, tmp_path):
-    services = {**SERVICES, "recsys": {"image": "agora-recsys:local", "build": {"context": "/r/contexts/ai/recsys"}}}
+    services = {**SERVICES, "recsys": {"image": "agora-recsys:local", "build": {"context": "/r/contexts/ai/recsys"}}, "analytics": {"image": "agora-analytics:local"}}
     _up_env(monkeypatch, tmp_path, None, services)
     waited = []
     monkeypatch.setattr(ae, "wait_recsys_export", lambda st, svcs, run_id, timeout: waited.append((run_id, timeout)) or True)
-    ae.cmd_up(_up_args(services=["recsys"], seed_wait=420))
+    ae.cmd_up(_up_args(services=["recsys"], with_=["analytics"], seed_wait=420))
     assert waited == [("run1", 420)]
 
 
@@ -775,7 +795,7 @@ def test_the_buyer_address_in_mails_follows_the_env_ports_without_starting_the_b
         "notification": {"image": "agora-notification:local", "environment": {"MOCK_DATA": "mail"}},
     }
     ov = ae.make_override("q7", services, [], ae.port_map(services, 0))["services"]
-    assert ov["notification"]["environment"] == {"BUYER_APP_URL": "http://localhost:33000"}
+    assert ov["notification"]["environment"] == {"BUYER_APP_URL": f"http://localhost:{ae.feature_port(3000, 0)}"}
     assert ae.closure(services, {"notification"}) == {"notification"}
 
 
@@ -786,10 +806,10 @@ def test_override_points_listing_code_default_storage_at_env_minio():
     }
     ov = ae.make_override("q7", services, [], ae.port_map(services, 0))["services"]
     assert ov["listing"]["environment"] == {
-        "STORAGE_ENDPOINT": "localhost:39000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:39000/listing-images"}
+        "STORAGE_ENDPOINT": f"localhost:{ae.feature_port(9000, 0)}", "STORAGE_PUBLIC_BASE_URL": f"http://localhost:{ae.feature_port(9000, 0)}/listing-images"}
     declared = {**services, "listing": {**services["listing"], "environment": {"STORAGE_ENDPOINT": "minio:9000"}}}
     ov2 = ae.make_override("q7", declared, [], ae.port_map(declared, 0))["services"]
-    assert ov2["listing"]["environment"] == {"STORAGE_PUBLIC_BASE_URL": "http://localhost:39000/listing-images"}
+    assert ov2["listing"]["environment"] == {"STORAGE_PUBLIC_BASE_URL": f"http://localhost:{ae.feature_port(9000, 0)}/listing-images"}
 
 
 def test_override_points_rpk_at_the_internal_listener():
@@ -1112,3 +1132,254 @@ def test_the_ga4_key_is_generated_once_per_run_and_an_existing_one_is_kept(monke
 def test_the_ga4_overlay_gives_the_buyer_the_key_of_the_test():
     overlay = ae.yaml.safe_load((ae.REPO / "e2e/compose/ga4-user-id.override.yaml").read_text())
     assert overlay["services"] == {"buyer": {"environment": {"GA4_USER_ID_HMAC_KEY": "${E2E_GA4_USER_ID_HMAC_KEY:-}"}}}
+
+
+def test_images_in_use_survive_a_container_that_another_session_removes(monkeypatch):
+    def fake_run(cmd, cwd=None, check=True, capture=False, env=None):
+        if cmd[:2] == ["docker", "ps"]:
+            return types.SimpleNamespace(returncode=0, stdout="gone\nkept\n", stderr="")
+        assert not check
+        return types.SimpleNamespace(returncode=1, stdout="sha256:kept\n", stderr="error: no such object: gone")
+
+    monkeypatch.setattr(ae, "run", fake_run)
+    assert ae.ids_in_use() == {"sha256:kept"}
+
+
+def test_up_removes_old_images_only_after_the_seed(monkeypatch, tmp_path):
+    services = {**SERVICES, "recsys": {"image": "agora-recsys:local", "build": {"context": "/r/contexts/ai/recsys"}}, "analytics": {"image": "agora-analytics:local"}}
+    _up_env(monkeypatch, tmp_path, None, services)
+    order = []
+    monkeypatch.setattr(ae, "seed_recsys", lambda st: order.append("seed") or "run1")
+    monkeypatch.setattr(ae, "drop_unused", lambda ids: order.append("drop"))
+    ae.cmd_up(_up_args(services=["recsys"], with_=["analytics"]))
+    assert order == ["seed", "drop"]
+
+
+def test_an_env_is_ready_only_after_up_has_finished(monkeypatch, tmp_path):
+    _up_env(monkeypatch, tmp_path, None)
+    during = []
+    state = tmp_path / "feat" / "state.json"
+    monkeypatch.setattr(ae, "compose_up", lambda st, services: during.append(json.loads(state.read_text())["ready"]))
+    ae.cmd_up(_up_args())
+    assert during == [False]
+    assert json.loads(state.read_text())["ready"] is True
+
+
+def _e2e_args(**kw):
+    return types.SimpleNamespace(**{"env": "feat", "wt": None, "all": False, "with_overlays": False, "pytest": ["tests/e2e"], **kw})
+
+
+def _saved(monkeypatch, tmp_path, **kw):
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    st = {"env": "feat", "project": "feat", "src": str(tmp_path), "slot": 0, "ports": {}, "services": ["identity"], "owners": [], "overlays": [], **kw}
+    ae.save_state(st)
+    return st
+
+
+def test_e2e_refuses_an_env_whose_up_did_not_finish(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path, ready=False)
+    monkeypatch.setattr(ae, "run_pytest", lambda *a, **kw: pytest.fail("the tests ran"))
+    with pytest.raises(SystemExit, match="did not finish"):
+        ae.cmd_e2e(_e2e_args())
+
+
+def test_e2e_waits_until_the_stack_answers_before_the_tests(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path, ready=True)
+    order = []
+    monkeypatch.setattr(ae, "wait_ready", lambda st: order.append("wait"))
+    monkeypatch.setattr(ae, "run_pytest", lambda *a, **kw: order.append("tests") or 0)
+    with pytest.raises(SystemExit) as e:
+        ae.cmd_e2e(_e2e_args())
+    assert e.value.code == 0 and order == ["wait", "tests"]
+
+
+def test_a_stack_is_ready_after_three_quick_answers_in_a_row(monkeypatch):
+    answers = iter([None, 0.2, 4.0, 0.3, 0.2, 0.1])
+    asked = []
+    monkeypatch.setattr(ae, "login_seconds", lambda url: asked.append(url) or next(answers))
+    monkeypatch.setattr(ae.time, "sleep", lambda s: None)
+    ae.wait_ready({"env": "feat", "ports": {"8080": 20009}, "services": ["identity"]})
+    assert asked == ["http://localhost:20009"] * 6
+
+
+def test_a_stack_that_stays_slow_stops_the_run(monkeypatch):
+    monkeypatch.setattr(ae, "login_seconds", lambda url: 4.0)
+    with pytest.raises(SystemExit, match="slow"):
+        ae.wait_ready({"env": "feat", "ports": {}, "services": ["identity"]}, timeout=0)
+
+
+def test_an_env_in_use_cannot_be_changed_or_removed(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path)
+    monkeypatch.setattr(ae, "run", lambda *a, **kw: pytest.fail("the env was touched"))
+    with ae.env_lock("feat", "e2e", shared=True):
+        with ae.env_lock("feat", "e2e", shared=True):
+            pass
+        with pytest.raises(SystemExit, match="in use"):
+            ae.cmd_down(types.SimpleNamespace(env="feat", force=True))
+        with pytest.raises(SystemExit, match="in use"):
+            ae.cmd_up(_up_args())
+    with ae.env_lock("feat", "up"):
+        pass
+
+
+def test_down_refuses_a_name_that_is_not_an_env(monkeypatch, tmp_path):
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    monkeypatch.setattr(ae, "run", lambda *a, **kw: pytest.fail("a foreign project was touched"))
+    with pytest.raises(SystemExit, match="localinfra"):
+        ae.cmd_down(types.SimpleNamespace(env="localinfra", force=False))
+
+
+def test_down_works_after_the_worktree_is_gone(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path, src=str(tmp_path / "gone"))
+    calls = []
+    monkeypatch.setattr(ae, "env_images", lambda env: [])
+    monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "")
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: calls.append((cmd, kw.get("cwd"))))
+    ae.cmd_down(types.SimpleNamespace(env="feat", force=False))
+    assert calls == [(["docker", "compose", "-p", "feat", "down", "-v", "--remove-orphans"], None)]
+    assert not (tmp_path / "feat").exists()
+
+
+def test_up_does_not_take_over_the_env_of_another_worktree(monkeypatch, tmp_path):
+    other = tmp_path / "other-worktree"
+    other.mkdir()
+    prev = {"env": "feat", "slot": 0, "src": str(other), "owners": [], "services": []}
+    _up_env(monkeypatch, tmp_path, prev)
+    with pytest.raises(SystemExit, match="other-worktree"):
+        ae.cmd_up(_up_args())
+    ae.cmd_up(_up_args(force=True))
+    assert json.loads((tmp_path / "feat" / "state.json").read_text())["src"] != str(other)
+
+
+def test_a_new_env_skips_slots_that_are_taken_or_have_a_busy_port(monkeypatch, tmp_path):
+    _up_env(monkeypatch, tmp_path, None)
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "state.json").write_text(json.dumps({"env": "a", "slot": 0}))
+    monkeypatch.setattr(ae, "listening_ports", lambda: {ae.feature_port(8080, 1)})
+    ae.cmd_up(_up_args())
+    assert json.loads((tmp_path / "feat" / "state.json").read_text())["slot"] == 2
+
+
+def test_no_free_slot_is_a_message_not_a_traceback(monkeypatch, tmp_path):
+    _up_env(monkeypatch, tmp_path, None)
+    for i in range(ae.SLOTS):
+        (tmp_path / f"e{i}").mkdir()
+        (tmp_path / f"e{i}" / "state.json").write_text(json.dumps({"env": f"e{i}", "slot": i}))
+    with pytest.raises(SystemExit, match="no free slot"):
+        ae.cmd_up(_up_args())
+
+
+JOBS = {
+    **SERVICES,
+    "finetune": {"image": "agora-finetune:local", "profiles": ["jobs"], "build": {"context": "/r/contexts/ai/finetune"}},
+    "recsys": {"image": "agora-recsys:local", "profiles": ["jobs"], "build": {"context": "/r/contexts/ai/recsys"}},
+    "recsys-nearline": {"image": "agora-recsys:local"},
+}
+
+
+def _job_plan(monkeypatch, files, **kw):
+    monkeypatch.setattr(ae, "config", lambda src, overlays: JOBS)
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: files)
+    monkeypatch.setattr(ae, "changed_builders", lambda services, src, f: {"finetune", "recsys", "referral"})
+    return ae.cmd_plan(_plan_args(**kw))
+
+
+def test_a_shared_input_does_not_build_a_job_nobody_asked_for(monkeypatch):
+    _, _, owners, run_set = _job_plan(monkeypatch, ["packages/python/modelregistry/x.py"])
+    assert owners == ["referral"] and not {"finetune", "recsys"} & set(run_set)
+    _, _, owners, _ = _job_plan(monkeypatch, ["packages/python/modelregistry/x.py"], with_=["recsys-nearline"])
+    assert owners == ["recsys", "referral"]
+    _, _, owners, _ = _job_plan(monkeypatch, ["contexts/ai/finetune/main.py"])
+    assert owners == ["finetune", "referral"]
+
+
+def test_a_change_of_the_compose_files_does_not_start_langfuse(monkeypatch):
+    services = {**SERVICES, "langfuse-setup": {"image": "agora-langfuse-setup:local", "profiles": ["langfuse"], "build": {"context": "/r/contexts/ai/langfuse"}}}
+    monkeypatch.setattr(ae, "config", lambda src, overlays: services)
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["infra/compose/infra.yaml"])
+    monkeypatch.setattr(ae, "changed_builders", lambda services, src, f: {"langfuse-setup", "referral"})
+    _, _, owners, run_set = ae.cmd_plan(_plan_args())
+    assert owners == ["referral"] and "langfuse-setup" not in run_set
+
+
+def test_up_builds_job_images_but_does_not_start_the_jobs(monkeypatch, tmp_path):
+    _up_env(monkeypatch, tmp_path, None, JOBS)
+    started = []
+    monkeypatch.setattr(ae, "compose_up", lambda st, services: started.extend(services))
+    ae.cmd_up(_up_args(services=["recsys"]))
+    assert "recsys-nearline" in started and "recsys" not in started
+    assert "recsys" in json.loads((tmp_path / "feat" / "state.json").read_text())["services"]
+
+
+def test_an_address_does_not_start_a_service_behind_a_profile():
+    services = {
+        "eval": {"image": "agora-eval:local", "environment": {"LANGFUSE_BASE_URL": "http://langfuse-web:3000"}},
+        "langfuse-web": {"image": "langfuse/langfuse:4", "profiles": ["langfuse"]},
+    }
+    assert ae.closure(services, {"eval"}) == {"eval"}
+    assert ae.closure(services, {"eval"}, with_optional=True) == {"eval", "langfuse-web"}
+
+
+def test_every_web_app_of_an_env_is_built_with_the_addresses_of_that_env(monkeypatch):
+    services = {**SERVICES, "buyer": {"image": "agora-buyer:local", "build": {"context": "/r", "dockerfile": "apps/buyer/Dockerfile"}}}
+    monkeypatch.setattr(ae, "config", lambda src, overlays: services)
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
+    _, _, owners, _ = ae.cmd_plan(_plan_args(with_=["buyer"]))
+    assert owners == ["buyer", "referral"]
+
+
+def test_overlay_runs_of_two_envs_share_no_host_port_or_folder(monkeypatch, tmp_path):
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
+    keys = ("GA4_MOCK_PORT", "EVAL_ANALYTICS_EXPORT_HOST_DIR", "AGORA_ENV")
+    envs = [{"env": n, "project": n, "src": str(tmp_path), "slot": i, "ports": {}, "owners": []} for i, n in enumerate(("a", "b"))]
+    a, b = (ae.e2e_exports(st) for st in envs)
+    assert all(a[k] != b[k] for k in keys)
+    seen = {}
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.update(kw["env"]))
+    ae.compose(envs[1], "ps")
+    assert [seen[k] for k in keys[:2]] == [b[k] for k in keys[:2]]
+    assert all(f"{k}='{b[k]}'" in (tmp_path / "b" / "dc.sh").read_text() for k in keys[:2])
+    main = ae.e2e_exports({"env": ae.MAIN, "project": ae.MAIN_PROJECT, "src": str(tmp_path), "slot": None, "ports": {}, "owners": []})
+    assert main["AGORA_ENV"] == ae.MAIN and "GA4_MOCK_PORT" not in main
+
+
+def test_the_standing_overlay_exports_the_warehouse_often():
+    overlay = yaml.safe_load((ae.REPO / "e2e/compose/standing.yaml").read_text())
+    assert int(overlay["services"]["analytics"]["environment"]["PARQUET_EXPORT_INTERVAL_SECONDS"]) <= 15
+
+
+def test_an_up_in_progress_is_reported_as_in_use(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path, ready=False)
+    with ae.env_lock("feat", "up"), pytest.raises(SystemExit, match="in use .up, pid"):
+        ae.cmd_e2e(_e2e_args())
+
+
+def test_the_in_use_message_names_only_holders_that_still_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    (tmp_path / "env-feat.lock").write_text("e2e, pid 99999999, since 01:00:00\n")
+    with ae.env_lock("feat", "e2e", shared=True):
+        with pytest.raises(SystemExit) as e, ae.env_lock("feat", "down"):
+            pass
+    assert "99999999" not in str(e.value) and f"pid {ae.os.getpid()}" in str(e.value)
+
+
+def test_e2e_refuses_an_env_with_the_ports_of_an_older_tool(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path, slot=1, ports={"8080": 39080})
+    with pytest.raises(SystemExit, match="port table"):
+        ae.cmd_e2e(_e2e_args())
+
+
+def test_promote_waits_for_nobody_and_refuses_while_main_is_tested(monkeypatch, tmp_path):
+    args, calls, _ = _promote_env(monkeypatch, tmp_path, running=set())
+    monkeypatch.setattr(ae, "export_main", lambda sha: pytest.fail("the source of the running tests was replaced"))
+    with ae.env_lock(ae.MAIN, "e2e", shared=True), pytest.raises(SystemExit, match="in use"):
+        ae.cmd_promote(args)
+    assert calls == []
+
+
+def test_wait_seed_keeps_the_env_from_being_removed(monkeypatch, tmp_path):
+    _saved(monkeypatch, tmp_path)
+    monkeypatch.setattr(ae, "wait_seed", lambda a: ae.cmd_down(types.SimpleNamespace(env="feat", force=False)))
+    with pytest.raises(SystemExit, match="in use"):
+        ae.cmd_wait_seed(types.SimpleNamespace(env="feat", timeout=0))
