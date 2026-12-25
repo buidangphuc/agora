@@ -215,7 +215,7 @@ def test_two_runs_keep_both_snapshots(dirs, env, redis):
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))], [])
     for a in ("2026-10-09T12:00:00Z", "2026-10-09T13:00:00Z"):
         assert cli.main(["materialize"], {**env, "AS_OF": a}, redis) == 0
-    for view, ver in (("user_activity", "v3"), ("item_popularity", "v2")):
+    for view, ver in (("user_activity", "v3"), ("item_popularity", "v3")):
         assert len(list((dirs[1] / view / ver).glob("as_of=*.parquet"))) == 2
     assert manifest_of(dirs[1], "20261009T130000Z")["as_of"] == "2026-10-09T13:00:00Z"
 

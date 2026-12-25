@@ -47,7 +47,7 @@ def test_the_latest_snapshot_is_used_and_its_lineage_recorded(tmp_path):
     assert snap.path == str(newest)
     assert snap.lineage == {
         "view": "item_popularity",
-        "version": 2,
+        "version": 3,
         "snapshot": "as_of=20261005T000000Z.parquet",
         "sha256": hashlib.sha256(newest.read_bytes()).hexdigest(),
     }

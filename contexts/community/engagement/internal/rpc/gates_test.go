@@ -223,8 +223,8 @@ var anonymousCallers = map[string]func() context.Context{
 
 // Scenario: Engagement SDK: Anonymous caller is unauthenticated on admin RPCs
 func TestAdminRpcsRejectAnonymous(t *testing.T) {
-	if n := len(callsOf(gateAdmin)); n != 5 {
-		t.Fatalf("admin table has %d RPCs, want 5", n)
+	if n := len(callsOf(gateAdmin)); n != 7 {
+		t.Fatalf("admin table has %d RPCs, want 7", n)
 	}
 	for who, mk := range anonymousCallers {
 		for _, c := range callsOf(gateAdmin) {
@@ -340,8 +340,8 @@ func TestPublicRpcsServeAnonymousCallers(t *testing.T) {
 // Scenario: Engagement SDK: Every RPC has a classified gate
 func TestEveryRpcHasItsGate(t *testing.T) {
 	methods := engagementv1.EngagementService_ServiceDesc.Methods
-	if len(methods) != 36 {
-		t.Fatalf("descriptor has %d methods, want 36", len(methods))
+	if len(methods) != 38 {
+		t.Fatalf("descriptor has %d methods, want 38", len(methods))
 	}
 	classified := map[string]gate{}
 	for _, c := range allCalls() {
@@ -373,8 +373,8 @@ func TestEveryRpcHasItsGate(t *testing.T) {
 			t.Fatalf("%s is gated (%s) but an anonymous call returned %v", m.MethodName, g, err)
 		}
 	}
-	if counts[gateAdmin] != 5 || counts[gateWrite] != 14 || counts[gateRead] != 10 || counts[gatePublic] != 7 {
-		t.Fatalf("gate counts = %v, want 5/14/10/7", counts)
+	if counts[gateAdmin] != 7 || counts[gateWrite] != 14 || counts[gateRead] != 10 || counts[gatePublic] != 7 {
+		t.Fatalf("gate counts = %v, want 7/14/10/7", counts)
 	}
 }
 

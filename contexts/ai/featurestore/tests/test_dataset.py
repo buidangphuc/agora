@@ -117,7 +117,7 @@ def test_manifest_sha_matches_file(dirs, env):
     assert m["file_sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
     assert (m["name"], m["version"], m["as_of"], m["window_days"]) == (
         "als_interactions",
-        3,
+        4,
         "2026-10-09T12:00:00Z",
         30,
     )
