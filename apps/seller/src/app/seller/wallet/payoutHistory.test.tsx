@@ -84,7 +84,9 @@ describe("Payout history", () => {
     expect(within(pending).getByText("1/12/2026")).toBeInTheDocument();
     expect(within(rejected).getByText("Bị từ chối")).toBeInTheDocument();
     expect(within(rejected).getByText("Sai số tài khoản")).toBeInTheDocument();
-    expect(within(rejected).getByText("XYZ")).toBeInTheDocument();
+    expect(
+      within(rejected).getByText("Ngân hàng không xác định (XYZ)"),
+    ).toBeInTheDocument();
     expect(within(completed).getByText("Đã chuyển tiền")).toBeInTheDocument();
   });
 
