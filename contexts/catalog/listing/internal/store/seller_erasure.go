@@ -8,6 +8,7 @@ import (
 // EraseSellerListings deletes every listing, the storefront, bundles and the
 // status-applied row of an erased seller in one transaction, enqueuing one
 // outbox row per deleted listing; it returns how many listings were deleted.
+// It marks the seller as erased, so a token that is still valid creates nothing.
 func (w *PgTxWriter) EraseSellerListings(ctx context.Context, userID, eventID string, enqueue EnqueueFn) (int, error) {
 	tx, err := w.pool.Begin(ctx)
 	if err != nil {
@@ -15,12 +16,18 @@ func (w *PgTxWriter) EraseSellerListings(ctx context.Context, userID, eventID st
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := lockSeller(ctx, tx, userID); err != nil {
+		return 0, err
+	}
 	tag, err := tx.Exec(ctx, `INSERT INTO processed_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING`, eventID)
 	if err != nil {
 		return 0, fmt.Errorf("record event: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return 0, tx.Commit(ctx)
+	}
+	if err := markSellerErased(ctx, tx, userID); err != nil {
+		return 0, err
 	}
 
 	const batchSQL = `SELECT ` + listingColumns + ` FROM listings WHERE seller_id = $1 ORDER BY id LIMIT $2 FOR UPDATE`

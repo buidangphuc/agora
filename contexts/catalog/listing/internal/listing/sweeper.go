@@ -49,14 +49,23 @@ type offerResultsPurger interface {
 	PurgeOfferResults(ctx context.Context, before time.Time) (int, error)
 }
 
+type erasedSellersPurger interface {
+	PurgeErasedSellers(ctx context.Context, before time.Time) (int, error)
+}
+
 // SweepOnce runs a single sweep as of now, returning the number of reservations
-// released. It also purges processed_events and offer_update_results older than their
+// released. It also purges processed_events, erased_sellers and offer_update_results older than their
 // retention window when the repository supports it; a purge failure is logged, not returned.
 func (s *ReservationSweeper) SweepOnce(ctx context.Context, now time.Time) (int, error) {
 	released, err := s.svc.SweepExpiredReservations(ctx, now)
 	if p, ok := s.svc.repo.(processedEventsPurger); ok {
 		if _, perr := p.PurgeProcessedEvents(ctx, now.Add(-ProcessedEventsRetention)); perr != nil {
 			s.logger.WarnContext(ctx, "processed_events purge failed", "err", perr)
+		}
+	}
+	if p, ok := s.svc.repo.(erasedSellersPurger); ok {
+		if _, perr := p.PurgeErasedSellers(ctx, now.Add(-ProcessedEventsRetention)); perr != nil {
+			s.logger.WarnContext(ctx, "erased_sellers purge failed", "err", perr)
 		}
 	}
 	if p, ok := s.svc.repo.(offerResultsPurger); ok {

@@ -5017,6 +5017,92 @@ features:
         - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsNoListings"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: domain.dse-a-token-that-outlives-the-account-creates-nothing
+    title: "A token that outlives the account creates nothing"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A token that outlives the account creates nothing"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When an erased seller creates a listing or a bundle or saves a shop page with a token that is still valid"
+      - "Then each write is refused and stores nothing"
+    tags: [user-erasure, seller]
+    status: automated
+    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAnErasedSellerStoresNoNewShopData"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; the e2e scenario covers CreateListing."
+
+  - id: domain.dse-the-refusal-is-a-permission-error
+    title: "The refusal is a permission error"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: The refusal is a permission error"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When an erased seller calls CreateListing, CreateBundle or UpsertStorefront"
+      - "Then the call returns PERMISSION_DENIED with a fixed text"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/erased_seller_test.go::TestWritesOfAnErasedSellerArePermissionDenied"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-write-and-the-erasure-of-its-seller-overlap
+    title: "A write and the erasure of its seller overlap"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A write and the erasure of its seller overlap"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When shop data is written while the erasure of the same seller runs"
+      - "Then 0 rows of the seller remain"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestWritesDuringTheErasureLeaveNoShopData"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-the-mark-holds-no-raw-id-and-rolls-back
+    title: "The mark holds no raw id and rolls back with the erasure"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: The mark holds no raw id and rolls back with the erasure"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When an erasure fails and is delivered again"
+      - "Then only the second delivery leaves a mark, with the SHA-256 of the user id"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestTheMarkIsAHashAndRollsBackWithTheErasure"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-mark-is-deleted-after-14-days
+    title: "A mark is deleted after 14 days"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A mark is deleted after 14 days"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the sweeper runs with a mark of 15 days and one of 13 days"
+      - "Then only the mark of 13 days stays"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAMarkIsDeletedAfter14Days"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
   - id: domain.dse-malformed-event-goes-to-the-dlq
     title: "Malformed event goes to the DLQ"
     persona: seller

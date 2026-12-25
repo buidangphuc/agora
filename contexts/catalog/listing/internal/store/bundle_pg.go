@@ -28,7 +28,7 @@ func scanBundle(row pgx.Row, b *Bundle) error {
 	return row.Scan(&b.ID, &b.SellerID, &b.Title, &b.ListingIDs, &b.BundlePrice, &b.CreatedAt)
 }
 
-// Create inserts a new bundle and returns the stored row.
+// Create inserts a new bundle and returns the stored row, or ErrSellerErased.
 func (r *PostgresBundleRepository) Create(ctx context.Context, b Bundle) (Bundle, error) {
 	const q = `INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price)
 		VALUES ($1, $2, $3, $4, $5)
@@ -37,10 +37,21 @@ func (r *PostgresBundleRepository) Create(ctx context.Context, b Bundle) (Bundle
 	if listingIDs == nil {
 		listingIDs = []string{}
 	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Bundle{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockLiveSeller(ctx, tx, b.SellerID); err != nil {
+		return Bundle{}, err
+	}
 	var out Bundle
-	row := r.pool.QueryRow(ctx, q, b.ID, b.SellerID, b.Title, listingIDs, b.BundlePrice)
+	row := tx.QueryRow(ctx, q, b.ID, b.SellerID, b.Title, listingIDs, b.BundlePrice)
 	if err := scanBundle(row, &out); err != nil {
 		return Bundle{}, fmt.Errorf("create bundle %q: %w", b.ID, err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Bundle{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return out, nil
 }

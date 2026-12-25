@@ -5,10 +5,10 @@
 
 ## 2. Code
 
-- [ ] 2.1 Migration `0005_erased_sellers`, mark in the erasure, look-up in the three writes
-- [ ] 2.2 `PERMISSION_DENIED` with a fixed text
-- [ ] 2.3 Purge after 14 days
-- [ ] 2.4 README, `FEATURES.yaml`, question DL-5 for the DPO
+- [x] 2.1 Migration `0005_erased_sellers`, mark in the erasure, look-up in the three writes
+- [x] 2.2 `PERMISSION_DENIED` with a fixed text
+- [x] 2.3 Purge after 14 days
+- [x] 2.4 README, `FEATURES.yaml`, question DL-5 for the DPO
 
 ## 3. Common run
 
