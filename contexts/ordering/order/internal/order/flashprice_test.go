@@ -505,6 +505,7 @@ func TestNewOrderServiceRefusesNilDependencies(t *testing.T) {
 			order.WithSagaRepository(fake.NewInMemorySagaRepository()),
 			order.WithPromotionClient(idlePromotion{}),
 			order.WithOrderFlashSaleClient(idleFlash{}),
+			order.WithXuClient(idleXu{}),
 			order.WithOrderShipper(fake.NewInMemoryOrderRepository()),
 		}
 	}
@@ -565,7 +566,8 @@ func TestNewOrderServiceRefusesNilDependencies(t *testing.T) {
 			dom,
 			[]order.OrderServiceOption{order.WithSagaRepository(nil), order.WithPromotionClient(idlePromotion{}), order.WithOrderFlashSaleClient(idleFlash{})},
 		},
-		{"A missing order shipper is refused at construction", "shipper", idleAddress{}, dom, []order.OrderServiceOption{order.WithSagaRepository(fake.NewInMemorySagaRepository()), order.WithPromotionClient(idlePromotion{}), order.WithOrderFlashSaleClient(idleFlash{})}},
+		{"A missing xu client is refused at construction", "xu", idleAddress{}, dom, []order.OrderServiceOption{order.WithSagaRepository(fake.NewInMemorySagaRepository()), order.WithPromotionClient(idlePromotion{}), order.WithOrderFlashSaleClient(idleFlash{}), order.WithXuClient(nil), order.WithOrderShipper(fake.NewInMemoryOrderRepository())}},
+		{"A missing order shipper is refused at construction", "shipper", idleAddress{}, dom, []order.OrderServiceOption{order.WithSagaRepository(fake.NewInMemorySagaRepository()), order.WithPromotionClient(idlePromotion{}), order.WithOrderFlashSaleClient(idleFlash{}), order.WithXuClient(idleXu{})}},
 		{"A nil promotion client is refused at construction: nil listing client", "listing", idleAddress{}, nil, valid()},
 		{"A nil promotion client is refused at construction: nil address client", "address", nil, dom, valid()},
 	} {

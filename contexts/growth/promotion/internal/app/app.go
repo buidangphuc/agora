@@ -32,23 +32,24 @@ import (
 )
 
 const (
-	serviceName        = "promotion"
-	holdPurgeInterval  = 24 * time.Hour
-	holdRetention      = 30 * 24 * time.Hour
-	idemPurgeInterval  = time.Hour
-	newUserPurgeEvery  = 24 * time.Hour
-	xuSweepInterval    = time.Hour
-	consumeRetryBudget = 25 * time.Second
-	identityTopic      = "identity.events"
-	referralTopic      = "referral.events"
-	identityGroup      = "promotion.identity"
-	erasureGroup       = "promotion.erasure"
-	referralGroup      = "promotion.referral"
-	identityDLQTopic   = "identity.events.promotion.dlq"
-	referralDLQTopic   = "referral.events.promotion.dlq"
-	closeGrace         = 2 * time.Second
-	auditScope         = "audit.write"
-	auditServicePrefix = "service-"
+	serviceName         = "promotion"
+	holdPurgeInterval   = 24 * time.Hour
+	holdRetention       = 30 * 24 * time.Hour
+	idemPurgeInterval   = time.Hour
+	newUserPurgeEvery   = 24 * time.Hour
+	xuSweepInterval     = time.Hour
+	xuHoldSweepInterval = time.Minute
+	consumeRetryBudget  = 25 * time.Second
+	identityTopic       = "identity.events"
+	referralTopic       = "referral.events"
+	identityGroup       = "promotion.identity"
+	erasureGroup        = "promotion.erasure"
+	referralGroup       = "promotion.referral"
+	identityDLQTopic    = "identity.events.promotion.dlq"
+	referralDLQTopic    = "referral.events.promotion.dlq"
+	closeGrace          = 2 * time.Second
+	auditScope          = "audit.write"
+	auditServicePrefix  = "service-"
 )
 
 func Run(ctx context.Context, s config.Settings) (err error) {
@@ -192,6 +193,20 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	xuHoldSweep, err := lifecycle.Every(xuHoldSweepInterval, func(ctx context.Context) error {
+		n, err := xu.ExpireHolds(ctx, time.Now())
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			logger.InfoContext(ctx, "returned xu of ended checkouts", "checkouts", n)
+		}
+		return nil
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	nu := s.NewUser
 	handlerCfg := consumer.Config{
 		WelcomeAmount:   nu.WelcomeAmount,
@@ -239,7 +254,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep, xuHoldSweep))
 }
 
 func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {

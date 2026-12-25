@@ -24,6 +24,7 @@ const (
 	orderDoneType     = "platform.order.v1.OrderCompleted"
 	returnReqType     = "platform.order.v1.ReturnRequested"
 	returnRefType     = "platform.order.v1.ReturnRefunded"
+	returnSettledType = "platform.order.v1.ReturnSettledOutside"
 )
 
 var shipBy = timestamppb.New(time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
@@ -460,6 +461,27 @@ func TestReturnRefundedNotifiesBuyer(t *testing.T) {
 	}
 	if !strings.Contains(n.GetBody(), "120000") {
 		t.Errorf("body %q should contain 120000", n.GetBody())
+	}
+}
+
+func TestReturnSettledOutsideAsksTheBuyerOnce(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+
+	e := &orderv1.ReturnSettledOutside{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", RefundAmount: 120000}
+	for range 2 {
+		mustDeliver(t, h, envelopeOf(t, "e1", returnSettledType, e))
+	}
+
+	n := one(t, pool, "B1")
+	if n.GetTitle() != "Người bán báo đã hoàn tiền" || n.GetLinkUrl() != "/account/orders/O1?tab=returns" {
+		t.Errorf("title = %q, link = %q", n.GetTitle(), n.GetLinkUrl())
+	}
+	if want := "Người bán báo đã hoàn tiền cho đơn O1 ngoài hệ thống. Nếu chưa nhận được tiền, hãy báo trong 7 ngày"; n.GetBody() != want {
+		t.Errorf("body = %q, want %q", n.GetBody(), want)
+	}
+	if got := totalNotifications(t, pool); got != 1 {
+		t.Errorf("total = %d, want 1", got)
 	}
 }
 

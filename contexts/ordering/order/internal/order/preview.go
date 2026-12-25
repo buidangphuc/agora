@@ -96,17 +96,16 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 	if quoted {
 		city = addr.GetCity()
 	}
-	q := s.quoteCheckout(quoteInput{city: city, platformDiscount: platformDiscount, groups: inputs})
-
+	quote := quoteInput{city: city, platformDiscount: platformDiscount, withoutShipping: !quoted, groups: inputs}
+	q := s.quoteCheckout(quote)
 	resp := &orderv1.PreviewCheckoutResponse{ShippingQuoted: quoted}
+	resp.XuBalance, resp.XuAvailable = s.xuBalance(ctx, buyerID)
+	resp.XuUsable = min(resp.XuBalance, q.totalAmount)
+	if quote.xuAmount = min(cfg.xuAmount, resp.XuUsable); quote.xuAmount > 0 {
+		q = s.quoteCheckout(quote)
+	}
+
 	for _, g := range q.groups {
-		if !quoted {
-			g.shippingFee, g.isFreeShipping = 0, false
-			g.totalAmount = g.itemsSubtotal - g.shopDiscount - g.platformDiscount
-			if g.totalAmount < 0 {
-				g.totalAmount = 0
-			}
-		}
 		gq := &orderv1.CheckoutGroupQuote{
 			SellerId:               g.sellerID,
 			ItemIds:                g.itemIDs,
@@ -116,6 +115,7 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 			ShopVoucherCode:        g.shopVoucherCode,
 			ShopDiscountAmount:     g.shopDiscount,
 			PlatformDiscountAmount: g.platformDiscount,
+			XuAmount:               g.xuAmount,
 			TotalAmount:            g.totalAmount,
 		}
 		if quoted {
@@ -125,6 +125,7 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 		resp.ItemsSubtotal += g.itemsSubtotal
 		resp.ShippingFee += g.shippingFee
 		resp.DiscountAmount += g.shopDiscount + g.platformDiscount
+		resp.XuAmount += g.xuAmount
 		resp.TotalAmount += g.totalAmount
 	}
 	for _, sl := range slots.shops {

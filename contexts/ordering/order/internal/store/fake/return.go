@@ -43,6 +43,7 @@ func (r *InMemoryReturnRepository) paidOnline(ctx context.Context, orderID strin
 func (r *InMemoryReturnRepository) move(ctx context.Context, ret store.OrderReturn, to store.ReturnStatus) store.OrderReturn {
 	ret.Status = to
 	ret.UpdatedAt = time.Now()
+	ret.StatusChangedAt = ret.UpdatedAt
 	ret.AutoRefundAt = nil
 	if paid, _ := r.paidOnline(ctx, ret.OrderID); paid && to == store.ReturnStatusApproved {
 		ret.AutoRefundAt = store.StampAfter(ret.UpdatedAt, r.autoRefundAfter)

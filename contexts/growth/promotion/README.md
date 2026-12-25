@@ -48,6 +48,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `SponsoredService/PauseAdCampaign`, `ResumeAdCampaign` | Requires `listing.write` (or `promotion.admin`); empty `campaign_id` is `InvalidArgument`. One conditional `UPDATE` scoped to the caller's seller id (`internal/store/sponsored.go:37`): pause moves `ACTIVE`, `PAUSED` or `PAUSED_BUDGET` to `PAUSED`; resume moves `PAUSED` to `ACTIVE` only while `budget - spent >= bid`, and an `ACTIVE` campaign is returned unchanged. Any other state (ended, `PAUSED_BUDGET` on resume, budget left below the bid) is `FailedPrecondition`; an unknown id or another seller's campaign is `NotFound`. |
 | `SponsoredService/RecordAdClick` | None (public). Empty `impression_token` is `InvalidArgument`, unknown `NotFound`. Consumes the token in one transaction and charges the bid only for the first click of a signed-in user per campaign and Vietnam day; an anonymous or repeated click adds 1 to `unbilled_clicks` and is answered with `charged=false`; an expired or already clicked token, a click by the campaign's own seller, a non-active campaign or budget left below the bid is answered with `charged=false`; a charge that leaves less than one bid sets `PAUSED_BUDGET` (`internal/store/sponsored.go:270`). Store errors are `Unavailable`. |
 | `XuService/CheckIn`, `GetMyXu`, `ListMyXuEntries` | A signed-in `user` principal, no scope; `Unauthenticated` for anonymous, `PermissionDenied` for a service. The user is the caller. See [Xu](#xu). |
+| `XuService/GetXuBalance`, `HoldXu`, `BindXu`, `ReleaseXu` | SERVICE principal holding `promotion.reserve` only; not routed at the gateway. See [Xu of a checkout](#xu-of-a-checkout). |
 | `XuService/GetXuLiability` | Admin (scopes `admin` and `promotion.admin`). Sums over all users: live xu, live xu that expire within 30 days, xu earned in the last 30 days by source. Not audited. |
 
 Also served: `grpc.health.v1.Health` (service `""` follows the `postgres` check, service `liveness` does not) and gRPC reflection (`GRPC_REFLECTION_ENABLED`, default false, only allowed when `ENV` is `local` or `test`).
@@ -99,7 +100,21 @@ stored. `xu_entries` is the append-only history, and per user the sum of its amo
 - `ReferralRewardReleased` on `referral.events` (group `promotion.referral`) earns `amount_xu` for `referrer_id`, source `reward_id`, day `released_at`.
   A record without one of them, or with an amount of 0 or less, goes to the DLQ. The reward of an erased user is skipped.
 - The sweep (`PostgresXuRepository.Expire`, hourly and at start) empties expired lots and writes one `EXPIRE` entry per lot. Reads do not wait for it.
-- Lock order: erasure lock, account row, lot.
+- Lock order: erasure lock, account row, hold, lot.
+
+### Xu of a checkout
+
+`order` holds xu before the orders exist (`internal/store/xu_hold.go`). `HoldXu` takes the shares of a checkout from the live lots, the
+earliest expiry first, and writes one hold and one `SPEND` entry per order, all or none (`XU_SHORT`). A replay of the `checkout_id` takes
+nothing more; other shares are `AlreadyExists`.
+
+- A hold is `HELD` for 15 minutes. `BindXu` makes all holds of the checkout `BOUND`; a bound hold ends only by a release. A sweep each
+  minute returns ended holds. `BindXu` of an ended hold is `XU_HOLD_ENDED`.
+- `ReleaseXu` returns the rest of a checkout or of one order and closes the hold. A repeat and an unknown id answer 0.
+- A return fills the lots the xu came from, the latest expiry first, with their old date. Xu of a lot that expired meanwhile come back in
+  one `RETURN` lot of 30 days; xu of an expired `RETURN` lot are not renewed, and the history shows the return and the expiry.
+- The erasure empties `user_id` in the holds and deletes their lots. A later release returns 0 and creates no account.
+- Closed holds are kept.
 
 ## Layout
 
@@ -136,11 +151,11 @@ for a remembered user, whose access token can still be valid: they answer `NotFo
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). Six migrations in `internal/store/migrations/`
+Own database `promotion_db` (user `promotion_svc`). Seven migrations in `internal/store/migrations/`
 (golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`,
 `0003_typed_sets` turns voucher codes into upper case and types the plan limits, `0004_xu_accounts` adds the xu tables,
 `0005_drop_promotion_outbox` drops the event outbox,
-`0006_ad_click_days` adds the free click counter and `ad_click_days`:
+`0006_ad_click_days` adds the free click counter and `ad_click_days`, `0007_xu_holds` the xu holds:
 
 | Table | Notes |
 |---|---|
@@ -159,6 +174,8 @@ Own database `promotion_db` (user `promotion_svc`). Six migrations in `internal/
 | `promotion_erased_users` | erased users: `user_hmac` (primary key, hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged |
 | `xu_accounts` | PK `user_id`; `streak`, `last_checkin` (Vietnam day); the lock row of every xu write |
 | `xu_lots` | `kind` (`CHECK_IN`, `REFERRAL`, `RETURN`) and `source_id` unique together; `amount`, `remaining` (0..`amount`), `earned_at`, `expires_at`; deleted with the account |
+| `xu_holds` | PK `order_id`; `checkout_id`, `user_id` (empty after an erasure), `amount`, `returned`, `state` (`HELD`, `BOUND`, `CLOSED`), `expires_at` |
+| `xu_hold_lots` | which lot gave how much to a hold, and how much of it returned |
 | `xu_entries` | `kind` and `ref` unique together; `amount` is negative when xu leave; deleted with the account |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the

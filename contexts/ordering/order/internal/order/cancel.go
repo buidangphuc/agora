@@ -46,6 +46,9 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 
 	pending := s.returnStock(bg, claimed)
 	s.settleVoucher(bg, claimed)
+	if claimed.XuReleaseOwed {
+		_ = s.releaseOrderXu(bg, claimed.ID)
+	}
 	if claimed.FlashReleaseOwed {
 		s.releaseOrderFlashHolds(ctx, claimed)
 	}

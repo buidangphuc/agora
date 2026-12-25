@@ -3954,6 +3954,57 @@ features:
     status: not-testable
     notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > is single-flight"
 
+  - id: frontend.cod-claims-the-tab-lists-the-open-flags
+    title: "COD claims: The tab lists the open flags"
+    persona: admin
+    priority: P2
+    summary: "COD claims: The tab lists the open flags (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the tab"
+      - "Then each row shows the seller, \"5 / 24\", \"21%\", the returns and the link to the user"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/CodFlagsView.test.tsx::shows the counts, the share, the returns and the link to the seller"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.cod-claims-a-note-is-required
+    title: "COD claims: A note is required"
+    persona: admin
+    priority: P2
+    summary: "COD claims: A note is required (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin confirms a decision without a note"
+      - "Then the dialog shows \"Vui lòng nhập ghi chú.\" and nothing is sent"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/CodFlagsView.test.tsx::asks for a note before it sends a decision"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.cod-claims-a-failed-list-shows-a-retry-text
+    title: "COD claims: A failed list shows a retry text"
+    persona: admin
+    priority: P2
+    summary: "COD claims: A failed list shows a retry text (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the gateway does not answer"
+      - "Then the tabs stay and the page shows \"Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau.\""
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cases/codFlags.test.tsx::keeps the tabs and shows the retry text when the list fails"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.admin-isolation.buyer-app-has-no-admin-route
     title: "Admin isolation: /admin on the buyer app is not found"
     persona: guest

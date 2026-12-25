@@ -46,7 +46,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 
 | Caller | Callee and use |
 |---|---|
-| order | listing (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
+| order | listing (listing, bundle, stock), identity (address), promotion (voucher, flash-sale and xu holds), audit |
 | promotion | listing (listing), order (completed order), payment (seller fee), audit |
 | listing | promotion (seller entitlements), ai (listing screening), audit |
 | referral | audit |
