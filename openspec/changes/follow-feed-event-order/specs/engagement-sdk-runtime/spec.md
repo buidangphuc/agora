@@ -32,7 +32,7 @@
 
 ### Requirement: The follow feed lists published listings of followed sellers
 
-`seller_listings` SHALL be kept in step with `KAFKA_LISTING_TOPIC` by the `ListingEventHandler`, and `ListFollowedListings` SHALL return from it, for the caller only, the listings of the sellers the caller follows. A `ListingChanged` event whose listing is `PUBLISHED` (created or updated) SHALL upsert the row `(seller_id, listing_id)` with the event's `occurred_at` as `created_at`; the first `created_at` and a single owner per listing SHALL be kept on redelivery and on later updates. A `ListingChanged` with change type `DELETED`, or with any status other than `PUBLISHED`, and a `ListingStatusChanged` to a status other than `PUBLISHED` SHALL remove the row; removing an unknown listing SHALL be a no-op. Events older than the last applied event of the listing are left out ("An old listing event does not change the follow feed"). Any other event type SHALL be ignored with a nil result. An event with no listing id, or a published listing with no seller id, SHALL make the handler return an error (the consumer retries it and then parks it). The feed SHALL be ordered newest first (`created_at` descending, listing id descending on ties) with keyset paging that a new head row does not shift, the caller never sees a seller the caller does not follow, and a caller who follows nobody gets an empty feed with total 0.
+`seller_listings` SHALL be kept in step with `KAFKA_LISTING_TOPIC` by the `ListingEventHandler`, and `ListFollowedListings` SHALL return from it, for the caller only, the listings of the sellers the caller follows. A `ListingChanged` event whose listing is `PUBLISHED` (created or updated) SHALL upsert the row `(seller_id, listing_id)` with the event's `occurred_at` as `created_at`; the first `created_at` and a single owner per listing SHALL be kept on redelivery and on later updates. A `ListingChanged` with change type `DELETED`, or with any status other than `PUBLISHED`, SHALL remove the row; removing an unknown listing SHALL be a no-op. Events older than the last applied event of the listing are left out ("An old listing event does not change the follow feed"). Any other event type SHALL be ignored with a nil result. An event with no listing id, or a published listing with no seller id, SHALL make the handler return an error (the consumer retries it and then parks it). The feed SHALL be ordered newest first (`created_at` descending, listing id descending on ties) with keyset paging that a new head row does not shift, the caller never sees a seller the caller does not follow, and a caller who follows nobody gets an empty feed with total 0.
 
 #### Scenario: Engagement SDK: Published listing appears in the follower's feed
 - **WHEN** buyer `buyer` follows seller `seller`, a `ListingChanged` for published listing `l1` of `seller` is consumed, and then one for published listing `lx` of a seller `buyer` does not follow
@@ -50,7 +50,7 @@
 - **VERIFIED BY**: `engagement` `internal/events` `TestUpdateKeepsCreatedAtOrdering`
 
 #### Scenario: Engagement SDK: Unpublish and delete remove the listing from the feed
-- **WHEN** `l1`, `l2`, `l3` are published, `l1` becomes DRAFT through `ListingChanged`, `l2` becomes REJECTED through `ListingStatusChanged`, then `l3` arrives as `DELETED` with a payload that still says published, and a delete of a never-seen `ghost` is consumed
+- **WHEN** `l1`, `l2`, `l3` are published, `l1` becomes DRAFT through `ListingChanged`, `l2` becomes REJECTED through `ListingChanged`, then `l3` arrives as `DELETED` with a payload that still says published, and a delete of a never-seen `ghost` is consumed
 - **THEN** the feed is `[l3]` after the first two, then empty, and the `ghost` delete returns nil
 - **VERIFIED BY**: `engagement` `internal/events` `TestUnpublishAndDeleteRemoveFromFeed`
 
@@ -60,7 +60,7 @@
 - **VERIFIED BY**: `engagement` `internal/events` `TestRedeliveryIsIdempotent`
 
 #### Scenario: Engagement SDK: Other event types are ignored and invalid ones fail
-- **WHEN** a `ListingPricingChanged` envelope, bytes that are not an envelope, a `ListingChanged` with an empty listing id, and a published `ListingChanged` with an empty seller id are consumed
+- **WHEN** an envelope of the type `platform.listing.v1.ListingStatusChanged`, which `listing` does not send, for a listing in the feed, bytes that are not an envelope, a `ListingChanged` with an empty listing id, and a published `ListingChanged` with an empty seller id are consumed
 - **THEN** the first returns nil and leaves `seller_listings` unchanged, and each of the other three returns an error; the undecodable bytes are wrapped as `consume.Permanent`
 - **VERIFIED BY**: `engagement` `internal/events` `TestIgnoredAndMalformedEvents`
 
