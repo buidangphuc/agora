@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import subprocess
 import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -66,14 +67,19 @@ def count(table: str, where: str = "true") -> int:
 
 
 _TRUNCATE = (
-    "DO $$ DECLARE r record; BEGIN FOR r IN SELECT tablename FROM pg_tables "
-    "WHERE schemaname = 'public' AND tablename LIKE 'eval\\_%' LOOP "
-    "EXECUTE format('TRUNCATE TABLE %I CASCADE', r.tablename); END LOOP; END $$;"
+    "DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE TABLE ' || string_agg(quote_ident(tablename), ', ') || ' CASCADE' "
+    "FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'eval\\_%'); END $$;"
 )
 
 
 def reset_eval_tables() -> None:
-    psql(_TRUNCATE)
+    for attempt in range(5):
+        try:
+            psql(_TRUNCATE)
+            return
+        except subprocess.CalledProcessError as err:
+            if attempt == 4 or "deadlock detected" not in f"{err.stderr}":
+                raise
 
 
 def wait_until(predicate, timeout_s: float, interval_s: float = 1.0):
