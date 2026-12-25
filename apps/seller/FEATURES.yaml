@@ -1474,6 +1474,23 @@ features:
         - "apps/seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.mlp-suggestions-are-applied-only-on-request
+    title: "Suggestions are applied only on request"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When the seller has typed a title and a description and runs Magic Listing"
+      - "Then a suggestion card appears and the typed values are unchanged until the seller activates \"Áp dụng\""
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller.mlp-a-price-names-the-similar-products-behind-it
     title: "A price names the similar products behind it"
     persona: seller

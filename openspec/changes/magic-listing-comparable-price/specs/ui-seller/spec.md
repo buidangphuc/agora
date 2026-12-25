@@ -15,6 +15,7 @@ there are too few similar products and SHALL offer no price to apply.
 
 - **WHEN** the seller has typed a title and a description and runs Magic Listing
 - **THEN** a suggestion card appears and the typed values are unchanged until the seller activates "Áp dụng"
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `applies suggestions only on request`
 
 #### Scenario: Apply fills the controlled fields
 

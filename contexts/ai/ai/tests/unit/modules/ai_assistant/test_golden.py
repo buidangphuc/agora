@@ -23,8 +23,10 @@ async def _replay(case: dict[str, Any]) -> dict[str, Any]:
     request = case["request"]
     match case["flow"]:
         case "listing":
-            return services.listing.generate(
-                MagicListingRequest(**request)
+            return (
+                await services.listing.generate(
+                    MagicListingRequest(**request), seller_id="s1"
+                )
             ).model_dump()
         case "copilot":
             return (

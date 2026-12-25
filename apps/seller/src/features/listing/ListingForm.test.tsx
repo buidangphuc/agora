@@ -246,6 +246,7 @@ describe("Magic Listing", () => {
     suggestedPriceMin: 4000000,
     suggestedPriceMax: 5000000,
     highlightTags: ["Chính Hãng"],
+    comparableCount: 6,
   };
 
   it("needs a typed title and never injects a default one", () => {
@@ -380,6 +381,7 @@ describe("Magic Listing edited ai_interaction", () => {
     suggestedPriceMin: 4000000,
     suggestedPriceMax: 5000000,
     highlightTags: ["Chính Hãng"],
+    comparableCount: 6,
   };
 
   function events(action?: string) {
