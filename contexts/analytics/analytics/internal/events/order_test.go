@@ -80,6 +80,25 @@ func TestOrderFactsFromEnvelope(t *testing.T) {
 	assert.Equal(t, int64(50000), records[1].UnitPrice)
 }
 
+func TestOrderFactsAreTheSameWithXu(t *testing.T) {
+	facts := func(total, xu int64) any {
+		payload, err := proto.Marshal(&orderv1.OrderPaidEvent{
+			OrderId: "order-1", BuyerId: "buyer-1", TotalAmount: total, XuAmount: xu, Currency: "VND", PaidAt: timestamppb.New(time.Unix(1700000000, 0)),
+			Items: []*orderv1.OrderLineItemFact{{ListingId: "listing-1", SellerId: "seller-1", Quantity: 2, UnitPrice: 50000, Currency: "VND"}},
+		})
+		require.NoError(t, err)
+		value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-1", Type: events.OrderPaidEventType, Payload: payload})
+		require.NoError(t, err)
+		records, ok, err := events.OrderFactsFromEnvelope(value)
+		require.NoError(t, err)
+		require.True(t, ok)
+		require.Len(t, records, 1)
+		return records
+	}
+	assert.Equal(t, facts(100000, 0), facts(0, 100000))
+	assert.Equal(t, facts(100000, 0), facts(60000, 40000))
+}
+
 func TestOrderFactsFromNonOrderEnvelope(t *testing.T) {
 	env := &eventsv1.EventEnvelope{
 		EventId: "evt-random",

@@ -53,6 +53,21 @@ describe("order view", () => {
     });
   });
 
+  it("maps the xu of an order and its value", () => {
+    expect(mapOrder(order())).toMatchObject({ xuAmount: 0, orderValue: 120000 });
+    const free = order({
+      totalAmount: 0n,
+      xuAmount: 120000n,
+      paymentMethod: PaymentMethod.NOT_NEEDED,
+    });
+    expect(mapOrder(free)).toMatchObject({
+      totalAmount: 0,
+      xuAmount: 120000,
+      orderValue: 120000,
+      paymentMethodText: "Không cần thanh toán",
+    });
+  });
+
   it("joins the address with the names of its units", () => {
     const shippingAddress = {
       street: "1 Phan Đình Phùng",
