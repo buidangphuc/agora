@@ -189,12 +189,12 @@ func (r *InMemoryReferralRepo) ListRewards(_ context.Context, userID string, lim
 	out := make([]*referralv1.ReferralReward, 0, end-offset)
 	for _, rw := range mine[offset:end] {
 		out = append(out, &referralv1.ReferralReward{
-			Id:        rw.ID,
-			Amount:    rw.AmountXU,
-			Reason:    rw.Reason,
-			CreatedAt: timestamppb.New(rw.CreatedAt),
-			Status:    store.RewardStatusProto(rw.Status),
-			ReleaseAt: timestamppb.New(rw.ReleaseAt),
+			Id:           rw.ID,
+			Amount:       rw.AmountXU,
+			CreatedAt:    timestamppb.New(rw.CreatedAt),
+			Status:       store.RewardStatusProto(rw.Status),
+			RewardReason: store.RewardReasonProto(rw.Reason),
+			ReleaseAt:    timestamppb.New(rw.ReleaseAt),
 		})
 	}
 	return out, nil

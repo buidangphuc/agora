@@ -130,8 +130,8 @@ func TestChangePassword_PrincipalGate(t *testing.T) {
 		// Attacker knows the victim's old password but targets via body user_id:
 		// the call applies to the attacker (whose old password differs) and fails.
 		_, err := h.ChangePassword(ctx, &identityv1.ChangePasswordRequest{UserId: victim.Result.Principal.Id, OldPassword: "victimpass1", NewPassword: "hacked-pass"})
-		if status.Code(err) != codes.Unauthenticated {
-			t.Fatalf("want Unauthenticated (old password checked against principal), got %v", err)
+		if status.Code(err) != codes.PermissionDenied || identityReasons(t, err)[0] != "CURRENT_PASSWORD_WRONG" {
+			t.Fatalf("want CURRENT_PASSWORD_WRONG (old password checked against principal), got %v", err)
 		}
 		if err := victimLogin("victimpass1"); err != nil {
 			t.Fatalf("victim password must be unchanged: %v", err)

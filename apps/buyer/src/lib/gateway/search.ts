@@ -39,15 +39,25 @@ export interface ViewFacetBucket {
   count: number;
 }
 
+/** `from` is inclusive, `to` exclusive; undefined = unbounded. */
+export interface ViewPriceBucket extends ViewFacetBucket {
+  from?: number;
+  to?: number;
+}
+
+export interface ViewAttributeBucket extends ViewFacetBucket {
+  label?: string;
+}
+
 /** One dynamic facet group (e.g. "color") with its tag-slug buckets. */
 export interface ViewAttributeFacet {
   group: string;
-  buckets: ViewFacetBucket[];
+  buckets: ViewAttributeBucket[];
 }
 
 export interface ViewFacets {
   categories: ViewFacetBucket[];
-  priceRanges: ViewFacetBucket[];
+  priceRanges: ViewPriceBucket[];
   ratings: ViewFacetBucket[];
   sellers: ViewFacetBucket[];
   /** SPU-level canonical tag facets; filter key `tag.<group>`. */
@@ -89,14 +99,26 @@ function mapBuckets(
 function mapAttributes(groups: AttributeFacet[]): ViewAttributeFacet[] {
   return groups
     .filter((g) => g.group && g.buckets.length > 0)
-    .map((g) => ({ group: g.group, buckets: mapBuckets(g.buckets) }));
+    .map((g) => ({
+      group: g.group,
+      buckets: g.buckets.map((b) => ({
+        key: b.key,
+        label: b.label,
+        count: Number(b.count),
+      })),
+    }));
 }
 
 function mapFacets(f?: Facets): ViewFacets {
   if (!f) return EMPTY_FACETS;
   return {
     categories: mapBuckets(f.categories),
-    priceRanges: mapBuckets(f.priceRanges),
+    priceRanges: f.priceRanges.map((b) => ({
+      key: b.key,
+      count: Number(b.count),
+      from: b.priceFrom === undefined ? undefined : Number(b.priceFrom),
+      to: b.priceTo === undefined ? undefined : Number(b.priceTo),
+    })),
     ratings: mapBuckets(f.ratings),
     sellers: mapBuckets(f.sellers),
     tags: mapAttributes(f.tags),

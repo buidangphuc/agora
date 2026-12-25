@@ -11,12 +11,19 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
-const invalidRefreshMessage = "invalid refresh token"
+const (
+	invalidRefreshMessage = "invalid refresh token"
+	reasonDomain          = "identity"
+)
 
 var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrAccountLocked, Code: codes.PermissionDenied, Message: "tài khoản bị khóa"},
 	grpcx.Rule{Target: identity.ErrInvalidCredentials, Code: codes.Unauthenticated, Message: "invalid credentials"},
 	grpcx.Rule{Target: store.ErrConflict, Code: codes.AlreadyExists, Message: "username already exists"},
+	grpcx.Rule{Target: &identity.FieldError{Field: "email"}, Code: codes.InvalidArgument, Reason: "EMAIL_INVALID", Domain: reasonDomain},
+	grpcx.Rule{Target: &identity.FieldError{Field: "terms_version"}, Code: codes.InvalidArgument, Reason: "TERMS_OUTDATED", Domain: reasonDomain},
+	grpcx.Rule{Target: &identity.FieldError{Field: "privacy_version"}, Code: codes.InvalidArgument, Reason: "PRIVACY_POLICY_OUTDATED", Domain: reasonDomain},
+	grpcx.Rule{Target: &identity.FieldError{Field: "current_password"}, Code: codes.InvalidArgument},
 	grpcx.Rule{Target: identity.ErrInvalidInput, Code: codes.InvalidArgument, Message: "invalid input"},
 	grpcx.Rule{Target: identity.ErrInvalidToken, Code: codes.InvalidArgument, Message: "invalid reset token"},
 	grpcx.Rule{Target: identity.ErrTokenExpired, Code: codes.InvalidArgument, Message: "reset token expired"},
@@ -29,7 +36,11 @@ var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrStatusPrecondition, Code: codes.FailedPrecondition, Message: "status change not allowed"},
 	grpcx.Rule{Target: identity.ErrInvalidRefreshToken, Code: codes.Unauthenticated, Message: invalidRefreshMessage},
 	grpcx.Rule{Target: store.ErrHandoffCapReached, Code: codes.ResourceExhausted, Message: "too many live handoff codes"},
-	grpcx.Rule{Target: identity.ErrPasswordMismatch, Code: codes.PermissionDenied, Message: "password does not match"},
+	grpcx.Rule{Target: identity.ErrPasswordMismatch, Code: codes.PermissionDenied, Message: "password does not match", Reason: "CURRENT_PASSWORD_WRONG", Domain: reasonDomain},
+	grpcx.Rule{Target: identity.ErrOpenOrders, Code: codes.FailedPrecondition, Reason: "OPEN_ORDERS", Domain: reasonDomain},
+	grpcx.Rule{Target: identity.ErrOpenReturns, Code: codes.FailedPrecondition, Reason: "OPEN_RETURNS", Domain: reasonDomain},
+	grpcx.Rule{Target: identity.ErrWalletBalance, Code: codes.FailedPrecondition, Reason: "WALLET_BALANCE", Domain: reasonDomain},
+	grpcx.Rule{Target: identity.ErrPendingPayouts, Code: codes.FailedPrecondition, Reason: "PENDING_PAYOUTS", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrTooManyMails, Code: codes.ResourceExhausted, Message: "too many mails, try again later"},
 	grpcx.Rule{Target: identity.ErrNoPendingEmail, Code: codes.FailedPrecondition, Message: "no pending email address"},
 	grpcx.Rule{Target: identity.ErrMailNotDeliverable, Code: codes.FailedPrecondition, Message: "mail not deliverable"},

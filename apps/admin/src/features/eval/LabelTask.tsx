@@ -70,7 +70,7 @@ export function LabelTask({
             setCritique("");
             setEditedAnswer("");
           }
-          if (res.error === "Nhiệm vụ không còn khả dụng") router.refresh();
+          if (res.code === "task_gone") router.refresh();
         }
       } catch {
         setError("Không gửi được nhãn. Vui lòng thử lại.");

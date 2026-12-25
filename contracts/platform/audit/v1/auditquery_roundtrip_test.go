@@ -8,7 +8,9 @@ package auditv1_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -254,27 +256,32 @@ func TestQueryAuditLog_DocComments_Scenarios_FilterSemanticsAndNonAdminAccessDoc
 	}
 }
 
-var catalogue = []string{
-	"review.hide", "kyc.review", "dispute.resolve", "listing.admin_update", "listing.admin_delete",
-	"order.force_fail", "order.admin_status_update", "return.admin_status_update",
-	"shipment.admin_create", "payment.admin_refund", "voucher.platform_create",
-	"flash_sale.admin_create", "ad_campaign.admin_create",
-	"listing.moderate", "user.set_status", "report.resolve", "return.dispute_refund",
-	"voucher.admin_create", "voucher.deactivate", "voucher.update", "campaign.cancel", "campaign.update",
-	"auth.handoff_mint", "auth.handoff_redeem", "auth.become_seller", "kyc.document_view", "labeler.create",
-	"payment.resolve_payout",
+func sharedCatalogue(t *testing.T) (actions, targetTypes []string) {
+	t.Helper()
+	raw, err := os.ReadFile("../../../testdata/audit-catalogue.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lists struct {
+		Actions     []string `json:"actions"`
+		TargetTypes []string `json:"target_types"`
+	}
+	if err := json.Unmarshal(raw, &lists); err != nil {
+		t.Fatal(err)
+	}
+	return lists.Actions, lists.TargetTypes
 }
 
 // checkCatalogue reports every catalogue action missing from the comment and a wrong heading count.
-func checkCatalogue(c string) error {
+func checkCatalogue(c string, catalogue []string) error {
 	var missing []string
 	for _, s := range catalogue {
 		if !strings.Contains(c, s) {
 			missing = append(missing, s)
 		}
 	}
-	if !strings.Contains(c, "Action catalogue (28)") {
-		missing = append(missing, "heading 'Action catalogue (28)'")
+	if heading := fmt.Sprintf("Action catalogue (%d)", len(catalogue)); !strings.Contains(c, heading) {
+		missing = append(missing, "heading '"+heading+"'")
 	}
 	if len(missing) > 0 {
 		return fmt.Errorf("catalogue missing %s", strings.Join(missing, ", "))
@@ -284,18 +291,21 @@ func checkCatalogue(c string) error {
 
 // Scenario: Trust contract: Catalogue test rejects a missing action
 func TestWriteAuditEventRequest_Catalogue_Scenario_TrustContractCatalogueTestRejectsAMissingAction(t *testing.T) {
-	if len(catalogue) != 28 {
-		t.Fatalf("catalogue fixture has %d actions, want 28", len(catalogue))
+	actions, _ := sharedCatalogue(t)
+	var short []string
+	for _, a := range actions {
+		if a != "listing.moderate" {
+			short = append(short, a)
+		}
 	}
-	original13 := "Action catalogue (13): " + strings.Join(catalogue[:13], ", ")
-	err := checkCatalogue(original13)
+	err := checkCatalogue(fmt.Sprintf("Action catalogue (%d): ", len(short))+strings.Join(short, ", "), actions)
 	if err == nil {
-		t.Fatal("helper accepted a comment listing only the original 13 actions")
+		t.Fatal("helper accepted a comment without listing.moderate")
 	}
 	if !strings.Contains(err.Error(), "listing.moderate") {
 		t.Errorf("helper error must name listing.moderate, got %v", err)
 	}
-	if err := checkCatalogue("Action catalogue (28): " + strings.Join(catalogue, ", ")); err != nil {
+	if err := checkCatalogue(fmt.Sprintf("Action catalogue (%d): ", len(actions))+strings.Join(actions, ", "), actions); err != nil {
 		t.Errorf("helper rejected a complete catalogue: %v", err)
 	}
 }
@@ -303,6 +313,7 @@ func TestWriteAuditEventRequest_Catalogue_Scenario_TrustContractCatalogueTestRej
 func TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPathWording(t *testing.T) {
 	fd := loadFile(t)
 	c := comment(fd, msg(t, fd, "WriteAuditEventRequest"))
+	actions, _ := sharedCatalogue(t)
 	if c == "" {
 		t.Fatal("WriteAuditEventRequest has no doc comment")
 	}
@@ -310,7 +321,7 @@ func TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPat
 		t.Errorf("WriteAuditEventRequest comment missing naming rule; got %q", c)
 	}
 	// Scenario: Trust contract: Catalogue lists the new actions
-	if err := checkCatalogue(c); err != nil {
+	if err := checkCatalogue(c, actions); err != nil {
 		t.Errorf("WriteAuditEventRequest comment: %v; got %q", err, c)
 	}
 	// Uniform admin-path wording and non-admin exclusion.

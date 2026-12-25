@@ -12,6 +12,7 @@ STACK_NETWORK.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -114,6 +115,11 @@ def message_of(resp: httpx.Response) -> str:
         return str(resp.json().get("message", ""))
     except ValueError:
         return resp.text
+
+
+def carries_reason(resp: httpx.Response, reason: str) -> bool:
+    raws = [d.get("value", "") for d in resp.json().get("details") or []]
+    return any(reason.encode() in base64.b64decode(r + "=" * (-len(r) % 4)) for r in raws)
 
 
 def names_category(message: str, category: str) -> bool:

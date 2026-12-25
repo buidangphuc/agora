@@ -15,7 +15,7 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 export type UserStatusName = "active" | "restricted" | "suspended" | "banned";
-export type AccountStatusName = UserStatusName | "deleted";
+export type AccountStatusName = UserStatusName | "deleted" | "unknown";
 
 export interface AdminUserView {
   id: string;
@@ -55,20 +55,14 @@ const TO_PB: Record<UserStatusName, Pb> = {
   banned: Pb.BANNED,
 };
 
-function fromPb(s: Pb): AccountStatusName {
-  switch (s) {
-    case Pb.RESTRICTED:
-      return "restricted";
-    case Pb.SUSPENDED:
-      return "suspended";
-    case Pb.BANNED:
-      return "banned";
-    case Pb.DELETED:
-      return "deleted";
-    default:
-      return "active";
-  }
-}
+const FROM_PB: Record<Pb, AccountStatusName> = {
+  [Pb.UNSPECIFIED]: "unknown",
+  [Pb.ACTIVE]: "active",
+  [Pb.RESTRICTED]: "restricted",
+  [Pb.SUSPENDED]: "suspended",
+  [Pb.BANNED]: "banned",
+  [Pb.DELETED]: "deleted",
+};
 
 function toView(u: {
   id: string;
@@ -82,7 +76,7 @@ function toView(u: {
     id: u.id,
     username: u.username,
     roles: [...u.roles],
-    status: fromPb(u.status),
+    status: FROM_PB[u.status] ?? "unknown",
     statusReason: u.statusReason ?? "",
     statusUntil: u.statusUntil?.toDate().toISOString() ?? "",
   };

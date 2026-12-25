@@ -11195,6 +11195,40 @@ features:
         - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: contracts.typed-identity-reasons-table
+    title: "Typed values: The reasons of identity are in the shared table"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The reasons of identity are in the shared table (change typed-app-values)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `identity` sends a reason that `refusal-reasons.json` does not list, or the table lists one that no service sends"
+      - "Then the contract test fails"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.typed-audit-constants
+    title: "Typed values: No service writes a literal audit name"
+    persona: admin
+    priority: P2
+    summary: "Typed values: No service writes a literal audit name (change typed-app-values)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service builds an audit event with a literal, or the shared list holds a name that no service writes"
+      - "Then the contract test fails"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/audit_catalogue_contract_test.go::TestEveryAuditEventUsesTheCatalogueConstants"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
     title: "Payout queue: A catalogue without the payout resolve is rejected"
     persona: guest

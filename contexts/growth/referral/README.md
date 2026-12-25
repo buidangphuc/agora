@@ -26,10 +26,17 @@ data; there is no admin or cross-user path. There are no `RequireScopes` / scope
 
 | RPC | Behavior | Errors |
 |---|---|---|
+<<<<<<< HEAD
 | `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated`; `NotFound` erased caller |
 | `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
 | `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code or erased caller; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
 | `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
+=======
+| `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated` |
+| `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated` |
+| `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
+| `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `reward_reason`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
+>>>>>>> feat/typed-sets-app
 
 ### SharingService
 
@@ -75,13 +82,13 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), two migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`. A database migrated by the files before the merge must be recreated.
+Database `referral_db` (role `referral_svc`), three migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`, `0003_reward_reason_check` allows only the known reward reasons. A database migrated by the files before the merge must be recreated.
 
 | Table | Purpose |
 |---|---|
 | `referral_codes` | One code per user (`user_id` PK, `code` unique). |
 | `referrals` | `referrer_id`, `referee_id` (unique, so a user is referred once), `code`, `status` (`ATTRIBUTED`, `QUALIFIED`, `REWARDED`, `CAPPED`), `attributed_at`; index on `referrer_id`. |
-| `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason`, `status` (`PENDING`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
+| `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
 | `referral_accounts` | `user_id` PK, `registered_at` from `UserRegistered`. |
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |

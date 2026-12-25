@@ -74,8 +74,8 @@ func TestChangePasswordThatCheckedAReplacedPasswordIsRefused_Postgres(t *testing
 			t.Errorf("the owner's change: %v", err)
 		}
 	}}, sessions)
-	if err := late.ChangePassword(ctx, registered.UserID, other, "old-password", "late-password"); !errors.Is(err, identity.ErrInvalidCredentials) {
-		t.Errorf("change with the replaced password = %v, want ErrInvalidCredentials", err)
+	if err := late.ChangePassword(ctx, registered.UserID, other, "old-password", "late-password"); !errors.Is(err, identity.ErrPasswordMismatch) {
+		t.Errorf("change with the replaced password = %v, want ErrPasswordMismatch", err)
 	}
 
 	if _, err := owner.Login(ctx, "alice", "owner-password"); err != nil {

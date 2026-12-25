@@ -1,7 +1,7 @@
 import { GettingStartedCard } from "@/features/seller/GettingStartedCard";
 import { KpiRow } from "@/features/seller/KpiRow";
 import { LinkButton } from "@/features/seller/LinkButton";
-import { LISTING_STATUSES, ProductList } from "@/features/seller/ProductList";
+import { ProductList } from "@/features/seller/ProductList";
 import { QuickActions } from "@/features/seller/QuickActions";
 import { RECENT_ORDERS, RecentOrders } from "@/features/seller/RecentOrders";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
@@ -12,6 +12,10 @@ import {
   buildListHref,
   parseListParams,
 } from "@/features/seller/domain/listParams";
+import {
+  LISTING_STATUSES,
+  listingStatusView,
+} from "@/features/seller/domain/listingStatus";
 import { isOverdue } from "@/features/seller/domain/shipBy";
 import { LISTINGS_PAGE_SIZE } from "@/features/seller/listingsPage";
 import { getStorefront, listMyListings } from "@/lib/gateway/listings";
@@ -27,12 +31,6 @@ import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 
 const TO_SHIP_ROWS = 100;
-
-const STATUS_FILTERS: Record<string, ListingStatus[]> = {
-  published: [ListingStatus.PUBLISHED],
-  draft: [ListingStatus.DRAFT],
-  rejected: [ListingStatus.REJECTED],
-};
 
 function settled<T>(r: PromiseSettledResult<T>): T | null {
   return r.status === "fulfilled" ? r.value : null;
@@ -50,7 +48,8 @@ export default async function SellerPage(props: {
   const sellerId = principal?.id ?? "";
   const params = parseListParams(searchParams, LISTING_STATUSES);
 
-  const statuses = STATUS_FILTERS[params.status] ?? [];
+  const selected = listingStatusView(params.status);
+  const statuses = selected ? [selected.status] : [];
   const [
     pageResult,
     firstPageResult,
