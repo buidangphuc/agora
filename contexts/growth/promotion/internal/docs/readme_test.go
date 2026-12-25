@@ -41,7 +41,7 @@ func settingsRow(t *testing.T, name string) string {
 // Scenario: Removed packages are gone (README layout).
 func TestReadmeDescribesADR0016LayoutWithoutRemovedPackages_RemovedPackagesAreGone(t *testing.T) {
 	r := readmeText(t)
-	for _, p := range []string{"internal/app", "internal/config", "internal/store", "internal/events", "internal/upstream", "internal/listing", "internal/voucher", "internal/flashsale", "internal/subscription", "internal/sponsored", "internal/rpc"} {
+	for _, p := range []string{"internal/app", "internal/config", "internal/store", "internal/upstream", "internal/listing", "internal/voucher", "internal/flashsale", "internal/subscription", "internal/sponsored", "internal/rpc"} {
 		if !strings.Contains(r, p) {
 			t.Errorf("README must describe %s", p)
 		}

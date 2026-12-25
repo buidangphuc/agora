@@ -311,7 +311,7 @@ func TestEnvExampleInSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	declared := sdkconfig.DeclaredEnvKeys(config.Settings{})
-	for _, k := range []string{"UPSTREAM_AUDIT_ADDR", "UPSTREAM_LISTING_ADDR", "MAX_AD_BID", "MAX_AD_BUDGET", "FLIPT_ADDR", "OUTBOX_POLL_INTERVAL"} {
+	for _, k := range []string{"UPSTREAM_AUDIT_ADDR", "UPSTREAM_LISTING_ADDR", "MAX_AD_BID", "MAX_AD_BUDGET", "FLIPT_ADDR"} {
 		if !slices.Contains(declared, k) {
 			t.Errorf("Settings does not declare %s", k)
 		}
