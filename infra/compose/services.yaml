@@ -328,6 +328,7 @@ services:
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_ORDER_TIMEOUT: 500ms
       UPSTREAM_PAYMENT_ADDR: payment:50056
+      ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
       GRPC_PORT: "50061"
 
   payment:
@@ -418,6 +419,7 @@ services:
       <<: *go-kafka-env
       DATABASE_URL: *referral-db
       LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
+      ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
       GRPC_PORT: "50062"
 
   verification:

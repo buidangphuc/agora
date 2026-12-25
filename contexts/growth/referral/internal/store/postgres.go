@@ -16,16 +16,27 @@ import (
 )
 
 type PostgresReferralRepo struct {
-	pool   *pgxpool.Pool
-	outbox *outbox.Store
+	pool            *pgxpool.Pool
+	outbox          *outbox.Store
+	tombstoneSecret string
 }
 
-func NewPostgresReferralRepo(pool *pgxpool.Pool) *PostgresReferralRepo {
+type Option func(*PostgresReferralRepo)
+
+func WithTombstoneSecret(secret string) Option {
+	return func(r *PostgresReferralRepo) { r.tombstoneSecret = secret }
+}
+
+func NewPostgresReferralRepo(pool *pgxpool.Pool, opts ...Option) *PostgresReferralRepo {
 	ob, err := outbox.NewStore(pool, OutboxTable)
 	if err != nil {
 		panic(fmt.Sprintf("store: outbox over %s: %v", OutboxTable, err))
 	}
-	return &PostgresReferralRepo{pool: pool, outbox: ob}
+	r := &PostgresReferralRepo{pool: pool, outbox: ob}
+	for _, opt := range opts {
+		opt(r)
+	}
+	return r
 }
 
 func (r *PostgresReferralRepo) inTx(ctx context.Context, fn func(tx pgx.Tx) error) (err error) {

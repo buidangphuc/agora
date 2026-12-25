@@ -92,6 +92,7 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 |---|---|---|
 | `REFERRAL_ERASURE_CONSUMER_GROUP` | `referral.erasure` | `UserErased` consumer group on `identity.events`. |
 | `REFERRAL_ERASURE_DLQ_TOPIC` | `identity.events.referral.dlq` | Dead-letter topic of the erasure consumer. |
+| `ERASURE_TOMBSTONE_SECRET` | local value for local/test | Required when ENV is staging or prod, never empty. Key of the HMAC under which erased users are remembered (`referral_erased_users`). After a change the users erased before are no longer recognised. |
 | `ENV` | none | Required: `local`, `test`, `staging` or `prod`. |
 | `LOG_LEVEL` | `info` | Log level. |
 | `LOG_JSON` | `true` | JSON logs. |

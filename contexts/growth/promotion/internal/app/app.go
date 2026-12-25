@@ -213,13 +213,14 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 
 	nu := s.NewUser
 	handlerCfg := consumer.Config{
-		WelcomeAmount:  nu.WelcomeAmount,
-		InvitedAmount:  nu.InvitedAmount,
-		MinSpend:       nu.MinSpend,
-		VoucherTTL:     nu.VoucherTTL,
-		VerdictTimeout: nu.VerdictTimeout,
-		SweepInterval:  nu.SweepInterval,
-		Logger:         logger,
+		WelcomeAmount:   nu.WelcomeAmount,
+		InvitedAmount:   nu.InvitedAmount,
+		MinSpend:        nu.MinSpend,
+		VoucherTTL:      nu.VoucherTTL,
+		VerdictTimeout:  nu.VerdictTimeout,
+		SweepInterval:   nu.SweepInterval,
+		TombstoneSecret: s.Erasure.TombstoneSecret,
+		Logger:          logger,
 	}
 	identityConsumer, err := newConsumer(s, &stack, pub, logger, identityGroup, identityTopic, identityDLQTopic,
 		consumer.NewIdentityHandler(pool, handlerCfg))

@@ -188,6 +188,7 @@ Startup fails when a required key is missing or invalid.
 | `NEW_USER_VOUCHER_TTL` | `336h` | validity of an issued new-user voucher, must be > 0 |
 | `NEW_USER_VERDICT_TIMEOUT` | `30m` | wait for a referral verdict before issuing the welcome voucher |
 | `NEW_USER_VERDICT_SWEEP_INTERVAL` | `1m` | sweeper period |
+| `ERASURE_TOMBSTONE_SECRET` | local value for local/test | Required when ENV is staging or prod, never empty. Key of the HMAC under which erased users are remembered (`promotion_erased_users`). After a change the users erased before are no longer recognised. |
 | `VOUCHER_RESERVATION_TTL` | `15m` | lifetime of an unbound reserved hold for quota and per-user counting; an order-bound hold does not expire |
 
 The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, it makes

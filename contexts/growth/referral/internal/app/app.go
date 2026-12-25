@@ -69,7 +69,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	stack.Push(func(context.Context) error { pool.Close(); return nil })
 	health.Register("postgres", postgres.Checker(pool))
 
-	repo := store.NewPostgresReferralRepo(pool)
+	repo := store.NewPostgresReferralRepo(pool, store.WithTombstoneSecret(s.Erasure.TombstoneSecret))
 	cfg := referral.Config{
 		RewardXU:            s.Referral.RewardXU,
 		DailyCap:            s.Referral.DailyCap,

@@ -32,14 +32,15 @@ const (
 )
 
 type Config struct {
-	WelcomeAmount  int64
-	InvitedAmount  int64
-	MinSpend       int64
-	VoucherTTL     time.Duration
-	VerdictTimeout time.Duration
-	SweepInterval  time.Duration
-	Now            func() time.Time
-	Logger         *slog.Logger
+	WelcomeAmount   int64
+	InvitedAmount   int64
+	MinSpend        int64
+	VoucherTTL      time.Duration
+	VerdictTimeout  time.Duration
+	SweepInterval   time.Duration
+	TombstoneSecret string
+	Now             func() time.Time
+	Logger          *slog.Logger
 }
 
 func (c Config) now() time.Time {
