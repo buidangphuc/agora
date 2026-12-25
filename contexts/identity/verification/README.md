@@ -119,7 +119,7 @@ Standalone (needs a migrated Postgres, e.g. the compose one):
 
 ```bash
 make proto   # writes packages/go/gen; once, and after a proto change
-make migrate UNIT=contexts/identity/verification   # needs DATABASE_URL
+make migrate UNIT=contexts/identity/verification   # with DATABASE_URL of the login verification_migrator
 make run UNIT=contexts/identity/verification     # go run ./cmd/server
 ```
 

@@ -9,10 +9,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -20,11 +18,8 @@ import (
 )
 
 func TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes(t *testing.T) {
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	brokers := testkit.Redpanda(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	r := startApp(t, withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), brokers))
 	waitServing(t, r)
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

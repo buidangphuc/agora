@@ -2697,8 +2697,6 @@ features:
   - eval-service-ops
   status: not-testable
   tests:
-    unit:
-      - "contexts/ai/eval/internal/store/migrations_password_test.go::TestTheReadOnlyPasswordIsOneQuotedLiteralInTheMigration"
     integration:
       - "infra/observability/tests/test_dashboard_queries.py::test_the_read_only_role_logs_in_with_the_configured_password"
   notes: "VERIFIED BY the tests above; no e2e scenario."

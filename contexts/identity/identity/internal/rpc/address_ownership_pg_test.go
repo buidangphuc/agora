@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -30,11 +29,7 @@ type addressBooks struct {
 func newAddressBooks(t *testing.T) addressBooks {
 	t.Helper()
 	ctx := context.Background()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(ctx, dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := pgxpool.New(ctx, testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}

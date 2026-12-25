@@ -309,8 +309,12 @@ def named_contexts(src, svc):
     return found
 
 
+def build_dirs(unit):
+    return [unit.path, *([os.path.dirname(unit.migrations)] if unit.migrations else [])]
+
+
 def changed_builders(services, src, files):
-    affected = {u.path for u in unit_map(src).affected(files)}
+    affected = {d for u in unit_map(src).affected(files) for d in build_dirs(u)}
     owners = set()
     for n, s in services.items():
         if not s.get("build"):
@@ -352,15 +356,13 @@ def resolve_builders(services, names, src):
             by_dir.setdefault(d, []).append(n)
     res = set()
     for n in names:
-        unit = unit_map(src).find(n)
-        if n in services and services[n].get("build"):
-            res.add(n)
-        elif n in by_dir:
-            res.update(by_dir[n])
-        elif unit and unit.path in by_dir:
-            res.update(by_dir[unit.path])
-        else:
+        unit = unit_map(src).find(n) or unit_map(src).by_path(n)
+        found = {n} if n in services and services[n].get("build") else set(by_dir.get(n, []))
+        dirs = build_dirs(unit) if unit else []
+        found.update(b for d in (dirs[1:] if found else dirs) for b in by_dir.get(d, []))
+        if not found:
             sys.exit(f"agora-env: {n!r} is not a buildable compose service or repo dir")
+        res |= found
     return sorted(res)
 
 
@@ -568,7 +570,7 @@ def seed_recsys(st):
         print(f"agora-env: recsys seed skipped: gateway {url} not healthy", file=sys.stderr)
         return None
     db = unit_map().unit("listing").db
-    res = compose(st, "exec", "-T", "postgres", "psql", "-U", f"{db.removesuffix('_db')}_svc", "-d", db, "-tAc",
+    res = compose(st, "exec", "-T", "postgres", "psql", "-U", f"{db.removesuffix('_db')}_app", "-d", db, "-tAc",
                   PUBLISHED_LISTINGS.format(n=RECSYS_SEED_CLUSTERS * RECSYS_SEED_ITEMS), check=False, capture=True)
     real = [x.strip() for x in res.stdout.splitlines() if x.strip()] if res.returncode == 0 else []
     listings = recsys_seed_listings(real)
@@ -1178,6 +1180,11 @@ def wait_apps(env, want, timeout):
     return False
 
 
+def preview_secrets(env, services):
+    script = REPO / unit_map().path("cluster") / "db-secrets.sh"
+    run(["bash", str(script), f"e2e-{env}", *(n for n in services if unit_map().by_name(n).db)])
+
+
 def cmd_preview_up(a):
     env = slug(a.env)
     src, services, owners, run_set = cmd_plan(a, preview_overlays())
@@ -1189,25 +1196,36 @@ def cmd_preview_up(a):
     infra = sorted({INFRA_FILES[n] for n in run_set if n in INFRA_FILES} | {INFRA_FILES["postgres"], INFRA_FILES["redpanda"]})
     fe, api = preview_hosts(env)
     ensure_cluster()
+    preview_secrets(env, svcs)
     built = {base_image(services[o]) for o in owners}
+    migrate_tags = {}
+
+    def local_ref(name):
+        image = base_image(services[name])
+        ref = f"{image}:{env}"
+        return ref if image in built and image_id(ref) else f"{image}:{MAIN_TAG}"
+
     files = {"env.yaml": {"id": env, "infraInclude": "{" + ",".join(infra) + "}", "services": [{"name": n} for n in svcs]}}
     for n in svcs:
         if n == buyer:
             ref = preview_frontend(src, env, fe, api)
         else:
-            local = f"{base_image(services[n])}:{env}"
-            ref = local if base_image(services[n]) in built and image_id(local) else f"{base_image(services[n])}:{MAIN_TAG}"
+            ref = local_ref(n)
         repo = f"agora-{n}"
         tag = push_image(ref, repo)
-        envmap = {k: k8s_value(v, fe, api) for k, v in (services[n].get("environment") or {}).items() if v is not None}
-        u = n.replace("-", "_")
-        for k, v in envmap.items():
-            envmap[k] = re.sub(r"postgres://\w+_svc:\w+_pass@postgres:5432/\w+_db", f"postgres://{u}_svc:{u}_pass@postgres:5432/{u}_db", v)
+        envmap = {k: k8s_value(v, fe, api)
+                  for k, v in (services[n].get("environment") or {}).items() if v is not None and k != "DATABASE_URL"}
         base = yaml.safe_load((gitops / "services" / f"{n}.yaml").read_text()) or {}
         for k, v in (base.get("env") or {}).items():
             if k not in envmap and isinstance(v, str) and ".marketplace.svc" in v:
                 envmap[k] = k8s_value(v, fe, api)
-        doc = {"images": {repo: tag}, "env": envmap}
+        migrates = unit_map().by_name(n).migrations is not None
+        doc = {"images": {repo: tag}, "env": envmap, "secrets": {"enabled": migrates}}
+        if migrates:
+            migrate_repo = base_image(services[f"{n}-migrate"])
+            if migrate_repo not in migrate_tags:
+                migrate_tags[migrate_repo] = push_image(local_ref(f"{n}-migrate"), migrate_repo)
+            doc["migrate"] = {"tag": migrate_tags[migrate_repo]}
         if n == gateway:
             doc["ingress"] = {"enabled": True, "host": api, "path": "/"}
         if n == buyer:

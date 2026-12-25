@@ -3,6 +3,7 @@ package store_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -122,6 +123,21 @@ func TestNewestFirstIndexExists(t *testing.T) {
 }
 
 func TestDownMigrationsRemoveTheSchema(t *testing.T) {
+	entries, err := os.ReadDir(testkit.UnitMigrations(t))
+	if err != nil {
+		t.Fatalf("read migrations: %v", err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	if want := []string{
+		"0001_init.down.sql", "0001_init.up.sql",
+		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
+	}; !slices.Equal(names, want) {
+		t.Fatalf("migrations = %v, want %v", names, want)
+	}
+
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
 	runDown := func(name string) {
 		t.Helper()

@@ -263,7 +263,7 @@ docker compose up -d --build order # this service and its dependencies (order-mi
 
 `order` is wired in `infra/compose/services.yaml` with Flipt at `flipt:9000`, promotion at `promotion:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `order:50055`; use the gateway from the host.
 
-Standalone (no compose): generate code (below), run `make migrate UNIT=contexts/ordering/order` against a Postgres, then, in this directory:
+Standalone (no compose): generate code (below), run `make migrate UNIT=contexts/ordering/order` against a Postgres with a `DATABASE_URL` of the login `order_migrator`, then, in this directory:
 
 ```bash
 set -a; . ./.env; set +a   # from .env.example; the process reads the environment and does not load .env itself

@@ -3,13 +3,14 @@
 Scenarios (specs/deploy-runtime/spec.md): "Every Go service renders a liveness probe by name",
 "Every Go service renders its environment", "Every Go service is deployed or named as left out",
 "Every database service renders a migrate Job and no
-other service does", "The pod and the migrate Job read one Secret", "The Job takes no migrations from a
+other service does", "The pod and the migrate Job read one Secret", "The pod cannot read the migration credential",
+"New SQL starts the Job and restarts no pod", "The Job takes no migrations from a
 mounted volume", "The migrate Job precedes the new pods", "No values file carries a removed
 key", "The promotion kill-switch is live in every cluster", "A required upstream address is set in every
 rendered environment", "The domain service gets its container port", "The raw manifest bases boot locally with ENV and GRPC_PORT", "The
 Deployment never migrates at boot", "Deployed manifests never enable reflection or mock data", "The analytics consumer reads its secret
-through an ExternalSecret", "No literal secret is committed for a deployed environment", "The dead-letter topics have a seven-day retention", "A failing migrate Job is bounded and fails the sync", "The migrate Job renders
-without an ExternalSecret", "A failed migrate Job in the first rollout is recoverable within the bound",
+through an ExternalSecret", "No literal secret is committed for a deployed environment", "The dead-letter topics have a seven-day retention", "A failing migrate Job is bounded and fails the sync", "A migrate Job
+without a Secret is refused", "A failed migrate Job in the first rollout is recoverable within the bound",
 "A database service renders one PreSync migrate Job", "The strategy value renders a Recreate Deployment",
 "Recreate is never committed to a deployed overlay".
 Run: python -m pytest infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py -q   (from the repo root)
@@ -81,7 +82,8 @@ def go_units():
 
 SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
 GO_SERVICES = [s for s in go_units() if s in SERVICES]
-DB_SERVICES = [s for s in GO_SERVICES if UNITS[s].get("db")]
+DATABASES = [s for s in go_units() if UNITS[s].get("db")]
+DB_SERVICES = [s for s in DATABASES if s in SERVICES]
 DEV_SERVICES = sorted(p.stem for p in (ROOT / "envs/dev/services").glob("*.yaml"))
 APPSETS = {"dev": "dev/appset-dev.yaml", "e2e": "preview/appset-e2e.yaml"}
 SHARED = {"dev": "envs/dev/values.yaml", "e2e": "envs/e2e.yaml"}
@@ -101,13 +103,21 @@ def layers(svc, env):
     return [f for f in files if "{{" not in str(f)]
 
 
-def helm(svc, env="e2e", sets=()):
+def migration_image(svc):
+    return f"agora-{UNITS[svc]['path'].split('/')[1]}-migrations"
+
+
+def helm_run(svc, env="e2e", sets=()):
     cmd = ["helm", "template", svc, str(ROOT / "chart"), "--namespace", "agora-dev"]
     for f in layers(svc, env):
         cmd += ["-f", str(f)]
     for s in sets:
         cmd += ["--set", s]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def helm(svc, env="e2e", sets=()):
+    res = helm_run(svc, env, sets)
     assert res.returncode == 0, f"helm template {svc} {env} failed: {res.stderr[-400:]}"
     return yq_docs(res.stdout)
 
@@ -237,7 +247,7 @@ class MigrateJob(unittest.TestCase):
     def test_database_services_equal_the_postgres_seed(self):
         docs = yq_docs((ROOT / "platform/postgres/postgres.yaml").read_text())
         seeded = next(d["data"]["SERVICES"] for d in docs if "SERVICES" in (d.get("data") or {}))
-        self.assertEqual(sorted(seeded.split()), DB_SERVICES)
+        self.assertEqual(sorted(seeded.split()), DATABASES)
         self.assertGreater(len(DB_SERVICES), 1)
 
     def test_migrate_job_only_for_database_services(self):
@@ -258,11 +268,24 @@ class MigrateJob(unittest.TestCase):
         ann = job["metadata"]["annotations"]
         self.assertEqual(ann[HOOK], "PreSync")
         self.assertEqual(ann[DELETE_POLICY], "BeforeHookCreation")
+        self.assertEqual(job["spec"]["backoffLimit"], 2)
+        self.assertEqual(job["spec"]["activeDeadlineSeconds"], 600)
+        self.assertEqual(job["spec"]["template"]["spec"]["serviceAccountName"], "order-migrate")
         c = container(job)
-        self.assertEqual(c["args"], ["migrate", "up"])
-        self.assertEqual(c["image"], container(workload(docs))["image"])
+        self.assertEqual(c["args"], ["order"])
+        self.assertNotIn("command", c)
+        self.assertEqual(c["image"], "localhost:5001/agora-ordering-migrations:local")
         self.assertEqual(env_of(c).get("ENV"), "staging")
-        self.assertEqual([e["secretRef"]["name"] for e in c["envFrom"]], ["order-env"])
+        self.assertEqual(c["envFrom"], [{"secretRef": {"name": "order-migrate"}}])
+
+    def test_every_job_runs_the_migration_image_of_its_context(self):
+        for svc in DB_SERVICES:
+            with self.subTest(svc=svc):
+                image = migration_image(svc)
+                for sets, tag in (([], "local"), ([f"images.{image}=sha-1"], "sha-1"),
+                                  ([f"images.{image}=sha-1", "migrate.tag=sha-2"], "sha-2")):
+                    c = container(jobs(helm(svc, sets=sets))[0])
+                    self.assertEqual((c["image"], c["args"]), (f"localhost:5001/{image}:{tag}", [svc]))
 
     def test_migrate_job_absent_when_disabled(self):
         self.assertEqual(len(jobs(helm("verification", sets=["migrate.enabled=true"]))), 1)
@@ -274,12 +297,42 @@ class MigrateJob(unittest.TestCase):
         for svc in with_secret:
             with self.subTest(svc=svc):
                 docs = helm(svc, sets=["secrets.enabled=true", "secrets.existingSecret=other"])
-                for d in [workload(docs), *jobs(docs)]:
-                    self.assertEqual(container(d)["envFrom"], [{"secretRef": {"name": f"{svc}-env"}}])
-                    self.assertNotIn("serviceAccountName", d["spec"]["template"]["spec"])
+                self.assertEqual(container(workload(docs))["envFrom"], [{"secretRef": {"name": f"{svc}-env"}}])
+                for job in jobs(docs):
+                    self.assertEqual(container(job)["envFrom"], [{"secretRef": {"name": f"{svc}-migrate"}}])
                 groups = {d["apiVersion"].split("/")[0] for d in docs}
                 self.assertLessEqual(groups, {"v1", "apps", "batch", "networking.k8s.io"})
-                self.assertEqual(of_kind(docs, "ServiceAccount", "Secret"), [])
+                self.assertEqual(of_kind(docs, "Secret"), [])
+
+    def test_the_migrate_job_never_shares_a_credential_with_the_pod(self):
+        for svc in DB_SERVICES:
+            for env in rendered_envs(svc):
+                with self.subTest(svc=svc, env=env):
+                    docs = helm(svc, env)
+                    pod, job = (d["spec"]["template"]["spec"] for d in (workload(docs), jobs(docs)[0]))
+                    self.assertEqual({"envFrom", "secret", "secretKeyRef"} & names_in(pod), {"envFrom"})
+                    self.assertEqual([c["envFrom"] for c in pod["containers"]], [[{"secretRef": {"name": f"{svc}-env"}}]])
+                    self.assertEqual([c["envFrom"] for c in job["containers"]], [[{"secretRef": {"name": f"{svc}-migrate"}}]])
+                    self.assertNotIn("serviceAccountName", pod)
+                    self.assertEqual(job["serviceAccountName"], f"{svc}-migrate")
+                    for spec in (pod, job):
+                        self.assertIs(spec["automountServiceAccountToken"], False)
+                    accounts = of_kind(docs, "ServiceAccount")
+                    self.assertEqual([a["metadata"]["name"] for a in accounts], [f"{svc}-migrate"])
+                    self.assertIs(accounts[0]["automountServiceAccountToken"], False)
+
+    def test_secret_resources_precede_migrate_job(self):
+        docs = helm("order")
+        account = of_kind(docs, "ServiceAccount")[0]["metadata"]["annotations"]
+        self.assertEqual((account[HOOK], account[WAVE]), ("PreSync", "-1"))
+        self.assertNotIn(WAVE, jobs(docs)[0]["metadata"]["annotations"])
+
+    def test_a_new_migration_image_changes_only_the_deployment_object(self):
+        old, new = (workload(helm("order", sets=[f"migrate.tag={tag}"])) for tag in ("sha-1", "sha-2"))
+        self.assertEqual(old["metadata"]["annotations"], {"agora/migrations": "sha-1"})
+        self.assertEqual(new["metadata"]["annotations"], {"agora/migrations": "sha-2"})
+        self.assertEqual(old["spec"], new["spec"])
+        self.assertNotIn("annotations", workload(helm("gateway", sets=["migrate.tag=sha-1"]))["metadata"])
 
     def test_migrate_job_failure_bounds(self):
         job = jobs(helm("order", sets=["migrate.enabled=true"]))[0]
@@ -288,16 +341,13 @@ class MigrateJob(unittest.TestCase):
         self.assertEqual(job["spec"]["template"]["spec"]["restartPolicy"], "Never")
         self.assertEqual(job["metadata"]["annotations"][HOOK], "PreSync")
 
-    def test_migrate_job_without_secrets(self):
-        docs = helm("order", sets=["migrate.enabled=true", "secrets.enabled=false",
-                                         "env.DATABASE_URL=postgres://x/y"])
-        job = jobs(docs)
-        self.assertEqual(len(job), 1)
-        c = container(job[0])
-        env = env_of(c)
-        self.assertEqual(env.get("DATABASE_URL"), "postgres://x/y")
-        self.assertEqual(env.get("ENV"), env_of(container(workload(docs))).get("ENV"))
-        self.assertNotIn("envFrom", c)
+    def test_a_migrate_job_without_a_secret_is_refused(self):
+        for setting, sets in (("secrets.enabled", ["secrets.enabled=false", "env.DATABASE_URL=postgres://x/y"]),
+                              ("migrate.image", ["migrate.image="])):
+            with self.subTest(setting=setting):
+                res = helm_run("order", sets=["migrate.enabled=true", *sets])
+                self.assertNotEqual(res.returncode, 0)
+                self.assertIn(setting, res.stderr)
 
     def test_migrate_job_has_no_volume(self):
         for svc in DB_SERVICES:
@@ -320,11 +370,12 @@ class MigrateJob(unittest.TestCase):
         for svc in DB_SERVICES:
             with self.subTest(svc=svc):
                 docs = helm(svc, sets=["migrate.enabled=true"])
-                c = container(workload(docs))
-                self.assertNotIn("migrate", c.get("args", []) + c.get("command", []))
-                migrating = [j for j in jobs(docs) if "migrate" in container(j).get("args", [])]
-                self.assertEqual(len(migrating), 1)
-                self.assertEqual(container(migrating[0])["args"], ["migrate", "up"])
+                pod = workload(docs)["spec"]["template"]["spec"]
+                self.assertNotIn("initContainers", pod)
+                for c in pod["containers"]:
+                    self.assertNotIn("migrat", " ".join([c["image"], *c.get("args", []), *c.get("command", [])]))
+                self.assertEqual([container(j)["image"].rsplit(":", 1)[0] for j in jobs(docs)],
+                                 [f"localhost:5001/{migration_image(svc)}"])
 
 
 class GatewayAndPorts(unittest.TestCase):

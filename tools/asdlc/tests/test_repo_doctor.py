@@ -166,6 +166,24 @@ def test_map_that_disagrees_with_the_deployment_fails_the_doctor(workspace, chan
     assert lines_with(run, "❌", *words), run.stdout
 
 
+@pytest.mark.parametrize(
+    ("old", "new", "words"),
+    [
+        ('command: ["order"]', 'command: ["ghost"]', ["order-migrate", "contexts/ordering/migrations", "ghost"]),
+        ("image: agora-ordering-migrations:local", "image: agora-order:local", ["order-migrate", "agora-ordering-migrations"]),
+        ("order_migrator_pass@postgres:5432/order_db", "order_migrator_pass@postgres:5432/audit_db", ["order", "audit_db"]),
+    ],
+)
+def test_a_migrate_job_that_disagrees_with_the_map_fails_the_doctor(workspace, old, new, words):
+    path = workspace / COMPOSE
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    run = doctor(workspace)
+    assert run.returncode != 0, run.stdout
+    assert lines_with(run, "❌", *words), run.stdout
+
+
 def test_missing_context_map_fails_the_doctor(workspace):
     (workspace / CONTEXTS).unlink()
     run = doctor(workspace)

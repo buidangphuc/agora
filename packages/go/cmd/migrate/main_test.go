@@ -117,6 +117,9 @@ func TestRunNamesWhatIsMissing(t *testing.T) {
 		{"no address", []string{dir}, "", "DATABASE_URL"},
 		{"a malformed address", []string{dir}, "postgres://u:hidden@host:port/db", "DATABASE_URL"},
 		{"an unreachable database", []string{dir}, closed, "connection refused"},
+		{"the host of an unreachable database", []string{dir}, closed, "127.0.0.1:1"},
+		{"an unreachable database of the other scheme", []string{dir}, strings.Replace(closed, "postgres:", "postgresql:", 1), "127.0.0.1:1"},
+		{"a password with a character that is not escaped", []string{dir}, "postgres://u:1/hidden@127.0.0.1:1/db", "database URL"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

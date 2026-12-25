@@ -58,6 +58,39 @@ SERVICES = {
 }
 
 
+def migration_job(context, unit, root="/r"):
+    return {"image": f"agora-{context}-migrations:local", "command": [unit],
+            "build": {"context": root, "dockerfile": "infra/docker/migrations.Dockerfile", "args": {"UNIT": f"contexts/{context}/migrations"}}}
+
+
+MIGRATED = {
+    **SERVICES,
+    "identity-migrate": migration_job("identity", "identity"),
+    "verification-migrate": migration_job("identity", "verification"),
+    "order-migrate": migration_job("ordering", "order"),
+}
+
+
+@pytest.mark.parametrize(("path", "built"), [
+    ("contexts/identity/migrations/verification/0002_more.up.sql", {"identity-migrate", "verification-migrate"}),
+    ("contexts/identity/identity/main.go", {"identity", "identity-migrate", "verification-migrate"}),
+    ("packages/go/pkg/migrate/migrate.go", {"identity", "order", "referral", "gateway", "identity-migrate", "verification-migrate", "order-migrate"}),
+    ("edge/gateway/main.go", {"gateway"}),
+])
+def test_changed_builders_rebuilds_the_migration_images(path, built):
+    assert ae.changed_builders(MIGRATED, "/r", [path]) == built
+
+
+@pytest.mark.parametrize("name", ["identity", "contexts/identity/identity"])
+def test_a_named_service_is_built_with_its_migration_image(monkeypatch, name):
+    monkeypatch.setattr(ae, "config", lambda src, overlays: MIGRATED)
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
+    _, _, owners, _ = ae.cmd_plan(_plan_args(services=[name]))
+    assert owners == ["identity", "identity-migrate"]
+    override = ae.make_override("q7", MIGRATED, owners, {5432: 1, 19092: 2, 8080: 3})["services"]
+    assert override["identity-migrate"]["image"] == override["verification-migrate"]["image"] == "agora-identity-migrations:q7"
+
+
 def test_slug_drops_branch_prefix_and_normalises():
     assert ae.slug("feat/Q7_Q37") == "q7-q37"
     assert ae.slug("asdlc/q7-referral-welcome") == "q7-referral-welcome"
@@ -443,6 +476,7 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     monkeypatch.setattr(ae, "image_id", lambda ref: None)
     monkeypatch.setattr(ae, "push_image", lambda ref, repo: "sha-1")
     monkeypatch.setattr(ae, "wait_apps", lambda *a: True)
+    monkeypatch.setattr(ae, "preview_secrets", lambda env, services: None)
     written = {}
     monkeypatch.setattr(ae, "gitea_write", lambda env, files: written.update(files))
     base = ae.config(ae.REPO, [])
@@ -459,6 +493,40 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     assert env["ai"]["CHAT_BACKEND"] == "mock"
     assert env["order"]["PAYMENT_DEADLINE"] == "45s"
     assert env["payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
+
+
+def test_a_preview_migrates_with_its_own_image_and_credential(monkeypatch, tmp_path):
+    steps, pushed, written = [], [], {}
+    monkeypatch.setattr(ae, "unit_map", LOAD_MAP)
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    monkeypatch.setattr(ae, "ensure_cluster", lambda: steps.append("cluster"))
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
+    monkeypatch.setattr(ae, "image_id", lambda ref: None)
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: pushed.append((ref, repo)) or f"sha-{repo}")
+    monkeypatch.setattr(ae, "wait_apps", lambda *a: True)
+    monkeypatch.setattr(ae, "gitea_write", lambda env, files: steps.append("gitea") or written.update(files))
+    real = ae.run
+
+    def fake_run(cmd, **kw):
+        if cmd[0] == "bash":
+            assert cmd[1] == str(ae.REPO / "infra/cluster/db-secrets.sh")
+            return steps.append(cmd[2:])
+        return real(cmd, **kw)
+
+    monkeypatch.setattr(ae, "run", fake_run)
+    ae.cmd_preview_up(_plan_args(env="x1", src=str(ae.REPO), services=["promotion", "referral"], ui=False, timeout=1))
+    with_db = sorted(s["name"] for s in written["env.yaml"]["services"] if ae.unit_map().by_name(s["name"]).db)
+    assert {"promotion", "referral"} <= set(with_db)
+    assert steps == ["cluster", ["e2e-x1", *with_db], "gitea"]
+    assert "DATABASE_URL" not in json.dumps(written)
+    assert "postgres://" not in json.dumps(written)
+    for name in ("promotion", "referral"):
+        doc = written[f"{name}.yaml"]
+        assert doc["migrate"] == {"tag": "sha-agora-growth-migrations"}
+        assert doc["secrets"] == {"enabled": True}
+    assert written["gateway.yaml"]["secrets"] == {"enabled": False}
+    assert "migrate" not in written["gateway.yaml"]
+    assert pushed.count(("agora-growth-migrations:local", "agora-growth-migrations")) == 1
 
 
 def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
@@ -585,6 +653,16 @@ def test_seed_recsys_pauses_between_rounds_so_server_timestamps_order_items(monk
         for b in batch:
             seen_at.setdefault(b["anonymousId"], {}).setdefault(b["listingId"], gap)
     assert all(sorted(v.values()) == list(range(ae.RECSYS_SEED_PER_USER)) for v in seen_at.values())
+
+
+def test_seed_recsys_reads_the_listings_as_the_role_of_the_service(monkeypatch):
+    calls = []
+    monkeypatch.setattr(ae, "wait_http", lambda url, timeout=120: True)
+    monkeypatch.setattr(ae, "compose", lambda st, *a, **kw: calls.append(a) or types.SimpleNamespace(returncode=1, stdout=""))
+    monkeypatch.setattr(ae, "RECSYS_SEED_ROUND_GAP", 0)
+    monkeypatch.setattr(ae, "post_track", lambda url, beacons: len(beacons))
+    ae.seed_recsys({"env": "feat", "ports": {}})
+    assert calls[0][:8] == ("exec", "-T", "postgres", "psql", "-U", "listing_app", "-d", "listing_db")
 
 
 def test_up_waits_for_the_export_after_seeding(monkeypatch, tmp_path):

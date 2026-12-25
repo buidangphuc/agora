@@ -9,10 +9,11 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback
 Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return to the healthy release before the current one, images and settings, and wait until it runs.
 
 - The migration image stays the newest, because the schema never goes back.
+- When only the SQL differs from the release before, the command stops and changes nothing: a rollback does not undo SQL. Release a fix.
 - After a rollback the automatic run leaves the context alone until a later merge changes it. The form `deploy` releases it at once.
 - A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails.
 - Do not use `kubectl rollout undo`: ArgoCD reverts it (selfHeal).
-- A release from before 2026-12-25 asks for Secrets with the old names (`<service>-dev`) and cannot run any more.
+- A release from before 2026-12-25 cannot run any more: it asks for old Secret names and has no migration image. Remove those release files once (`infra/cluster/README.md`, Limits).
 
 ## Drill
 1. Note the version: `kubectl -n agora-dev get deploy <service> -o jsonpath='{.spec.template.spec.containers[0].image}'`.

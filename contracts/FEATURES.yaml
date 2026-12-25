@@ -14256,10 +14256,7 @@ features:
       - "Then each has the image of `<id>` and the command `migrate up`"
     tags: [go-module, unit]
     status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_compose_go_services.py::test_a_migrate_service_runs_the_service_image_with_the_migrate_subcommand"
-    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migration-image-holds-the-runner-and-the-sql-of-one-context."
 
   - id: go-module.the-eval-migrate-job-sets-only-its-environment-and-database
     title: "The eval migrate job sets only its environment and database"
@@ -14272,10 +14269,7 @@ features:
       - "Then the first run fails on the connection and not on a missing setting, and the second exits non-zero and names `DATABASE_URL`"
     tags: [go-module, unit]
     status: not-testable
-    tests:
-      unit:
-        - "contexts/ai/eval/internal/app/app_test.go::TestMigrateUpNeedsOnlyEnvAndDatabaseURL"
-    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: go-module.every-go-unit-has-its-final-place-and-name
     title: "Every Go unit has its final place and name"
@@ -14527,7 +14521,19 @@ features:
     status: not-testable
     tests:
       unit:
+        - "contexts/ai/eval/internal/store/grants_test.go::TestMigrationFolder"
         - "contexts/audit/audit/internal/store/store_test.go::TestMigrationFolder"
+        - "contexts/catalog/listing/internal/store/migrations_pg_test.go::TestMigrationFolder"
+        - "contexts/catalog/search/internal/store/savedsearch_test.go::TestMigrationFolder"
+        - "contexts/community/engagement/internal/store/migrations_pg_test.go::TestMigrationFolder"
+        - "contexts/growth/promotion/internal/store/migration_test.go::TestMigrationFolder"
+        - "contexts/growth/referral/internal/store/store_test.go::TestMigrationFolder"
+        - "contexts/identity/identity/internal/store/migrations_pg_test.go::TestMigrationFolder"
+        - "contexts/identity/verification/internal/store/documents_test.go::TestMigrationFolder"
+        - "contexts/messaging/chat/internal/store/migrations_pg_test.go::TestMigrationFolder"
+        - "contexts/messaging/notification/internal/store/store_pg_test.go::TestMigrationFolder"
+        - "contexts/ordering/order/internal/store/migration_test.go::TestMigrationFolder"
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestMigrationFolder"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."
 
   - id: go-module.the-runner-names-what-is-missing
@@ -14752,4 +14758,68 @@ features:
     tests:
       unit:
         - "packages/go/pkg/testkit/migrated_test.go::TestTheUnitIsFoundFromTheWorkingDirectory"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.every-unit-with-a-database-has-its-folder
+    title: "Every unit with a database has its folder"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `units.yaml` and the migration folders are read"
+      - "Then each unit with a database has its folder with pairs of up and down files, and no folder belongs to no unit"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_migrations_leave_the_service.py::test_every_database_unit_has_its_migration_folder"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.no-service-can-migrate
+    title: "No service can migrate"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the files and the imports of every unit are read"
+      - "Then no unit holds a migration, and no code outside tests imports `pkg/migrate`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_migrations_leave_the_service.py::test_no_unit_holds_or_applies_a_migration"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-refused-statement-is-named
+    title: "A refused statement is named"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a migration grants rights, handles roles or extensions, changes rows without `WHERE`, or cannot run in one transaction"
+      - "Then the check fails and names the file and the rule"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_sql_check.py::test_a_refused_statement_is_named"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-merged-migration-stays-as-it-is
+    title: "A merged migration stays as it is"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a merged migration is edited, renamed or deleted, or a new one has a lower number"
+      - "Then the check fails and names the file"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_sql_check.py::test_an_edited_or_out_of_order_file_is_refused"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."

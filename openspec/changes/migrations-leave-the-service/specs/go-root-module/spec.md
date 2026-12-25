@@ -91,7 +91,7 @@ schema or touch `schema_migrations`. A second run of the bootstrap SHALL keep al
 #### Scenario: The migrations of every unit are checked
 - **WHEN** the folder of a unit is applied to an empty database, applied again, and applied to a database marked dirty
 - **THEN** the first two runs succeed, the last one is refused, and `<unit>_app` has rights on every row and none on the schema or the version table
-- **VERIFIED BY**: `contexts/audit/audit/internal/store` `TestMigrationFolder`, and the test of the same name in `internal/store` of every other unit that has its folder
+- **VERIFIED BY**: `contexts/audit/audit/internal/store` `TestMigrationFolder`, `contexts/ai/eval/internal/store` `TestMigrationFolder`, `contexts/catalog/listing/internal/store` `TestMigrationFolder`, `contexts/catalog/search/internal/store` `TestMigrationFolder`, `contexts/community/engagement/internal/store` `TestMigrationFolder`, `contexts/growth/promotion/internal/store` `TestMigrationFolder`, `contexts/growth/referral/internal/store` `TestMigrationFolder`, `contexts/identity/identity/internal/store` `TestMigrationFolder`, `contexts/identity/verification/internal/store` `TestMigrationFolder`, `contexts/messaging/chat/internal/store` `TestMigrationFolder`, `contexts/messaging/notification/internal/store` `TestMigrationFolder`, `contexts/ordering/order/internal/store` `TestMigrationFolder`, `contexts/payment/payment/internal/store` `TestMigrationFolder`
 
 #### Scenario: A migration that breaks the roles is refused
 - **WHEN** a migration takes a right on rows from `<unit>_app`, or lets it change a schema or the database, empty a table, or read or write the version table

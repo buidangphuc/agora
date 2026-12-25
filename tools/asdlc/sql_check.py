@@ -16,7 +16,7 @@ from pathlib import Path
 FILES = ":(glob)contexts/*/migrations/**/*.sql"
 NAME = re.compile(r"(\d+)_.+\.(up|down)\.sql")
 TOKEN = re.compile(
-    r"--[^\n]*|/\*.*?\*/"
+    r"--[^\n]*|(?P<comment>/\*)"
     r"|(?<![\w$])\$(?P<tag>(?:[A-Za-z_]\w*)?)\$(?P<body>.*?)\$(?P=tag)\$"
     r"|(?<!\w)[eE]'(?P<escaped>(?:[^'\\]|\\.|'')*)'"
     r"|'(?P<text>(?:[^']|'')*)'"
@@ -35,29 +35,51 @@ RULES = [(name, re.compile(pattern, re.I)) for name, pattern in (
                                       r"|^(?!REFRESH\b).*\bCONCURRENTLY\b"),
 )]
 TOP_LEVEL = re.compile(r"^(?:BEGIN|START TRANSACTION|END|SAVEPOINT|RELEASE|PREPARE TRANSACTION)\b", re.I)
-WRITE = re.compile(rf"{START}(?:UPDATE|DELETE FROM)\b", re.I)
+WRITE = re.compile(rf"(?:{START}|\b(?:IN|RETURN QUERY) )(?:UPDATE(?! SET\b)|DELETE FROM)\b", re.I)
+RAISE = re.compile(rf"{START}RAISE\b", re.I)
+EXECUTE = re.compile(r"\bEXECUTE\b", re.I)
+
+
+def comment_end(sql: str, start: int) -> int:
+    depth = 0
+    for mark in re.compile(r"/\*|\*/").finditer(sql, start):
+        depth += 1 if mark.group() == "/*" else -1
+        if depth == 0:
+            return mark.end()
+    return len(sql)
+
+
+def without_text(sql: str) -> tuple[str, list[str]]:
+    plain, texts, end = "", [], 0
+    while token := TOKEN.search(sql, end):
+        plain += sql[end:token.start()]
+        end = token.end()
+        content = next((token[k] for k in ("body", "escaped", "text") if token[k] is not None), None)
+        if content is not None:
+            plain += f"'{len(texts)}'"
+            texts.append(content if token["body"] is not None else content.replace("''", "'"))
+        elif token.group().startswith('"'):
+            plain += '"name"'
+        else:
+            plain += " "
+            if token["comment"]:
+                end = comment_end(sql, token.start())
+    return plain + sql[end:], texts
 
 
 def statements(sql: str, top: bool = True):
-    inner = []
-
-    def plain(token: re.Match) -> str:
-        text = token.group()
-        if token["body"] is not None:
-            inner.append(token["body"])
-            return "''"
-        content = token["escaped"] if token["escaped"] is not None else token["text"]
-        if content is not None:
-            if not top or re.search(r"\b(?:DO|AS)\s*$", sql[:token.start()], re.I):
-                inner.append(content.replace("''", "'"))
-            return "''"
-        return '"name"' if text.startswith('"') else " "
-
-    for statement in TOKEN.sub(plain, sql).split(";"):
-        if flat := " ".join(statement.split()):
-            yield flat, top
-    for body in inner:
-        yield from statements(body, False)
+    plain, texts = without_text(sql)
+    runs_text = not top and EXECUTE.search(plain)
+    for statement in plain.split(";"):
+        if not (flat := " ".join(statement.split())):
+            continue
+        yield flat, top
+        if re.match(r"DO\b", flat, re.I) or (runs_text and not RAISE.search(flat)):
+            code = re.findall(r"'(\d+)'", flat)
+        else:
+            code = re.findall(r"\bAS '(\d+)'", flat, re.I)
+        for number in code:
+            yield from statements(texts[int(number)], False)
 
 
 def writes_every_row(statement: str) -> bool:
@@ -65,7 +87,7 @@ def writes_every_row(statement: str) -> bool:
         rest, before = statement[found.end():], None
         while rest != before:
             rest, before = re.sub(r"\([^()]*\)", " ", rest), rest
-        if not re.search(r"\bWHERE\b", rest.split(")")[0], re.I):
+        if not re.search(r"\bWHERE\b", re.split(r"\)|\bLOOP\b", rest, flags=re.I)[0], re.I):
             return True
     return False
 

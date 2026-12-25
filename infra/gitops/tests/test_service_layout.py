@@ -4,6 +4,7 @@ import unittest
 
 from test_deploy_go_sdk_v1_manifests import (
     APPSETS,
+    DB_SERVICES,
     DEV_SERVICES,
     ROOT,
     SERVICES,
@@ -13,6 +14,7 @@ from test_deploy_go_sdk_v1_manifests import (
     container,
     helm,
     jobs,
+    migration_image,
     rendered_envs,
     shared_values,
     workload,
@@ -55,10 +57,12 @@ class OneFilePerService(unittest.TestCase):
             for env in rendered_envs(svc):
                 with self.subTest(svc=svc, env=env):
                     shared = shared_values(env)
-                    docs = helm(svc, env, sets=[f"images.agora-{svc}=sha-1"])
-                    want = f"{shared['global']['registry']}/agora-{svc}:sha-1"
-                    for c in [container(workload(docs))] + [container(j) for j in jobs(docs)]:
-                        self.assertEqual(c["image"], want)
+                    images = [f"agora-{svc}"] + ([migration_image(svc)] if svc in DB_SERVICES else [])
+                    docs = helm(svc, env, sets=[f"images.{image}=sha-1" for image in images])
+                    containers = [container(workload(docs))] + [container(j) for j in jobs(docs)]
+                    self.assertEqual([c["image"] for c in containers],
+                                     [f"{shared['global']['registry']}/{image}:sha-1" for image in images])
+                    for c in containers:
                         env_map = {e["name"]: e["value"] for e in c["env"]}
                         self.assertLessEqual(shared["global"]["env"].items(), env_map.items())
 

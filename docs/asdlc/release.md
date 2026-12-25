@@ -19,8 +19,8 @@ There is no staging and no prod. `dev` runs with `ENV=local`.
 The tag is a content tag, `sha-<12 hex of the image id>`. The release file in `ci/gitops` holds the tag of each service, the commit of the code and the commit of the settings.
 
 ## Before a release: order rules
-- A new required secret: it must be in the Secret `<service>-env` before the release. `infra/cluster/dev-secrets.sh` creates missing Secrets, but does not add a key to one that exists:
-  delete the old Secret and run the script again. For `identity` that also changes the signing key, so old sessions become invalid.
+- A new required secret: it must be in the Secret `<service>-env` before the release. Name it in `secrets.keys` and run `infra/cluster/dev-secrets.sh`: it adds a missing Secret or key
+  and never changes a value that exists. A service with a database also needs `<service>-migrate`, the login of its migration Job; the same script creates it.
 - The first outbox rollout of a service: `docs/runbooks/outbox-first-rollout.md`.
 
 ## Runbooks

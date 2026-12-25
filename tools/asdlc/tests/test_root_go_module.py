@@ -105,6 +105,13 @@ def test_a_migration_image_holds_the_runner_and_the_sql_of_one_context():
     assert [line[1:] for line in ignore if line.startswith("!")] == ["go.mod", "go.sum", SHARED, "contexts/*/migrations"]
 
 
+def test_every_migration_image_is_built_from_the_folder_of_its_context():
+    folders = {str(Path(u.migrations).parent) for u in REAL.of_kind("go") if u.migrations}
+    built = {s["build"]["args"]["UNIT"]: s["image"] for s in SERVICES.values()
+             if s.get("build") and s["build"].get("dockerfile") == MIGRATIONS}
+    assert built == {f: f"agora-{f.split('/')[1]}-migrations:local" for f in folders}
+
+
 def test_a_build_without_a_unit_fails(tmp_path):
     text = (ROOT / RECIPE).read_text(encoding="utf-8").replace("\\\n", " ")
     command = re.sub(r"--mount=\S+", "", re.search(r"(?m)^RUN (.*go build.*)$", text)[1]).replace("/out", str(tmp_path / "out"))

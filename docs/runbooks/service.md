@@ -17,6 +17,8 @@ SVC=identity; NS=agora-dev      # NS=e2e-<id> for a preview
 
 1. `kubectl -n $NS get pods -l app=$SVC`, then `kubectl -n $NS describe pod -l app=$SVC | tail -30`: probe failures, OOMKilled, image pull.
    `CreateContainerConfigError` means a missing Secret `$SVC-env`: run `infra/cluster/dev-secrets.sh`, which creates the missing ones of `dev`.
+   New pods do not appear at all: look at the migration Job, which runs first with the Secret `$SVC-migrate`: `kubectl -n $NS get job $SVC-migrate` and
+   `kubectl -n $NS logs job/$SVC-migrate`. The same script creates a missing `$SVC-migrate`. The old pods keep running while the Job fails.
 2. `kubectl -n $NS logs deploy/$SVC --tail=200`: look for errors of a dependency.
 3. Check the dependencies before the service: its `*_ADDR` upstreams in the settings file, `redpanda`, `postgres` when the unit has a `db`,
    and for `ai` also `valkey` and `qdrant`. `kubectl -n $NS get pods`.

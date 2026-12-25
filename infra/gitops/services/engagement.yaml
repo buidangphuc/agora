@@ -20,6 +20,7 @@ probes:
   livenessService: liveness
 migrate:
   enabled: true
+  image: agora-community-migrations
 secrets:
   enabled: true
   keys: [DATABASE_URL, LOG_KEY_FP_SECRET]

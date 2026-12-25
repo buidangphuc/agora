@@ -16,6 +16,8 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
+const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
+
 func buildServer(t *testing.T) string {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "server")

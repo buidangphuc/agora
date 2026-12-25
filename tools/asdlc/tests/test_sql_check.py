@@ -76,6 +76,16 @@ def repo(tmp_path: Path) -> Path:
     ("DO 'BEGIN DELETE FROM orders; END';", "without WHERE"),
     ("/* a */ create\n  role x;", "roles"),
     ("SELECT E'it\\'s'; CREATE ROLE x; SELECT '';", "roles"),
+    ("DO LANGUAGE plpgsql 'BEGIN GRANT SELECT ON orders TO x; END';", "rights"),
+    ("DO /* a */ 'BEGIN GRANT SELECT ON orders TO x; END' LANGUAGE plpgsql;", "rights"),
+    ("CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS 'BEGIN DELETE FROM orders; END';", "without WHERE"),
+    ("DO $$ DECLARE s text; BEGIN s := 'GRANT SELECT ON orders TO x'; EXECUTE s; END $$;", "rights"),
+    ("/* /* */ -- */ GRANT SELECT ON orders TO x;", "rights"),
+    ("DO $$ DECLARE r record; BEGIN FOR r IN DELETE FROM orders RETURNING id LOOP PERFORM 1 WHERE true; END LOOP; END $$;", "without WHERE"),
+    ("CREATE FUNCTION f() RETURNS SETOF text LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY UPDATE orders SET role = 'x' RETURNING id; END $$;",
+     "without WHERE"),
+    ("WITH gone AS (DELETE FROM orders RETURNING id) MERGE INTO orders o USING gone g ON o.id = g.id WHEN MATCHED THEN UPDATE SET role = 'x';",
+     "without WHERE"),
 ])
 @pytest.mark.parametrize("name", ["0003_new.up.sql", "0003_new.down.sql"])
 def test_a_refused_statement_is_named(repo, sql, rule, name):
@@ -96,6 +106,12 @@ def test_a_refused_statement_is_named(repo, sql, rule, name):
     "DO $$ BEGIN UPDATE orders SET role = 'x' WHERE id = '1'; END $$;",
     "CREATE TRIGGER t AFTER UPDATE OR DELETE ON orders FOR EACH ROW EXECUTE FUNCTION f();",
     "CREATE INDEX i ON orders (id);",
+    "/* a /* GRANT ALL; */ CREATE ROLE x; */ SELECT 1;",
+    "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'update of orders is not allowed'; END $$;",
+    "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF true THEN RAISE EXCEPTION 'grant expired'; END IF; EXECUTE 'SELECT 1'; END $$;",
+    "DO $$ BEGIN INSERT INTO orders (id) VALUES ('grant expired'); END $$;",
+    "MERGE INTO orders o USING x ON o.id = x.id WHEN MATCHED THEN UPDATE SET role = 'a';",
+    "DO $$ DECLARE r record; BEGIN FOR r IN DELETE FROM orders WHERE id = '1' RETURNING id LOOP NULL; END LOOP; END $$;",
 ])
 def test_a_harmless_statement_is_accepted(repo, sql):
     put(repo, "0003_new.up.sql", sql)

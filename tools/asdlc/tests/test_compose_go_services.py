@@ -5,11 +5,19 @@ referral serves SharingService too (ADR-0022): one compose service, one database
 
 from __future__ import annotations
 
+import re
+import sys
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools" / "asdlc"))
+import units  # noqa: E402
+
+MAP = units.load(ROOT)
+WITH_DB = [u for u in MAP.units.values() if u.db]
+LOGIN = re.compile(r"postgres://(\w+):(\w+)@postgres:5432/(\w+)\?sslmode=disable")
 COMPOSE = ROOT / "infra/compose/services.yaml"
 TOPICS = ROOT / "infra/compose/topics.txt"
 
@@ -28,7 +36,7 @@ def test_removed_enable_flag_is_ignored_referral_does_not_set_database_enabled()
 
 def test_removed_enable_flag_is_ignored_referral_keeps_other_environment():
     env = _referral_env()
-    assert env["DATABASE_URL"].startswith("postgres://referral_svc:")
+    assert env["DATABASE_URL"].startswith("postgres://referral_app:")
     assert env["GRPC_PORT"] == "50062"
     assert env["ENV"] == "local"
 
@@ -118,13 +126,45 @@ def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_enable_
         assert not removed & set(_env_of(svc)), name
 
 
-def test_a_migrate_service_runs_the_service_image_with_the_migrate_subcommand():
+def test_a_migrate_service_runs_the_migration_image_of_its_context():
     services = _all()
-    jobs = [name for name in services if name.endswith("-migrate")]
-    assert len(jobs) > 10
-    for name in jobs:
-        assert services[name]["image"] == services[name.removesuffix("-migrate")]["image"], name
-        assert services[name]["command"] == ["migrate", "up"], name
+    assert {name for name in services if name.endswith("-migrate")} == {f"{u.name}-migrate" for u in WITH_DB}
+    for unit in WITH_DB:
+        job, context = services[f"{unit.name}-migrate"], MAP.context(unit)
+        assert job["image"] == f"agora-{context}-migrations:local", unit.name
+        assert job["build"] == {
+            "context": ".",
+            "dockerfile": "infra/docker/migrations.Dockerfile",
+            "args": {"UNIT": f"contexts/{context}/migrations"},
+        }, unit.name
+        assert job["command"] == [unit.name]
+        assert set(_env_of(job)) == {"DATABASE_URL"}, unit.name
+        assert "volumes" not in job, unit.name
+        assert job["restart"] == "no", unit.name
+        assert job["depends_on"] == {"postgres": {"condition": "service_healthy"}}, unit.name
+
+
+def test_a_service_and_its_migrate_job_use_different_logins():
+    services = _all()
+    for unit in WITH_DB:
+        migrator = LOGIN.fullmatch(_env_of(services[f"{unit.name}-migrate"])["DATABASE_URL"])
+        assert migrator.groups() == (f"{unit.name}_migrator", f"{unit.name}_migrator_pass", unit.db)
+    checked = set()
+    for name, service in services.items():
+        url = _env_of(service).get("DATABASE_URL")
+        if url is None or name.endswith("-migrate"):
+            continue
+        login, password, database = LOGIN.fullmatch(url).groups()
+        assert (login, password) == (database.removesuffix("_db") + "_app", f"{login}_pass"), name
+        checked.add(database)
+    assert checked == {u.db for u in WITH_DB}
+
+
+def test_only_postgres_knows_the_password_of_the_read_only_role():
+    files = [*COMPOSE.parent.glob("*.yaml"), *(ROOT / "e2e/compose").glob("*.yaml")]
+    holders = {name for f in files for name, service in (yaml.safe_load(f.read_text().replace("!override", "").replace("!reset", ""))["services"]).items()
+               if "EVAL_RO_PASSWORD" in _env_of(service or {})}
+    assert holders == {"postgres"}
 
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_local_timing_overrides():

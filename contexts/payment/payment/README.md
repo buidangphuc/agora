@@ -306,7 +306,7 @@ Standalone (needs your own Postgres, Kafka, `order`, `audit` and `verification`,
 
 ```bash
 cp contexts/payment/payment/.env.example contexts/payment/payment/.env     # the service does not load .env itself; export the variables
-make migrate UNIT=contexts/payment/payment
+make migrate UNIT=contexts/payment/payment     # with DATABASE_URL of the login payment_migrator
 MOCK_DATA=payment-provider make run UNIT=contexts/payment/payment
 ```
 

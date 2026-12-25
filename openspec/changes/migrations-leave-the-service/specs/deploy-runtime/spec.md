@@ -119,6 +119,16 @@ fixed local passwords. On the cluster every database password SHALL be generated
 - **THEN** none holds a database password or an address with one
 - **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_no_manifest_holds_a_database_password`
 
+#### Scenario: A password never shows in a process list
+- **WHEN** the commands of both bootstrap scripts are read
+- **THEN** no password is an argument of `psql`; each one is passed in the environment of the call
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_no_password_is_an_argument_of_a_command`
+
+#### Scenario: The Job that sets the passwords does not run as root
+- **WHEN** the Job `postgres-users` is read
+- **THEN** it runs as the user `postgres` without privilege escalation, and neither it nor the server mounts a token
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_job_that_sets_the_passwords_does_not_run_as_root`
+
 ## MODIFIED Requirements
 
 ### Requirement: Local compose gives ai no database credentials
@@ -134,6 +144,28 @@ replaced through `AI_AUTH_API_KEYS`, documented in the root `.env.example`.
 - **WHEN** the environment of the `ai` container is read from the compose file
 - **THEN** none of its variables starts with `POSTGRES`, `DATABASE`, `DB_` or `PG`, and none holds a `postgres://` or `postgresql://` address
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_compose_wiring.py` `test_ai_container_holds_no_database_credentials`
+
+### Requirement: A service reads one Secret of its namespace
+
+With `secrets.enabled: true` the chart SHALL make the container read the Secret `<name>-env` and the migrate Job read the Secret `<name>-migrate` of their own namespace through `envFrom`. It SHALL render no Secret, no resource of a secret operator, and no ServiceAccount except `<name>-migrate`, the one of the Job. The environment creates the Secrets. `secrets.keys` in `services/<svc>.yaml` SHALL name the keys that `<name>-env` holds. No values file and no raw manifest SHALL contain a value of `LOG_KEY_FP_SECRET`, `GA4_API_SECRET`, `DATABASE_URL`, `REFRESH_TOKEN_HMAC_SECRET`, `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY`. The manifests of `analytics`, which nothing deploys, still name an ExternalSecret.
+
+#### Scenario: The pod and the migrate Job read one Secret
+
+- **WHEN** every service with `secrets.enabled` in its settings is rendered with `secrets.enabled=true`
+- **THEN** the container reads only the Secret `<name>-env`, the migrate Job reads only `<name>-migrate`, and the output holds only kinds of Kubernetes itself, no Secret, and no ServiceAccount except the one of the Job
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_the_pod_and_the_migrate_job_read_one_secret`
+
+#### Scenario: The analytics consumer reads its secret through an ExternalSecret
+
+- **WHEN** `platform/analytics` is built with kustomize
+- **THEN** an `ExternalSecret` `analytics` reading `analytics/config` into Secret `analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_analytics_consumer_has_external_secret`
+
+#### Scenario: No literal secret is committed for a deployed environment
+
+- **WHEN** the chart values, `services/`, `envs/` and the raw manifests of `analytics` and search-indexer are scanned for a non-empty literal value of those keys
+- **THEN** none is found
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_literal_secret_in_committed_values`
 
 ## REMOVED Requirements
 

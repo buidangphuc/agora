@@ -1066,7 +1066,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When each service with settings for `dev` is rendered"
-      - "Then its containers run the tag of the release, every object is in `agora-dev`, and no address names another environment"
+      - "Then its containers and its migration Job run the tags of the release, every object is in `agora-dev`, and no address names another environment"
     tags: [ops]
     status: not-testable
     tests:
@@ -1123,7 +1123,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When the services of `dev` that own a database are rendered"
-      - "Then the pod and the migration Job read a Secret of the cluster, and no file of `dev` holds a private key or a database address"
+      - "Then the pod and the migration Job each read their own Secret of the cluster, and no file of `dev` holds a private key or a database address"
     tags: [ops]
     status: not-testable
     tests:
@@ -2168,7 +2168,7 @@ features:
       - "A database service renders one PreSync migrate Job"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: covered by the e2e scenario ops/gitops_render.feature \"A database service renders a PreSync migrate job\" (same spec scenario under another title); exempt here."
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`. Not producible end to end."
 
   - id: gitops.dgsv1-every-database-service-renders-a-migrate-job-and-no-other-service-does
     title: "Every database service renders a migrate Job and no other service does"
@@ -2217,7 +2217,7 @@ features:
       - "The secret exists before the migrate Job runs (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`; `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
 
   - id: gitops.dgsv1-a-failing-migrate-job-is-bounded-and-fails-the-sync
     title: "A failing migrate Job is bounded and fails the sync"
@@ -2247,7 +2247,7 @@ features:
       - "The migrate Job renders without an ExternalSecret (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_without_secrets`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by gitops.a3-migrate-job-without-a-secret-is-refused."
 
   - id: gitops.dgsv1-the-deployment-never-migrates-at-boot
     title: "The Deployment never migrates at boot"
@@ -2292,7 +2292,7 @@ features:
       - "A migrate service runs the service image (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by gitops.a3-compose-runs-the-migration-image."
 
   - id: gitops.dgsv1-a-go-service-waits-for-its-migration-and-no-removed-key-remains
     title: "A Go service waits for its migration and no removed key remains"
@@ -2570,7 +2570,7 @@ features:
       - "referral migrate up applies the embedded migrations (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: gitops.dgsv1-migrate-up-fails-on-an-unreachable-database-or-an-empty-database-url
     title: "migrate up fails on an unreachable database or an empty DATABASE_URL"
@@ -2585,7 +2585,7 @@ features:
       - "migrate up fails on an unreachable database or an empty DATABASE_URL (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: gitops.dgsv1-server-boot-never-migrates
     title: "Server boot never migrates"
@@ -2615,7 +2615,7 @@ features:
       - "The migrate Job and compose job run the service image (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by gitops.a3-compose-runs-the-migration-image and gitops.dgsv1-every-database-service-renders-a-migrate-job-and-no-other-service-does."
 
   - id: gitops.cdc-the-applicationset-serves-every-service-file
     title: "The ApplicationSet serves every service file"
@@ -2869,7 +2869,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `SERVICES` of `platform/postgres/postgres.yaml` is compared with the Go services that hold SQL migrations"
+      - "When `SERVICES` of `platform/postgres/postgres.yaml` is compared with the Go units that have a database"
       - "Then the two lists are equal"
     tags: [ops, unit]
     status: not-testable
@@ -3330,7 +3330,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When every service with `secrets.enabled` is rendered with secrets on"
-      - "Then the container and the migrate Job read the Secret `<name>-env`, and no ServiceAccount, Secret or resource of a secret operator is rendered"
+      - "Then the container reads the Secret `<name>-env`, the migrate Job reads `<name>-migrate`, and no Secret or resource of a secret operator is rendered"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -3350,7 +3350,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the secrets script runs on a cluster without Secrets, and again when they exist"
-      - "Then the first run creates exactly the Secrets that the services of `dev` read, each with the keys that `secrets.keys` names, the second creates none, and no value is printed"
+      - "Then the first run creates `postgres-passwords` and exactly the Secrets that the services of `dev` read, each with the keys it needs, the second creates none, and no value is printed"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -3416,4 +3416,268 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_e2e_preview_manifests.py::test_flipt_serves_both_ports_in_any_namespace_and_keeps_its_flags"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-pod-cannot-read-the-migration-credential
+    title: "The pod cannot read the migration credential"
+    persona: admin
+    priority: P1
+    summary: "The pod cannot read the migration credential"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the Deployment and the Job of every database service are compared"
+      - "Then they share no Secret and no ServiceAccount, and the Job mounts no token"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_migrate_job_never_shares_a_credential_with_the_pod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-migrate-job-without-a-secret-is-refused
+    title: "A migrate Job without a Secret is refused"
+    persona: admin
+    priority: P1
+    summary: "A migrate Job without a Secret is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the chart is rendered with `migrate.enabled=true` and `secrets.enabled=false`"
+      - "Then rendering fails and names the setting"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_a_migrate_job_without_a_secret_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-new-sql-restarts-no-pod
+    title: "New SQL starts the Job and restarts no pod"
+    persona: admin
+    priority: P1
+    summary: "New SQL starts the Job and restarts no pod"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When only the tag of the migration image changes"
+      - "Then the annotation of the Deployment object changes and its pod template does not"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_a_new_migration_image_changes_only_the_deployment_object"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-one-bootstrap
+    title: "The two bootstrap scripts are the same"
+    persona: admin
+    priority: P1
+    summary: "The two bootstrap scripts are the same"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the script of compose and the one in the Postgres manifest are compared without their head"
+      - "Then they are equal, and neither misses a unit"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_compose_and_the_cluster_share_one_bootstrap"
+        - "infra/gitops/tests/test_dev_environment.py::test_the_server_and_the_job_run_the_script_with_the_mounted_passwords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-no-database-password-in-git
+    title: "No database password is committed for the cluster"
+    persona: admin
+    priority: P1
+    summary: "No database password is committed for the cluster"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the manifests of the cluster are read"
+      - "Then none holds a database password or an address with one"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_no_manifest_holds_a_database_password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-database-secrets-are-generated
+    title: "Every namespace gets its own database passwords"
+    persona: admin
+    priority: P1
+    summary: "Every namespace gets its own database passwords"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When `infra/cluster/db-secrets.sh` runs for two namespaces, again after a key was lost, and with an unknown service"
+      - "Then each namespace has its own random passwords and addresses, only what is missing is added, no value is printed or passed as an argument, and the wrong call creates nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_a_namespace_gets_its_own_database_passwords"
+        - "infra/gitops/tests/test_dev_environment.py::test_only_missing_secrets_and_keys_are_added"
+        - "infra/gitops/tests/test_dev_environment.py::test_a_wrong_call_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-previews-read-generated-secrets
+    title: "Previews read the generated Secrets"
+    persona: admin
+    priority: P1
+    summary: "Previews read the generated Secrets"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When every service is rendered as a preview"
+      - "Then the pod and the Job of a database service each read their Secret, no other service reads one, and no database address is rendered"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_only_database_services_read_a_secret"
+        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_the_file_of_the_preview_sets_the_images_and_no_policy_is_rendered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-compose-runs-the-migration-image
+    title: "A migrate service runs the migration image of its context"
+    persona: admin
+    priority: P1
+    summary: "A migrate service runs the migration image of its context"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the `<svc>-migrate` blocks of `infra/compose/services.yaml` are read"
+      - "Then each has the image and the build of its context, the name of the unit as its command, only `DATABASE_URL` and no volume"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_go_services.py::test_a_migrate_service_runs_the_migration_image_of_its_context"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-compose-logins-differ
+    title: "A service and its migrate job use different logins"
+    persona: admin
+    priority: P1
+    summary: "A service and its migrate job use different logins"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the `DATABASE_URL` of each service and of its migrate job are compared"
+      - "Then the service logs in as `<svc>_app` and never as the migrator, and both name the same database"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_go_services.py::test_a_service_and_its_migrate_job_use_different_logins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-password-never-in-a-process-list
+    title: "A password never shows in a process list"
+    persona: admin
+    priority: P1
+    summary: "A password never shows in a process list"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the commands of both bootstrap scripts are read"
+      - "Then no password is an argument of `psql`; each one is passed in the environment of the call"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_no_password_is_an_argument_of_a_command"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-password-job-is-not-root
+    title: "The Job that sets the passwords does not run as root"
+    persona: admin
+    priority: P1
+    summary: "The Job that sets the passwords does not run as root"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the Job `postgres-users` is read"
+      - "Then it runs as the user `postgres` without privilege escalation, and neither it nor the server mounts a token"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_the_job_that_sets_the_passwords_does_not_run_as_root"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-rollback-does-not-undo-sql
+    title: "A rollback does not undo SQL"
+    persona: admin
+    priority: P1
+    summary: "A rollback does not undo SQL"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the healthy release before the current one differs only in its migration image"
+      - "Then the command fails, says that only the SQL differs, and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_past_new_sql_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-rollback-after-a-restore
+    title: "A rollback after a restore goes to the release before it"
+    persona: admin
+    priority: P1
+    summary: "A rollback after a restore goes to the release before it"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a failed release was replaced by the last healthy one and the context is rolled back"
+      - "Then it runs the images of the release before the restored one, and its migration image stays the newest"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_after_a_restore_goes_to_the_release_before_it"
     notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -16,6 +16,7 @@ probes:
   livenessService: liveness
 migrate:
   enabled: true
+  image: agora-audit-migrations
 secrets:
   enabled: true
   keys: [DATABASE_URL]

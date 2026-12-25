@@ -73,6 +73,11 @@ def edit(root, service, text, name="main.go"):
     return save(root)
 
 
+def save_docs(root):
+    (root / "README.md").write_text("docs")
+    return save(root)
+
+
 def bare(root):
     return root.parent / "gitops.git"
 
@@ -221,6 +226,21 @@ def test_an_sql_change_releases_a_new_migration_image(world, images):
         "promotion": "agora-growth-migrations-abar", "referral": migrated["referral"]}
 
 
+def test_a_rollback_past_new_sql_is_refused(world, images):
+    deploy.deploy("dev", ["audit", "growth"], root=world)
+    edit(world, "promotion", "2")
+    deploy.deploy("dev", ["audit", "growth"], root=world)
+    (world / "contexts/growth/migrations/promotion/0002_more.up.sql").write_text("b")
+    save(world)
+    deploy.deploy("dev", ["growth"], root=world)
+    save_docs(world)
+    deploy.deploy("dev", ["growth"], root=world)
+    before = commits(world)
+    with pytest.raises(SystemExit, match="only the SQL of growth differs"):
+        deploy.rollback("dev", ["growth"], root=world)
+    assert commits(world) == before
+
+
 def test_a_changed_recipe_builds_every_migration_image_again(world, images):
     deploy.deploy("dev", ["audit", "growth"], root=world)
     (world / RECIPE).write_text("s")
@@ -311,6 +331,19 @@ def test_a_rollback_keeps_the_newest_migrations(world, steps):
     assert tags(world, "growth", "migrateTag") == {"promotion": "sha-promotion-2", "referral": "sha-referral-1"}
     assert release(world, "growth")["status"] == "healthy"
     assert len(steps["tested"]) == 2
+
+
+def test_a_rollback_after_a_restore_goes_to_the_release_before_it(world, steps):
+    deploy.deploy("dev", ["audit"], root=world)
+    edit(world, "audit", "2")
+    deploy.deploy("dev", ["audit"], root=world)
+    edit(world, "audit", "3")
+    steps["fail"] = {3: {"audit": "health Degraded"}}
+    with pytest.raises(SystemExit, match="restored"):
+        deploy.deploy("dev", ["audit"], root=world)
+    assert (tags(world, "audit"), tags(world, "audit", "migrateTag")) == ({"audit": "sha-audit-2"}, {"audit": "sha-audit-3"})
+    deploy.rollback("dev", ["audit"], root=world)
+    assert (tags(world, "audit"), tags(world, "audit", "migrateTag")) == ({"audit": "sha-audit-1"}, {"audit": "sha-audit-3"})
 
 
 @pytest.mark.parametrize("reason,kept", [("health Degraded", "2"), ("OutOfSync: migrate failed", "1")])

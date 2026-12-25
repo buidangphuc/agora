@@ -43,6 +43,7 @@ func TestDatabaseTestsFailWithoutDockerWhenRequired(t *testing.T) {
 	cmd.Env = append(os.Environ(),
 		"GO_SDK_REQUIRE_DOCKER=1",
 		"DOCKER_HOST=tcp://127.0.0.1:1",
+		"DOCKER_CERT_PATH="+t.TempDir(),
 	)
 	var out bytes.Buffer
 	cmd.Stdout = &out
@@ -55,7 +56,7 @@ func TestDatabaseTestsFailWithoutDockerWhenRequired(t *testing.T) {
 	if strings.Contains(text, "--- SKIP") {
 		t.Fatalf("TestPostgresFlashHoldMigrationRoundTrip was skipped instead of failing:\n%s", text)
 	}
-	if !strings.Contains(text, "--- FAIL: TestPostgresFlashHoldMigrationRoundTrip") {
+	if !strings.Contains(text, "--- FAIL: TestPostgresFlashHoldMigrationRoundTrip") || !strings.Contains(text, "docker unavailable") {
 		t.Fatalf("TestPostgresFlashHoldMigrationRoundTrip did not report FAIL:\n%s", text)
 	}
 }

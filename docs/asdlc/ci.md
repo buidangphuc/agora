@@ -56,7 +56,7 @@ replaces it.
 
 - A file that the base does not hold at the same path is new and is checked in full, up and down. It is refused when it changes rights (`GRANT`, `REVOKE`,
   default privileges), handles roles, owners or extensions, uses `SECURITY DEFINER` or `COPY ... PROGRAM`, updates or deletes without `WHERE`, or holds a statement
-  that cannot run in one transaction (`BEGIN`, `COMMIT`, `VACUUM`, `CONCURRENTLY` and similar). Function and `DO` bodies are read too; comments and other strings are not.
+  that cannot run in one transaction (`BEGIN`, `COMMIT`, `VACUUM`, `CONCURRENTLY` and similar). Function and `DO` bodies are read too, and the strings in a body that has `EXECUTE`; comments, messages of `RAISE` and other strings are not.
   Roles, rights and extensions belong in the database bootstrap (`infra/compose/postgres-init`).
 - A file that the base holds must not be edited, renamed or deleted: add a new migration. Its SQL is not checked again.
 - A new file is named `<number>_<name>.up.sql` or `.down.sql`, with a higher number than every file of its folder in the base.

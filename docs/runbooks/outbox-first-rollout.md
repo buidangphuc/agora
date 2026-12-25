@@ -1,7 +1,7 @@
 # Outbox first rollout (chat, payment, engagement, listing, order, identity)
 
 The first rollout of an outbox service must never run two relayers. The old pods are
-stopped first, the PreSync `migrate up` Job runs, then the new pods start. Promotion has no
+stopped first, the PreSync migration Job runs, then the new pods start. Promotion has no
 old relayer and needs no scale-down.
 
 No environment runs a version from before the outbox, so nothing needs this page today. `<ns>` is the namespace of the environment.

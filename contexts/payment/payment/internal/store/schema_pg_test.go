@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -44,6 +45,17 @@ func TestMigrationFolder(t *testing.T) {
 }
 
 func TestMigrationsApplyUpDownUp(t *testing.T) {
+	entries, err := os.ReadDir(testkit.UnitMigrations(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql" {
+		t.Fatalf("migrations = %s", got)
+	}
 	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	tables := func() int {
 		return scalar[int](t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)

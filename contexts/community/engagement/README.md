@@ -128,7 +128,7 @@ Standalone, from the repository root with the shared Postgres on `:5432` (`make`
 make proto   # writes packages/go/gen; once, and after a proto change
 docker compose up -d postgres redpanda
 cp contexts/community/engagement/.env.example contexts/community/engagement/.env
-make migrate UNIT=contexts/community/engagement
+make migrate UNIT=contexts/community/engagement                                            # with DATABASE_URL of the login engagement_migrator
 make run UNIT=contexts/community/engagement                                                # go run ./cmd/server
 ```
 

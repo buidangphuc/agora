@@ -15,6 +15,6 @@ The initial migration SHALL create `flash_sale_holds` with `UNIQUE(reservation_i
 - **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldStoreFailureIsInternal`
 
 #### Scenario: A missing database fails the database tests under make check
-- **WHEN** `GO_SDK_REQUIRE_DOCKER=1` is set and no Docker daemon or `PROMOTION_TEST_DATABASE_URL` is available
+- **WHEN** `GO_SDK_REQUIRE_DOCKER=1` is set and no Docker daemon is available
 - **THEN** `TestPostgresFlashHoldMigrationRoundTrip` fails and is not reported as skipped
 - **VERIFIED BY**: `promotion` `internal/store` `TestDatabaseTestsFailWithoutDockerWhenRequired`

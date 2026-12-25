@@ -224,7 +224,7 @@ Standalone, from the repository root with the shared Postgres on `:5432` (`make`
 docker compose up -d postgres redpanda
 cp contexts/identity/identity/.env.example contexts/identity/identity/.env     # then set JWT_PRIVATE_KEY, see below
 make proto   # writes packages/go/gen; once, and after a proto change
-make migrate UNIT=contexts/identity/identity             # applies contexts/identity/migrations/identity
+make migrate UNIT=contexts/identity/identity             # with DATABASE_URL of the login identity_migrator
 make run UNIT=contexts/identity/identity
 ```
 

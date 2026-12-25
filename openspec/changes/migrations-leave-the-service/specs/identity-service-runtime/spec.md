@@ -73,6 +73,22 @@
 - **THEN** every declared key appears once and no other key appears
 - **VERIFIED BY**: `identity` `internal/config` `TestEnvExampleInSync`
 
+## MODIFIED Requirements
+
+### Requirement: The first admin is still seeded only on request
+
+When `SEED_ADMIN_ENABLED=true`, `app.Run` SHALL ensure the admin account on the already migrated database before serving, using `SEED_ADMIN_USERNAME` and `SEED_ADMIN_PASSWORD`, and SHALL log a seeding error as a warning without the password. When it is unset or false it SHALL create no account.
+
+#### Scenario: Default configuration creates no admin
+- **WHEN** the migrations have run and `app.Run` starts without `SEED_ADMIN_ENABLED`
+- **THEN** the `users` table has 0 rows with role `admin`
+- **VERIFIED BY**: `identity` `internal/app` `TestRunSeedsNoAdminByDefault`
+
+#### Scenario: Enabled seeding creates the admin once
+- **WHEN** `app.Run` starts twice with `SEED_ADMIN_ENABLED=true` and a 12-character password
+- **THEN** exactly one admin user exists and `Login` with those credentials returns an `admin` scope
+- **VERIFIED BY**: `identity` `internal/app` `TestRunSeedsAdminOnce`
+
 ## REMOVED Requirements
 
 ### Requirement: The database is always on and migrations run only through the migrate subcommand

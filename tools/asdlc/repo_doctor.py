@@ -177,8 +177,17 @@ def image_name(service: dict) -> str:
     return str(service.get("image") or "").split(":")[0]
 
 
+def migration_folder(service: dict) -> str | None:
+    folder, command = build_folder(service), service.get("command")
+    if not folder or not folder.endswith("/migrations"):
+        return None
+    return f"{folder}/{command if isinstance(command, str) else ' '.join(command or [])}"
+
+
 def compose_unit(key: str, service: dict, m: "units.UnitMap") -> "units.Unit | None":
     folder = build_folder(service)
+    if sql := migration_folder(service):
+        return next((u for u in m.units.values() if u.migrations == sql), None)
     return m.by_path(folder) if folder else m.by_image(image_name(service)) or m.by_name(key)
 
 
@@ -263,13 +272,14 @@ def check_compose_matches_map(services: dict[str, dict], m: "units.UnitMap") -> 
     databases: dict[str, set[str]] = {}
     for key, svc in services.items():
         unit = compose_unit(key, svc, m)
-        folder = build_folder(svc)
+        folder = migration_folder(svc) or build_folder(svc)
         if folder and not unit and not any(folder.startswith(u.path + "/") for u in m.units.values()):
             err(f"{key} in {COMPOSE} builds from {folder}/, which is not a unit of {CONTEXTS}.")
         if unit is None:
             continue
-        if svc.get("build") and image_name(svc) not in unit.images:
-            err(f"{key} in {COMPOSE} builds image {image_name(svc)}, but {CONTEXTS} gives {unit.id} {unit.images}.")
+        images = [f"agora-{m.context(unit)}-migrations"] if migration_folder(svc) else unit.images
+        if svc.get("build") and image_name(svc) not in images:
+            err(f"{key} in {COMPOSE} builds image {image_name(svc)}, but {CONTEXTS} gives {unit.id} {images}.")
         ports.setdefault(unit.id, set()).update(service_ports(svc))
         found = DATABASE.search(compose_env(svc).get("DATABASE_URL", ""))
         if found:

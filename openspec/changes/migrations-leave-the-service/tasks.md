@@ -9,28 +9,29 @@
 
 ## 3. The other units, each with `TestMigrationFolder` in `internal/store`
 
-- [ ] 3.1 `identity`, `verification`
-- [ ] 3.2 `listing` (`TestMigrateUpBuildsV1Outbox` becomes `TestMigrationsBuildV1Outbox`), `search`
-- [ ] 3.3 `order`
-- [ ] 3.4 `payment`
-- [ ] 3.5 `promotion`, `referral`
-- [ ] 3.6 `engagement`
-- [ ] 3.7 `chat`, `notification`
-- [ ] 3.8 `eval`: roles, grants and the password marker leave the SQL
+- [x] 3.1 `identity`, `verification`
+- [x] 3.2 `listing` (`TestMigrateUpBuildsV1Outbox` becomes `TestMigrationsBuildV1Outbox`), `search`
+- [x] 3.3 `order`
+- [x] 3.4 `payment`
+- [x] 3.5 `promotion`, `referral`
+- [x] 3.6 `engagement`
+- [x] 3.7 `chat`, `notification`
+- [x] 3.8 `eval`: roles, grants and the password marker leave the SQL
 
 ## 4. Platform. Test names are fixed by the VERIFIED BY lines of the delta specs
 
-- [ ] 4.1 [unit] Cluster: Postgres manifest, chart, service files, generated passwords
-- [ ] 4.2 [unit] `deploy.py`: migration image per context, wait for it
-- [ ] 4.3 [unit] Compose, `agora_env.py`, `repo_doctor.py`, `make migrate`
-- [ ] 4.4 [unit] `tools/asdlc/sql_check.py` in the `repo` job: own rules
+- [x] 4.1 [unit] Cluster: Postgres manifest, chart, service files, generated passwords
+- [x] 4.2 [unit] `deploy.py`: migration image per context, wait for it
+- [x] 4.3 [unit] Compose, `agora_env.py`, `repo_doctor.py`, `make migrate`
+- [x] 4.4 [unit] `tools/asdlc/sql_check.py` in the `repo` job: own rules
 
 ## 5. Final gates and documents
 
-- [ ] 5.1 [unit] `tools/asdlc/tests/test_migrations_leave_the_service.py`
-- [ ] 5.2 ADR-0016, runbook, READMEs, skills, feature manifests, floor, plan
+- [x] 5.1 [unit] `tools/asdlc/tests/test_migrations_leave_the_service.py`
+- [x] 5.2 ADR-0016, runbook, READMEs, skills, feature manifests, floor, plan
 
 ## 6. Proof
 
-- [ ] 6.1 Release on kind: roles, separate credential, SQL-only release, failing migration, restart of Postgres
+- [ ] 6.1 Release on kind, after the old release files are removed: roles, separate credential, SQL-only release, failing migration, restart of Postgres and the
+  requested sync of `infra/gitops/README.md` that migrates again
 - [ ] 6.2 Full e2e on a fresh compose environment

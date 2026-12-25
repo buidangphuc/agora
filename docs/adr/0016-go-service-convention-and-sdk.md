@@ -1,6 +1,6 @@
 # ADR-0016 — Go service convention and SDK distribution
 
-**Status:** Accepted; Superseded in part by ADR-0018, then ADR-0023 (distribution, module and image); amended 2026-12-24 (task store closed) · **Date:** 2026-10-12 · **Relates to:** ADR-0001, ADR-0002, ADR-0004, ADR-0010
+**Status:** Accepted; Superseded in part by ADR-0018, then ADR-0023 (distribution, module and image); amended 2026-12-24 (task store closed) and 2026-12-25 (migrations leave the service) · **Date:** 2026-10-12 · **Relates to:** ADR-0001, ADR-0002, ADR-0004, ADR-0010
 
 ## Context
 
@@ -23,7 +23,7 @@ internal/app/            # composition root; has `const service = "<name>"`
 internal/config/         # Settings struct, Validate, Load; its test checks ../../.env.example
 internal/rpc/            # transport (package rpc): handlers, error table; no business logic
 internal/<domain>/       # business logic, one package per concept; never imports grpc or codes
-internal/store/          # only if the service has Postgres: queries and migrations/
+internal/store/          # only if the service has Postgres: queries (the SQL files are in contexts/<context>/migrations/<unit>)
 internal/events/         # only if the service publishes or consumes events
 .env.example             # at the service root, next to go.mod
 ```
@@ -67,7 +67,7 @@ func (s Settings) Validate() error { return s.Postgres.Validate() } // Load call
 
 ### Explicit wiring, no DI container
 
-`internal/app.Run(ctx, settings) error` builds each dependency in order and passes it to the next constructor. No DI container, no reflection, no service locator. Build order: logger (then `slog.SetDefault`), telemetry, health, migrations, pool, server, `lifecycle.Run`. Register each closer on a `lifecycle.Stack` right after opening the resource. Closers run in reverse order, on shutdown (`Closers: {stack.Close}`) and on an early failure.
+`internal/app.Run(ctx, settings) error` builds each dependency in order and passes it to the next constructor. No DI container, no reflection, no service locator. Build order: logger (then `slog.SetDefault`), telemetry, health, pool, server, `lifecycle.Run`. Register each closer on a `lifecycle.Stack` right after opening the resource. Closers run in reverse order, on shutdown (`Closers: {stack.Close}`) and on an early failure.
 
 ```go
 func Run(ctx context.Context, s config.Settings) error {
@@ -81,7 +81,6 @@ func Run(ctx context.Context, s config.Settings) error {
 	if s.Postgres.Enabled {
 		// pool, err := pgx.Open(...): unreachable => warn and go on only when ENV=local,
 		//   otherwise return errors.Join(err, stack.Close(ctx))
-		// migrate.Up(ctx, url, fsys): failure ALWAYS returns errors.Join(err, stack.Close(ctx))
 		// health.Register("postgres", pgx.Checker(pool)); stack.Push(closePool)
 	}
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
@@ -95,7 +94,7 @@ func Run(ctx context.Context, s config.Settings) error {
 
 `packages/go/examples/hello/internal/app/app.go` is the full version.
 
-- Migrations: files `NNNN_name.up.sql` / `.down.sql` (four digits) in `internal/store/migrations`, embedded and passed through `fs.Sub(files, "migrations")` to `migrate.Up`. They run only when the database is enabled, once `pgx.Open` has shown the database is reachable and before health and the server start. An unreachable database is tolerated only with `ENV=local` (warning, no checker). A migration failure fails boot in every environment, `ENV=local` included.
+- Migrations: files `NNNN_name.up.sql` / `.down.sql` (four digits) in `contexts/<context>/migrations/<unit>`, never in the service. The image `agora-<context>-migrations` applies them as `<unit>_migrator` before the service starts: a PreSync Job on a cluster, the `<unit>-migrate` job in compose. The service never migrates, embeds no SQL, and logs in as `<unit>_app`, which reads and writes rows only. A failed migration stops the rollout, not a running service.
 - Health: one `healthx.Health`, interval `healthx.DefaultInterval`, a component (`lifecycle.Func(health.Run)`), `OnShutdown: health.Drain`. A checker is named after its dependency (`"postgres"`).
 
 ### Run(ctx) error and lifecycle
@@ -127,7 +126,7 @@ Matched errors keep their code, and errors that already are gRPC status errors (
 ### Tests
 
 - App tests use an external package (`app_test`) and build `Settings` directly. `app.Run` needs a concrete port: take one from `net.Listen("127.0.0.1:0")` and release it, or build the server yourself and use `grpcx.ServeListener` on that listener.
-- Use `logx.NewTo(io.Discard, runtime, "test")` where a logger is injected, and `testkit.Postgres(t)` for database tests. `make check UNIT=<service>` (root `Makefile`) sets `GO_SDK_REQUIRE_DOCKER=1`, so those tests fail instead of skipping when Docker is missing.
+- Use `logx.NewTo(io.Discard, runtime, "test")` where a logger is injected, and `testkit.MigratedDB(t).App` for database tests: a new database per test, with the migrations of the unit applied and the login of the service. `make check UNIT=<service>` (root `Makefile`) sets `GO_SDK_REQUIRE_DOCKER=1`, so those tests fail instead of skipping when Docker is missing.
 
 ### Libraries
 
@@ -137,7 +136,7 @@ Matched errors keep their code, and errors that already are gRPC status errors (
 | gRPC interceptors | go-grpc-middleware v2 | Maintained slog logging and recovery building blocks. |
 | Concurrency | x/sync/errgroup | Standard way to run components and stop all on first error. |
 | Postgres | pgx v5 | Already used by the services; pool, tx and ping built in. |
-| Migrations | golang-migrate v4 | Matches the existing `NNN_name.up.sql` files. |
+| Migrations | golang-migrate v4 | Matches the existing `NNN_name.up.sql` files. Only the runner `packages/go/cmd/migrate` and the tests use it. |
 | Resilience | failsafe-go | Composable retry and breaker policies; replaces the hand-written breaker. |
 | Integration tests | testcontainers-go | Real Postgres in tests. Fakes have hidden real bugs before. |
 | Lint | golangci-lint v2 | One shared config, pinned as a Go tool in the SDK module. |
@@ -182,3 +181,9 @@ Task store: none is needed today; Kafka is the only broker (ADR-0002, amended). 
 
 The open question on a task store is closed: there is none. A second broker or a task store needs a new ADR that names the
 flow Kafka cannot serve (ADR-0002).
+
+## Note (2026-12-25)
+
+Migrations left the services. Before, the SQL was embedded and the service logged in as the owner of its database, so injected SQL could drop a table.
+Now each database has three roles, `<unit>_owner`, `<unit>_migrator` and `<unit>_app`, made by the database bootstrap, and only the migration image holds the
+login that changes the schema. `tools/asdlc/tests/test_migrations_leave_the_service.py` keeps SQL and the migration package out of the units.

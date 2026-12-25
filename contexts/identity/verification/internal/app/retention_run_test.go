@@ -12,17 +12,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func TestRunSweepsRejectedDocumentsAfterRetention(t *testing.T) {
 	ctx := t.Context()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	url := testkit.MigratedDB(t).App
 	db, err := pgx.Connect(ctx, url)
 	if err != nil {
 		t.Fatal(err)

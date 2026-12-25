@@ -151,7 +151,7 @@ Standalone, from the repository root (needs a reachable Postgres; `ENV`, `GRPC_P
 make proto                                        # see Gotchas
 export ENV=local GRPC_PORT=50058 UPSTREAM_LISTING_ADDR=localhost:50051 UPSTREAM_IDENTITY_ADDR=localhost:50053
 export DATABASE_URL='postgres://notification_app:notification_app_pass@localhost:5432/notification_db?sslmode=disable'
-make migrate UNIT=contexts/messaging/notification
+DATABASE_URL='postgres://notification_migrator:notification_migrator_pass@localhost:5432/notification_db?sslmode=disable' make migrate UNIT=contexts/messaging/notification
 make run UNIT=contexts/messaging/notification     # go run ./cmd/server
 ```
 

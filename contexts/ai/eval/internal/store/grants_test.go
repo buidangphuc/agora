@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -250,8 +251,14 @@ func TestDownMigrationsKeepTheBootstrapSchema(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	apply("0002_ab_daily_unmeasured.down.sql")
-	apply("0001_init.down.sql")
+	downs, err := filepath.Glob(filepath.Join(testkit.UnitMigrations(t), "*.down.sql"))
+	if err != nil || len(downs) == 0 {
+		t.Fatalf("down files = %d, %v", len(downs), err)
+	}
+	slices.Sort(downs)
+	for _, down := range slices.Backward(downs) {
+		apply(filepath.Base(down))
+	}
 	var schema bool
 	var left int
 	if err := c.QueryRow(ctx, `SELECT to_regnamespace('eval_dash') IS NOT NULL,
@@ -262,8 +269,9 @@ func TestDownMigrationsKeepTheBootstrapSchema(t *testing.T) {
 	if !schema || left != 0 {
 		t.Fatalf("after down: schema eval_dash exists = %v, relations left = %d, want true and 0", schema, left)
 	}
-	apply("0001_init.up.sql")
-	apply("0002_ab_daily_unmeasured.up.sql")
+	for _, down := range downs {
+		apply(strings.Replace(filepath.Base(down), ".down.sql", ".up.sql", 1))
+	}
 }
 
 func TestViewColumnsExact_EO26_EO24(t *testing.T) {

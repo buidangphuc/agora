@@ -32,7 +32,9 @@ make -C infra/cluster ci-down        # stops Gitea, the runner and the poller; t
 kind/          kind cluster + registry + ingress + argocd bootstrap
 gitea/         the Service that leads the cluster to Gitea, and the script that applies a root Application
 argocd/        root Applications: `dev` and the e2e previews
-dev-secrets.sh the generated Secrets of `dev`
+db-secrets.sh  the generated database passwords and addresses of one namespace
+dev-secrets.sh the generated Secrets of `dev`; calls db-secrets.sh
+secrets.sh     functions of the two scripts
 ../gitops/     desired state (chart/, services/, dev/, envs/, platform/, preview/)
 ```
 
@@ -69,7 +71,8 @@ last healthy release back and fails. A published setting changes nothing in `dev
 e2e/.venv/bin/python tools/devenv/deploy.py dev growth --rollback
 ```
 
-`--rollback` returns to the healthy release before the current one, images and settings; the migration image stays the newest, because the schema never goes back.
+`--rollback` returns to the healthy release before the current one, images and settings; the migration image stays the newest, because the schema never goes back. When only the SQL
+differs from the release before, the command stops and changes nothing: release a fix.
 
 ### After a merge
 The workflow `release` of `ci/agora` starts after each merge, or by hand. `tools/devenv/pipeline.py auto dev` releases, one after another, every context whose code or settings changed
@@ -85,10 +88,13 @@ since the newest commit that was tried. If the cluster is off it does nothing; s
 
 ### Limits
 - Go services only so far. A Python service or a web app is refused.
-- To add a service: a file in `infra/gitops/envs/dev/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it sets `secrets.enabled: true`, then run `infra/cluster/dev-secrets.sh`, which creates the Secret `<service>-env`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
+- To add a service: a file in `infra/gitops/envs/dev/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it sets `secrets.enabled: true`, then run `infra/cluster/dev-secrets.sh`, which creates the Secrets `<service>-env` and `<service>-migrate`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
-- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the random ones (the keys of `identity`, and `LOG_KEY_FP_SECRET` of `identity` and `referral`), so a new cluster makes old sessions invalid. It never changes a Secret that exists.
-- A cluster from before 2026-12-25 has Secrets named `<service>-dev`. Create it again, and release the contexts again: an older release still asks for the old names.
+- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the random ones (every database password, the keys of `identity`, and `LOG_KEY_FP_SECRET` of `identity` and `referral`), so a new cluster makes old sessions invalid. It never changes a value that exists; it adds a key that is missing.
+- `postgres-passwords` and the `DATABASE_URL` of the services belong together: never delete only one of them. The simplest way to new passwords is a new cluster.
+- A cluster from before 2026-12-25 has Secrets named `<service>-dev`, or fixed database passwords and the login `<service>_svc`. Create it again. The release files in Gitea outlive the cluster, and an older release has no
+  migration image, so remove them once, before the first new release; a rollback or a restore then finds nothing older:
+  `(cd tools/devenv && ../../e2e/.venv/bin/python -c 'import gitea; gitea.write("dev: remove the releases from before A3", lambda tree: [f.unlink() for f in (tree / "envs/dev/releases").glob("*.yaml")])')`
 
 ## Smoke
 `agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"). `dev` has no web app yet, so no smoke run

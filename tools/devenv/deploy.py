@@ -58,6 +58,21 @@ def content(doc):
     return doc["configRevision"], doc.get("stores"), {s["name"]: s["tag"] for s in doc.get("services", [])}
 
 
+def migrations(doc):
+    return {s["name"]: s["migrateTag"] for s in doc.get("services", [])}
+
+
+def before_current(name, docs):
+    newer = docs[0]
+    for doc in healthy(docs[1:]):
+        if content(doc) != content(docs[0]):
+            return doc
+        if migrations(doc) != migrations(newer) and doc["commit"] != newer["commit"]:
+            sys.exit(f"deploy: only the SQL of {name} differs from the release before it, and a rollback does not undo SQL; release a fix")
+        newer = doc
+    sys.exit(f"deploy: {name} has no earlier healthy release")
+
+
 def write_docs(env, docs, message):
     def change(tree):
         folder = tree / "envs" / env / "releases"
@@ -251,11 +266,7 @@ def rollback(env, names, root=ae.REPO, timeout=240):
         found = {}
         for name in names:
             docs = list(history(tree, env, name))
-            older = [d for d in healthy(docs[1:]) if content(d) != content(docs[0])]
-            if not older:
-                sys.exit(f"deploy: {name} has no earlier healthy release")
-            newest = {s["name"]: s["migrateTag"] for s in docs[0].get("services", [])}
-            found[name] = {**with_migrations(older[0], newest), "status": "pending", "rolledBackAt": head}
+            found[name] = {**with_migrations(before_current(name, docs), migrations(docs[0])), "status": "pending", "rolledBackAt": head}
         return found
 
     docs = gitea.read(find)

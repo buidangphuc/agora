@@ -19,6 +19,7 @@ OLD = REAL.unit("payment")
 E2E = REAL.path("e2e")
 NEW_PATH = "contexts/payment/ledger"
 NEW = "ledger"
+NEW_MIGRATIONS = f"contexts/payment/migrations/{NEW}"
 TOOLS = ("tools/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
@@ -73,6 +74,7 @@ def add_plan(root: Path) -> None:
 def move_directory(root: Path) -> None:
     (root / NEW_PATH).parent.mkdir(parents=True, exist_ok=True)
     (root / OLD.path).rename(root / NEW_PATH)
+    (root / OLD.migrations).rename(root / NEW_MIGRATIONS)
 
 
 def rewrite_references(root: Path) -> None:
@@ -182,7 +184,7 @@ def observed(root: Path) -> dict:
     features = run(root, *CHECKS["features"])
     return {
         "counts": yaml.safe_load(run(root, "tools/asdlc/units.py", "--counts").stdout),
-        "routed": {tag: sorted(f.replace(f"{OLD.path}/", f"{NEW_PATH}/", 1) for f in found) for tag, found in routed.items()},
+        "routed": {tag: sorted(f.replace(f"{OLD.path}/", f"{NEW_PATH}/", 1).replace(f"{OLD.migrations}/", f"{NEW_MIGRATIONS}/", 1) for f in found) for tag, found in routed.items()},
         "covered_by": covered.stdout,
         "scanned_for_mocks": mocks.stderr,
         "coverage": features.stdout.split("Totals:")[1],

@@ -165,7 +165,7 @@ the group together. A failed migration stops and names the database and the vers
 section stay as the direction.
 
 **Database.** Decided by the owner on 2026-12-24: migrations leave the service. The fear is SQL reaching the schema through the service, and
-today it can: the service logs in as the owner of its database, so injected SQL can run `DROP TABLE` wherever the migration files are kept.
+before A3 it could: the service logged in as the owner of its database, so injected SQL could run `DROP TABLE` wherever the migration files are kept.
 
 | | Service | Migration |
 |---|---|---|
@@ -176,8 +176,8 @@ today it can: the service logs in as the owner of its database, so injected SQL 
 
 - ArgoCD still runs the Job before it replaces pods. Each database has its own Job and credential, also when one context has two.
 - The service role cannot write the version table, so it cannot make a migration skip or run twice.
-- On a cluster all database passwords are generated, the superuser included. With today's `postgres/postgres` and `<unit>_pass` the split would be nominal.
-- Roles and extensions that need more rights are created by the bootstrap of Postgres. `eval` creates roles inside its migration today and must be changed.
+- On a cluster all database passwords are generated, the superuser included. With `postgres/postgres` and `<unit>_pass`, as before A3, the split would be nominal.
+- Roles and extensions that need more rights are created by the bootstrap of Postgres. The roles of `eval` moved there too.
 
 What this does not stop: a hostile migration that was merged, and damage to rows the service may write. For the first, a check before a merge
 runs an own list of rules, without Squawk (owner, 2026-12-25) (`GRANT`, roles, `SECURITY DEFINER`, `COPY ... PROGRAM`, changes without `WHERE`), and refuses edited (except for a repair, below) or
@@ -202,8 +202,8 @@ out-of-order files, which golang-migrate does not notice.
   first commit that no longer uses it, and a deploy is refused while an older version runs there.
 - The rule behind this: add first, remove in a later release.
 
-**Until A3** the SQL is still inside the service image. The release then names two tags of that image, one for the service and one for the migration Job, so the
-rollback rule above already works in A4. A3 only changes what the second one points to.
+A release names two tags per service: one of its image and one of the migration image of its context. When only the second one differs from the release before,
+a rollback is refused, because it would undo nothing.
 
 **Shared code.** A change in `packages/go` selects 15 units, one in `contracts` 21. They are all tested and built, one after another;
 only units whose image changed are deployed. If image ids are not stable for equal code, compare the hash of the binary.
@@ -328,7 +328,7 @@ Each is one OpenSpec change and one draft PR.
 | A4b | Small form: a promotion is refused when a called context has different contracts, or both go as one group; a failed migration stops and names database and version | S | A caller before its provider is refused with the provider named; the group goes together; a failed migration names its database and version |
 | A5 | Main CI, `ci.yaml` per context, the independence check, automatic `dev`, the forms `deploy` and `rollback`. **Built 2026-12-25** in the small form: contexts are released one by one, without "include required contexts" (A4b), and `ci.yaml` knows only `dev` and `deploy` until A6 and B1 | M | A merge appears in `dev`; a `ci.yaml` that uses another context is refused; a context set to `manual` waits for the form; a second merge during a deploy is not lost; a rollback during a long automatic run starts at once, and the automatic run is made up for; a broken build leaves the old version running and the run red |
 | A2b | Remove the old cluster stack: `marketplace` Applications, Vault, External Secrets, canary, backup job, edge-only staging. **Built 2026-12-25** | M | Every service renders as before apart from the Secret name; no live file names a deleted one |
-| A3 | Migrations leave the service (section 3): three roles per database, own image, Job, credential and ServiceAccount; generated passwords; SQL check; the same in compose. 13 units, 42 SQL files (count again before the start), about 84 test files that load them. Changes the specs `deploy-runtime` and `go-root-module`, amends ADR-0016 | L | As the service role, `DROP TABLE` and a write to the version table are refused in every database; all store tests pass as the service role; the service image holds no SQL; a service pod cannot read the migration credential; full e2e is green |
+| A3 | Migrations leave the service (section 3). **Built 2026-12-25**, not yet run on a cluster: three roles per database, own image, Job, credential and ServiceAccount; generated passwords; SQL check; the same in compose. 13 units. Changes the specs `deploy-runtime` and `go-root-module`, amends ADR-0016 | L | As the service role, `DROP TABLE` and a write to the version table are refused in every database; all store tests pass as the service role; the service image holds no SQL; a service pod cannot read the migration credential; full e2e is green |
 | A6 | Environment as a template: own namespace and stores, no hard-coded `marketplace`, seller and admin apps | L | `dev` runs from the template; no rendered manifest names another namespace; the admin app accepts the seeded login |
 | A7 | `staging` as the second copy: volumes, own secrets, `ENV=staging`, required-settings check, staging mode of `ai` | L | An order of `dev` is absent in `staging`; deleting the Postgres pod keeps data; `dev` cannot read a staging secret; a missing setting is named before anything is deployed; a commit to `state.yaml` switches it off and on and keeps its data; switching off during a `pending` release is refused |
 | A8 | Promotion to `staging`, by the form or `auto` | M | `ordering` moves alone; a caller before its provider is refused with the provider named; two contexts that need each other go together; the staging web pages call only staging hosts |

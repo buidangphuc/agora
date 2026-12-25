@@ -7,8 +7,6 @@ global:
 images: {}
 image:
   pullPolicy: IfNotPresent
-secrets:
-  enabled: false
 networkPolicy:
   enabled: false
 autoscaling:

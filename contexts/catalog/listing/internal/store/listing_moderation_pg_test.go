@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func modWriter(t *testing.T, pool *pgxpool.Pool) *store.PgTxWriter {
@@ -335,8 +336,10 @@ func TestListModerationQueueKeysetPages(t *testing.T) {
 
 // Scenario: Queue: Page latency at 10k pending
 func TestListModerationQueueIndexAndLatency(t *testing.T) {
-	repo, pool := newPGRepo(t.Context(), t)
 	ctx := t.Context()
+	db := testkit.MigratedDB(t)
+	pool := openPool(ctx, t, db.App)
+	repo := store.NewPostgresListingRepository(pool)
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO listings (id, title, price, currency, status, stock)
 		SELECT 'bulk-' || lpad(g::text, 6, '0'), 't', 0, 'VND', 'pending_review', 1 FROM generate_series(1, 10000) g`); err != nil {
@@ -347,7 +350,7 @@ func TestListModerationQueueIndexAndLatency(t *testing.T) {
 		WHERE id LIKE 'bulk-%'`); err != nil {
 		t.Fatalf("bulk submitted_at: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `ANALYZE listings`); err != nil {
+	if _, err := openPool(ctx, t, db.Owner).Exec(ctx, `ANALYZE listings`); err != nil {
 		t.Fatal(err)
 	}
 

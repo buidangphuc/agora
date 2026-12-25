@@ -118,7 +118,7 @@ docker compose up -d --build chat
 
 Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR` and `ENV`.
 
-Standalone: run `make migrate UNIT=contexts/messaging/chat` against a reachable `chat_db`, copy `.env.example` to `.env` and
+Standalone: run `make migrate UNIT=contexts/messaging/chat` against a reachable `chat_db` with a `DATABASE_URL` of the login `chat_migrator`, copy `.env.example` to `.env` and
 export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go (1.26) and `buf`
 run on the host, per the root `AGENTS.md`.
 

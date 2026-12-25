@@ -11,9 +11,11 @@ password() {
 }
 
 for unit in $SERVICES; do
-  psql -q -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
-    -v db="${unit}_db" -v owner="${unit}_owner" -v migrator="${unit}_migrator" -v app="${unit}_app" \
-    -v migrator_password="$(password "${unit}_migrator")" -v app_password="$(password "${unit}_app")" <<'SQL'
+  MIGRATOR_PASSWORD="$(password "${unit}_migrator")" APP_PASSWORD="$(password "${unit}_app")" \
+    psql -q -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+    -v db="${unit}_db" -v owner="${unit}_owner" -v migrator="${unit}_migrator" -v app="${unit}_app" <<'SQL'
+\getenv migrator_password MIGRATOR_PASSWORD
+\getenv app_password APP_PASSWORD
 SELECT format('CREATE ROLE %I %s', name, kind)
   FROM (VALUES (:'owner', 'NOLOGIN'), (:'migrator', 'LOGIN'), (:'app', 'LOGIN')) AS wanted (name, kind)
   WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = name)\gexec
@@ -32,7 +34,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"owner" IN SCHEMA public GRANT SELECT, INSERT
 ALTER DEFAULT PRIVILEGES FOR ROLE :"owner" IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO :"app";
 SQL
   if [ "$unit" = eval ]; then
-    psql -q -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname eval_db -v ro_password="$(password eval_ro)" <<'SQL'
+    RO_PASSWORD="$(password eval_ro)" psql -q -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname eval_db <<'SQL'
+\getenv ro_password RO_PASSWORD
 SELECT 'CREATE ROLE eval_ro LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'eval_ro')\gexec
 ALTER ROLE eval_ro PASSWORD :'ro_password';
 SET client_min_messages TO warning;

@@ -10,6 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 type failer interface {
@@ -57,7 +58,8 @@ func fakeBackend() *backend {
 
 func postgresBackend(t *testing.T) *backend {
 	t.Helper()
-	pool := schemaPool(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
 	return &backend{
 		repo: store.NewPostgresReferralRepo(pool),
 		outbox: func(t failer) []published {
@@ -77,7 +79,7 @@ func postgresBackend(t *testing.T) *backend {
 		},
 		reset: func(t failer) {
 			t.Helper()
-			if _, err := pool.Exec(context.Background(), `TRUNCATE referral_codes, referrals, referral_rewards, referral_accounts,
+			if _, err := owner.Exec(context.Background(), `TRUNCATE referral_codes, referrals, referral_rewards, referral_accounts,
 				referral_buyer_orders, referral_processed_events, referral_outbox_events`); err != nil {
 				t.Fatalf("reset tables: %v", err)
 			}

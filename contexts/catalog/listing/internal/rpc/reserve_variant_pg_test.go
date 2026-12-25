@@ -9,16 +9,11 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres(t *testing.T) {
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	pool, err := pgxpool.New(t.Context(), dsn)
+	pool, err := pgxpool.New(t.Context(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("pool: %v", err)
 	}

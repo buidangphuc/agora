@@ -55,6 +55,7 @@ spec:
       labels:
         app: verification
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: verification
           image: "localhost:5001/agora-verification:local"
