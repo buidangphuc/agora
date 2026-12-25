@@ -44,6 +44,18 @@ describe("parseAuditFilters", () => {
     expect(r.params.action).toBeUndefined();
   });
 
+  it.each([
+    { target_type: "Listing" },
+    { target_type: "campaign" },
+    { action: "Review.hide" },
+    { action: "toString" },
+  ])("refuses %j, which is not in the catalogue", (searchParams) => {
+    const r = parseAuditFilters(searchParams);
+    expect(r.error).toBe("unknown_filter");
+    expect(r.params).toEqual({});
+    expect(r.filters).toEqual({});
+  });
+
   it("trims surrounding whitespace and takes the first value of an array (Empty and whitespace filters are omitted)", () => {
     const r = parseAuditFilters({
       actor_id: ["  a-1 ", "a-2"],
@@ -71,10 +83,10 @@ describe("parseAuditFilters", () => {
 
   it("keeps a value of exactly 128 chars and caps 129 (Oversized value is capped)", () => {
     expect(
-      parseAuditFilters({ action: "a".repeat(128) }).filters.action,
+      parseAuditFilters({ target_id: "a".repeat(128) }).filters.targetId,
     ).toHaveLength(128);
     expect(
-      parseAuditFilters({ action: "a".repeat(129) }).filters.action,
+      parseAuditFilters({ target_id: "a".repeat(129) }).filters.targetId,
     ).toHaveLength(128);
   });
 
