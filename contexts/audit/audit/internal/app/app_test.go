@@ -185,7 +185,7 @@ func TestRunWriteIsCommittedToPostgres(t *testing.T) {
 
 	var n int
 	if err := conn(t, url).QueryRow(context.Background(),
-		"SELECT count(*) FROM audit_events WHERE action = 'listing.publish' AND actor_id = 'actor-durable'").Scan(&n); err != nil {
+		"SELECT count(*) FROM audit_events WHERE action = 'listing.moderate' AND actor_id = 'actor-durable'").Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 1 {
