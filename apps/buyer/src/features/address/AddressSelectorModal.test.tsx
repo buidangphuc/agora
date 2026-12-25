@@ -37,9 +37,10 @@ function addr(id: string, name: string, isDefault = false): ViewAddress {
     recipientName: name,
     phone: "0900000000",
     street: "1 Đường A",
-    ward: "P1",
-    district: "Q1",
-    city: "Hồ Chí Minh",
+    province: 79,
+    provinceName: "Hồ Chí Minh",
+    wardCode: "26740",
+    wardName: "P1",
     isDefault,
   };
 }

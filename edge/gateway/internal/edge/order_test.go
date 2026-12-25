@@ -100,7 +100,7 @@ func TestOrderForwarderCalculateShippingFeeAnonymous(t *testing.T) {
 	if res.Msg.GetShippingFee() != 35000 {
 		t.Fatalf("quote not returned: %v", res.Msg)
 	}
-	if up.calls != 1 || up.got.GetCity() != "Cần Thơ" || up.got.GetItemsSubtotal() != 100000 {
+	if up.calls != 1 || up.got.GetProvince() != identityv1.Province_PROVINCE_CAN_THO || up.got.GetItemsSubtotal() != 100000 {
 		t.Fatalf("order client got calls=%d req=%v", up.calls, up.got)
 	}
 }

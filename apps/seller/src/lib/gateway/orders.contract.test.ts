@@ -37,9 +37,10 @@ it("getOrder reads a generated GetOrderResponse", async () => {
               recipientName: "Nguyễn Văn A",
               phone: "0900000000",
               street: "1 Lê Lợi",
-              ward: "Bến Nghé",
-              district: "Quận 1",
-              city: "Hồ Chí Minh",
+              province: 79,
+              provinceName: "Hồ Chí Minh",
+              wardCode: "26740",
+              wardName: "Bến Nghé",
             },
             items: [
               {
@@ -70,7 +71,7 @@ it("getOrder reads a generated GetOrderResponse", async () => {
     paymentMethodText: "Thanh toán khi nhận hàng (COD)",
     recipientName: "Nguyễn Văn A",
     phone: "0900000000",
-    addressFull: "1 Lê Lợi, Bến Nghé, Quận 1, Hồ Chí Minh",
+    addressFull: "1 Lê Lợi, Bến Nghé, Hồ Chí Minh",
     items: [
       {
         id: "i1",
