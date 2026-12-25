@@ -47,7 +47,7 @@ none
 
 - Two statements by primary key more per consumed event in Postgres, two commands more in Redis. The same two statements per guarded call.
 - A publish looks its users up twice, 1000 per command.
-- A plan change holds the lock of its seller during the charge, as it already holds the subscription row, so the erasure waits for at most that call.
+- A plan change holds the lock of its seller during the charge, as it already holds the subscription row, so the erasure of that seller waits for at most that call (`UPSTREAM_PAYMENT_TIMEOUT`).
 - Events of one user do not wait for each other. They wait only for the erasure of the same user, and the erasure for them.
 - The lock of a user is taken before any row, so an event and an erasure cannot deadlock.
 - The store of remembered users grows by one row or set member per erased user.
