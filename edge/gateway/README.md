@@ -40,6 +40,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
+`PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
+
 `PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.

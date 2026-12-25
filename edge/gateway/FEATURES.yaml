@@ -5064,3 +5064,35 @@ features:
       unit:
         - "edge/gateway/internal/edge/cockpit_roster_test.go::TestCockpitRosterCoversEveryServedService"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment-methods-edge.a-visitor-reads-the-list
+    title: "Payment methods edge: a visitor reads the list"
+    persona: guest
+    priority: P1
+    entry_route: /
+    services: [gateway, payment]
+    acceptance:
+      - "When a request without a token calls ListPaymentMethods through the gateway"
+      - "Then the gateway answers 200 with the methods of payment in the same order"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_methods_test.go::TestListPaymentMethodsIsOpenToVisitors"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment-methods-edge.a-failed-read-is-tried-again
+    title: "Payment methods edge: a failed read is tried again"
+    persona: guest
+    priority: P1
+    entry_route: /
+    services: [gateway, payment]
+    acceptance:
+      - "When payment answers `unavailable` to every call and the gateway may retry 2 times"
+      - "Then payment receives exactly 3 calls and the caller gets 503"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_methods_test.go::TestListPaymentMethodsIsRetriedAsARead"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."

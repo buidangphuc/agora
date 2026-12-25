@@ -18,16 +18,23 @@ type Outcome struct {
 }
 
 type Provider interface {
+	Methods() []store.PaymentMethod
 	Settle(ctx context.Context, tx store.PaymentTransaction, simulateSuccess bool) (Outcome, error)
 }
 
 type liveProvider struct{}
+
+func (liveProvider) Methods() []store.PaymentMethod { return nil }
 
 func (liveProvider) Settle(context.Context, store.PaymentTransaction, bool) (Outcome, error) {
 	return Outcome{}, status.Error(codes.FailedPrecondition, "mock payments are disabled")
 }
 
 type fixtureProvider struct{}
+
+func (fixtureProvider) Methods() []store.PaymentMethod {
+	return []store.PaymentMethod{store.PaymentMethodMockMoMo, store.PaymentMethodMockBank, store.PaymentMethodMockCard}
+}
 
 func (fixtureProvider) Settle(_ context.Context, tx store.PaymentTransaction, simulateSuccess bool) (Outcome, error) {
 	if simulateSuccess {
