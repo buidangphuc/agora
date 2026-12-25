@@ -30,7 +30,9 @@ beforeEach(() => {
 
 function save(id: string, stock: number) {
   const form = new FormData();
-  const variants = JSON.stringify([{ name: "Red", stock }]);
+  const variants = JSON.stringify([
+    { options: [{ group: "color", value: "", customText: "Red" }], stock },
+  ]);
   const fields = { id, title: "Phone", price: "1000", stock: "1", variants };
   for (const [name, value] of Object.entries({ ...fields, categoryId: "c1" })) {
     form.set(name, value);

@@ -158,7 +158,7 @@ message ClassifyTagsRequest {
   string description = 2;
   string category_id = 3;  // optional hint
   // Optional. When present each variant is classified for its own dimensions
-  // (color, capacity, size, ...) in addition to the listing's SPU tags.
+  // (capacity, ram, material, ...) in addition to the listing's SPU tags.
   repeated ClassifyVariant variants = 4;
 }
 
@@ -166,7 +166,7 @@ message ClassifyTagsRequest {
 message ClassifiedTag {
   string slug = 1;         // e.g. "bluetooth-5-3"
   string name = 2;         // display name, e.g. "Bluetooth 5.3"
-  string facet_group = 3;  // e.g. "connectivity", "color", "capacity"
+  string facet_group = 3;  // e.g. "connectivity", "capacity"; never color or size
   double confidence = 4;   // 0..1
 }
 

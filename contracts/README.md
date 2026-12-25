@@ -61,6 +61,11 @@ their own copy with it.
 | `recommendation-tiers.json` | `ai` (candidate ladder), `analytics` (fallback share) |
 | `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
 
+`contracts/variant-options/options.json` is different: it is not test data. It holds the colours and sizes a seller can choose, their
+labels and their categories. `listing` and `search` read it through the Go package in that folder, the apps through
+`@fe-platform/contract/variant-options`. A change of the list is a change of this file. A removed value makes a stored variant
+fail on its next save until the seller picks another.
+
 ## Build, test and lint
 
 Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are in the root `Makefile`; run them from the repository root.

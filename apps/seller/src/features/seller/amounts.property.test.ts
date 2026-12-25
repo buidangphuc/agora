@@ -38,8 +38,9 @@ function saveListing(fields: Record<string, string>) {
   return saveListingAction({ ok: false, message: "" }, form);
 }
 
+const red = [{ group: "color", value: "", customText: "Red" }];
 const variants = (amount: string) =>
-  `[{"name":"Red","price":1000},{"name":"Blue","price":${amount}}]`;
+  `[{"options":[{"group":"color","value":"","customText":"Red"}],"price":1000},{"options":[{"group":"color","value":"","customText":"Blue"}],"price":${amount}}]`;
 
 const senders: Record<string, (amount: string) => Promise<Outcome>> = {
   "new listing price": async (amount) => {
@@ -171,7 +172,9 @@ describe.each(Object.entries(senders))("%s", (name, send) => {
 
 it("a variant without its own price is sent with 0, the price of the listing", async () => {
   resetRpc();
-  const res = await saveListing({ variants: '[{"name":"Red"}]' });
+  const res = await saveListing({
+    variants: JSON.stringify([{ options: red }]),
+  });
   expect(res.ok).toBe(true);
   expect(rpc.createListing.mock.calls[0][0].listing.variants[0].price).toBe(0n);
 });

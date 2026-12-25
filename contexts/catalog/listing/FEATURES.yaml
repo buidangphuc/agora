@@ -5503,6 +5503,147 @@ features:
         - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_NewerListingChangedReplacesStock"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.options.every-unit-reads-the-same-list
+    title: "Every unit reads the same list"
+    persona: seller
+    priority: P1
+    summary: "Every unit reads the same list (change variant-options)"
+    entry_route: /seller/new
+    services: [listing, search, seller, buyer]
+    acceptance:
+      - "When the list is loaded by the Go units and by the web apps"
+      - "Then every group of the contract enum has a group in the list, every value has a label, and every category exists in `listing`"
+    tags: [listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/variant-options/options_test.go::TestListedGroupsAndValues"
+        - "packages/web/contract/src/variant-options.test.ts::is the file of the contract"
+      integration:
+        - "contexts/catalog/listing/internal/store/variant_options_pg_test.go::TestVariantOptionCategoriesExist_Postgres"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.a-broken-list-is-refused
+    title: "A broken list is refused"
+    persona: seller
+    priority: P1
+    summary: "A broken list is refused (change variant-options)"
+    entry_route: /seller/new
+    services: [listing, search]
+    acceptance:
+      - "When the list has a repeated slug in a group, a value without a label, or a malformed slug"
+      - "Then loading it fails with an error that names the value"
+    tags: [listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/variant-options/options_test.go::TestParseRefusesABrokenList"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.the-options-name-the-variant
+    title: "The options name the variant"
+    persona: seller
+    priority: P1
+    summary: "The options name the variant (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When a seller creates a listing in `cat-fashion` with a variant of size `l` and colour `do` and the name \"abc\""
+      - "Then the stored variant and the `ListingChanged` event have both options and the name \"Đỏ / L\""
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_options_test.go::TestVariantOptionsNameTheVariant"
+      integration:
+        - "contexts/catalog/listing/internal/store/variant_options_pg_test.go::TestVariantOptions_Postgres"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.a-free-text-stays-a-custom-option
+    title: "A free text stays a custom option"
+    persona: seller
+    priority: P1
+    summary: "A free text stays a custom option (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When a seller sends the custom size \" 256GB \" with the colour `den` for a listing in `cat-electronics`"
+      - "Then the variant has the name \"Đen / 256GB\" and its size option is the custom text \"256GB\""
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_options_test.go::TestVariantOptionsNameTheVariant"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.options-outside-the-list-are-refused
+    title: "Options outside the list are refused"
+    persona: seller
+    priority: P1
+    summary: "Options outside the list are refused (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When a seller creates or updates a listing with an unknown value, a value of another category, an unspecified group, a repeated group, a variant without options, or a custom text that is blank, longer than 50 characters or has a control character"
+      - "Then the call fails with `INVALID_ARGUMENT` and nothing is stored"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_options_test.go::TestVariantOptionsRefused"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.the-write-scope-comes-first
+    title: "A caller without the write scope is refused before the options are checked"
+    persona: seller
+    priority: P1
+    summary: "A caller without the write scope is refused before the options are checked (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When a user without the scope `listing.write` calls `CreateListing` with an unknown option value"
+      - "Then the call fails with `PERMISSION_DENIED`"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_options_test.go::TestVariantOptionsNeedTheWriteScope"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.every-seeded-variant-has-listed-options
+    title: "Every seeded variant has listed options"
+    persona: seller
+    priority: P1
+    summary: "Every seeded variant has listed options (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When the seed catalogue is checked against `contracts/variant-options/options.json`"
+      - "Then every variant has one or two options, each listed for the category of its product or a custom text of at most 50 characters"
+    tags: [listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/seed/tests/test_seed_variant_options.py::test_every_seeded_variant_has_options_listing_accepts"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.a-seeded-option-outside-the-list-is-reported
+    title: "A seeded option outside the list is reported"
+    persona: seller
+    priority: P1
+    summary: "A seeded option outside the list is reported (change variant-options)"
+    entry_route: /seller/new
+    services: [listing]
+    acceptance:
+      - "When a seeded variant has the size `l` in `cat-home`, or a custom text of 51 characters"
+      - "Then the check fails and names the option"
+    tags: [listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/seed/tests/test_seed_variant_options.py::test_an_option_outside_the_list_is_reported"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.stock-edits.an-update-keeps-variant-ids-and-their-stock
     title: "An update keeps variant ids and their stock"
     persona: seller

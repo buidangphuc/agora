@@ -101,7 +101,7 @@ func TestUpdateListingRemovingReservedVariantIsFailedPrecondition(t *testing.T) 
 	}
 	withoutV1 := &listingv1.UpdateListingRequest{Listing: &listingv1.Listing{
 		Id: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
-		Variants: []*listingv1.Variant{{Id: "V2", Name: "v2", Price: 100}},
+		Variants: []*listingv1.Variant{{Id: "V2", Options: named("v2"), Price: 100}},
 	}}
 	if _, err := h.UpdateListing(ownerCtx(), withoutV1); status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("code = %v (%v), want FailedPrecondition", status.Code(err), err)
@@ -210,17 +210,17 @@ func TestCreateListingStockAndVariantPriceBounds(t *testing.T) {
 		t.Fatalf("stock -1: code = %v, want InvalidArgument", status.Code(err))
 	}
 	negVariantStock := okListing()
-	negVariantStock.Variants = []*listingv1.Variant{{Name: "v", Stock: -1}}
+	negVariantStock.Variants = []*listingv1.Variant{{Options: named("v"), Stock: -1}}
 	if _, err := h.CreateListing(ownerCtx(), createReq(negVariantStock)); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("variant stock -1: code = %v, want InvalidArgument", status.Code(err))
 	}
 	negPrice := okListing()
-	negPrice.Variants = []*listingv1.Variant{{Name: "v", Price: -1}}
+	negPrice.Variants = []*listingv1.Variant{{Options: named("v"), Price: -1}}
 	if _, err := h.CreateListing(ownerCtx(), createReq(negPrice)); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("variant price -1: code = %v, want InvalidArgument", status.Code(err))
 	}
 	zero := okListing()
-	zero.Variants = []*listingv1.Variant{{Name: "v", Price: 0, Stock: 2}}
+	zero.Variants = []*listingv1.Variant{{Options: named("v"), Price: 0, Stock: 2}}
 	resp, err := h.CreateListing(ownerCtx(), createReq(zero))
 	if err != nil {
 		t.Fatalf("variant price 0: %v", err)

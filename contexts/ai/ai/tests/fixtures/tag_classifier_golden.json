@@ -422,7 +422,7 @@
    ]
   },
   {
-   "name": "classify_short_synonym_false_positive",
+   "name": "classify_short_words_are_no_tags",
    "steps": [
     {
      "op": "classify_tags",
@@ -432,55 +432,9 @@
       "top_k": 30
      },
      "response": {
-      "canonical_tags": [
-       {
-        "tag_id": "tag-col-black-matte",
-        "name": "Màu Đen Nhám",
-        "slug": "den-nham",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "den nham",
-         "matte black",
-         "den",
-         "mau den",
-         "black"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 7200,
-        "conversion_lift": 0.19
-       },
-       {
-        "tag_id": "tag-size-s",
-        "name": "Size S",
-        "slug": "size-s",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size s",
-         "s",
-         "co s"
-        ],
-        "occurrence_count": 220,
-        "search_volume": 2500,
-        "conversion_lift": 0.12
-       }
-      ],
+      "canonical_tags": [],
       "candidate_tags": [],
-      "suggested_facet_filters": {
-       "color": [
-        "den-nham"
-       ],
-       "size": [
-        "size-s"
-       ]
-      },
+      "suggested_facet_filters": {},
       "category_id": "cat-fashion",
       "execution_time_ms": 0.0
      }
@@ -899,25 +853,6 @@
           "occurrence_count": 340,
           "search_volume": 6800,
           "conversion_lift": 0.24
-         },
-         {
-          "tag_id": "tag-col-titan-natural",
-          "name": "Màu Titan Tự Nhiên",
-          "slug": "titan-tu-nhien",
-          "facet_group": "color",
-          "category_id": "cat-electronics",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "titan tu nhien",
-           "natural titanium",
-           "mau titan",
-           "titan xam"
-          ],
-          "occurrence_count": 120,
-          "search_volume": 5600,
-          "conversion_lift": 0.28
          }
         ],
         "inherited_spu_tags": [
@@ -979,30 +914,10 @@
           "occurrence_count": 340,
           "search_volume": 6800,
           "conversion_lift": 0.24
-         },
-         {
-          "tag_id": "tag-col-titan-natural",
-          "name": "Màu Titan Tự Nhiên",
-          "slug": "titan-tu-nhien",
-          "facet_group": "color",
-          "category_id": "cat-electronics",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "titan tu nhien",
-           "natural titanium",
-           "mau titan",
-           "titan xam"
-          ],
-          "occurrence_count": 120,
-          "search_volume": 5600,
-          "conversion_lift": 0.28
          }
         ],
         "variant_facets": {
-         "capacity": "256gb",
-         "color": "titan-tu-nhien"
+         "capacity": "256gb"
         }
        },
        {
@@ -1031,26 +946,6 @@
           "occurrence_count": 180,
           "search_volume": 3900,
           "conversion_lift": 0.2
-         },
-         {
-          "tag_id": "tag-col-navy",
-          "name": "Màu Xanh Navy",
-          "slug": "xanh-navy",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "xanh navy",
-           "navy",
-           "xanh dam",
-           "xanh bien dam",
-           "blue navy"
-          ],
-          "occurrence_count": 150,
-          "search_volume": 3100,
-          "conversion_lift": 0.14
          }
         ],
         "inherited_spu_tags": [
@@ -1112,31 +1007,10 @@
           "occurrence_count": 180,
           "search_volume": 3900,
           "conversion_lift": 0.2
-         },
-         {
-          "tag_id": "tag-col-navy",
-          "name": "Màu Xanh Navy",
-          "slug": "xanh-navy",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "xanh navy",
-           "navy",
-           "xanh dam",
-           "xanh bien dam",
-           "blue navy"
-          ],
-          "occurrence_count": 150,
-          "search_volume": 3100,
-          "conversion_lift": 0.14
          }
         ],
         "variant_facets": {
-         "capacity": "512gb",
-         "color": "xanh-navy"
+         "capacity": "512gb"
         }
        }
       ],
@@ -1147,10 +1021,6 @@
        "capacity": [
         "256gb",
         "512gb"
-       ],
-       "color": [
-        "titan-tu-nhien",
-        "xanh-navy"
        ]
       },
       "nested_opensearch_doc": {
@@ -1170,10 +1040,6 @@
         "capacity": [
          "256gb",
          "512gb"
-        ],
-        "color": [
-         "titan-tu-nhien",
-         "xanh-navy"
         ]
        },
        "variants": [
@@ -1185,13 +1051,11 @@
          "stock": 12,
          "is_in_stock": true,
          "facets": {
-          "capacity": "256gb",
-          "color": "titan-tu-nhien"
+          "capacity": "256gb"
          },
          "tags": [
           "chong-nuoc-ipx7",
-          "256gb",
-          "titan-tu-nhien"
+          "256gb"
          ]
         },
         {
@@ -1202,13 +1066,11 @@
          "stock": 5,
          "is_in_stock": true,
          "facets": {
-          "capacity": "512gb",
-          "color": "xanh-navy"
+          "capacity": "512gb"
          },
          "tags": [
           "chong-nuoc-ipx7",
-          "512gb",
-          "xanh-navy"
+          "512gb"
          ]
         }
        ]
@@ -1316,46 +1178,7 @@
         "price": 199000,
         "stock": 3,
         "is_in_stock": true,
-        "sku_specific_tags": [
-         {
-          "tag_id": "tag-col-black-matte",
-          "name": "Màu Đen Nhám",
-          "slug": "den-nham",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "den nham",
-           "matte black",
-           "den",
-           "mau den",
-           "black"
-          ],
-          "occurrence_count": 280,
-          "search_volume": 7200,
-          "conversion_lift": 0.19
-         },
-         {
-          "tag_id": "tag-size-l",
-          "name": "Size L",
-          "slug": "size-l",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size l",
-           "l",
-           "co l"
-          ],
-          "occurrence_count": 350,
-          "search_volume": 5100,
-          "conversion_lift": 0.22
-         }
-        ],
+        "sku_specific_tags": [],
         "inherited_spu_tags": [
          {
           "tag_id": "tag-cotton-100",
@@ -1482,50 +1305,9 @@
           "occurrence_count": 98,
           "search_volume": 4100,
           "conversion_lift": 0.21
-         },
-         {
-          "tag_id": "tag-col-black-matte",
-          "name": "Màu Đen Nhám",
-          "slug": "den-nham",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "den nham",
-           "matte black",
-           "den",
-           "mau den",
-           "black"
-          ],
-          "occurrence_count": 280,
-          "search_volume": 7200,
-          "conversion_lift": 0.19
-         },
-         {
-          "tag_id": "tag-size-l",
-          "name": "Size L",
-          "slug": "size-l",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size l",
-           "l",
-           "co l"
-          ],
-          "occurrence_count": 350,
-          "search_volume": 5100,
-          "conversion_lift": 0.22
          }
         ],
-        "variant_facets": {
-         "color": "den-nham",
-         "size": "size-l"
-        }
+        "variant_facets": {}
        }
       ],
       "spu_facet_filters": {
@@ -1537,12 +1319,6 @@
        ],
        "style": [
         "form-rong-oversize"
-       ],
-       "color": [
-        "den-nham"
-       ],
-       "size": [
-        "size-l"
        ]
       },
       "nested_opensearch_doc": {
@@ -1566,12 +1342,6 @@
         ],
         "style": [
          "form-rong-oversize"
-        ],
-        "color": [
-         "den-nham"
-        ],
-        "size": [
-         "size-l"
         ]
        },
        "variants": [
@@ -1582,16 +1352,11 @@
          "price": 199000,
          "stock": 3,
          "is_in_stock": true,
-         "facets": {
-          "color": "den-nham",
-          "size": "size-l"
-         },
+         "facets": {},
          "tags": [
           "100-cotton-premium",
           "chong-tia-uv-upf50",
-          "form-rong-oversize",
-          "den-nham",
-          "size-l"
+          "form-rong-oversize"
          ]
         }
        ]
@@ -1684,26 +1449,7 @@
         "price": 0,
         "stock": 0,
         "is_in_stock": false,
-        "sku_specific_tags": [
-         {
-          "tag_id": "tag-size-m",
-          "name": "Size M",
-          "slug": "size-m",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size m",
-           "m",
-           "co m"
-          ],
-          "occurrence_count": 310,
-          "search_volume": 4600,
-          "conversion_lift": 0.2
-         }
-        ],
+        "sku_specific_tags": [],
         "inherited_spu_tags": [
          {
           "tag_id": "tag-cotton-100",
@@ -1786,29 +1532,9 @@
           "occurrence_count": 98,
           "search_volume": 4100,
           "conversion_lift": 0.21
-         },
-         {
-          "tag_id": "tag-size-m",
-          "name": "Size M",
-          "slug": "size-m",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size m",
-           "m",
-           "co m"
-          ],
-          "occurrence_count": 310,
-          "search_volume": 4600,
-          "conversion_lift": 0.2
          }
         ],
-        "variant_facets": {
-         "size": "size-m"
-        }
+        "variant_facets": {}
        },
        {
         "variant_id": "v-b",
@@ -1817,46 +1543,7 @@
         "price": 150000,
         "stock": 0,
         "is_in_stock": false,
-        "sku_specific_tags": [
-         {
-          "tag_id": "tag-col-white-pearl",
-          "name": "Màu Trắng Ngọc Trai",
-          "slug": "trang-ngoc-trai",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "trang ngoc trai",
-           "trang",
-           "pearl white",
-           "mau trang",
-           "white"
-          ],
-          "occurrence_count": 190,
-          "search_volume": 4400,
-          "conversion_lift": 0.16
-         },
-         {
-          "tag_id": "tag-size-xl",
-          "name": "Size XL",
-          "slug": "size-xl",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size xl",
-           "xl",
-           "co xl"
-          ],
-          "occurrence_count": 280,
-          "search_volume": 3800,
-          "conversion_lift": 0.18
-         }
-        ],
+        "sku_specific_tags": [],
         "inherited_spu_tags": [
          {
           "tag_id": "tag-cotton-100",
@@ -1939,50 +1626,9 @@
           "occurrence_count": 98,
           "search_volume": 4100,
           "conversion_lift": 0.21
-         },
-         {
-          "tag_id": "tag-col-white-pearl",
-          "name": "Màu Trắng Ngọc Trai",
-          "slug": "trang-ngoc-trai",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "trang ngoc trai",
-           "trang",
-           "pearl white",
-           "mau trang",
-           "white"
-          ],
-          "occurrence_count": 190,
-          "search_volume": 4400,
-          "conversion_lift": 0.16
-         },
-         {
-          "tag_id": "tag-size-xl",
-          "name": "Size XL",
-          "slug": "size-xl",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size xl",
-           "xl",
-           "co xl"
-          ],
-          "occurrence_count": 280,
-          "search_volume": 3800,
-          "conversion_lift": 0.18
          }
         ],
-        "variant_facets": {
-         "color": "trang-ngoc-trai",
-         "size": "size-xl"
-        }
+        "variant_facets": {}
        },
        {
         "variant_id": "v-c",
@@ -1991,26 +1637,7 @@
         "price": 120000,
         "stock": 7,
         "is_in_stock": true,
-        "sku_specific_tags": [
-         {
-          "tag_id": "tag-size-s",
-          "name": "Size S",
-          "slug": "size-s",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size s",
-           "s",
-           "co s"
-          ],
-          "occurrence_count": 220,
-          "search_volume": 2500,
-          "conversion_lift": 0.12
-         }
-        ],
+        "sku_specific_tags": [],
         "inherited_spu_tags": [
          {
           "tag_id": "tag-cotton-100",
@@ -2093,29 +1720,9 @@
           "occurrence_count": 98,
           "search_volume": 4100,
           "conversion_lift": 0.21
-         },
-         {
-          "tag_id": "tag-size-s",
-          "name": "Size S",
-          "slug": "size-s",
-          "facet_group": "size",
-          "category_id": "cat-fashion",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "size s",
-           "s",
-           "co s"
-          ],
-          "occurrence_count": 220,
-          "search_volume": 2500,
-          "conversion_lift": 0.12
          }
         ],
-        "variant_facets": {
-         "size": "size-s"
-        }
+        "variant_facets": {}
        }
       ],
       "spu_facet_filters": {
@@ -2124,14 +1731,6 @@
        ],
        "style": [
         "form-rong-oversize"
-       ],
-       "size": [
-        "size-m",
-        "size-s",
-        "size-xl"
-       ],
-       "color": [
-        "trang-ngoc-trai"
        ]
       },
       "nested_opensearch_doc": {
@@ -2151,14 +1750,6 @@
         ],
         "style": [
          "form-rong-oversize"
-        ],
-        "size": [
-         "size-m",
-         "size-s",
-         "size-xl"
-        ],
-        "color": [
-         "trang-ngoc-trai"
         ]
        },
        "variants": [
@@ -2169,13 +1760,10 @@
          "price": 0,
          "stock": 0,
          "is_in_stock": false,
-         "facets": {
-          "size": "size-m"
-         },
+         "facets": {},
          "tags": [
           "100-cotton-premium",
-          "form-rong-oversize",
-          "size-m"
+          "form-rong-oversize"
          ]
         },
         {
@@ -2185,15 +1773,10 @@
          "price": 150000,
          "stock": 0,
          "is_in_stock": false,
-         "facets": {
-          "color": "trang-ngoc-trai",
-          "size": "size-xl"
-         },
+         "facets": {},
          "tags": [
           "100-cotton-premium",
-          "form-rong-oversize",
-          "trang-ngoc-trai",
-          "size-xl"
+          "form-rong-oversize"
          ]
         },
         {
@@ -2203,13 +1786,10 @@
          "price": 120000,
          "stock": 7,
          "is_in_stock": true,
-         "facets": {
-          "size": "size-s"
-         },
+         "facets": {},
          "tags": [
           "100-cotton-premium",
-          "form-rong-oversize",
-          "size-s"
+          "form-rong-oversize"
          ]
         }
        ]
@@ -2247,61 +1827,13 @@
         "price": 0,
         "stock": 0,
         "is_in_stock": false,
-        "sku_specific_tags": [
-         {
-          "tag_id": "tag-col-black-matte",
-          "name": "Màu Đen Nhám",
-          "slug": "den-nham",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "den nham",
-           "matte black",
-           "den",
-           "mau den",
-           "black"
-          ],
-          "occurrence_count": 280,
-          "search_volume": 7200,
-          "conversion_lift": 0.19
-         }
-        ],
+        "sku_specific_tags": [],
         "inherited_spu_tags": [],
-        "all_effective_tags": [
-         {
-          "tag_id": "tag-col-black-matte",
-          "name": "Màu Đen Nhám",
-          "slug": "den-nham",
-          "facet_group": "color",
-          "category_id": "all",
-          "status": "promoted",
-          "confidence": 1.0,
-          "is_canonical": true,
-          "synonyms": [
-           "den nham",
-           "matte black",
-           "den",
-           "mau den",
-           "black"
-          ],
-          "occurrence_count": 280,
-          "search_volume": 7200,
-          "conversion_lift": 0.19
-         }
-        ],
-        "variant_facets": {
-         "color": "den-nham"
-        }
+        "all_effective_tags": [],
+        "variant_facets": {}
        }
       ],
-      "spu_facet_filters": {
-       "color": [
-        "den-nham"
-       ]
-      },
+      "spu_facet_filters": {},
       "nested_opensearch_doc": {
        "title": "Ốp lưng điện thoại",
        "category_id": "",
@@ -2310,11 +1842,7 @@
        "total_stock": 0,
        "is_in_stock": false,
        "spu_tags": [],
-       "spu_facets": {
-        "color": [
-         "den-nham"
-        ]
-       },
+       "spu_facets": {},
        "variants": [
         {
          "variant_id": "var-1",
@@ -2323,12 +1851,8 @@
          "price": 0,
          "stock": 0,
          "is_in_stock": false,
-         "facets": {
-          "color": "den-nham"
-         },
-         "tags": [
-          "den-nham"
-         ]
+         "facets": {},
+         "tags": []
         }
        ]
       },
@@ -2409,7 +1933,7 @@
        }
       ],
       "total": 1,
-      "canonical_count": 25,
+      "canonical_count": 17,
       "candidate_count": 1
      }
     },
@@ -2474,7 +1998,7 @@
      "response": {
       "tags": [],
       "total": 0,
-      "canonical_count": 25,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     }
@@ -2663,7 +2187,7 @@
        }
       ],
       "total": 4,
-      "canonical_count": 25,
+      "canonical_count": 17,
       "candidate_count": 4
      }
     }
@@ -2751,7 +2275,7 @@
        }
       ],
       "total_promoted": 1,
-      "active_canonical_count": 26
+      "active_canonical_count": 18
      }
     },
     {
@@ -2820,7 +2344,7 @@
        }
       ],
       "total": 3,
-      "canonical_count": 26,
+      "canonical_count": 18,
       "candidate_count": 0
      }
     },
@@ -2935,7 +2459,7 @@
        }
       ],
       "total_promoted": 1,
-      "active_canonical_count": 26
+      "active_canonical_count": 18
      }
     },
     {
@@ -3008,7 +2532,7 @@
        }
       ],
       "total_promoted": 1,
-      "active_canonical_count": 25
+      "active_canonical_count": 17
      }
     },
     {
@@ -3042,7 +2566,7 @@
        }
       ],
       "total": 1,
-      "canonical_count": 25,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     },
@@ -3289,157 +2813,6 @@
         "conversion_lift": 0.18
        },
        {
-        "tag_id": "tag-col-titan-natural",
-        "name": "Màu Titan Tự Nhiên",
-        "slug": "titan-tu-nhien",
-        "facet_group": "color",
-        "category_id": "cat-electronics",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "titan tu nhien",
-         "natural titanium",
-         "mau titan",
-         "titan xam"
-        ],
-        "occurrence_count": 120,
-        "search_volume": 5600,
-        "conversion_lift": 0.28
-       },
-       {
-        "tag_id": "tag-col-navy",
-        "name": "Màu Xanh Navy",
-        "slug": "xanh-navy",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "xanh navy",
-         "navy",
-         "xanh dam",
-         "xanh bien dam",
-         "blue navy"
-        ],
-        "occurrence_count": 150,
-        "search_volume": 3100,
-        "conversion_lift": 0.14
-       },
-       {
-        "tag_id": "tag-col-black-matte",
-        "name": "Màu Đen Nhám",
-        "slug": "den-nham",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "den nham",
-         "matte black",
-         "den",
-         "mau den",
-         "black"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 7200,
-        "conversion_lift": 0.19
-       },
-       {
-        "tag_id": "tag-col-white-pearl",
-        "name": "Màu Trắng Ngọc Trai",
-        "slug": "trang-ngoc-trai",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "trang ngoc trai",
-         "trang",
-         "pearl white",
-         "mau trang",
-         "white"
-        ],
-        "occurrence_count": 190,
-        "search_volume": 4400,
-        "conversion_lift": 0.16
-       },
-       {
-        "tag_id": "tag-size-s",
-        "name": "Size S",
-        "slug": "size-s",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size s",
-         "s",
-         "co s"
-        ],
-        "occurrence_count": 220,
-        "search_volume": 2500,
-        "conversion_lift": 0.12
-       },
-       {
-        "tag_id": "tag-size-m",
-        "name": "Size M",
-        "slug": "size-m",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size m",
-         "m",
-         "co m"
-        ],
-        "occurrence_count": 310,
-        "search_volume": 4600,
-        "conversion_lift": 0.2
-       },
-       {
-        "tag_id": "tag-size-l",
-        "name": "Size L",
-        "slug": "size-l",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size l",
-         "l",
-         "co l"
-        ],
-        "occurrence_count": 350,
-        "search_volume": 5100,
-        "conversion_lift": 0.22
-       },
-       {
-        "tag_id": "tag-size-xl",
-        "name": "Size XL",
-        "slug": "size-xl",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size xl",
-         "xl",
-         "co xl"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 3800,
-        "conversion_lift": 0.18
-       },
-       {
         "tag_id": "tag-cotton-100",
         "name": "100% Cotton Premium",
         "slug": "100-cotton-premium",
@@ -3578,8 +2951,8 @@
         "conversion_lift": 0.2
        }
       ],
-      "total": 25,
-      "canonical_count": 25,
+      "total": 17,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     }
@@ -3595,138 +2968,6 @@
      },
      "response": {
       "tags": [
-       {
-        "tag_id": "tag-col-navy",
-        "name": "Màu Xanh Navy",
-        "slug": "xanh-navy",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "xanh navy",
-         "navy",
-         "xanh dam",
-         "xanh bien dam",
-         "blue navy"
-        ],
-        "occurrence_count": 150,
-        "search_volume": 3100,
-        "conversion_lift": 0.14
-       },
-       {
-        "tag_id": "tag-col-black-matte",
-        "name": "Màu Đen Nhám",
-        "slug": "den-nham",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "den nham",
-         "matte black",
-         "den",
-         "mau den",
-         "black"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 7200,
-        "conversion_lift": 0.19
-       },
-       {
-        "tag_id": "tag-col-white-pearl",
-        "name": "Màu Trắng Ngọc Trai",
-        "slug": "trang-ngoc-trai",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "trang ngoc trai",
-         "trang",
-         "pearl white",
-         "mau trang",
-         "white"
-        ],
-        "occurrence_count": 190,
-        "search_volume": 4400,
-        "conversion_lift": 0.16
-       },
-       {
-        "tag_id": "tag-size-s",
-        "name": "Size S",
-        "slug": "size-s",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size s",
-         "s",
-         "co s"
-        ],
-        "occurrence_count": 220,
-        "search_volume": 2500,
-        "conversion_lift": 0.12
-       },
-       {
-        "tag_id": "tag-size-m",
-        "name": "Size M",
-        "slug": "size-m",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size m",
-         "m",
-         "co m"
-        ],
-        "occurrence_count": 310,
-        "search_volume": 4600,
-        "conversion_lift": 0.2
-       },
-       {
-        "tag_id": "tag-size-l",
-        "name": "Size L",
-        "slug": "size-l",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size l",
-         "l",
-         "co l"
-        ],
-        "occurrence_count": 350,
-        "search_volume": 5100,
-        "conversion_lift": 0.22
-       },
-       {
-        "tag_id": "tag-size-xl",
-        "name": "Size XL",
-        "slug": "size-xl",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size xl",
-         "xl",
-         "co xl"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 3800,
-        "conversion_lift": 0.18
-       },
        {
         "tag_id": "tag-cotton-100",
         "name": "100% Cotton Premium",
@@ -3809,8 +3050,8 @@
         "conversion_lift": 0.11
        }
       ],
-      "total": 11,
-      "canonical_count": 25,
+      "total": 4,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     }
@@ -3822,92 +3063,89 @@
     {
      "op": "list_tags",
      "request": {
-      "facet_group": "color"
+      "facet_group": "capacity"
      },
      "response": {
       "tags": [
        {
-        "tag_id": "tag-col-titan-natural",
-        "name": "Màu Titan Tự Nhiên",
-        "slug": "titan-tu-nhien",
-        "facet_group": "color",
+        "tag_id": "tag-cap-128gb",
+        "name": "Bộ nhớ 128GB",
+        "slug": "128gb",
+        "facet_group": "capacity",
         "category_id": "cat-electronics",
         "status": "promoted",
         "confidence": 1.0,
         "is_canonical": true,
         "synonyms": [
-         "titan tu nhien",
-         "natural titanium",
-         "mau titan",
-         "titan xam"
+         "128gb",
+         "128g",
+         "128 gb",
+         "rom 128gb"
         ],
-        "occurrence_count": 120,
-        "search_volume": 5600,
-        "conversion_lift": 0.28
+        "occurrence_count": 210,
+        "search_volume": 4200,
+        "conversion_lift": 0.15
        },
        {
-        "tag_id": "tag-col-navy",
-        "name": "Màu Xanh Navy",
-        "slug": "xanh-navy",
-        "facet_group": "color",
-        "category_id": "all",
+        "tag_id": "tag-cap-256gb",
+        "name": "Bộ nhớ 256GB",
+        "slug": "256gb",
+        "facet_group": "capacity",
+        "category_id": "cat-electronics",
         "status": "promoted",
         "confidence": 1.0,
         "is_canonical": true,
         "synonyms": [
-         "xanh navy",
-         "navy",
-         "xanh dam",
-         "xanh bien dam",
-         "blue navy"
+         "256gb",
+         "256g",
+         "256 gb",
+         "rom 256gb"
         ],
-        "occurrence_count": 150,
-        "search_volume": 3100,
-        "conversion_lift": 0.14
+        "occurrence_count": 340,
+        "search_volume": 6800,
+        "conversion_lift": 0.24
        },
        {
-        "tag_id": "tag-col-black-matte",
-        "name": "Màu Đen Nhám",
-        "slug": "den-nham",
-        "facet_group": "color",
-        "category_id": "all",
+        "tag_id": "tag-cap-512gb",
+        "name": "Bộ nhớ 512GB",
+        "slug": "512gb",
+        "facet_group": "capacity",
+        "category_id": "cat-electronics",
         "status": "promoted",
         "confidence": 1.0,
         "is_canonical": true,
         "synonyms": [
-         "den nham",
-         "matte black",
-         "den",
-         "mau den",
-         "black"
+         "512gb",
+         "512g",
+         "512 gb",
+         "rom 512gb"
         ],
-        "occurrence_count": 280,
-        "search_volume": 7200,
-        "conversion_lift": 0.19
+        "occurrence_count": 180,
+        "search_volume": 3900,
+        "conversion_lift": 0.2
        },
        {
-        "tag_id": "tag-col-white-pearl",
-        "name": "Màu Trắng Ngọc Trai",
-        "slug": "trang-ngoc-trai",
-        "facet_group": "color",
-        "category_id": "all",
+        "tag_id": "tag-cap-1tb",
+        "name": "Bộ nhớ 1TB",
+        "slug": "1tb",
+        "facet_group": "capacity",
+        "category_id": "cat-electronics",
         "status": "promoted",
         "confidence": 1.0,
         "is_canonical": true,
         "synonyms": [
-         "trang ngoc trai",
-         "trang",
-         "pearl white",
-         "mau trang",
-         "white"
+         "1tb",
+         "1 tb",
+         "1024gb",
+         "rom 1tb"
         ],
-        "occurrence_count": 190,
-        "search_volume": 4400,
-        "conversion_lift": 0.16
+        "occurrence_count": 95,
+        "search_volume": 2100,
+        "conversion_lift": 0.18
        }
       ],
       "total": 4,
-      "canonical_count": 25,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     }
@@ -4116,157 +3354,6 @@
         "conversion_lift": 0.18
        },
        {
-        "tag_id": "tag-col-titan-natural",
-        "name": "Màu Titan Tự Nhiên",
-        "slug": "titan-tu-nhien",
-        "facet_group": "color",
-        "category_id": "cat-electronics",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "titan tu nhien",
-         "natural titanium",
-         "mau titan",
-         "titan xam"
-        ],
-        "occurrence_count": 120,
-        "search_volume": 5600,
-        "conversion_lift": 0.28
-       },
-       {
-        "tag_id": "tag-col-navy",
-        "name": "Màu Xanh Navy",
-        "slug": "xanh-navy",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "xanh navy",
-         "navy",
-         "xanh dam",
-         "xanh bien dam",
-         "blue navy"
-        ],
-        "occurrence_count": 150,
-        "search_volume": 3100,
-        "conversion_lift": 0.14
-       },
-       {
-        "tag_id": "tag-col-black-matte",
-        "name": "Màu Đen Nhám",
-        "slug": "den-nham",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "den nham",
-         "matte black",
-         "den",
-         "mau den",
-         "black"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 7200,
-        "conversion_lift": 0.19
-       },
-       {
-        "tag_id": "tag-col-white-pearl",
-        "name": "Màu Trắng Ngọc Trai",
-        "slug": "trang-ngoc-trai",
-        "facet_group": "color",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "trang ngoc trai",
-         "trang",
-         "pearl white",
-         "mau trang",
-         "white"
-        ],
-        "occurrence_count": 190,
-        "search_volume": 4400,
-        "conversion_lift": 0.16
-       },
-       {
-        "tag_id": "tag-size-s",
-        "name": "Size S",
-        "slug": "size-s",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size s",
-         "s",
-         "co s"
-        ],
-        "occurrence_count": 220,
-        "search_volume": 2500,
-        "conversion_lift": 0.12
-       },
-       {
-        "tag_id": "tag-size-m",
-        "name": "Size M",
-        "slug": "size-m",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size m",
-         "m",
-         "co m"
-        ],
-        "occurrence_count": 310,
-        "search_volume": 4600,
-        "conversion_lift": 0.2
-       },
-       {
-        "tag_id": "tag-size-l",
-        "name": "Size L",
-        "slug": "size-l",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size l",
-         "l",
-         "co l"
-        ],
-        "occurrence_count": 350,
-        "search_volume": 5100,
-        "conversion_lift": 0.22
-       },
-       {
-        "tag_id": "tag-size-xl",
-        "name": "Size XL",
-        "slug": "size-xl",
-        "facet_group": "size",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "size xl",
-         "xl",
-         "co xl"
-        ],
-        "occurrence_count": 280,
-        "search_volume": 3800,
-        "conversion_lift": 0.18
-       },
-       {
         "tag_id": "tag-cotton-100",
         "name": "100% Cotton Premium",
         "slug": "100-cotton-premium",
@@ -4405,8 +3492,8 @@
         "conversion_lift": 0.2
        }
       ],
-      "total": 25,
-      "canonical_count": 25,
+      "total": 17,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     }
@@ -4423,7 +3510,7 @@
      "response": {
       "tags": [],
       "total": 0,
-      "canonical_count": 25,
+      "canonical_count": 17,
       "candidate_count": 0
      }
     }

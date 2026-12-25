@@ -779,6 +779,59 @@ features:
         - "apps/seller/src/features/listing/listingLimits.test.ts::the highest initial stock is sent unchanged"
     notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.options.the-list-follows-the-category
+    title: "The list follows the category"
+    persona: seller
+    priority: P1
+    summary: "The list follows the category (change variant-options)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the seller adds a variant in `cat-fashion`, picks \"Đỏ\" and \"L\", and saves"
+      - "Then the saved listing has the options `do` and `l`"
+      - "And a listing in `cat-electronics` does not offer the size \"L\""
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/VariantOptionFields.test.tsx::sends the picked colour and size and offers only the values of the category"
+        - "apps/seller/src/lib/gateway/listings.test.ts::sends variant options and no name"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.options.other-needs-a-text
+    title: "Other needs a text"
+    persona: seller
+    priority: P1
+    summary: "Other needs a text (change variant-options)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the seller picks \"Khác\" for the size and leaves the text empty"
+      - "Then the field shows \"Nhập nội dung cho mục Khác.\" and no request is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/VariantOptionFields.test.tsx::asks for the text of Khác and sends no request without it"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.options.a-change-of-category-clears-values
+    title: "A change of category clears values it does not have"
+    persona: seller
+    priority: P1
+    summary: "A change of category clears values it does not have (change variant-options)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the seller changes the category from `cat-fashion` to `cat-electronics` after picking \"Đỏ\" and \"L\""
+      - "Then the colour stays \"Đỏ\" and the size is empty"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/VariantOptionFields.test.tsx::clears a value that the new category does not have"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.the-form-names-the-variant-over-a-maximum
     title: "The form names the variant over a maximum"
     persona: seller
