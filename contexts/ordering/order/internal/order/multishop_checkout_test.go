@@ -47,10 +47,10 @@ func (p *msPromo) ValidateAndReserve(_ context.Context, in *promotionv1.Validate
 	}
 	v, ok := p.catalog[in.GetCode()]
 	if !ok {
-		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "voucher not found"}, nil
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND}, nil
 	}
 	if v.scope == promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP && v.sellerID != in.GetSellerId() {
-		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "voucher belongs to another shop"}, nil
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER}, nil
 	}
 	p.active[in.GetReservationId()] = true
 	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: v.discount, VoucherId: "v_" + in.GetCode(), Scope: v.scope, SellerId: v.sellerID}, nil
@@ -227,7 +227,7 @@ func TestCreateOrderShopVoucherWrongShopAbortsAndReleases_MultishopCheckout(t *t
 	_, err := r.svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "",
 		order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "SHOPA"}, {SellerId: "sb", Code: "SHOPA"}}, "PLAT"))
 	if err == nil || !strings.Contains(err.Error(), "voucher belongs to another shop") {
-		t.Fatalf("want promotion's reason in the error, got %v", err)
+		t.Fatalf("want promotion's refusal in the error, got %v", err)
 	}
 	assertAbortedAndNothingHeld(t, r, promo, err)
 	if len(promo.reserveCalls()) < 2 {
@@ -241,8 +241,8 @@ func TestCreateOrderPlatformVoucherRefusedAbortsAndReleases_MultishopCheckout(t 
 
 	_, err := r.svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "",
 		order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "SHOPA"}}, "NOPE"))
-	if err == nil || !strings.Contains(err.Error(), "voucher not found") {
-		t.Fatalf("want promotion's reason in the error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "code_not_found") {
+		t.Fatalf("want promotion's refusal in the error, got %v", err)
 	}
 	assertAbortedAndNothingHeld(t, r, promo, err)
 	var shopHeld bool

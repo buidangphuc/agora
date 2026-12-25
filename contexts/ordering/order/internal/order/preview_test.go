@@ -393,7 +393,7 @@ func TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout(t *te
 	}
 	for _, v := range resp.GetVouchers() {
 		if !v.GetValid() {
-			t.Fatalf("voucher %s invalid: %s", v.GetCode(), v.GetReason())
+			t.Fatalf("voucher %s invalid: %s", v.GetCode(), v.GetRefusal())
 		}
 	}
 
@@ -503,7 +503,7 @@ func TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout(t *testi
 			if len(resp.GetVouchers()) != 1 {
 				t.Fatalf("vouchers = %v", resp.GetVouchers())
 			}
-			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetReason() == "" || v.GetDiscountAmount() != 0 {
+			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetRefusal() == 0 || v.GetDiscountAmount() != 0 {
 				t.Fatalf("voucher = %v, want invalid with a reason and no discount", v)
 			}
 			for _, g := range resp.GetGroups() {

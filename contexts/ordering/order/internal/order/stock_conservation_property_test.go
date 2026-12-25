@@ -66,7 +66,7 @@ type voucherBook struct {
 func (v voucherBook) ValidateAndReserve(_ context.Context, in *promotionv1.ValidateAndReserveRequest, _ ...grpc.CallOption) (*promotionv1.ValidateAndReserveResponse, error) {
 	voucher, ok := v.catalog[in.GetCode()]
 	if !ok || voucher.sellerID != in.GetSellerId() || !v.reserve(in.GetReservationId()) {
-		return &promotionv1.ValidateAndReserveResponse{Reason: "not valid"}, nil
+		return &promotionv1.ValidateAndReserveResponse{Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE}, nil
 	}
 	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: voucher.discount, Scope: voucher.scope, SellerId: voucher.sellerID}, nil
 }
