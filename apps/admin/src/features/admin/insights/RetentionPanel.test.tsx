@@ -29,7 +29,9 @@ const ok = (cohorts = [cohort()]) => ({
 describe("RetentionPanel", () => {
   // Scenario: Cohort rows
   it("renders cohort week, size and rates", () => {
-    render(<RetentionPanel result={ok() as never} accounts={DOWN} weeks={12} />);
+    render(
+      <RetentionPanel result={ok() as never} accounts={DOWN} weeks={12} />,
+    );
     const panel = screen.getByTestId("insights_retention");
     for (const t of ["2026-11-02", "40", "50.0%", "25.0%", "10.0%", "5.0%"])
       expect(panel.textContent).toContain(t);
@@ -37,7 +39,9 @@ describe("RetentionPanel", () => {
 
   // Scenario: Weekly-active series is shown in order
   it("renders weekly active in order", () => {
-    render(<RetentionPanel result={ok() as never} accounts={DOWN} weeks={12} />);
+    render(
+      <RetentionPanel result={ok() as never} accounts={DOWN} weeks={12} />,
+    );
     const text = screen.getByTestId("insights_retention").textContent ?? "";
     const a = text.indexOf("100.0%");
     const b = text.indexOf("60.0%");
@@ -93,7 +97,9 @@ describe("RetentionPanel", () => {
   });
 
   it("offers a GET form with the weeks selector", () => {
-    render(<RetentionPanel result={ok() as never} accounts={DOWN} weeks={26} />);
+    render(
+      <RetentionPanel result={ok() as never} accounts={DOWN} weeks={26} />,
+    );
     const form = screen.getByTestId("insights_retention").querySelector("form");
     expect(form?.getAttribute("method")?.toLowerCase()).toBe("get");
     expect(
@@ -103,7 +109,13 @@ describe("RetentionPanel", () => {
 
   // Scenario: No cohorts yet
   it("empty list shows the empty state", () => {
-    render(<RetentionPanel result={{ status: "empty" } as never} accounts={DOWN} weeks={12} />);
+    render(
+      <RetentionPanel
+        result={{ status: "empty" } as never}
+        accounts={DOWN}
+        weeks={12}
+      />,
+    );
     const panel = screen.getByTestId("insights_retention");
     expect(panel.textContent).toContain("Chưa có nhóm đăng ký nào");
     expect(panel.textContent).not.toContain("%");
@@ -113,7 +125,11 @@ describe("RetentionPanel", () => {
   // Scenario: Retention report unavailable
   it("unavailable shows a message without numbers", () => {
     render(
-      <RetentionPanel result={{ status: "unavailable" } as never} accounts={DOWN} weeks={12} />,
+      <RetentionPanel
+        result={{ status: "unavailable" } as never}
+        accounts={DOWN}
+        weeks={12}
+      />,
     );
     const panel = screen.getByTestId("insights_retention");
     expect(panel.textContent).toContain("Tạm thời không có số liệu");
