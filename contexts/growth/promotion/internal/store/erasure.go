@@ -43,8 +43,12 @@ func (r *PostgresErasureRepository) EraseUser(ctx context.Context, userID string
 			return fmt.Errorf("delete voucher saves: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE vouchers SET active = false, deactivated_at = COALESCE(deactivated_at, $2), updated_at = now()
-			WHERE owner_user_id = $1 AND (active OR deactivated_at IS NULL)`, userID, at); err != nil {
-			return fmt.Errorf("deactivate owned vouchers: %w", err)
+			WHERE (owner_user_id = $1 OR seller_id = $1) AND (active OR deactivated_at IS NULL)`, userID, at); err != nil {
+			return fmt.Errorf("deactivate vouchers: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE flash_sale_campaigns SET cancelled_at = $2, updated_at = $2
+			WHERE seller_id = $1 AND cancelled_at IS NULL AND (ends_at IS NULL OR ends_at > $2)`, userID, at); err != nil {
+			return fmt.Errorf("cancel flash sales: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE seller_subscriptions
 			SET plan_id = $2, status = CASE WHEN status = $3 THEN $4 ELSE status END, auto_renew = false, pending_plan_id = NULL
