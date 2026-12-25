@@ -8,7 +8,8 @@ export type SellField =
   | "stock"
   | "stockDelta"
   | "categoryId"
-  | "variantPrice";
+  | "variantPrice"
+  | "variantStock";
 export type FieldErrors = Partial<Record<SellField, string>>;
 
 export interface ListingFields {
@@ -17,7 +18,7 @@ export interface ListingFields {
   stock: number;
   stockDelta?: number;
   categoryId: string;
-  variants?: { price?: number }[];
+  variants?: { price?: number; stock?: number }[];
 }
 
 export const FIELD_MESSAGES: Record<SellField, string> = {
@@ -27,15 +28,31 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
   variantPrice: "Giá phân loại không hợp lệ.",
+  variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
 };
+
+const MAX_VARIANT_PRICE = 1_000_000_000_000;
+export const MAX_VARIANT_STOCK = 2_147_483_647;
+const VARIANT_PRICE_OVER_MESSAGE =
+  "Giá phân loại tối đa là 1.000.000.000.000₫.";
+export const STOCK_OVER_MESSAGE =
+  "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";
 
 export const NEGATIVE_RESULT_MESSAGE = "Tồn kho sau điều chỉnh không được âm.";
 
 export function variantPriceError(price?: number): string | undefined {
-  if (price === undefined || (Number.isSafeInteger(price) && price >= 0)) {
-    return undefined;
+  if (price === undefined) return undefined;
+  if (!Number.isSafeInteger(price) || price < 0) {
+    return FIELD_MESSAGES.variantPrice;
   }
-  return FIELD_MESSAGES.variantPrice;
+  return price > MAX_VARIANT_PRICE ? VARIANT_PRICE_OVER_MESSAGE : undefined;
+}
+
+export function variantStockError(stock?: number): string | undefined {
+  if (stock === undefined) return undefined;
+  return Number.isInteger(stock) && stock >= 0 && stock <= MAX_VARIANT_STOCK
+    ? undefined
+    : FIELD_MESSAGES.variantStock;
 }
 
 /** Errors for the required fields: title, whole price > 0, stock >= 0, category. */
@@ -60,8 +77,11 @@ export function validateListingFields(f: ListingFields): FieldErrors {
     }
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;
-  if (f.variants?.some((v) => variantPriceError(v.price))) {
-    errors.variantPrice = FIELD_MESSAGES.variantPrice;
+  for (const v of f.variants ?? []) {
+    const price = variantPriceError(v.price);
+    const stock = variantStockError(v.stock);
+    if (price) errors.variantPrice ??= price;
+    if (stock) errors.variantStock ??= stock;
   }
   return errors;
 }

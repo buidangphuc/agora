@@ -1,16 +1,21 @@
 import { useState } from "react";
 
 import { formatVnMinutes } from "@/domain/dateTime";
-import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
+import type {
+  AccountStatusName,
+  AdminUserView,
+  UserStatusName,
+} from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 import type { UserFilters } from "./domain/userFilters";
 
-const STATUS_LABEL: Record<UserStatusName, string> = {
+const STATUS_LABEL: Record<AccountStatusName, string> = {
   active: "Hoạt động",
   restricted: "Hạn chế",
   suspended: "Tạm khóa",
   banned: "Cấm",
+  deleted: "Đã xóa",
 };
 const STATUS_ORDER: UserStatusName[] = [
   "active",
@@ -252,7 +257,9 @@ export function UsersView({
                 <td className="p-2">{u.statusReason}</td>
                 <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
                 <td className="p-2">
-                  {u.id === selfId || u.roles.includes("admin") ? null : (
+                  {u.id === selfId ||
+                  u.roles.includes("admin") ||
+                  u.status === "deleted" ? null : (
                     <RowForm userId={u.id} onSetStatus={onSetStatus} />
                   )}
                 </td>

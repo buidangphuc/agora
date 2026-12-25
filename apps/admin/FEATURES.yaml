@@ -1292,6 +1292,42 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/Users.test.tsx` `hides actions for self and admins`. Unit level; not producible end to end."
 
+  - id: frontend.user-enforcement-an-erased-account-has-a-label-and-no-form
+    title: "Users UI: An erased account has a label and no form"
+    persona: admin
+    priority: P1
+    summary: "Users UI: An erased account has a label and no form (change limits-and-erased-labels)"
+    entry_route: /admin/users
+    services: [admin, identity, gateway]
+    acceptance:
+      - "When the list holds an erased account and an active one"
+      - "Then the erased row reads \"Đã xóa\" and has no status form, and the active row reads \"Hoạt động\" and has one"
+    tags: [admin, enforcement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/UsersErased.test.tsx::labels the erased account and offers no status form for it"
+        - "apps/admin/src/lib/gateway/usersErased.test.ts::reads USER_STATUS_DELETED as deleted and not as active"
+    notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.user-enforcement-a-change-of-an-account-erased-meanwhile-is-refused
+    title: "Users UI: A status change of an account erased meanwhile is refused"
+    persona: admin
+    priority: P1
+    summary: "Users UI: A status change of an account erased meanwhile is refused (change limits-and-erased-labels)"
+    entry_route: /admin/users
+    services: [admin, identity, gateway]
+    acceptance:
+      - "When an admin submits the status form of a row that was loaded before the account was erased"
+      - "Then `SetUserStatus` fails `FAILED_PRECONDITION`, the page module reports the refusal and the account stays deleted"
+    tags: [admin, enforcement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/set_status_erased_test.go::TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit"
+        - "apps/admin/src/lib/gateway/users.test.ts::maps failed precondition (Users UI: Server refuses a self or admin target)"
+    notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.user-enforcement-server-refuses-a-self-or-admin-target
     title: "Users UI: Server refuses a self or admin target"
     persona: admin

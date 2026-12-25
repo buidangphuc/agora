@@ -26,7 +26,7 @@ func drawPrice(rt *rapid.T, label string) int64 {
 func drawVariantPrice(rt *rapid.T) int64 {
 	return rapid.OneOf(
 		rapid.Int64Range(0, 1_000_000_000_000),
-		rapid.SampledFrom([]int64{math.MinInt64, -1, 0}),
+		rapid.SampledFrom([]int64{math.MinInt64, -1, 0, 1_000_000_000_000, 1_000_000_000_001, math.MaxInt64}),
 	).Draw(rt, "variant price")
 }
 
@@ -40,7 +40,7 @@ func drawPriced(rt *rapid.T, variantIDs []string) (l store.Listing, pricesValid,
 	stocksValid = true
 	for i, id := range variantIDs {
 		v := store.Variant{ID: id, Name: fmt.Sprintf("v%d", i), Price: drawVariantPrice(rt), Stock: drawStock(rt, "variant stock")}
-		pricesValid = pricesValid && v.Price >= 0
+		pricesValid = pricesValid && v.Price >= 0 && v.Price <= 1_000_000_000_000
 		if id == "" {
 			stocksValid = stocksValid && v.Stock >= 0
 		}

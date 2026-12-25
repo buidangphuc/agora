@@ -6201,6 +6201,41 @@ features:
         - "contexts/analytics/analytics/internal/rpc/forecast_property_test.go::TestReorderPointCoversTheLeadTimeWhateverTheHorizon"
     notes: "analytics-forecast-serving: VERIFIED BY contexts/analytics/analytics/internal/rpc/forecast_test.go TestGetDemandForecastReorderPoint. Not verifiable end to end: it needs a stubbed store fault, an unconfigured store or a code-level absence that no public-edge call can produce."
 
+  - id: analytics.demand-forecast-low-service-level
+    title: "A service level below 0.90 is refused"
+    persona: seller
+    priority: P1
+    summary: "A service level below 0.90 is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a seller calls GetDemandForecast with a service_level of 0.8999, 0.5, -0.95 or NaN, and then with 0.90 and with 0"
+      - "Then the first four fail INVALID_ARGUMENT and read nothing from Redis, 0.90 uses the factor 1.28 and 0 uses 1.65"
+    tags: [analytics, forecast, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/forecast_service_level_test.go::TestServiceLevelBelowTheMinimumIsRefusedWithoutRedisRead"
+    notes: "limits-and-erased-labels (analytics-demand-forecast): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.demand-forecast-safety-factor-order
+    title: "The safety factor never falls when the service level rises"
+    persona: seller
+    priority: P1
+    kind: invariant
+    summary: "The safety factor never falls when the service level rises (change limits-and-erased-labels)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When two service levels from 0.90 to 1 are compared on the same forecast"
+      - "Then the higher level has a safety factor at least as high as the lower one"
+    tags: [analytics, forecast, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/analytics/analytics/internal/rpc/forecast_service_level_test.go::TestSafetyFactorNeverFallsOverTheServiceLevelsThatAreAccepted"
+    notes: "limits-and-erased-labels (analytics-demand-forecast): VERIFIED BY the tests above; no e2e scenario."
+
   - id: analytics.demand-forecast-invalid-ids
     title: "An invalid listing or seller id is rejected"
     persona: seller
