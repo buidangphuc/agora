@@ -912,6 +912,159 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestADeletedListingSendsNoAlertAndKeepsTheLastSeenValues"
     notes: "VERIFIED BY notification internal/events TestLowStockDeletedListingDropsState; notification internal/store TestPostgresLowStockStoreDelete. Not producible end to end through the gateway (unit level)."
+  - id: notification.decision-notice.a-banned-listing-sends-its-seller-one-notice
+    title: "Moderation: A banned listing sends its seller one notice"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller has exactly one SYSTEM notification with the text of the reason and a link to /seller/<listing id>/edit"
+    entry_route: /seller
+    services: [notification, listing, gateway, identity]
+    acceptance:
+      - "When an admin bans a listing with a reason code"
+      - "Then the seller has exactly one SYSTEM notification with the text of the reason and a link to /seller/<listing id>/edit"
+    tags: [seller]
+    status: automated
+    covered_by: "seller/listing_moderation.feature::Moderation: A banned listing sends its seller one notice"
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestEachDecisionSendsTheSellerOneNotice"
+  - id: notification.decision-notice.approval-rejection-and-ban-have-their-own-text
+    title: "Decision notice: Approval, rejection and ban have their own text"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a ListingChanged with status PUBLISHED, REJECTED or BANNED and a first decided_at is consumed, for every reason code of the moderation"
+      - "Then the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestEachDecisionSendsTheSellerOneNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.the-same-decision-is-told-once
+    title: "Decision notice: The same decision is told once"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller has exactly one notice"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When the event of a ban is delivered twice, comes again under another event id, comes again with a new price, and an older decision comes late"
+      - "Then the seller has exactly one notice"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestADecisionIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.every-newer-decision-is-told
+    title: "Decision notice: Every newer decision is told"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller has three notices, in that order, and none for the edits"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a listing is rejected, edited, approved, edited and banned"
+      - "Then the seller has three notices, in that order, and none for the edits"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestEveryNewerDecisionIsTold"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-change-without-a-decision-sends-nothing
+    title: "Decision notice: A change without a decision sends nothing"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "no notification is created"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a listing is published without a moderation, held and released with its seller, or decided with the reason seller_enforcement"
+      - "Then no notification is created"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestChangesWithoutADecisionSendNoNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-hold-after-a-decision-repeats-nothing
+    title: "Decision notice: A hold after a decision repeats nothing"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller still has the one notice of the approval"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When an approved listing is held with its seller and then released"
+      - "Then the seller still has the one notice of the approval"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestAHoldAfterADecisionRepeatsNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-deleted-listing-drops-its-seen-decision
+    title: "Decision notice: A deleted listing drops its seen decision"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "no row of listing_decision_seen is left for it and no notification is added"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When the listing of a told decision is deleted"
+      - "Then no row of listing_decision_seen is left for it and no notification is added"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestADeletedListingDropsItsSeenDecision"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-failed-notice-is-sent-on-redelivery
+    title: "Decision notice: A failed notice is sent on redelivery"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the first delivery leaves no seen decision and the second creates exactly one notice"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When storing the notification fails and the event is delivered again"
+      - "Then the first delivery leaves no seen decision and the second creates exactly one notice"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestAFailedNoticeIsSentOnRedelivery"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.the-events-of-listing-are-understood
+    title: "Decision notice: The events of listing are understood"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "only the approved, the rejected and the banned listing create a notice, one each"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When each ListingChanged of the event file that listing proves it sends is consumed"
+      - "Then only the approved, the rejected and the banned listing create a notice, one each"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestOnlyDecisionsOfTheSharedListingEventsSendANotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
   - id: notification.ow-a-stock-event-for-an-unknown-listing-is-ignored
     title: "Order work: A stock event for an unknown listing is ignored"
     persona: seller
