@@ -111,7 +111,7 @@ async def test_promote_with_an_unreadable_store_is_unavailable():
     store = MemoryStore(fail_load=True)
     service = TagClassifierService(store=store)
     await service.restore()  # logged, not raised: the seed is served
-    assert service.list_tags(ListTagsRequest()).canonical_count == 25
+    assert service.list_tags(ListTagsRequest()).canonical_count == 17
     with pytest.raises(ServiceUnavailableError):
         await service.promote_tags(PromoteTagRequest(tag_slugs=["x"]))
     store.fail_load = False

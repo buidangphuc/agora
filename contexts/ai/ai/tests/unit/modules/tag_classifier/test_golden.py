@@ -51,7 +51,7 @@ def test_fixture_covers_the_e2e_paths():
     assert {
         "classify_e2e_spu",
         "classify_category_hint_discount",
-        "classify_short_synonym_false_positive",
+        "classify_short_words_are_no_tags",
         "classify_emergent_patterns",
         "classify_material_keywords",
         "sku_two_variants_color_capacity",
