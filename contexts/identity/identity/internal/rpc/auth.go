@@ -45,7 +45,10 @@ func (h *AuthHandler) WithPasswordResets(r *identity.PasswordResets) *AuthHandle
 }
 
 func (h *AuthHandler) Register(ctx context.Context, req *identityv1.RegisterRequest) (*identityv1.RegisterResponse, error) {
-	res, err := h.svc.RegisterWithEmail(withClient(ctx), req.GetUsername(), req.GetPassword(), req.GetRole(), req.GetReferralCode(), req.GetTermsVersion(), req.GetPrivacyVersion(), req.GetEmail())
+	res, err := h.svc.RegisterAccount(withClient(ctx), identity.NewAccount{
+		Phone: req.GetPhone(), Password: req.GetPassword(), Role: req.GetRole(), DisplayName: req.GetDisplayName(), Email: req.GetEmail(),
+		ReferralCode: req.GetReferralCode(), TermsVersion: req.GetTermsVersion(), PrivacyVersion: req.GetPrivacyVersion(),
+	})
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
@@ -67,11 +70,24 @@ func (h *AuthHandler) GetMyAccount(ctx context.Context, _ *identityv1.GetMyAccou
 	return &identityv1.GetMyAccountResponse{
 		UserId: u.ID, CreatedAt: timestamppb.New(u.CreatedAt),
 		Email: u.Email, EmailVerified: !u.EmailVerifiedAt.IsZero(), PendingEmail: u.PendingEmail,
+		Phone: u.Phone, DisplayName: u.DisplayName,
 	}, nil
 }
 
+func (h *AuthHandler) UpdateMyProfile(ctx context.Context, req *identityv1.UpdateMyProfileRequest) (*identityv1.UpdateMyProfileResponse, error) {
+	p, err := auth.RequireUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	name, err := h.svc.UpdateMyProfile(ctx, p.ID, req.GetDisplayName())
+	if err != nil {
+		return nil, statusErr(ctx, h.logger, err)
+	}
+	return &identityv1.UpdateMyProfileResponse{DisplayName: name}, nil
+}
+
 func (h *AuthHandler) Login(ctx context.Context, req *identityv1.LoginRequest) (*identityv1.LoginResponse, error) {
-	res, err := h.svc.Login(withClient(ctx), req.GetUsername(), req.GetPassword())
+	res, err := h.svc.Login(withClient(ctx), req.GetIdentifier(), req.GetPassword())
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
@@ -107,7 +123,7 @@ func (h *AuthHandler) ChangePassword(ctx context.Context, req *identityv1.Change
 }
 
 func (h *AuthHandler) RequestPasswordReset(ctx context.Context, req *identityv1.RequestPasswordResetRequest) (*identityv1.RequestPasswordResetResponse, error) {
-	if err := h.resets.Request(ctx, req.GetUsername()); err != nil {
+	if err := h.resets.Request(ctx, req.GetIdentifier()); err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.RequestPasswordResetResponse{}, nil
@@ -157,7 +173,7 @@ func toResult(r identity.AuthResult) *identityv1.AuthResult {
 		Token:            r.Token,
 		RefreshToken:     r.RefreshToken,
 		RefreshExpiresAt: refreshExp,
-		Username:         r.Username,
+		DisplayName:      r.DisplayName,
 		Principal: &commonv1.Principal{
 			Id:     r.UserID,
 			Type:   commonv1.PrincipalType_PRINCIPAL_TYPE_USER,

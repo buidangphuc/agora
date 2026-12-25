@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
-	"regexp"
+	"time"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -15,13 +15,16 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
-var labelerUsernamePattern = regexp.MustCompile(`^[a-z0-9._-]{3,64}$`)
-
-func (s *AuthService) CreateLabeler(ctx context.Context, actorID, username string) (string, string, error) {
-	if !labelerUsernamePattern.MatchString(username) {
+func (s *AuthService) CreateLabeler(ctx context.Context, actorID, identifier string) (string, string, error) {
+	login, _ := ParseLoginID(identifier)
+	if login == (store.LoginID{}) {
 		return "", "", ErrInvalidInput
 	}
-	if _, err := s.repo.GetByUsername(ctx, username); err == nil {
+	var confirmedAt time.Time
+	if login.Email != "" {
+		confirmedAt = s.clock()
+	}
+	if _, err := s.repo.GetByLogin(ctx, login); err == nil {
 		return "", "", store.ErrConflict
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return "", "", err
@@ -46,7 +49,9 @@ func (s *AuthService) CreateLabeler(ctx context.Context, actorID, username strin
 	err = s.gate.Do(ctx, ev, func(ctx context.Context) error {
 		_, err := s.repo.Create(ctx, store.User{
 			ID:                 id,
-			Username:           username,
+			Phone:              login.Phone,
+			Email:              login.Email,
+			EmailVerifiedAt:    confirmedAt,
 			PasswordHash:       string(hash),
 			Roles:              []string{authz.RoleLabeler},
 			MustChangePassword: true,

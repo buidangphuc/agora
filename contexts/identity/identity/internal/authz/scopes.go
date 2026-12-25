@@ -113,6 +113,7 @@ func IsUserOnlyRPC(fullMethod string) bool {
 	switch fullMethod {
 	case "/platform.identity.v1.AuthService/SetMyEmail",
 		"/platform.identity.v1.AuthService/ResendEmailVerification",
+		"/platform.identity.v1.AuthService/UpdateMyProfile",
 		"/platform.identity.v1.PrivacyService/RecordConsent",
 		"/platform.identity.v1.PrivacyService/ListMyConsents",
 		"/platform.identity.v1.PrivacyService/RequestAccountDeletion",
