@@ -849,6 +849,125 @@ features:
         - "apps/seller/src/features/listing/ListingForm.variantLimits.test.tsx::names a variant over the maximum at %s and sends the maximum"
     notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.quick-edit.three-products-are-saved-at-once-and-one-conflict-stays-on-its-row
+    title: "Quick edit: three products are saved at once and one conflict stays on its row"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: three products are saved at once and one conflict stays on its row (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller, gateway, listing, buyer]
+    acceptance:
+      - "Given a seller with three published products on `/seller`, one of which got another price in a second tab"
+      - "When the seller opens \"Sửa nhanh\", changes the price of all three and saves"
+      - "Then two rows are saved, the third shows the conflict and the stored price, and the product page of a saved product shows its new price to a buyer"
+    tags: [ui-seller]
+    status: automated
+    covered_by: seller/bulk_offer_edit.feature::Three products are saved at once and one conflict stays on its row
+    notes: "A lower test misses the way from the table through the gateway to the stored price of three listings and the page of the buyer."
+
+  - id: uisl.quick-edit.only-changed-rows-are-sent
+    title: "Quick edit: only changed rows are sent"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: only changed rows are sent (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When the seller changes the price of one product and the stock of one variant from 5 to 8 and presses Enter"
+      - "Then the save has two updates, the price with the shown price and the stock as a delta of 3 with the shown stock"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/QuickEditTable.test.tsx::sends only the changed rows, stock as a difference"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.quick-edit.results-stay-on-their-rows
+    title: "Quick edit: results stay on their rows"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: results stay on their rows (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When the answer has `OK` for one row and `CONFLICT` for another"
+      - "Then the first row shows its stored values and \"Đã lưu\", and the second keeps the typed price with the reason and the stored price"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/QuickEditTable.test.tsx::keeps a refused row with its reason and the stored value"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.quick-edit.a-save-without-an-answer-is-sent-again-unchanged
+    title: "Quick edit: a save without an answer is sent again unchanged"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: a save without an answer is sent again unchanged (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When the save gets no answer"
+      - "Then the inputs are locked, and \"Gửi lại\" sends the same updates with the same key"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/QuickEditTable.test.tsx::sends the same save with the same key after a lost answer"
+        - "apps/seller/src/features/seller/offerActions.test.ts::tells a lost answer from a refusal"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.quick-edit.a-wrong-value-is-not-sent
+    title: "Quick edit: a wrong value is not sent"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: a wrong value is not sent (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When the seller types a price of 0, a price with a fraction, or a stock of -1"
+      - "Then the message is at the field and no request is sent"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/QuickEditTable.test.tsx::names a wrong value at its field and sends nothing"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.quick-edit.leaving-with-changes-asks-first
+    title: "Quick edit: leaving with changes asks first"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: leaving with changes asks first (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When the seller has changes and follows a link or closes the tab"
+      - "Then the browser asks first, and it does not ask after the changes are discarded"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/QuickEditTable.test.tsx::asks before leaving with changes"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.quick-edit.a-locked-product-cannot-be-edited
+    title: "Quick edit: a locked product cannot be edited"
+    persona: seller
+    priority: P1
+    summary: "Quick edit: a locked product cannot be edited (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When a product of the page is banned or held"
+      - "Then its inputs are disabled"
+    tags: [ui-seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/QuickEditTable.test.tsx::locks the inputs of a banned product"
+    notes: "bulk-offer-edit (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.the-form-names-a-stock-change-over-the-maximum
     title: "The form names a stock change over the maximum"
     persona: seller
