@@ -229,12 +229,12 @@ export async function resolveReviewItem(input: {
 }
 
 export async function createLabeler(input: {
-  username: string;
+  identifier: string;
 }): Promise<CreateLabelerResult> {
   try {
     const { accountAdmin } = makeClients(getToken());
     const res = await accountAdmin.createLabeler(
-      { username: input.username },
+      { identifier: input.identifier },
       { timeoutMs: TIMEOUT_MS },
     );
     return {

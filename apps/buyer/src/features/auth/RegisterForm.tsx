@@ -5,7 +5,6 @@ import { type RefObject, useActionState } from "react";
 import {
   type CredentialState,
   MIN_PASSWORD,
-  MIN_USERNAME,
   validateRegister,
 } from "@fe-platform/session/credentials";
 import { loginPath } from "@fe-platform/session/return-url";
@@ -93,21 +92,36 @@ export function RegisterForm({
           <input type="hidden" name="ref" value={referralRef} />
         ) : null}
         <Input
-          label="Tên đăng nhập"
-          error={form.errors.username}
+          label="Số điện thoại"
+          error={form.errors.phone}
           helperText={
-            form.errors.username
-              ? undefined
-              : `Tối thiểu ${MIN_USERNAME} ký tự.`
+            form.errors.phone ? undefined : "Bạn dùng số này để đăng nhập."
           }
-          ref={form.usernameRef}
-          id="username"
-          name="username"
+          ref={form.phoneRef}
+          id="phone"
+          name="phone"
+          type="tel"
           required
-          autoComplete="username"
-          placeholder="Chọn tên đăng nhập"
-          onChange={() => form.onChange("username")}
-          onBlur={() => form.onBlur("username")}
+          autoComplete="tel"
+          placeholder="0912 345 678"
+          onChange={() => form.onChange("phone")}
+          onBlur={() => form.onBlur("phone")}
+        />
+
+        <Input
+          label="Tên hiển thị (không bắt buộc)"
+          error={form.errors.displayName}
+          helperText={
+            form.errors.displayName
+              ? undefined
+              : "Người khác thấy tên này khi bạn đánh giá hoặc trò chuyện."
+          }
+          ref={form.displayNameRef}
+          id="displayName"
+          name="displayName"
+          autoComplete="nickname"
+          onChange={() => form.onChange("displayName")}
+          onBlur={() => form.onBlur("displayName")}
         />
 
         <Input
