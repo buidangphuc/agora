@@ -41,6 +41,8 @@ function claimOf(ret: ViewOrderReturn) {
 export function ReturnRequestSection({
   orderId,
   orderTotal,
+  money = orderTotal,
+  xu = 0,
   initialReturns = [],
   canRequest = false,
   sellerId = "",
@@ -49,6 +51,8 @@ export function ReturnRequestSection({
 }: {
   orderId: string;
   orderTotal: number;
+  money?: number;
+  xu?: number;
   initialReturns?: ViewOrderReturn[];
   /** Offer the request action inside the empty state. */
   canRequest?: boolean;
@@ -142,6 +146,8 @@ export function ReturnRequestSection({
         onClose={() => setOpen(false)}
         orderId={orderId}
         orderTotal={orderTotal}
+        money={money}
+        xu={xu}
         onCreated={addReturn}
       />
 

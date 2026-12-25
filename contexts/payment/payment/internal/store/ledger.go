@@ -75,6 +75,7 @@ type LedgerRepository interface {
 	// Balance returns SUM(amount) over the seller's entries (0 when none).
 	Balance(ctx context.Context, sellerID string) (int64, error)
 	SellerFunds(ctx context.Context, sellerIDs []string, hold Holdback) (map[string]Withdrawal, error)
+	XuIncome(ctx context.Context, sellerIDs []string, since time.Time) (map[string]XuIncome, error)
 	// ListEntries returns a page of the seller's entries, newest first, plus the
 	// total count for the seller. offset/limit are already clamped by the caller.
 	ListEntries(ctx context.Context, sellerID string, offset, limit int) ([]LedgerEntry, int64, error)

@@ -38,7 +38,7 @@ never reach the seller, because `payment` holds no payment for such an order. A 
 
 ## Data classification
 
-personal data: `cod_shares` and `cod_share_reversals` hold the seller id with amounts, like `wallet_ledger`, and are kept as long.
+personal data: `cod_sales` and `cod_share_reversals` hold the seller id with amounts, like `wallet_ledger`, and are kept as long.
 
 ## Threat model
 

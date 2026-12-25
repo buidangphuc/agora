@@ -57,7 +57,7 @@ type FreeOrderSettler interface {
 }
 
 type CodShareBooker interface {
-	CreditCodShare(ctx context.Context, share store.CodShare) error
+	CreditCodShare(ctx context.Context, sale store.CodSale) error
 	ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error
 }
 
@@ -142,14 +142,14 @@ func (h *Handler) handleCompleted(ctx context.Context, env *eventsv1.EventEnvelo
 		return permanent("unmarshal OrderCompleted: %v", err)
 	}
 	booker, ok := h.apply.(CodShareBooker)
-	xu, voucher := done.GetXuAmount(), done.GetPlatformDiscountAmount()
-	if !ok || done.GetPaidOnline() || (xu == 0 && voucher == 0) {
+	cash, xu, voucher := done.GetTotalAmount(), done.GetXuAmount(), done.GetPlatformDiscountAmount()
+	if !ok || done.GetPaidOnline() || (cash == 0 && xu == 0 && voucher == 0) {
 		return nil
 	}
-	if done.GetOrderId() == "" || done.GetSellerId() == "" || xu < 0 || voucher < 0 {
-		return permanent("OrderCompleted %q without an order, a seller or a valid platform share", done.GetOrderId())
+	if done.GetOrderId() == "" || done.GetSellerId() == "" || cash < 0 || xu < 0 || voucher < 0 {
+		return permanent("OrderCompleted %q without an order, a seller or valid amounts", done.GetOrderId())
 	}
-	return classify(booker.CreditCodShare(ctx, store.CodShare{OrderID: done.GetOrderId(), SellerID: done.GetSellerId(), Xu: xu, Voucher: voucher}),
+	return classify(booker.CreditCodShare(ctx, store.CodSale{OrderID: done.GetOrderId(), SellerID: done.GetSellerId(), Cash: cash, Xu: xu, Voucher: voucher}),
 		"credit the platform share of order "+done.GetOrderId())
 }
 
@@ -167,7 +167,7 @@ func (h *Handler) handleShareReversed(ctx context.Context, env *eventsv1.EventEn
 		return permanent("CodPlatformShareReversed %q without a return, an order, a seller or a valid amount", ev.GetReturnId())
 	}
 	return classify(booker.ReverseCodShare(ctx, store.CodShareReversal{
-		ReturnID: ev.GetReturnId(), CodShare: store.CodShare{OrderID: ev.GetOrderId(), SellerID: ev.GetSellerId(), Xu: xu, Voucher: voucher},
+		ReturnID: ev.GetReturnId(), OrderID: ev.GetOrderId(), SellerID: ev.GetSellerId(), Xu: xu, Voucher: voucher,
 	}), "reverse the platform share of return "+ev.GetReturnId())
 }
 

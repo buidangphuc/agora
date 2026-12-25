@@ -56,7 +56,7 @@ func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient, opts ...o
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil, opts...)
+	svc := newSvc(t, orders, carts, nil, nil, domain, ac, nil, opts...)
 	return newHandler(t, svc, ac, nil), domain, carts, orders
 }
 

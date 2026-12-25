@@ -119,6 +119,7 @@ var previewRespF = []wf{
 	i64("shipping_fee", 4), i64("discount_amount", 5), i64("total_amount", 6),
 	boolean("shipping_quoted", 7), msg("shipping_address", 8, addressT),
 	boolean("xu_available", 9), i64("xu_balance", 10), i64("xu_usable", 11), i64("xu_amount", 12),
+	enm("xu_refusal", 13, orderPkg+"CheckoutXuRefusal"),
 }
 
 var createOrderF = []wf{

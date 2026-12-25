@@ -32,6 +32,7 @@ describe("resolveCheckout", () => {
       items: [],
       sv: {},
       pv: undefined,
+      xu: false,
       payUnavailable: false,
       needsRedirect: false,
     });

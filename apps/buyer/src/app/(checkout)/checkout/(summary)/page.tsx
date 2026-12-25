@@ -101,6 +101,7 @@ export default async function CheckoutPage(props: {
         code,
       })),
       platformVoucherCode: state.pv,
+      useXu: state.xu,
     });
   } catch (e) {
     if (orderErrorReason(e) === "CART_EMPTY") redirect("/cart");
@@ -198,6 +199,8 @@ export default async function CheckoutPage(props: {
         enabledMethods={enabledMethods}
         available={available}
         myVouchers={myVouchers}
+        xu={quote.xu}
+        total={total}
       />
     ),
     confirm:
@@ -212,6 +215,7 @@ export default async function CheckoutPage(props: {
           shippingQuoted={quote.shippingQuoted}
           shipping={shipping}
           total={total}
+          xuAmount={quote.xu.amount}
           trackItems={trackItems}
           vouchers={quote.vouchers}
           payUnavailable={state.payUnavailable}
@@ -230,6 +234,7 @@ export default async function CheckoutPage(props: {
             subtotal={subtotal}
             discount={discount}
             bundleDiscount={cart.bundleDiscountTotal}
+            xu={quote.xu.amount}
             total={total}
             voucherCode={state.pv}
             shipping={shipping}

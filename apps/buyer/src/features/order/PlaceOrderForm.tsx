@@ -49,8 +49,10 @@ export interface PlaceOrderFormProps {
   vouchers: ViewVoucherQuote[];
   itemIds: string[];
   confirmedAddress: ConfirmedAddressInput;
-  /** Payable total, for the `purchase` event. */
+  /** The total of the preview: booked as shown, and the `purchase` event. */
   total: number;
+  /** Xu of the preview. */
+  xuAmount: number;
   shippingTier: ShippingTier;
   items: EcommerceItem[];
   backHref: string;
@@ -74,6 +76,7 @@ export function PlaceOrderForm({
   itemIds,
   confirmedAddress,
   total,
+  xuAmount,
   shippingTier,
   items,
   backHref,
@@ -113,6 +116,8 @@ export function PlaceOrderForm({
       confirmedAddress,
       itemIds,
       items.map((i) => [i.itemId, i.quantity, i.price]),
+      xuAmount,
+      total,
     ]);
     if (!attempt.current || attempt.current.sig !== sig) {
       attempt.current = { key: crypto.randomUUID(), sig };
@@ -135,11 +140,14 @@ export function PlaceOrderForm({
         shopVouchers,
         platformVoucherCode,
         confirmedAddress,
+        xuAmount,
+        expectedTotal: total,
         idempotencyKey: attemptKey(),
       });
       if (!res.ok) {
         release();
-        if (res.priceChanged || res.addressChanged) router.refresh();
+        if (res.priceChanged || res.addressChanged || res.quoteChanged)
+          router.refresh();
         setAddressMissing(res.addressNotFound === true);
         setError(res.error || "Đặt hàng thất bại.");
         toast.error(res.error || "Đặt hàng thất bại.");
@@ -156,7 +164,7 @@ export function PlaceOrderForm({
       });
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
-      router.push(res.data?.paymentUrl || "/account/orders?success=1");
+      router.push(res.data?.nextUrl || "/account/orders?success=1");
     } catch {
       const message = GENERIC_ERROR_MESSAGE;
       release();

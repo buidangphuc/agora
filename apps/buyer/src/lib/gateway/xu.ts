@@ -42,6 +42,8 @@ export interface ViewXuEntry {
   kind: ViewXuEntryKind;
   amount: number;
   createdAt: string;
+  /** Set on spent and returned xu. */
+  orderId: string;
 }
 
 export interface ViewXuEntries {
@@ -85,6 +87,7 @@ export async function listMyXuEntries(cursor: string): Promise<ViewXuEntries> {
       id: e.id,
       kind: KINDS[e.kind] ?? "OTHER",
       amount: Number(e.amountXu),
+      orderId: e.orderId ?? "",
       createdAt: e.createdAt
         ? formatDateTime(Number(e.createdAt.seconds) * 1000)
         : "",

@@ -145,13 +145,15 @@ describe("PlaceOrderForm double-submit guard", () => {
       shopVouchers: [],
       platformVoucherCode: "SAVE10",
       confirmedAddress: CONFIRMED,
+      xuAmount: 0,
+      expectedTotal: 290000,
       idempotencyKey: expect.any(String),
     });
 
     await act(async () => {
       d.resolve({
         ok: true,
-        data: { orderIds: ["o1"], paymentUrl: "/pay/o1" },
+        data: { orderIds: ["o1"], nextUrl: "/pay/o1" },
       });
       await d.promise;
     });
@@ -617,7 +619,7 @@ describe("PlaceOrderForm checkout coherence", () => {
     const user = setupUser();
     vi.mocked(checkoutAction).mockResolvedValue({
       ok: true,
-      data: { orderIds: ["o1", "o2"], paymentUrl: "/checkout/pay/o1" },
+      data: { orderIds: ["o1", "o2"], nextUrl: "/checkout/pay/o1" },
     });
     setup();
     await place(user);

@@ -65,6 +65,7 @@ func errorRules() []grpcx.Rule {
 		refusal(errVoucherCodeRepeated, codes.InvalidArgument, "", reasonVoucherCombination),
 		{Target: errXuAmountNegative, Code: codes.InvalidArgument},
 		{Target: errMethodNotForClients, Code: codes.InvalidArgument},
+		refusal(order.ErrXuFirstPurchaseNeeded, codes.FailedPrecondition, "", "XU_FIRST_PURCHASE_NEEDED"),
 		refusal(order.ErrXuShort, codes.FailedPrecondition, "", "XU_SHORT"),
 		refusal(order.ErrXuAmountChanged, codes.FailedPrecondition, "the amount to pay has changed", "XU_AMOUNT_CHANGED"),
 		refusal(order.ErrEmptyCart, codes.FailedPrecondition, "", "CART_EMPTY"),

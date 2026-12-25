@@ -18,4 +18,4 @@ ALTER TABLE wallet_ledger
     ) NOT VALID;
 
 DROP TABLE cod_share_reversals;
-DROP TABLE cod_shares;
+DROP TABLE cod_sales;

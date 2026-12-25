@@ -82,6 +82,8 @@ The SDK logs the full error behind a reason at Info, so never format a user id, 
 - The saga sets `order_sagas.xu_held`, calls promotion `HoldXu` with the saga id and one share per order, and `BindXu` after the vouchers. A checkout without `xu_amount` makes no xu call.
 - A checkout that placed no order calls `ReleaseXu` by its saga id. When that fails the saga stays PENDING and the sweep repeats it. An unknown placement result releases nothing.
 - The write that cancels an order sets `orders.xu_release_owed` when it has xu and `paid_at` is null. A single cancel releases inline within its 2 s budget; the ban pass leaves it to the sweep. `SweepOwedReleases` handles owed flash and xu releases and stops a tick at the first answer that promotion is down.
+- A buyer can use xu only after a `COMPLETED` order with `total_amount` above 0 (`HasMoneyPurchase`); a cash-on-delivery order counts, one that a voucher or xu paid in full does not. Before that `CreateOrder` with xu is `XU_FIRST_PURCHASE_NEEDED`, before anything is reserved, and the preview answers `xu_usable` 0 with `xu_refusal`.
+- The gauge `order.xu_owed{kind}` counts cancelled orders and valued returns whose xu have waited for more than an hour; the alert is `XuReturnOwed`.
 - `PreviewCheckout` reads the balance (at most 1 s), shows `xu_usable` and prices with at most that. Without an answer `xu_available` is false and the quote is without xu.
 - An order whose `total_amount` is 0, by xu or by a voucher, gets `PAYMENT_METHOD_NOT_NEEDED` and the normal payment deadline, whatever the buyer chose; the other orders of the checkout keep the chosen method (`paymentTerms`). `payment` settles it from `OrderPlaced`. A request that names this method is `InvalidArgument`. It gets no payment reminder.
 

@@ -296,6 +296,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("reconciliation gauges: %w", err)
 	}
 	stack.Push(func(context.Context) error { return gauges.Unregister() })
+	owedXu, err := store.RegisterOwedXuMetrics(otel.Meter("order/xu"), pool)
+	if err != nil {
+		return fmt.Errorf("owed xu gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return owedXu.Unregister() })
 	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err

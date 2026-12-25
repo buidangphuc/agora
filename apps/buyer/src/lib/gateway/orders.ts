@@ -15,6 +15,7 @@ export {
   type ShopVoucherInput,
   type ViewCheckoutGroup,
   type ViewCheckoutPreview,
+  type ViewCheckoutXu,
   type ViewVoucherQuote,
   calculateShippingFee,
   createOrder,

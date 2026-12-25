@@ -1,13 +1,14 @@
-CREATE TABLE cod_shares (
+CREATE TABLE cod_sales (
     order_id       VARCHAR(64) PRIMARY KEY,
     seller_id      VARCHAR(64) NOT NULL,
+    cash_amount    BIGINT NOT NULL,
     xu_amount      BIGINT NOT NULL,
     voucher_amount BIGINT NOT NULL,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT cod_shares_amount_check CHECK (xu_amount >= 0 AND voucher_amount >= 0 AND xu_amount + voucher_amount > 0)
+    CONSTRAINT cod_sales_amount_check CHECK (cash_amount >= 0 AND xu_amount >= 0 AND voucher_amount >= 0)
 );
 
-CREATE INDEX cod_shares_seller_idx ON cod_shares (seller_id, created_at);
+CREATE INDEX cod_sales_seller_idx ON cod_sales (seller_id, created_at);
 
 CREATE TABLE cod_share_reversals (
     return_id      VARCHAR(64) PRIMARY KEY,

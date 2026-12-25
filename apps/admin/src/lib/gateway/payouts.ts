@@ -27,6 +27,10 @@ export interface PayoutRow {
   createdAt: string;
   sellerBalance: number;
   canComplete: boolean;
+  /** Paid by the platform for xu in the last 30 days. */
+  xuIncome: number;
+  xuSharePercent: number;
+  needsReview: boolean;
 }
 
 export type ListPayoutsResult =
@@ -85,7 +89,7 @@ export async function listPayouts(
     return {
       status: "ok",
       nextCursor: res.page?.nextCursor ?? "",
-      rows: res.rows.flatMap(({ payout, sellerBalance, canComplete }) =>
+      rows: res.rows.flatMap(({ payout, ...row }) =>
         payout
           ? [
               {
@@ -96,8 +100,11 @@ export async function listPayouts(
                 accountNumber: payout.accountNumber,
                 accountName: payout.accountName,
                 createdAt: payout.createdAt?.toDate().toISOString() ?? "",
-                sellerBalance: Number(sellerBalance),
-                canComplete,
+                sellerBalance: Number(row.sellerBalance),
+                canComplete: row.canComplete,
+                xuIncome: Number(row.xuIncome) || 0,
+                xuSharePercent: (row.xuShareBps ?? 0) / 100,
+                needsReview: row.needsReview ?? false,
               },
             ]
           : [],

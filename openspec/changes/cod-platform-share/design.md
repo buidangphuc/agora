@@ -4,7 +4,7 @@
   order is stored and books nothing.
 - **Credit and reversal in one change.** A platform voucher on a cash-on-delivery order exists today; the share without its reversal would
   leak money at once.
-- **`cod_shares` keeps xu and voucher apart**, although the seller gets one entry: the review of xu income in `checkout-xu-ui` needs the xu.
+- **`cod_sales` keeps xu and voucher apart**, although the seller gets one entry: the review of xu income in `checkout-xu-ui` needs the xu.
 - **Valued once, under the order row lock.** Three ways can race; the lock and `valued_at` leave one winner. The reject is a
   compare-and-set that also asks for `valued_at IS NULL`.
 - **Each valued return counts, whatever its later status.** The running total is the sum of the valued returns, so the last one closes

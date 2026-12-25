@@ -15,7 +15,20 @@ func (m *mockOrderServiceRepo) HasCompletedOrder(_ context.Context, buyerID stri
 	return false, nil
 }
 
+func (m *mockOrderServiceRepo) HasMoneyPurchase(_ context.Context, buyerID string) (bool, error) {
+	for _, o := range m.orders {
+		if o.BuyerID == buyerID && o.Status == store.OrderStatusCompleted && o.TotalAmount > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (r *fakeOrderRepo) HasCompletedOrder(context.Context, string) (bool, error) {
+	return false, nil
+}
+
+func (r *fakeOrderRepo) HasMoneyPurchase(context.Context, string) (bool, error) {
 	return false, nil
 }
 

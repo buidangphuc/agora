@@ -19,6 +19,8 @@ export interface CheckoutState {
   items: string[];
   sv: Record<string, string>;
   pv?: string;
+  /** Use xu; the amount is the server's. */
+  xu: boolean;
 }
 
 export interface ResolvedCheckout extends CheckoutState {
@@ -93,6 +95,7 @@ export function resolveCheckout(
   const items = parseItems(raw.items);
   const sv = parseSv(raw.sv);
   const pv = first(raw.pv);
+  const xu = first(raw.xu) === "1";
 
   if (requested !== "address" && !valid) {
     return {
@@ -102,6 +105,7 @@ export function resolveCheckout(
       items,
       sv,
       pv,
+      xu,
       needsRedirect: true,
     };
   }
@@ -112,6 +116,7 @@ export function resolveCheckout(
     items,
     sv,
     pv,
+    xu,
     needsRedirect: false,
   };
 }
@@ -127,6 +132,7 @@ export function checkoutQuery(state: Partial<CheckoutState>): string {
   for (const [seller, code] of Object.entries(state.sv ?? {}))
     q.append("sv", `${seller}:${code}`);
   if (state.pv) q.set("pv", state.pv);
+  if (state.xu) q.set("xu", "1");
   return q.toString();
 }
 

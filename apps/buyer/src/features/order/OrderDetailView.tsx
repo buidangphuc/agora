@@ -1,6 +1,6 @@
 import React from "react";
 
-import { formatPrice } from "@/components/ui/format";
+import { formatPrice, formatXu } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
@@ -115,6 +115,7 @@ export function OrderDetailView({
     returnable,
     isOnlinePending,
     payable,
+    confirming,
     cancelNote,
     steps,
   } = orderDetailState(order, new Date());
@@ -166,6 +167,15 @@ export function OrderDetailView({
           },
         ]
       : []),
+    ...(order.xuAmount > 0
+      ? [
+          {
+            key: "xu",
+            label: "Đã dùng xu",
+            children: `-${formatXu(order.xuAmount)}`,
+          },
+        ]
+      : []),
     {
       key: "total",
       label: "Tổng thanh toán",
@@ -199,6 +209,9 @@ export function OrderDetailView({
                 <p className="text-sm text-text-secondary">
                   Ngày đặt: {order.createdAt}
                 </p>
+              )}
+              {confirming && (
+                <p className="text-sm text-text-secondary">Đang xác nhận đơn</p>
               )}
               {isOnlinePending && order.paymentDueAt !== "" && payable && (
                 <p className="text-sm text-text-secondary">
@@ -245,7 +258,10 @@ export function OrderDetailView({
               {shipped && <ConfirmReceiptButton orderId={order.id} size="md" />}
               <OrderActions
                 orderId={order.id}
-                orderTotal={order.totalAmount}
+                orderTotal={order.orderValue}
+                money={order.totalAmount}
+                xu={order.xuAmount}
+                paid={order.paidAt !== ""}
                 primaryReorder
                 canCancel={cancellable}
                 canReturn={returnable}
@@ -307,7 +323,9 @@ export function OrderDetailView({
         returns={
           <ReturnRequestSection
             orderId={order.id}
-            orderTotal={order.totalAmount}
+            orderTotal={order.orderValue}
+            money={order.totalAmount}
+            xu={order.xuAmount}
             canRequest={returnable}
             sellerId={order.sellerId}
             disputes={disputes}

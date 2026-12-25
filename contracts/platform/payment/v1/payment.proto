@@ -614,6 +614,13 @@ message PayoutQueueRow {
   int64 seller_balance = 2;
   // True when the payout is PENDING and ResolvePayout would accept COMPLETED now.
   bool can_complete = 3;
+  // What the platform paid the seller for xu in the last 30 days, online and cash on delivery, less
+  // what refunds took back. Integer VND.
+  int64 xu_income = 4;
+  // xu_income as a share of the seller's sales in the same time, in basis points.
+  int32 xu_share_bps = 5;
+  // True when both reach the limits of the service. It blocks nothing.
+  bool needs_review = 6;
 }
 
 message ListPayoutHistoryRequest {

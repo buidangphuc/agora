@@ -3,6 +3,7 @@ import {
   CancelReason,
   OrderStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 import { awaitsPayment, canPayAgain, canReturn } from "./lifecycle";
 
@@ -55,6 +56,8 @@ export interface OrderDetailState {
   returnable: boolean;
   isOnlinePending: boolean;
   payable: boolean;
+  /** A free order that payment has not confirmed yet. */
+  confirming: boolean;
   cancelNote: string;
   steps: StepItem[];
 }
@@ -66,8 +69,14 @@ function cancelNote(order: ViewOrder): string {
     case CancelReason.SELLER_UNAVAILABLE: {
       const note =
         "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.";
-      return order.paidAt
-        ? `${note} Số tiền đã thanh toán sẽ được hoàn lại.`
+      const back = [
+        order.paidAt && order.totalAmount > 0 ? "số tiền đã thanh toán" : "",
+        order.xuAmount > 0 ? "số xu đã dùng" : "",
+      ]
+        .filter(Boolean)
+        .join(" và ");
+      return back
+        ? `${note} ${back.charAt(0).toUpperCase()}${back.slice(1)} sẽ được hoàn lại.`
         : note;
     }
     default:
@@ -89,6 +98,9 @@ export function orderDetailState(
     returnable: canReturn(order, now),
     isOnlinePending,
     payable: isOnlinePending && canPayAgain(order, now),
+    confirming:
+      order.status === OrderStatus.PENDING &&
+      order.paymentMethod === PaymentMethod.NOT_NEEDED,
     cancelNote: cancelled ? cancelNote(order) : "",
     steps: orderSteps(order.status),
   };

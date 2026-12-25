@@ -52,9 +52,10 @@ type SettlementLedger interface {
 	ApplyRefund(ctx context.Context, req RefundRequest) (RefundResult, error)
 	// ListRefunds returns the payment's refunds, oldest first.
 	ListRefunds(ctx context.Context, paymentID string) ([]Refund, error)
-	// CreditCodShare appends one COD_PLATFORM_SHARE for a completed order that was never paid
-	// online, and the reversals that came before it. A repeat changes nothing.
-	CreditCodShare(ctx context.Context, share CodShare) error
+	// CreditCodShare stores a completed order that was never paid online and appends one
+	// COD_PLATFORM_SHARE when it has xu or a platform voucher, with the reversals that came before
+	// it. A repeat changes nothing.
+	CreditCodShare(ctx context.Context, sale CodSale) error
 	// ReverseCodShare stores the reversal of one return and books it when the share is credited.
 	ReverseCodShare(ctx context.Context, reversal CodShareReversal) error
 	// OrderSettlement reads the seller's money movements of the order's settled payment

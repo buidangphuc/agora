@@ -81,6 +81,8 @@ message XuEntry {
   // Positive when xu come in, negative when they leave.
   int64 amount_xu = 3;
   google.protobuf.Timestamp created_at = 4;
+  // The order that the xu were spent on or came back from; empty for the other kinds.
+  string order_id = 5;
 }
 
 message ListMyXuEntriesRequest {
@@ -106,6 +108,12 @@ message GetXuLiabilityResponse {
   int64 expiring_xu = 2;
   // Xu earned in the last 30 days, one row per source that earned any.
   repeated XuEarned earned = 3;
+  // Xu that open checkouts hold now.
+  int64 held_xu = 4;
+  // Xu spent, returned and expired in the last 30 days, each as a positive amount.
+  int64 spent_xu = 5;
+  int64 returned_xu = 6;
+  int64 expired_xu = 7;
 }
 
 message GetXuBalanceRequest {

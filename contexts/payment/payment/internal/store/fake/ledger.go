@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"sync"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
@@ -202,6 +203,10 @@ func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, h store.Holdback
 	}
 	w.Withdrawable = max(0, w.Balance-w.Held)
 	return w
+}
+
+func (r *InMemoryLedgerRepository) XuIncome(context.Context, []string, time.Time) (map[string]store.XuIncome, error) {
+	return map[string]store.XuIncome{}, nil
 }
 
 func (r *InMemoryLedgerRepository) SellerFunds(_ context.Context, sellerIDs []string, hold store.Holdback) (map[string]store.Withdrawal, error) {

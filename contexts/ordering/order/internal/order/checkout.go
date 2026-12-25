@@ -57,6 +57,11 @@ func (s *OrderService) CreateOrdersFromCart(
 		return nil, cause
 	}
 
+	if cfg.xuAmount > 0 {
+		if err := s.requireFirstPurchase(ctx, buyerID); err != nil {
+			return abandon(err)
+		}
+	}
 	itemsToCheckout, flash, err := s.selectForCheckout(ctx, buyerID, targetItemIDs)
 	if err != nil {
 		return abandon(err)

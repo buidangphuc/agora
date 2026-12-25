@@ -1,3 +1,4 @@
+import { formatXu } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
@@ -120,11 +121,18 @@ function OrderRow({
               <p className="break-all">Mã vận đơn: {order.trackingNumber}</p>
             )}
           </div>
-          <div className="flex shrink-0 items-baseline justify-between gap-2 sm:justify-end">
-            <span className="text-sm text-text-secondary">
-              Tổng thanh toán:
-            </span>
-            <PriceTag price={order.totalAmount} size="lg" />
+          <div className="flex shrink-0 flex-col gap-1 sm:items-end">
+            <div className="flex items-baseline justify-between gap-2 sm:justify-end">
+              <span className="text-sm text-text-secondary">
+                Tổng thanh toán:
+              </span>
+              <PriceTag price={order.totalAmount} size="lg" />
+            </div>
+            {order.xuAmount > 0 && (
+              <p className="text-sm text-text-secondary">
+                Đã dùng {formatXu(order.xuAmount)}
+              </p>
+            )}
           </div>
         </div>
 
@@ -152,7 +160,10 @@ function OrderRow({
           )}
           <OrderActions
             orderId={order.id}
-            orderTotal={order.totalAmount}
+            orderTotal={order.orderValue}
+            money={order.totalAmount}
+            xu={order.xuAmount}
+            paid={order.paidAt !== ""}
             canCancel={canCancelFromList(order.status)}
             canReturn={false}
           />

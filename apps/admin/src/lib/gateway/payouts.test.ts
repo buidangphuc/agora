@@ -57,6 +57,9 @@ describe("listPayouts", () => {
             },
             sellerBalance: -50000n,
             canComplete: false,
+            xuIncome: 1500000n,
+            xuShareBps: 4560,
+            needsReview: true,
           },
           {
             payout: { id: "p2", sellerId: "s2", amount: 1n },
@@ -90,6 +93,9 @@ describe("listPayouts", () => {
           createdAt: "2026-12-01T17:30:00.000Z",
           sellerBalance: -50000,
           canComplete: false,
+          xuIncome: 1500000,
+          xuSharePercent: 45.6,
+          needsReview: true,
         },
         expect.objectContaining({
           id: "p2",

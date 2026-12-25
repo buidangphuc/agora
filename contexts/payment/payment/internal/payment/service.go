@@ -64,6 +64,7 @@ type Service struct {
 	// holdWindow is the payout hold-back window (0 = off); now is the clock it is
 	// measured against (injectable for tests).
 	holdWindow time.Duration
+	xuReview   xuReview
 	now        func() time.Time
 	commission int64
 	checkAfter time.Duration

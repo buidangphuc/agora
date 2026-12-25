@@ -199,6 +199,14 @@ message PreviewCheckoutResponse {
   int64 xu_usable = 11;
   // Sum of the xu of the groups.
   int64 xu_amount = 12;
+  // Why xu_usable is 0 although the buyer may have xu. UNSPECIFIED when nothing forbids them.
+  CheckoutXuRefusal xu_refusal = 13;
+}
+
+enum CheckoutXuRefusal {
+  CHECKOUT_XU_REFUSAL_UNSPECIFIED = 0;
+  // The buyer has no COMPLETED order that cost money yet.
+  CHECKOUT_XU_REFUSAL_FIRST_PURCHASE_NEEDED = 1;
 }
 
 service OrderService {
@@ -693,7 +701,8 @@ message CreateOrderRequest {
   // Xu to use, taken last and split over the orders in proportion to what each still costs,
   // shipping fee included. More than the balance is FAILED_PRECONDITION with reason XU_SHORT, more
   // than the orders cost is FAILED_PRECONDITION with reason XU_AMOUNT_CHANGED, a negative amount
-  // INVALID_ARGUMENT. It is never lowered silently, and nothing stays held on a failure.
+  // INVALID_ARGUMENT. A buyer without a COMPLETED order that cost money gets FAILED_PRECONDITION with
+  // reason XU_FIRST_PURCHASE_NEEDED. It is never lowered silently, and nothing stays held on a failure.
   int64 xu_amount = 8;
   // The total the buyer was shown. A checkout with another total fails with FAILED_PRECONDITION
   // and reason XU_AMOUNT_CHANGED.

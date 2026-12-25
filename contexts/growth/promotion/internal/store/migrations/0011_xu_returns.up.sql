@@ -7,3 +7,5 @@ CREATE TABLE xu_returns (
     PRIMARY KEY (order_id, refund_key),
     CONSTRAINT xu_returns_amount_check CHECK (amount > 0 AND returned >= 0 AND returned <= amount)
 );
+
+CREATE INDEX xu_entries_created_idx ON xu_entries (created_at);

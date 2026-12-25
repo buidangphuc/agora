@@ -261,14 +261,17 @@ func (s *InMemorySettlementLedger) commissionLocked(paymentID string) int64 {
 	return 0
 }
 
-func (s *InMemorySettlementLedger) CreditCodShare(_ context.Context, share store.CodShare) error {
+func (s *InMemorySettlementLedger) CreditCodShare(_ context.Context, sale store.CodSale) error {
+	if sale.Xu+sale.Voucher == 0 {
+		return nil
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
-	entries := []store.LedgerEntry{share.Entry()}
+	entries := []store.LedgerEntry{sale.Entry()}
 	for _, r := range s.codReversals {
-		if r.OrderID == share.OrderID {
+		if r.OrderID == sale.OrderID {
 			entries = append(entries, r.Entry())
 		}
 	}

@@ -33,6 +33,14 @@ const LABEL: Record<ViewXuEntryKind, string> = {
   OTHER: "Thay đổi khác",
 };
 
+const RULES = [
+  "Điểm danh mỗi ngày và mời bạn bè để nhận xu.",
+  "1 xu = 1đ khi đặt hàng, sau khi bạn hoàn thành một đơn có trả bằng tiền.",
+  "Xu có hạn dùng 12 tháng kể từ ngày nhận.",
+  "Khi đơn bị hủy hoặc trả hàng, phần đã trả bằng xu được hoàn lại bằng xu.",
+  "Xu không đổi được thành tiền mặt.",
+];
+
 function SectionTitle({ children }: { children: string }) {
   return (
     <CardHeader>
@@ -114,15 +122,25 @@ export default async function XuPage(props: {
                   time: e.createdAt,
                   tone: e.amount > 0 ? "success" : "neutral",
                   description: (
-                    <span
-                      className={
-                        e.amount > 0
-                          ? "font-semibold text-action-primary"
-                          : "font-semibold text-text-secondary"
-                      }
-                    >
-                      {e.amount > 0 ? "+" : ""}
-                      {formatXu(e.amount)}
+                    <span className="inline-flex flex-wrap gap-2">
+                      <span
+                        className={
+                          e.amount > 0
+                            ? "font-semibold text-action-primary"
+                            : "font-semibold text-text-secondary"
+                        }
+                      >
+                        {e.amount > 0 ? "+" : ""}
+                        {formatXu(e.amount)}
+                      </span>
+                      {e.orderId ? (
+                        <Link
+                          href={`/account/orders/${e.orderId}`}
+                          className="underline"
+                        >
+                          Đơn #{e.orderId.slice(0, 8)}
+                        </Link>
+                      ) : null}
                     </span>
                   ),
                 }))}
@@ -146,6 +164,20 @@ export default async function XuPage(props: {
               ) : null}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SectionTitle>Cách dùng xu</SectionTitle>
+        <CardContent>
+          <ul
+            aria-label="Cách dùng xu"
+            className="list-disc space-y-1 pl-5 text-sm text-text-secondary"
+          >
+            {RULES.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
     </AccountShell>

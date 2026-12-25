@@ -142,14 +142,14 @@ func (s *Service) VoidCancelledOrder(ctx context.Context, orderID string) error 
 	return s.RefundCancelledOrder(ctx, orderID)
 }
 
-func (s *Service) CreditCodShare(ctx context.Context, share store.CodShare) error {
+func (s *Service) CreditCodShare(ctx context.Context, sale store.CodSale) error {
 	if s.settle == nil {
 		return ErrSettlementNotConfigured
 	}
-	if err := s.settle.CreditCodShare(ctx, share); err != nil {
+	if err := s.settle.CreditCodShare(ctx, sale); err != nil {
 		return err
 	}
-	s.logger.InfoContext(ctx, "platform share credited", "order_id", share.OrderID, "xu", share.Xu, "voucher", share.Voucher)
+	s.logger.InfoContext(ctx, "cash sale recorded", "order_id", sale.OrderID, "xu", sale.Xu, "voucher", sale.Voucher)
 	return nil
 }
 

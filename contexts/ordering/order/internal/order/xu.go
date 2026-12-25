@@ -25,6 +25,8 @@ const (
 var (
 	ErrXuShort         = errors.New("not enough xu")
 	ErrXuAmountChanged = errors.New("the amount to pay has changed")
+
+	ErrXuFirstPurchaseNeeded = errors.New("xu can be used after a first completed order that cost money")
 )
 
 type XuClient interface {
@@ -186,4 +188,15 @@ func (s *OrderService) xuBalance(ctx context.Context, buyerID string) (balance i
 		return 0, false
 	}
 	return resp.GetBalanceXu(), true
+}
+
+func (s *OrderService) requireFirstPurchase(ctx context.Context, buyerID string) error {
+	bought, err := s.orderRepo.HasMoneyPurchase(ctx, buyerID)
+	if err != nil {
+		return err
+	}
+	if !bought {
+		return ErrXuFirstPurchaseNeeded
+	}
+	return nil
 }

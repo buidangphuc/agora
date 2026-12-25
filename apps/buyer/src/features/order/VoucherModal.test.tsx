@@ -39,6 +39,7 @@ function group(
     shopVoucherCode: "",
     shopDiscountAmount: 0,
     platformDiscountAmount: 0,
+    xuAmount: 0,
     totalAmount: 335000,
     estimatedDeliveryAt: null,
     ...extra,
@@ -63,6 +64,7 @@ const baseState: CheckoutState = {
   pay: 0,
   items: [],
   sv: {},
+  xu: false,
 };
 
 function setup(
