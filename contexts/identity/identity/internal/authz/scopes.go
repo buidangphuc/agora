@@ -27,7 +27,8 @@ const (
 //   - promotion.reserve the promotion service voucher saga RPCs and flash-sale stock holds
 //     (Reserve/Commit/ReleaseFlashSaleStock), held by service-order
 //   - audit.write       the audit service WriteAuditEvent, held by audit-producing services
-//   - identity.read     the identity service GetPublicProfiles, held by the notification service
+//   - identity.read     the identity service GetPublicProfiles, held by the notification,
+//     engagement and chat services
 //   - identity.mail     the identity service IssueAccountMail, held by the notification service
 //   - features.read     FeatureService online serving, held by service-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer
@@ -113,6 +114,7 @@ func IsUserOnlyRPC(fullMethod string) bool {
 	switch fullMethod {
 	case "/platform.identity.v1.AuthService/SetMyEmail",
 		"/platform.identity.v1.AuthService/ResendEmailVerification",
+		"/platform.identity.v1.AuthService/UpdateMyProfile",
 		"/platform.identity.v1.PrivacyService/RecordConsent",
 		"/platform.identity.v1.PrivacyService/ListMyConsents",
 		"/platform.identity.v1.PrivacyService/RequestAccountDeletion",

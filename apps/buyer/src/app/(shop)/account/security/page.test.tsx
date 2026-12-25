@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getMyEmail } from "@/lib/gateway/account";
+import { getMyAccount } from "@/lib/gateway/account";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   type ViewLoginEvent,
@@ -29,7 +29,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
-vi.mock("@/lib/gateway/account", () => ({ getMyEmail: vi.fn() }));
+vi.mock("@/lib/gateway/account", () => ({ getMyAccount: vi.fn() }));
 vi.mock("@/lib/gateway/sessions", () => ({
   listSessions: vi.fn(),
   listLoginHistory: vi.fn(),
@@ -67,7 +67,9 @@ function events(n: number): ViewLoginEvent[] {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({ id: "u", name: "t", scopes: [] });
-  vi.mocked(getMyEmail).mockResolvedValue({
+  vi.mocked(getMyAccount).mockResolvedValue({
+    phone: "+84912345678",
+    displayName: "An",
     email: "old@example.com",
     pendingEmail: "",
   });
@@ -115,11 +117,13 @@ describe("/account/security", () => {
   });
 
   it("a failed account read shows an inline Alert and the other sections", async () => {
-    vi.mocked(getMyEmail).mockRejectedValue(new Error("down"));
+    vi.mocked(getMyAccount).mockRejectedValue(new Error("down"));
     render(await SecurityPage({}));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Không thể tải địa chỉ email.",
-    );
+    const alerts = screen.getAllByRole("alert").map((a) => a.textContent);
+    expect(alerts).toEqual([
+      expect.stringContaining("Không thể tải hồ sơ."),
+      expect.stringContaining("Không thể tải địa chỉ email."),
+    ]);
     expect(screen.getByText("Agent 0")).toBeInTheDocument();
   });
 

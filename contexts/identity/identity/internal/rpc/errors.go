@@ -19,7 +19,12 @@ const (
 var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrAccountLocked, Code: codes.PermissionDenied, Message: "tài khoản bị khóa"},
 	grpcx.Rule{Target: identity.ErrInvalidCredentials, Code: codes.Unauthenticated, Message: "invalid credentials"},
-	grpcx.Rule{Target: store.ErrConflict, Code: codes.AlreadyExists, Message: "username already exists"},
+	grpcx.Rule{Target: identity.ErrLoginBackoff, Code: codes.ResourceExhausted, Message: "too many failed logins, try again later", Reason: "LOGIN_BACKOFF", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrConflict, Code: codes.AlreadyExists, Message: "phone number already registered", Reason: "PHONE_TAKEN", Domain: reasonDomain},
+	grpcx.Rule{Target: identity.ErrEmailTaken, Code: codes.AlreadyExists, Message: "email address already confirmed", Reason: "EMAIL_TAKEN", Domain: reasonDomain},
+	grpcx.Rule{Target: store.ErrInvalidCursor, Code: codes.InvalidArgument, Message: "invalid page cursor"},
+	grpcx.Rule{Target: &identity.FieldError{Field: "phone"}, Code: codes.InvalidArgument, Reason: "PHONE_INVALID", Domain: reasonDomain},
+	grpcx.Rule{Target: &identity.FieldError{Field: "display_name"}, Code: codes.InvalidArgument, Reason: "DISPLAY_NAME_INVALID", Domain: reasonDomain},
 	grpcx.Rule{Target: &identity.FieldError{Field: "email"}, Code: codes.InvalidArgument, Reason: "EMAIL_INVALID", Domain: reasonDomain},
 	grpcx.Rule{Target: &identity.FieldError{Field: "terms_version"}, Code: codes.InvalidArgument, Reason: "TERMS_OUTDATED", Domain: reasonDomain},
 	grpcx.Rule{Target: &identity.FieldError{Field: "privacy_version"}, Code: codes.InvalidArgument, Reason: "PRIVACY_POLICY_OUTDATED", Domain: reasonDomain},

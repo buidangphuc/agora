@@ -148,12 +148,12 @@ def lit(value: str) -> str:
 
 def user_row(user_id: str) -> dict[str, str]:
     raw = psql(
-        "SELECT username, status, password_hash, array_to_string(roles, ',') "
+        "SELECT concat(phone, email, pending_email, display_name), status, password_hash, array_to_string(roles, ',') "
         f"FROM users WHERE id = {lit(user_id)};"
     )
     assert raw, f"no users row for {user_id}"
-    username, status, password_hash, roles = (raw.split("|") + ["", "", "", ""])[:4]
-    return {"username": username, "status": status, "password_hash": password_hash, "roles": roles}
+    personal, status, password_hash, roles = (raw.split("|") + ["", "", "", ""])[:4]
+    return {"personal": personal, "status": status, "password_hash": password_hash, "roles": roles}
 
 
 ERASED_TABLE_PATTERNS = {

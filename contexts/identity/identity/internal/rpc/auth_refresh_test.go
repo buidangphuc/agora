@@ -84,7 +84,7 @@ func newREnv(t *testing.T) *rEnv {
 
 func (e *rEnv) register(ctx context.Context, t *testing.T) *identityv1.AuthResult {
 	t.Helper()
-	r, err := e.h.Register(ctx, &identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer"})
+	r, err := e.h.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer"})
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestAuthHandlerMapsRefreshFields_LoginAndRegisterReturnRefreshToken(t *test
 	ctx := t.Context()
 	e := newREnv(t)
 	reg := e.register(ctx, t)
-	login, err := e.h.Login(context.Background(), &identityv1.LoginRequest{Username: "alice", Password: "password123"})
+	login, err := e.h.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("alice"), Password: "password123"})
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -335,7 +335,7 @@ func TestRefreshSecretsNeverLogged(t *testing.T) {
 	}
 	reg := e.register(ctx, t)
 	track(reg.GetRefreshToken())
-	login, err := e.h.Login(ctx, &identityv1.LoginRequest{Username: "alice", Password: "password123"})
+	login, err := e.h.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("alice"), Password: "password123"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -389,7 +389,7 @@ func TestRefreshSecretsNeverLogged(t *testing.T) {
 func TestSessionClientContext_HandlerRefreshNoPrincipalRecordsClient_Permission(t *testing.T) {
 	e := newREnv(t)
 	reg, err := e.h.Register(gwCtx("203.0.113.1", "AgoraTest/1"),
-		&identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer"})
+		&identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,7 +415,7 @@ func TestSessionClientContext_HandlerRefreshNoPrincipalRecordsClient_Permission(
 func TestSessionClientContext_HandlerRejectedRefreshUpdatesNothing_Error(t *testing.T) {
 	e := newREnv(t)
 	reg, err := e.h.Register(gwCtx("203.0.113.1", "AgoraTest/1"),
-		&identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer"})
+		&identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}

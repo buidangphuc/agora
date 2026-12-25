@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"testing"
 	"time"
@@ -38,10 +39,10 @@ func TestMigrateUpAppliesAllMigrations(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	c := identityv1.NewAuthServiceClient(r.conn)
-	if _, err := c.Register(ctx, &identityv1.RegisterRequest{Username: "alice", Password: testPassword, Role: "buyer"}, grpc.WaitForReady(true)); err != nil {
+	if _, err := c.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: testPassword, Role: "buyer"}, grpc.WaitForReady(true)); err != nil {
 		t.Fatalf("Register = %v, want OK", err)
 	}
-	if res, err := c.Login(ctx, &identityv1.LoginRequest{Username: "alice", Password: testPassword}); err != nil || res.GetResult().GetToken() == "" {
+	if res, err := c.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("alice"), Password: testPassword}); err != nil || res.GetResult().GetToken() == "" {
 		t.Fatalf("Login = %v, %v, want a token", res, err)
 	}
 }

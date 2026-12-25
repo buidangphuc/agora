@@ -8,7 +8,7 @@ import { safeNext, setSession } from "../../../lib/session";
 
 export async function register(formData: FormData): Promise<void> {
   const next = safeNext(formData.get("next")?.toString());
-  const username = formData.get("username")?.toString().trim() ?? "";
+  const phone = formData.get("phone")?.toString().trim() ?? "";
   const password = formData.get("password")?.toString() ?? "";
   let failure: ReturnType<typeof toApiError> | undefined;
   let result:
@@ -17,9 +17,8 @@ export async function register(formData: FormData): Promise<void> {
       >["result"]
     | undefined;
   try {
-    result = (
-      await createGatewayClients().auth.register({ username, password })
-    ).result;
+    result = (await createGatewayClients().auth.register({ phone, password }))
+      .result;
   } catch (err) {
     failure = toApiError(err);
   }

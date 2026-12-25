@@ -25,8 +25,8 @@ func newProfileHandler(t *testing.T) *rpc.ProfileHandler {
 	t.Helper()
 	repo := storetest.NewInMemoryUserRepository()
 	for _, u := range []store.User{
-		{ID: "u1", Username: "an", PasswordHash: "secret-hash"},
-		{ID: "u2", Username: "binh", PasswordHash: "secret-hash"},
+		{ID: "u1", DisplayName: "An", PasswordHash: "secret-hash"},
+		{ID: "u2", DisplayName: "Bình", PasswordHash: "secret-hash"},
 	} {
 		if _, err := repo.Create(context.Background(), u); err != nil {
 			t.Fatal(err)
@@ -46,8 +46,23 @@ func TestGetPublicProfiles_ServicePrincipal(t *testing.T) {
 	for _, p := range res.GetProfiles() {
 		got[p.GetUserId()] = p.GetDisplayName()
 	}
-	if len(got) != 2 || got["u1"] != "an" || got["u2"] != "binh" {
-		t.Fatalf("profiles = %v, want u1=an u2=binh only", got)
+	if len(got) != 2 || got["u1"] != "An" || got["u2"] != "Bình" {
+		t.Fatalf("profiles = %v, want u1=An u2=Bình only", got)
+	}
+}
+
+func TestGetPublicProfiles_NoLoginIsExposed(t *testing.T) {
+	repo := storetest.NewInMemoryUserRepository()
+	if _, err := repo.Create(context.Background(), store.User{ID: "u-nameless", Phone: "+84912345678", Email: "an@example.com", PendingEmail: "new@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := ctxWith(commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE, "identity.read")
+	res, err := rpc.NewProfileHandler(repo, nil).GetPublicProfiles(ctx, &identityv1.GetPublicProfilesRequest{UserIds: []string{"u-nameless"}})
+	if err != nil || len(res.GetProfiles()) != 1 {
+		t.Fatalf("profiles = %v, %v, want one", res.GetProfiles(), err)
+	}
+	if name := res.GetProfiles()[0].GetDisplayName(); name != "" {
+		t.Errorf("display name = %q, want empty", name)
 	}
 }
 

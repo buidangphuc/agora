@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"net"
 	"net/http"
 	"strconv"
@@ -205,7 +206,7 @@ func TestShutdownDrainsHealthFirst(t *testing.T) {
 
 	rctx, rcancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer rcancel()
-	reg, err := identityv1.NewAuthServiceClient(r.conn).Register(rctx, &identityv1.RegisterRequest{Username: "target", Password: testPassword, Role: "buyer"})
+	reg, err := identityv1.NewAuthServiceClient(r.conn).Register(rctx, &identityv1.RegisterRequest{Phone: storetest.Phone("target"), Password: testPassword, Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -326,7 +327,7 @@ func TestRunSeedsAdminOnce(t *testing.T) {
 	var last *running
 	for i := 0; i < 2; i++ {
 		s := newSettings(t, url, deadBroker)
-		s.SeedAdmin = config.SeedAdmin{Enabled: true, Username: "root-admin", Password: adminPassword}
+		s.SeedAdmin = config.SeedAdmin{Enabled: true, Email: "root-admin@example.com", Password: adminPassword}
 		last = start(t, s)
 		waitServing(t, last)
 		if i == 0 {
@@ -338,7 +339,7 @@ func TestRunSeedsAdminOnce(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	res, err := identityv1.NewAuthServiceClient(last.conn).Login(ctx, &identityv1.LoginRequest{Username: "root-admin", Password: adminPassword})
+	res, err := identityv1.NewAuthServiceClient(last.conn).Login(ctx, &identityv1.LoginRequest{Identifier: "Root-Admin@Example.com", Password: adminPassword})
 	if err != nil {
 		t.Fatalf("Login as the seeded admin = %v", err)
 	}
@@ -354,7 +355,7 @@ func TestRunSeedsAdminOnce(t *testing.T) {
 func TestSweeperRunsAtStart(t *testing.T) {
 	// scenario: Session retention: the sweeper always runs
 	url := migratedURL(t)
-	execSQL(t, url, `INSERT INTO users (id, username, password_hash) VALUES ('u-old', 'old', 'h')`)
+	execSQL(t, url, `INSERT INTO users (id, phone, password_hash) VALUES ('u-old', 'old', 'h')`)
 	execSQL(t, url, `INSERT INTO sessions (id, user_id, revoked, revoked_at, last_seen) VALUES ('s-old', 'u-old', true, now() - interval '90 days', now() - interval '90 days')`)
 	s := newSettings(t, url, deadBroker)
 	s.Retention.SweepInterval = time.Hour
@@ -369,7 +370,7 @@ func TestSweeperRunsAtStart(t *testing.T) {
 func TestShutdownStopsSweeperBeforePoolCloses(t *testing.T) {
 	// scenario: Session retention: shutdown drains the sweeper
 	url := migratedURL(t)
-	execSQL(t, url, `INSERT INTO users (id, username, password_hash) VALUES ('u-old', 'old', 'h')`)
+	execSQL(t, url, `INSERT INTO users (id, phone, password_hash) VALUES ('u-old', 'old', 'h')`)
 	execSQL(t, url, `INSERT INTO sessions (id, user_id, revoked, revoked_at, last_seen) VALUES ('s-old', 'u-old', true, now() - interval '90 days', now() - interval '90 days')`)
 	execSQL(t, url, `CREATE FUNCTION slow_session_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(30); RETURN OLD; END $$`)
 	execSQL(t, url, `CREATE TRIGGER slow_session_delete BEFORE DELETE ON sessions FOR EACH ROW EXECUTE FUNCTION slow_session_delete()`)
@@ -400,13 +401,15 @@ func TestShutdownStopsSweeperBeforePoolCloses(t *testing.T) {
 var _ outbox.Publisher = (*testkit.Recorder)(nil)
 
 func TestLoginTokenCarriesRS256AndTheConfiguredKID(t *testing.T) {
-	r := start(t, newSettings(t, migratedURL(t), deadBroker))
+	url := migratedURL(t)
+	r := start(t, newSettings(t, url, deadBroker))
 	waitServing(t, r)
 	userID, _ := registerBuyer(t, r, "rhea")
+	execSQL(t, url, `UPDATE users SET display_name = 'Rhea' WHERE id = $1`, userID)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	login, err := identityv1.NewAuthServiceClient(r.conn).Login(ctx, &identityv1.LoginRequest{Username: "rhea", Password: testPassword})
+	login, err := identityv1.NewAuthServiceClient(r.conn).Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("rhea"), Password: testPassword})
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}
@@ -418,8 +421,8 @@ func TestLoginTokenCarriesRS256AndTheConfiguredKID(t *testing.T) {
 	if tok.Header["alg"] != "RS256" || tok.Header["kid"] != "test-kid" {
 		t.Errorf("header alg=%v kid=%v, want RS256 and test-kid", tok.Header["alg"], tok.Header["kid"])
 	}
-	if claims["sub"] != userID || claims["name"] != "rhea" {
-		t.Errorf("sub=%v name=%v, want %s and rhea", claims["sub"], claims["name"], userID)
+	if claims["sub"] != userID || claims["name"] != "Rhea" {
+		t.Errorf("sub=%v name=%v, want %s and Rhea", claims["sub"], claims["name"], userID)
 	}
 	for _, k := range []string{"typ", "scopes"} {
 		if _, ok := claims[k]; !ok {
@@ -430,7 +433,7 @@ func TestLoginTokenCarriesRS256AndTheConfiguredKID(t *testing.T) {
 
 func TestSessionSweeperRunsAtStart(t *testing.T) {
 	url := migratedURL(t)
-	execSQL(t, url, `INSERT INTO users (id, username, password_hash) VALUES ('u-sweep', 'sweep-user', 'h')`)
+	execSQL(t, url, `INSERT INTO users (id, phone, password_hash) VALUES ('u-sweep', 'sweep-user', 'h')`)
 	execSQL(t, url, `INSERT INTO sessions (id, user_id, revoked, revoked_at) VALUES ('s-old', 'u-sweep', true, now() - interval '31 days')`)
 	execSQL(t, url, `INSERT INTO sessions (id, user_id) VALUES ('s-live', 'u-sweep')`)
 	execSQL(t, url, `INSERT INTO login_history (id, user_id, ip, user_agent, success, created_at) VALUES ('lh-old', 'u-sweep', 'ip', 'ua', true, now() - interval '181 days'), ('lh-new', 'u-sweep', 'ip', 'ua', true, now())`)

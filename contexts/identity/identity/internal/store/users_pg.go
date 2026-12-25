@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
@@ -25,11 +24,11 @@ func NewPostgresUserRepository(pool *pgxpool.Pool) *PostgresUserRepository {
 	return &PostgresUserRepository{pool: pool, ob: ob}
 }
 
-const userColumns = `id, username, password_hash, roles, status, COALESCE(status_reason, ''), status_until, status_changed_at, created_at, must_change_password, COALESCE(email, ''), email_verified_at, COALESCE(pending_email, '')`
+const userColumns = `id, COALESCE(phone, ''), COALESCE(display_name, ''), password_hash, roles, status, COALESCE(status_reason, ''), status_until, status_changed_at, created_at, must_change_password, COALESCE(email, ''), email_verified_at, COALESCE(pending_email, '')`
 
 func scanUser(row pgx.Row, u *User) error {
 	var until, changed, verified *time.Time
-	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Roles, &u.Status, &u.StatusReason, &until, &changed, &u.CreatedAt, &u.MustChangePassword,
+	if err := row.Scan(&u.ID, &u.Phone, &u.DisplayName, &u.PasswordHash, &u.Roles, &u.Status, &u.StatusReason, &until, &changed, &u.CreatedAt, &u.MustChangePassword,
 		&u.Email, &verified, &u.PendingEmail); err != nil {
 		return err
 	}
@@ -48,17 +47,16 @@ func scanUser(row pgx.Row, u *User) error {
 
 // Create inserts a user, mapping a unique-violation to ErrConflict.
 func (r *PostgresUserRepository) Create(ctx context.Context, u User) (User, error) {
-	const q = `INSERT INTO users (id, username, password_hash, roles, must_change_password)
-		VALUES ($1, $2, $3, $4, $5)
+	const q = `INSERT INTO users (id, phone, display_name, password_hash, roles, must_change_password, email, email_verified_at)
+		VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), $4, $5, $6, NULLIF($7, ''), $8)
 		RETURNING ` + userColumns
 	var out User
-	err := scanUser(r.pool.QueryRow(ctx, q, u.ID, u.Username, u.PasswordHash, u.Roles, u.MustChangePassword), &out)
+	err := scanUser(r.pool.QueryRow(ctx, q, u.ID, u.Phone, u.DisplayName, u.PasswordHash, u.Roles, u.MustChangePassword, u.Email, nullTime(u.EmailVerifiedAt)), &out)
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation
+		if isUniqueViolation(err, "") {
 			return User{}, ErrConflict
 		}
-		return User{}, fmt.Errorf("create user %q: %w", u.Username, err)
+		return User{}, fmt.Errorf("create user: %w", err)
 	}
 	return out, nil
 }
@@ -85,16 +83,15 @@ func (r *PostgresUserRepository) createRegistered(ctx context.Context, u User, r
 		return User{}, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	const q = `INSERT INTO users (id, username, password_hash, roles, pending_email)
-		VALUES ($1, $2, $3, $4, NULLIF($5, ''))
+	const q = `INSERT INTO users (id, phone, display_name, password_hash, roles, pending_email)
+		VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), $4, $5, NULLIF($6, ''))
 		RETURNING ` + userColumns
 	var out User
-	if err := scanUser(tx.QueryRow(ctx, q, u.ID, u.Username, u.PasswordHash, u.Roles, u.PendingEmail), &out); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+	if err := scanUser(tx.QueryRow(ctx, q, u.ID, u.Phone, u.DisplayName, u.PasswordHash, u.Roles, u.PendingEmail), &out); err != nil {
+		if isUniqueViolation(err, "") {
 			return User{}, ErrConflict
 		}
-		return User{}, fmt.Errorf("create user %q: %w", u.Username, err)
+		return User{}, fmt.Errorf("create user: %w", err)
 	}
 	row, err := enqueue(Registration{UserID: out.ID, ReferralCode: referralCode, RegisteredAt: out.CreatedAt})
 	if err != nil {
@@ -117,20 +114,6 @@ func (r *PostgresUserRepository) createRegistered(ctx context.Context, u User, r
 	return out, nil
 }
 
-// GetByUsername loads a user by username, mapping a miss to ErrNotFound.
-func (r *PostgresUserRepository) GetByUsername(ctx context.Context, username string) (User, error) {
-	const q = `SELECT ` + userColumns + ` FROM users WHERE username = $1`
-	var out User
-	err := scanUser(r.pool.QueryRow(ctx, q, username), &out)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return User{}, ErrNotFound
-		}
-		return User{}, fmt.Errorf("get user %q: %w", username, err)
-	}
-	return out, nil
-}
-
 // GetByID loads a user by id, mapping a miss to ErrNotFound.
 func (r *PostgresUserRepository) GetByID(ctx context.Context, id string) (User, error) {
 	const q = `SELECT ` + userColumns + ` FROM users WHERE id = $1`
@@ -146,13 +129,13 @@ func (r *PostgresUserRepository) GetByID(ctx context.Context, id string) (User, 
 }
 
 // GetByIDs loads the users with the given ids in one query. Unknown ids are
-// omitted. Only id and username are selected: this backs the public-profile
+// omitted. Only id and display name are selected: this backs the public-profile
 // lookup and must not read credentials.
 func (r *PostgresUserRepository) GetByIDs(ctx context.Context, ids []string) ([]User, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	const q = `SELECT id, username FROM users WHERE id = ANY($1)`
+	const q = `SELECT id, COALESCE(display_name, '') FROM users WHERE id = ANY($1)`
 	rows, err := r.pool.Query(ctx, q, ids)
 	if err != nil {
 		return nil, fmt.Errorf("get users by ids: %w", err)
@@ -161,7 +144,7 @@ func (r *PostgresUserRepository) GetByIDs(ctx context.Context, ids []string) ([]
 	var out []User
 	for rows.Next() {
 		var u User
-		if err := rows.Scan(&u.ID, &u.Username); err != nil {
+		if err := rows.Scan(&u.ID, &u.DisplayName); err != nil {
 			return nil, fmt.Errorf("scan user: %w", err)
 		}
 		out = append(out, u)
@@ -346,18 +329,23 @@ func (r *PostgresUserRepository) GetResetToken(ctx context.Context, tokenHash st
 	return out, nil
 }
 
-// ListUsers matches id exactly or username by literal prefix (starts_with, so LIKE
-// wildcards in the query are inert), ordered by username in byte order. The
-// cursor is the last username of the previous page.
-func (r *PostgresUserRepository) ListUsers(ctx context.Context, query, status, cursor string, limit int) ([]User, string, error) {
+// ListUsers matches id, phone number and confirmed address exactly, or the display
+// name by literal prefix (starts_with, so LIKE wildcards in the query are inert),
+// newest account first.
+func (r *PostgresUserRepository) ListUsers(ctx context.Context, f UserFilter, cursor string, limit int) ([]User, string, error) {
 	limit = clampListLimit(limit)
+	createdAt, id, err := ParseUserCursor(cursor)
+	if err != nil {
+		return nil, "", err
+	}
 	const q = `SELECT ` + userColumns + ` FROM users
-		WHERE ($1 = '' OR id = $1 OR starts_with(username, $1))
-		  AND ($2 = '' OR status = $2)
-		  AND ($3 = '' OR username COLLATE "C" > $3 COLLATE "C")
-		ORDER BY username COLLATE "C"
-		LIMIT $4`
-	rows, err := r.pool.Query(ctx, q, query, status, cursor, limit+1)
+		WHERE ($1 = '' OR id = $1 OR starts_with(lower(display_name), lower($1))
+			OR phone = NULLIF($2, '') OR lower(email) = NULLIF($3, ''))
+		  AND ($4 = '' OR status = $4)
+		  AND ($5::timestamptz IS NULL OR (created_at, id) < ($5::timestamptz, $6::text))
+		ORDER BY created_at DESC, id DESC
+		LIMIT $7`
+	rows, err := r.pool.Query(ctx, q, f.Query, f.Login.Phone, f.Login.Email, f.Status, nullTime(createdAt), id, limit+1)
 	if err != nil {
 		return nil, "", fmt.Errorf("list users: %w", err)
 	}
@@ -374,7 +362,7 @@ func (r *PostgresUserRepository) ListUsers(ctx context.Context, query, status, c
 		return nil, "", err
 	}
 	if len(out) > limit {
-		return out[:limit], out[limit-1].Username, nil
+		return out[:limit], UserCursor(out[limit-1]), nil
 	}
 	return out, "", nil
 }

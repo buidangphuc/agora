@@ -154,12 +154,12 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 #### Scenario: The sender name is derived from the id
 - **WHEN** the user with id `abcdef123456` sends a message
 - **THEN** the stored message has `sender_name` `User abcdef`
-- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`
 
 #### Scenario: A short id gets the fallback sender name
 - **WHEN** a user with id `abcdef` (6 characters) sends a message, and a user with id `abcdefg` (7 characters) sends another
 - **THEN** the first stored message has `sender_name` `Người dùng` and the second `User abcdef`
-- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`
 
 #### Scenario: A non-participant cannot change another pair's unread count
 - **WHEN** a third user calls `MarkThreadRead` on a thread whose buyer and seller are other users

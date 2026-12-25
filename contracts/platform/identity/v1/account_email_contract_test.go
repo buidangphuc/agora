@@ -28,6 +28,7 @@ func TestAccountEmail_FieldsAndCallsAreFixed(t *testing.T) {
 	tcShape(t, fd, "GetMyAccountResponse", map[string]string{
 		"user_id": "1 string", "created_at": "2 " + idTS,
 		"email": "3 string", "email_verified": "4 bool", "pending_email": "5 string",
+		"phone": "6 string", "display_name": "7 string",
 	})
 	tcShape(t, fd, "SetMyEmailRequest", map[string]string{"email": "1 string", "current_password": "2 string"})
 	tcShape(t, fd, "SetMyEmailResponse", map[string]string{"pending_email": "1 string"})

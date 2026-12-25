@@ -13,6 +13,7 @@ resources:
 env:
   GRPC_PORT: "50057"
   UPSTREAM_LISTING_ADDR: "listing:50051"
+  UPSTREAM_IDENTITY_ADDR: "identity:50053"
 probes:
   livenessService: liveness
 migrate:

@@ -81,11 +81,15 @@ func (r *PostgresUserRepository) RenewPendingEmail(ctx context.Context, userID s
 	})
 }
 
-func (r *PostgresUserRepository) CreateResetMail(ctx context.Context, username string, mail NewAccountMail, limit MailCap) error {
+func (r *PostgresUserRepository) CreateResetMail(ctx context.Context, login LoginID, mail NewAccountMail, limit MailCap) error {
+	where, value, ok := login.where()
+	if !ok {
+		return ErrNotFound
+	}
 	return r.inTx(ctx, func(tx pgx.Tx) error {
 		var userID string
 		err := tx.QueryRow(ctx, `SELECT id FROM users
-			WHERE username = $1 AND status <> 'deleted' AND email IS NOT NULL FOR UPDATE`, username).Scan(&userID)
+			WHERE `+where+` AND status <> 'deleted' AND email IS NOT NULL FOR UPDATE`, value).Scan(&userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -170,6 +174,9 @@ func (r *PostgresUserRepository) ConfirmEmail(ctx context.Context, tokenHash str
 			return ErrMailTokenInvalid
 		}
 		if _, err := tx.Exec(ctx, `UPDATE users SET email = pending_email, email_verified_at = $2, pending_email = NULL WHERE id = $1`, userID, now); err != nil {
+			if isUniqueViolation(err, emailIndex) {
+				return ErrEmailTaken
+			}
 			return fmt.Errorf("confirm email: %w", err)
 		}
 		if err := disableMails(ctx, tx, userID, MailPurposeVerifyEmail); err != nil {
