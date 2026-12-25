@@ -1,7 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { PayoutRow } from "@/lib/gateway/payouts";
-import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -11,6 +10,7 @@ import {
   PAYOUT_FILTERS,
   type PayoutFilter,
   maskAccountNumber,
+  payoutBankName,
   payoutsHref,
 } from "./domain/payoutParams";
 
