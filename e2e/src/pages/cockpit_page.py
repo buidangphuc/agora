@@ -30,6 +30,10 @@ class CockpitPage(BasePage):
         # Live RED-metrics HUD heading (present once the cockpit renders metrics).
         return self.page.get_by_text("RED Metrics Radar", exact=False)
 
+    @property
+    def account_panel(self) -> Locator:
+        return self.page.get_by_test_id("insights_accounts")
+
     def service_rps_cell(self, service: str) -> Locator:
         # Row/tile for a given service in the HUD grid (used to read its live RPS).
         return self.page.get_by_text(service, exact=False).first
