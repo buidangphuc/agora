@@ -10628,6 +10628,38 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`. Service-level only, no e2e scenario."
 
+  - id: order.order-multishop-checkout.voucher-share-cap-an-oversized-voucher-pair-keeps-the-breakdown-of-the-order
+    title: "Voucher share cap: An oversized voucher pair keeps the breakdown of the order"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a shop voucher and a platform voucher each cover the whole subtotal of an order, the order is placed and its `OrderPaidEvent` is built"
+      - "Then items_subtotal + shipping_fee - discount_amount equals total_amount 0, and the event carries items, fee, shop and platform discount"
+    tags: [voucher-share-cap]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_share_cap_test.go::TestAnOversizedVoucherPairKeepsTheBreakdown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-multishop-checkout.voucher-share-cap-a-preview-without-an-address-adds-up
+    title: "Voucher share cap: A preview without an address adds up"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer without an address previews a shop group with a shop voucher and a platform voucher that together exceed its items"
+      - "Then the group shows shipping_fee 0, total_amount 0 and a platform share of items_subtotal - shop discount"
+    tags: [voucher-share-cap]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_share_cap_test.go::TestAPreviewWithoutAnAddressCapsTheShareWithoutAFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.runtime-integrity.an-anonymous-caller-is-unauthenticated
     title: "An anonymous caller is unauthenticated"
     persona: buyer

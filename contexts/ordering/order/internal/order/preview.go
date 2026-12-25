@@ -102,10 +102,8 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 	for _, g := range q.groups {
 		if !quoted {
 			g.shippingFee, g.isFreeShipping = 0, false
-			g.totalAmount = g.itemsSubtotal - g.shopDiscount - g.platformDiscount
-			if g.totalAmount < 0 {
-				g.totalAmount = 0
-			}
+			g.platformDiscount = capShare(g.platformDiscount, g.itemsSubtotal-g.shopDiscount)
+			g.totalAmount = max(0, g.itemsSubtotal-g.shopDiscount-g.platformDiscount)
 		}
 		gq := &orderv1.CheckoutGroupQuote{
 			SellerId:               g.sellerID,

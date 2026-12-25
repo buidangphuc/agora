@@ -76,10 +76,8 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 	res := quoteResult{groups: make([]quoteGroup, 0, len(inputs))}
 	for i, g := range inputs {
 		fee, free, _, _, eta := s.CalculateShippingFee(in.city, g.itemsSubtotal)
-		total := g.itemsSubtotal + fee - g.shopDiscount - shares[i]
-		if total < 0 {
-			total = 0
-		}
+		share := capShare(shares[i], g.itemsSubtotal+fee-g.shopDiscount)
+		total := max(0, g.itemsSubtotal+fee-g.shopDiscount-share)
 		res.groups = append(res.groups, quoteGroup{
 			sellerID:            g.sellerID,
 			itemIDs:             g.itemIDs,
@@ -88,7 +86,7 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 			isFreeShipping:      free,
 			shopVoucherCode:     g.shopVoucherCode,
 			shopDiscount:        g.shopDiscount,
-			platformDiscount:    shares[i],
+			platformDiscount:    share,
 			totalAmount:         total,
 			estimatedDeliveryAt: eta,
 		})
@@ -97,4 +95,8 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 		res.totalAmount += total
 	}
 	return res
+}
+
+func capShare(share, payable int64) int64 {
+	return max(0, min(share, payable))
 }
