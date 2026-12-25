@@ -22,7 +22,6 @@ import (
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type campaignRig struct {
@@ -42,7 +41,7 @@ func (c *campaignRig) seed(t *testing.T, listingID string, startsIn, endsIn time
 	got, err := c.cf.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: listingID, SalePrice: 50000, StockCap: 10,
 		StartsAt: now.Add(startsIn), EndsAt: now.Add(endsIn),
-	}, campaignRow)
+	})
 	if err != nil {
 		t.Fatalf("seed campaign: %v", err)
 	}
@@ -449,12 +448,9 @@ func TestCreateCampaignReusedKeyWithAnotherPayloadIsAlreadyExists(t *testing.T) 
 }
 
 func TestCreateCampaignReplayAfterCancelReportsCancelled(t *testing.T) {
-	pool, ob := newPostgres(t)
+	pool := newPostgres(t)
 	logger := slog.New(slog.DiscardHandler)
-	event := func(_ context.Context, c store.FlashSaleCampaign) (outbox.Row, error) {
-		return outbox.Row{EventID: "ev-" + c.ID, AggregateType: "flash_sale", AggregateID: c.ID, EventType: "FlashSaleChanged", Payload: []byte("p"), Topic: "promotion.events"}, nil
-	}
-	svc := flashsale.New(store.NewPostgresFlashSaleRepository(pool, ob), store.NewPostgresFlashHoldRepository(pool), nil, owned(), auditx.NewGate(&recordingAudit{}, logger), event, logger)
+	svc := flashsale.New(store.NewPostgresFlashSaleRepository(pool), store.NewPostgresFlashHoldRepository(pool), nil, owned(), auditx.NewGate(&recordingAudit{}, logger), logger)
 	fc := promotionv1.NewFlashSaleServiceClient(serve(t, logger, rpc.NewVoucherHandler(nil, logger), rpc.NewFlashSaleHandler(svc, logger), rpc.NewSubscriptionHandler(nil, logger), rpc.NewSponsoredHandler(nil, logger), rpc.NewXuHandler(nil, 1, nil)))
 	req := createReq("l1", "key-replay-0001")
 	first, err := fc.CreateCampaign(adminCtx(t), req)

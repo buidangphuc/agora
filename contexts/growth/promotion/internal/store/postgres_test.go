@@ -12,15 +12,15 @@ func TestPostgresRepositories(t *testing.T) {
 	ctx := t.Context()
 	now := time.Now().UTC()
 
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	rrepo := store.NewPostgresReservationRepository(pool)
-	frepo := store.NewPostgresFlashSaleRepository(pool, newOutbox(t, pool))
+	frepo := store.NewPostgresFlashSaleRepository(pool)
 
 	// Voucher round-trip + used increment.
 	v, err := vrepo.Create(ctx, store.Voucher{
 		Code: "PG10", Scope: 2, DiscountType: 1, DiscountValue: 10, Quota: 5,
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, voucherEvent)
+	})
 	if err != nil {
 		t.Fatalf("voucher create: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestPostgresRepositories(t *testing.T) {
 	c, err := frepo.Create(ctx, store.FlashSaleCampaign{
 		ListingID: "pg-listing", SalePrice: 100, StockCap: 50, StockSold: 5,
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, campaignEvent)
+	})
 	if err != nil {
 		t.Fatalf("campaign create: %v", err)
 	}

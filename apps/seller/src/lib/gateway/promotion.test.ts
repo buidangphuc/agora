@@ -230,6 +230,7 @@ function protoCampaign(over: Record<string, unknown> = {}) {
     spent: 0n,
     impressions: 0n,
     clicks: 0n,
+    unbilledClicks: 0n,
     ...over,
   };
 }
@@ -265,6 +266,7 @@ describe("listMyAdCampaigns", () => {
       spent: 0,
       impressions: 0,
       clicks: 0,
+      unbilledClicks: 0,
       status: AdCampaignStatus.ACTIVE,
       statusText: "Đang chạy",
     });
@@ -280,6 +282,7 @@ describe("listMyAdCampaigns", () => {
       spent: 1000,
       impressions: 3,
       clicks: 1,
+      unbilledClicks: 0,
     });
   });
 

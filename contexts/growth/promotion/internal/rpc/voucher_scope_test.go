@@ -38,7 +38,7 @@ func (f scopeFixture) seed(t *testing.T, code string, scope promotionv1.VoucherS
 		Code: code, Scope: int32(scope), SellerID: seller,
 		DiscountType: int32(promotionv1.DiscountType_DISCOUNT_TYPE_PERCENT), DiscountValue: 10,
 		Quota: 5, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, voucherRow); err != nil {
+	}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 }

@@ -29,6 +29,7 @@ it("listMyAdCampaigns reads a generated ListMyAdCampaignsResponse", async () => 
               spent: 2000n,
               impressions: 3n,
               clicks: 1n,
+              unbilledClicks: 7n,
               status: AdCampaignStatus.ACTIVE,
               createdAt: Timestamp.fromDate(
                 new Date("2026-10-14T05:00:00.000Z"),
@@ -53,6 +54,7 @@ it("listMyAdCampaigns reads a generated ListMyAdCampaignsResponse", async () => 
         spent: 2000,
         impressions: 3,
         clicks: 1,
+        unbilledClicks: 7,
         status: AdCampaignStatus.ACTIVE,
         statusText: "Đang chạy",
         createdAt: "14/10/2026",

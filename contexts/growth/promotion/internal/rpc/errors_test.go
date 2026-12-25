@@ -13,17 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/events"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type failingGetVouchers struct {
@@ -51,11 +46,10 @@ func TestInternalErrorIsGeneric(t *testing.T) {
 }
 
 func TestDuplicateVoucherCodeIsAlreadyExists(t *testing.T) {
-	pool, ob := newPostgres(t)
+	pool := newPostgres(t)
 	r := startRig(t, rigOpts{
-		vouchers:     store.NewPostgresVoucherRepository(pool, ob),
+		vouchers:     store.NewPostgresVoucherRepository(pool),
 		reservations: store.NewPostgresReservationRepository(pool),
-		voucherEvent: realVoucherEvent,
 	})
 	req := platformVoucher("DUP-1", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
 	if _, err := r.vc.CreateVoucher(adminCtx(t), req); err != nil {
@@ -115,31 +109,20 @@ func TestDomainPackagesDoNotImportGRPCCodes(t *testing.T) {
 	}
 }
 
-func TestRefusedCallerWritesNoOutboxRow(t *testing.T) {
-	pool, ob := newPostgres(t)
+func TestRefusedCallerStoresNoVoucher(t *testing.T) {
+	pool := newPostgres(t)
 	r := startRig(t, rigOpts{
-		vouchers:     store.NewPostgresVoucherRepository(pool, ob),
+		vouchers:     store.NewPostgresVoucherRepository(pool),
 		reservations: store.NewPostgresReservationRepository(pool),
-		voucherEvent: realVoucherEvent,
 	})
-	if _, err := r.vc.CreateVoucher(adminCtx(t), platformVoucher("OB-OK", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)); err != nil {
-		t.Fatalf("admin create: %v", err)
-	}
-	before := outboxCount(t, pool)
-	if before != 1 {
-		t.Fatalf("outbox rows after admin create = %d, want 1", before)
-	}
 	_, err := r.vc.CreateVoucher(sellerCtx(t), platformVoucher("OB-NO", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM))
 	if code(err) != codes.PermissionDenied {
 		t.Fatalf("seller platform voucher: got %v, want PermissionDenied", code(err))
 	}
-	if after := outboxCount(t, pool); after != before {
-		t.Fatalf("outbox rows = %d, want unchanged %d", after, before)
+	var n int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM vouchers`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("vouchers = %d err=%v, want 0", n, err)
 	}
-}
-
-func realVoucherEvent(ctx context.Context, v store.Voucher) (outbox.Row, error) {
-	return events.Voucher(ctx, "promotion.events", &promotionv1.Voucher{Id: v.ID, Code: v.Code})
 }
 
 type lockedBuffer struct {
@@ -178,66 +161,31 @@ func (b *lockedBuffer) requestIDs() []string {
 	return ids
 }
 
-func envelopeRequestIDs(t *testing.T, pool *pgxpool.Pool) []string {
-	t.Helper()
-	rows, err := pool.Query(t.Context(), `SELECT payload FROM `+outboxTable+` ORDER BY seq`)
-	if err != nil {
-		t.Fatalf("query outbox: %v", err)
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var payload []byte
-		if err := rows.Scan(&payload); err != nil {
-			t.Fatalf("scan: %v", err)
-		}
-		var env eventsv1.EventEnvelope
-		if err := proto.Unmarshal(payload, &env); err != nil {
-			t.Fatalf("unmarshal envelope: %v", err)
-		}
-		ids = append(ids, env.GetRequestId())
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("rows: %v", err)
-	}
-	return ids
-}
-
-func TestCallWithoutRequestIDGetsOneInEnvelope(t *testing.T) {
-	pool, ob := newPostgres(t)
+func TestCallWithoutRequestIDGetsOneInTheLog(t *testing.T) {
 	logs := &lockedBuffer{}
 	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	r := startRig(t, rigOpts{
-		vouchers:     store.NewPostgresVoucherRepository(pool, ob),
-		reservations: store.NewPostgresReservationRepository(pool),
-		voucherEvent: realVoucherEvent,
-		logger:       logger,
-	})
+	r := startRig(t, rigOpts{logger: logger})
 
 	logs.reset()
 	if _, err := r.vc.CreateVoucher(adminCtx(t), platformVoucher("RID-1", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("create without request id: %v", err)
-	}
-	ids := envelopeRequestIDs(t, pool)
-	if len(ids) != 1 || ids[0] == "" {
-		t.Fatalf("envelope request ids = %q, want one non-empty id", ids)
 	}
 	logged := logs.requestIDs()
 	if len(logged) == 0 {
 		t.Fatal("server logged no request_id for the call")
 	}
 	for _, id := range logged {
-		if id != ids[0] {
-			t.Fatalf("logged request id %q differs from envelope request id %q", id, ids[0])
+		if id != logged[0] {
+			t.Fatalf("one call logged the request ids %q", logged)
 		}
 	}
 
+	logs.reset()
 	withID := metadata.AppendToOutgoingContext(adminCtx(t), "x-request-id", "req-9")
 	if _, err := r.vc.CreateVoucher(withID, platformVoucher("RID-2", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)); err != nil {
 		t.Fatalf("create with request id: %v", err)
 	}
-	ids = envelopeRequestIDs(t, pool)
-	if len(ids) != 2 || ids[1] != "req-9" {
-		t.Fatalf("envelope request ids = %q, want second to be req-9", ids)
+	if logged := logs.requestIDs(); len(logged) == 0 || logged[0] != "req-9" {
+		t.Fatalf("logged request ids = %q, want req-9", logged)
 	}
 }

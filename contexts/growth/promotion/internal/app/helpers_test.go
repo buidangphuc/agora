@@ -33,10 +33,9 @@ const (
 	closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
 	deadBroker        = "127.0.0.1:1"
 	healthWindow      = healthx.DefaultInterval + 1*time.Second
-	eventsTopic       = "promotion.events"
 )
 
-var promotionTables = []string{"vouchers", "voucher_reservations", "flash_sale_campaigns", "flash_sale_holds", "promotion_outbox"}
+var promotionTables = []string{"vouchers", "voucher_reservations", "flash_sale_campaigns", "flash_sale_holds"}
 
 var strayKeys = []string{
 	"KAFKA_BROKERS", "GRPC_PORT", "GRPC_HOST", "LOG_LEVEL", "LOG_JSON", "OTEL_ENABLED",
@@ -126,12 +125,10 @@ func promoSettings(port int, url, brokers string) config.Settings {
 		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: port, ShutdownGrace: 5 * time.Second},
 		Postgres: sdkconfig.Postgres{URL: url, MaxConns: 5},
 		Kafka:    sdkconfig.Kafka{Brokers: brokers},
-		Outbox:   sdkconfig.Outbox{PollInterval: 200 * time.Millisecond, BatchSize: 100, ClaimLock: 60 * time.Second},
 		Flags:    sdkconfig.Flags{FliptAddr: "127.0.0.1:1", EvalTimeout: 200 * time.Millisecond},
 		Audit:    sdkconfig.Audit{Addr: "127.0.0.1:1"},
 		Upstream: config.Upstream{DomainAddr: "127.0.0.1:1"},
 		Ads:      config.Ads{MaxBid: 1000000, MaxBudget: 1000000000},
-		Events:   config.Events{Topic: eventsTopic},
 	}
 }
 

@@ -222,6 +222,8 @@ func adCampaignToProto(c store.AdCampaign) *promotionv1.AdCampaign {
 		Impressions: c.Impressions,
 		Clicks:      c.Clicks,
 		CategoryId:  c.CategoryID,
+
+		UnbilledClicks: c.UnbilledClicks,
 	}
 }
 

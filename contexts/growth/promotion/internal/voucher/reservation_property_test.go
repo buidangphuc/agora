@@ -15,7 +15,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const holdLifetime = 15 * time.Minute
@@ -126,8 +125,6 @@ func checkHolds(t *testing.T, svc *voucher.Service, vouchers store.VoucherReposi
 		v, err := vouchers.Create(ctx, store.Voucher{
 			Code: code, Scope: 2, DiscountType: 1, DiscountValue: 10, Quota: m.quota, PerUserLimit: int32(m.perUser),
 			Kind: store.VoucherKindStandard, Active: true, StartsAt: holdsT0.Add(-time.Hour), EndsAt: holdsT0.AddDate(10, 0, 0),
-		}, func(v store.Voucher) (outbox.Row, error) {
-			return outbox.Row{EventID: "ev-" + v.ID, AggregateType: "voucher", AggregateID: v.ID, EventType: "platform.promotion.v1.VoucherChanged", Payload: []byte("x"), Topic: "promotion.events"}, nil
 		})
 		if err != nil {
 			t.Fatalf("create voucher: %v", err)
@@ -227,8 +224,7 @@ func checkHolds(t *testing.T, svc *voucher.Service, vouchers store.VoucherReposi
 func TestHoldsNeverExceedQuotaOrPerUserLimit(t *testing.T) {
 	vouchers := storefake.NewInMemoryVoucherRepository()
 	reservations := storefake.NewInMemoryReservationRepositoryWithVouchers(vouchers)
-	noEvent := func(context.Context, store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }
-	checkHolds(t, voucher.New(vouchers, reservations, auditx.NewGate(discardAudit{}, nil), noEvent, nil), vouchers, reservations)
+	checkHolds(t, voucher.New(vouchers, reservations, auditx.NewGate(discardAudit{}, nil), nil), vouchers, reservations)
 }
 
 func TestPostgresHoldsNeverExceedQuotaOrPerUserLimit(t *testing.T) {

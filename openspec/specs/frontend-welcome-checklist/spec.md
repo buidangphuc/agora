@@ -112,7 +112,8 @@ Within the same 14-day window the panel SHALL render a checklist with the steps 
 `ListFollowedSellers` returns at least one seller), "Thêm địa chỉ giao hàng" (done when `ListAddresses` returns at least
 one address) and "Đặt đơn đầu tiên" (done when `ListBuyerOrders` returns at least one order whose status is not cancelled). Each undone step SHALL link
 to `/account/following`, `/account/addresses` and `/` respectively. The checklist SHALL hide when all three steps are
-done or when `agora_checklist_dismissed=1` is present.
+done or when `agora_checklist_dismissed=1` is present. The panel SHALL read the account age first and SHALL make no other read when the
+age is unknown or outside the window.
 
 #### Scenario: W16 Steps ticked from the reads
 - **WHEN** a buyer in the window follows one shop, has no address and no order
@@ -168,3 +169,8 @@ done or when `agora_checklist_dismissed=1` is present.
 - **WHEN** an anonymous visitor opens `/account/following`
 - **THEN** the system SHALL redirect to `/login` without rendering the checklist or issuing any of its reads
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/following/page.test.tsx` `redirects an anonymous visitor to /login without reading the follow list`
+
+#### Scenario: W27 An old account costs one read
+- **WHEN** a buyer whose account is 30 days old, or whose age is unknown, opens `/`
+- **THEN** the system SHALL call `GetMyAccount` once and SHALL NOT call `ListMyVouchers`, `ListFollowedSellers`, `ListAddresses` or `ListBuyerOrders`
+- **VERIFIED BY**: `apps/buyer/src/features/welcome/WelcomePanel.test.tsx` `W27 an account outside the window costs one read`

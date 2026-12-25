@@ -88,7 +88,7 @@ func TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes(t *testing.T) 
 	if mine.GetPendingXu() != 0 || mine.GetReleasedXu() != 20000 {
 		t.Fatalf("mine = %v, want the returned order of dave void and 20000 released", mine)
 	}
-	if dead := testkit.ReadAll(t, brokers, "referral.order.dlq", 1, 30*time.Second); len(dead) != 1 || string(dead[0].Value) != string(malformed) {
+	if dead := testkit.ReadAll(t, brokers, "order.events.referral.dlq", 1, 30*time.Second); len(dead) != 1 || string(dead[0].Value) != string(malformed) {
 		t.Fatalf("dead letters = %v, want the malformed record", dead)
 	}
 }

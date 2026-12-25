@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 func (e *adminEnv) seedShop(t *testing.T, code, seller string, scope int32, ends time.Time) store.Voucher {
@@ -16,7 +15,7 @@ func (e *adminEnv) seedShop(t *testing.T, code, seller string, scope int32, ends
 		Code: code, Scope: scope, SellerID: seller, DiscountType: discountTypePercent, DiscountValue: 10,
 		MinSpend: 5000, MaxDiscount: 3000, Quota: 5,
 		StartsAt: adminNow.Add(-2 * time.Hour), EndsAt: ends,
-	}, e.eventFn(t))
+	})
 	if err != nil {
 		t.Fatalf("seed %s: %v", code, err)
 	}
@@ -42,7 +41,7 @@ func TestListMyShopVouchersEveryState_SellerSeesOwnVouchersOfEveryState(t *testi
 	if _, err := e.mem.Create(t.Context(), store.Voucher{
 		Code: "A-BOUND", Scope: voucherScopeShop, SellerID: "seller-A", OwnerUserID: "u1", Quota: 1,
 		StartsAt: adminNow.Add(-time.Hour), EndsAt: adminNow.Add(time.Hour),
-	}, e.eventFn(t)); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.mem.Deactivate(t.Context(), off.ID, adminNow); err != nil {
@@ -163,7 +162,7 @@ func TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeni
 	bound, err := e.mem.Create(t.Context(), store.Voucher{
 		Code: "A-BOUND", Scope: voucherScopeShop, SellerID: "seller-A", OwnerUserID: "u1", Quota: 1,
 		StartsAt: adminNow.Add(-time.Hour), EndsAt: adminNow.Add(time.Hour),
-	}, e.eventFn(t))
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,10 +222,4 @@ func TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRule
 	if len(e.w.events) != 1 || e.w.events[0].Action != "voucher.deactivate" || e.w.events[0].TargetID != "A-LIVE" {
 		t.Fatalf("events = %+v, want one voucher.deactivate for A-LIVE", e.w.events)
 	}
-}
-
-func (e *adminEnv) eventFn(t *testing.T) func(store.Voucher) (outbox.Row, error) {
-	t.Helper()
-	ctx := t.Context()
-	return func(v store.Voucher) (outbox.Row, error) { return e.svc.event(ctx, v) }
 }

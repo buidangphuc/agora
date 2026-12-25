@@ -2,8 +2,7 @@
 
 What the search scenarios need from Kafka and OpenSearch, with no vendored stubs:
 
-* an `EventEnvelope` encoder (`ListingChanged`, `ListingStockChanged`, `ListingStatusChanged`,
-  `ListingBaseInfoChanged`, `ListingPricingChanged`) with a chosen `occurred_at`, published keyed by
+* an `EventEnvelope` encoder (`ListingChanged`, `ListingStockChanged`) with a chosen `occurred_at`, published keyed by
   listing id, and a raw re-publish of a record already on the topic (a redelivery);
 * a reader of the records on `listing.events` for one listing (type, `occurred_at`, change type,
   partition/offset) so a scenario can derive times from the REAL domain events;
@@ -31,10 +30,7 @@ TOPIC = "listing.events"
 DLQ_TOPIC = "listing.events.dlq"
 
 LISTING_CHANGED = "platform.listing.v1.ListingChanged"
-BASE_INFO_CHANGED = "platform.listing.v1.ListingBaseInfoChanged"
-PRICING_CHANGED = "platform.listing.v1.ListingPricingChanged"
 STOCK_CHANGED = "platform.listing.v1.ListingStockChanged"
-STATUS_CHANGED = "platform.listing.v1.ListingStatusChanged"
 
 # platform.listing.v1 enums
 CREATED, UPDATED, DELETED = 1, 2, 3
@@ -140,23 +136,6 @@ def stock_changed(listing_id: str, stock: int, occurred_at_ns: int | None) -> by
     return envelope(STOCK_CHANGED, payload, occurred_at_ns)
 
 
-def base_info_changed(
-    listing_id: str,
-    *,
-    title: str,
-    change_type: int,
-    status: int = PUBLISHED,
-    seller_id: str = "",
-    category_id: str = "cat-laptop",
-    occurred_at_ns: int | None,
-) -> bytes:
-    payload = _str(1, listing_id) + _str(2, title) + _str(4, category_id)
-    if seller_id:
-        payload += _str(6, seller_id)
-    payload += _int(7, status) + _int(8, change_type)
-    return envelope(BASE_INFO_CHANGED, payload, occurred_at_ns)
-
-
 # ── decoding (a record on the topic) ─────────────────────────────────────
 def _text(value: bytes | int) -> str:
     return bytes(value).decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
@@ -203,16 +182,6 @@ def decode(raw: bytes) -> dict[str, Any]:
                 out["listing_id"] = _text(value)
             elif number == 2 and wire == 0:
                 out["stock"] = int(value)  # type: ignore[arg-type]
-        elif out["type"] == STATUS_CHANGED:
-            if number == 1 and wire == 2:
-                out["listing_id"] = _text(value)
-            elif number == 2 and wire == 0:
-                out["status"] = int(value)  # type: ignore[arg-type]
-        elif out["type"] in (BASE_INFO_CHANGED, PRICING_CHANGED):
-            if number == 1 and wire == 2:
-                out["listing_id"] = _text(value)
-            elif number == 8 and wire == 0 and out["type"] == BASE_INFO_CHANGED:
-                out["change_type"] = int(value)  # type: ignore[arg-type]
     return out
 
 
