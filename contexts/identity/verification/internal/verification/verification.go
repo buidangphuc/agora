@@ -13,6 +13,8 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const (
@@ -31,7 +33,7 @@ var (
 	ErrTooManyDocs     = errors.New("at most 3 documents per submission")
 	ErrObjectMissing   = errors.New("document has not been uploaded")
 	ErrObjectMismatch  = errors.New("uploaded document does not match its upload grant")
-	ErrInvalidReason   = errors.New("reason_code is required (lower_snake_case, at most 64 characters) when rejecting and must be empty when approving")
+	ErrInvalidReason   = errors.New("reject_reason must be a known reason when rejecting and unspecified when approving")
 	ErrInvalidStatus   = errors.New("status filter must be PENDING, VERIFIED or REJECTED")
 	ErrInvalidCursor   = errors.New("invalid page cursor")
 	ErrInvalidIndex    = errors.New("document index out of range")
@@ -39,7 +41,6 @@ var (
 	ErrNoObjectStorage = errors.New("object storage is not configured")
 
 	docRefPattern = regexp.MustCompile(`^kyc/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	reasonPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 )
 
 var allowedContentTypes = map[string]bool{"image/jpeg": true, "image/png": true, "application/pdf": true}
@@ -62,11 +63,11 @@ type Page struct {
 }
 
 var (
-	ErrEmptyUser     = errors.New("user id is required")
-	ErrEmptyDocType  = errors.New("doc_type is required")
-	ErrEmptyDocRef   = errors.New("doc_ref is required")
-	ErrEmptyID       = errors.New("submission id is required")
-	ErrInvalidReview = errors.New("decision must be 'approve' or 'reject'")
+	ErrEmptyUser      = errors.New("user id is required")
+	ErrInvalidDocType = errors.New("document_type must be a national id, a passport or a business licence")
+	ErrEmptyDocRef    = errors.New("doc_ref is required")
+	ErrEmptyID        = errors.New("submission id is required")
+	ErrInvalidReview  = errors.New("decision must be 'approve' or 'reject'")
 )
 
 type VerificationService struct {
@@ -87,8 +88,8 @@ func (s *VerificationService) Submit(ctx context.Context, userID, docType, docRe
 	if userID == "" {
 		return nil, ErrEmptyUser
 	}
-	if strings.TrimSpace(docType) == "" {
-		return nil, ErrEmptyDocType
+	if _, ok := enumtext.Parse[verificationv1.KycDocumentType](docType); !ok {
+		return nil, ErrInvalidDocType
 	}
 	if strings.TrimSpace(docRef) == "" {
 		return nil, ErrEmptyDocRef
@@ -185,8 +186,8 @@ func (s *VerificationService) SubmitDocuments(ctx context.Context, userID, docTy
 	if userID == "" {
 		return nil, ErrEmptyUser
 	}
-	if strings.TrimSpace(docType) == "" {
-		return nil, ErrEmptyDocType
+	if _, ok := enumtext.Parse[verificationv1.KycDocumentType](docType); !ok {
+		return nil, ErrInvalidDocType
 	}
 	if len(refs) == 0 || strings.TrimSpace(refs[0]) == "" {
 		return nil, ErrEmptyDocRef
@@ -243,20 +244,20 @@ func (s *VerificationService) Latest(ctx context.Context, userID string) (*store
 	return sub, err
 }
 
-func ValidateReason(decision, reason string) error {
+func ValidateReason(decision string, reason verificationv1.KycRejectReason) error {
 	if decision == "approve" {
-		if reason != "" {
+		if reason != verificationv1.KycRejectReason_KYC_REJECT_REASON_UNSPECIFIED {
 			return ErrInvalidReason
 		}
 		return nil
 	}
-	if !reasonPattern.MatchString(reason) {
+	if enumtext.Of(reason) == "" {
 		return ErrInvalidReason
 	}
 	return nil
 }
 
-func (s *VerificationService) ReviewWithReason(ctx context.Context, id, decision, reason string) (store.Status, error) {
+func (s *VerificationService) ReviewWithReason(ctx context.Context, id, decision string, reason verificationv1.KycRejectReason) (store.Status, error) {
 	if id == "" {
 		return "", ErrEmptyID
 	}
@@ -270,7 +271,7 @@ func (s *VerificationService) ReviewWithReason(ctx context.Context, id, decision
 	if norm == "approve" {
 		return s.Review(ctx, id, norm)
 	}
-	sub, err := s.repo.ReviewWithReason(ctx, id, store.StatusRejected, reason, s.now())
+	sub, err := s.repo.ReviewWithReason(ctx, id, store.StatusRejected, enumtext.Of(reason), s.now())
 	if err != nil {
 		return "", err
 	}

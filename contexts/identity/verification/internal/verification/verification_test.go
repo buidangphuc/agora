@@ -115,8 +115,8 @@ func TestValidation(t *testing.T) {
 	if _, err := svc.Submit(ctx, "", "national_id", "ref"); !errors.Is(err, verification.ErrEmptyUser) {
 		t.Fatalf("expected ErrEmptyUser, got %v", err)
 	}
-	if _, err := svc.Submit(ctx, "u", "", "ref"); !errors.Is(err, verification.ErrEmptyDocType) {
-		t.Fatalf("expected ErrEmptyDocType, got %v", err)
+	if _, err := svc.Submit(ctx, "u", "", "ref"); !errors.Is(err, verification.ErrInvalidDocType) {
+		t.Fatalf("expected ErrInvalidDocType, got %v", err)
 	}
 	if _, err := svc.Submit(ctx, "u", "national_id", "  "); !errors.Is(err, verification.ErrEmptyDocRef) {
 		t.Fatalf("expected ErrEmptyDocRef, got %v", err)
