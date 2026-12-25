@@ -6633,3 +6633,21 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAStrangerBeforeTheMethod"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-claims-a-settlement-outside-moves-no-money
+    title: "COD claims: A settlement outside moves no money"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A settlement outside moves no money (change cod-refund-abuse)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When payment and analytics consume a `ReturnSettledOutside` event"
+      - "Then neither changes anything"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/settled_outside_test.go::TestASettlementOutsideMovesNoMoney"
+        - "contexts/analytics/analytics/internal/events/settled_outside_test.go::TestASettlementOutsideIsNoOrderFact"
+    notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."

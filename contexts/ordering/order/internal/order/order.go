@@ -66,6 +66,8 @@ type OrderService struct {
 	// (design D6). Resolved in NewOrderService.
 	placer store.OrderPlacer
 
+	codFlags store.CodFlagRepository
+
 	// paymentDeadline is how long an online-pay order may stay unpaid; snapshotted
 	// into each order at placement. Zero disables the deadline.
 	paymentDeadline time.Duration

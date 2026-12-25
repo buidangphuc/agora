@@ -2023,6 +2023,57 @@ features:
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.cod-claims-anonymous-and-seller-callers-are-refused-at-the-edge
+    title: "COD claims: Anonymous and seller callers are refused at the edge"
+    persona: admin
+    priority: P2
+    summary: "COD claims: Anonymous and seller callers are refused at the edge (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [gateway]
+    acceptance:
+      - "When a request without a token and a logged-in seller call both RPCs"
+      - "Then the gateway answers HTTP 401 and HTTP 403 and `order` receives no call"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/cod_flags_test.go::TestSellerFlagsNeedTheAdminScope"
+    notes: "cod-refund-abuse (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.cod-claims-the-policy-entries-are-pinned
+    title: "COD claims: The policy entries are pinned"
+    persona: admin
+    priority: P2
+    summary: "COD claims: The policy entries are pinned (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [gateway]
+    acceptance:
+      - "When the pinned-set test compares `adminProcedures` with the expected list"
+      - "Then the list contains both procedures with the scope `admin`"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "cod-refund-abuse (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.cod-claims-only-the-list-is-retried
+    title: "COD claims: Only the list is retried"
+    persona: admin
+    priority: P2
+    summary: "COD claims: Only the list is retried (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [gateway]
+    acceptance:
+      - "When `order` answers `unavailable` to both RPCs"
+      - "Then the resolve reached it once and the list once per attempt"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "cod-refund-abuse (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
+
   - id: user-enforcement.user-enforcement-edge-procedures-are-covered-by-the-unrouted-guard
     title: "User enforcement edge: Procedures are covered by the unrouted guard"
     persona: admin

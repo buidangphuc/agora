@@ -25,6 +25,7 @@ const (
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
 	ActionReportResolve           = "report.resolve"
 	ActionReturnAdminStatusUpdate = "return.admin_status_update"
+	ActionReturnCodFlagResolve    = "return.cod_flag_resolve"
 	ActionReturnDisputeRefund     = "return.dispute_refund"
 	ActionReviewHide              = "review.hide"
 	ActionShipmentAdminCreate     = "shipment.admin_create"
@@ -74,6 +75,7 @@ var actions = []string{
 	ActionPaymentResolvePayout,
 	ActionReportResolve,
 	ActionReturnAdminStatusUpdate,
+	ActionReturnCodFlagResolve,
 	ActionReturnDisputeRefund,
 	ActionReviewHide,
 	ActionShipmentAdminCreate,

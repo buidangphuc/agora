@@ -236,6 +236,73 @@ service OrderService {
   // `order.internal.read`; every other principal gets PERMISSION_DENIED,
   // enforced by the service itself. NOT routed at the gateway.
   rpc GetUserObligations(GetUserObligationsRequest) returns (GetUserObligationsResponse);
+  // ListSellerCodFlags lists the sellers with an unusual share of cash-on-delivery refunds
+  // settled outside the system, oldest flag first. Requires the scopes admin and order.admin.
+  // INVALID_ARGUMENT for status UNSPECIFIED or an unknown cursor.
+  rpc ListSellerCodFlags(ListSellerCodFlagsRequest) returns (ListSellerCodFlagsResponse);
+  // ResolveSellerCodFlag closes an OPEN flag; it does not touch the account of the seller.
+  // Requires the scopes admin and order.admin. Writes the audit action return.cod_flag_resolve
+  // first (UNAVAILABLE and no change when the audit store is down). INVALID_ARGUMENT for an
+  // outcome UNSPECIFIED or a note that is blank or over 500 characters, NOT_FOUND for an unknown
+  // flag, FAILED_PRECONDITION with reason COD_FLAG_NOT_OPEN for a closed one.
+  rpc ResolveSellerCodFlag(ResolveSellerCodFlagRequest) returns (ResolveSellerCodFlagResponse);
+}
+
+enum SellerCodFlagStatus {
+  SELLER_COD_FLAG_STATUS_UNSPECIFIED = 0;
+  SELLER_COD_FLAG_STATUS_OPEN = 1;
+  SELLER_COD_FLAG_STATUS_RESOLVED = 2;
+}
+
+enum SellerCodFlagOutcome {
+  SELLER_COD_FLAG_OUTCOME_UNSPECIFIED = 0;
+  SELLER_COD_FLAG_OUTCOME_DISMISSED = 1;
+  SELLER_COD_FLAG_OUTCOME_ACTIONED = 2;
+}
+
+message SettledReturn {
+  string return_id = 1;
+  string order_id = 2;
+  int64 refund_amount = 3;
+  google.protobuf.Timestamp settled_at = 4;
+}
+
+message SellerCodFlag {
+  string id = 1;
+  string seller_id = 2;
+  // Distinct orders with a return settled outside since window_start.
+  int32 settled_count = 3;
+  // Distinct cash-on-delivery orders completed since window_start, plus the settled ones not among them.
+  int32 delivered_count = 4;
+  google.protobuf.Timestamp window_start = 5;
+  SellerCodFlagStatus status = 6;
+  google.protobuf.Timestamp created_at = 7;
+  // resolved_at, outcome and note are set when the flag is RESOLVED.
+  google.protobuf.Timestamp resolved_at = 8;
+  SellerCodFlagOutcome outcome = 9;
+  string note = 10;
+  // The latest returns of the seller settled outside, newest first, at most 20.
+  repeated SettledReturn settled_returns = 11;
+}
+
+message ListSellerCodFlagsRequest {
+  SellerCodFlagStatus status = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message ListSellerCodFlagsResponse {
+  repeated SellerCodFlag flags = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message ResolveSellerCodFlagRequest {
+  string id = 1;
+  SellerCodFlagOutcome outcome = 2;
+  string note = 3;
+}
+
+message ResolveSellerCodFlagResponse {
+  SellerCodFlag flag = 1;
 }
 
 message GetUserObligationsRequest {
@@ -320,8 +387,10 @@ message OrderReturn {
   ReturnStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp updated_at = 9;
-  // server-computed at read: true when the return is REJECTED and the order is
-  // SHIPPED or still inside its return window; may be escalated again while true.
+  // server-computed at read; may be escalated again while true. True when the return is
+  // REJECTED and the order is SHIPPED or still inside its return window, or the rejection of a
+  // SHIPPED or COMPLETED order is less than 7 days old; when it is SETTLED_OUTSIDE for less than
+  // 7 days; and when it is APPROVED for 3 days or more and the order was never paid online.
   bool can_escalate = 10;
   google.protobuf.Timestamp auto_refund_at = 11;
 }
@@ -688,6 +757,18 @@ message ReturnRefunded {
   int64 goods_amount = 10;
   // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included.
   int64 cumulative_refunded_amount = 11;
+}
+
+// ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
+// the compare-and-set that moves a cash-on-delivery return from APPROVED to SETTLED_OUTSIDE. It
+// is the claim of the seller, not a refund: no money moves. The event id is stable per return.
+message ReturnSettledOutside {
+  string return_id = 1;
+  string order_id = 2;
+  string buyer_id = 3;
+  string seller_id = 4;
+  int64 refund_amount = 5;
+  google.protobuf.Timestamp settled_at = 6;
 }
 
 // OrderCancelled is emitted (via the outbox, to order.events) in the same

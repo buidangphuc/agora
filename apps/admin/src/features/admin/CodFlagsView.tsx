@@ -1,0 +1,143 @@
+import { formatPrice } from "@/components/ui/format";
+import { formatVnMinutes } from "@/domain/dateTime";
+import type { CodFlagRow } from "@/lib/gateway/codFlags";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+
+import { CodFlagRowControls } from "./CodFlagRowControls";
+import {
+  COD_FLAG_FILTERS,
+  type CodFlagFilter,
+  codFlagShare,
+  codFlagsHref,
+} from "./domain/codFlagParams";
+
+const OUTCOME_LABELS: Record<CodFlagRow["outcome"], string> = {
+  "": "Không xác định",
+  DISMISSED: "Đã bỏ qua",
+  ACTIONED: "Đã xử lý",
+};
+
+const COLUMNS: TableColumn<CodFlagRow>[] = [
+  {
+    key: "seller",
+    title: "Người bán",
+    render: (f) => (
+      <Link
+        href={`/admin/users?query=${encodeURIComponent(f.sellerId)}`}
+        variant="subtle"
+      >
+        {f.sellerId}
+      </Link>
+    ),
+  },
+  {
+    key: "count",
+    title: "Đơn hoàn ngoài hệ thống / đơn COD đã giao",
+    align: "right",
+    render: (f) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {f.settled} / {f.delivered}
+      </span>
+    ),
+  },
+  {
+    key: "share",
+    title: "Tỷ lệ",
+    align: "right",
+    render: (f) => codFlagShare(f.settled, f.delivered),
+  },
+  {
+    key: "since",
+    title: "Tính từ",
+    render: (f) => (
+      <span className="whitespace-nowrap text-sm text-text-secondary">
+        {formatVnMinutes(f.windowStart)}
+      </span>
+    ),
+  },
+  {
+    key: "returns",
+    title: "Lần hoàn gần nhất",
+    render: (f) => (
+      <ul className="space-y-1 text-sm">
+        {f.returns.map((r) => (
+          <li key={r.id}>
+            <span className="font-mono">{r.orderId}</span>
+            {` · ${formatPrice(r.amount)} · ${formatVnMinutes(r.settledAt)}`}
+          </li>
+        ))}
+      </ul>
+    ),
+  },
+];
+
+const ACTIONS: TableColumn<CodFlagRow> = {
+  key: "actions",
+  title: "Thao tác",
+  render: (f) => <CodFlagRowControls flagId={f.id} />,
+};
+
+const DECISION: TableColumn<CodFlagRow> = {
+  key: "decision",
+  title: "Quyết định",
+  render: (f) => (
+    <span className="text-sm">
+      {OUTCOME_LABELS[f.outcome]}
+      <span className="block text-text-secondary">{f.note}</span>
+    </span>
+  ),
+};
+
+export function CodFlagsView({
+  rows,
+  nextCursor,
+  status,
+}: {
+  rows: CodFlagRow[];
+  nextCursor: string;
+  status: CodFlagFilter;
+}) {
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <nav
+        aria-label="Lọc cảnh báo hoàn tiền COD"
+        className="flex gap-3 text-sm"
+      >
+        {COD_FLAG_FILTERS.map((f) => (
+          <Link
+            key={f.status}
+            href={codFlagsHref(f.status)}
+            variant="secondary"
+            size="sm"
+            aria-current={f.status === status ? "true" : undefined}
+          >
+            {f.label}
+          </Link>
+        ))}
+      </nav>
+      <Card>
+        <Table<CodFlagRow>
+          caption="Người bán có tỷ lệ hoàn tiền COD ngoài hệ thống bất thường"
+          columns={[...COLUMNS, status === "OPEN" ? ACTIONS : DECISION]}
+          dataSource={rows}
+          rowKey="id"
+          emptyText="Không có cảnh báo nào."
+        />
+      </Card>
+      {nextCursor ? (
+        <div className="flex justify-end">
+          <Link
+            href={codFlagsHref(status, nextCursor)}
+            variant="secondary"
+            size="sm"
+            fullWidth="mobile"
+          >
+            Trang sau
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -5,25 +5,25 @@
 
 ## 2. Contract
 
-- [ ] 2.1 `ReturnSettledOutside`, the two flag RPCs, the comment of `can_escalate`, the audit action
+- [x] 2.1 `ReturnSettledOutside`, the two flag RPCs, the comment of `can_escalate`, the audit action
 
 ## 3. Order service
 
-- [ ] 3.1 Migration 0005, `status_changed_at`, the new rule of `can_escalate`
-- [ ] 3.2 The fact of a settlement outside
-- [ ] 3.3 The count and the flag, its settings, list and resolve
-- [ ] 3.4 Obligations and erasure
+- [x] 3.1 Migration 0005, `status_changed_at`, the new rule of `can_escalate`
+- [x] 3.2 The fact of a settlement outside
+- [x] 3.3 The count and the flag, its settings, list and resolve
+- [x] 3.4 Obligations and erasure
 
 ## 4. Other services and apps
 
-- [ ] 4.1 Notification to the buyer
-- [ ] 4.2 Gateway routes and policy
-- [ ] 4.3 Buyer: button, modal and note on cash
-- [ ] 4.4 Admin: tab, decision dialogs and confirm text
+- [x] 4.1 Notification to the buyer
+- [x] 4.2 Gateway routes and policy
+- [x] 4.3 Buyer: button, modal and note on cash
+- [x] 4.4 Admin: tab, decision dialogs and confirm text
 
 ## 5. Docs
 
-- [ ] 5.1 READMEs and `FEATURES.yaml`
+- [x] 5.1 READMEs and `FEATURES.yaml`
 
 ## 6. Verification
 

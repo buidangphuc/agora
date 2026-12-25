@@ -10,6 +10,7 @@ export const CASES_TABS: { key: CasesTab; label: string; href: string }[] = [
     label: "Xác minh người bán",
     href: "/admin/cases?tab=kyc",
   },
+  { key: "cod", label: "Hoàn tiền COD", href: "/admin/cases?tab=cod" },
 ];
 
 export function AdminCasesTabs({ active }: { active: CasesTab }) {

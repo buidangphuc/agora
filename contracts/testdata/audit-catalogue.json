@@ -22,6 +22,7 @@
     "payment.resolve_payout",
     "report.resolve",
     "return.admin_status_update",
+    "return.cod_flag_resolve",
     "return.dispute_refund",
     "review.hide",
     "shipment.admin_create",
