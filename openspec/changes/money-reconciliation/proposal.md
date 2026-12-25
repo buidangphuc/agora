@@ -4,7 +4,7 @@ Each step from an order to the seller's balance is safe on its own (outbox, idem
 
 ## What Changes
 
-- `payment` compares orders, payments, refunds, ledger entries and payouts every night at 02:30 Vietnam time, by the six rules in the spec.
+- `payment` compares orders, payments, refunds, ledger entries and payouts every night at 02:30 Vietnam time, by the seven rules in the spec.
 - `order` answers `ListOrderMoney` for that job, without buyer and address.
 - A difference is kept in `reconciliation_items`. It counts as open when two runs at least 15 minutes apart saw it, and it is closed when a later run no longer sees it.
 - `server reconcile -from <day> -to <day>` runs the same check over any period, for use after a restore.
@@ -28,7 +28,7 @@ None.
 
 - Repairing. An automatic repair of money hides the bug that caused it.
 - The list of the payment provider (K5). It adds its rules to the same table later.
-- Cash-on-delivery orders, until entries are written for them (K8f).
+- The cash of a cash-on-delivery order. It never passes through the system; only the platform share is compared.
 - An admin screen.
 
 ## Decisions
@@ -38,6 +38,8 @@ None.
 - Money and xu are compared separately: an order paid with nothing but xu has a payment of 0 with the xu of the order.
 - The commission is recomputed with the rate stored in its entry, because the configured rate can change. A missing commission entry is not reported: it is written in one transaction with the credit, and a rate of 0 writes none.
 - A payment that was refunded in full may have no credit: a refund that lands before `OrderPaid` of a cancelled order leaves nothing to credit.
+- The rules follow `paid_at` of the order, as the platform share does, and not the payment method: a buyer can pay a cash order online, and a seller can hand over an unpaid one.
+- A return changes no row of its order, so the changed orders include those with a changed return.
 - A return is compared by the existence of its refund, not by the amount: `payment` caps a return at what is left of the payment.
 - The second run starts by itself 15 minutes after a first sighting, so a difference is confirmed in the same night.
 

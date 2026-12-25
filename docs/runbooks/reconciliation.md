@@ -20,15 +20,17 @@ FROM reconciliation_items WHERE resolved_at IS NULL ORDER BY rule, first_seen;
 
 ## Check again, or check another period
 
-`/server reconcile -from 2026-01-01 -to 2026-01-31`, in the container of `payment` or `order`. Both days are included, in Vietnam time. It prints every difference it sees, confirmed or not, closes the items that are gone, and does not replace the nightly run. After a restore, run it in both services from the day before the backup.
+`/server reconcile -from 2026-01-01 -to 2026-01-31`, in the container of `payment` or `order`. Both days are included, in Vietnam time. The login of the service is enough: the command only reads and writes rows. It prints every difference it sees, confirmed or not, closes the items that are gone, and does not replace the nightly run. After a restore, run it in both services from the day before the backup.
 
 ## Rules of payment
+
+An order counts as paid online when it has a `paid_at`, whatever its payment method. The other orders are held to `cod_share` only. The value of a payment is its money plus its xu.
 
 ### `order_payment`: an order has no payment, or one with another amount
 `subject_id` is the order. Likely cause: the status of the order was changed by hand, or an event was applied to the wrong order. Compare `payment_transactions` of that order with `orders`. No tool repairs this; correct the side that is wrong after a second person looked at it.
 
 ### `payment_order`: the money was taken and the order did not follow
-`subject_id` is the order. Likely cause: the `PaymentSettled` or `OrderCancelled` event is stuck.
+`subject_id` is the order. `not paid online` in `theirs` means that the order never saw the payment. Likely cause: the `PaymentSettled` or `OrderCancelled` event is stuck.
 1. Look for the order in the outbox of `payment` and `order`: `go run ./packages/go/cmd/outbox-requeue -table payment_outbox_events -all` lists parked rows, see `docs/runbooks/alerts.md`.
 2. Look for it in the dead-letter topic of the consumer and send it again with `packages/go/cmd/dlq-redrive`.
 3. If the order is cancelled and no event is left, refund the payment as an admin.
@@ -39,11 +41,22 @@ FROM reconciliation_items WHERE resolved_at IS NULL ORDER BY rule, first_seen;
 ### `settlement_entry`: the seller was credited wrongly or not at all
 `subject_id` is the payment. No credit: the `OrderPaidEvent` is stuck, same steps as above. A wrong amount, seller or commission is a bug: keep the item, open a bug, and correct the balance with finance.
 
-### `refund_entry`: the refunds of a payment do not add up, or a deduction is missing
-`subject_id` is the payment. All parts are written in one transaction, so this is a bug or a change by hand.
+### `refund_entry`: the refunds of a payment do not add up, or an entry of the seller is wrong
+`subject_id` is the payment. `ours` is what is stored, `theirs` what follows from the refunded value:
+- the refunded money and xu against the sum of `payment_refunds`, and the xu against the split of `packages/go/pkg/refundsplit`;
+- `wrong entries` names the refunds whose `REFUND_DEDUCTION` (money) or `XU_CLAWBACK` (xu) is missing or has another amount;
+- `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`.
+
+All parts are written in one transaction, so this is a bug or a change by hand. Whether the xu came back to the buyer is not checked here: look for the refund key in the dead-letter topic `payment.events.promotion.dlq`.
 
 ### `payout_entry`: a payout has no debit, or a rejected one no reversal
 `subject_id` is the payout. As `refund_entry`. Do not pay the payout before it is explained.
+
+### `cod_share`: the platform share of a cash order is wrong
+`subject_id` is the order, or `<order>/<return>`.
+- An order without a stored sale: the `OrderCompleted` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as `payment_order`.
+- A return without a reversal, or without its entry: the same for `CodPlatformShareReversed`.
+- A sale for an order that is not completed, or another amount: a bug. Keep the item, and correct the balance with finance.
 
 ## Rules of order
 

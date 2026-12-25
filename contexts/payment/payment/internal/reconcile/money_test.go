@@ -3,11 +3,14 @@ package reconcile_test
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 
@@ -83,7 +86,8 @@ func newMoneyRig(t *testing.T) *moneyRig {
 
 func (r *moneyRig) order(id string, status orderv1.OrderStatus, money, xu, platform int64) *orderv1.OrderMoney {
 	o := &orderv1.OrderMoney{
-		OrderId: id, Status: status, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO, SellerId: "s",
+		PaidOnline: status != orderv1.OrderStatus_ORDER_STATUS_PENDING,
+		OrderId:    id, Status: status, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO, SellerId: "s",
 		TotalAmount: money, XuAmount: xu, PlatformDiscountAmount: platform, ShopDiscountAmount: 100, ItemsSubtotal: money + xu + platform + 100,
 	}
 	r.book.byID[id] = o
@@ -197,11 +201,13 @@ func TestConsistentBooksGiveNoItem(t *testing.T) {
 	returned := r.credited("returned", 2000, 0, 0)
 	r.refund(returned, "return:r1", store.RefundSourceReturn, store.RefundClamp, 2000)
 	r.book.byID["returned"].Status = orderv1.OrderStatus_ORDER_STATUS_COMPLETED
+	r.mixedRefunds()
+	r.cashOrders()
 	r.book.byID["returned"].RefundedReturns = []*orderv1.RefundedReturn{{ReturnId: "r1", RefundAmount: 2000}}
 	r.order("cancelled", orderv1.OrderStatus_ORDER_STATUS_CANCELLED, 700, 0, 0)
 	r.refund(r.paid("cancelled", 700, 0), "cancel:cancelled", store.RefundSourceOrderCancel, store.RefundRemainder, 0)
 	r.order("waiting", orderv1.OrderStatus_ORDER_STATUS_PENDING, 900, 0, 0)
-	r.order("never-paid", orderv1.OrderStatus_ORDER_STATUS_CANCELLED, 900, 0, 0)
+	r.order("never-paid", orderv1.OrderStatus_ORDER_STATUS_CANCELLED, 900, 0, 0).PaidOnline = false
 	r.payout("p1", store.PayoutStatusPending)
 	r.payout("p2", store.PayoutStatusCompleted)
 	r.payout("p3", store.PayoutStatusRejected)
@@ -233,6 +239,7 @@ func TestAPaymentWhoseOrderStayedBehindIsFound(t *testing.T) {
 	r.wantIn(old, nil)
 	r.wantIn(old, want[:1], want[0])
 	r.book.byID["pending"].Status = orderv1.OrderStatus_ORDER_STATUS_PAID
+	r.book.byID["pending"].PaidOnline = true
 	r.credit("pending", 1000, 0)
 	r.wantIn(old, want[:1])
 
@@ -273,7 +280,25 @@ func TestAWrongRefundBookingIsFound(t *testing.T) {
 	r.refund(entry, "rpc:entry", store.RefundSourceSellerOrAdmin, store.RefundStrict, 100)
 	r.exec(`UPDATE payment_transactions SET refunded_amount = 90 WHERE id = $1`, sum.ID)
 	r.exec(`DELETE FROM wallet_ledger WHERE type = 'REFUND_DEDUCTION' AND reference_id = 'rpc:entry'`)
-	r.want(subject(reconcile.RuleRefundEntry, sum.ID), subject(reconcile.RuleRefundEntry, entry.ID))
+	want := []job.Subject{subject(reconcile.RuleRefundEntry, sum.ID), subject(reconcile.RuleRefundEntry, entry.ID)}
+	for name, damage := range map[string]string{
+		"xu-sum":     `UPDATE payment_transactions SET refunded_xu = refunded_xu - 1 WHERE id = $1`,
+		"xu-entry":   `DELETE FROM wallet_ledger WHERE type = 'XU_CLAWBACK' AND reference_id IN (SELECT id FROM payment_refunds WHERE payment_id = $1)`,
+		"commission": `UPDATE wallet_ledger SET amount = amount + 1 WHERE type = 'COMMISSION_REVERSAL' AND reference_id IN (SELECT id FROM payment_refunds WHERE payment_id = $1)`,
+		"voucher":    `DELETE FROM wallet_ledger WHERE type = 'PLATFORM_VOUCHER_CLAWBACK' AND reference_id IN (SELECT id FROM payment_refunds WHERE payment_id = $1)`,
+	} {
+		p := r.credited(name, 60000, 40000, 10000)
+		r.refund(p, "rpc:"+name, store.RefundSourceSellerOrAdmin, store.RefundStrict, 50000)
+		r.exec(damage, p.ID)
+		want = append(want, subject(reconcile.RuleRefundEntry, p.ID))
+	}
+	split := r.credited("split", 60000, 40000, 0)
+	r.refund(split, "rpc:split", store.RefundSourceSellerOrAdmin, store.RefundStrict, 50000)
+	r.exec(`UPDATE payment_transactions SET refunded_amount = 30001, refunded_xu = 19999 WHERE id = $1`, split.ID)
+	r.exec(`UPDATE payment_refunds SET amount = 30001, xu_amount = 19999 WHERE payment_id = $1`, split.ID)
+	r.exec(`UPDATE wallet_ledger SET amount = -30001 WHERE type = 'REFUND_DEDUCTION' AND reference_id = 'rpc:split'`)
+	r.exec(`UPDATE wallet_ledger SET amount = -19999 WHERE type = 'XU_CLAWBACK' AND reference_id = 'rpc:split'`)
+	r.want(append(want, subject(reconcile.RuleRefundEntry, split.ID))...)
 }
 
 func TestAWrongPayoutBookingIsFound(t *testing.T) {
@@ -285,8 +310,133 @@ func TestAWrongPayoutBookingIsFound(t *testing.T) {
 	r.want(subject(reconcile.RulePayoutEntry, debit), subject(reconcile.RulePayoutEntry, reversal))
 }
 
-func TestCashOnDeliveryIsLeftOut(t *testing.T) {
+func (r *moneyRig) mixedRefunds() {
+	r.t.Helper()
+	after := r.credited("mixed", 60000, 40000, 10000)
+	r.refund(after, "rpc:m1", store.RefundSourceSellerOrAdmin, store.RefundStrict, 33333)
+	r.refund(after, "rpc:m2", store.RefundSourceSellerOrAdmin, store.RefundStrict, 1)
+
+	r.order("early", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 60000, 40000, 10000)
+	early := r.paid("early", 60000, 40000)
+	r.refund(early, "rpc:e1", store.RefundSourceSellerOrAdmin, store.RefundStrict, 33333)
+	r.refund(early, "rpc:e2", store.RefundSourceSellerOrAdmin, store.RefundStrict, 66667)
+	r.credit("early", 110000, 10000)
+
+	r.refund(r.credited("xu-part", 0, 500, 0), "rpc:x1", store.RefundSourceSellerOrAdmin, store.RefundStrict, 200)
+
+	r.credited("voucher-kept", 0, 0, 300)
+	r.refund(r.credited("voucher-back", 0, 0, 300), "cancel:voucher-back", store.RefundSourceOrderCancel, store.RefundRemainder, 0)
+	r.book.byID["voucher-back"].Status = orderv1.OrderStatus_ORDER_STATUS_CANCELLED
+
+	r.credited("cash-method", 1000, 0, 0)
+	r.book.byID["cash-method"].PaymentMethod = paymentv1.PaymentMethod_PAYMENT_METHOD_COD
+}
+
+func (r *moneyRig) cashOrder(id string, status orderv1.OrderStatus, cash, xu, voucher int64, returns ...*orderv1.ValuedReturn) *orderv1.OrderMoney {
+	o := r.order(id, status, cash, xu, voucher)
+	o.PaidOnline, o.PaymentMethod, o.ValuedReturns = false, paymentv1.PaymentMethod_PAYMENT_METHOD_COD, returns
+	return o
+}
+
+func (r *moneyRig) completed(id string, cash, xu, voucher int64) {
+	r.t.Helper()
+	if err := r.settle.CreditCodShare(r.t.Context(), store.CodSale{OrderID: id, SellerID: "s", Cash: cash, Xu: xu, Voucher: voucher}); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func (r *moneyRig) reversed(orderID, returnID string, xu, voucher int64) *orderv1.ValuedReturn {
+	r.t.Helper()
+	if err := r.settle.ReverseCodShare(r.t.Context(), store.CodShareReversal{ReturnID: returnID, OrderID: orderID, SellerID: "s", Xu: xu, Voucher: voucher}); err != nil {
+		r.t.Fatal(err)
+	}
+	return &orderv1.ValuedReturn{ReturnId: returnID, XuAmount: xu, PlatformDiscountAmount: voucher}
+}
+
+const orderCompleted = orderv1.OrderStatus_ORDER_STATUS_COMPLETED
+
+func (r *moneyRig) cashOrders() {
+	r.t.Helper()
+	r.cashOrder("cod-cash", orderCompleted, 1000, 0, 0, &orderv1.ValuedReturn{ReturnId: "nothing"})
+	r.completed("cod-cash", 1000, 0, 0)
+	before := r.reversed("cod-share", "cr1", 200, 50)
+	r.completed("cod-share", 600, 400, 100)
+	r.cashOrder("cod-share", orderCompleted, 600, 400, 100, before, r.reversed("cod-share", "cr2", 100, 25))
+	r.cashOrder("cod-shipped", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 600, 400, 100, r.reversed("cod-shipped", "cr3", 200, 50))
+	r.cashOrder("cod-cancelled", orderv1.OrderStatus_ORDER_STATUS_CANCELLED, 600, 400, 100)
+}
+
+func TestAWrongPlatformShareOfACashOrderIsFound(t *testing.T) {
 	r := newMoneyRig(t)
-	r.order("cod", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 1000, 0, 0).PaymentMethod = paymentv1.PaymentMethod_PAYMENT_METHOD_COD
-	r.want()
+	r.cashOrder("unsold", orderCompleted, 1000, 0, 0)
+	r.cashOrder("amount", orderCompleted, 600, 400, 0)
+	r.completed("amount", 600, 400, 0)
+	r.exec(`UPDATE wallet_ledger SET amount = 399 WHERE type = 'COD_PLATFORM_SHARE' AND reference_id = 'amount'`)
+	r.cashOrder("cancelled", orderv1.OrderStatus_ORDER_STATUS_CANCELLED, 600, 400, 0)
+	r.completed("cancelled", 600, 400, 0)
+	r.completed("returned", 600, 400, 0)
+	lost := r.reversed("returned", "lost", 100, 0)
+	r.exec(`DELETE FROM wallet_ledger WHERE type = 'COD_SHARE_REVERSAL' AND reference_id = 'lost'`)
+	r.cashOrder("returned", orderCompleted, 600, 400, 0, lost, &orderv1.ValuedReturn{ReturnId: "unknown", XuAmount: 100})
+	want := []job.Subject{
+		subject(reconcile.RuleCodShare, "unsold"), subject(reconcile.RuleCodShare, "amount"), subject(reconcile.RuleCodShare, "cancelled"),
+		subject(reconcile.RuleCodShare, "returned/lost"), subject(reconcile.RuleCodShare, "returned/unknown"),
+	}
+	r.want(slices.Clone(want)...)
+	r.book.changed = nil
+	r.wantIn(job.Period{From: time.Now().Add(-2 * time.Hour), To: time.Now().Add(-time.Hour)}, []job.Subject{want[0], want[4]}, want[0], want[3], want[4])
+}
+
+func TestHowAnOrderWasPaidDecidesTheRules(t *testing.T) {
+	r := newMoneyRig(t)
+	handed := r.order("handed-over", orderCompleted, 1000, 0, 0)
+	handed.PaidOnline = false
+	paid := r.order("cash-paid-online", orderCompleted, 1000, 0, 0)
+	paid.PaymentMethod = paymentv1.PaymentMethod_PAYMENT_METHOD_COD
+	r.order("behind", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 1000, 0, 0).PaidOnline = false
+	r.paid("behind", 1000, 0)
+	r.want(subject(reconcile.RuleCodShare, "handed-over"), subject(reconcile.RuleOrderPayment, "cash-paid-online"), subject(reconcile.RulePaymentOrder, "behind"))
+}
+
+func TestTheCheckNeedsNoMoreThanRowRights(t *testing.T) {
+	r := newMoneyRig(t)
+	r.order("none", orderv1.OrderStatus_ORDER_STATUS_PAID, 1000, 0, 0)
+	r.mixedRefunds()
+	r.cashOrders()
+	role := pgx.Identifier{"row_rights_" + strings.ToLower(rand.Text())}.Sanitize()
+	for _, sql := range []string{
+		`CREATE ROLE ` + role,
+		`DO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO ` + role + `', current_schema()); END $$`,
+		`DO $$ BEGIN EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO ` + role + `', current_schema()); END $$`,
+		`DO $$ BEGIN EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO ` + role + `', current_schema()); END $$`,
+	} {
+		if _, err := r.pool.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := r.pool.Config()
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, `SET ROLE `+role)
+		return err
+	}
+	pool, err := pgxpool.NewWithConfig(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	j, err := job.New(job.Options{Pool: pool, Rules: reconcile.Rules, Check: reconcile.Money(r.book, store.NewReconcileBooks(pool))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := time.Now().Format("2006-01-02")
+	var out strings.Builder
+	if err := job.Command(t.Context(), j, []string{"-from", today, "-to", time.Now().Add(24 * time.Hour).Format("2006-01-02")}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "1 difference(s)") {
+		t.Errorf("output = %q, want one difference", out.String())
+	}
+	if err := j.Tick(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 }

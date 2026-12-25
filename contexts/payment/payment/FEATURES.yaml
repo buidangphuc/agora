@@ -1411,7 +1411,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When orders were paid, paid with xu only, partly refunded, returned and cancelled after payment, all booked through the service, and the check runs"
+      - "When orders were paid with money, with both, with xu only and with a voucher only, refunded in parts before and after the credit, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that and cancelled, all booked through the service, and the check runs"
       - "Then it finds nothing"
     tags: [money-reconciliation]
     status: not-testable
@@ -1496,7 +1496,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the refunds of a payment do not add up to its `refunded_amount`, or a refund of a credited payment has no deduction"
+      - "When the refunds of a payment do not add up to its refunded money or xu, the parts are not the split of the refunded value, or a refund of a credited payment lacks its deduction, its xu clawback, its commission reversal or its voucher clawback"
       - "Then `refund_entry` names the payment"
     tags: [money-reconciliation]
     status: not-testable
@@ -1522,21 +1522,55 @@ features:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongPayoutBookingIsFound"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.money-reconciliation-cash-on-delivery-is-left-out
-    title: "Money reconciliation: Cash on delivery is left out"
+  - id: payment.money-reconciliation-a-wrong-platform-share-of-a-cash-order-is-found
+    title: "Money reconciliation: A wrong platform share of a cash order is found"
     persona: admin
     priority: P2
-    summary: "Money reconciliation: Cash on delivery is left out (change money-reconciliation)"
+    summary: "Money reconciliation: A wrong platform share of a cash order is found (change money-reconciliation)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a completed cash-on-delivery order has no payment"
-      - "Then nothing is found"
+      - "When a completed cash-on-delivery order has no `cod_sales` row or a wrong share entry, a cancelled one has a share, or a valued return has no reversal row or no reversal entry"
+      - "Then `cod_share` names each order or return"
     tags: [money-reconciliation]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestCashOnDeliveryIsLeftOut"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongPlatformShareOfACashOrderIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-cash-order-needs-no-payment
+    title: "Money reconciliation: A cash order needs no payment"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A cash order needs no payment (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order with an online method was handed over and completed without a payment, and one with cash on delivery was paid online"
+      - "Then the first is held to `cod_share`, the second to the rules of a paid order"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestHowAnOrderWasPaidDecidesTheRules"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-the-check-needs-no-more-than-row-rights
+    title: "Money reconciliation: The check needs no more than row rights"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: The check needs no more than row rights (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the command runs with a login that can only read and write rows"
+      - "Then it stores what it found"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestTheCheckNeedsNoMoreThanRowRights"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.reconciliation-job-an-event-that-is-still-on-its-way-is-not-reported

@@ -62,16 +62,65 @@ func TestOrderMoneyHasThePartsThatPaymentCompares(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status, cash_part, xu_part, voucher_part, valued_at)
+		VALUES ('valued', $1, 'b', 's', '', 100, 2, 80, 20, 15, now())`, o.ID); err != nil {
+		t.Fatal(err)
+	}
 	got, err := r.orders.OrderMoneyByIDs(r.ctx, []string{o.ID, "unknown"})
 	if err != nil || len(got) != 1 {
 		t.Fatalf("money = %v, %v; want one order", got, err)
 	}
 	m := got[0]
 	if m.OrderID != o.ID || m.Status != store.OrderStatusPending || m.PaymentMethod != 2 || m.SellerID != "s" ||
-		m.TotalAmount != 700 || m.XuAmount != 100 || m.ItemsSubtotal != 1000 || m.ShopDiscount != 80 || m.PlatformDiscount != 150 {
+		m.TotalAmount != 700 || m.XuAmount != 100 || m.ItemsSubtotal != 1000 || m.ShopDiscount != 80 || m.PlatformDiscount != 150 || m.PaidOnline {
 		t.Errorf("money = %+v", m)
 	}
 	if want := []store.RefundedReturn{{ID: "ret0", Amount: 50}}; !slices.Equal(m.RefundedReturns, want) {
 		t.Errorf("returns = %v, want %v", m.RefundedReturns, want)
+	}
+	if want := []store.ValuedReturn{{ID: "valued", Xu: 20, Voucher: 15}}; !slices.Equal(m.ValuedReturns, want) {
+		t.Errorf("valued returns = %v, want %v", m.ValuedReturns, want)
+	}
+	if _, err := r.pool.Exec(r.ctx, `UPDATE orders SET paid_at = now() WHERE id = $1`, o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = r.orders.OrderMoneyByIDs(r.ctx, []string{o.ID}); err != nil || !got[0].PaidOnline {
+		t.Errorf("a paid order = %+v, %v; want it paid online", got, err)
+	}
+}
+
+func TestAReturnBringsItsOrderIntoThePeriod(t *testing.T) {
+	r := newSalesRig(t)
+	now := time.Now().Truncate(time.Microsecond)
+	old, both := r.newOrder(line{"L", 1}), r.newOrder(line{"L", 1})
+	for _, o := range []store.Order{old, both} {
+		for i := range 2 {
+			if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status, updated_at)
+				VALUES ($1, $2, 'b', 's', '', 5, 4, $3)`, fmt.Sprintf("%s-%d", o.ID, i), o.ID, now.Add(time.Duration(i)*time.Second)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if _, err := r.pool.Exec(r.ctx, `UPDATE orders SET updated_at = $2 WHERE id = $1`, old.ID, now.Add(-240*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	var after store.OrderMoneyCursor
+	for {
+		page, err := r.orders.ListOrderMoney(r.ctx, now.Add(-time.Hour), now.Add(time.Hour), after, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(page) == 0 {
+			break
+		}
+		got = append(got, page[0].OrderID)
+		after = page[0].Cursor()
+	}
+	want := []string{old.ID, both.ID}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("orders = %v, want %v once each", got, want)
 	}
 }

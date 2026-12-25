@@ -360,6 +360,91 @@ features:
         - "contexts/payment/payment/internal/events/refunded_contract_test.go::TestTheRefundedEventMatchesTheGoldenFileThatOrderReads"
     notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.money-reconciliation-everybody-else-is-refused
+    title: "Money reconciliation: Everybody else is refused"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: Everybody else is refused (change money-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a visitor, a buyer, an admin and a service without the scope call `ListOrderMoney`"
+      - "Then the visitor gets `UNAUTHENTICATED` and the others `PERMISSION_DENIED`"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestOnlyAServiceWithTheScopeReadsOrderMoney"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.money-reconciliation-paging-loses-no-order-with-an-equal-time
+    title: "Money reconciliation: Paging loses no order with an equal time"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: Paging loses no order with an equal time (change money-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When five orders share one `updated_at` and are read two at a time"
+      - "Then each order is returned once"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestPagingLosesNoOrderWithAnEqualTime"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.money-reconciliation-the-answer-has-the-parts-that-payment-compares
+    title: "Money reconciliation: The answer has the parts that payment compares"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: The answer has the parts that payment compares (change money-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order with a shop discount, a platform discount, xu and a refunded and an open return is read by its id"
+      - "Then it has its status, method, money, xu, seller and discounts, and only the refunded return"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestOrderMoneyHasThePartsThatPaymentCompares"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.money-reconciliation-a-return-brings-its-order-into-the-period
+    title: "Money reconciliation: A return brings its order into the period"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A return brings its order into the period (change money-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is refunded or valued long after the last change of its order"
+      - "Then the order is in the period of the return, once"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestAReturnBringsItsOrderIntoThePeriod"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.money-reconciliation-a-bad-period-is-refused
+    title: "Money reconciliation: A bad period is refused"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A bad period is refused (change money-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the call has no period and no ids, both, a reversed period, more than 200 ids, or a cursor it did not give out"
+      - "Then it returns `INVALID_ARGUMENT`"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestABadPeriodIsRefused"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.stock-reconciliation-matching-reservations-give-no-item
     title: "Stock reconciliation: Matching reservations give no item"
     persona: admin
@@ -444,74 +529,6 @@ features:
       integration:
         - "contexts/ordering/order/internal/reconcile/stock_test.go::TestAnUnreachableListingServiceFailsTheRun"
     notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.money-reconciliation-everybody-else-is-refused
-    title: "Money reconciliation: Everybody else is refused"
-    persona: admin
-    priority: P2
-    summary: "Money reconciliation: Everybody else is refused (change money-reconciliation)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a visitor, a buyer, an admin and a service without the scope call `ListOrderMoney`"
-      - "Then the visitor gets `UNAUTHENTICATED` and the others `PERMISSION_DENIED`"
-    tags: [money-reconciliation]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestOnlyAServiceWithTheScopeReadsOrderMoney"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.money-reconciliation-paging-loses-no-order-with-an-equal-time
-    title: "Money reconciliation: Paging loses no order with an equal time"
-    persona: admin
-    priority: P2
-    summary: "Money reconciliation: Paging loses no order with an equal time (change money-reconciliation)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When five orders share one `updated_at` and are read two at a time"
-      - "Then each order is returned once"
-    tags: [money-reconciliation]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/store/order_money_test.go::TestPagingLosesNoOrderWithAnEqualTime"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.money-reconciliation-the-answer-has-the-parts-that-payment-compares
-    title: "Money reconciliation: The answer has the parts that payment compares"
-    persona: admin
-    priority: P2
-    summary: "Money reconciliation: The answer has the parts that payment compares (change money-reconciliation)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When an order with a shop discount, a platform discount, xu and a refunded and an open return is read by its id"
-      - "Then it has its status, method, money, xu, seller and discounts, and only the refunded return"
-    tags: [money-reconciliation]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/store/order_money_test.go::TestOrderMoneyHasThePartsThatPaymentCompares"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.money-reconciliation-a-bad-period-is-refused
-    title: "Money reconciliation: A bad period is refused"
-    persona: admin
-    priority: P2
-    summary: "Money reconciliation: A bad period is refused (change money-reconciliation)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the call has no period and no ids, both, a reversed period, more than 200 ids, or a cursor it did not give out"
-      - "Then it returns `INVALID_ARGUMENT`"
-    tags: [money-reconciliation]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestABadPeriodIsRefused"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.direct-refund-direct-refunds-and-returns-carry-one-running-sum
     title: "Direct refund: Direct refunds and returns carry one running sum"

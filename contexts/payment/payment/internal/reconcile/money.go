@@ -14,7 +14,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	job "github.com/buidangphuc/agora/packages/go/pkg/reconcile"
 )
 
@@ -25,13 +24,14 @@ const (
 	RuleSettlementEntry = "settlement_entry"
 	RuleRefundEntry     = "refund_entry"
 	RulePayoutEntry     = "payout_entry"
+	RuleCodShare        = "cod_share"
 
 	batch       = 200
 	callTimeout = 10 * time.Second
 )
 
 // Rules are the rules of Money.
-var Rules = []string{RuleOrderPayment, RulePaymentOrder, RuleReturnRefund, RuleSettlementEntry, RuleRefundEntry, RulePayoutEntry}
+var Rules = []string{RuleOrderPayment, RulePaymentOrder, RuleReturnRefund, RuleSettlementEntry, RuleRefundEntry, RulePayoutEntry, RuleCodShare}
 
 type Orders interface {
 	ListOrderMoney(ctx context.Context, req *orderv1.ListOrderMoneyRequest, opts ...grpc.CallOption) (*orderv1.ListOrderMoneyResponse, error)
@@ -115,8 +115,9 @@ func (c *check) openItems(ctx context.Context, _ job.Period, open []job.Subject)
 		switch s.Rule {
 		case RuleOrderPayment, RulePaymentOrder:
 			orders = append(orders, s.ID)
-		case RuleReturnRefund:
-			orders = append(orders, s.ID[:strings.LastIndex(s.ID, "/")])
+		case RuleReturnRefund, RuleCodShare:
+			order, _, _ := strings.Cut(s.ID, "/")
+			orders = append(orders, order)
 		case RuleSettlementEntry:
 			payments = append(payments, s.ID)
 		}
@@ -169,13 +170,16 @@ func (c *check) compareByID(ctx context.Context, orderIDs []string) error {
 // orders that were looked up by id: one that is missing in orders is unknown.
 func (c *check) compare(ctx context.Context, orders []*orderv1.OrderMoney, asked []string) error {
 	ids := slices.Clone(asked)
-	var returns []string
+	var returns, valued []string
 	known := make(map[string]bool, len(orders))
 	for _, o := range orders {
 		ids = append(ids, o.GetOrderId())
 		known[o.GetOrderId()] = true
 		for _, r := range o.GetRefundedReturns() {
 			returns = append(returns, returnKey(r))
+		}
+		for _, r := range o.GetValuedReturns() {
+			valued = append(valued, r.GetReturnId())
 		}
 	}
 	payments, err := c.books.SettledPayments(ctx, ids)
@@ -186,17 +190,23 @@ func (c *check) compare(ctx context.Context, orders []*orderv1.OrderMoney, asked
 	if err != nil {
 		return err
 	}
+	sales, err := c.books.CashSales(ctx, ids)
+	if err != nil {
+		return err
+	}
+	reversals, err := c.books.CashReversals(ctx, valued)
+	if err != nil {
+		return err
+	}
 	for _, id := range asked {
 		if p, ok := payments[id]; ok && !known[id] {
 			c.differ(RulePaymentOrder, id, paymentText(p), "no order")
 		}
 	}
 	for _, o := range orders {
-		if o.GetPaymentMethod() == paymentv1.PaymentMethod_PAYMENT_METHOD_COD {
-			continue
-		}
 		p, settled := payments[o.GetOrderId()]
 		c.compareOrder(o, p, settled)
+		c.compareCashSale(o, sales[o.GetOrderId()], reversals)
 		for _, r := range o.GetRefundedReturns() {
 			if !refunds[returnKey(r)] {
 				c.differ(RuleReturnRefund, o.GetOrderId()+"/"+r.GetReturnId(), "no refund", fmt.Sprintf("return refunded with %d", r.GetRefundAmount()))
@@ -207,6 +217,12 @@ func (c *check) compare(ctx context.Context, orders []*orderv1.OrderMoney, asked
 }
 
 func (c *check) compareOrder(o *orderv1.OrderMoney, p store.SettledPayment, settled bool) {
+	if !o.GetPaidOnline() && o.GetStatus() != orderv1.OrderStatus_ORDER_STATUS_CANCELLED {
+		if settled {
+			c.differ(RulePaymentOrder, o.GetOrderId(), paymentText(p), orderText(o)+", not paid online")
+		}
+		return
+	}
 	switch o.GetStatus() {
 	case orderv1.OrderStatus_ORDER_STATUS_PAID, orderv1.OrderStatus_ORDER_STATUS_SHIPPED, orderv1.OrderStatus_ORDER_STATUS_COMPLETED:
 		if !settled {
@@ -243,10 +259,48 @@ func (c *check) compareSettlement(o *orderv1.OrderMoney, p store.SettledPayment)
 		fmt.Sprintf("credit %d, commission %d at %d bps, seller of the order: %t", credit, commission, p.RateBps, p.CreditSeller == o.GetSellerId()))
 }
 
+// compareCashSale checks the platform share of an order that was not paid online.
+func (c *check) compareCashSale(o *orderv1.OrderMoney, sale store.CashSale, reversals map[string]store.CashReversal) {
+	var want store.CashSale
+	if !o.GetPaidOnline() && o.GetStatus() == orderv1.OrderStatus_ORDER_STATUS_COMPLETED {
+		want = store.CashSale{Cash: o.GetTotalAmount(), Xu: o.GetXuAmount(), Voucher: o.GetPlatformDiscountAmount()}
+		want.Share = want.Xu + want.Voucher
+		if want.Cash+want.Share > 0 {
+			want.Stored, want.SellerID = true, o.GetSellerId()
+		}
+		if want.Share > 0 {
+			want.ShareSeller = o.GetSellerId()
+		}
+	}
+	if sale.OrderID = ""; sale != want {
+		c.differ(RuleCodShare, o.GetOrderId(), cashText(sale), cashText(want)+", order "+strings.TrimPrefix(o.GetStatus().String(), "ORDER_STATUS_"))
+	}
+	for _, r := range o.GetValuedReturns() {
+		share := r.GetXuAmount() + r.GetPlatformDiscountAmount()
+		if share == 0 {
+			continue
+		}
+		wantEntry := int64(0)
+		if sale.ShareSeller != "" {
+			wantEntry = -share
+		}
+		got, ok := reversals[r.GetReturnId()]
+		if !ok || got.Xu != r.GetXuAmount() || got.Voucher != r.GetPlatformDiscountAmount() || got.Entry != wantEntry {
+			c.differ(RuleCodShare, o.GetOrderId()+"/"+r.GetReturnId(),
+				fmt.Sprintf("reversal of %d xu and %d voucher, entry %d", got.Xu, got.Voucher, got.Entry),
+				fmt.Sprintf("return of %d xu and %d voucher, entry %d", r.GetXuAmount(), r.GetPlatformDiscountAmount(), wantEntry))
+		}
+	}
+}
+
+func cashText(s store.CashSale) string {
+	return fmt.Sprintf("sale stored: %t, %d cash, %d xu, %d voucher, share %d", s.Stored, s.Cash, s.Xu, s.Voucher, s.Share)
+}
+
 func returnKey(r *orderv1.RefundedReturn) string { return "return:" + r.GetReturnId() }
 
 func paymentText(p store.SettledPayment) string {
-	return fmt.Sprintf("payment %s of %d and %d xu, refunded %d", p.ID, p.Amount, p.XuAmount, p.Refunded)
+	return fmt.Sprintf("payment %s of %d and %d xu, refunded %d and %d xu", p.ID, p.Amount, p.XuAmount, p.Refunded, p.RefundedXu)
 }
 
 func orderText(o *orderv1.OrderMoney) string {
