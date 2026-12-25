@@ -187,6 +187,7 @@ func TestBootBinaryNeverMigrates(t *testing.T) {
 		"GRPC_PORT="+strconv.Itoa(port),
 		"LOG_LEVEL=error",
 		"OTEL_ENABLED=false",
+		"UPSTREAM_AUDIT_ADDR=127.0.0.1:1",
 	)
 	if err := cmd.Start(); err != nil {
 		cancel()
