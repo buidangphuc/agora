@@ -2,6 +2,8 @@
 !go.mod
 !go.sum
 !packages/go
+!contracts/admin-units
+contracts/admin-units/legacy.json
 !contracts/variant-options
 !contexts
 !edge
