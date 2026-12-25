@@ -101,7 +101,7 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 
 	var updated store.OrderReturn
 	err = h.audited(ctx, isAdminPath(principal), auditx.Event{
-		ActorID: principal.ID, Action: "return.admin_status_update", TargetType: "return_request", TargetID: existing.ID,
+		ActorID: principal.ID, Action: auditx.ActionReturnAdminStatusUpdate, TargetType: auditx.TargetReturnRequest, TargetID: existing.ID,
 		Metadata: map[string]string{"order_id": existing.OrderID, "to_status": req.GetStatus().String()},
 	}, func(ctx context.Context) error {
 		var uerr error

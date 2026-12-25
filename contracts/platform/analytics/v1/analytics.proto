@@ -312,6 +312,13 @@ message GetRecommendationPerformanceResponse {
   uint32 attribution_window_hours = 4;  // click-to-conversion attribution window in force
 }
 
+// What the buyer pays for the delivery of an order.
+enum ShippingTier {
+  SHIPPING_TIER_UNSPECIFIED = 0;
+  SHIPPING_TIER_FREE = 1;
+  SHIPPING_TIER_STANDARD = 2;
+}
+
 // EventType distinguishes the behavioral signals a single TrackingEvent can
 // represent, so producers need no new message type per interaction.
 enum EventType {
@@ -417,9 +424,10 @@ message TrackingEvent {
   string item_list_name = 21;
   // Correlation ID grouping flat fan-out item rows originating from the same logical multi-item event.
   string event_group_id = 22;
-  // Selected shipping tier (e.g. "SPX_STANDARD", "SPX_EXPRESS").
+  // Name of a ShippingTier value without its prefix ("FREE", "STANDARD"); empty when unset or unknown.
   string shipping_tier = 23;
-  // Selected payment method type (e.g. "MOCK_WALLET", "COD").
+  // Name of a platform.payment.v1.PaymentMethod value without its prefix (e.g. "COD", "MOCK_MOMO");
+  // empty when unset or unknown.
   string payment_type = 24;
   // GA4 client id (the _ga cookie value) without the GA1.1. prefix, e.g. "123.456".
   // Empty without analytics consent: blanked by consumers when consent.analytics is false.

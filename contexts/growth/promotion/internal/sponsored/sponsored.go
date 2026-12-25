@@ -119,8 +119,8 @@ func (s *Service) CreateAdCampaign(ctx context.Context, p CreateAdCampaignParams
 	c.ID = store.NewID()
 	ev := auditx.Event{
 		ActorID:    p.SellerID,
-		Action:     "ad_campaign.admin_create",
-		TargetType: "ad_campaign",
+		Action:     auditx.ActionAdCampaignAdminCreate,
+		TargetType: auditx.TargetAdCampaign,
 		TargetID:   c.ID,
 		Metadata: map[string]string{
 			"seller_id":  sellerID,

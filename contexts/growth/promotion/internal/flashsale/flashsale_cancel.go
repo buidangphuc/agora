@@ -26,8 +26,8 @@ func (s *Service) CancelCampaign(ctx context.Context, campaignID, actorID string
 	var at time.Time
 	ev := auditx.Event{
 		ActorID:    actorID,
-		Action:     "campaign.cancel",
-		TargetType: "flash_sale",
+		Action:     auditx.ActionCampaignCancel,
+		TargetType: auditx.TargetFlashSale,
 		TargetID:   campaignID,
 	}
 	err := s.audit.Do(ctx, ev, func(ctx context.Context) error {

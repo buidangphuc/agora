@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
@@ -176,7 +177,7 @@ func (h *PrivacyHandler) RequestAccountDeletion(ctx context.Context, req *identi
 		return rerr
 	}
 	if p.HasScope(scopeAdmin) {
-		err = h.deletion.Audited(ctx, p.ID, "account.deletion_request", run)
+		err = h.deletion.Audited(ctx, p.ID, auditx.ActionAccountDeletionRequest, run)
 	} else {
 		err = run(ctx)
 	}
@@ -214,7 +215,7 @@ func (h *PrivacyHandler) CancelAccountDeletion(ctx context.Context, _ *identityv
 	}
 	run := func(ctx context.Context) error { return h.deletion.Cancel(ctx, p.ID) }
 	if p.HasScope(scopeAdmin) {
-		err = h.deletion.Audited(ctx, p.ID, "account.deletion_cancel", run)
+		err = h.deletion.Audited(ctx, p.ID, auditx.ActionAccountDeletionCancel, run)
 	} else {
 		err = run(ctx)
 	}

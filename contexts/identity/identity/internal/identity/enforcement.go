@@ -124,7 +124,7 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 		meta["until"] = until.UTC().Format(time.RFC3339)
 	}
 	var res store.StatusResult
-	err = s.gate.Do(ctx, auditx.Event{ActorID: actorID, Action: "user.set_status", TargetType: "user", TargetID: userID, Metadata: meta},
+	err = s.gate.Do(ctx, auditx.Event{ActorID: actorID, Action: auditx.ActionUserSetStatus, TargetType: auditx.TargetUser, TargetID: userID, Metadata: meta},
 		func(ctx context.Context) error {
 			var serr error
 			res, serr = sw.SetStatus(ctx, userID, status, reasonCode, untilT, now, s.revokedEvent(ctx, now), s.statusEvent(ctx, ""))

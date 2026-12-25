@@ -5,12 +5,15 @@ import (
 	"errors"
 	"time"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
 var (
-	ErrEmptyAction      = errors.New("action is required")
-	ErrInvalidTimeRange = errors.New("created_after must not be after created_before")
+	ErrEmptyAction       = errors.New("action is required")
+	ErrUnknownAction     = errors.New("action is not in the audit catalogue")
+	ErrUnknownTargetType = errors.New("target_type is not in the audit catalogue")
+	ErrInvalidTimeRange  = errors.New("created_after must not be after created_before")
 )
 
 const (
@@ -50,6 +53,12 @@ func NewService(repo Repository) *Service {
 func (s *Service) Write(ctx context.Context, actorID, action, targetType, targetID string, metadata map[string]string) (Event, error) {
 	if action == "" {
 		return Event{}, ErrEmptyAction
+	}
+	if !auditx.KnownAction(action) {
+		return Event{}, ErrUnknownAction
+	}
+	if !auditx.KnownTargetType(targetType) {
+		return Event{}, ErrUnknownTargetType
 	}
 	return s.repo.Append(ctx, Event{
 		ActorID:    actorID,

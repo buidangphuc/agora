@@ -214,8 +214,8 @@ func (h *Handler) RefundPayment(ctx context.Context, req *paymentv1.RefundPaymen
 	if principal.HasScope("admin") {
 		ev := auditx.Event{
 			ActorID:    principal.ID,
-			Action:     "payment.admin_refund",
-			TargetType: "payment",
+			Action:     auditx.ActionPaymentAdminRefund,
+			TargetType: auditx.TargetPayment,
 			TargetID:   target.ID,
 			Metadata: map[string]string{
 				"order_id":  target.OrderID,

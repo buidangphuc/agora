@@ -140,6 +140,6 @@ func (s *AccountDeletionService) Status(ctx context.Context, userID string) (tim
 }
 
 func (s *AccountDeletionService) Audited(ctx context.Context, actorID, action string, fn func(context.Context) error) error {
-	ev := auditx.Event{ActorID: actorID, Action: action, TargetType: "user", TargetID: actorID}
+	ev := auditx.Event{ActorID: actorID, Action: action, TargetType: auditx.TargetUser, TargetID: actorID}
 	return s.gate.Do(ctx, ev, fn)
 }
