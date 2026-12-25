@@ -20,6 +20,11 @@ const (
 	mockOutcomePaid   = "paid"
 	mockOutcomeFailed = "failed"
 	mockSignature     = "signature"
+
+	mockRefundEnding   = 1000
+	mockRefusedEnding  = 911
+	mockTimeoutEnding  = 917
+	mockRefundFailures = maxRefundTries
 )
 
 type mockProvider struct {
@@ -134,6 +139,42 @@ func (p *mockProvider) pay(ctx context.Context, attemptID, txnID string, amount 
 
 func (p *mockProvider) callback(r ProviderResult) Callback {
 	return Callback{Method: http.MethodGet, Query: p.callbackQuery(r)}
+}
+
+var errMockTimeout = errors.New("mock payment provider timed out")
+
+func (p *mockProvider) Refund(ctx context.Context, r RefundOrder) (RefundReport, error) {
+	failures := 0
+	if r.Amount%mockRefundEnding == mockRefusedEnding {
+		failures = mockRefundFailures
+	}
+	sent, err := p.store.SendMockRefund(ctx, store.MockProviderRefund{ID: r.ID, ProviderTxnID: r.ProviderTxnID, Amount: r.Amount}, failures)
+	if err != nil {
+		return RefundReport{}, err
+	}
+	if sent.Sends == 1 && r.Amount%mockRefundEnding == mockTimeoutEnding {
+		return RefundReport{}, errMockTimeout
+	}
+	return mockRefundReport(sent), nil
+}
+
+func (p *mockProvider) QueryRefund(ctx context.Context, r RefundOrder) (RefundReport, error) {
+	sent, known, err := p.store.MockRefund(ctx, r.ID)
+	if err != nil {
+		return RefundReport{}, err
+	}
+	if !known {
+		return RefundReport{State: RefundUnknown}, nil
+	}
+	return mockRefundReport(sent), nil
+}
+
+func mockRefundReport(r store.MockProviderRefund) RefundReport {
+	if !r.Paid {
+		return RefundReport{State: RefundRefused, ErrorCode: "MOCK_REFUSED"}
+	}
+	sum := sha256.Sum256([]byte(r.ID))
+	return RefundReport{State: RefundPaid, ProviderRef: "mock-refund-" + hex.EncodeToString(sum[:8])}
 }
 
 var _ Provider = (*mockProvider)(nil)

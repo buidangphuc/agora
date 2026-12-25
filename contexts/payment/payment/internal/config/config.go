@@ -85,6 +85,7 @@ type Provider struct {
 	MockSecret    string        `env:"MOCK_PROVIDER_SECRET"`
 	SweepInterval time.Duration `env:"PAYMENT_SWEEP_INTERVAL" default:"1m"`
 	CheckAfter    time.Duration `env:"PAYMENT_CHECK_AFTER" default:"5m"`
+	RefundMaxWait time.Duration `env:"PAYMENT_REFUND_MAX_WAIT" default:"6h"`
 }
 
 func (p Provider) ResolveFor(sdkconfig.Runtime) error {
@@ -93,6 +94,9 @@ func (p Provider) ResolveFor(sdkconfig.Runtime) error {
 	}
 	if p.CheckAfter <= 0 {
 		return fmt.Errorf("PAYMENT_CHECK_AFTER must be positive, got %s", p.CheckAfter)
+	}
+	if p.RefundMaxWait < p.SweepInterval {
+		return fmt.Errorf("PAYMENT_REFUND_MAX_WAIT must be at least PAYMENT_SWEEP_INTERVAL, got %s", p.RefundMaxWait)
 	}
 	return nil
 }

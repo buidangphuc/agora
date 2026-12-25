@@ -107,7 +107,7 @@ func (s *Service) orderState(ctx context.Context, orderID string) (store.OrderSt
 }
 
 func (s *Service) SweepPayments(ctx context.Context) error {
-	return errors.Join(s.sweepReceipts(ctx), s.sweepAttempts(ctx))
+	return errors.Join(s.sweepReceipts(ctx), s.sweepAttempts(ctx), s.sweepRefunds(ctx))
 }
 
 func (s *Service) sweepReceipts(ctx context.Context) error {

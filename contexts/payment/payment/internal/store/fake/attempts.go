@@ -30,12 +30,14 @@ type InMemoryAttemptStore struct {
 	attempts  map[string]*attemptRow
 	receipts  map[string]*receiptRow
 	unmatched []store.Unmatched
+	refunds   map[string]*store.ProviderRefund
 }
 
 func NewInMemoryAttemptStore(payments *InMemoryPaymentRepository, writer store.PaymentTxWriter) *InMemoryAttemptStore {
 	return &InMemoryAttemptStore{
 		payments: payments, writer: writer,
 		attempts: map[string]*attemptRow{}, receipts: map[string]*receiptRow{},
+		refunds: map[string]*store.ProviderRefund{},
 	}
 }
 
@@ -200,6 +202,11 @@ func (s *InMemoryAttemptStore) SettleReceipt(ctx context.Context, in store.Recei
 	for _, u := range plan.Unmatched {
 		u.CreatedAt = time.Now()
 		s.unmatched = append(s.unmatched, u)
+		id := store.UnmatchedRefundID(u.ID)
+		s.refunds[id] = &store.ProviderRefund{
+			ID: id, Provider: u.Provider, ProviderTxnID: u.ProviderTxnID, Amount: u.Amount,
+			Status: store.ProviderRefundRequested, UnmatchedReason: u.Reason, CreatedAt: u.CreatedAt,
+		}
 	}
 	if plan.Settled {
 		row.Status = store.AttemptSettled
@@ -235,14 +242,110 @@ func (s *InMemoryAttemptStore) UnmatchedMoney(_ context.Context, attemptID strin
 	return out, nil
 }
 
+func (s *InMemoryAttemptStore) PutProviderRefund(p store.ProviderRefund) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.refunds[p.ID] = &p
+}
+
+func openRefund(p *store.ProviderRefund) bool {
+	return p != nil && (p.Status == store.ProviderRefundRequested || p.Status == store.ProviderRefundSent)
+}
+
+func (s *InMemoryAttemptStore) ClaimProviderRefund(_ context.Context, now, next time.Time) (*store.ProviderRefund, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, p := range s.refunds {
+		if openRefund(p) && !p.NextTryAt.After(now) {
+			p.NextTryAt = next
+			claimed := *p
+			return &claimed, nil
+		}
+	}
+	return nil, nil
+}
+
+func (s *InMemoryAttemptStore) MarkRefundSent(_ context.Context, id string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.refunds[id]
+	if !openRefund(p) {
+		return false, nil
+	}
+	p.Status = store.ProviderRefundSent
+	return true, nil
+}
+
+func (s *InMemoryAttemptStore) SaveRefundTry(_ context.Context, id string, t store.RefundTry) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p := s.refunds[id]; openRefund(p) {
+		p.Status, p.LastErrorCode, p.Tries, p.NextTryAt = t.Status, t.ErrorCode, t.Tries, t.NextTryAt
+		if t.ProviderRef != "" {
+			p.ProviderRef = t.ProviderRef
+		}
+	}
+	return nil
+}
+
+func (s *InMemoryAttemptStore) GetProviderRefund(_ context.Context, id string) (store.ProviderRefund, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.refunds[id]
+	if !ok {
+		return store.ProviderRefund{}, store.ErrProviderRefundNotFound
+	}
+	return *p, nil
+}
+
+func (s *InMemoryAttemptStore) ListProviderRefunds(_ context.Context, f store.ProviderRefundFilter, limit int) ([]store.ProviderRefund, int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []store.ProviderRefund
+	var total int64
+	for _, p := range s.refunds {
+		if (f.Status != "" && p.Status != f.Status) || (f.UnmatchedOnly && p.UnmatchedReason == "") {
+			continue
+		}
+		total++
+		if p.CreatedAt.After(f.AfterCreated) || (p.CreatedAt.Equal(f.AfterCreated) && p.ID > f.AfterID) {
+			out = append(out, *p)
+		}
+	}
+	slices.SortFunc(out, func(a, b store.ProviderRefund) int {
+		if c := a.CreatedAt.Compare(b.CreatedAt); c != 0 {
+			return c
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	return out[:min(limit, len(out))], total, nil
+}
+
+func (s *InMemoryAttemptStore) DecideProviderRefund(_ context.Context, id string, d store.RefundDecision) (store.ProviderRefund, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.refunds[id]
+	if !ok {
+		return store.ProviderRefund{}, store.ErrProviderRefundNotFound
+	}
+	if p.Status != store.ProviderRefundFailed {
+		return store.ProviderRefund{}, store.ErrRefundNotFailed
+	}
+	p.Status, p.PaidByHand, p.Note, p.NextTryAt, p.Tries = d.Status, d.PaidByHand, d.Note, d.NextTryAt, 0
+	return *p, nil
+}
+
 var _ store.AttemptStore = (*InMemoryAttemptStore)(nil)
 
 type InMemoryMockProviderStore struct {
 	mu       sync.Mutex
 	payments []store.MockProviderPayment
+	refunds  map[string]store.MockProviderRefund
 }
 
-func NewInMemoryMockProviderStore() *InMemoryMockProviderStore { return &InMemoryMockProviderStore{} }
+func NewInMemoryMockProviderStore() *InMemoryMockProviderStore {
+	return &InMemoryMockProviderStore{refunds: map[string]store.MockProviderRefund{}}
+}
 
 func (s *InMemoryMockProviderStore) RecordMockPayment(_ context.Context, p store.MockProviderPayment) (store.MockProviderPayment, error) {
 	s.mu.Lock()
@@ -266,6 +369,25 @@ func (s *InMemoryMockProviderStore) MockPayments(_ context.Context, attemptID st
 		}
 	}
 	return out, nil
+}
+
+func (s *InMemoryMockProviderStore) SendMockRefund(_ context.Context, r store.MockProviderRefund, failures int) (store.MockProviderRefund, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if old, ok := s.refunds[r.ID]; ok {
+		r = old
+	}
+	r.Sends++
+	r.Paid = r.Paid || r.Sends > failures
+	s.refunds[r.ID] = r
+	return r, nil
+}
+
+func (s *InMemoryMockProviderStore) MockRefund(_ context.Context, id string) (store.MockProviderRefund, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.refunds[id]
+	return r, ok, nil
 }
 
 var _ store.MockProviderStore = (*InMemoryMockProviderStore)(nil)

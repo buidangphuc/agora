@@ -67,6 +67,8 @@ type Service struct {
 	now        func() time.Time
 	commission int64
 	checkAfter time.Duration
+	refundBase time.Duration
+	refundMax  time.Duration
 }
 
 type Option func(*Service)
@@ -89,6 +91,10 @@ func WithProvider(p Provider) Option {
 
 func WithStatusCheckAfter(d time.Duration) Option {
 	return func(s *Service) { s.checkAfter = d }
+}
+
+func WithRefundWaits(first, longest time.Duration) Option {
+	return func(s *Service) { s.refundBase, s.refundMax = first, longest }
 }
 
 func NewService(
@@ -133,6 +139,8 @@ func NewService(
 		logger:      logger,
 		now:         time.Now,
 		checkAfter:  defaultCheckAfter,
+		refundBase:  defaultRefundWait,
+		refundMax:   defaultLongestRefundWait,
 	}
 	for _, opt := range opts {
 		opt(s)

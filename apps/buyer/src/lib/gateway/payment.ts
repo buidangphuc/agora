@@ -11,6 +11,7 @@ export {
   type ViewPaymentTransaction,
   getPaymentMethodText,
   getPaymentStatusText,
+  refundTransferText,
 } from "@fe-platform/contract/views/payment";
 
 import type {

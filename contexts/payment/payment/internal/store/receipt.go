@@ -236,7 +236,7 @@ func insertUnmatched(ctx context.Context, tx pgx.Tx, u Unmatched) error {
 		VALUES ($1, $2, $3, $4, $5, $6)`, u.ID, u.Provider, u.ProviderTxnID, nullIfEmpty(u.TransactionID), u.Amount, u.Reason); err != nil {
 		return fmt.Errorf("insert unmatched money: %w", err)
 	}
-	return nil
+	return requestProviderRefund(ctx, tx, u.Provider, u.ProviderTxnID, UnmatchedRefundID(u.ID), &u.ID, u.Amount)
 }
 
 func (s *PgAttemptStore) ClaimReceipts(ctx context.Context, now, next time.Time, limit int) ([]Receipt, error) {

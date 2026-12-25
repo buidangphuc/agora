@@ -80,6 +80,8 @@ type AttemptStore interface {
 	SettleReceipt(ctx context.Context, s ReceiptSettlement) error
 	ClaimReceipts(ctx context.Context, now, next time.Time, limit int) ([]Receipt, error)
 	UnmatchedMoney(ctx context.Context, attemptID string) ([]Unmatched, error)
+
+	ProviderRefundStore
 }
 
 type PgAttemptStore struct {

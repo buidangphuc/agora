@@ -140,6 +140,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
 		payment.WithStatusCheckAfter(s.Provider.CheckAfter),
+		payment.WithRefundWaits(s.Provider.SweepInterval, s.Provider.RefundMaxWait),
 	)
 	if err != nil {
 		return err
