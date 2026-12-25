@@ -21,6 +21,7 @@ const DELETION_BLOCKERS: ReadonlyMap<string, string> = new Map([
   ["OPEN_ORDERS", "còn đơn hàng chưa hoàn tất"],
   ["OPEN_RETURNS", "còn yêu cầu trả hàng chưa xử lý xong"],
   ["WALLET_BALANCE", "còn số dư trong ví"],
+  ["WALLET_DEBT", "ví đang nợ tiền hoàn cho người mua"],
   ["PENDING_PAYOUTS", "còn lệnh rút tiền đang chờ"],
 ]);
 

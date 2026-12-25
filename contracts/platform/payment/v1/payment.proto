@@ -294,8 +294,9 @@ service PaymentService {
   rpc GetWalletBalance(GetWalletBalanceRequest) returns (GetWalletBalanceResponse);
   rpc ListLedgerEntries(ListLedgerEntriesRequest) returns (ListLedgerEntriesResponse);
   // GetPayoutObligations reports the money a user still has in flight
-  // (available and held balance, pending payouts) so identity can decide
-  // whether an account may be erased. Internal: requires a service principal
+  // (available and held balance, pending payouts) and the debt of the wallet,
+  // so identity can decide whether an account may be erased. Internal:
+  // requires a service principal
   // holding scope `payment.internal.read`; every other principal gets
   // PERMISSION_DENIED, enforced by the service itself. NOT routed at the
   // gateway.
@@ -321,6 +322,8 @@ message GetPayoutObligationsResponse {
   int64 available_balance = 1;
   int64 held_balance = 2;
   int32 pending_payouts = 3;
+  // How far the ledger sum is below 0, as a positive amount; 0 without a debt.
+  int64 debt_balance = 4;
 }
 
 // A single wallet ledger movement (settlement, payout, refund, etc.).

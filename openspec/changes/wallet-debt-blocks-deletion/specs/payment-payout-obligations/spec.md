@@ -12,6 +12,7 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 - **GIVEN** seller S has ledger credits of 500000, of which 200000 are inside the hold window, and 2 PENDING payout debits of 50000 each
 - **WHEN** a SERVICE principal with scope `payment.internal.read` calls `GetPayoutObligations` for S
 - **THEN** the response is `available_balance` 200000, `held_balance` 200000 and `pending_payouts` 2
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsReportsMoney`
 
 #### Scenario: PAY-2 A buyer with no wallet reads zeros
 - **WHEN** the service calls `GetPayoutObligations` for a user with no ledger entries and no payout requests

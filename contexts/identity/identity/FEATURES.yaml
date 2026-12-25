@@ -6789,6 +6789,25 @@ features:
     status: automated
     covered_by: "identity/account_deletion_obligations.feature::Open order blocks deletion"
 
+  - id: identity.wallet-debt-blocks-deletion
+    title: "Wallet debt blocks deletion"
+    persona: seller
+    priority: P1
+    summary: "A seller whose paid-out sale was refunded cannot delete the account (change wallet-debt-blocks-deletion)"
+    entry_route: /
+    services: [identity, gateway, order, payment]
+    preconditions:
+      login: seller
+      data: Needs e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s).
+    api:
+      exercised: [identity.v1.PrivacyService.RequestAccountDeletion, identity.v1.PrivacyService.GetAccountDeletionStatus, payment.v1.RequestPayout, payment.v1.ResolvePayout, payment.v1.RefundPayment]
+    acceptance:
+      - "When a seller whose sale was paid out and then refunded calls `RequestAccountDeletion` with the correct password"
+      - "Then the call fails `FAILED_PRECONDITION` with the reason `WALLET_DEBT` and a message without an amount, and nothing is scheduled"
+    tags: [auth, seller, destructive]
+    status: automated
+    covered_by: "identity/account_deletion_obligations.feature::Wallet debt blocks deletion"
+
   - id: identity.typed-wrong-current-password
     title: "Typed values: A wrong current password is not a lost session"
     persona: admin

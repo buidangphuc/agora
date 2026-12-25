@@ -3517,7 +3517,7 @@ features:
     acceptance:
       - "Given S's ledger sum is -50000 after a refund deduction"
       - "When the service calls `GetPayoutObligations` for S"
-      - "Then `available_balance` is 0"
+      - "Then `available_balance` is 0 and `debt_balance` is 50000"
     tags: [payment, user-erasure, unit]
     status: not-testable
     notes: "VERIFIED BY contexts/payment/payment/internal/store TestPayoutObligationsBalances. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
@@ -3622,6 +3622,23 @@ features:
     tests:
       unit:
         - "edge/gateway/internal/edge/obligations_501_test.go::TestObligationRPCsAreNotRoutedAtTheGateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: wallet-debt.pay-12-a-seller-without-a-debt-reads-zero-debt
+    title: "PAY-12 A seller without a debt reads zero debt"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change wallet-debt-blocks-deletion: PAY-12 A seller without a debt reads zero debt"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the service calls `GetPayoutObligations` for a seller whose positive ledger sum is all inside the hold window"
+      - "Then `debt_balance` is 0"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsBalances"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-11-a-store-failure-never-reads-as-zero-money

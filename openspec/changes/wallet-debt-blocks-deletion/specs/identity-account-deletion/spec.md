@@ -13,6 +13,7 @@ principal before scheduling, and SHALL fail with `FAILED_PRECONDITION` naming th
 - **THEN** the call fails `FAILED_PRECONDITION` with a message naming open orders and `deletion_requested_at` stays null
 
 #### Scenario: Non-zero wallet balance blocks deletion
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionWalletBalanceBlocks`
 
 - **WHEN** a seller with `available_balance = 50000` calls `RequestAccountDeletion` with the correct password
 - **THEN** the call fails `FAILED_PRECONDITION` with a message naming the wallet balance and the message contains no amount
@@ -65,6 +66,7 @@ account in the tick, leave the request untouched (timestamps, status, sessions) 
 with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other due accounts from being erased.
 
 #### Scenario: Due account is erased
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueErasesDueAccount`
 
 - **WHEN** the sweeper runs for a user whose `erase_after` is in the past and who has no obligation
 - **THEN** the user row has status `deleted`, a username matching `deleted_[0-9a-f]{16}`, an empty password hash, and zero rows remain in addresses, sessions, login history, handoff codes and reset tokens for that id
@@ -81,6 +83,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 - **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestEraseOneEnqueuesSessionRevokedBeforeUserErased`
 
 #### Scenario: Consent and seller-terms proof survive erasure
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueKeepsConsentAndSellerTermsProof`
 
 - **WHEN** an account with two consent records and a seller-terms acceptance is erased
 - **THEN** the same two consent records and the seller-terms acceptance still exist after erasure
