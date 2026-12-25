@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package platform.ai.v1;
 
+import "platform/listing/v1/listing.proto";
+
 service AIService {
   // Shopping Assistant RAG query: returns text reply + interactive product cards
   rpc ShoppingAssistant(ShoppingAssistantRequest) returns (ShoppingAssistantResponse);
@@ -41,10 +43,14 @@ message ScreenListingRequest {
 
 message ScreenListingResponse {
   ScreenVerdict verdict = 1;
-  // Machine labels for what triggered REVIEW, e.g. "weapon", "keyword:x".
-  repeated string labels = 2;
+  // Never set: use reasons and unreadable.
+  repeated string labels = 2 [deprecated = true];
   // Which backend produced the verdict, e.g. "mock".
   string backend = 3;
+  // What triggered REVIEW; empty when the model named no reason of the list.
+  repeated platform.listing.v1.ModerationReason reasons = 4;
+  // The model gave an answer that could not be read; the verdict is REVIEW.
+  bool unreadable = 5;
 }
 
 message ProductCardSnippet {
@@ -152,7 +158,7 @@ message ClassifyTagsRequest {
   string description = 2;
   string category_id = 3;  // optional hint
   // Optional. When present each variant is classified for its own dimensions
-  // (color, capacity, size, ...) in addition to the listing's SPU tags.
+  // (capacity, ram, material, ...) in addition to the listing's SPU tags.
   repeated ClassifyVariant variants = 4;
 }
 
@@ -160,7 +166,7 @@ message ClassifyTagsRequest {
 message ClassifiedTag {
   string slug = 1;         // e.g. "bluetooth-5-3"
   string name = 2;         // display name, e.g. "Bluetooth 5.3"
-  string facet_group = 3;  // e.g. "connectivity", "color", "capacity"
+  string facet_group = 3;  // e.g. "connectivity", "capacity"; never color or size
   double confidence = 4;   // 0..1
 }
 

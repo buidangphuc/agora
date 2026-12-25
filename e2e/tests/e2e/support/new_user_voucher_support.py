@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import time
-import uuid
 from datetime import datetime
 from typing import Any
 
@@ -9,6 +8,7 @@ import httpx
 
 from config.settings import get_settings
 from src.constants import legal_versions as legal
+from src.utils import data as fake
 from tests.e2e.support import oic_order_support as s
 
 VOUCHER = "/platform.promotion.v1.VoucherService"
@@ -22,7 +22,7 @@ TTL_S = 336 * 3600
 
 def register(oic: s.OicWorld, name: str, code: str | None = None) -> s.Actor:
     body: dict[str, Any] = {
-        "username": f"nuv_{uuid.uuid4().hex[:10]}",
+        "phone": fake.unique_username(),
         "password": get_settings().seed_password,
         "role": "buyer",
         **legal.versions(),
@@ -32,7 +32,7 @@ def register(oic: s.OicWorld, name: str, code: str | None = None) -> s.Actor:
     resp = s.post(oic, None, s.AUTH, "Register", body)
     token = (s.ok(resp).get("result") or {}).get("token", "")
     assert token, f"register {name}: {resp.text[:300]}"
-    actor = s.Actor(body["username"], token, "buyer", s._sub(token))
+    actor = s.Actor(body["phone"], token, "buyer", s._sub(token))
     oic.actors[name] = actor
     oic.data.setdefault("nuv_registered_at", {})[name] = time.monotonic()
     return actor

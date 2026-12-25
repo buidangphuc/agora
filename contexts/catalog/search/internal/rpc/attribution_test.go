@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -251,7 +252,7 @@ func TestSearchAttributionSemanticRequestReportsSemanticWithItsHits(t *testing.T
 }
 
 func TestSearchAttributionSavedSearchRunReportsLexicalAndFreshRequestID(t *testing.T) {
-	h := attrHandler(t, attrEngine(&retrieval.MockEmbedClient{Dim: 4}, attrRerank{}, true))
+	h := attrHandler(t, nil)
 	ctx := userCtx("buyer_1", "search:read", "search:write")
 	saved, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: "iPhone"})
 	if err != nil {
@@ -276,6 +277,96 @@ func TestSearchAttributionSavedSearchRunReportsLexicalAndFreshRequestID(t *testi
 	}
 	if first.GetRequestId() == second.GetRequestId() {
 		t.Errorf("two runs share request_id %q", first.GetRequestId())
+	}
+}
+
+func TestSearchAttributionSavedSearchRunReportsTheModeThatRan(t *testing.T) {
+	embed := &retrieval.MockEmbedClient{Dim: 4}
+	for _, c := range []struct {
+		name  string
+		eng   *retrieval.Engine
+		query string
+		want  string
+	}{
+		{"hybrid", attrEngine(embed, nil, false), "iPhone", "hybrid@v1"},
+		{"reranked", attrEngine(embed, attrRerank{}, true), "iPhone", "hybrid+rerank@v1"},
+		{"embedding down", attrEngine(attrEmbedDown{}, nil, false), "iPhone", "lexical@v1"},
+		{"filters only", attrEngine(embed, nil, false), "", "lexical@v1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			h := attrHandler(t, c.eng)
+			ctx := userCtx("buyer_1", "search:read", "search:write")
+			saved, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: c.query, FiltersJson: `{"in_stock":"true"}`})
+			if err != nil {
+				t.Fatalf("SaveSearch: %v", err)
+			}
+			res, err := h.RunSavedSearch(ctx, &searchv1.RunSavedSearchRequest{Id: saved.GetSavedSearch().GetId()})
+			if err != nil {
+				t.Fatalf("RunSavedSearch: %v", err)
+			}
+			if res.GetModelVersion() != c.want {
+				t.Errorf("model_version = %q, want %q", res.GetModelVersion(), c.want)
+			}
+		})
+	}
+}
+
+func TestRunSavedSearchReturnsTheListingsOfTheSearchPage(t *testing.T) {
+	h := attrHandler(t, attrEngine(&retrieval.MockEmbedClient{Dim: 4}, attrRerank{}, true))
+	ctx := userCtx("buyer_1", "search:read", "search:write")
+	saved, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{
+		Query:       "iPhone",
+		FiltersJson: `{"category_id":"cat_phones","min_price":"100","max_price":"900","min_rating":"4"}`,
+	})
+	if err != nil {
+		t.Fatalf("SaveSearch: %v", err)
+	}
+	run, err := h.RunSavedSearch(ctx, &searchv1.RunSavedSearchRequest{Id: saved.GetSavedSearch().GetId()})
+	if err != nil {
+		t.Fatalf("RunSavedSearch: %v", err)
+	}
+	page := attrSearch(t, h, &searchv1.SearchListingsRequest{
+		Query: "iPhone", Filters: map[string]string{"category_id": "cat_phones"}, MinPrice: 100, MaxPrice: 900, MinRating: 4,
+	})
+	ids := func(hits []*searchv1.SearchHit) []string {
+		out := make([]string, 0, len(hits))
+		for _, hit := range hits {
+			out = append(out, hit.GetListingId())
+		}
+		return out
+	}
+	if got, want := ids(run.GetHits()), ids(page.GetHits()); len(want) == 0 || !slices.Equal(got, want) {
+		t.Errorf("saved search ids = %v, want those of the search page %v", got, want)
+	}
+	if run.GetPage().GetTotal() != page.GetPage().GetTotal() {
+		t.Errorf("total = %d, want %d", run.GetPage().GetTotal(), page.GetPage().GetTotal())
+	}
+	if run.GetModelVersion() != page.GetModelVersion() {
+		t.Errorf("model_version = %q, want %q", run.GetModelVersion(), page.GetModelVersion())
+	}
+}
+
+func TestRunSavedSearchFailedSearchReturnsNoResponse(t *testing.T) {
+	idx := attrAllLegsDown{failingIndex{mockIndex: &mockIndex{}, err: errors.New("index unavailable")}}
+	for name, eng := range map[string]*retrieval.Engine{
+		"without engine": nil,
+		"with engine":    retrieval.NewEngine(idx, &retrieval.MockEmbedClient{Dim: 4}, nil, config.Retrieval{EnableHybridSearch: true, HybridFusionWindow: 200}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, err := rpc.NewHandler(idx, eng, newFakeSaved(), discardLogger())
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := userCtx("buyer_1", "search:read", "search:write")
+			saved, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: "iPhone"})
+			if err != nil {
+				t.Fatalf("SaveSearch: %v", err)
+			}
+			res, err := h.RunSavedSearch(ctx, &searchv1.RunSavedSearchRequest{Id: saved.GetSavedSearch().GetId()})
+			if err == nil || res != nil {
+				t.Errorf("response = %v, err = %v, want an error and no response", res, err)
+			}
+		})
 	}
 }
 

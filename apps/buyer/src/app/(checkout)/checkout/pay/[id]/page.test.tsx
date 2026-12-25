@@ -8,7 +8,7 @@ import {
   listBuyerOrdersResult,
 } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
-import { createPayment, getPayment } from "@/lib/gateway/payment";
+import { getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
 import {
@@ -20,11 +20,11 @@ import {
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
-import { processMockPaymentAction } from "@/features/order/actions";
+import { startPaymentAction } from "@/features/payment/actions";
 import PaymentNotFound from "../not-found";
 import PayLayout from "./layout";
 import PaymentLoading from "./loading";
-import MockPaymentPage from "./page";
+import PayPage from "./page";
 
 class Signal extends Error {}
 vi.mock("next/navigation", () => ({
@@ -42,12 +42,10 @@ vi.mock("@/lib/gateway/orders", () => ({
   listBuyerOrders: vi.fn(),
   listBuyerOrdersResult: vi.fn(),
 }));
-vi.mock("@/lib/gateway/payment", () => ({
-  getPayment: vi.fn(),
-  createPayment: vi.fn(),
-}));
-vi.mock("@/features/order/actions", () => ({
-  processMockPaymentAction: vi.fn(),
+vi.mock("@/lib/gateway/payment", () => ({ getPayment: vi.fn() }));
+vi.mock("@/features/payment/actions", () => ({
+  startPaymentAction: vi.fn(),
+  readAttemptAction: vi.fn(),
 }));
 
 const FUTURE = "2999-01-01T00:00:00.000Z";
@@ -66,15 +64,17 @@ function order(status: OrderStatus, extra: Partial<ViewOrder> = {}): ViewOrder {
   } as ViewOrder;
 }
 
+const payButton = () => screen.queryByRole("button", { name: "Thanh toán" });
+
 function noPaymentCalls() {
   expect(getPayment).not.toHaveBeenCalled();
-  expect(createPayment).not.toHaveBeenCalled();
-  expect(
-    screen.queryByRole("button", { name: "Thanh toán thành công" }),
-  ).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: "Thanh toán thất bại" }),
-  ).toBeNull();
+  expect(startPaymentAction).not.toHaveBeenCalled();
+  expect(payButton()).toBeNull();
+}
+
+async function paidOrders() {
+  await setupUser().click(screen.getByRole("button", { name: "Thanh toán" }));
+  return vi.mocked(startPaymentAction).mock.calls[0]?.[0];
 }
 
 function tx(status: PaymentStatus): ViewPaymentTransaction {
@@ -91,7 +91,7 @@ function tx(status: PaymentStatus): ViewPaymentTransaction {
 
 async function outcome(id = "order-12345678") {
   try {
-    render(await MockPaymentPage({ params: Promise.resolve({ id }) }));
+    render(await PayPage({ params: Promise.resolve({ id }) }));
     return null;
   } catch (e) {
     if (e instanceof Signal) return e.message;
@@ -104,6 +104,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({ id: "u1", name: "U", scopes: [] });
   vi.mocked(getOrder).mockResolvedValue(order(OrderStatus.PENDING));
   vi.mocked(getPayment).mockResolvedValue(tx(PaymentStatus.PENDING));
+  vi.mocked(startPaymentAction).mockResolvedValue({ ok: false, error: "x" });
   setSiblings([]);
 });
 
@@ -115,7 +116,7 @@ function setSiblings(orders: ViewOrder[]) {
 function noGatewayCalls() {
   expect(getOrder).not.toHaveBeenCalled();
   expect(getPayment).not.toHaveBeenCalled();
-  expect(createPayment).not.toHaveBeenCalled();
+  expect(startPaymentAction).not.toHaveBeenCalled();
 }
 
 describe("/checkout/pay/[id]", () => {
@@ -131,29 +132,20 @@ describe("/checkout/pay/[id]", () => {
     expect(await outcome("does-not-exist")).toBe("notFound");
   });
 
-  it("creates a transaction when none exists", async () => {
+  it("an order without a transaction can be paid", async () => {
     vi.mocked(getPayment).mockResolvedValue(null);
-    vi.mocked(createPayment).mockResolvedValue({
-      transaction: tx(PaymentStatus.PENDING),
-      paymentUrl: "",
-    });
     expect(await outcome()).toBeNull();
-    expect(createPayment).toHaveBeenCalledTimes(1);
-    expect(createPayment).toHaveBeenCalledWith(
-      "order-12345678",
-      PaymentMethod.MOCK_MOMO,
-    );
-    expect(
-      screen.getByRole("button", { name: "Thanh toán thành công" }),
-    ).toBeEnabled();
+    expect(screen.getByText("330.000")).toBeInTheDocument();
+    expect(payButton()).toBeEnabled();
+    expect(startPaymentAction).not.toHaveBeenCalled();
+    expect(await paidOrders()).toEqual(["order-12345678"]);
   });
 
-  it("failed transaction is reused and the order is kept", async () => {
+  it("a failed payment keeps the order and can be tried again", async () => {
     vi.mocked(getPayment).mockResolvedValue(tx(PaymentStatus.FAILED));
     await outcome();
-    expect(createPayment).not.toHaveBeenCalled();
     expect(screen.getByText(/Đơn hàng vẫn được giữ đến/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    expect(payButton()).toBeEnabled();
   });
 
   it("no false cancellation claim", async () => {
@@ -171,7 +163,7 @@ describe("/checkout/pay/[id]", () => {
       }),
     );
     const first = render(
-      await MockPaymentPage({
+      await PayPage({
         params: Promise.resolve({ id: "order-12345678" }),
       }),
     );
@@ -209,7 +201,7 @@ describe("/checkout/pay/[id]", () => {
     vi.mocked(getOrder).mockResolvedValue(null);
     expect(await outcome("someone-elses")).toBe("notFound");
     expect(getPayment).not.toHaveBeenCalled();
-    expect(createPayment).not.toHaveBeenCalled();
+    expect(startPaymentAction).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -268,38 +260,12 @@ describe("/checkout/pay/[id]", () => {
     noPaymentCalls();
   });
 
-  it("shows the summary and the simulator for a pending transaction", async () => {
+  it("shows the summary of a pending order", async () => {
     expect(await outcome()).toBeNull();
     expect(screen.getByText("#order-12")).toBeInTheDocument();
     expect(screen.getByText("Ví điện tử MoMo (Demo)")).toBeInTheDocument();
     expect(screen.getByText("330.000")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Thanh toán thành công" }),
-    ).toBeEnabled();
-    expect(
-      screen.getByRole("button", { name: "Thanh toán thất bại" }),
-    ).toBeEnabled();
-  });
-
-  it("shows the success Result for a PAID transaction", async () => {
-    vi.mocked(getPayment).mockResolvedValue(tx(PaymentStatus.PAID));
-    await outcome();
-    expect(screen.getByRole("link", { name: "Xem đơn hàng" })).toHaveAttribute(
-      "href",
-      "/account/orders",
-    );
-    expect(
-      screen.queryByRole("button", { name: "Thanh toán thành công" }),
-    ).toBeNull();
-  });
-
-  it("shows the error Result with recovery actions for a FAILED transaction", async () => {
-    vi.mocked(getPayment).mockResolvedValue(tx(PaymentStatus.FAILED));
-    await outcome();
-    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Đổi phương thức" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Đơn hàng vẫn được giữ đến/)).toBeNull();
   });
 });
 
@@ -324,28 +290,6 @@ describe("Checkout coherence: pay page", () => {
       "redirect:/login?returnUrl=%2Fcheckout%2Fpay%2Forder-12345678",
     );
     noGatewayCalls();
-  });
-
-  it("creates a missing transaction for a pending online order", async () => {
-    vi.mocked(getOrder).mockResolvedValue(
-      order(OrderStatus.PENDING, {
-        paymentMethod: PaymentMethod.MOCK_BANK,
-        paymentMethodText: "Chuyển khoản (Demo)",
-      }),
-    );
-    vi.mocked(getPayment).mockResolvedValue(null);
-    vi.mocked(createPayment).mockResolvedValue({
-      transaction: tx(PaymentStatus.PENDING),
-      paymentUrl: "",
-    });
-    expect(await outcome()).toBeNull();
-    expect(createPayment).toHaveBeenCalledTimes(1);
-    expect(createPayment).toHaveBeenCalledWith(
-      "order-12345678",
-      PaymentMethod.MOCK_BANK,
-    );
-    expect(screen.getByText("330.000")).toBeInTheDocument();
-    expect(screen.getByText("Chuyển khoản (Demo)")).toBeInTheDocument();
   });
 
   it.each([
@@ -379,78 +323,41 @@ describe("Checkout coherence: pay page", () => {
       vi.mocked(getOrder).mockResolvedValue(null);
       expect(await outcome("someone-elses")).toBe("notFound");
       expect(getPayment).not.toHaveBeenCalled();
-      expect(createPayment).not.toHaveBeenCalled();
+      expect(startPaymentAction).not.toHaveBeenCalled();
     },
   );
 
-  it("next order lookup failure degrades to no link", async () => {
-    const user = setupUser();
+  it("a failed lookup of the other orders still pays this one", async () => {
     vi.mocked(getOrder).mockResolvedValue(
       order(OrderStatus.PENDING, { checkoutId: "c1" }),
     );
     vi.mocked(listBuyerOrdersResult).mockResolvedValue({ ok: false });
-    vi.mocked(listBuyerOrders).mockResolvedValue([]);
-    vi.mocked(processMockPaymentAction).mockResolvedValue({
-      ok: true,
-      data: { message: "paid" },
-    });
     expect(await outcome()).toBeNull();
-    await user.click(
-      screen.getByRole("button", { name: "Thanh toán thành công" }),
-    );
-    expect(
-      screen.getByText("Thanh toán thành công", { selector: "h2" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Thanh toán đơn tiếp theo" }),
-    ).toBeNull();
+    expect(await paidOrders()).toEqual(["order-12345678"]);
   });
 
-  it("offers the lowest-seller unpaid order of the same checkout after paying", async () => {
-    const user = setupUser();
-    vi.mocked(getOrder).mockResolvedValue(
-      order(OrderStatus.PENDING, { checkoutId: "c1", sellerId: "s1" }),
-    );
+  it("one payment covers every unpaid order of the checkout", async () => {
+    const own = order(OrderStatus.PENDING, { checkoutId: "c1" });
+    vi.mocked(getOrder).mockResolvedValue(own);
+    const other = (id: string, extra: Partial<ViewOrder> = {}) =>
+      order(OrderStatus.PENDING, {
+        id,
+        checkoutId: "c1",
+        totalAmount: 120000,
+        ...extra,
+      });
     setSiblings([
-      order(OrderStatus.PENDING, {
-        id: "order-12345678",
-        checkoutId: "c1",
-        sellerId: "s1",
-      }),
-      order(OrderStatus.PENDING, {
-        id: "o3",
-        checkoutId: "c1",
-        sellerId: "s3",
-      }),
-      order(OrderStatus.PENDING, {
-        id: "o2",
-        checkoutId: "c1",
-        sellerId: "s2",
-      }),
-      order(OrderStatus.PAID, { id: "o4", checkoutId: "c1", sellerId: "s0" }),
-      order(OrderStatus.PENDING, {
-        id: "o5",
-        checkoutId: "c2",
-        sellerId: "s0",
-      }),
-      order(OrderStatus.PENDING, {
-        id: "o6",
-        checkoutId: "c1",
-        sellerId: "s0",
-        paymentMethod: PaymentMethod.COD,
-      }),
+      own,
+      other("o2"),
+      other("paid", { status: OrderStatus.PAID }),
+      other("elsewhere", { checkoutId: "c2" }),
+      other("cod", { paymentMethod: PaymentMethod.COD }),
+      other("late", { paymentDueAt: PAST }),
     ]);
-    vi.mocked(processMockPaymentAction).mockResolvedValue({
-      ok: true,
-      data: { message: "paid" },
-    });
     expect(await outcome()).toBeNull();
-    await user.click(
-      screen.getByRole("button", { name: "Thanh toán thành công" }),
-    );
-    expect(
-      screen.getByRole("link", { name: "Thanh toán đơn tiếp theo" }),
-    ).toHaveAttribute("href", "/checkout/pay/o2");
+    expect(screen.getByText("450.000")).toBeInTheDocument();
+    expect(screen.getByText("#order-12, #o2")).toBeInTheDocument();
+    expect(await paidOrders()).toEqual(["order-12345678", "o2"]);
   });
 });
 
@@ -464,7 +371,7 @@ describe("payment route states", () => {
     );
   });
 
-  it("loading reserves the summary and simulator cards", () => {
+  it("loading reserves the summary and payment cards", () => {
     render(<PaymentLoading />);
     const root = screen.getByTestId("payment-skeleton");
     expect(root).toHaveAttribute("aria-busy", "true");

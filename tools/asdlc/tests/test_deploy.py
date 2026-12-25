@@ -318,6 +318,9 @@ def test_the_same_code_gives_the_same_image(monkeypatch, tmp_path):
     (script,) = [c[-1] for c in seen if c[0].endswith("buildlock.sh")]
     assert all(c.startswith("docker build -q --provenance=false --build-arg SOURCE_DATE_EPOCH=0 -t ") for c in script.split(" && "))
     assert "&& touch -t 197001010000 /out/*\n" in (ROOT / "infra/docker/go.Dockerfile").read_text()
+    build, final = (ROOT / RECIPE).read_text().split("\nFROM ")
+    assert build.rstrip().endswith("&& find /out -exec touch -t 197001010000 {} +")
+    assert [line for line in final.splitlines() if line.startswith("COPY ")] == ["COPY --from=build /out/ /"]
 
 
 @pytest.mark.parametrize("services,jobs", [(["audit", "promotion"], ["go"]), (["admin"], ["web"]), (["audit", "admin"], ["go", "web"])])

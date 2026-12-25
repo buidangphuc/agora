@@ -24,6 +24,7 @@ features:
       unit:
         - "infra/gitops/tests/test_audit_wiring_manifests.py::test_ai_renders_exactly_its_ingress_allow_list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.pear-undocumented-in-code-env-var-fails-the-doctor
     title: "An undocumented-in-code env var fails the doctor"
     persona: admin
@@ -43,6 +44,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_readme_env_var_that_no_code_reads_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.pear-real-workspace-passes-the-env-check
     title: "The real workspace passes the env check"
     persona: admin
@@ -62,6 +64,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_real_workspace_documents_only_env_vars_the_code_reads"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-unit
     title: "A unit without a context fails the doctor"
     persona: admin
@@ -81,6 +84,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_unit_without_a_context_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-no-map
     title: "A missing context map fails the doctor"
     persona: admin
@@ -100,6 +104,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_missing_context_map_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-bad-entry
     title: "A map entry that names something unknown fails the doctor"
     persona: admin
@@ -121,6 +126,7 @@ features:
         - "tools/asdlc/tests/test_repo_doctor.py::test_unit_listed_in_two_contexts_fails_the_doctor"
         - "tools/asdlc/tests/test_repo_doctor.py::test_spec_mapping_without_a_spec_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-real
     title: "The real workspace matches the context map"
     persona: admin
@@ -140,6 +146,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_real_workspace_matches_the_context_map"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-no-directory
     title: "A listed unit without a directory fails the doctor"
     persona: admin
@@ -159,6 +166,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_unit_without_a_directory_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-stray-manifest
     title: "A manifest outside the listed units fails the doctor"
     persona: admin
@@ -178,6 +186,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_features_file_outside_the_map_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-deployment
     title: "A map that disagrees with the deployment fails the doctor"
     persona: admin
@@ -197,6 +206,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.floor-count
     title: "A count under the floor fails the check"
     persona: admin
@@ -217,6 +227,7 @@ features:
         - "tools/asdlc/tests/test_units.py::test_a_count_under_the_floor_fails"
         - "tools/asdlc/tests/test_units.py::test_a_feature_count_under_the_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.floor-missing
     title: "A missing floor fails the check"
     persona: admin
@@ -236,6 +247,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_units.py::test_a_missing_floor_file_or_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-call
     title: "An undeclared upstream in compose fails the doctor"
     persona: admin
@@ -255,6 +267,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_compose_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-no-unit
     title: "An upstream that names no unit fails the doctor"
     persona: admin
@@ -274,6 +287,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_upstream_that_names_no_unit_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-ai-call
     title: "An undeclared ai upstream fails the doctor"
     persona: admin
@@ -294,6 +308,7 @@ features:
         - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_compose_upstream_fails_the_doctor"
         - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_code_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-ai-bind
     title: "A ai bind address passes the doctor"
     persona: admin
@@ -313,6 +328,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-unused
     title: "A declared call nobody uses is reported"
     persona: admin
@@ -332,6 +348,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_declared_call_nobody_uses_is_reported"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-three-steps-in-order
     title: "The three steps run in order"
     persona: admin
@@ -351,6 +368,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_materialize_then_parity_then_dataset_without_overlap"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-scheduled-before-recsys
     title: "The featurestore is scheduled before recsys"
     persona: admin
@@ -370,6 +388,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_featurestore_is_scheduled_before_recsys"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-dataset-volume-shared
     title: "The dataset volume is shared"
     persona: admin
@@ -389,6 +408,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_dataset_claim_is_written_by_featurestore_and_read_only_for_recsys"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-analytics-export-reaches-featurestore
     title: "The analytics export reaches the featurestore"
     persona: admin
@@ -408,6 +428,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_analytics_export_claim_is_the_featurestore_read_only_input"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-absent-dataset-blocks-training
     title: "Absent dataset blocks training"
     persona: admin
@@ -427,6 +448,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_absent_dataset_blocks_training"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-stale-dataset-blocks-training
     title: "Stale dataset blocks training"
     persona: admin
@@ -446,6 +468,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_stale_dataset_blocks_training"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-fresh-dataset-passes-guard
     title: "Fresh dataset passes the guard"
     persona: admin
@@ -465,6 +488,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_fresh_dataset_passes_the_guard"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-job-hardened-and-isolated
     title: "The job is hardened and isolated"
     persona: admin
@@ -484,6 +508,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_containers_are_locked_down_isolated_and_carry_no_secret"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-qdrant-pinned
     title: "Qdrant is pinned to the compose version"
     persona: admin
@@ -503,6 +528,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_image_tag_equals_compose"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-qdrant-hardened
     title: "Qdrant is persistent and hardened"
     persona: admin
@@ -522,6 +548,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_is_persistent_and_hardened"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-qdrant-isolated
     title: "Qdrant accepts only its recommendation clients"
     persona: admin
@@ -541,6 +568,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_admits_only_its_recommendation_clients"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-ai-cluster-stores
     title: "ai points at the cluster stores"
     persona: admin
@@ -560,6 +588,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_ai_env_points_at_the_cluster_stores_the_jobs_write"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-ai-allow-list-kept
     title: "ai keeps its ingress allow-list"
     persona: admin
@@ -579,6 +608,7 @@ features:
       unit:
         - "infra/gitops/tests/test_audit_wiring_manifests.py::test_ai_renders_exactly_its_ingress_allow_list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-nearline-wired
     title: "The nearline consumer is wired to the cluster brokers"
     persona: admin
@@ -598,6 +628,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_nearline_consumer_is_wired_to_the_cluster_brokers"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-egress-limited
     title: "The recsys job and nearline egress is limited to their stores"
     persona: admin
@@ -617,6 +648,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_recsys_and_nearline_reach_only_dns_and_their_stores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-argocd-registered
     title: "Nothing deploys recsys, and a preview can ask for Qdrant"
     persona: admin
@@ -636,6 +668,7 @@ features:
       unit:
         - "infra/gitops/tests/test_service_layout.py::test_nothing_deploys_the_ml_data_and_monitoring_folders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-no-hardcoded-tag
     title: "No recsys manifest hardcodes a local tag"
     persona: admin
@@ -655,6 +688,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_raw_apps_take_every_local_image_tag_from_their_kustomization"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-gitops-push-local-only
     title: "gitops-push does not target origin"
     persona: admin
@@ -674,6 +708,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_gitops_publish_never_commits_or_pushes_in_the_checkout"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-private
     title: "Gitea is private to the machine and keeps its data"
     persona: admin
@@ -693,6 +728,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_gitea_is_private_to_the_machine_and_keeps_its_data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-cluster-address
     title: "The cluster address of Gitea stays"
     persona: admin
@@ -712,6 +748,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_cluster_address_of_gitea_stays"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-no-answer
     title: "A Gitea that does not answer is an error"
     persona: admin
@@ -731,6 +768,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_gitea_that_does_not_answer_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-cluster-down
     title: "Deleting the cluster keeps Gitea and the registry"
     persona: admin
@@ -750,6 +788,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_cluster.py::test_deleting_the_cluster_keeps_gitea_and_the_registry"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-password
     title: "The password is generated once and never shown"
     persona: admin
@@ -769,6 +808,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_password_is_generated_once_and_never_shown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-two-writers
     title: "Two writers at the same time lose nothing"
     persona: admin
@@ -788,6 +828,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_two_writers_at_the_same_time_lose_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-no-empty-commit
     title: "A write without a change makes no commit"
     persona: admin
@@ -807,6 +848,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_write_without_a_change_makes_no_commit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-foreign-host
     title: "A foreign host is refused"
     persona: admin
@@ -826,6 +868,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_foreign_host_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-mirror-once
     title: "The poller copies a new main once"
     persona: admin
@@ -845,6 +888,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_poller_copies_a_new_main_once"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-mirror-forward-only
     title: "The poller never rewrites the copy"
     persona: admin
@@ -864,6 +908,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_poller_never_rewrites_the_copy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-runner-scope
     title: "The runner is limited to one repository and one job"
     persona: admin
@@ -883,6 +928,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_runner_is_limited_to_one_repository_and_one_job"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-runner-path
     title: "The background programs find the toolchains"
     persona: admin
@@ -902,6 +948,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_background_programs_find_the_toolchains"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-runner-missing-program
     title: "A missing runner program is named"
     persona: admin
@@ -921,6 +968,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_missing_program_is_named"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-gitops-push-keeps-gitea-files
     title: "Publishing keeps the files that exist only in Gitea"
     persona: admin
@@ -940,6 +988,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_publishing_keeps_preview_and_release_files"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-release-content
     title: "A release names the services and the settings of one context"
     persona: admin
@@ -959,6 +1008,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_names_the_services_and_the_settings_of_one_context"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-release-together
     title: "Contexts released together are one commit"
     persona: admin
@@ -978,6 +1028,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_contexts_released_together_are_one_commit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-release-unknown
     title: "An unknown target changes nothing"
     persona: admin
@@ -997,6 +1048,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_an_unknown_target_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-settings-pinned
     title: "Changed settings reach only the context that is released"
     persona: admin
@@ -1016,6 +1068,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_changed_settings_reach_only_the_context_that_is_released"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-settings-revision
     title: "A release file does not count as a setting"
     persona: admin
@@ -1035,6 +1088,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_file_does_not_count_as_a_setting"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-settings-read
     title: "Release files are read at the head and settings at their revision"
     persona: admin
@@ -1054,6 +1108,7 @@ features:
       unit:
         - "infra/gitops/tests/test_environments.py::test_release_files_are_read_at_the_head_and_settings_at_their_revision"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-namespace
     title: "Dev services run the released image inside their own namespace"
     persona: admin
@@ -1073,6 +1128,7 @@ features:
       unit:
         - "infra/gitops/tests/test_environments.py::test_dev_services_run_the_released_image_inside_their_own_namespace"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-stores
     title: "The stores of dev exist"
     persona: admin
@@ -1092,6 +1148,7 @@ features:
       unit:
         - "infra/gitops/tests/test_environments.py::test_the_stores_of_dev_exist"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-stores-kept
     title: "Removing a release file keeps the stores"
     persona: admin
@@ -1111,6 +1168,7 @@ features:
       unit:
         - "infra/gitops/tests/test_environments.py::test_removing_a_release_file_keeps_the_stores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-key
     title: "The secrets of dev are named, not committed"
     persona: admin
@@ -1130,6 +1188,7 @@ features:
       unit:
         - "infra/gitops/tests/test_environments.py::test_the_secrets_of_dev_are_named_not_committed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-exact
     title: "Healthy alone is not enough"
     persona: admin
@@ -1149,6 +1208,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_healthy_alone_is_not_enough"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-old-sync
     title: "A sync of an older release is stopped"
     persona: admin
@@ -1168,6 +1228,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_sync_of_an_older_release_is_stopped"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-own-sync
     title: "A running sync of this release is left alone"
     persona: admin
@@ -1187,6 +1248,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_running_sync_of_this_release_is_left_alone"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-failure
     title: "A release that does not get healthy is stopped and is an error"
     persona: admin
@@ -1206,6 +1268,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-changed-only
     title: "Only changed services are tested and built"
     persona: admin
@@ -1225,6 +1288,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_only_changed_services_are_tested_and_built"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dirty
     title: "Uncommitted code is refused"
     persona: admin
@@ -1244,6 +1308,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_uncommitted_code_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-red-tests
     title: "A failing test stops the release"
     persona: admin
@@ -1263,6 +1328,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_failing_test_stops_the_release"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-gate
     title: "The gate tests the named services"
     persona: admin
@@ -1282,6 +1348,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_the_gate_tests_the_named_services"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-retry
     title: "After a failed release the same code is tested and built again"
     persona: admin
@@ -1301,6 +1368,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_after_a_failed_release_the_same_code_is_tested_and_built_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-restore
     title: "A failed release returns to the last healthy one"
     persona: admin
@@ -1320,6 +1388,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_failed_release_returns_to_the_last_healthy_one"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-restore-first
     title: "A first release that fails has nothing to restore"
     persona: admin
@@ -1339,6 +1408,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_first_release_that_fails_has_nothing_to_restore"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-restore-migrations
     title: "A restore keeps new migrations only when they ran"
     persona: admin
@@ -1358,6 +1428,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_restore_keeps_new_migrations_only_when_they_ran"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-rollback
     title: "A rollback keeps the newest migrations"
     persona: admin
@@ -1377,6 +1448,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_keeps_the_newest_migrations"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-rollback-none
     title: "A rollback without an earlier release changes nothing"
     persona: admin
@@ -1396,6 +1468,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_without_an_earlier_release_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-wrong-ci-file-refused
     title: "A wrong ci file is refused"
     persona: admin
@@ -1415,6 +1488,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_wrong_ci_file_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-context-uses-another-context-refused
     title: "A context that uses another context is refused"
     persona: admin
@@ -1434,6 +1508,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_context_that_uses_another_context_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-repository-passes-own-check
     title: "The repository passes its own check"
     persona: admin
@@ -1453,6 +1528,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_the_repository_passes_its_own_check"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-only-changed-contexts-are-released
     title: "Only changed contexts are released"
     persona: admin
@@ -1472,6 +1548,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_only_changed_contexts_are_released"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-manual-context-waits-form
     title: "A manual context waits for the form"
     persona: admin
@@ -1491,6 +1568,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_manual_context_waits_for_the_form"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-rolled-back-context-waits-newer-change
     title: "A rolled back context waits for a newer change"
     persona: admin
@@ -1510,6 +1588,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_rolled_back_or_failed_context_waits_for_a_newer_change"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-an-interrupted-release-started-again
     title: "An interrupted release is started again"
     persona: admin
@@ -1529,6 +1608,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_an_interrupted_release_is_started_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-one-failing-context-does-not-stop-others
     title: "One failing context does not stop the others"
     persona: admin
@@ -1548,6 +1628,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_one_failing_context_does_not_stop_the_others"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-without-environment-nothing-released
     title: "Without the environment nothing is released"
     persona: admin
@@ -1567,6 +1648,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_without_the_environment_nothing_is_released"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-merge-starts-one-automatic-run
     title: "A merge starts one automatic run"
     persona: admin
@@ -1586,6 +1668,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_one_automatic_run"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-form-stops-automatic-run-never-lost
     title: "A form stops the automatic run and is never lost"
     persona: admin
@@ -1605,6 +1688,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_form_stops_the_automatic_run_and_is_never_lost"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-form-offers-exactly-contexts-environment
     title: "A form offers exactly the contexts of the environment"
     persona: admin
@@ -1624,6 +1708,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_form_offers_exactly_the_contexts_of_the_environment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-version-not-from-main
     title: "A version that is not from main is replaced"
     persona: admin
@@ -1643,6 +1728,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_version_that_is_not_from_main_is_replaced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-rollback-holds-change
     title: "A rollback also holds a change that was not released yet"
     persona: admin
@@ -1662,6 +1748,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_rollback_also_holds_a_change_that_was_not_released_yet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-same-folder
     title: "A job works in the same folder each time"
     persona: admin
@@ -1681,6 +1768,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_job_works_in_the_same_folder_each_time"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-removed-release-file
     title: "A removed release file starts the history again"
     persona: admin
@@ -1700,6 +1788,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_removed_release_file_starts_the_history_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"
     persona: admin
@@ -1719,6 +1808,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_single_replica_deployment_on_a_single_writer_claim_is_recreated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.rdt-broker-data-on-claim
     title: "The broker data dir is on a claim"
     persona: admin
@@ -1738,6 +1828,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_redpanda_data_dir_is_on_a_claim_its_user_can_write"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.moc-modelserve-local-images
     title: "The modelserve images come from the local registry"
     persona: admin
@@ -1757,6 +1848,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_modelserve_runs_only_images_that_compose_builds"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.mci-third-party-images-pinned
     title: "No third-party image floats on latest"
     persona: admin
@@ -1776,6 +1868,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_no_third_party_image_floats"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lci-no-sh-dev-tcp
     title: "No healthcheck probes /dev/tcp through sh"
     persona: admin
@@ -1795,6 +1888,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_no_healthcheck_probes_dev_tcp_through_sh"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lci-qdrant-dependency-healthy
     title: "The qdrant dependency waits for health"
     persona: admin
@@ -1814,6 +1908,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_every_map_form_qdrant_dependency_waits_for_health"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lci-compose-images-pinned
     title: "No compose infra image floats on latest"
     persona: admin
@@ -1833,6 +1928,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_no_infra_image_floats_on_latest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.go-sdk-a-grpc-service-with-the-value-set-probes-liveness-by-name
     title: "A gRPC service with the value set probes liveness by name"
     persona: admin
@@ -1852,6 +1948,7 @@ features:
       unit:
         - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_probes_liveness_by_name"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.go-sdk-the-default-render-matches-the-with-liveness-golden
     title: "The default render matches the with-liveness golden"
     persona: admin
@@ -1871,6 +1968,7 @@ features:
       unit:
         - "infra/gitops/tests/test_chart_render.py::test_default_render_matches_the_with_liveness_golden"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.go-sdk-an-http-service-ignores-the-value
     title: "An HTTP service ignores the value"
     persona: admin
@@ -1890,6 +1988,7 @@ features:
       unit:
         - "infra/gitops/tests/test_chart_render.py::test_http_service_ignores_the_liveness_service_value"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.dgsv1-grpc-service-renders-all-three-probes
     title: "gRPC service renders all three probes"
     persona: admin
@@ -3928,8 +4027,8 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When a Go service is built again and only SQL, or nothing, has changed"
-      - "Then its image has the same tag as before"
+      - "When a Go service is built again and only SQL, or nothing, has changed, or a migration image is built again from the same runner and SQL"
+      - "Then the image has the same tag as before"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -5815,4 +5914,20 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_cluster.py::test_an_unknown_list_of_clusters_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lci-the-plain-stack-gives-search-the-model-server
+    title: "The plain stack gives search the model server"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [search]
+    acceptance:
+      - "When the compose file is read"
+      - "Then `search` and `search-indexer` have the address of `modelserve` and wait until it is healthy, and the e2e overlay repeats neither"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_lint.py::test_search_uses_the_model_server_of_the_plain_stack"
     notes: "VERIFIED BY the tests above; no e2e scenario."

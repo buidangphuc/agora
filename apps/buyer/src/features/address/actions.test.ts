@@ -32,7 +32,8 @@ const validFields = {
   recipientName: "Nguyen Van A",
   phone: "0900000000",
   street: "1 Main",
-  city: "HCM",
+  province: "79",
+  wardCode: "26740",
 };
 
 const saved = { id: "a1", ...validFields } as never;
@@ -57,7 +58,8 @@ describe("createAddressAction", () => {
         recipientName: "Nguyen Van A",
         phone: "0900000000",
         street: "1 Main",
-        city: "HCM",
+        province: 79,
+        wardCode: "26740",
       }),
     );
     expect(revalidatePath).toHaveBeenCalledWith("/account/addresses");
@@ -72,13 +74,27 @@ describe("createAddressAction", () => {
   });
 });
 
+describe("units of an address", () => {
+  it.each([
+    ["province", ""],
+    ["province", "HCM"],
+    ["wardCode", ""],
+  ])("refuses %s %j without calling the gateway", async (field, value) => {
+    const fields = form({ ...validFields, [field]: value });
+    expect((await createAddressAction(fields)).ok).toBe(false);
+    expect((await updateAddressAction("a1", fields)).ok).toBe(false);
+    expect(createAddress).not.toHaveBeenCalled();
+    expect(updateAddress).not.toHaveBeenCalled();
+  });
+});
+
 describe("updateAddressAction", () => {
   it("forwards the id and input on success", async () => {
     vi.mocked(updateAddress).mockResolvedValue(saved);
     const res = await updateAddressAction("a1", form(validFields));
     expect(updateAddress).toHaveBeenCalledWith(
       "a1",
-      expect.objectContaining({ city: "HCM" }),
+      expect.objectContaining({ province: 79, wardCode: "26740" }),
     );
     expect(res.ok).toBe(true);
   });

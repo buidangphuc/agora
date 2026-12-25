@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -40,7 +42,7 @@ func redeemDuring(t *testing.T, change func(ctx context.Context, pool *pgxpool.P
 	ctx := context.Background()
 	pool := identityPool(t)
 	users, sessions := store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool)
-	if _, err := users.Create(ctx, store.User{ID: hoUser, Username: "minter", PasswordHash: "hash", Roles: []string{"seller"}}); err != nil {
+	if _, err := users.Create(ctx, store.User{ID: hoUser, Phone: storetest.Phone("minter"), PasswordHash: "hash", Roles: []string{"seller"}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sessions.CreateSession(ctx, store.Session{ID: hoSID, UserID: hoUser}); err != nil {
@@ -124,7 +126,7 @@ func TestRedeemThatWaitsForTheErasureAnswersLikeAnUnknownCode_Postgres(t *testin
 	ctx := context.Background()
 	pool := identityPool(t)
 	users, sessions := store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool)
-	if _, err := users.Create(ctx, store.User{ID: hoUser, Username: "minter", PasswordHash: "hash", Roles: []string{"buyer"}}); err != nil {
+	if _, err := users.Create(ctx, store.User{ID: hoUser, Phone: storetest.Phone("minter"), PasswordHash: "hash", Roles: []string{"buyer"}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sessions.CreateSession(ctx, store.Session{ID: hoSID, UserID: hoUser}); err != nil {

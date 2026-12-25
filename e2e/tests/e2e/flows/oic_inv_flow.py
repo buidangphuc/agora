@@ -21,6 +21,7 @@ from src.api.services import (
     OrderService,
 )
 from src.models import Listing, User
+from src.utils import data as fake
 
 PASSWORD = "pass123"
 
@@ -59,7 +60,7 @@ def _svc(world, cls, token: str | None):
 
 
 def register(world, role: str) -> Actor:
-    name = f"oic_{role}_{uuid.uuid4().hex[:10]}"
+    name = fake.unique_username()
     token = _svc(world, AuthService, None).register(name, PASSWORD, role)
     return Actor(token=token, user=User(username=name, password=PASSWORD, role=role, token=token))
 
@@ -86,9 +87,6 @@ def make_buyer(world) -> Actor:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Ha Noi",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
     fixture(world).buyer = buyer

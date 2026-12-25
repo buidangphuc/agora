@@ -34,8 +34,12 @@ type osSearchResponse struct {
 	Aggregations osAggregations `json:"aggregations"`
 }
 
-// Search runs a free-text (multi_match over title^2 + description) query with
-// structured filters (category, price range, terms) and sorting, paginated by from/size.
+func multiMatch(query string, fields ...string) map[string]any {
+	return map[string]any{"multi_match": map[string]any{"query": query, "fields": fields}}
+}
+
+// Search runs a free-text query (title^2 + description, as written and folded
+// without accents, scores added) with structured filters (category, price range, terms) and sorting, paginated by from/size.
 func (o *OpenSearchIndex) Search(
 	ctx context.Context,
 	query string,
@@ -49,9 +53,12 @@ func (o *OpenSearchIndex) Search(
 	must := map[string]any{"match_all": map[string]any{}}
 	if strings.TrimSpace(query) != "" {
 		must = map[string]any{
-			"multi_match": map[string]any{
-				"query":  query,
-				"fields": []string{"title^2", "description"},
+			"bool": map[string]any{
+				"minimum_should_match": 1,
+				"should": []any{
+					multiMatch(query, "title^2", "description"),
+					multiMatch(query, "title.folded", "description.folded^0.5"),
+				},
 			},
 		}
 	}
@@ -182,9 +189,12 @@ func (o *OpenSearchIndex) Suggest(ctx context.Context, prefix string, limit int)
 			"bool": map[string]any{
 				"must": map[string]any{
 					"multi_match": map[string]any{
-						"query":  prefix,
-						"type":   "bool_prefix",
-						"fields": []string{"title", "title._2gram", "title._3gram"},
+						"query": prefix,
+						"type":  "bool_prefix",
+						"fields": []string{
+							"title", "title._2gram", "title._3gram",
+							"title.folded", "title.folded._2gram", "title.folded._3gram",
+						},
 					},
 				},
 				"filter": []any{statusClause(statusPublished)},

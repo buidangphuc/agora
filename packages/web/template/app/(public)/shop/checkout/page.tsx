@@ -24,11 +24,12 @@ export default async function CheckoutPage({
       addresses[0];
     const empty = (cart.cart?.items.length ?? 0) === 0;
     if (empty || !selected)
-      return { empty, addresses, selected, quote: undefined };
+      return { empty, addresses, selected, quote: undefined, methods: [] };
     const quote = toQuoteView(
       await c.order.previewCheckout({ addressId: selected.id }),
     );
-    return { empty, addresses, selected, quote };
+    const { methods } = await c.payment.listPaymentMethods({});
+    return { empty, addresses, selected, quote, methods };
   });
   return (
     <CheckoutView
@@ -37,7 +38,7 @@ export default async function CheckoutPage({
       addresses={data.addresses}
       selected={data.selected}
       quote={data.quote}
-      paymentOptions={paymentOptions()}
+      paymentOptions={paymentOptions(data.methods)}
       placeOrder={placeOrder}
       createAddress={createAddress}
     />

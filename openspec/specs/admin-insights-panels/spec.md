@@ -11,7 +11,7 @@ The cockpit at `/admin/cockpit` SHALL show a placements panel built from `GetRec
 #### Scenario: Recommendation rows per model version
 - **WHEN** an admin opens `/admin/cockpit` and the warehouse holds `home_feed` impressions served by two different `model_version` values
 - **THEN** the placements panel `insights_placements` lists one row per placement and `model_version` pair with impressions, clicks, CTR, add-to-carts, purchases and conversion rate, and the `model_version` text equals the stored value verbatim
-- **VERIFIED BY**: `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` `renders all four panels`; `contexts/analytics/analytics/internal/rpc/reports_test.go` `TestReports_NonAdminDenied`; `apps/admin/src/features/admin/insights/insights.contract.test.tsx` `the four panels render generated responses`
+- **VERIFIED BY**: `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` `renders every panel`; `contexts/analytics/analytics/internal/rpc/reports_test.go` `TestReports_NonAdminDenied`; `apps/admin/src/features/admin/insights/insights.contract.test.tsx` `the four panels render generated responses`
 
 #### Scenario: Search rows are shown in their own table
 - **WHEN** the same window contains search impressions with a `request_id`-stamped `model_version`

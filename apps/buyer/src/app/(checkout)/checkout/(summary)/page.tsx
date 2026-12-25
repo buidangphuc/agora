@@ -12,6 +12,7 @@ import {
   checkoutHref,
   resolveCheckout,
 } from "@/features/order/domain/checkoutParams";
+import { offeredMethods } from "@/features/order/domain/paymentOptions";
 import type { ShippingFee } from "@/features/order/domain/shippingCopy";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
@@ -20,6 +21,7 @@ import {
   type ViewCheckoutPreview,
   previewCheckout,
 } from "@/lib/gateway/orders";
+import { listPaymentMethods } from "@/lib/gateway/payment";
 import {
   type ViewVoucher,
   listMyVouchers,
@@ -63,10 +65,18 @@ export default async function CheckoutPage(props: {
     );
   }
 
-  const [cart, addresses] = await Promise.all([getCart(), listAddresses()]);
+  const [cart, addresses, enabledMethods] = await Promise.all([
+    getCart(),
+    listAddresses(),
+    listPaymentMethods(),
+  ]);
   if (cart.items.length === 0) redirect("/cart");
 
-  const resolved = resolveCheckout(searchParams, addresses);
+  const resolved = resolveCheckout(
+    searchParams,
+    addresses,
+    offeredMethods(enabledMethods),
+  );
   if (resolved.needsRedirect) redirect(checkoutHref(resolved));
 
   const address = addresses.find((a) => a.id === resolved.addr);
@@ -169,6 +179,7 @@ export default async function CheckoutPage(props: {
         state={view}
         groups={quote.groups}
         quotes={quote.vouchers}
+        enabledMethods={enabledMethods}
         available={available}
         myVouchers={myVouchers}
       />
@@ -187,6 +198,7 @@ export default async function CheckoutPage(props: {
           total={total}
           trackItems={trackItems}
           vouchers={quote.vouchers}
+          payUnavailable={state.payUnavailable}
         />
       ) : null,
   } as const;

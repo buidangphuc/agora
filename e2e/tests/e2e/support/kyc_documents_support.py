@@ -26,6 +26,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from config.settings import get_settings
+from src.utils import data as fake
 
 BUCKET = os.getenv("KYC_BUCKET", "kyc-documents")
 DLQ_TOPIC = "identity.events.verification.dlq"
@@ -95,7 +96,7 @@ def parse_ts(value: str) -> datetime:
 
 
 def register(world, role: str = "seller") -> tuple[str, str]:
-    username = f"e2e_kyc_{role}_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     token = world.service_factory.auth.register(username, PASSWORD, role=role)
     return token, jwt_sub(token)
 
@@ -153,7 +154,9 @@ def upload_doc(
     return grant["docRef"], body
 
 
-def submit_keeping_url(svc, doc_type: str = "national_id") -> tuple[str, str, int]:
+def submit_keeping_url(
+    svc, document_type: str = "KYC_DOCUMENT_TYPE_NATIONAL_ID"
+) -> tuple[str, str, int]:
     """Submit one uploaded JPEG; returns (submission id, its still valid upload URL, its size)."""
     body = os.urandom(2048)
     resp = svc.create_kyc_upload_url_response("image/jpeg", len(body))
@@ -161,13 +164,13 @@ def submit_keeping_url(svc, doc_type: str = "national_id") -> tuple[str, str, in
     grant = resp.json()
     put = http_put(grant["uploadUrl"], body, "image/jpeg")
     assert put.is_success, f"PUT to the upload URL failed: {put.status_code} {put.text}"
-    sent = svc.submit_kyc_response(doc_type, grant["docRef"])
+    sent = svc.submit_kyc_response(document_type, grant["docRef"])
     assert sent.status_code == 200, f"SubmitKyc failed: {sent.status_code} {sent.text}"
     return sent.json()["id"], grant["uploadUrl"], len(body)
 
 
 def submit_with_uploads(
-    svc, docs: int = 1, doc_type: str = "national_id"
+    svc, docs: int = 1, document_type: str = "KYC_DOCUMENT_TYPE_NATIONAL_ID"
 ) -> tuple[str, list[str], list[bytes]]:
     """Upload `docs` objects and SubmitKyc with them; returns (submission id, refs, bodies)."""
     refs: list[str] = []
@@ -176,7 +179,7 @@ def submit_with_uploads(
         ref, body = upload_doc(svc)
         refs.append(ref)
         bodies.append(body)
-    resp = svc.submit_kyc_response(doc_type, refs[0], refs[1:])
+    resp = svc.submit_kyc_response(document_type, refs[0], refs[1:])
     assert resp.status_code == 200, f"SubmitKyc failed: {resp.status_code} {resp.text}"
     return resp.json()["id"], refs, bodies
 

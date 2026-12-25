@@ -1,5 +1,9 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import {
+  KycDocumentType,
+  KycRejectReason,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
@@ -17,10 +21,10 @@ vi.mock("./session.js", () => ({
 //   listKycSubmissions(status: "PENDING" | "VERIFIED" | "REJECTED", cursor) =>
 //     { status: "ok"; items: KycSubmissionView[]; nextCursor: string }
 //   | { status: "unauthenticated" | "forbidden" | "unavailable" }
-//   KycSubmissionView = { id, userId, docType: string; status: "PENDING" | "VERIFIED" | "REJECTED";
-//     documentCount: number; reasonCode: string; createdAt: string; reviewedAt: string } (ISO-8601 UTC, "" when unset)
+//   KycSubmissionView = { id, userId, documentType: KycDocumentType; status: "PENDING" | "VERIFIED" | "REJECTED";
+//     documentCount: number; rejectReason: KycRejectReason; createdAt: string; reviewedAt: string } (ISO-8601 UTC, "" when unset)
 //   getKycDocumentUrl(id, index) => { status: "ok"; url: string; expiresAt: string /* ISO */ } | { status: <failure> }
-//   reviewKyc(id, decision: "approve" | "reject", reasonCode) => { status: "ok" } | { status: <failure> }
+//   reviewKyc(id, decision: "approve" | "reject", rejectReason) => { status: "ok" } | { status: <failure> }
 //   <failure> = unauthenticated | forbidden | not_found | failed_precondition | invalid | unavailable
 // 5 s timeout, never throws, results never carry err.message, nothing is logged.
 
@@ -63,19 +67,19 @@ describe("listKycSubmissions gateway wrapper", () => {
           {
             id: "k1",
             userId: "u1",
-            docType: "cccd",
+            documentType: KycDocumentType.NATIONAL_ID,
             status: VerificationStatus.PENDING,
             documentCount: 2,
-            reasonCode: "",
+            rejectReason: KycRejectReason.UNSPECIFIED,
             createdAt: Timestamp.fromDate(new Date("2026-10-01T00:00:00Z")),
           },
           {
             id: "k2",
             userId: "u2",
-            docType: "passport",
+            documentType: KycDocumentType.PASSPORT,
             status: VerificationStatus.REJECTED,
             documentCount: 1,
-            reasonCode: "document_expired",
+            rejectReason: KycRejectReason.DOCUMENT_EXPIRED,
             createdAt: Timestamp.fromDate(new Date("2026-10-02T00:00:00Z")),
             reviewedAt: Timestamp.fromDate(new Date("2026-10-03T00:00:00Z")),
           },
@@ -95,20 +99,20 @@ describe("listKycSubmissions gateway wrapper", () => {
         {
           id: "k1",
           userId: "u1",
-          docType: "cccd",
+          documentType: KycDocumentType.NATIONAL_ID,
           status: "PENDING",
           documentCount: 2,
-          reasonCode: "",
+          rejectReason: KycRejectReason.UNSPECIFIED,
           createdAt: "2026-10-01T00:00:00.000Z",
           reviewedAt: "",
         },
         {
           id: "k2",
           userId: "u2",
-          docType: "passport",
+          documentType: KycDocumentType.PASSPORT,
           status: "REJECTED",
           documentCount: 1,
-          reasonCode: "document_expired",
+          rejectReason: KycRejectReason.DOCUMENT_EXPIRED,
           createdAt: "2026-10-02T00:00:00.000Z",
           reviewedAt: "2026-10-03T00:00:00.000Z",
         },
@@ -260,12 +264,16 @@ describe("getKycDocumentUrl gateway wrapper", () => {
 describe("reviewKyc gateway wrapper", () => {
   it("KYC queue: Reject with a reason code - sends id, decision and reason_code with 5 s timeout", async () => {
     const v = stub({ reviewKyc: vi.fn().mockResolvedValue({}) });
-    const res = await reviewKyc("k1", "reject", "document_unreadable");
+    const res = await reviewKyc(
+      "k1",
+      "reject",
+      KycRejectReason.DOCUMENT_UNREADABLE,
+    );
     const [req, opts] = v.reviewKyc.mock.calls[0];
     expect(req).toMatchObject({
       id: "k1",
       decision: "reject",
-      reasonCode: "document_unreadable",
+      rejectReason: KycRejectReason.DOCUMENT_UNREADABLE,
     });
     expect(opts).toMatchObject({ timeoutMs: 5000 });
     expect(res).toEqual({ status: "ok" });
@@ -273,11 +281,11 @@ describe("reviewKyc gateway wrapper", () => {
 
   it("KYC queue: Reject with a reason code - approve sends an empty reason_code", async () => {
     const v = stub({ reviewKyc: vi.fn().mockResolvedValue({}) });
-    await reviewKyc("k1", "approve", "");
+    await reviewKyc("k1", "approve", KycRejectReason.UNSPECIFIED);
     expect(v.reviewKyc.mock.calls[0][0]).toMatchObject({
       id: "k1",
       decision: "approve",
-      reasonCode: "",
+      rejectReason: KycRejectReason.UNSPECIFIED,
     });
   });
 
@@ -287,7 +295,9 @@ describe("reviewKyc gateway wrapper", () => {
       stub({
         reviewKyc: vi.fn().mockRejectedValue(new ConnectError("m", code)),
       });
-      expect(await reviewKyc("k1", "approve", "")).toEqual({ status: name });
+      expect(
+        await reviewKyc("k1", "approve", KycRejectReason.UNSPECIFIED),
+      ).toEqual({ status: name });
     },
   );
 });

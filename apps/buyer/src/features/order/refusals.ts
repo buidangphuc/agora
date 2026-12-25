@@ -1,3 +1,4 @@
+import { errorReason } from "@fe-platform/contract/errors";
 import { orderErrorMessage } from "@fe-platform/contract/order-errors";
 
 import {
@@ -23,6 +24,11 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
   [
     "VOUCHER_REJECTED",
     "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
+  ],
+  ["XU_SHORT", "Bạn không đủ xu. Vui lòng giảm số xu muốn dùng."],
+  [
+    "XU_AMOUNT_CHANGED",
+    "Số tiền cần trả đã thay đổi. Vui lòng xem lại đơn hàng.",
   ],
   ["VOUCHER_COMBINATION_INVALID", "Các mã giảm giá này không dùng chung được."],
   [
@@ -52,4 +58,15 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
 
 export function buyerOrderError(err: unknown): string {
   return orderErrorMessage(err, BUYER_REFUSALS);
+}
+
+const PAYMENT_REFUSALS: ReadonlyMap<string, string> = new Map([
+  [
+    "PAYMENT_METHOD_DISABLED",
+    "Phương thức thanh toán của đơn hàng hiện không khả dụng.",
+  ],
+]);
+
+export function buyerPaymentRefusal(err: unknown): string | undefined {
+  return PAYMENT_REFUSALS.get(errorReason(err, "payment"));
 }

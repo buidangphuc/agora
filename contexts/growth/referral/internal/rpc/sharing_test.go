@@ -21,6 +21,7 @@ import (
 )
 
 type fakeShareLinks struct {
+	sharelink.Repository
 	mu    sync.Mutex
 	links map[string]*sharelink.ShareLink
 }
@@ -94,7 +95,7 @@ func TestSharingHandlerCreateThenResolve_HandlerRoundTrip(t *testing.T) {
 	ctx := context.Background()
 
 	created, err := h.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{
-		TargetType: "listing",
+		TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING,
 		TargetId:   "listing_42",
 		Utm:        map[string]string{"utm_campaign": "tet"},
 	})
@@ -108,7 +109,7 @@ func TestSharingHandlerCreateThenResolve_HandlerRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveShareLink: %v", err)
 	}
-	if resolved.GetTargetType() != "listing" || resolved.GetTargetId() != "listing_42" {
+	if resolved.GetTargetKind() != sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING || resolved.GetTargetId() != "listing_42" {
 		t.Fatalf("target mismatch: %+v", resolved)
 	}
 	if resolved.GetUtm()["utm_campaign"] != "tet" {
@@ -124,7 +125,7 @@ func TestSharingHandlerCreateThenResolve_OverGRPC(t *testing.T) {
 	client := dialSharing(t, newSharingHandler(t, newFakeShareLinks()))
 	ctx := context.Background()
 
-	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l9"})
+	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l9"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,9 +151,10 @@ func TestSharingHandlerResolveUnknownIsNotFound(t *testing.T) {
 func TestSharingHandlerCreateInvalidArgument(t *testing.T) {
 	h := newSharingHandler(t, newFakeShareLinks())
 	cases := []*sharingv1.CreateShareLinkRequest{
-		{TargetType: "", TargetId: "x"},
-		{TargetType: "listing", TargetId: ""},
-		{TargetType: "evil", TargetId: "x"},
+		{TargetKind: 0, TargetId: "x"},
+		{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: ""},
+		{TargetKind: 99, TargetId: "x"},
+		{TargetKind: -1, TargetId: "x"},
 		{},
 	}
 	for _, req := range cases {
@@ -182,7 +184,7 @@ func TestSharingHandlerRepoFailureHidesCause(t *testing.T) {
 	}
 }
 
-type failingShareLinks struct{}
+type failingShareLinks struct{ sharelink.Repository }
 
 func (failingShareLinks) Create(context.Context, *sharelink.ShareLink) (*sharelink.ShareLink, error) {
 	return nil, io.ErrClosedPipe

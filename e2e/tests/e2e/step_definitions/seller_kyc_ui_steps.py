@@ -126,13 +126,14 @@ def _marker(world: World) -> bytes:
 
 @when(
     parsers.re(
-        r"the seller selects (?P<n>\d+) valid files?, ticks the consent checkbox "
-        r'and presses "(?P<label>[^"]+)"'
+        r'the seller chooses the document type "(?P<kind>[^"]+)", selects (?P<n>\d+) valid files?, '
+        r'ticks the consent checkbox and presses "(?P<label>[^"]+)"'
     )
 )
-def select_consent_submit(world: World, n: str, label: str) -> None:
+def select_consent_submit(world: World, kind: str, n: str, label: str) -> None:
     _select(world, sup.valid_files(int(n), _marker(world)))
     page = _page(world)
+    page.document_type.select_option(label=kind)
     page.consent_checkbox.check()
     expect(page.submit_button).to_be_enabled(timeout=timeouts.DEFAULT)
     page.page.get_by_role("button", name=label).click()
@@ -185,6 +186,7 @@ def holds_three_documents(world: World) -> None:
         lambda: _find_submission(_seller_id(world)), 20, "the seller's PENDING submission", 1.0
     )
     assert sub.get("documentCount") == 3, sub
+    assert sub.get("documentType") == "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", sub
 
 
 # ── Wallet ───────────────────────────────────────────────────────────────

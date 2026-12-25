@@ -1,5 +1,5 @@
 export const REVIEWS_PAGE_SIZE = 20;
-export const HIDE_REASON_MAX = 500;
+export const MODERATION_REASON_MAX = 500;
 export const STARS = [5, 4, 3, 2, 1] as const;
 
 const MAX_LISTING = 128;
@@ -10,6 +10,7 @@ export interface ReviewParams {
   listing: string;
   rating: number;
   page: number;
+  hidden: boolean;
 }
 
 function first(v: string | string[] | undefined): string {
@@ -21,24 +22,37 @@ export function parseReviewParams(sp: Raw): ReviewParams {
   const listing = first(sp.listing);
   const rating = first(sp.rating);
   const page = first(sp.page);
+  const hidden = first(sp.view) === "hidden";
   return {
     listing: listing.length <= MAX_LISTING ? listing : "",
-    rating: /^[1-5]$/.test(rating) ? Number(rating) : 0,
+    rating: !hidden && /^[1-5]$/.test(rating) ? Number(rating) : 0,
     page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
+    hidden,
   };
 }
 
-export function reviewsHref(listing: string, rating = 0, page = 1): string {
+export function reviewsHref(
+  listing: string,
+  rating = 0,
+  page = 1,
+  hidden = false,
+): string {
   const q = new URLSearchParams({ listing });
+  if (hidden) q.set("view", "hidden");
   if (rating) q.set("rating", String(rating));
   if (page > 1) q.set("page", String(page));
   return `/admin/reviews?${q.toString()}`;
 }
 
-export function hideReasonError(reason: string): string | null {
+function reasonError(name: string, reason: string): string | null {
   const length = [...reason.trim()].length;
-  if (length === 0) return "Vui lòng nhập lý do ẩn.";
-  return length > HIDE_REASON_MAX
-    ? `Lý do ẩn tối đa ${HIDE_REASON_MAX} ký tự.`
+  if (length === 0) return `Vui lòng nhập ${name}.`;
+  return length > MODERATION_REASON_MAX
+    ? `${name[0].toUpperCase()}${name.slice(1)} tối đa ${MODERATION_REASON_MAX} ký tự.`
     : null;
 }
+
+export const hideReasonError = (reason: string) =>
+  reasonError("lý do ẩn", reason);
+export const unhideReasonError = (reason: string) =>
+  reasonError("lý do hiện lại", reason);

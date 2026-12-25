@@ -26,9 +26,6 @@ func (m *mockIndex) Upsert(_ context.Context, doc index.ListingDoc) error {
 	return nil
 }
 
-func (m *mockIndex) PartialUpdate(_ context.Context, _ string, _ map[string]interface{}) error {
-	return nil
-}
 func (m *mockIndex) Delete(_ context.Context, _ string, _ int64) error         { return nil }
 func (m *mockIndex) PurgeTombstones(context.Context, time.Time) (int64, error) { return 0, nil }
 func (m *mockIndex) UpdateStock(context.Context, string, int32, int64) error   { return nil }

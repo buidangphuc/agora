@@ -3,6 +3,7 @@ import { setupUser } from "@/test/user";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckoutPendingProvider } from "./CheckoutPending";
@@ -51,9 +52,8 @@ const CONFIRMED = {
   recipientName: "Nguyễn An",
   phone: "0901234567",
   street: "12 Lê Lợi",
-  ward: "Hải Châu 1",
-  district: "Hải Châu",
-  city: "Đà Nẵng",
+  province: 48,
+  wardCode: "20242",
 };
 
 const quote = (over: Partial<ViewVoucherQuote>): ViewVoucherQuote => ({
@@ -61,7 +61,7 @@ const quote = (over: Partial<ViewVoucherQuote>): ViewVoucherQuote => ({
   scope: CheckoutVoucherScope.PLATFORM,
   sellerId: "",
   valid: true,
-  reason: "",
+  refusal: VoucherRefusal.UNSPECIFIED,
   discountAmount: 10000,
   ...over,
 });
@@ -449,10 +449,14 @@ describe("PlaceOrderForm checkout coherence", () => {
               scope: CheckoutVoucherScope.SHOP,
               sellerId: "s2",
               valid: false,
-              reason: "forbidden scope",
+              refusal: VoucherRefusal.WRONG_SLOT,
               discountAmount: 0,
             }),
-            quote({ code: "PLATBAD", valid: false, reason: "expired" }),
+            quote({
+              code: "PLATBAD",
+              valid: false,
+              refusal: VoucherRefusal.EXPIRED,
+            }),
           ]}
         />
       </CheckoutPendingProvider>,
@@ -489,9 +493,12 @@ describe("PlaceOrderForm checkout coherence", () => {
   it("Checkout coherence: the confirmed address is sent with the order - a different confirmed address is a new attempt key", async () => {
     const user = setupUser();
     vi.mocked(checkoutAction).mockResolvedValue({ ok: false, error: "x" });
-    const ui = (city: string) => (
+    const ui = (street: string) => (
       <CheckoutPendingProvider>
-        <PlaceOrderForm {...props} confirmedAddress={{ ...CONFIRMED, city }} />
+        <PlaceOrderForm
+          {...props}
+          confirmedAddress={{ ...CONFIRMED, street }}
+        />
       </CheckoutPendingProvider>
     );
     const { rerender } = render(ui("Đà Nẵng"));

@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
 
@@ -30,6 +31,8 @@ var adminProcedures = map[string]string{
 	verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:           adminScope,
 	engagementv1connect.EngagementServiceResolveDisputeProcedure:                  adminScope,
 	engagementv1connect.EngagementServiceHideReviewProcedure:                      adminScope,
+	engagementv1connect.EngagementServiceUnhideReviewProcedure:                    adminScope,
+	engagementv1connect.EngagementServiceListHiddenReviewsProcedure:               adminScope,
 	engagementv1connect.EngagementServiceListDisputesProcedure:                    adminScope,
 	engagementv1connect.EngagementServiceListReportsProcedure:                     adminScope,
 	engagementv1connect.EngagementServiceResolveReportProcedure:                   adminScope,
@@ -37,11 +40,18 @@ var adminProcedures = map[string]string{
 	listingv1connect.ListingServiceModerateListingProcedure:                       adminScope,
 	listingv1connect.ListingServiceListModerationQueueProcedure:                   adminScope,
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             adminScope,
+	orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        adminScope,
+	orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      adminScope,
 	paymentv1connect.PaymentServiceListPayoutsProcedure:                           adminScope,
+	paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   adminScope,
+	paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 adminScope,
 	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         adminScope,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
 	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
+	identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 adminScope,
+	referralv1connect.ReferralServiceListHeldRewardsProcedure:                     adminScope,
+	referralv1connect.ReferralServiceResolveHeldRewardProcedure:                   adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetRecommendationPerformanceProcedure: adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure:         adminScope,
@@ -54,6 +64,7 @@ var adminProcedures = map[string]string{
 	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     promotionAdminScope,
 	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    promotionAdminScope,
 	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    promotionAdminScope,
+	promotionv1connect.XuServiceGetXuLiabilityProcedure:                           promotionAdminScope,
 	evalv1connect.LabelingServiceNextTaskProcedure:                                evalLabelScope,
 	evalv1connect.LabelingServiceSubmitLabelProcedure:                             evalLabelScope,
 	evalv1connect.EvalAdminServiceCreateBatchProcedure:                            evalAdminScope,

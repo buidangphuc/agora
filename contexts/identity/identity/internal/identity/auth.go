@@ -28,7 +28,7 @@ import (
 var (
 	// ErrInvalidInput is a bad register/login/password request.
 	ErrInvalidInput = errors.New("invalid input")
-	// ErrInvalidCredentials is a wrong username/password on login.
+	// ErrInvalidCredentials is a wrong login or password.
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	// ErrInvalidToken is an invalid reset token.
 	ErrInvalidToken = errors.New("invalid reset token")
@@ -40,16 +40,19 @@ var (
 	ErrAccountLocked = store.ErrAccountLocked
 )
 
-const maxPasswordBytes = 72
+const (
+	minPasswordBytes = 4
+	maxPasswordBytes = 72
+)
 
 // AuthResult is the domain outcome of register/login: a signed token + the
 // resolved identity the handler turns into a Principal.
 type AuthResult struct {
-	Token    string
-	UserID   string
-	Username string
-	Type     string // always "user" here
-	Scopes   []string
+	Token       string
+	UserID      string
+	DisplayName string
+	Type        string // always "user" here
+	Scopes      []string
 
 	MustChangePassword bool
 
@@ -59,7 +62,8 @@ type AuthResult struct {
 }
 
 // ClientInfo is the caller's device/IP as forwarded by the gateway
-// (x-client-user-agent / x-client-ip). Audit-only: never used for authorization.
+// (x-client-user-agent / x-client-ip): recorded for audit, and a known IP skips the
+// login back-off. It never grants access.
 type ClientInfo struct {
 	IP        string
 	UserAgent string
@@ -133,6 +137,8 @@ func (s *AuthService) comparePassword(hash, password []byte) error {
 	return bcrypt.CompareHashAndPassword(hash, password)
 }
 
+func (s *AuthService) Now() time.Time { return s.clock() }
+
 func (s *AuthService) clock() time.Time {
 	if s.now == nil {
 		return time.Now()
@@ -155,9 +161,9 @@ func NewAuthService(repo store.UserRepository, sessions store.SessionRepository,
 }
 
 // Register creates a user (role buyer/seller; admin is seeded only) and issues a
-// token. ErrConflict from the repo bubbles up (username taken).
-func (s *AuthService) Register(ctx context.Context, username, password, role string) (AuthResult, error) {
-	return s.RegisterWithReferral(ctx, username, password, role, "")
+// token. ErrConflict from the repo bubbles up (phone number taken).
+func (s *AuthService) Register(ctx context.Context, phone, password, role string) (AuthResult, error) {
+	return s.RegisterWithReferral(ctx, phone, password, role, "")
 }
 
 var referralCodePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
@@ -190,6 +196,14 @@ func (s *AuthService) registeredEvent(ctx context.Context) store.RegisteredEnque
 	}
 }
 
+func (s *AuthService) UpdateMyProfile(ctx context.Context, userID, displayName string) (string, error) {
+	name, err := NormalizeDisplayName(displayName)
+	if err != nil {
+		return "", err
+	}
+	return name, s.repo.SetDisplayName(ctx, userID, name)
+}
+
 func (s *AuthService) GetMyAccount(ctx context.Context, userID string) (store.User, error) {
 	return s.repo.GetByID(ctx, userID)
 }
@@ -217,25 +231,44 @@ func (s *AuthService) WithLegalVersions(terms, privacy []string) *AuthService {
 	return s
 }
 
-func (s *AuthService) RegisterWithReferral(ctx context.Context, username, password, role, referralCode string) (AuthResult, error) {
-	return s.RegisterWithConsent(ctx, username, password, role, referralCode, "", "")
+func (s *AuthService) RegisterWithReferral(ctx context.Context, phone, password, role, referralCode string) (AuthResult, error) {
+	return s.RegisterAccount(ctx, NewAccount{Phone: phone, Password: password, Role: role, ReferralCode: referralCode})
 }
 
-func (s *AuthService) RegisterWithConsent(ctx context.Context, username, password, role, referralCode, termsVersion, privacyVersion string) (AuthResult, error) {
-	return s.RegisterWithEmail(ctx, username, password, role, referralCode, termsVersion, privacyVersion, "")
+type NewAccount struct {
+	Phone          string
+	Password       string
+	Role           string
+	DisplayName    string
+	Email          string
+	ReferralCode   string
+	TermsVersion   string
+	PrivacyVersion string
 }
 
-func (s *AuthService) RegisterWithEmail(ctx context.Context, username, password, role, referralCode, termsVersion, privacyVersion, email string) (AuthResult, error) {
-	username = strings.TrimSpace(username)
-	if username == "" || len(password) < 4 {
+func validPassword(password string) bool {
+	return len(password) >= minPasswordBytes && len(password) <= maxPasswordBytes
+}
+
+func (s *AuthService) RegisterAccount(ctx context.Context, a NewAccount) (AuthResult, error) {
+	if !validPassword(a.Password) {
 		return AuthResult{}, ErrInvalidInput
 	}
-	if len(s.termsVersions) > 0 && termsVersion != s.termsVersions[0] {
+	phone, err := NormalizePhone(a.Phone)
+	if err != nil {
+		return AuthResult{}, err
+	}
+	displayName, err := NormalizeDisplayName(a.DisplayName)
+	if err != nil {
+		return AuthResult{}, err
+	}
+	if len(s.termsVersions) > 0 && a.TermsVersion != s.termsVersions[0] {
 		return AuthResult{}, &FieldError{Field: "terms_version"}
 	}
-	if len(s.privacyVersions) > 0 && privacyVersion != s.privacyVersions[0] {
+	if len(s.privacyVersions) > 0 && a.PrivacyVersion != s.privacyVersions[0] {
 		return AuthResult{}, &FieldError{Field: "privacy_version"}
 	}
+	email := a.Email
 	if email != "" {
 		if s.mails == nil {
 			return AuthResult{}, errAccountMailNotWired
@@ -246,33 +279,34 @@ func (s *AuthService) RegisterWithEmail(ctx context.Context, username, password,
 		}
 		email = normalized
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(a.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return AuthResult{}, err
 	}
 	u := store.User{
 		ID:           uuid.NewString(),
-		Username:     username,
+		Phone:        phone,
+		DisplayName:  displayName,
 		PasswordHash: string(hash),
-		Roles:        []string{authz.NormalizeRole(role)},
+		Roles:        []string{authz.NormalizeRole(a.Role)},
 		PendingEmail: email,
 	}
 	var consents []store.ConsentInput
 	if len(s.termsVersions) > 0 && len(s.privacyVersions) > 0 {
 		consents = []store.ConsentInput{
-			{Purpose: "TERMS", Granted: true, Version: termsVersion, Source: "register"},
-			{Purpose: "PRIVACY_POLICY", Granted: true, Version: privacyVersion, Source: "register"},
+			{Purpose: "TERMS", Granted: true, Version: a.TermsVersion, Source: "register"},
+			{Purpose: "PRIVACY_POLICY", Granted: true, Version: a.PrivacyVersion, Source: "register"},
 		}
 	}
 	var created store.User
 	cr, hasConsents := s.repo.(consentRegistrar)
 	switch {
 	case email != "":
-		created, err = s.mails.CreateRegisteredWithMail(ctx, u, normalizeReferralCode(referralCode), consents, s.registeredEvent(ctx), s.newVerifyMail(ctx))
+		created, err = s.mails.CreateRegisteredWithMail(ctx, u, normalizeReferralCode(a.ReferralCode), consents, s.registeredEvent(ctx), s.newVerifyMail(ctx))
 	case hasConsents && consents != nil:
-		created, err = cr.CreateRegisteredWithConsents(ctx, u, normalizeReferralCode(referralCode), consents, s.registeredEvent(ctx))
+		created, err = cr.CreateRegisteredWithConsents(ctx, u, normalizeReferralCode(a.ReferralCode), consents, s.registeredEvent(ctx))
 	default:
-		created, err = s.repo.CreateRegistered(ctx, u, normalizeReferralCode(referralCode), s.registeredEvent(ctx))
+		created, err = s.repo.CreateRegistered(ctx, u, normalizeReferralCode(a.ReferralCode), s.registeredEvent(ctx))
 	}
 	if err != nil {
 		return AuthResult{}, err
@@ -298,10 +332,29 @@ func (s *AuthService) recordLogin(ctx context.Context, userID string, success bo
 
 // Login verifies credentials and issues a token. A wrong password for an existing
 // user records a failure event and a success records a success event (best-effort);
-// an unknown username records nothing (login_history.user_id is an FK) and returns
-// the identical error.
-func (s *AuthService) Login(ctx context.Context, username, password string) (AuthResult, error) {
-	u, err := s.repo.GetByUsername(ctx, strings.TrimSpace(username))
+// an unknown identifier records nothing (login_history.user_id is an FK) and returns
+// the identical error. Failures of one identifier, known or not, start a back-off.
+func (s *AuthService) Login(ctx context.Context, identifier, password string) (AuthResult, error) {
+	login, normalized := ParseLoginID(identifier)
+	key := s.throttleKey(normalized)
+	if err := s.checkBackoff(ctx, login, key); err != nil {
+		return AuthResult{}, err
+	}
+	res, err := s.login(ctx, login, password)
+	if errors.Is(err, ErrInvalidCredentials) {
+		if ferr := s.repo.RecordLoginFailure(ctx, key, s.clock()); ferr != nil {
+			return AuthResult{}, ferr
+		}
+	}
+	if err != nil {
+		return AuthResult{}, err
+	}
+	s.clearBackoff(ctx, key)
+	return res, nil
+}
+
+func (s *AuthService) login(ctx context.Context, login store.LoginID, password string) (AuthResult, error) {
+	u, err := s.repo.GetByLogin(ctx, login)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			_ = s.comparePassword(dummyPasswordHash(), []byte(password))
@@ -367,12 +420,12 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 	if u.MustChangePassword {
 		scopes = nil
 	}
-	signed, err := s.signer.SignWithSession(u.ID, u.Username, "user", scopes, sess.ID, sess.UserStatus, s.ttl)
+	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, sess.ID, sess.UserStatus, s.ttl)
 	if err != nil {
 		return AuthResult{}, err
 	}
 	return AuthResult{
-		Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword,
+		Token: signed, UserID: u.ID, DisplayName: u.DisplayName, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword,
 		RefreshToken: refreshToken, RefreshExpiresAt: refreshExp,
 	}, nil
 }
@@ -380,7 +433,7 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 // ChangePassword verifies old password and updates user's password with new hash.
 func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID, oldPassword, newPassword string) error {
 	userID = strings.TrimSpace(userID)
-	if userID == "" || len(newPassword) < 4 || oldPassword == "" {
+	if userID == "" || !validPassword(newPassword) || oldPassword == "" {
 		return ErrInvalidInput
 	}
 	u, err := s.repo.GetByID(ctx, userID)
@@ -407,7 +460,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 // ResetPassword checks the reset token before it hashes, then claims it and updates the user's password.
 func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
 	rawToken = strings.TrimSpace(rawToken)
-	if rawToken == "" || len(newPassword) < 4 || len(newPassword) > maxPasswordBytes {
+	if rawToken == "" || !validPassword(newPassword) {
 		return ErrInvalidInput
 	}
 	now, tokenHash := s.clock(), hashToken(rawToken)
@@ -424,7 +477,11 @@ func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword s
 	if err != nil {
 		return err
 	}
-	return resetTokenErr(s.repo.ResetPassword(ctx, tokenHash, string(newHash), now, s.revokedEvent(ctx, now)))
+	if err := s.repo.ResetPassword(ctx, tokenHash, string(newHash), now, s.revokedEvent(ctx, now)); err != nil {
+		return resetTokenErr(err)
+	}
+	s.clearBackoffOf(ctx, token.UserID)
+	return nil
 }
 
 func resetTokenErr(err error) error {
@@ -446,8 +503,12 @@ func hashToken(raw string) string {
 
 // EnsureAdmin creates the named admin account if it does not exist. Callers
 // supply the credentials (SEED_ADMIN_*); an existing account is left untouched.
-func (s *AuthService) EnsureAdmin(ctx context.Context, username, password string) error {
-	if _, err := s.repo.GetByUsername(ctx, username); err == nil {
+func (s *AuthService) EnsureAdmin(ctx context.Context, email, password string) error {
+	email, err := NormalizeEmail(email)
+	if err != nil {
+		return err
+	}
+	if _, err := s.repo.GetByLogin(ctx, store.LoginID{Email: strings.ToLower(email)}); err == nil {
 		return nil // already exists
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return err
@@ -457,10 +518,11 @@ func (s *AuthService) EnsureAdmin(ctx context.Context, username, password string
 		return err
 	}
 	_, err = s.repo.Create(ctx, store.User{
-		ID:           uuid.NewString(),
-		Username:     username,
-		PasswordHash: string(hash),
-		Roles:        []string{authz.RoleAdmin},
+		ID:              uuid.NewString(),
+		Email:           email,
+		EmailVerifiedAt: s.clock(),
+		PasswordHash:    string(hash),
+		Roles:           []string{authz.RoleAdmin},
 	})
 	if errors.Is(err, store.ErrConflict) {
 		return nil

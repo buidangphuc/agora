@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 
+import {
+  KYC_REJECT_REASONS,
+  kycRejectReasonText,
+} from "@fe-platform/contract/views/kyc";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import { KYC_REASON_CODES, KYC_REASON_LABELS } from "./domain/kycReasons";
 import { reviewKycAction } from "./kycActions";
 
 const fieldClass =
@@ -86,9 +89,9 @@ export function KycRejectDialog({
             className={fieldClass}
           >
             <option value="">Chọn lý do</option>
-            {KYC_REASON_CODES.map((c) => (
+            {KYC_REJECT_REASONS.map((c) => (
               <option key={c} value={c}>
-                {KYC_REASON_LABELS[c]}
+                {kycRejectReasonText(c)}
               </option>
             ))}
           </select>

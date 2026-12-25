@@ -10,8 +10,8 @@
 - **VERIFIED BY**: `payment` `internal/app` `TestRunDoesNotMigrate`
 
 #### Scenario: Payout queue: The queue index is applied and reverted
-- **WHEN** the migrations are applied up, the down file of `0002_payout_queue` runs, then the down file of `0001_init`, then both up files
-- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up and not after the down, and no table is left after the down of `0001_init`
+- **WHEN** the migrations are applied up, the down files run in reverse order, then every up file
+- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up and not after the down of `0002_payout_queue`, and no table is left after the down of `0001_init`
 - **VERIFIED BY**: `payment` `internal/store` `TestMigrationsApplyUpDownUp`
 
 ## REMOVED Requirements

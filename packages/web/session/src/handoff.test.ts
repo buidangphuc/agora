@@ -62,7 +62,7 @@ class FakeGateway {
   peek = async (code: string) => {
     this.peekCalls++;
     if (this.outage) throw new Unavailable("down");
-    return { username: this.live(code).username };
+    return { accountLabel: this.live(code).username };
   };
 
   redeem = async (code: string) => {

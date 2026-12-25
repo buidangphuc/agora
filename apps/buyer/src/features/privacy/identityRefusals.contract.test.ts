@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { confirmEmailAction } from "@/app/(shop)/verify-email/actions";
+import { REFUSED_TEXT } from "@/app/(shop)/verify-email/outcome";
 import { setEmailAction } from "@/features/account/actions";
-import { registerAction } from "@/features/auth/actions";
-import { setMyEmail } from "@/lib/gateway/account";
+import { loginAction, registerAction } from "@/features/auth/actions";
+import { confirmEmail, setMyEmail } from "@/lib/gateway/account";
 import { makeClients } from "@/lib/gateway/client";
 import { requestDeletion } from "@/lib/gateway/privacy";
 import { ErrorInfo } from "@fe-platform/contract/errors";
@@ -14,6 +16,7 @@ import { ErrorInfo } from "@fe-platform/contract/errors";
 import { requestDeletionAction } from "./actions";
 
 vi.mock("@/lib/gateway/account", () => ({
+  confirmEmail: vi.fn(),
   setMyEmail: vi.fn(),
   resendEmailVerification: vi.fn(),
 }));
@@ -48,7 +51,7 @@ async function registerText(err: ConnectError) {
   } as never);
   const form = new FormData();
   for (const [name, value] of Object.entries({
-    username: "alice",
+    phone: "0912345678",
     email: "alice@example.com",
     password: "pass1234",
     acceptTerms: "on",
@@ -66,6 +69,23 @@ async function emailText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function loginText(err: ConnectError) {
+  vi.mocked(makeClients).mockReturnValue({
+    auth: { login: vi.fn().mockRejectedValue(err) },
+  } as never);
+  const form = new FormData();
+  form.set("identifier", "0912345678");
+  form.set("password", "pass1234");
+  const res = await loginAction({ ok: false }, form);
+  return res.error ?? "";
+}
+
+async function confirmText(err: ConnectError) {
+  vi.mocked(confirmEmail).mockRejectedValue(err);
+  const outcome = await confirmEmailAction("tok");
+  return outcome === "confirmed" ? "" : REFUSED_TEXT[outcome];
+}
+
 async function deletionText(err: ConnectError) {
   vi.mocked(requestDeletion).mockRejectedValue(err);
   const res = await requestDeletionAction("pw");
@@ -74,12 +94,18 @@ async function deletionText(err: ConnectError) {
 
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   CURRENT_PASSWORD_WRONG: emailText,
+  DISPLAY_NAME_INVALID: registerText,
   EMAIL_INVALID: registerText,
+  EMAIL_TAKEN: confirmText,
+  LOGIN_BACKOFF: loginText,
+  PHONE_INVALID: registerText,
+  PHONE_TAKEN: registerText,
   TERMS_OUTDATED: registerText,
   PRIVACY_POLICY_OUTDATED: registerText,
   OPEN_ORDERS: deletionText,
   OPEN_RETURNS: deletionText,
   WALLET_BALANCE: deletionText,
+  WALLET_DEBT: deletionText,
   PENDING_PAYOUTS: deletionText,
 };
 

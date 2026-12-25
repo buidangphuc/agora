@@ -92,30 +92,6 @@ func TestDelete_WritesVersionedTombstone(t *testing.T) {
 	}
 }
 
-// AD2 / SA-H5: a partial update must NOT doc_as_upsert (which resurrected
-// tombstoned listings); it uses a scripted version guard instead.
-func TestPartialUpdate_NoUpsertUsesVersionGuardScript(t *testing.T) {
-	var captured capturedRequest
-	idx := fakeOpenSearch(t, 200, `{"result":"updated"}`, &captured)
-
-	err := idx.PartialUpdate(context.Background(), "l1", map[string]interface{}{
-		"status":  "published",
-		"version": int64(99),
-	})
-	if err != nil {
-		t.Fatalf("PartialUpdate: %v", err)
-	}
-	if strings.Contains(captured.body, "doc_as_upsert") {
-		t.Errorf("partial update must not use doc_as_upsert (resurrects tombstones): %s", captured.body)
-	}
-	if !strings.Contains(captured.body, "script") {
-		t.Errorf("expected a scripted update with version guard, got: %s", captured.body)
-	}
-	if !strings.Contains(captured.body, `"version":99`) {
-		t.Errorf("expected version param 99 in script params, got: %s", captured.body)
-	}
-}
-
 // F2: Search must request the facet aggregations and parse the returned
 // aggregation block into Facets, with the keyed price buckets emitted in a
 // stable fixed order regardless of JSON map iteration. D9: no ratings
@@ -214,21 +190,6 @@ func TestSearch_MinRatingAddsFilter(t *testing.T) {
 	}
 	if !strings.Contains(captured.body, "rating") {
 		t.Errorf("expected a rating filter in the query body, got: %s", captured.body)
-	}
-}
-
-// AD2 / SA-H5: a partial update for a deleted (tombstoned) listing returns 404
-// from OpenSearch and must be a no-op — the doc is NOT recreated.
-func TestPartialUpdate_TombstonedListingNotResurrected(t *testing.T) {
-	var captured capturedRequest
-	idx := fakeOpenSearch(t, http.StatusNotFound, `{"error":"document_missing_exception"}`, &captured)
-
-	err := idx.PartialUpdate(context.Background(), "deleted-1", map[string]interface{}{
-		"status":  "published",
-		"version": int64(5),
-	})
-	if err != nil {
-		t.Fatalf("expected 404 (missing doc) to be a no-op, got error: %v", err)
 	}
 }
 

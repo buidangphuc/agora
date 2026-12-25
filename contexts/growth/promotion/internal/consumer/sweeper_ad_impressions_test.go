@@ -9,6 +9,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 func seedImpression(t *testing.T, e *env, token string, age time.Duration) {
@@ -112,5 +113,24 @@ func TestSweeperPurgeFailureDoesNotBlockVouchers(t *testing.T) {
 	}
 	if !bytes.Contains(buf.Bytes(), []byte(`"level":"ERROR"`)) {
 		t.Fatalf("purge failure was not logged at error level:\n%s", buf.String())
+	}
+}
+
+func TestSweeperPurgesOldClickDays(t *testing.T) {
+	e := newEnv(t)
+	for key, age := range map[string]int{"three": 3, "two": 2, "today": 0} {
+		if _, err := e.pool.Exec(context.Background(), `INSERT INTO ad_click_days (campaign_id, day, clicker_key) VALUES ('camp-1', $1, $2)`,
+			vntime.Day(t0).AddDate(0, 0, -age), key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := e.sweeper.Sweep(context.Background()); err != nil {
+		t.Fatalf("Sweep: %v", err)
+	}
+	if n := count(t, e.pool, `SELECT count(*) FROM ad_click_days WHERE clicker_key = 'three'`); n != 0 {
+		t.Error("the row of 3 days ago is still there")
+	}
+	if n := count(t, e.pool, `SELECT count(*) FROM ad_click_days`); n != 2 {
+		t.Errorf("rows = %d, want 2", n)
 	}
 }

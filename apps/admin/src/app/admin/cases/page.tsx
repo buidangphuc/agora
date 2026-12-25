@@ -1,25 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LinkButton } from "@/components/LinkButton";
 import { AdminCasesTabs } from "@/features/admin/AdminCasesTabs";
+import { CodFlagsView } from "@/features/admin/CodFlagsView";
 import {
   DisputeCasesPanel,
   type DisputeFilter,
 } from "@/features/admin/DisputeCasesPanel";
 import { KycQueueView } from "@/features/admin/KycQueueView";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
+import { ReferralRewardsView } from "@/features/admin/ReferralRewardsView";
 import { ReportsView } from "@/features/admin/ReportsView";
 import {
+  type CasesTab,
   parseCasesParams,
   parseKycStatus,
 } from "@/features/admin/domain/casesParams";
+import { parseCodFlagStatus } from "@/features/admin/domain/codFlagParams";
+import { parseRewardStatus } from "@/features/admin/domain/referralRewardParams";
+import { listCodFlags } from "@/lib/gateway/codFlags";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
+import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { listReports } from "@/lib/gateway/reports";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
@@ -45,7 +52,7 @@ function Unavailable({
   tab,
   message,
 }: {
-  tab: "reports" | "queue" | "kyc";
+  tab: CasesTab;
   message: string;
 }) {
   return (
@@ -82,6 +89,12 @@ function DisputesTabs() {
       href: "/admin/cases?tab=kyc",
       active: false,
     },
+    {
+      label: "Thưởng giới thiệu",
+      href: "/admin/cases?tab=referral",
+      active: false,
+    },
+    { label: "Hoàn tiền COD", href: "/admin/cases?tab=cod", active: false },
   ];
   return (
     <nav aria-label="Hồ sơ cần xử lý" className="flex gap-4 border-b">
@@ -177,6 +190,34 @@ export default async function CasesPage({
     );
   }
 
+  if (tab === "cod") {
+    const flagStatus = parseCodFlagStatus(sp.status);
+    const result = await listCodFlags(flagStatus, cursor);
+    if (result.status === "unauthenticated") {
+      redirectGuestToLogin("/admin/cases", sp);
+      return null;
+    }
+    if (result.status === "forbidden") return denied;
+    if (result.status !== "ok") {
+      return (
+        <Unavailable
+          tab="cod"
+          message="Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau."
+        />
+      );
+    }
+    return (
+      <>
+        <AdminCasesTabs active="cod" />
+        <CodFlagsView
+          rows={result.rows}
+          nextCursor={result.nextCursor}
+          status={flagStatus}
+        />
+      </>
+    );
+  }
+
   if (tab === "kyc") {
     const kycStatus = parseKycStatus(sp.status);
     const result = await listKycSubmissions(kycStatus, cursor);
@@ -200,6 +241,34 @@ export default async function CasesPage({
           items={result.items}
           nextCursor={result.nextCursor}
           status={kycStatus}
+        />
+      </>
+    );
+  }
+
+  if (tab === "referral") {
+    const rewardStatus = parseRewardStatus(sp.status);
+    const result = await listHeldRewards(rewardStatus, cursor);
+    if (result.status === "unauthenticated") {
+      redirectGuestToLogin("/admin/cases", sp);
+      return null;
+    }
+    if (result.status === "forbidden") return denied;
+    if (result.status !== "ok") {
+      return (
+        <Unavailable
+          tab="referral"
+          message="Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau."
+        />
+      );
+    }
+    return (
+      <>
+        <AdminCasesTabs active="referral" />
+        <ReferralRewardsView
+          rows={result.rows}
+          nextCursor={result.nextCursor}
+          status={rewardStatus}
         />
       </>
     );

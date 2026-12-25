@@ -22,11 +22,15 @@ const (
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderForceFail          = "order.force_fail"
 	ActionPaymentAdminRefund      = "payment.admin_refund"
+	ActionPaymentRefundResolve    = "payment.refund_resolve"
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
+	ActionReferralRewardResolve   = "referral.reward_resolve"
 	ActionReportResolve           = "report.resolve"
 	ActionReturnAdminStatusUpdate = "return.admin_status_update"
+	ActionReturnCodFlagResolve    = "return.cod_flag_resolve"
 	ActionReturnDisputeRefund     = "return.dispute_refund"
 	ActionReviewHide              = "review.hide"
+	ActionReviewUnhide            = "review.unhide"
 	ActionShipmentAdminCreate     = "shipment.admin_create"
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
@@ -36,19 +40,20 @@ const (
 )
 
 const (
-	TargetAdCampaign    = "ad_campaign"
-	TargetDispute       = "dispute"
-	TargetFlashSale     = "flash_sale"
-	TargetKycSubmission = "kyc_submission"
-	TargetListing       = "listing"
-	TargetOrder         = "order"
-	TargetPayment       = "payment"
-	TargetPayout        = "payout"
-	TargetReport        = "report"
-	TargetReturnRequest = "return_request"
-	TargetReview        = "review"
-	TargetUser          = "user"
-	TargetVoucher       = "voucher"
+	TargetAdCampaign     = "ad_campaign"
+	TargetDispute        = "dispute"
+	TargetFlashSale      = "flash_sale"
+	TargetKycSubmission  = "kyc_submission"
+	TargetListing        = "listing"
+	TargetOrder          = "order"
+	TargetPayment        = "payment"
+	TargetPayout         = "payout"
+	TargetReferralReward = "referral_reward"
+	TargetReport         = "report"
+	TargetReturnRequest  = "return_request"
+	TargetReview         = "review"
+	TargetUser           = "user"
+	TargetVoucher        = "voucher"
 )
 
 var actions = []string{
@@ -71,11 +76,15 @@ var actions = []string{
 	ActionOrderAdminStatusUpdate,
 	ActionOrderForceFail,
 	ActionPaymentAdminRefund,
+	ActionPaymentRefundResolve,
 	ActionPaymentResolvePayout,
+	ActionReferralRewardResolve,
 	ActionReportResolve,
 	ActionReturnAdminStatusUpdate,
+	ActionReturnCodFlagResolve,
 	ActionReturnDisputeRefund,
 	ActionReviewHide,
+	ActionReviewUnhide,
 	ActionShipmentAdminCreate,
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,
@@ -93,6 +102,7 @@ var targetTypes = []string{
 	TargetOrder,
 	TargetPayment,
 	TargetPayout,
+	TargetReferralReward,
 	TargetReport,
 	TargetReturnRequest,
 	TargetReview,

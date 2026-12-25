@@ -32,7 +32,7 @@ export function toAddressView(a: Address): AddressView {
     id: a.id,
     recipient: a.recipientName,
     phone: a.phone,
-    line: [a.street, a.ward, a.district, a.city].filter(Boolean).join(", "),
+    line: [a.street, a.wardName, a.provinceName].filter(Boolean).join(", "),
     isDefault: a.isDefault,
   };
 }

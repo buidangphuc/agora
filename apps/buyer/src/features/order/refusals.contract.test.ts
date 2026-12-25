@@ -5,20 +5,22 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addBundleToCartAction } from "@/features/cart/actions";
+import { createReviewAction } from "@/features/review/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { addBundleToCart } from "@/lib/gateway/cart";
 import { createOrder } from "@/lib/gateway/orders";
+import { createReview } from "@/lib/gateway/reviews";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 
 import { checkoutAction } from "./actions";
-import { buyerOrderError } from "./refusals";
+import { buyerOrderError, buyerPaymentRefusal } from "./refusals";
 
 vi.mock("@/lib/gateway/cart", () => ({
   addBundleToCart: vi.fn(),
   reorder: vi.fn(),
 }));
 vi.mock("@/lib/gateway/orders", () => ({ createOrder: vi.fn() }));
-vi.mock("@/lib/gateway/payment", () => ({ processMockPayment: vi.fn() }));
+vi.mock("@/lib/gateway/reviews", () => ({ createReview: vi.fn() }));
 
 interface RefusalRow {
   domain: string;
@@ -64,9 +66,9 @@ const handledByCode: Record<string, (err: ConnectError) => Promise<string>> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a buyer", () => {
-  it("come from the order service, and from identity in its own test", () => {
+  it("come from order, payment and engagement, and from identity in its own test", () => {
     expect(new Set(shown.map((row) => row.domain))).toEqual(
-      new Set(["order", "identity"]),
+      new Set(["engagement", "order", "payment", "identity"]),
     );
   });
 
@@ -77,6 +79,31 @@ describe("refusal reasons the services send to a buyer", () => {
     expect(text).not.toBe(GENERIC_ERROR_MESSAGE);
     expect(text).not.toContain("raw server text");
   });
+
+  it.each(shown.filter((row) => row.domain === "payment"))(
+    "$reason of payment has its own text",
+    (row) => {
+      const text = buyerPaymentRefusal(refused(row));
+      expect(text).toBeTruthy();
+      expect(text).not.toContain("raw server text");
+      expect(
+        buyerPaymentRefusal(refused({ ...row, domain: "order" })),
+      ).toBeUndefined();
+    },
+  );
+
+  it.each(shown.filter((row) => row.domain === "engagement"))(
+    "$reason of engagement has its own text",
+    async (row) => {
+      const text = async (reason: string) => {
+        vi.mocked(createReview).mockRejectedValue(refused({ ...row, reason }));
+        const res = await createReviewAction("l1", 5, "Tốt", "o1");
+        return res.ok ? "" : res.error;
+      };
+      expect(await text(row.reason)).not.toBe(await text("SOMETHING_NEW"));
+      expect(await text(row.reason)).not.toContain("raw server text");
+    },
+  );
 
   it("handled by code are all still sent", () => {
     const sent = rows.map((row) => row.reason);

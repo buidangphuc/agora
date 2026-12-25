@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import time
-import uuid
 
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.constants import legal_versions as legal
+from src.utils import data as fake
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import order_lifecycle_support as ol
 from tests.e2e.support import prm_rma_support as rma
@@ -57,7 +57,7 @@ def _poll(fn, ok, wait_s: float):
 
 def _register(oic, name: str, code: str | None = None) -> s.Actor:
     body = {
-        "username": f"ref_{uuid.uuid4().hex[:10]}",
+        "phone": fake.unique_username(),
         "password": get_settings().seed_password,
         "role": "buyer",
         **legal.versions(),
@@ -67,7 +67,7 @@ def _register(oic, name: str, code: str | None = None) -> s.Actor:
     resp = s.post(oic, None, s.AUTH, "Register", body)
     token = (s.ok(resp).get("result") or {}).get("token", "")
     assert token, f"register {name}: {resp.text[:300]}"
-    actor = s.Actor(body["username"], token, "buyer", s._sub(token))
+    actor = s.Actor(body["phone"], token, "buyer", s._sub(token))
     oic.actors[name] = actor
     return actor
 

@@ -7,14 +7,18 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import {
+  KYC_REJECT_REASONS,
+  kycRejectReasonText,
+} from "@fe-platform/contract/views/kyc";
 import { KycRejectDialog } from "./KycRejectDialog";
-import { KYC_REASON_CODES, KYC_REASON_LABELS } from "./domain/kycReasons";
 import { reviewKycAction } from "./kycActions";
 
 // Contract under test (implementer creates src/features/admin/KycRejectDialog.tsx):
 //   <KycRejectDialog submissionId isOpen onClose />
-//   Select labelled "Lý do" with a placeholder and one option per KYC_REASON_CODES
-//   (value = code, text = KYC_REASON_LABELS[code]). Button "Xác nhận" calls
+//   Select labelled "Lý do" with a placeholder and one option per KYC_REJECT_REASONS
+//   (value = code, text = kycRejectReasonText(code)). Button "Xác nhận" calls
 //   reviewKycAction(formData) with submissionId, decision "reject", reason.
 //   No reason -> "Vui lòng chọn lý do." and no action call. Success -> toast.success
 //   (message) and onClose(); failure -> alert with the error, dialog stays open.
@@ -54,11 +58,11 @@ describe("KycRejectDialog", () => {
     open();
     const select = screen.getByLabelText("Lý do") as HTMLSelectElement;
     const withValue = Array.from(select.options).filter((o) => o.value);
-    expect(withValue.map((o) => o.value)).toEqual([...KYC_REASON_CODES]);
+    expect(withValue.map((o) => o.value)).toEqual(
+      KYC_REJECT_REASONS.map(String),
+    );
     for (const o of withValue) {
-      expect(o.textContent).toBe(
-        KYC_REASON_LABELS[o.value as keyof typeof KYC_REASON_LABELS],
-      );
+      expect(o.textContent).toBe(kycRejectReasonText(Number(o.value)));
     }
   });
 
@@ -69,14 +73,14 @@ describe("KycRejectDialog", () => {
     });
     const { onClose } = open();
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "document_unreadable" },
+      target: { value: String(KycRejectReason.DOCUMENT_UNREADABLE) },
     });
     fireEvent.click(confirm());
     await waitFor(() => expect(reviewKycAction).toHaveBeenCalledTimes(1));
     const fd = vi.mocked(reviewKycAction).mock.calls[0][0] as FormData;
     expect(fd.get("submissionId")).toBe("k-1");
     expect(fd.get("decision")).toBe("reject");
-    expect(fd.get("reason")).toBe("document_unreadable");
+    expect(fd.get("reason")).toBe(String(KycRejectReason.DOCUMENT_UNREADABLE));
     await waitFor(() =>
       expect(toastSuccess).toHaveBeenCalledWith("Đã từ chối hồ sơ xác minh."),
     );
@@ -90,7 +94,7 @@ describe("KycRejectDialog", () => {
     });
     const { onClose } = open();
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "other" },
+      target: { value: String(KycRejectReason.OTHER) },
     });
     fireEvent.click(confirm());
     expect(

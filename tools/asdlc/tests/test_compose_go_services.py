@@ -52,7 +52,8 @@ def test_sharing_runs_inside_referral():
 
 REQUIRED_UPSTREAMS = {
     "listing": ["UPSTREAM_AUDIT_ADDR", "UPSTREAM_AI_ADDR"],
-    "engagement": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
+    "engagement": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_IDENTITY_ADDR"],
+    "chat": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR"],
     "identity": ["UPSTREAM_AUDIT_ADDR"],
     "notification": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR"],
     "order": [

@@ -73,6 +73,9 @@ type PaymentTransaction struct {
 	// Refunds are the payment's refunds, oldest first. Filled by the service for the
 	// RPC responses; the payment repositories never read or write it.
 	Refunds []Refund
+
+	SettledProvider string
+	SettledTxnID    string
 }
 
 type PaymentRepository interface {
@@ -93,11 +96,12 @@ func NewPostgresPaymentRepository(pool *pgxpool.Pool) *PostgresPaymentRepository
 	return &PostgresPaymentRepository{pool: pool}
 }
 
-const txColumns = `id, order_id, buyer_id, amount, currency, method, status, provider_reference, refunded_amount, created_at, updated_at`
+const txColumns = `id, order_id, buyer_id, amount, currency, method, status, provider_reference, refunded_amount, created_at, updated_at,
+	COALESCE(settled_provider, ''), COALESCE(settled_provider_txn_id, '')`
 
 func scanTransaction(row pgx.Row, t *PaymentTransaction) error {
 	var methodInt, statusInt int32
-	if err := row.Scan(&t.ID, &t.OrderID, &t.BuyerID, &t.Amount, &t.Currency, &methodInt, &statusInt, &t.ProviderReference, &t.RefundedAmount, &t.CreatedAt, &t.UpdatedAt); err != nil {
+	if err := row.Scan(&t.ID, &t.OrderID, &t.BuyerID, &t.Amount, &t.Currency, &methodInt, &statusInt, &t.ProviderReference, &t.RefundedAmount, &t.CreatedAt, &t.UpdatedAt, &t.SettledProvider, &t.SettledTxnID); err != nil {
 		return err
 	}
 	t.Method = PaymentMethod(methodInt)

@@ -5,9 +5,12 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // fromWire maps a generated protobuf Listing to the domain value.
@@ -22,6 +25,7 @@ func fromWire(l *listingv1.Listing) store.Listing {
 			Price:     v.GetPrice(),
 			Stock:     v.GetStock(),
 			ImageURL:  v.GetImageUrl(),
+			Options:   variantOptions(v.GetOptions()),
 		})
 	}
 	return store.Listing{
@@ -37,6 +41,14 @@ func fromWire(l *listingv1.Listing) store.Listing {
 		Stock:       l.GetStock(),
 		Variants:    variants,
 	}
+}
+
+func variantOptions(sent []*listingv1.VariantOption) []store.VariantOption {
+	out := make([]store.VariantOption, 0, len(sent))
+	for _, o := range sent {
+		out = append(out, store.VariantOption{Group: variantoptions.GroupID(o.GetGroup()), Value: o.GetValue(), CustomText: o.GetCustomText()})
+	}
+	return out
 }
 
 // domainStatus maps the proto enum to the stored string.
@@ -71,6 +83,7 @@ func toWire(l store.Listing) *listingv1.Listing {
 			Price:     v.Price,
 			Stock:     v.Stock,
 			ImageUrl:  v.ImageURL,
+			Options:   events.VariantOptionsWire(v.Options),
 		})
 	}
 	return &listingv1.Listing{
@@ -130,18 +143,37 @@ func toWireFor(ctx context.Context, l store.Listing) *listingv1.Listing {
 	return w
 }
 
+func flagsWire(flags []store.ScreenFlag) []*listingv1.ScreenFlag {
+	out := make([]*listingv1.ScreenFlag, 0, len(flags))
+	for _, f := range flags {
+		w := &listingv1.ScreenFlag{Keyword: f.Keyword}
+		w.Reason, _ = enumtext.Parse[listingv1.ModerationReason](f.Reason)
+		switch {
+		case f.Keyword != "":
+			w.Source = listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_KEYWORD
+		case f.Reason != "":
+			w.Source = listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_AI
+		case f.Unreadable:
+			w.Source = listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_AI_UNREADABLE
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
 // moderationWire builds ModerationInfo; note and flags only when asked. It
 // returns nil when the listing has no moderation data.
 func moderationWire(l store.Listing, withNote, withFlags bool) *listingv1.ModerationInfo {
 	if l.ModerationReasonCode == "" && l.ModerationNote == "" && len(l.ScreenFlags) == 0 && l.ModerationDecidedAt.IsZero() {
 		return nil
 	}
-	m := &listingv1.ModerationInfo{ReasonCode: l.ModerationReasonCode}
+	reason, _ := enumtext.Parse[listingv1.ModerationReason](l.ModerationReasonCode)
+	m := &listingv1.ModerationInfo{Reason: reason}
 	if withNote {
 		m.Note = l.ModerationNote
 	}
 	if withFlags {
-		m.ScreenFlags = l.ScreenFlags
+		m.Flags = flagsWire(l.ScreenFlags)
 	}
 	if !l.ModerationDecidedAt.IsZero() {
 		m.DecidedAt = timestamppb.New(l.ModerationDecidedAt)

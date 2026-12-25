@@ -19,20 +19,12 @@ var (
 
 const roleSeller = "seller"
 
-type SellerGrant struct {
-	UserID    string
-	Role      string
-	GrantedAt time.Time
-}
-
-type SellerEnqueueFn func(SellerGrant) (OutboxRow, error)
-
 type SellerGrantResult struct {
 	User    User
 	Granted bool
 }
 
-func (r *PostgresUserRepository) GrantSeller(ctx context.Context, userID, version string, now time.Time, enqueue SellerEnqueueFn, inTx func(context.Context) error) (SellerGrantResult, error) {
+func (r *PostgresUserRepository) GrantSeller(ctx context.Context, userID, version string, now time.Time, inTx func(context.Context) error) (SellerGrantResult, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return SellerGrantResult{}, fmt.Errorf("begin tx: %w", err)
@@ -60,13 +52,6 @@ func (r *PostgresUserRepository) GrantSeller(ctx context.Context, userID, versio
 		WHERE id = $1 RETURNING ` + userColumns
 	if err := scanUser(tx.QueryRow(ctx, upd, userID, version, now), &u); err != nil {
 		return SellerGrantResult{}, fmt.Errorf("grant seller: %w", err)
-	}
-	row, err := enqueue(SellerGrant{UserID: userID, Role: roleSeller, GrantedAt: now})
-	if err != nil {
-		return SellerGrantResult{}, fmt.Errorf("build role event: %w", err)
-	}
-	if err := enqueueTx(ctx, r.ob, tx, row); err != nil {
-		return SellerGrantResult{}, err
 	}
 	if inTx != nil {
 		if err := inTx(ctx); err != nil {

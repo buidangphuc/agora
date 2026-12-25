@@ -366,6 +366,7 @@ func TestSettleAndCancelRaceConverges(t *testing.T) {
 	svc := newSvc(payments, store.NewPostgresWalletRepository(pool), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
+		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
 		withSettlement(store.NewPostgresSettlementLedger(pool)))
 	settleAndCancelRace(t, svc, payments, func(id, orderID string) {

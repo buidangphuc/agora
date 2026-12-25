@@ -5,6 +5,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveListingAction } from "@/features/listing/actions";
+import { replyToReviewAction } from "@/features/reviews/actions";
 import {
   requestPayoutAction,
   upsertStorefrontAction,
@@ -12,6 +13,7 @@ import {
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { createListing, upsertStorefront } from "@/lib/gateway/listings";
 import { requestPayout } from "@/lib/gateway/payment";
+import { replyToReview } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 
@@ -26,6 +28,7 @@ vi.mock("@/lib/gateway/listings", () => ({
 vi.mock("@/lib/gateway/orders", () => ({ updateReturnStatus: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({ createCampaign: vi.fn() }));
+vi.mock("@/lib/gateway/reviews", () => ({ replyToReview: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 
 interface RefusalRow {
@@ -91,9 +94,16 @@ async function storefrontText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function replyText(err: ConnectError) {
+  vi.mocked(replyToReview).mockRejectedValue(err);
+  const res = await replyToReviewAction("l1", "r1", "Cảm ơn");
+  return res.ok ? "" : res.error;
+}
+
 type Show = (err: ConnectError) => string | Promise<string>;
 
 const shownBy: Record<string, Show> = {
+  engagement: replyText,
   order: sellerOrderError,
   payment: payoutText,
   "listing/PLAN_FEATURED_LIMIT": storefrontText,
@@ -103,9 +113,9 @@ const shownBy: Record<string, Show> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a seller", () => {
-  it("cover order, payment and listing", () => {
+  it("cover engagement, order, payment and listing", () => {
     expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set(["order", "payment", "listing"]),
+      new Set(["engagement", "order", "payment", "listing"]),
     );
   });
 

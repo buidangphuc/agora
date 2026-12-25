@@ -255,45 +255,38 @@ func TestPrefsRoundtripAndIsolation(t *testing.T) {
 	if _, err := repo.Get(ctx, "alice"); !errors.Is(err, store.ErrPrefsNotFound) {
 		t.Fatalf("unset get = %v, want ErrPrefsNotFound", err)
 	}
-	in := &notificationv1.NotificationPrefs{TypeEnabled: map[string]bool{"NOTIFICATION_TYPE_ORDER": false, "NOTIFICATION_TYPE_CHAT": true}, DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY}
+	in := &notificationv1.NotificationPrefs{TypeEnabled: map[string]bool{"NOTIFICATION_TYPE_ORDER": false, "NOTIFICATION_TYPE_CHAT": true}}
 	if _, err := repo.Upsert(ctx, "alice", in); err != nil {
 		t.Fatal(err)
 	}
 	got, err := repo.Get(ctx, "alice")
-	if err != nil || got.DigestFreq != in.DigestFreq || len(got.TypeEnabled) != 2 || got.TypeEnabled["NOTIFICATION_TYPE_ORDER"] || !got.TypeEnabled["NOTIFICATION_TYPE_CHAT"] {
+	if err != nil || len(got.TypeEnabled) != 2 || got.TypeEnabled["NOTIFICATION_TYPE_ORDER"] || !got.TypeEnabled["NOTIFICATION_TYPE_CHAT"] {
 		t.Fatalf("get = %v err=%v", got, err)
 	}
 	if _, err := repo.Get(ctx, "bob"); !errors.Is(err, store.ErrPrefsNotFound) {
 		t.Fatalf("bob sees alice's prefs: %v", err)
 	}
-	if _, err := repo.Upsert(ctx, "alice", &notificationv1.NotificationPrefs{DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY}); err != nil {
+	if _, err := repo.Upsert(ctx, "alice", &notificationv1.NotificationPrefs{}); err != nil {
 		t.Fatal(err)
 	}
 	got, _ = repo.Get(ctx, "alice")
-	if got.DigestFreq != notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY || len(got.TypeEnabled) != 0 {
+	if len(got.TypeEnabled) != 0 {
 		t.Fatalf("upsert must replace, got %v", got)
 	}
 }
 
-func TestListUsersByDigestFreq(t *testing.T) {
+func TestPrefsTableHasNoDigestColumn(t *testing.T) {
 	pool := notifDB(t)
-	ctx := context.Background()
-	repo := store.NewPrefs(pool)
-	for u, f := range map[string]notificationv1.DigestFrequency{
-		"u3": notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY,
-		"u1": notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY,
-		"u2": notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY,
-	} {
-		if _, err := repo.Upsert(ctx, u, &notificationv1.NotificationPrefs{DigestFreq: f}); err != nil {
-			t.Fatal(err)
-		}
+	var columns, indexes int
+	if err := pool.QueryRow(context.Background(), `
+		SELECT (SELECT count(*) FROM information_schema.columns
+		        WHERE table_schema = current_schema() AND table_name = 'notification_prefs' AND column_name = 'digest_freq'),
+		       (SELECT count(*) FROM pg_indexes
+		        WHERE schemaname = current_schema() AND indexname = 'idx_notification_prefs_digest_freq')`).Scan(&columns, &indexes); err != nil {
+		t.Fatal(err)
 	}
-	got, err := repo.ListUsersByDigestFreq(ctx, notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY)
-	if err != nil || fmt.Sprint(got) != "[u1 u3]" {
-		t.Fatalf("daily = %v err=%v, want [u1 u3] sorted", got, err)
-	}
-	if got, _ := repo.ListUsersByDigestFreq(ctx, notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF); len(got) != 0 {
-		t.Fatalf("off = %v", got)
+	if columns != 0 || indexes != 0 {
+		t.Fatalf("digest_freq columns=%d indexes=%d, want 0 and 0", columns, indexes)
 	}
 }
 

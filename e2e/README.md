@@ -82,7 +82,6 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 
 The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 `expect_timeout_ms`) are not read from the environment by `get_settings()`.
-`scripts/upload_test_results.py` reads `DD_API_KEY` / `DATADOG_API_KEY` (stub).
 
 ## Run locally
 
@@ -94,7 +93,7 @@ shopping assistant builds its cards from `search` with and without it.
 
 ```bash
 docker compose up -d --build                                         # infra + services
-tools/seed/seed-marketplace.sh                              # seed accounts + catalog; the script approves the KYC and the listings as admin (ADMIN_USERNAME/ADMIN_PASSWORD)
+tools/seed/seed-marketplace.sh                              # seed accounts + catalog; the script approves the KYC and the listings as admin (ADMIN_EMAIL/ADMIN_PASSWORD)
 ```
 
 Then:
@@ -169,8 +168,8 @@ the gateway exports nothing.
 | `make test-levels` | reports the minimum test evidence per feature kind; not a gate |
 | `make clean` | removes `test-results`, caches |
 
-Ruff and black use line length 100, Python 3.10+. There is no CI workflow in this repo; treat
-`make check`, `make collect` and `make features-check` as the CI-equivalent gate.
+Ruff and black use line length 100, Python 3.10+. The gate is
+`make check`, `make collect` and `make features-check`.
 
 ## Spec and verification
 
@@ -218,7 +217,7 @@ tests/      conftest (fixtures/hooks/seeding), e2e/{features,step_definitions,fl
 unit/       tests of the fakes and helpers, no stack needed
 fakes/      llm_fake, tei_fake (compose/README.md)
 compose/    standing.yaml, preview.yaml and the scenario overlays
-scripts/    features.py + spec_sync.py (coverage gates); generate_report.py, upload_test_results.py
+scripts/    features.py + spec_sync.py (coverage gates); generate_report.py
 schemas/    features.schema.json
 test-data/  account and listing fixtures
 env/        .env.staging (committed), .env.local (gitignored)
@@ -255,9 +254,8 @@ env/        .env.staging (committed), .env.local (gitignored)
   (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.
-- No CI workflow in this repo, and no `.env.example` drift gate.
+- No `.env.example` drift gate.
 - Timeouts are not env-configurable (see Configuration).
-- `scripts/upload_test_results.py` is a stub.
 
 ## Links
 

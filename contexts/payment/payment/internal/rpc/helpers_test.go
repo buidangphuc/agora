@@ -35,7 +35,7 @@ func fixtureProvider() payment.Provider {
 	if err != nil {
 		panic(err)
 	}
-	return payment.NewProvider(set)
+	return mustProvider(set)
 }
 
 func liveProvider() payment.Provider {
@@ -43,7 +43,15 @@ func liveProvider() payment.Provider {
 	if err != nil {
 		panic(err)
 	}
-	return payment.NewProvider(set)
+	return mustProvider(set)
+}
+
+func mustProvider(set *mockdata.Set) payment.Provider {
+	p, err := payment.NewProvider(set, payment.MockProviderOptions{Secret: "test-only-mock-provider-secret", Store: fake.NewInMemoryMockProviderStore()})
+	if err != nil {
+		panic(err)
+	}
+	return p
 }
 
 type stores struct {
@@ -52,18 +60,21 @@ type stores struct {
 	wallets    *fake.InMemoryWalletRepository
 	ledger     *fake.InMemoryLedgerRepository
 	writer     *fake.InMemoryTxWriter
+	attempts   *fake.InMemoryAttemptStore
 	settlement store.SettlementLedger
 }
 
 func newStores() *stores {
 	payments := fake.NewInMemoryPaymentRepository()
 	ledger := fake.NewInMemoryLedgerRepository()
+	writer := fake.NewInMemoryTxWriter(payments)
 	return &stores{
 		payments:   payments,
 		payRepo:    payments,
 		wallets:    fake.NewInMemoryWalletRepository(ledger),
 		ledger:     ledger,
-		writer:     fake.NewInMemoryTxWriter(payments),
+		writer:     writer,
+		attempts:   fake.NewInMemoryAttemptStore(payments, writer),
 		settlement: fake.NewInMemorySettlementLedger(payments, ledger),
 	}
 }
@@ -74,7 +85,7 @@ func (s *stores) service(t testing.TB, orders upstream.OrderClient, opts ...paym
 		orders = &mockOrderClient{orders: map[string]*orderv1.Order{}}
 	}
 	all := append([]payment.Option{payment.WithProvider(fixtureProvider())}, opts...)
-	svc, err := payment.NewService(s.payRepo, s.wallets, orders, discardLogger(), s.writer, s.ledger, s.settlement, all...)
+	svc, err := payment.NewService(s.payRepo, s.wallets, orders, discardLogger(), s.writer, s.attempts, s.ledger, s.settlement, all...)
 	if err != nil {
 		t.Fatalf("NewService: %v", err)
 	}

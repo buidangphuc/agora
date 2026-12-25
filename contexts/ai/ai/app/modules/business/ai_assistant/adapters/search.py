@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import grpc
 
+from app.core.request_context import get_request_id
 from app.modules.business.ai_assistant.adapters.errors import RetrievalError
 from app.transport.grpc._pb.platform.common.v1 import common_pb2
 from app.transport.grpc._pb.platform.search.v1 import search_pb2, search_pb2_grpc
@@ -56,7 +57,7 @@ class GrpcListingSearch:
                     page=common_pb2.PageRequest(page_size=page_size),
                 ),
                 timeout=timeout_s,
-                metadata=self._metadata,
+                metadata=(*self._metadata, ("x-request-id", get_request_id())),
             )
         except grpc.aio.AioRpcError as exc:
             if exc.code() == grpc.StatusCode.DEADLINE_EXCEEDED:

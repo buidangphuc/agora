@@ -38,7 +38,7 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 }
 
 func pending(id, user string) *store.Submission {
-	return &store.Submission{ID: id, UserID: user, DocType: "id_card", DocRef: "ref/" + id, Status: store.StatusPending}
+	return &store.Submission{ID: id, UserID: user, DocType: "national_id", DocRef: "ref/" + id, Status: store.StatusPending}
 }
 
 func TestPostgresSubmitReviewRoundTrip(t *testing.T) {
@@ -66,7 +66,7 @@ func TestPostgresSubmitReviewRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("latest: %v", err)
 	}
-	if latest.ID != "kyc_1" || latest.Status != store.StatusVerified || latest.DocType != "id_card" ||
+	if latest.ID != "kyc_1" || latest.Status != store.StatusVerified || latest.DocType != "national_id" ||
 		latest.DocRef != "ref/kyc_1" || latest.ReviewedAt == nil || !latest.ReviewedAt.Equal(at) ||
 		!latest.CreatedAt.Equal(created.CreatedAt) {
 		t.Fatalf("latest = %+v, want same row as reviewed %+v", latest, reviewed)
@@ -174,7 +174,7 @@ func TestPostgresLatestByCreatedAt(t *testing.T) {
 		t.Helper()
 		_, err := pool.Exec(ctx,
 			`INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at)
-			 VALUES ($1, 'u-1', 'id_card', 'ref', 'PENDING', $2)`, id, at)
+			 VALUES ($1, 'u-1', 'national_id', 'ref', 'PENDING', $2)`, id, at)
 		if err != nil {
 			t.Fatalf("seed %s: %v", id, err)
 		}

@@ -28,7 +28,6 @@ func (o OpenSearch) Validate() error {
 
 type Retrieval struct {
 	ModelServerURL     string  `env:"MODEL_SERVER_URL" default:"http://localhost:8100"`
-	EmbeddingDim       int     `env:"EMBEDDING_DIM" default:"384"`
 	EnableHybridSearch bool    `env:"ENABLE_HYBRID_SEARCH" default:"true"`
 	EnableReranker     bool    `env:"ENABLE_RERANKER" default:"false"`
 	HybridFusionWindow int     `env:"HYBRID_FUSION_WINDOW" default:"200"`

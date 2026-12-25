@@ -14,6 +14,7 @@ import httpx
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from src.api.services import NotificationService
+from src.utils import data as fake
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
@@ -67,7 +68,7 @@ def _moderate(world: World, decision: str, reason: str = "", note: str = "") -> 
     st = _x(world)
     body = {"listingId": st["mod_listing"], "decision": decision}
     if reason:
-        body["reasonCode"] = reason
+        body["reason"] = f"MODERATION_REASON_{reason.upper()}"
     if note:
         body["note"] = note
     return s.post(LISTING + "ModerateListing", body, st["mod_admin"])
@@ -92,9 +93,7 @@ def _cleanup(world: World, listing_id: str) -> None:
 # ── Givens ───────────────────────────────────────────────────────────────
 @given("a seller for moderation checks")
 def seller(world: World) -> None:
-    token = world.service_factory.auth.register(
-        f"e2e_seller_{uuid.uuid4().hex[:10]}", PASSWORD, role="seller"
-    )
+    token = world.service_factory.auth.register(fake.unique_username(), PASSWORD, role="seller")
     st = _x(world)
     st["mod_seller"] = token
     st["mod_seller_id"] = s.subject(token)
@@ -180,8 +179,9 @@ def own_listings(world: World, status: str, reason: str) -> None:
     mine = [lst for lst in resp.json().get("listings", []) if lst.get("id") == st["mod_listing"]]
     assert len(mine) == 1, f"listing missing from ListMyListings: {resp.text}"
     assert mine[0].get("status") == status, f"status={mine[0].get('status')!r}, want {status!r}"
-    got = (mine[0].get("moderation") or {}).get("reasonCode")
-    assert got == reason, f"moderation.reasonCode={got!r}, want {reason!r}"
+    got = (mine[0].get("moderation") or {}).get("reason")
+    want = f"MODERATION_REASON_{reason.upper()}"
+    assert got == want, f"moderation.reason={got!r}, want {want!r}"
 
 
 @then(parsers.parse("the listing is found by a search within {seconds:d} seconds"))

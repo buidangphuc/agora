@@ -1022,7 +1022,11 @@ def test_overlays_on_the_same_service_run_in_separate_stages():
     assert [list(s) for s in got] == [["a", "b"], ["c"]]
 
 
+SLEPT = []
+
+
 def _overlay_run(monkeypatch, tmp_path, needed, codes=None):
+    monkeypatch.setattr(ae.time, "sleep", lambda s: SLEPT.append(s))
     root = tmp_path / "e2e" / "compose"
     root.mkdir(parents=True)
     for name, service in {"account-deletion": "identity", "referral-reward": "order"}.items():
@@ -1065,6 +1069,15 @@ def test_overlay_scenarios_run_on_the_recreated_service_which_is_then_restored(m
     ]
 
 
+def test_the_callers_of_a_restored_service_get_time_to_reconnect(monkeypatch, tmp_path):
+    SLEPT.clear()
+    _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion")
+    assert SLEPT == [ae.RECONNECT_WAIT]
+    SLEPT.clear()
+    _overlay_run(monkeypatch, tmp_path / "none", "")
+    assert SLEPT == []
+
+
 def test_an_overlay_failure_fails_the_run(monkeypatch, tmp_path):
     code, _ = _overlay_run(monkeypatch, tmp_path, "overlay_referral_reward", codes={3: 1})
     assert code == 1
@@ -1072,7 +1085,7 @@ def test_an_overlay_failure_fails_the_run(monkeypatch, tmp_path):
 
 def test_a_scenario_that_needs_langfuse_gets_the_profile_which_is_stopped_after(monkeypatch, tmp_path):
     _, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion needs_langfuse")
-    assert log[1] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
+    assert log[0] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
     assert log[-1] == ("compose", ("--profile", "*", "stop", "langfuse-web", "langfuse-worker"))
 
 

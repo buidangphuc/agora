@@ -8,7 +8,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
@@ -237,7 +236,7 @@ func lookupIdempotentTx(ctx context.Context, tx pgx.Tx, actorID, key string, now
 	return true, nil
 }
 
-func (r *PostgresFlashSaleRepository) CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c FlashSaleCampaign, now time.Time, event func(FlashSaleCampaign) (outbox.Row, error)) (FlashSaleCampaign, bool, error) {
+func (r *PostgresFlashSaleRepository) CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c FlashSaleCampaign, now time.Time) (FlashSaleCampaign, bool, error) {
 	var out FlashSaleCampaign
 	var created bool
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
@@ -270,13 +269,6 @@ func (r *PostgresFlashSaleRepository) CreateIdempotent(ctx context.Context, acto
 			c.ID, c.ListingID, c.VariantID, c.SalePrice, c.StockCap, c.StockSold, nullableTime(c.StartsAt), nullableTime(c.EndsAt), c.SellerID,
 		); err != nil {
 			return fmt.Errorf("insert campaign: %w", err)
-		}
-		row, err := event(c)
-		if err != nil {
-			return err
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return err
 		}
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO campaign_idempotency (actor_id, key, payload_hash, campaign_id, created_at) VALUES ($1, $2, $3, $4, $5)`,

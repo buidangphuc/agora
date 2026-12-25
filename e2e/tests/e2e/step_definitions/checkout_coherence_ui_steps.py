@@ -20,6 +20,7 @@ from src.core.base_page import goto_streamed
 from src.pages import CheckoutPage
 from tests.e2e.step_definitions.d2_cart_steps import digits
 from tests.e2e.support import checkout_coherence_support as cc
+from tests.e2e.support.mock_provider_ui import pay_at_mock_provider
 from tests.e2e.support.world import World
 
 PAY_URL = re.compile(r".*/checkout/pay/([^/?#]+)")
@@ -136,21 +137,12 @@ def place_momo(world: World) -> None:
 
 
 # ── When: payments ──────────────────────────────────────────────────────
-@when("the cc buyer pays successfully on the pay page")
-def pay_success(world: World) -> None:
-    page = world.page
-    button = page.get_by_role("button", name="Thanh toán thành công")
-    expect(button).to_be_enabled(timeout=timeouts.NAVIGATION)
-    page.wait_for_timeout(500)
-    button.click()
-    expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible(
+@when("the cc buyer pays both orders at once with the mock provider")
+def pay_both(world: World) -> None:
+    pay_at_mock_provider(world.page, "Thanh toán thành công")
+    expect(world.page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
-
-
-@when(parsers.parse('the cc buyer follows "{label}"'))
-def follow_link(world: World, label: str) -> None:
-    world.page.get_by_role("link", name=label).first.click()
 
 
 # ── Then: totals ────────────────────────────────────────────────────────
@@ -218,23 +210,6 @@ def lands_first_pay(world: World) -> None:
     assert c["first_id"] in c["order_ids"], (world.page.url, c["order_ids"])
 
 
-@then('the cc success state links to "Thanh toán đơn tiếp theo"')
-def next_link(world: World) -> None:
-    expect(world.page.get_by_role("link", name="Thanh toán đơn tiếp theo").first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then("the cc browser lands on the pay page of the other order")
-def lands_second_pay(world: World) -> None:
-    c = cc.ctx(world)
-    other = next(iter(c["order_ids"] - {c["first_id"]}))
-    world.page.wait_for_url(
-        re.compile(rf".*/checkout/pay/{other}"), timeout=timeouts.NAVIGATION, wait_until="commit"
-    )
-    c["second_id"] = other
-
-
 @then("both cc orders reach status PAID with exactly one payment transaction each")
 def both_paid(world: World) -> None:
     c = cc.ctx(world)
@@ -242,8 +217,7 @@ def both_paid(world: World) -> None:
     statuses: dict[str, str] = {}
     while time.monotonic() < deadline:
         statuses = {
-            oid: cc.get_order(c["buyer"].token, oid).get("status", "")
-            for oid in (c["first_id"], c["second_id"])
+            oid: cc.get_order(c["buyer"].token, oid).get("status", "") for oid in c["order_ids"]
         }
         if set(statuses.values()) == {"ORDER_STATUS_PAID"}:
             break

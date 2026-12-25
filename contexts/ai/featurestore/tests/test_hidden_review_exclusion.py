@@ -54,7 +54,7 @@ def test_review_id_column_present_is_kept(dirs):
     assert _facts_rows(con) == [("f1", "R1"), ("f2", None)]
 
 
-# ---- Task 2: item_popularity@v2 ----
+# ---- Task 2: item_popularity@v3 ----
 
 from conftest import d
 
@@ -92,16 +92,16 @@ def _view(settings, redis, key):
     return {r["entity_id"]: r for r in rows}
 
 
-def test_popularity_v2_excludes_hidden_review(dirs, settings, redis):
+def test_popularity_excludes_hidden_review(dirs, settings, redis):
     """Scenario: Hidden review exclusion: a hidden review leaves review_count and avg_rating."""
     facts = [_rev("f1", "R1", 5, h(10)), _rev("f2", "R2", 1, h(9)), _hide("f3", "R2", h(5))]
     write_inputs(dirs[0], facts=facts)
-    row = _view(settings, redis, "item_popularity@v2")["L1"]
+    row = _view(settings, redis, "item_popularity@v3")["L1"]
     assert row["review_count"] == 1
     assert row["avg_rating"] == 5.0
 
 
-def test_popularity_v2_only_review_hidden(dirs, settings, redis):
+def test_popularity_only_review_hidden(dirs, settings, redis):
     """Scenario: Hidden review exclusion: a listing whose only review is hidden has no rating."""
     facts = [_rev("f1", "R1", 5, h(10)), _hide("f2", "R1", h(5))]
     events = [
@@ -109,13 +109,13 @@ def test_popularity_v2_only_review_hidden(dirs, settings, redis):
         {"id": "e2", "type": "view", "user": "u2", "listing": "L1", "at": h(3)},
     ]
     write_inputs(dirs[0], events=events, facts=facts)
-    row = _view(settings, redis, "item_popularity@v2")["L1"]
+    row = _view(settings, redis, "item_popularity@v3")["L1"]
     assert row["review_count"] == 0
     assert row["avg_rating"] is None
     assert row["views_7d"] == 2
 
 
-def test_popularity_v2_hide_after_as_of_not_applied(dirs, settings, redis):
+def test_popularity_hide_after_as_of_not_applied(dirs, settings, redis):
     """Scenario: Hidden review exclusion: a hide recorded after AS_OF is not applied."""
     late = AS_OF + timedelta(hours=3)
     facts = [
@@ -124,25 +124,25 @@ def test_popularity_v2_hide_after_as_of_not_applied(dirs, settings, redis):
         _hide("f3", "R2", h(5), ing=late),
     ]
     write_inputs(dirs[0], facts=facts)
-    row = _view(settings, redis, "item_popularity@v2")["L1"]
+    row = _view(settings, redis, "item_popularity@v3")["L1"]
     assert row["review_count"] == 2
     assert row["avg_rating"] == 3.0
 
 
-def test_popularity_v2_unknown_review_id_ignored(dirs, settings, redis):
+def test_popularity_unknown_review_id_ignored(dirs, settings, redis):
     """Scenario: Hidden review exclusion: a review_hidden for an unknown review id changes nothing."""
     base = [_rev("f1", "R1", 5, h(10)), _rev("f2", "R2", 1, h(9)), _rev("f4", "R4", 4, h(8), listing="L2")]
     write_inputs(dirs[0], facts=base)
-    before = _view(settings, redis, "item_popularity@v2")
-    assert before["L1"]["review_count"] == 2  # v2 exists and counts visible reviews
+    before = _view(settings, redis, "item_popularity@v3")
+    assert before["L1"]["review_count"] == 2  # the view counts visible reviews
     write_inputs(dirs[0], facts=[*base, _hide("f5", "R-unknown", h(5))])
-    after = _view(settings, redis, "item_popularity@v2")
+    after = _view(settings, redis, "item_popularity@v3")
     assert {k: (v["review_count"], v["avg_rating"]) for k, v in after.items()} == {
         k: (v["review_count"], v["avg_rating"]) for k, v in before.items()
     }
 
 
-def test_popularity_v2_null_review_id_still_counted(dirs, settings, redis):
+def test_popularity_null_review_id_still_counted(dirs, settings, redis):
     """Scenario: Hidden review exclusion: a review without a review id is still counted
     (legacy NULL review_id is never excluded, even when the listing has a hide for another id)."""
     facts = [
@@ -151,12 +151,12 @@ def test_popularity_v2_null_review_id_still_counted(dirs, settings, redis):
         _hide("f3", "R2", h(5)),
     ]
     write_inputs(dirs[0], facts=facts)
-    row = _view(settings, redis, "item_popularity@v2")["L1"]
+    row = _view(settings, redis, "item_popularity@v3")["L1"]
     assert row["review_count"] == 1
     assert row["avg_rating"] == 4.0
 
 
-def test_popularity_v2_non_review_columns_ignore_the_hide(dirs, settings, redis):
+def test_popularity_non_review_columns_ignore_the_hide(dirs, settings, redis):
     """Scenario: Hidden review exclusion: a hide changes no other column."""
     events = [
         {"id": "e1", "type": "view", "user": "u1", "listing": "L1", "at": h(1)},
@@ -174,9 +174,9 @@ def test_popularity_v2_non_review_columns_ignore_the_hide(dirs, settings, redis)
         _hide("f5", "R1", h(4)),
     ]
     write_inputs(dirs[0], events=events, facts=facts[:-1])
-    visible = _view(settings, redis, "item_popularity@v2")
+    visible = _view(settings, redis, "item_popularity@v3")
     write_inputs(dirs[0], events=events, facts=facts)
-    hidden = _view(settings, redis, "item_popularity@v2")
+    hidden = _view(settings, redis, "item_popularity@v3")
     cols = ["views_7d", "clicks_7d", "add_to_cart_7d", "favorites_current", "ctr_7d"]
     assert (visible["L1"]["review_count"], hidden["L1"]["review_count"]) == (1, 0)
     assert hidden.keys() == visible.keys()
@@ -191,7 +191,7 @@ def test_popularity_v2_non_review_columns_ignore_the_hide(dirs, settings, redis)
     }
 
 
-# ---- Task 3: als_interactions@v3 ----
+# ---- Task 3: als_interactions@v4 ----
 
 import json
 from pathlib import Path
@@ -204,13 +204,13 @@ from featurestore import cli
 G = (True, 1)
 
 
-def _als_v3(dirs, env):
+def _als(dirs, env):
     from conftest import ROOT
 
     registered = {(x.name, x.version) for x in registry.load_datasets(ROOT / "registry")}
-    assert ("als_interactions", 3) in registered
+    assert ("als_interactions", 4) in registered
     assert cli.main(["dataset"], env=env) == 0
-    base = dirs[1] / "datasets" / "als_interactions" / "v3" / f"as_of={STAMP}"
+    base = dirs[1] / "datasets" / "als_interactions" / "v4" / f"as_of={STAMP}"
     table = pq.read_table(f"{base}.parquet")
     rows = {(r["user_key"], r["listing_id"]): r for r in table.to_pylist()}
     return rows, json.loads(Path(f"{base}.manifest.json").read_text())
@@ -221,26 +221,26 @@ def _anchor(user="u1"):
     return ev("anchor-" + user, "view", user, "L9", h(20))
 
 
-def test_als_v3_hidden_review_adds_no_weight(dirs, env):
+def test_als_hidden_review_adds_no_weight(dirs, env):
     """Scenario: Hidden review exclusion: a hidden positive review adds no ALS weight."""
     facts = [_rev("f1", "R1", 5, h(10), user="u1"), _hide("f2", "R1", h(5))]
     write_inputs(dirs[0], [_anchor()], facts)
     add_consent(dirs[0], {"anchor-u1": G})
-    rows, _ = _als_v3(dirs, env)
+    rows, _ = _als(dirs, env)
     assert ("u1", "L1") not in rows
 
 
-def test_als_v3_hidden_negative_review_not_subtracted(dirs, env):
+def test_als_hidden_negative_review_not_subtracted(dirs, env):
     """Scenario: Hidden review exclusion: a hidden negative review no longer lowers a weight."""
     events = [ev("e1", "view", "u1", "L1", h(12)), ev("e2", "view", "u1", "L1", h(11))]
     facts = [_rev("f1", "R1", 1, h(10), user="u1"), _hide("f2", "R1", h(5))]
     write_inputs(dirs[0], events, facts)
     add_consent(dirs[0], {"e1": G, "e2": G})
-    rows, _ = _als_v3(dirs, env)
+    rows, _ = _als(dirs, env)
     assert (rows[("u1", "L1")]["weight"], rows[("u1", "L1")]["interactions"]) == (2.0, 2)
 
 
-def test_als_v3_visible_sibling_review_counts(dirs, env):
+def test_als_visible_sibling_review_counts(dirs, env):
     """Scenario: Hidden review exclusion: a visible earlier review of the same listing still counts."""
     facts = [
         _rev("f1", "R1", 5, h(10), user="u1"),
@@ -249,20 +249,20 @@ def test_als_v3_visible_sibling_review_counts(dirs, env):
     ]
     write_inputs(dirs[0], [_anchor()], facts)
     add_consent(dirs[0], {"anchor-u1": G})
-    rows, _ = _als_v3(dirs, env)
+    rows, _ = _als(dirs, env)
     assert (rows[("u1", "L1")]["weight"], rows[("u1", "L1")]["interactions"]) == (2.0, 1)
 
 
-def test_als_v3_hide_after_as_of_not_applied(dirs, env):
+def test_als_hide_after_as_of_not_applied(dirs, env):
     """Scenario: Hidden review exclusion: a hide recorded after AS_OF is not applied to a dataset."""
     late = AS_OF + timedelta(hours=3)
     facts = [_rev("f1", "R1", 5, h(10), user="u1"), _hide("f2", "R1", h(5), ing=late)]
     write_inputs(dirs[0], [_anchor()], facts)
     add_consent(dirs[0], {"anchor-u1": G})
-    rows, manifest = _als_v3(dirs, env)
+    rows, manifest = _als(dirs, env)
     assert rows[("u1", "L1")]["weight"] == 2.0
     ds = {(x.name, x.version): x for x in registry.load_datasets(settings_registry())}
-    assert manifest["definition_sha256"] == ds[("als_interactions", 3)].sha256
+    assert manifest["definition_sha256"] == ds[("als_interactions", 4)].sha256
 
 
 def settings_registry():
@@ -271,7 +271,7 @@ def settings_registry():
     return ROOT / "registry"
 
 
-def test_als_v3_keeps_consent_filter(dirs, env):
+def test_als_keeps_consent_filter(dirs, env):
     """Scenario: Hidden review exclusion: v3 keeps the consent filter."""
     events = [_anchor("u1"), ev("anchor-u2", "view", "u2", "L9", h(20))]
     facts = [
@@ -280,7 +280,7 @@ def test_als_v3_keeps_consent_filter(dirs, env):
     ]
     write_inputs(dirs[0], events, facts)
     add_consent(dirs[0], {"anchor-u1": G})  # u2 has no consent
-    rows, _ = _als_v3(dirs, env)
+    rows, _ = _als(dirs, env)
     assert {k[0] for k in rows} == {"u1"}
     assert rows[("u1", "L1")]["weight"] == 2.0
 
@@ -297,10 +297,10 @@ def test_each_definition_has_one_locked_version():
     registry.check_lock(reg, views, datasets)
     keys = sorted(x.key for x in [*views, *datasets])
     assert keys == sorted(registry.read_lock(reg)) == [
-        "als_interactions@v3",
+        "als_interactions@v4",
         "item_attributes@v1",
         "item_attributes@v2",
-        "item_popularity@v2",
+        "item_popularity@v3",
         "rank_training@v2",
         "user_activity@v3",
         "user_preferences@v2",
@@ -315,7 +315,7 @@ def test_editing_locked_view_exits_4(dirs, env, redis, registry_copy, monkeypatc
     from featurestore.settings import Settings
 
     write_inputs(dirs[0], facts=[_rev("f1", "R1", 5, h(10))])
-    sql = registry_copy / "sql/item_popularity_v2.sql"
+    sql = registry_copy / "sql/item_popularity_v3.sql"
     sql.write_text(sql.read_text() + "\n-- edited without a version bump\n")
     orig = Settings.from_env.__func__
     monkeypatch.setattr(
@@ -338,8 +338,8 @@ def _table_row(prefix):
     return [ln for ln in _README.splitlines() if ln.startswith(prefix)]
 
 
-def test_readme_view_table_lists_item_popularity_v2_task6():
-    rows = _table_row("| `item_popularity@v2`")
+def test_readme_view_table_lists_item_popularity_task6():
+    rows = _table_row("| `item_popularity@v3`")
     assert len(rows) == 1
     for feat in ("views_7d", "clicks_7d", "add_to_cart_7d", "favorites_current",
                  "review_count", "avg_rating", "ctr_7d"):
@@ -347,10 +347,10 @@ def test_readme_view_table_lists_item_popularity_v2_task6():
     assert "listing_id" in rows[0]
 
 
-def test_readme_dataset_command_row_lists_als_v3_task6():
+def test_readme_dataset_command_row_lists_als_task6():
     rows = _table_row("| `dataset`")
     assert len(rows) == 1
-    assert "als_interactions@v3" in rows[0]
+    assert "als_interactions@v4" in rows[0]
 
 
 def test_readme_documents_review_id_input_task6():
@@ -360,4 +360,56 @@ def test_readme_documents_review_id_input_task6():
 
 def test_readme_explains_hidden_review_exclusion_task6():
     assert _re.search(r"hidden", _README, _re.I)
-    assert "als_interactions@v3" in _README
+    assert "als_interactions@v4" in _README
+
+
+# ---- review-unhide: only the latest moderation fact counts ----
+
+
+def _show(i, rid, at, listing="L1", **kw):
+    return {**_hide(i, rid, at, listing, **kw), "fact": "review_unhidden"}
+
+
+def _both(dirs, env, settings, redis, facts):
+    """(review_count, avg_rating) and the ALS weight of (u1, L1)."""
+    write_inputs(dirs[0], [_anchor(), ev("e1", "view", "u1", "L1", h(20))], facts)
+    add_consent(dirs[0], {"anchor-u1": G, "e1": G})
+    popularity = _view(settings, redis, "item_popularity@v3")["L1"]
+    rows, _ = _als(dirs, env)
+    return popularity["review_count"], popularity["avg_rating"], rows[("u1", "L1")]["weight"]
+
+
+REVIEW = _rev("f1", "R1", 5, h(10), user="u1")
+
+
+def test_a_review_shown_again_counts(dirs, env, settings, redis):
+    facts = [REVIEW, _hide("f2", "R1", h(8)), _show("f3", "R1", h(6))]
+    assert _both(dirs, env, settings, redis, facts) == (1, 5.0, 3.0)
+
+
+def test_a_second_hide_excludes_again(dirs, env, settings, redis):
+    facts = [REVIEW, _hide("f2", "R1", h(8)), _show("f3", "R1", h(6)), _hide("f4", "R1", h(4))]
+    assert _both(dirs, env, settings, redis, facts) == (0, None, 1.0)
+
+
+def test_as_of_between_two_actions(dirs, env, settings, redis):
+    late = AS_OF + timedelta(hours=3)
+    before_show = [REVIEW, _hide("f2", "R1", h(8)), _show("f3", "R1", h(6), ing=late)]
+    assert _both(dirs, env, settings, redis, before_show) == (0, None, 1.0)
+
+
+def test_as_of_after_the_show_and_before_the_second_hide(dirs, env, settings, redis):
+    late = AS_OF + timedelta(hours=3)
+    facts = [REVIEW, _hide("f2", "R1", h(8)), _show("f3", "R1", h(6)), _hide("f4", "R1", h(4), ing=late)]
+    assert _both(dirs, env, settings, redis, facts) == (1, 5.0, 3.0)
+
+
+def test_equal_times_stay_hidden_and_unknown_ids_are_ignored(dirs, env, settings, redis):
+    facts = [
+        REVIEW,
+        _hide("f2", "R1", h(8)),
+        _show("f3", "R1", h(8)),
+        _rev("f5", None, 3, h(9), user="u2"),
+        _show("f6", "R-unknown", h(5)),
+    ]
+    assert _both(dirs, env, settings, redis, facts) == (1, 3.0, 1.0)

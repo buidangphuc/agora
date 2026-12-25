@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -251,7 +252,7 @@ func TestRelayedRecordCarriesKeyTopicAndHeaders(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	auth := identityv1.NewAuthServiceClient(r.conn)
-	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Username: "carol", Password: testPassword, Role: "buyer"})
+	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("carol"), Password: testPassword, Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -316,12 +317,12 @@ func TestKafkaOutageKeepsReadinessAndAuth(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	auth := identityv1.NewAuthServiceClient(r.conn)
-	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Username: "dave", Password: testPassword, Role: "buyer"})
+	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("dave"), Password: testPassword, Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
 	userID := reg.GetResult().GetPrincipal().GetId()
-	if _, err := auth.Login(ctx, &identityv1.LoginRequest{Username: "dave", Password: testPassword}); err != nil {
+	if _, err := auth.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("dave"), Password: testPassword}); err != nil {
 		t.Fatalf("Login with Kafka unreachable = %v, want OK", err)
 	}
 	sessions := identityv1.NewSessionServiceClient(r.conn)

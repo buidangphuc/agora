@@ -2,12 +2,11 @@ FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/web ./packages/web
+COPY contracts/variant-options ./contracts/variant-options
 COPY apps/seller/package.json ./apps/seller/
 RUN npm ci --ignore-scripts -w seller
 COPY apps/seller ./apps/seller
 ENV NEXT_TELEMETRY_DISABLED=1
-ARG NEXT_PUBLIC_APP_ENV=""
-ENV NEXT_PUBLIC_APP_ENV=${NEXT_PUBLIC_APP_ENV}
 ARG NEXT_PUBLIC_GATEWAY_URL=""
 ENV NEXT_PUBLIC_GATEWAY_URL=${NEXT_PUBLIC_GATEWAY_URL}
 ARG NEXT_PUBLIC_MEDIA_BASE_URL=""

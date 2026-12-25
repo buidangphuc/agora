@@ -34,7 +34,11 @@ import {
   listCollections,
   recordView,
 } from "@/lib/gateway/engagement";
-import { getCategory, getStorefront } from "@/lib/gateway/listings";
+import {
+  type ViewListing,
+  getCategory,
+  getStorefront,
+} from "@/lib/gateway/listings";
 import { AlertType, listAlertSubscriptions } from "@/lib/gateway/notification";
 import { getActiveFlashSale } from "@/lib/gateway/promotion";
 import {
@@ -45,7 +49,7 @@ import {
 } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
 import { getImageUrl } from "@/lib/media";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, productJsonLd } from "@/lib/seo";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 
@@ -53,18 +57,22 @@ import { loadListing } from "./data";
 
 export const dynamic = "force-dynamic";
 
+function seoDescription(listing: ViewListing): string {
+  return (
+    listing.description.trim() ||
+    `Mua ${listing.title} giá ${listing.price.toLocaleString("vi-VN")} ₫ trên Agora.`
+  );
+}
+
 export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await props.params;
   const listing = await loadListing(id).catch(() => null);
   if (!listing) return {};
-  const price = `${listing.price.toLocaleString("vi-VN")} ₫`;
   return pageMetadata({
     title: listing.title,
-    description:
-      listing.description.trim() ||
-      `Mua ${listing.title} giá ${price} trên Agora.`,
+    description: seoDescription(listing),
     path: `/listing/${id}`,
     type: "product",
     image: listing.imageUrl,
@@ -127,6 +135,11 @@ export default async function ProductDetailPage(props: {
 
   const flashSaleCampaign =
     flashSale.active && flashSale.campaign ? flashSale.campaign : null;
+  const saleApplies =
+    flashSaleCampaign !== null &&
+    (!flashSaleCampaign.variantId ||
+      flashSaleCampaign.variantId === resolved.id) &&
+    flashSaleCampaign.salePrice < resolved.price;
   // Existing alert subscriptions for this listing, keyed by type, so the
   // toggles reflect current state.
   const listingSubs = alertSubs.filter((s) => s.listingId === params.id);
@@ -174,6 +187,17 @@ export default async function ProductDetailPage(props: {
       }}
       initialVariantId={resolved.id}
     >
+      <script type="application/ld+json">
+        {productJsonLd({
+          title: listing.title,
+          description: seoDescription(listing),
+          path: `/listing/${params.id}`,
+          images,
+          price: saleApplies ? flashSaleCampaign.salePrice : resolved.price,
+          inStock: resolved.stock > 0,
+          rating: ratingSummary,
+        })}
+      </script>
       <div className="space-y-6 md:space-y-8">
         <TrackViewItem listingId={listing.id} path={`/listing/${listing.id}`} />
 
@@ -309,6 +333,7 @@ export default async function ProductDetailPage(props: {
           <SpecsSection
             categoryName={category?.name}
             hasSku={listing.variants.some((v) => v.sku !== "")}
+            variants={listing.variants}
             description={listing.description}
           />
           <ReviewSection

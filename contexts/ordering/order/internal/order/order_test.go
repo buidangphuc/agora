@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 type mockOrderServiceRepo struct {
@@ -85,17 +86,17 @@ func etaService(t *testing.T, now time.Time) *order.OrderService {
 func TestOrderService_CalculateShippingFee(t *testing.T) {
 	s := newSvc(t, nil, nil, nil, nil, nil, nil, nil)
 
-	fee, isFree, _, _, _ := s.CalculateShippingFee("Hà Nội", 600000)
+	fee, isFree, _, _, _ := s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, 600000)
 	if !isFree || fee != 0 {
 		t.Errorf("expected free shipping, got fee %d", fee)
 	}
 
-	fee, isFree, _, _, _ = s.CalculateShippingFee("Hà Nội", 200000)
+	fee, isFree, _, _, _ = s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, 200000)
 	if isFree || fee != 20000 {
 		t.Errorf("expected 20000, got fee %d", fee)
 	}
 
-	fee, isFree, _, _, _ = s.CalculateShippingFee("Đà Nẵng", 200000)
+	fee, isFree, _, _, _ = s.CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 200000)
 	if isFree || fee != 35000 {
 		t.Errorf("expected 35000, got fee %d", fee)
 	}
@@ -103,7 +104,7 @@ func TestOrderService_CalculateShippingFee(t *testing.T) {
 
 func TestShippingETAHoChiMinhTwoDays(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	_, _, _, days, at := etaService(t, now).CalculateShippingFee("Hồ Chí Minh", 300000)
+	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HO_CHI_MINH, 300000)
 	if days != 2 {
 		t.Errorf("Address and ETA: Hồ Chí Minh is delivered in 2 days: days=%d", days)
 	}
@@ -114,7 +115,7 @@ func TestShippingETAHoChiMinhTwoDays(t *testing.T) {
 
 func TestShippingETAHaNoiTwoDays(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	_, _, _, days, at := etaService(t, now).CalculateShippingFee("Hà Nội", 300000)
+	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, 300000)
 	if days != 2 {
 		t.Errorf("Address and ETA: Hà Nội is delivered in 2 days: days=%d", days)
 	}
@@ -125,7 +126,7 @@ func TestShippingETAHaNoiTwoDays(t *testing.T) {
 
 func TestShippingETAOtherCityFourDays(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	_, _, _, days, at := etaService(t, now).CalculateShippingFee("Đà Nẵng", 300000)
+	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 300000)
 	if days != 4 {
 		t.Errorf("Address and ETA: Any other city is delivered in 4 days: days=%d", days)
 	}
@@ -136,7 +137,7 @@ func TestShippingETAOtherCityFourDays(t *testing.T) {
 
 func TestShippingETAIsHoChiMinhCalendarDate(t *testing.T) {
 	now := time.Date(2026, 10, 16, 18, 0, 0, 0, time.UTC)
-	_, _, _, _, at := etaService(t, now).CalculateShippingFee("Đà Nẵng", 300000)
+	_, _, _, _, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 300000)
 	loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
 	if err != nil {
 		t.Fatalf("load tz: %v", err)
@@ -148,7 +149,7 @@ func TestShippingETAIsHoChiMinhCalendarDate(t *testing.T) {
 
 func TestShippingETAIndependentOfFreeShipping(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	fee, isFree, _, days, at := etaService(t, now).CalculateShippingFee("Đà Nẵng", 600000)
+	fee, isFree, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 600000)
 	if fee != 0 || !isFree {
 		t.Errorf("Address and ETA: Free shipping does not change the delivery time: fee=%d free=%v", fee, isFree)
 	}
@@ -160,23 +161,23 @@ func TestShippingETAIndependentOfFreeShipping(t *testing.T) {
 func TestShippingFeeAmountsUnchanged(t *testing.T) {
 	s := etaService(t, time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC))
 	cases := []struct {
-		city     string
+		province identityv1.Province
 		subtotal int64
 		fee      int64
 		free     bool
 	}{
-		{"Hà Nội", 200000, 20000, false},
-		{"Đà Nẵng", 200000, 35000, false},
-		{"Đà Nẵng", 500000, 0, true},
-		{"Hà Nội", 500000, 0, true},
-		{"Hà Nội", 499999, 20000, false},
-		{"Đà Nẵng", 499999, 35000, false},
-		{"Hà Nội", 0, 20000, false},
+		{identityv1.Province_PROVINCE_HA_NOI, 200000, 20000, false},
+		{identityv1.Province_PROVINCE_DA_NANG, 200000, 35000, false},
+		{identityv1.Province_PROVINCE_DA_NANG, 500000, 0, true},
+		{identityv1.Province_PROVINCE_HA_NOI, 500000, 0, true},
+		{identityv1.Province_PROVINCE_HA_NOI, 499999, 20000, false},
+		{identityv1.Province_PROVINCE_DA_NANG, 499999, 35000, false},
+		{identityv1.Province_PROVINCE_HA_NOI, 0, 20000, false},
 	}
 	for _, c := range cases {
-		fee, free, _, _, _ := s.CalculateShippingFee(c.city, c.subtotal)
+		fee, free, _, _, _ := s.CalculateShippingFee(c.province, c.subtotal)
 		if fee != c.fee || free != c.free {
-			t.Errorf("Address and ETA: Fee amounts are unchanged: %s/%d got fee=%d free=%v want fee=%d free=%v", c.city, c.subtotal, fee, free, c.fee, c.free)
+			t.Errorf("Address and ETA: Fee amounts are unchanged: %s/%d got fee=%d free=%v want fee=%d free=%v", c.province, c.subtotal, fee, free, c.fee, c.free)
 		}
 	}
 }
@@ -490,8 +491,14 @@ func (m *mockOrderServiceRepo) ClearVoucherSettleState(context.Context, string, 
 	return false, nil
 }
 
-func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.FlashReleaseCursor, int) ([]store.Order, error) {
+func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
 	return nil, nil
 }
 
 func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
+
+func (*mockOrderServiceRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*mockOrderServiceRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }

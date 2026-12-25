@@ -19,7 +19,7 @@ import (
 func TestTheEventsThatOrderProducesMoveTheRightMoney(t *testing.T) {
 	p, l := fake.NewInMemoryPaymentRepository(), fake.NewInMemoryLedgerRepository()
 	svc, err := payment.NewService(p, fake.NewInMemoryWalletRepository(l), noOrders{}, quiet,
-		fake.NewInMemoryTxWriter(p), l, fake.NewInMemorySettlementLedger(p, l), payment.WithCommissionRate(500))
+		fake.NewInMemoryTxWriter(p), fake.NewInMemoryAttemptStore(p, fake.NewInMemoryTxWriter(p)), l, fake.NewInMemorySettlementLedger(p, l), payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)
 	}

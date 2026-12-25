@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -49,22 +48,6 @@ func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) []string {
 		t.Fatalf("read columns of %s: %v", table, err)
 	}
 	return out
-}
-
-func TestOutboxMigrationMatchesSDKSchema(t *testing.T) {
-	sql, err := outbox.SchemaSQL(outboxTable)
-	if err != nil {
-		t.Fatalf("SchemaSQL: %v", err)
-	}
-	sdk := openPool(t, testkit.EmptyDB(t).Owner)
-	if _, err := sdk.Exec(t.Context(), sql); err != nil {
-		t.Fatalf("apply SchemaSQL: %v", err)
-	}
-	want := schemaObjects(t, sdk, outboxTable)
-	got := schemaObjects(t, newTestPool(t), outboxTable)
-	if len(want) == 0 || !slices.Equal(got, want) {
-		t.Fatalf("%s differs from outbox.SchemaSQL:\n--- got\n%s\n--- want\n%s", outboxTable, strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
 }
 
 func TestMigrationFolder(t *testing.T) {
@@ -249,9 +232,9 @@ func TestReservationExpiresAtColumn(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
 	now := time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	rrepo := store.NewPostgresReservationRepository(pool)
-	v, err := vrepo.Create(ctx, store.Voucher{Code: "EXP1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 10, PerUserLimit: 1, Active: true}, voucherEvent)
+	v, err := vrepo.Create(ctx, store.Voucher{Code: "EXP1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 10, PerUserLimit: 1, Active: true})
 	if err != nil {
 		t.Fatalf("voucher create: %v", err)
 	}
@@ -308,8 +291,8 @@ func TestReservationExpiresAtColumn(t *testing.T) {
 func TestVoucherPerUserFieldsRoundTrip(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
-	if _, err := vrepo.Create(ctx, store.Voucher{Code: "PU3", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 10, PerUserLimit: 3, NewUserOnly: true, Active: true}, voucherEvent); err != nil {
+	vrepo := store.NewPostgresVoucherRepository(pool)
+	if _, err := vrepo.Create(ctx, store.Voucher{Code: "PU3", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 10, PerUserLimit: 3, NewUserOnly: true, Active: true}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	got, err := vrepo.GetByCode(ctx, "PU3")
@@ -318,5 +301,24 @@ func TestVoucherPerUserFieldsRoundTrip(t *testing.T) {
 	}
 	if got.PerUserLimit != 3 || !got.NewUserOnly || got.OwnerUserID != "" || got.Kind != store.VoucherKindStandard {
 		t.Fatalf("round trip = per_user_limit %d new_user_only %v owner %q kind %d, want 3 true '' STANDARD", got.PerUserLimit, got.NewUserOnly, got.OwnerUserID, got.Kind)
+	}
+}
+
+// Scenario: Creating a voucher or a campaign publishes nothing.
+func TestCreatesWorkWithoutTheOutboxTable(t *testing.T) {
+	pool := newTestPool(t)
+	var tables int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename = 'promotion_outbox'`).Scan(&tables); err != nil || tables != 0 {
+		t.Fatalf("promotion_outbox tables = %d err=%v, want 0", tables, err)
+	}
+	if _, err := store.NewPostgresVoucherRepository(pool).Create(t.Context(), store.Voucher{Code: "NOBOX", Scope: 2}); err != nil {
+		t.Fatalf("create voucher: %v", err)
+	}
+	campaigns := store.NewPostgresFlashSaleRepository(pool)
+	if _, err := campaigns.Create(t.Context(), store.FlashSaleCampaign{ListingID: "l-1", SalePrice: 1, StockCap: 1}); err != nil {
+		t.Fatalf("create campaign: %v", err)
+	}
+	if _, created, err := campaigns.CreateIdempotent(t.Context(), "admin-a", "no-outbox-key", "h", store.FlashSaleCampaign{ListingID: "l-2", SalePrice: 1, StockCap: 1}, time.Now()); err != nil || !created {
+		t.Fatalf("create campaign with a key: created=%v err=%v", created, err)
 	}
 }

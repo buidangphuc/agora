@@ -5,8 +5,9 @@
  * orders.ts / cart.ts. No business logic lives here: discounts are computed by
  * promotion; this module just forwards and maps proto → plain view types.
  */
-import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import "server-only";
+
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 
 import {
   discountTypeText,
@@ -68,7 +69,7 @@ export interface ViewVoucher {
 
 export interface VoucherPreview {
   valid: boolean;
-  reason: string;
+  refusal: VoucherRefusal;
   discountAmount: number;
   voucherId: string;
 }
@@ -157,14 +158,14 @@ export async function previewVoucher(
     });
     return {
       valid: res.valid,
-      reason: res.reason,
+      refusal: res.refusal,
       discountAmount: Number(res.discountAmount),
       voucherId: res.voucherId,
     };
   } catch {
     return {
       valid: false,
-      reason: GENERIC_ERROR_MESSAGE,
+      refusal: VoucherRefusal.UNAVAILABLE,
       discountAmount: 0,
       voucherId: "",
     };

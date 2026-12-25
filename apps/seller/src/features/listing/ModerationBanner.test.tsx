@@ -1,3 +1,5 @@
+import type { ViewModeration } from "@/lib/gateway/listings";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -39,7 +41,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-function listing(status: string, moderation?: Record<string, string>) {
+function listing(status: string, moderation?: ViewModeration) {
   return {
     id: "l1000000000",
     title: "Phone",
@@ -56,7 +58,7 @@ function listing(status: string, moderation?: Record<string, string>) {
   };
 }
 
-async function open(status: string, moderation?: Record<string, string>) {
+async function open(status: string, moderation?: ViewModeration) {
   vi.mocked(getListing).mockResolvedValue(listing(status, moderation) as never);
   const ui = await SellerEditPage({ params: Promise.resolve({ id: "l1" }) });
   return render(ui as never);
@@ -89,7 +91,7 @@ describe("seller edit page moderation banner", () => {
   // Scenario: Moderation UI: Rejected listing shows reason and note
   it("shows the rejected reason and note", async () => {
     const { container } = await open("rejected", {
-      reasonCode: "counterfeit",
+      reason: ModerationReason.COUNTERFEIT,
       note: "Ảnh là hàng nhái",
       decidedAt: "2026-10-16T00:00:00Z",
     });
@@ -103,7 +105,7 @@ describe("seller edit page moderation banner", () => {
   // Scenario: Moderation UI: Banned listing is read-only
   it("banned renders the form read-only", async () => {
     const { container } = await open("banned", {
-      reasonCode: "counterfeit",
+      reason: ModerationReason.COUNTERFEIT,
       note: "Ảnh là hàng nhái",
       decidedAt: "2026-10-16T00:00:00Z",
     });
@@ -133,14 +135,16 @@ describe("seller edit page moderation banner", () => {
     expect(titleDisabled(container)).toBe(false);
   });
 
-  // Scenario: Moderation UI: Unknown reason code is shown raw
-  it("falls back to the raw reason code", async () => {
+  // Scenario: Moderation UI: Unknown reason has a generic label
+  it("shows a reason that this build does not know as unknown", async () => {
     await open("rejected", {
-      reasonCode: "new_reason_x",
+      reason: 99 as ModerationReason,
       note: "",
       decidedAt: "2026-10-16T00:00:00Z",
     });
-    expect(screen.getByText(/new_reason_x/)).toBeTruthy();
+    expect(
+      screen.getByText("Tin đăng bị từ chối: Lý do không xác định."),
+    ).toBeTruthy();
   });
 
   // Scenario: Moderation UI: Screen flags never reach a seller surface (page side)

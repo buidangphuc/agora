@@ -20,9 +20,9 @@ and copies `<origin>/s/<shortCode>` to the clipboard.
 
 #### Scenario: S2 Buyer has no code yet (boundary)
 - **WHEN** a signed-in buyer without a referral code opens the page
-- **THEN** the system SHALL render "Chia sẻ link mời" disabled and keep the "generate code" button
+- **THEN** the system SHALL render "Chia sẻ link mời" disabled and offer no button that creates a code
 - **AND** the system SHALL call no `CreateShareLink`
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S2 renders the invite button disabled and keeps generate-code when there is no code`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S2 renders the invite button disabled and offers no generate-code when there is no code`
 
 #### Scenario: S3 Share link creation fails (error)
 - **WHEN** `CreateShareLink` fails with an error

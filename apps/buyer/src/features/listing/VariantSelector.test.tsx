@@ -29,6 +29,7 @@ function v(over: Partial<ViewVariant>): ViewVariant {
     price: 0,
     stock: 10,
     imageUrl: "",
+    options: [],
     ...over,
   };
 }

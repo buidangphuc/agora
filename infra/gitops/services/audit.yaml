@@ -21,4 +21,4 @@ secrets:
   enabled: true
   keys: [DATABASE_URL]
 networkPolicy:
-  allowFrom: [gateway, listing, engagement, identity, order, payment, promotion, verification]
+  allowFrom: [gateway, listing, engagement, identity, order, payment, promotion, verification, referral]

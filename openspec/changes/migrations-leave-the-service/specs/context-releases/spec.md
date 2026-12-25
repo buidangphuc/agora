@@ -5,8 +5,9 @@
 `tools/devenv/deploy.py <env> <context>...` SHALL write
 `envs/<env>/releases/<context>.yaml` in `ci/gitops` through the one writer. It SHALL change nothing in the cluster itself except asking ArgoCD to read
 Git again or to stop a sync. An unknown environment or context, or a context without settings in the environment, SHALL fail before anything is written. The migration image of a context SHALL be
-built once per release when a changed service of it has a database. The same code SHALL give a Go service the same image, with or without a build cache: the image SHALL hold no
-time and no provenance record, so that a release with only new SQL restarts no pod. A release SHALL count as healthy only when the Application runs its migration image too.
+built once per release when a changed service of it has a database. The same code SHALL give a Go service the same image, and the same runner and SQL SHALL give a
+context the same migration image, with or without a build cache: an image SHALL hold no time and no provenance record, so that a release with only new SQL restarts no pod
+and a release without new SQL can be rolled back. A release SHALL count as healthy only when the Application runs its migration image too.
 
 #### Scenario: A release names the services and the settings of one context
 
@@ -32,8 +33,8 @@ time and no provenance record, so that a release with only new SQL restarts no p
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_an_sql_change_releases_a_new_migration_image`
 
 #### Scenario: The same code gives the same image
-- **WHEN** a Go service is built again and only SQL, or nothing, has changed
-- **THEN** its image has the same tag as before
+- **WHEN** a Go service is built again and only SQL, or nothing, has changed, or a migration image is built again from the same runner and SQL
+- **THEN** the image has the same tag as before
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_same_code_gives_the_same_image`
 
 #### Scenario: A release waits for its migration image

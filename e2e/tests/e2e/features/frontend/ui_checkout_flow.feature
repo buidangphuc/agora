@@ -33,3 +33,16 @@ Feature: Checkout wizard - shell, URL state, address, shipping, payment and summ
     And the buyer goes to the "payment" checkout step
     And the buyer applies the code "SAVE10" on the payment step
     Then the continue action and the total row did not move
+
+  Scenario Outline: A refused voucher shows its Vietnamese text at checkout
+    Given a d2 buyer has a cart with one item priced 300000 and stock 50
+    And a platform voucher that is refused as "<voucher>"
+    When the buyer opens the checkout page
+    And the buyer goes to the "payment" checkout step
+    And the buyer applies that code on the payment step
+    Then the platform voucher field shows the refusal "<text>" and no discount
+
+    Examples:
+      | voucher       | text                                                 |
+      | expired       | Mã giảm giá đã hết hạn.                              |
+      | below-minimum | Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá. |

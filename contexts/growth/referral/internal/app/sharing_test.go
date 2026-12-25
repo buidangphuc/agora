@@ -150,7 +150,7 @@ func TestKafkaOutageKeepsReadiness(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	client := sharingv1.NewSharingServiceClient(r.conn)
-	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"})
+	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l1"})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -252,7 +252,7 @@ func TestCallLogsCarryNoLinkData(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	res, err := sharingv1.NewSharingServiceClient(r.conn).CreateShareLink(principal(ctx, "user-1"),
-		&sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "listing-8f3a9c", Utm: map[string]string{"campaign": "Secret title"}},
+		&sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "listing-8f3a9c", Utm: map[string]string{"campaign": "Secret title"}},
 		grpc.WaitForReady(true))
 	if err != nil {
 		t.Fatalf("CreateShareLink: %v", err)
@@ -292,7 +292,7 @@ func TestAnonymousCallIsLoggedAndServed(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	client := sharingv1.NewSharingServiceClient(r.conn)
-	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"}, grpc.WaitForReady(true))
+	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l1"}, grpc.WaitForReady(true))
 	if err != nil {
 		t.Fatalf("CreateShareLink: %v", err)
 	}
@@ -386,7 +386,7 @@ func TestBootWithoutCollectorWhenOTelOff(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if _, err := sharingv1.NewSharingServiceClient(r.conn).CreateShareLink(ctx,
-		&sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"}, grpc.WaitForReady(true)); err != nil {
+		&sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l1"}, grpc.WaitForReady(true)); err != nil {
 		t.Fatalf("CreateShareLink: %v", err)
 	}
 	r.stop(t)

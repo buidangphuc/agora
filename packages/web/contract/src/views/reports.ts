@@ -3,6 +3,7 @@ import {
   type Report,
   ReportStatus,
 } from "../generated/platform/engagement/v1/engagement_pb";
+import type { ModerationReason } from "../generated/platform/listing/v1/listing_pb";
 
 export type ReportStatusName = "open" | "actioned" | "dismissed";
 
@@ -18,7 +19,7 @@ export type ReportErrorStatus =
 export interface ReportView {
   id: string;
   listingId: string;
-  reasonCode: string;
+  reason: ModerationReason;
   note: string;
   reporterId: string;
   status: ReportStatusName | "unknown";
@@ -38,7 +39,7 @@ export function mapReport(r: Report): ReportView {
   return {
     id: r.id,
     listingId: r.targetId,
-    reasonCode: r.reasonCode,
+    reason: r.reason,
     note: r.note,
     reporterId: r.reporterId,
     status: STATUS_NAMES[r.status] ?? "unknown",

@@ -19,6 +19,7 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
+from src.api.services import address_units
 
 ENGAGEMENT = "/platform.engagement.v1.EngagementService"
 ORDER = "/platform.order.v1.OrderService"
@@ -57,9 +58,7 @@ def pending_order_for(world: Any, buyer: Any, listing_id: str) -> str:
             "recipientName": "Nguyen Van A",
             "phone": "0912345678",
             "street": "29 Lieu Giai",
-            "city": "Ha Noi",
-            "ward": "Phuong Lieu Giai",
-            "district": "Quan Ba Dinh",
+            **address_units(),
             "isDefault": True,
         },
     )  # an existing address is fine; the response is not asserted

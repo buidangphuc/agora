@@ -28,6 +28,19 @@ No pod at all in `agora-<env>`: the environment is off. `envs/<env>/state.yaml` 
    and for `ai` also `valkey` and `qdrant`. `kubectl -n $NS get pods`.
 4. Recent change? `kubectl -n argocd get application dev-$SVC -o wide`, and the history of the release file in `ci/gitops`.
 
+## Find one request or one order in the logs
+
+Local stack only, with the profile `observability`: open Grafana (`http://localhost:3003`), Explore, data source `Loki`. The lines of the last 24 hours
+are there, of every service of the compose project.
+
+1. Get the request id. The access log of the web app that served the page ends with `request_id=<id>`; an API caller finds it in the response header
+   `X-Request-Id`. For an order, start with the order id.
+2. Search all services at once: `{service=~".+"} |= "<request id or order id>"`. Narrow it with one service: `{service="order"} |= "<id>"`.
+3. The lines of an event consumer hold the request id of the request that caused the event, so the same search shows them.
+4. The field `trace_id` of a `gateway` line opens the trace in Jaeger: `http://localhost:16686/trace/<trace_id>`.
+
+In a cluster there is no log store: use `kubectl -n $NS logs deploy/$SVC --since=1h | grep <id>` per service.
+
 ## Alerts
 
 Nothing deploys Prometheus and Alertmanager at the moment (`infra/gitops/platform/README.md`), so no alert fires. What the rules mean:

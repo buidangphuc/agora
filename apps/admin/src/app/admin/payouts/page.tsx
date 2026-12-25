@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { PayoutsView } from "@/features/admin/PayoutsView";
 import { parsePayoutParams } from "@/features/admin/domain/payoutParams";
 import { listPayouts } from "@/lib/gateway/payouts";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

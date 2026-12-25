@@ -159,6 +159,10 @@ describe("requestDeletionAction", () => {
       "Chưa thể xóa tài khoản: còn yêu cầu trả hàng chưa xử lý xong.",
     ],
     [
+      ["WALLET_DEBT"],
+      "Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua.",
+    ],
+    [
       ["OPEN_ORDERS", "WALLET_BALANCE", "PENDING_PAYOUTS"],
       "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.",
     ],

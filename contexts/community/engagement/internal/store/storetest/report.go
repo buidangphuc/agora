@@ -29,7 +29,7 @@ func (r *FakeReportRepository) SeedReport(rep store.Report) {
 		rep.TargetType = "LISTING"
 	}
 	if rep.ReasonCode == "" {
-		rep.ReasonCode = "SPAM"
+		rep.ReasonCode = "scam"
 	}
 	if rep.Status == "" {
 		rep.Status = store.ReportStatusOpen

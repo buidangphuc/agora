@@ -43,6 +43,5 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 - The seller app is not wired into ArgoCD: no environment has settings for it (`infra/gitops/README.md`). `admin` runs in `dev`, whose gateway trusts it. `TRUSTED_PROXIES` in `infra/gitops/services/gateway.yaml` names only `buyer`, so an environment with the seller app must set it too, or the gateway records its pod IP instead of the browser IP on login and refresh.
 - No single sign-on (gap G8 in `docs/frontend/gaps.md`): users sign in once per app until identity offers a one-time hand-off RPC; admin stays excluded from any hand-off.
 - Gateway helpers, auth forms, UI facades are duplicated in the three apps until promoted; a fix in one must be repeated in the others.
-- Seller and admin `OTEL_SERVICE_NAME` default to `buyer`, so their gateway calls look like the buyer app until each environment sets it.
 - The admin and seller e2e scenarios target the new hosts but have not all run end to end against them; the containerised e2e runner does not set `ADMIN_BASE_URL`.
 

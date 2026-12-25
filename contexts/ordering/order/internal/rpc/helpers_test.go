@@ -109,6 +109,7 @@ func newSvc(
 		order.WithSagaRepository(fake.NewInMemorySagaRepository()),
 		order.WithPromotionClient(idlePromotion{}),
 		order.WithOrderFlashSaleClient(idleFlash{}),
+		order.WithXuClient(idleXu{}),
 	}, opts...)
 	svc, err := order.NewOrderService(orders, carts, returns, ships, domain, addrClient, logger, all...)
 	if err != nil {
@@ -180,4 +181,22 @@ type unwiredShipper struct{}
 
 func (unwiredShipper) ShipOrder(context.Context, string, []store.OrderStatus, store.Shipment) (store.Order, store.Shipment, error) {
 	return store.Order{}, store.Shipment{}, errors.New("order shipper not wired in this test")
+}
+
+type idleXu struct{}
+
+func (idleXu) GetXuBalance(context.Context, *promotionv1.GetXuBalanceRequest, ...grpc.CallOption) (*promotionv1.GetXuBalanceResponse, error) {
+	return &promotionv1.GetXuBalanceResponse{}, nil
+}
+
+func (idleXu) HoldXu(context.Context, *promotionv1.HoldXuRequest, ...grpc.CallOption) (*promotionv1.HoldXuResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "idle xu fake")
+}
+
+func (idleXu) BindXu(context.Context, *promotionv1.BindXuRequest, ...grpc.CallOption) (*promotionv1.BindXuResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "idle xu fake")
+}
+
+func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "idle xu fake")
 }

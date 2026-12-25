@@ -1,13 +1,12 @@
 """Steps for frontend/discovery_ui.feature (ui-phase-discovery).
 
 Listings are seeded through the gateway under a unique keyword and waited for in the search index.
-Image requests to the object store are intercepted so cards render slow pictures without a MinIO
-upload. Assertions are on the rendered page.
+Pictures are uploaded to the object store; the slow picture scenario only delays their requests.
+Assertions are on the rendered page.
 """
 
 from __future__ import annotations
 
-import base64
 import time
 import uuid
 
@@ -23,14 +22,13 @@ from src.models import Listing, User
 from src.pages import HomePage, SearchPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
+from tests.e2e.support.listing_images import upload_png
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 BASE = SETTINGS.base_url.rstrip("/")
-_PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-)
 _INDEX_WAIT_S = 90
+_IMAGE_DELAY_MS = 2500
 _RESULTS = '[data-testid="search-results"]'
 _CARDS = f"{_RESULTS} > .grid > div"
 
@@ -38,19 +36,6 @@ _CARDS = f"{_RESULTS} > .grid > div"
 # ── helpers ──────────────────────────────────────────────────────────────
 def _search(world: World) -> SearchPage:
     return world.get_page(PageName.SEARCH)  # type: ignore[return-value]
-
-
-def _install_image_route(world: World) -> None:
-    """Serve every object-store image as a real PNG, after `image_delay_ms` when set."""
-
-    def serve(route) -> None:  # noqa: ANN001
-        delay = world.state.extra.get("image_delay_ms", 0)
-        if delay:
-            world.page.wait_for_timeout(delay)
-        route.fulfill(status=200, content_type="image/png", body=_PNG)
-
-    world.page.route("**/listing-images/**", serve)
-    world.add_cleanup(lambda: world.page.unroute_all(behavior="ignoreErrors"))
 
 
 def _seed_indexed(world: World, specs: list[dict], prefix: str = "zd1") -> str:
@@ -70,10 +55,9 @@ def _seed_indexed(world: World, specs: list[dict], prefix: str = "zd1") -> str:
             description="Sản phẩm seed tự động cho Discovery E2E.",
         )
         lid = svc.create_listing(listing)
-        keys = spec.get("image_keys")
-        if keys:
+        if spec.get("image"):
             current = svc.get_listing(lid)
-            current["imageKeys"] = keys
+            current["imageKeys"] = [upload_png(svc)]
             svc.post("/platform.listing.v1.ListingService/UpdateListing", {"listing": current})
     api = BaseService()
     deadline = time.time() + _INDEX_WAIT_S
@@ -111,16 +95,17 @@ def _wait_cards(world: World, minimum: int = 1) -> None:
 # ── Seeding steps ────────────────────────────────────────────────────────
 @given("listings with images are indexed under one keyword")
 def listings_with_images(world: World) -> None:
-    _install_image_route(world)
-    kw = uuid.uuid4().hex[:8]
-    _seed_indexed(
-        world, [{"price": 150_000, "image_keys": [f"e2e/{kw}/{i}.png"]} for i in range(8)]
-    )
+    _seed_indexed(world, [{"price": 150_000, "image": True} for _ in range(8)])
 
 
 @given("the listing images load slowly")
 def images_slow(world: World) -> None:
-    world.state.extra["image_delay_ms"] = 2500
+    def delay(route) -> None:  # noqa: ANN001
+        world.page.wait_for_timeout(_IMAGE_DELAY_MS)
+        route.continue_()
+
+    world.page.route("**/listing-images/**", delay)
+    world.add_cleanup(lambda: world.page.unroute_all(behavior="ignoreErrors"))
 
 
 # ── Card and grid ────────────────────────────────────────────────────────

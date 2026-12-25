@@ -6,12 +6,11 @@ API and asserts the status verification produced: 403 for a non-admin reviewer.
 
 from __future__ import annotations
 
-import uuid
-
 import httpx
 from pytest_bdd import given, parsers, then, when
 
 from src.api.services.verification_service import VerificationService
+from src.utils import data as fake
 from tests.e2e.support import kyc_documents_support as kyc
 from tests.e2e.support.world import World
 
@@ -19,7 +18,7 @@ PASSWORD = "Sup3r-secret-pass!"
 
 
 def _register_and_submit(world: World, role: str) -> None:
-    username = f"e2e_{role}_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     token = world.service_factory.auth.register(username, PASSWORD, role=role)
     sub_id, _, _ = kyc.submit_with_uploads(VerificationService(token=token), 1)
     world.state.extra["kyc_owner_token"] = token

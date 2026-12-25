@@ -36,23 +36,32 @@ func (r *PostgresShareLinkRepo) Create(ctx context.Context, link *sharelink.Shar
 	if err != nil {
 		return nil, err
 	}
-	const q = `
-		INSERT INTO share_links
-			(short_code, target_type, target_id, utm, og_title, og_description, og_image_url, created_by, click_count, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, NOW())
-		ON CONFLICT (short_code) DO NOTHING
-		RETURNING created_at`
-	var createdAt time.Time
+	var key *string
+	if link.DedupeKey != "" {
+		key = &link.DedupeKey
+	}
+	var stored *sharelink.ShareLink
 	err = postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		if link.CreatedBy != "" {
 			if err := lockLiveUser(ctx, tx, r.tombstoneSecret, link.CreatedBy); err != nil {
 				return err
 			}
 		}
-		return tx.QueryRow(ctx, q,
+		stored, err = scanShareLink(tx.QueryRow(ctx, `
+			INSERT INTO share_links
+				(short_code, target_type, target_id, utm, og_title, og_description, og_image_url, created_by, dedupe_key)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			ON CONFLICT DO NOTHING
+			RETURNING `+shareLinkColumns,
 			link.ShortCode, link.TargetType, link.TargetID, raw,
-			link.OgTitle, link.OgDescription, link.OgImageURL, link.CreatedBy,
-		).Scan(&createdAt)
+			link.OgTitle, link.OgDescription, link.OgImageURL, link.CreatedBy, key))
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		stored, err = scanShareLink(tx.QueryRow(ctx, `
+			UPDATE share_links SET last_used_at = NOW() WHERE dedupe_key = $1
+			RETURNING `+shareLinkColumns, key))
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharelink.ErrShortCodeExists
@@ -63,35 +72,21 @@ func (r *PostgresShareLinkRepo) Create(ctx context.Context, link *sharelink.Shar
 	if err != nil {
 		return nil, err
 	}
-	stored := *link
-	stored.UTM = make(map[string]string, len(utm))
-	for k, v := range utm {
-		stored.UTM[k] = v
-	}
-	stored.ClickCount = 0
-	stored.CreatedAt = createdAt
-	return &stored, nil
+	return stored, nil
 }
 
-func (r *PostgresShareLinkRepo) Resolve(ctx context.Context, shortCode string) (*sharelink.ShareLink, error) {
-	const q = `
-		UPDATE share_links
-		SET click_count = click_count + 1
-		WHERE short_code = $1
-		RETURNING short_code, target_type, target_id, utm, og_title, og_description, og_image_url, created_by, click_count, created_at`
+const shareLinkColumns = `short_code, target_type, target_id, utm, og_title, og_description, og_image_url, created_by, click_count, created_at`
+
+func scanShareLink(row pgx.Row) (*sharelink.ShareLink, error) {
 	var (
 		link sharelink.ShareLink
 		raw  []byte
 	)
-	err := r.pool.QueryRow(ctx, q, shortCode).Scan(
+	if err := row.Scan(
 		&link.ShortCode, &link.TargetType, &link.TargetID, &raw,
 		&link.OgTitle, &link.OgDescription, &link.OgImageURL, &link.CreatedBy,
 		&link.ClickCount, &link.CreatedAt,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, sharelink.ErrShareLinkNotFound
-	}
-	if err != nil {
+	); err != nil {
 		return nil, err
 	}
 	link.UTM = map[string]string{}
@@ -101,4 +96,53 @@ func (r *PostgresShareLinkRepo) Resolve(ctx context.Context, shortCode string) (
 		}
 	}
 	return &link, nil
+}
+
+func (r *PostgresShareLinkRepo) Resolve(ctx context.Context, shortCode string) (*sharelink.ShareLink, error) {
+	link, err := scanShareLink(r.pool.QueryRow(ctx, `
+		UPDATE share_links
+		SET click_count = click_count + 1, last_used_at = NOW()
+		WHERE short_code = $1
+		RETURNING `+shareLinkColumns, shortCode))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, sharelink.ErrShareLinkNotFound
+	}
+	return link, err
+}
+
+func (r *PostgresShareLinkRepo) ListByCreator(ctx context.Context, userID string, limit, offset int) ([]*sharelink.ShareLink, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT `+shareLinkColumns+`
+		FROM share_links WHERE created_by = $1 AND created_by <> ''
+		ORDER BY created_at DESC, short_code
+		LIMIT $2 OFFSET $3`, userID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*sharelink.ShareLink, error) { return scanShareLink(row) })
+}
+
+func (r *PostgresShareLinkRepo) Delete(ctx context.Context, userID, shortCode string) error {
+	tag, err := r.pool.Exec(ctx, `
+		DELETE FROM share_links
+		WHERE short_code = $1 AND created_by = $2 AND created_by <> '' AND target_type <> 'referral'`, shortCode, userID)
+	if err != nil || tag.RowsAffected() == 1 {
+		return err
+	}
+	var invite bool
+	if err := r.pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM share_links WHERE short_code = $1 AND created_by = $2 AND created_by <> '')`,
+		shortCode, userID).Scan(&invite); err != nil {
+		return err
+	}
+	if invite {
+		return sharelink.ErrInviteLink
+	}
+	return sharelink.ErrShareLinkNotFound
+}
+
+func (r *PostgresShareLinkRepo) PurgeUnused(ctx context.Context, before time.Time) (int64, error) {
+	tag, err := r.pool.Exec(ctx, `
+		DELETE FROM share_links WHERE created_by = '' AND target_type <> 'referral' AND last_used_at < $1`, before)
+	return tag.RowsAffected(), err
 }

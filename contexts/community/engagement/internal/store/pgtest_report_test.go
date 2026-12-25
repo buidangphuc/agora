@@ -69,9 +69,15 @@ func TestMigrationReportsUp(t *testing.T) {
 		t.Errorf("missing (resolved_at) index; have %v", defs)
 	}
 
+	for _, reason := range []string{"", "SPAM", "duplicate", "seller_enforcement"} {
+		if _, err := pool.Exec(ctx, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id) VALUES ('bad','LISTING','L9',$1,'u9')`, reason); err == nil {
+			t.Errorf("reason %q was stored", reason)
+		}
+	}
+
 	// Behaviour: an OPEN duplicate is refused, a closed one is not.
 	ins := `INSERT INTO reports (id, target_type, target_id, reason_code, note, reporter_id, status)
-		VALUES ($1,'LISTING','L1','SPAM','','u1',$2)`
+		VALUES ($1,'LISTING','L1','scam','','u1',$2)`
 	if _, err := pool.Exec(ctx, ins, "r1", "OPEN"); err != nil {
 		t.Fatalf("first open insert: %v", err)
 	}

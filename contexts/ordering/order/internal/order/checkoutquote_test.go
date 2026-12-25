@@ -2,11 +2,12 @@ package order
 
 import (
 	"fmt"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"testing"
 	"time"
 )
 
-const quoteCity = "Đà Nẵng"
+const quoteProvince = identityv1.Province_PROVINCE_DA_NANG
 
 func quoteSvc(t testing.TB) *OrderService {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
@@ -25,7 +26,7 @@ func quoteGroupFor(t *testing.T, r quoteResult, seller string) quoteGroup {
 }
 
 func TestQuoteCheckoutFreeShippingPerGroup(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 600000},
 		{sellerID: "B", itemsSubtotal: 100000},
 	}})
@@ -45,7 +46,7 @@ func TestQuoteCheckoutFreeShippingPerGroup(t *testing.T) {
 }
 
 func TestQuoteCheckoutProratesPlatformDiscount(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 10001, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 10001, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 200000},
 		{sellerID: "B", itemsSubtotal: 100000},
 		{sellerID: "C", itemsSubtotal: 100000},
@@ -65,7 +66,7 @@ func TestQuoteCheckoutProratesPlatformDiscount(t *testing.T) {
 }
 
 func TestQuoteCheckoutRemainderTieLowestSellerID(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 100000, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 100000, groups: []quoteGroupInput{
 		{sellerID: "seller-c", itemsSubtotal: 100000},
 		{sellerID: "seller-a", itemsSubtotal: 100000},
 		{sellerID: "seller-b", itemsSubtotal: 100000},
@@ -79,7 +80,7 @@ func TestQuoteCheckoutRemainderTieLowestSellerID(t *testing.T) {
 }
 
 func TestQuoteCheckoutRemainderGoesToLargestGroupNotLowestID(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 10001, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 10001, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 100000},
 		{sellerID: "B", itemsSubtotal: 300000},
 	}})
@@ -92,7 +93,7 @@ func TestQuoteCheckoutRemainderGoesToLargestGroupNotLowestID(t *testing.T) {
 }
 
 func TestQuoteCheckoutRemainderTwoTieLowestSellerID(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 100001, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 100001, groups: []quoteGroupInput{
 		{sellerID: "seller-c", itemsSubtotal: 100000},
 		{sellerID: "seller-a", itemsSubtotal: 100000},
 		{sellerID: "seller-b", itemsSubtotal: 100000},
@@ -106,7 +107,7 @@ func TestQuoteCheckoutRemainderTwoTieLowestSellerID(t *testing.T) {
 }
 
 func TestQuoteCheckoutSingleGroupWholeDiscount(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 50000, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 50000, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 300000},
 	}})
 	if len(r.groups) != 1 || r.groups[0].platformDiscount != 50000 {
@@ -115,7 +116,7 @@ func TestQuoteCheckoutSingleGroupWholeDiscount(t *testing.T) {
 }
 
 func TestQuoteCheckoutClampsGroupTotalAtZero(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 60000, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 60000, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 100000, shopVoucherCode: "SHOPA", shopDiscount: 100000},
 	}})
 	if len(r.groups) != 1 {
@@ -124,6 +125,9 @@ func TestQuoteCheckoutClampsGroupTotalAtZero(t *testing.T) {
 	g := r.groups[0]
 	if g.shippingFee != 35000 {
 		t.Errorf("Multishop checkout: Stacked discounts never make a negative total: fee=%d want 35000", g.shippingFee)
+	}
+	if g.platformDiscount != 35000 {
+		t.Errorf("Multishop checkout: Stacked discounts never make a negative total: platform share=%d want 35000", g.platformDiscount)
 	}
 	if g.totalAmount != 0 {
 		t.Errorf("Multishop checkout: Stacked discounts never make a negative total: group total=%d want 0", g.totalAmount)
@@ -134,7 +138,7 @@ func TestQuoteCheckoutClampsGroupTotalAtZero(t *testing.T) {
 }
 
 func TestQuoteCheckoutStacksShopAndPlatform(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 60000, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 60000, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 300000, shopVoucherCode: "SHOPA", shopDiscount: 30000},
 		{sellerID: "B", itemsSubtotal: 300000},
 	}})
@@ -151,7 +155,7 @@ func TestQuoteCheckoutStacksShopAndPlatform(t *testing.T) {
 }
 
 func TestQuoteCheckoutGroupsSortedBySellerID(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, groups: []quoteGroupInput{
 		{sellerID: "B", itemsSubtotal: 1000}, {sellerID: "A", itemsSubtotal: 1000},
 	}})
 	if len(r.groups) != 2 || r.groups[0].sellerID != "A" || r.groups[1].sellerID != "B" {
@@ -170,15 +174,15 @@ func TestQuoteCheckoutTableTotalsInvariant(t *testing.T) {
 	}
 	shop := [][]int64{{0}, {5000, 0}, {100000, 0, 50}}
 	platforms := []int64{0, 1, 10001, 99999, 250000}
-	cities := []string{"Hà Nội", quoteCity}
+	provinces := []identityv1.Province{identityv1.Province_PROVINCE_HA_NOI, quoteProvince}
 	s := quoteSvc(t)
 	for si, subs := range subtotals {
 		for pi, d := range platforms {
-			for ci, city := range cities {
+			for ci, province := range provinces {
 				name := fmt.Sprintf("Multishop checkout: Totals always add up/%d-%d-%d", si, pi, ci)
 				t.Run(name, func(t *testing.T) {
 					var in quoteInput
-					in.city, in.platformDiscount = city, d
+					in.province, in.platformDiscount = province, d
 					var sel int64
 					for i, st := range subs {
 						sd := shop[(si+i)%len(shop)][i%len(shop[(si+i)%len(shop)])]
@@ -193,11 +197,10 @@ func TestQuoteCheckoutTableTotalsInvariant(t *testing.T) {
 						t.Fatalf("groups=%d want %d", len(r.groups), len(subs))
 					}
 					var sumTotal, sumShare, sumItems, sumFee int64
+					capped := false
 					for i, g := range r.groups {
 						exp := g.itemsSubtotal + g.shippingFee - g.shopDiscount - g.platformDiscount
-						if exp < 0 {
-							exp = 0
-						}
+						capped = capped || g.totalAmount == 0
 						if g.totalAmount != exp || g.totalAmount < 0 {
 							t.Errorf("group %d total=%d want %d", i, g.totalAmount, exp)
 						}
@@ -209,7 +212,7 @@ func TestQuoteCheckoutTableTotalsInvariant(t *testing.T) {
 					if r.totalAmount != sumTotal {
 						t.Errorf("response total=%d sum of groups=%d", r.totalAmount, sumTotal)
 					}
-					if sumShare != d {
+					if sumShare > d || (sumShare < d && !capped) {
 						t.Errorf("platform shares sum=%d want %d", sumShare, d)
 					}
 					if r.itemsSubtotal != sumItems || r.itemsSubtotal != sel || r.shippingFee != sumFee {

@@ -18,7 +18,9 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
+from src.api.services import address_units
 from src.constants import legal_versions as legal
+from src.utils import data as fake
 
 ORDER = "/platform.order.v1.OrderService"
 CART = "/platform.order.v1.CartService"
@@ -33,6 +35,9 @@ PAID = "ORDER_STATUS_PAID"
 SHIPPED = "ORDER_STATUS_SHIPPED"
 COMPLETED = "ORDER_STATUS_COMPLETED"
 CANCELLED = "ORDER_STATUS_CANCELLED"
+
+COD = "PAYMENT_METHOD_COD"
+ONLINE = "PAYMENT_METHOD_MOCK_BANK"
 
 # Short-TTL overlay (e2e/compose/standing.yaml): RESERVATION_TTL=20s,
 # RESERVATION_SWEEP_INTERVAL=2s. TTL scenarios wait TTL + 2 x interval + margin.
@@ -99,14 +104,14 @@ def ok(resp: httpx.Response) -> dict:
 
 # ── actors / catalogue ───────────────────────────────────────────────────
 def register(w: OicWorld, name: str, role: str) -> Actor:
-    username = f"oic_{role[:1]}{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     resp = post(
         w,
         None,
         AUTH,
         "Register",
         {
-            "username": username,
+            "phone": username,
             "password": get_settings().seed_password,
             "role": role,
             **legal.versions(),
@@ -123,7 +128,7 @@ def login_admin(w: OicWorld) -> Actor:
     from src.utils import get_test_data_manager
 
     admin = get_test_data_manager().get_user_by_role("admin")
-    resp = post(w, None, AUTH, "Login", {"username": admin.username, "password": admin.password})
+    resp = post(w, None, AUTH, "Login", {"identifier": admin.username, "password": admin.password})
     token = (ok(resp).get("result") or {}).get("token", "")
     actor = Actor(admin.username, token, "admin", _sub(token))
     w.actors["admin"] = actor
@@ -192,9 +197,7 @@ def ensure_address(w: OicWorld, buyer: Actor) -> None:
             "recipientName": "Nguyen Van A",
             "phone": "0912345678",
             "street": "29 Lieu Giai",
-            "city": "Ha Noi",
-            "ward": "Phuong Lieu Giai",
-            "district": "Quan Ba Dinh",
+            **address_units(),
             "isDefault": True,
         },
     )
@@ -214,8 +217,10 @@ def checkout(
     buyer: Actor,
     key: str | None = None,
     voucher: str = "",
+    method: str = COD,
 ) -> httpx.Response:
-    body: dict[str, Any] = {"paymentMethod": "PAYMENT_METHOD_COD"}
+    """Check out the cart. An order that is then paid with `pay_order` needs ``method=ONLINE``."""
+    body: dict[str, Any] = {"paymentMethod": method}
     if voucher:
         body["voucherCode"] = voucher
     headers = {"Idempotency-Key": key} if key else None
@@ -239,13 +244,19 @@ def order_status(w: OicWorld, actor: Actor, order_id: str) -> str:
 
 
 def place_order(
-    w: OicWorld, buyer: Actor, listing: str, qty: int, key: str | None = None, voucher: str = ""
+    w: OicWorld,
+    buyer: Actor,
+    listing: str,
+    qty: int,
+    key: str | None = None,
+    voucher: str = "",
+    method: str = COD,
 ) -> str:
     """One-listing checkout from a clean cart; returns the new order id."""
     post(w, buyer, CART, "ClearCart", {})
     ensure_address(w, buyer)
     add_to_cart(w, buyer, listing, qty)
-    orders = ok(checkout(w, buyer, key, voucher)).get("orders", [])
+    orders = ok(checkout(w, buyer, key, voucher, method)).get("orders", [])
     assert len(orders) == 1, orders
     return orders[0]["id"]
 
@@ -253,7 +264,8 @@ def place_order(
 def put_in_status(w: OicWorld, order_id: str, buyer: Actor, seller: Actor, target: str) -> None:
     """Drive a fresh Pending order to ``target`` along legal paths only.
 
-    Paid: online mock payment (settlement consumer). Shipped/Completed: the seller.
+    Paid: online mock payment (settlement consumer) of an order placed with ``ONLINE``.
+    Shipped/Completed: the seller, on a ``COD`` order.
     """
     if target == PENDING:
         return
@@ -277,7 +289,7 @@ def pay_order(w: OicWorld, buyer: Actor, order_id: str, success: bool = True) ->
             buyer,
             PAYMENT,
             "CreatePayment",
-            {"orderId": order_id, "method": "PAYMENT_METHOD_MOCK_BANK"},
+            {"orderId": order_id, "method": ONLINE},
         )
     ).get("transaction", {})
     ok(
@@ -298,7 +310,7 @@ def open_payment(w: OicWorld, buyer: Actor, order_id: str) -> str:
             buyer,
             PAYMENT,
             "CreatePayment",
-            {"orderId": order_id, "method": "PAYMENT_METHOD_MOCK_BANK"},
+            {"orderId": order_id, "method": ONLINE},
         )
     ).get("transaction", {})
     assert tx.get("id"), tx

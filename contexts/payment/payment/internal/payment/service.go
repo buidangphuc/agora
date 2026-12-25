@@ -15,6 +15,7 @@ var (
 	ErrOrderServiceUnavailable = errors.New("order service unavailable")
 	ErrInvalidOrderState       = errors.New("order is not in pending state")
 	ErrOrderNotAwaitingPayment = errors.New("order is not awaiting payment")
+	ErrPaymentMethodDisabled   = errors.New("the payment method of the order is not served")
 	ErrNotOrderBuyer           = errors.New("caller is not the buyer of this order")
 	ErrTransactionNotFound     = store.ErrTransactionNotFound
 	ErrPayoutNotFound          = store.ErrPayoutNotFound
@@ -56,6 +57,7 @@ type Service struct {
 	ledgerRepo  store.LedgerRepository
 	orderClient upstream.OrderClient
 	txWriter    store.PaymentTxWriter
+	attempts    store.AttemptStore
 	settle      store.SettlementLedger
 	provider    Provider
 	logger      *slog.Logger
@@ -64,6 +66,9 @@ type Service struct {
 	holdWindow time.Duration
 	now        func() time.Time
 	commission int64
+	checkAfter time.Duration
+	refundBase time.Duration
+	refundMax  time.Duration
 }
 
 type Option func(*Service)
@@ -84,12 +89,21 @@ func WithProvider(p Provider) Option {
 	return func(s *Service) { s.provider = p }
 }
 
+func WithStatusCheckAfter(d time.Duration) Option {
+	return func(s *Service) { s.checkAfter = d }
+}
+
+func WithRefundWaits(first, longest time.Duration) Option {
+	return func(s *Service) { s.refundBase, s.refundMax = first, longest }
+}
+
 func NewService(
 	paymentRepo store.PaymentRepository,
 	walletRepo store.WalletRepository,
 	orderClient upstream.OrderClient,
 	logger *slog.Logger,
 	txWriter store.PaymentTxWriter,
+	attempts store.AttemptStore,
 	ledgerRepo store.LedgerRepository,
 	settle store.SettlementLedger,
 	opts ...Option,
@@ -103,6 +117,8 @@ func NewService(
 		return nil, errors.New("payment service: order client is required")
 	case txWriter == nil:
 		return nil, errors.New("payment service: transaction writer is required")
+	case attempts == nil:
+		return nil, errors.New("payment service: attempt store is required")
 	case ledgerRepo == nil:
 		return nil, errors.New("payment service: ledger repository is required")
 	case settle == nil:
@@ -116,11 +132,15 @@ func NewService(
 		walletRepo:  walletRepo,
 		orderClient: orderClient,
 		txWriter:    txWriter,
+		attempts:    attempts,
 		ledgerRepo:  ledgerRepo,
 		settle:      settle,
 		provider:    liveProvider{},
 		logger:      logger,
 		now:         time.Now,
+		checkAfter:  defaultCheckAfter,
+		refundBase:  defaultRefundWait,
+		refundMax:   defaultLongestRefundWait,
 	}
 	for _, opt := range opts {
 		opt(s)

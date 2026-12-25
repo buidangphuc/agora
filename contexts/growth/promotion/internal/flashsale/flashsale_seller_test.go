@@ -15,7 +15,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type sellerRepo struct {
@@ -27,8 +26,8 @@ type sellerRepo struct {
 	cancelled map[string]time.Time
 }
 
-func (r *sellerRepo) Create(ctx context.Context, c store.FlashSaleCampaign, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, error) {
-	out, err := r.InMemoryFlashSaleRepository.Create(ctx, c, event)
+func (r *sellerRepo) Create(ctx context.Context, c store.FlashSaleCampaign) (store.FlashSaleCampaign, error) {
+	out, err := r.InMemoryFlashSaleRepository.Create(ctx, c)
 	if err == nil {
 		r.mu.Lock()
 		r.order = append(r.order, out.ID)
@@ -143,7 +142,7 @@ func newSellerEnv(t *testing.T) sellerEnv {
 	aw := &recordingAuditWriter{log: log}
 	ls := &fakeListings{owners: map[string]string{"l-a": "seller-A", "l-b": "seller-B"}, price: 100000}
 	clk := &fakeClock{t: svcT0}
-	svc := New(repo, nil, newFlags(t, flagProvider(true)), ls, auditx.NewGate(aw, nil), (&eventLog{}).build, nil)
+	svc := New(repo, nil, newFlags(t, flagProvider(true)), ls, auditx.NewGate(aw, nil), nil)
 	svc.nowFn = clk.now
 	return sellerEnv{svc: svc, repo: repo, audit: aw, log: log, clk: clk, listed: ls}
 }
@@ -153,7 +152,7 @@ func (e sellerEnv) seed(t *testing.T, id, seller string, startsIn, endsIn time.D
 	c, err := e.repo.Create(t.Context(), store.FlashSaleCampaign{
 		ID: id, ListingID: "l-" + id, SalePrice: 90000, StockCap: 10, StockSold: 3,
 		StartsAt: svcT0.Add(startsIn), EndsAt: svcT0.Add(endsIn), SellerID: seller,
-	}, noEvent)
+	})
 	if err != nil {
 		t.Fatalf("seed %s: %v", id, err)
 	}

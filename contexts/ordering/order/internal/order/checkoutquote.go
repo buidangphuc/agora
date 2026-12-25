@@ -3,6 +3,8 @@ package order
 import (
 	"sort"
 	"time"
+
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 type quoteGroupInput struct {
@@ -14,8 +16,10 @@ type quoteGroupInput struct {
 }
 
 type quoteInput struct {
-	city             string
+	province         identityv1.Province
 	platformDiscount int64
+	withoutShipping  bool
+	xuAmount         int64
 	groups           []quoteGroupInput
 }
 
@@ -28,6 +32,7 @@ type quoteGroup struct {
 	shopVoucherCode     string
 	shopDiscount        int64
 	platformDiscount    int64
+	xuAmount            int64
 	totalAmount         int64
 	estimatedDeliveryAt time.Time
 }
@@ -75,11 +80,12 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 
 	res := quoteResult{groups: make([]quoteGroup, 0, len(inputs))}
 	for i, g := range inputs {
-		fee, free, _, _, eta := s.CalculateShippingFee(in.city, g.itemsSubtotal)
-		total := g.itemsSubtotal + fee - g.shopDiscount - shares[i]
-		if total < 0 {
-			total = 0
+		fee, free, _, _, eta := s.CalculateShippingFee(in.province, g.itemsSubtotal)
+		if in.withoutShipping {
+			fee, free = 0, false
 		}
+		share := capShare(shares[i], g.itemsSubtotal+fee-g.shopDiscount)
+		total := max(0, g.itemsSubtotal+fee-g.shopDiscount-share)
 		res.groups = append(res.groups, quoteGroup{
 			sellerID:            g.sellerID,
 			itemIDs:             g.itemIDs,
@@ -88,7 +94,7 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 			isFreeShipping:      free,
 			shopVoucherCode:     g.shopVoucherCode,
 			shopDiscount:        g.shopDiscount,
-			platformDiscount:    shares[i],
+			platformDiscount:    share,
 			totalAmount:         total,
 			estimatedDeliveryAt: eta,
 		})
@@ -96,5 +102,25 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 		res.shippingFee += fee
 		res.totalAmount += total
 	}
+	res.applyXu(in.xuAmount)
 	return res
+}
+
+func capShare(share, payable int64) int64 {
+	return max(0, min(share, payable))
+}
+
+func (q *quoteResult) applyXu(amount int64) {
+	if amount <= 0 {
+		return
+	}
+	payable := make([]int64, len(q.groups))
+	for i, g := range q.groups {
+		payable[i] = g.totalAmount
+	}
+	for i, share := range splitXu(min(amount, q.totalAmount), payable) {
+		q.groups[i].xuAmount = share
+		q.groups[i].totalAmount -= share
+		q.totalAmount -= share
+	}
 }

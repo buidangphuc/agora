@@ -1,3 +1,4 @@
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,7 +29,7 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 //   reviewKycAction(formData: FormData) with fields submissionId, decision ("approve"|"reject"), reason
 //     => { ok: true; message: string } | { ok: false; error: string }
 //   Both: no principal => redirectGuestToLogin("/admin/cases"); no "admin" scope => forbidden message.
-//   Success of review calls revalidatePath("/admin/cases"). Approve sends reasonCode "".
+//   Success of review calls revalidatePath("/admin/cases"). Approve sends UNSPECIFIED.
 
 const NO_PERM = "Bạn không có quyền thực hiện thao tác này.";
 const BAD_INPUT = "Dữ liệu không hợp lệ; hồ sơ không thay đổi.";
@@ -180,11 +181,13 @@ describe("reviewKycAction", () => {
       "reason with bad characters",
       { decision: "reject", reason: "Bad Reason!" },
     ],
-    [
-      "reason not in the fixed list",
-      { decision: "reject", reason: "made_up_reason" },
-    ],
+    ["reason not in the fixed list", { decision: "reject", reason: "99" }],
     ["reject without reason", { decision: "reject", reason: "" }],
+    ["reject with UNSPECIFIED", { decision: "reject", reason: "0" }],
+    [
+      "reject with the name of a reason",
+      { decision: "reject", reason: "document_unreadable" },
+    ],
     ["empty id", { submissionId: "" }],
   ])(
     "KYC queue: Forged decision or reason is refused by the action - reviewKycAction refuses a forged decision or reason code (%s)",
@@ -197,23 +200,32 @@ describe("reviewKycAction", () => {
   );
 
   it("KYC queue: Approve removes the row and verifies the seller - approve sends empty reason, toasts and revalidates", async () => {
-    const res = await reviewKycAction(reviewForm({ reason: "other" }));
+    const res = await reviewKycAction(
+      reviewForm({ reason: String(KycRejectReason.OTHER) }),
+    );
     expect(res).toEqual({ ok: true, message: "Đã duyệt hồ sơ xác minh." });
     expect(reviewKyc).toHaveBeenCalledTimes(1);
-    expect(reviewKyc).toHaveBeenCalledWith("k-1", "approve", "");
+    expect(reviewKyc).toHaveBeenCalledWith(
+      "k-1",
+      "approve",
+      KycRejectReason.UNSPECIFIED,
+    );
     expect(revalidatePath).toHaveBeenCalledTimes(1);
     expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
   });
 
   it("KYC queue: Reject with a reason code - reject sends the reason, toasts and revalidates", async () => {
     const res = await reviewKycAction(
-      reviewForm({ decision: "reject", reason: "document_unreadable" }),
+      reviewForm({
+        decision: "reject",
+        reason: String(KycRejectReason.DOCUMENT_UNREADABLE),
+      }),
     );
     expect(res).toEqual({ ok: true, message: "Đã từ chối hồ sơ xác minh." });
     expect(reviewKyc).toHaveBeenCalledWith(
       "k-1",
       "reject",
-      "document_unreadable",
+      KycRejectReason.DOCUMENT_UNREADABLE,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
   });

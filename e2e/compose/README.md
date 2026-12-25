@@ -123,8 +123,8 @@ The steps read Langfuse at `LANGFUSE_URL` (default `http://localhost:3030`) with
 `[[fake rerank_status=500]]` in a text or query drive the failure scenarios. The base compose
 (`infra/compose/services.yaml`) builds `tei-fake` and `modelserve` (Redis DB 4 is set there). `standing.yaml`
 publishes them on host ports `${TEI_FAKE_HOST_PORT:-18110}` and `${MODELSERVE_HOST_PORT:-18100}`, sets
-`MAX_QUEUE_DEPTH=10` on the router so that the backpressure scenario can fill it, and sets `MODEL_SERVER_URL` on
-`search` and search-indexer and `ENABLE_RERANKER=true` on `search`. `HYBRID_SEMANTIC_MIN_SCORE=0.3` fits the fake: a one-concept query against a
+`MAX_QUEUE_DEPTH=10` on the router so that the backpressure scenario can fill it, and sets
+`ENABLE_RERANKER=true` on `search`; the base compose gives `search` and search-indexer the address of `modelserve`. `HYBRID_SEMANTIC_MIN_SCORE=0.3` fits the fake: a one-concept query against a
 document with N concepts scores about 1/sqrt(N), and the service default 0.65 is tuned for bge-small.
 
 ## Environment per test group

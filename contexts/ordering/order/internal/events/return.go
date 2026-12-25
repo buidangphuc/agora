@@ -113,3 +113,39 @@ func BuildReturnRequestedOutboxRow(ret store.OrderReturn, currency string) (outb
 		Payload:       value,
 	}, nil
 }
+
+func ReturnSettledOutsideEventID(returnID string) string {
+	return "return-settled-outside:" + returnID
+}
+
+func BuildReturnSettledOutsideOutboxRow(ret store.OrderReturn, _ string) (outbox.Row, error) {
+	settledAt := timestamppb.New(ret.StatusChangedAt.UTC())
+	eventID := ReturnSettledOutsideEventID(ret.ID)
+	payload, err := proto.Marshal(&orderv1.ReturnSettledOutside{
+		ReturnId:     ret.ID,
+		OrderId:      ret.OrderID,
+		BuyerId:      ret.BuyerID,
+		SellerId:     ret.SellerID,
+		RefundAmount: ret.RefundAmount,
+		SettledAt:    settledAt,
+	})
+	if err != nil {
+		return outbox.Row{}, fmt.Errorf("marshal ReturnSettledOutside: %w", err)
+	}
+	value, err := proto.Marshal(&eventsv1.EventEnvelope{
+		EventId:    eventID,
+		Type:       ReturnSettledOutsideEventType,
+		OccurredAt: settledAt,
+		Payload:    payload,
+	})
+	if err != nil {
+		return outbox.Row{}, fmt.Errorf("marshal EventEnvelope: %w", err)
+	}
+	return outbox.Row{
+		EventID:       eventID,
+		AggregateType: "Order",
+		AggregateID:   ret.OrderID,
+		EventType:     ReturnSettledOutsideEventType,
+		Payload:       value,
+	}, nil
+}

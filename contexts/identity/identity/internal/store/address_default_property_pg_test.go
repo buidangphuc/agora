@@ -34,7 +34,7 @@ type addressBook struct {
 
 func seedPropertyUsers(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, users []string) {
 	for _, u := range users {
-		if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ($1, $1, 'x')`, u); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash) VALUES ($1, $1, 'x')`, u); err != nil {
 			t.Fatalf("seed user: %v", err)
 		}
 	}
@@ -90,7 +90,7 @@ func TestUserNeverHasMoreThanOneDefaultAddress_Property(t *testing.T) {
 			return u, books[u], rapid.SampledFrom(books[u].ids).Draw(t, "address")
 		}
 		body := func(id, user string, isDefault bool) store.Address {
-			return store.Address{ID: id, UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", City: "HCM", IsDefault: isDefault}
+			return store.Address{ID: id, UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", Province: 79, WardCode: "26740", IsDefault: isDefault}
 		}
 
 		create := func(t *rapid.T) {

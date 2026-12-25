@@ -26,7 +26,7 @@
 
 #### Scenario: The initial migration is reversible
 - **WHEN** every migration runs up, then down in reverse order, then up again
-- **THEN** the ten identity tables exist after each up, the nine tables of the initial migration after the down of `0002`, and none after the last down
+- **THEN** the eleven identity tables exist after each up, ten after the down of `0004`, the nine tables of the initial migration after the down of `0002`, and none after the last down
 - **VERIFIED BY**: `identity` `internal/store` `TestMigrationsApplyUpDownUp`
 
 ### Requirement: identity loads its settings from the environment without dependency flags
@@ -77,7 +77,7 @@
 
 ### Requirement: The first admin is still seeded only on request
 
-When `SEED_ADMIN_ENABLED=true`, `app.Run` SHALL ensure the admin account on the already migrated database before serving, using `SEED_ADMIN_USERNAME` and `SEED_ADMIN_PASSWORD`, and SHALL log a seeding error as a warning without the password. When it is unset or false it SHALL create no account.
+When `SEED_ADMIN_ENABLED=true`, `app.Run` SHALL ensure the admin account on the already migrated database before serving, using `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, and SHALL log a seeding error as a warning without the password. When it is unset or false it SHALL create no account.
 
 #### Scenario: Default configuration creates no admin
 - **WHEN** the migrations have run and `app.Run` starts without `SEED_ADMIN_ENABLED`

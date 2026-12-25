@@ -93,7 +93,7 @@ func newModFixture(stored string) *modFixture {
 	log := &[]string{}
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
 		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: stored, SellerID: "seller-a", Stock: 1,
-		UpdatedAt: modT0, ScreenFlags: []string{"keyword:replica"},
+		UpdatedAt: modT0, ScreenFlags: []store.ScreenFlag{{Keyword: "replica"}},
 	})
 	txw := storetest.NewInMemoryTxWriter(repo)
 	tx := &modTx{InMemoryTxWriter: txw, repo: repo, log: log}

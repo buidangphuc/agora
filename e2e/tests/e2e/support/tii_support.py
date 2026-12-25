@@ -32,6 +32,7 @@ import httpx
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
 from src.constants import legal_versions as legal
+from src.utils import data as fake
 
 PASSWORD = "Sup3r-secret-pass!"
 WAREHOUSE_TIMEOUT_S = 90.0
@@ -78,10 +79,10 @@ def post_track(
 
 def register_buyer() -> tuple[str, str]:
     """Register a brand new buyer through the gateway; returns (token, user id = JWT sub)."""
-    username = f"e2e-tii-{uuid.uuid4().hex[:12]}"
+    username = fake.unique_username()
     resp = httpx.post(
         f"{gateway_url()}{ep.AUTH_REGISTER}",
-        json={"username": username, "password": PASSWORD, "role": "buyer", **legal.versions()},
+        json={"phone": username, "password": PASSWORD, "role": "buyer", **legal.versions()},
         timeout=30,
     )
     resp.raise_for_status()

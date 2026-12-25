@@ -17,10 +17,12 @@ func (r *PostgresOrderRepository) UserObligations(ctx context.Context, userID st
 		(SELECT count(*) FROM orders WHERE seller_id = $1 AND status = ANY($2)),
 		(SELECT count(*) FROM order_returns r JOIN orders o ON o.id = r.order_id
 			WHERE (r.buyer_id = $1 OR r.seller_id = $1)
-			  AND (r.status = $3 OR (r.status = $4 AND (r.seller_id = $1 OR o.paid_at IS NOT NULL))))`
+			  AND (r.status = $3 OR (r.status = $4 AND (r.seller_id = $1 OR o.paid_at IS NOT NULL))
+				OR (r.status = $5 AND r.seller_id = $1 AND r.status_changed_at > now() - make_interval(secs => $6::float8))))`
 	openOrders := []int32{int32(OrderStatusPending), int32(OrderStatusPaid), int32(OrderStatusShipped)}
 	var out UserObligations
-	if err := r.pool.QueryRow(ctx, q, userID, openOrders, int32(ReturnStatusPending), int32(ReturnStatusApproved)).Scan(&out.OpenBuyerOrders, &out.OpenSellerOrders, &out.OpenReturns); err != nil {
+	if err := r.pool.QueryRow(ctx, q, userID, openOrders, int32(ReturnStatusPending), int32(ReturnStatusApproved),
+		int32(ReturnStatusSettledOutside), durSecs(ReturnClaimWindow)).Scan(&out.OpenBuyerOrders, &out.OpenSellerOrders, &out.OpenReturns); err != nil {
 		return UserObligations{}, fmt.Errorf("user obligations: %w", err)
 	}
 	return out, nil
@@ -35,14 +37,13 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const maskAddress = `UPDATE orders SET shipping_address = jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(
-		shipping_address,
+	const maskAddress = `UPDATE orders SET shipping_address = jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(
+		shipping_address - 'province_code' - 'ward_code',
 		'{recipient_name}', to_jsonb($2::text), false),
 		'{phone}', to_jsonb($2::text), false),
 		'{street}', to_jsonb($2::text), false),
-		'{ward}', to_jsonb($2::text), false),
-		'{district}', to_jsonb($2::text), false),
-		'{city}', to_jsonb($2::text), false)
+		'{ward_name}', to_jsonb($2::text), false),
+		'{province_name}', to_jsonb($2::text), false)
 		WHERE buyer_id = $1`
 	if _, err := tx.Exec(ctx, maskAddress, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask addresses: %w", err)
@@ -55,6 +56,9 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM seller_enforcement WHERE seller_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: delete enforcement status: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM seller_cod_flags WHERE seller_id = $1`, userID); err != nil {
+		return fmt.Errorf("erase user: delete seller flags: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("erase user: commit: %w", err)

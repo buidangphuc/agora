@@ -27,7 +27,7 @@ func TestListPlansReturnsSeededCatalog(t *testing.T) {
 		if plans[i].Tier != want {
 			t.Fatalf("plan[%d] tier = %d, want %d", i, plans[i].Tier, want)
 		}
-		if len(plans[i].Limits) == 0 {
+		if plans[i].Limits == (store.PlanLimits{}) {
 			t.Fatalf("plan[%d] (%s) has no limits", i, plans[i].ID)
 		}
 	}
@@ -61,8 +61,8 @@ func TestSubscribeThenEntitlements(t *testing.T) {
 	if tier != store.PlanTierPro {
 		t.Fatalf("entitlement tier = %d, want PRO(%d)", tier, store.PlanTierPro)
 	}
-	if limits["max_listings"] != "100" {
-		t.Fatalf("PRO max_listings = %q, want 100", limits["max_listings"])
+	if limits.MaxListings != (store.PlanAllowance{Count: 100}) {
+		t.Fatalf("PRO max_listings = %+v, want 100", limits.MaxListings)
 	}
 }
 
@@ -81,8 +81,8 @@ func TestGetEntitlementsDefaultsToFreeForUnsubscribed(t *testing.T) {
 	if tier != store.PlanTierFree {
 		t.Fatalf("unsubscribed tier = %d, want FREE(%d)", tier, store.PlanTierFree)
 	}
-	if limits["max_listings"] != "10" {
-		t.Fatalf("FREE max_listings = %q, want 10", limits["max_listings"])
+	if limits.MaxListings != (store.PlanAllowance{Count: 10}) {
+		t.Fatalf("FREE max_listings = %+v, want 10", limits.MaxListings)
 	}
 
 	if tier, _, err := svc.GetEntitlements(ctx, ""); err != nil || tier != store.PlanTierFree {
@@ -124,7 +124,7 @@ func TestReSubscribeSwitchesPlan(t *testing.T) {
 	if tier != store.PlanTierPremium {
 		t.Fatalf("tier = %d, want PREMIUM(%d)", tier, store.PlanTierPremium)
 	}
-	if limits["priority_support"] != "true" {
-		t.Fatalf("PREMIUM priority_support = %q, want true", limits["priority_support"])
+	if !limits.PrioritySupport || !limits.MaxListings.Unlimited {
+		t.Fatalf("PREMIUM limits = %+v, want priority support and unlimited listings", limits)
 	}
 }

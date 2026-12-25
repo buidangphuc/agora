@@ -29,7 +29,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to ai (`UPSTREAM_AI_ADDR`) |
 | ai `AIService` | ai (`UPSTREAM_AI_ADDR`) |
 | recommendation `RecommendationService` | ai (`UPSTREAM_RECOMMENDATION_ADDR`) |
-| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
+| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService`, `XuService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
 | notification `NotificationService` | `notification` (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | `analytics` (`UPSTREAM_ANALYTICS_ADDR`) |
 | referral `ReferralService`, sharing `SharingService` | `referral` (`UPSTREAM_REFERRAL_ADDR`) |
@@ -38,9 +38,17 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
+`XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
+
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
-`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
+`PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
+
+`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again. `OrderService.ListSellerCodFlags` (read) and `ResolveSellerCodFlag` (write, one attempt) follow the same rule; `order` also needs `order.admin`.
+
+`SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
+
+`ReferralService.ListHeldRewards` (read) and `ResolveHeldReward` (write, one attempt) are forwarded for scope `admin` only; `referral` checks the scope again.
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
 
@@ -68,7 +76,7 @@ Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHand
 authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
 (`UNAUTHENTICATED` for anonymous, `PERMISSION_DENIED` otherwise); `AuthService.GetMyAccount` needs any authenticated principal (no scope) and is forwarded with the verified principal only; `Register` stays public and forwards `referral_code` unchanged; `PeekHandoffCode` (read) and
 `RedeemHandoffCode` (write) are open, the code is the credential. `SetMyEmail` and `ResendEmailVerification` need a
-signed-in principal and carry `x-principal-sid`; `ConfirmEmail` (write) is open, the link token is the credential.
+signed-in principal and carry `x-principal-sid`; `UpdateMyProfile` (write) needs a signed-in principal; `ConfirmEmail` (write) is open, the link token is the credential.
 `RequestPasswordReset` and `ResetPassword` (writes, one attempt) are open too, behind the rate limit of the caller address.
 `AccountMailService` is not routed (`404`).
 
@@ -91,8 +99,8 @@ rate limit (`internal/edge/interceptors.go`).
 
 The gateway checks only the token against the procedure policy, not per-RPC scopes. **Scope gates live in the services**; the
 gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-principal-sid` (the
-token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
-`x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`). Inbound `x-client-*` headers are
+token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards
+`x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`): for audit, and a known address skips the login back-off of `identity`. Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
 listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
 `UNAUTHENTICATED`, otherwise `PERMISSION_DENIED`). The owning services enforce the rule again.
@@ -103,8 +111,9 @@ user or service, `principal_fp`, an HMAC fingerprint of the id under `LOG_KEY_FP
 id is replaced by `[redacted]` in logged upstream error text.
 
 Rate limiting is a per-instance token bucket (`RATE_LIMIT_RPS` / `RATE_LIMIT_BURST`), keyed by
-principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
-With N replicas the effective limit is N times higher (TODO ADR-0010).
+principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`), and so has the payment callback route (`CALLBACK_RATE_LIMIT_RPS` / `CALLBACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
+The limit and the session denylist are per replica: with N replicas the effective limit is N times higher. That is accepted; put a
+coarse limit at the ingress when there are two replicas.
 
 ### Edge HTTP endpoints
 
@@ -112,6 +121,7 @@ With N replicas the effective limit is N times higher (TODO ADR-0010).
 |---|---|---|
 | `GET /healthz` | none | `200 ok` |
 | `GET /api/session/principal` | Bearer only; no token, an invalid token or a revoked session gets a bare `401` | `200` with `{principalId}`, the verified `sub` of the token (`session_principal.go`); `Cache-Control: no-store` |
+| `GET`, `POST /api/payments/callback/{provider}` | none: the signature in the request is the proof, and `payment` checks it | Sends the raw query, headers (without `Authorization` and `Cookie`) and body (64 KiB, `413` above) to `PaymentService/HandleProviderCallback` as `service-gateway` with scope `payment.callback`, and returns the answer that `payment` built. Unknown provider `404`, any other failure `503`. The log line has no query, header or body |
 | `POST /api/track` | none; principal resolved from the `Authorization` bearer or the `session` cookie, anonymous if absent or invalid | Accepts one beacon object or an array of up to 100 (body capped at 64 KiB, `413` above). Each beacon is validated on its own: an unknown `type`, an `ai_interaction` whose properties are not exactly `surface` and `action` from their closed sets, an `experiment_exposure` whose properties are not exactly `flag` and `variant` (each `^[a-z0-9][a-z0-9_.-]{0,63}$`), or an over-long field drops only that beacon. A malformed body, an empty batch, a batch over 100, or a batch with no valid beacon gets `400`. E-mail addresses, Vietnamese phone numbers and runs of 13 or more digits are masked in free-text fields. `shippingTier` and `paymentType` are kept only when they name a `ShippingTier` or `PaymentMethod` value without its prefix, and are left empty otherwise. Otherwise each valid beacon becomes a `TrackingEvent` and the response is `202` with `{accepted, dropped}`, even if the Kafka produce fails (logged). Accepted types (`beaconEventTypes`, `collector.go`): browse and commerce `view`, `click`, `add_to_cart`, `impression`, `remove_from_cart`, `begin_checkout`, `apply_promotion`, `search_filter`, `favorite`, `share`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`; activation and loop `sign_up`, `login`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `ai_interaction`; experiments `experiment_exposure`; GA4 aliases `view_item`, `select_item`, `view_item_list`. Consent: the `agora_consent` cookie (`v=1&a=0|1&m=0|1&p=0|1&ts=<epoch>`, parsed in `consent_cookie.go`) is stamped on every event. A missing or malformed cookie means all denied (version 0). Only `a=1` keeps `gaClientId`. Nothing is dropped for denied consent. |
 | `GET /api/events/live?room=<room>` (SSE) | Per room, see below. A browser `EventSource` cannot set headers, so the `session` cookie is honored when `Authorization` is absent. | Charges the per-identity bucket on open (`429` when empty, no room created), echoes `X-Request-Id` and writes one `edge.request` line when the connection ends. Sends a `connected` event, then a heartbeat every 15 s, then any message broadcast to the room (nothing broadcasts yet, see Known gaps). The handler sets no CORS headers (no wildcard); CORS comes from the gateway-wide `CORS_ORIGINS` middleware. |
 | `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), `analytics` admin RPCs (24 h order total, revenue, recent paid orders and the 24 h tracking quality report) and Jaeger (recent traces, fixed query: service `gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
@@ -131,7 +141,7 @@ An invalid or expired token gets `401`; an anonymous caller on a protected room 
 ### Consumes
 
 The upstream gRPC services above, `identity`'s JWKS over HTTP (`JWKS_URL`), Prometheus and
-Jaeger for the cockpit, and `identity.events` (below).
+Jaeger for the cockpit, `identity.events` and `chat.events` (below).
 
 ## Events
 
@@ -139,6 +149,7 @@ Jaeger for the cockpit, and `identity.events` (below).
 |---|---|---|---|---|
 | Produces | `KAFKA_ANALYTICS_TOPIC` (`analytics.events`) | `platform.analytics.v1.TrackingEvent` in an `EventEnvelope` (principal stamped from the edge-resolved identity) | session id, falling back to anonymous id, then listing id | Best-effort: a failed or slow publish (bounded by `TRACK_PUBLISH_TIMEOUT`) is logged and `/api/track` still returns `202`. The producer has no disabled mode. |
 | Consumes | `IDENTITY_EVENTS_TOPIC` (`identity.events`) | `platform.identity.v1.SessionRevoked` in an `EventEnvelope`; other types ignored | n/a | Feeds the session denylist. |
+| Consumes | `CHAT_EVENTS_TOPIC` (`chat.events`) | `platform.chat.v1.ChatMessage` in an `EventEnvelope`; other types ignored | n/a | Feeds the `chat:<thread id>` live rooms. |
 
 Envelope and topics follow ADR-0002.
 
@@ -159,6 +170,19 @@ claim is denylisted. There is no call to identity.
   (alert on `0`), `gateway_revocation_consumer_lag`, `gateway_revocation_denylist_size`.
 - A partition whose start offset equals its end offset (empty, or every record aged out) counts as caught up; only partitions with `end > start` are waited for. The lag gauge is recomputed every 5 s from polled end offsets minus the next offset to apply, so a stalled consumer reports a growing lag.
 - Tokens without a `sid` (service tokens) are never checked against the denylist.
+
+### Live chat rooms
+
+`internal/chatfeed` sends one `chat.message` event to the open room `chat:<thread_id>` for each stored message. Its data is
+`{"message_id": "..."}`: no text, sender or recipient. The browser reads the message through the normal call.
+
+- No consumer group: every replica reads every partition and serves its own connections. It starts at the end of the topic.
+- It never decides readiness. While Kafka is down the rooms stay open and the buyer app finds new messages with its poll.
+- A record that cannot be decoded or has no ids is skipped, counted and logged with its partition and offset.
+- OTel metrics (exported only when `OTEL_ENABLED=true`): `gateway_chat_feed_up`, `gateway_chat_feed_lag` (as of the last fetch),
+  `gateway_chat_feed_skipped`.
+- A deployed environment needs the buyer app and the gateway on one site, so that the browser sends the `session` cookie, and
+  an ingress that does not buffer event streams.
 
 ## Data
 
@@ -200,6 +224,7 @@ is not covered by that gate.
 | `UPSTREAM_EVAL_ADDR` | none, **required** | `eval`; empty fails startup (`.env.example` uses `eval:50067`, the root compose file `eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |
+| `CALLBACK_RATE_LIMIT_RPS` / `CALLBACK_RATE_LIMIT_BURST` | `50` / `200` | `/api/payments/callback/{provider}` bucket per address |
 | `AI_CALL_TIMEOUT_SECONDS` | `30` | Single-attempt deadline of the four AI generation RPCs |
 | `STREAM_MAX_REQUEST_BYTES` | `16384` | Max `StreamChat` request message |
 | `STREAM_REVOCATION_CHECK_SECONDS` | `5` | How often an open stream re-checks its session against the revocation denylist; a revoked session or expired token ends it with `unauthenticated` (also an authenticated `/api/events/live` SSE room: final `event: unauthenticated`, then close) |
@@ -219,6 +244,7 @@ is not covered by that gate.
 | `KAFKA_BROKERS` | `localhost:9092` when `ENV` is local or test | Comma-separated; required when `ENV` is staging or production |
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Revocation source |
+| `CHAT_EVENTS_TOPIC` | `chat.events` | Source of the live chat rooms |
 | `OTEL_ENABLED` | `false` | Tracer and meter providers; also needed for the gRPC RED metrics and revocation gauges |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | |
 | `OTEL_SERVICE_NAME` | `gateway` | |
@@ -259,7 +285,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (300 features: 3 `automated`, 297 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (316 features: 3 `automated`, 313 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.
@@ -286,16 +312,16 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Known gaps
 
-- **Nothing publishes into `GlobalBroker`.** `RealtimeBroker.Broadcast` has no caller, so
-  `/api/events/live` currently delivers only the `connected` handshake and heartbeats, for every
-  room. The room list in the code comments (flash-sale stock, chat, notifications, `ops:orders`)
+- **Only the `chat:` rooms have a feed.** The other rooms of `/api/events/live` deliver only the `connected`
+  handshake and heartbeats. Their list in the code comments (flash-sale stock, notifications, `ops:orders`)
   describes intent, not a wired feed.
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
-  in `policy.go` (38 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `ListDisputes`, `ListReports`,
-  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListPayouts`, `ResolvePayout`,
-  `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler`, seven analytics reports, promotion
+  in `policy.go` (46 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
+  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag`, `ListPayouts`, `ResolvePayout`,
+  `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
+  `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at

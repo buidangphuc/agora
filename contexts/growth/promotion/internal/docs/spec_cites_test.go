@@ -196,7 +196,7 @@ func TestRemovedPackagesAreGone(t *testing.T) {
 			t.Errorf("internal/%s must not exist", p)
 		}
 	}
-	for _, want := range []string{"app", "config", "store", "events", "upstream", "listing", "voucher", "flashsale", "subscription", "sponsored", "rpc", "docs"} {
+	for _, want := range []string{"app", "config", "store", "upstream", "listing", "voucher", "flashsale", "subscription", "sponsored", "rpc", "docs"} {
 		if !present[want] {
 			t.Errorf("internal/%s must exist", want)
 		}

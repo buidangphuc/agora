@@ -1,0 +1,280 @@
+package store_test
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+)
+
+func readMigration(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+type flagRig struct {
+	*endingRig
+	flags *store.PostgresCodFlagRepository
+	next  int
+}
+
+func newFlagRig(t *testing.T) *flagRig {
+	t.Helper()
+	r := newEndingRig(t)
+	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool),
+		store.WithCodFlagRule(store.CodFlagRule{Window: 720 * time.Hour, MinOrders: 5, Percent: 20}))
+	return &flagRig{endingRig: r, flags: store.NewPostgresCodFlagRepository(r.pool)}
+}
+
+func (r *flagRig) cashOrder(seller string, status store.OrderStatus) string {
+	r.t.Helper()
+	r.next++
+	id := fmt.Sprintf("o-%d", r.next)
+	var completed *time.Time
+	if status == store.OrderStatusCompleted {
+		at := time.Now().Add(-time.Hour)
+		completed = &at
+	}
+	mustExec(r.t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, payment_method, completed_at)
+		VALUES ($1, 'b', $2, $3, 100000, $4, $5)`, id, seller, int32(status), r.next%2, completed)
+	return id
+}
+
+func (r *flagRig) approvedReturn(orderID, seller string) string {
+	r.t.Helper()
+	r.next++
+	id := fmt.Sprintf("r-%d", r.next)
+	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status)
+		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 2)`, id, orderID, seller)
+	return id
+}
+
+func (r *flagRig) settle(returnID string) {
+	r.t.Helper()
+	r.move(returnID, store.ReturnStatusApproved, store.ReturnStatusSettledOutside)
+}
+
+func (r *flagRig) settleOrders(seller string, n int, status store.OrderStatus) {
+	r.t.Helper()
+	for range n {
+		r.settle(r.approvedReturn(r.cashOrder(seller, status), seller))
+	}
+}
+
+func (r *flagRig) deliver(seller string, n int) {
+	r.t.Helper()
+	for range n {
+		r.cashOrder(seller, store.OrderStatusCompleted)
+	}
+}
+
+func (r *flagRig) open(seller string) []store.SellerCodFlag {
+	r.t.Helper()
+	all, _, err := r.flags.ListCodFlags(r.t.Context(), store.CodFlagOpen, store.CodFlagCursor{}, 100)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	var out []store.SellerCodFlag
+	for _, f := range all {
+		if f.SellerID == seller {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func (r *flagRig) wantFlag(seller string, settled, delivered int32) store.SellerCodFlag {
+	r.t.Helper()
+	got := r.open(seller)
+	if len(got) != 1 || got[0].SettledCount != settled || got[0].DeliveredCount != delivered {
+		r.t.Fatalf("flags of %s = %+v, want one with %d of %d", seller, got, settled, delivered)
+	}
+	return got[0]
+}
+
+func (r *flagRig) wantNoFlag(seller string) {
+	r.t.Helper()
+	if got := r.open(seller); len(got) != 0 {
+		r.t.Fatalf("flags of %s = %+v, want none", seller, got)
+	}
+}
+
+func TestTheFlagNeedsEnoughOrdersAndAHighShare(t *testing.T) {
+	r := newFlagRig(t)
+	done := store.OrderStatusCompleted
+
+	r.settleOrders("few", 4, done)
+	r.wantNoFlag("few")
+
+	r.deliver("low", 20)
+	r.settleOrders("low", 5, done)
+	r.wantNoFlag("low")
+
+	r.deliver("high", 19)
+	r.settleOrders("high", 5, done)
+	r.wantFlag("high", 5, 24)
+	r.settleOrders("high", 1, done)
+	r.wantFlag("high", 6, 25)
+}
+
+func TestOnlyRecentCashOrdersCount(t *testing.T) {
+	r := newFlagRig(t)
+	r.settleOrders("old", 4, store.OrderStatusCompleted)
+	mustExec(t, r.pool, `UPDATE order_returns SET status_changed_at = now() - interval '31 days'`)
+	r.settleOrders("old", 1, store.OrderStatusCompleted)
+	r.wantNoFlag("old")
+
+	r.deliver("mixed", 30)
+	mustExec(t, r.pool, `UPDATE orders SET payment_method = 2, paid_at = now() WHERE seller_id = 'mixed'`)
+	r.settleOrders("mixed", 5, store.OrderStatusCompleted)
+	r.wantFlag("mixed", 5, 5)
+}
+
+func TestPartialReturnsOfOneOrderCountOnce(t *testing.T) {
+	r := newFlagRig(t)
+	order := r.cashOrder("s", store.OrderStatusCompleted)
+	for range 5 {
+		r.settle(r.approvedReturn(order, "s"))
+	}
+	r.wantNoFlag("s")
+}
+
+func TestSettledOrdersStillShippedCountAsDelivered(t *testing.T) {
+	r := newFlagRig(t)
+	r.settleOrders("s", 5, store.OrderStatusShipped)
+	r.wantFlag("s", 5, 5)
+}
+
+func TestTwoSettlementsAtOnceLeaveOneFlag(t *testing.T) {
+	r := newFlagRig(t)
+	r.settleOrders("s", 3, store.OrderStatusCompleted)
+	ids := []string{
+		r.approvedReturn(r.cashOrder("s", store.OrderStatusCompleted), "s"),
+		r.approvedReturn(r.cashOrder("s", store.OrderStatusCompleted), "s"),
+	}
+	var wg sync.WaitGroup
+	for _, id := range ids {
+		wg.Go(func() {
+			if _, err := r.returns.TransitionReturn(t.Context(), id, store.ReturnStatusApproved, store.ReturnStatusSettledOutside); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	r.wantFlag("s", 5, 5)
+}
+
+func TestAResolvedFlagRestartsTheCount(t *testing.T) {
+	r := newFlagRig(t)
+	r.settleOrders("s", 5, store.OrderStatusCompleted)
+	f := r.wantFlag("s", 5, 5)
+	got, err := r.flags.ResolveCodFlag(t.Context(), f.ID, store.CodFlagDismissed, "hàng tươi sống", "ops")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != store.CodFlagResolved || got.Outcome != store.CodFlagDismissed || got.Note != "hàng tươi sống" || got.ResolvedAt == nil {
+		t.Fatalf("resolved flag = %+v", got)
+	}
+	r.settleOrders("s", 1, store.OrderStatusCompleted)
+	r.wantNoFlag("s")
+	r.settleOrders("s", 4, store.OrderStatusCompleted)
+	r.wantFlag("s", 5, 5)
+}
+
+func TestOnlyOneResolveWins(t *testing.T) {
+	r := newFlagRig(t)
+	r.settleOrders("s", 5, store.OrderStatusCompleted)
+	id := r.wantFlag("s", 5, 5).ID
+	errs := make(chan error, 4)
+	for range cap(errs) {
+		go func() {
+			_, err := r.flags.ResolveCodFlag(t.Context(), id, store.CodFlagActioned, "khóa shop", "ops")
+			errs <- err
+		}()
+	}
+	wins := 0
+	for range cap(errs) {
+		if err := <-errs; err == nil {
+			wins++
+		} else if !errors.Is(err, store.ErrCodFlagNotOpen) {
+			t.Errorf("loser = %v, want ErrCodFlagNotOpen", err)
+		}
+	}
+	if wins != 1 {
+		t.Fatalf("wins = %d, want 1", wins)
+	}
+	if _, err := r.flags.ResolveCodFlag(t.Context(), "none", store.CodFlagActioned, "x", "ops"); !errors.Is(err, store.ErrCodFlagNotFound) {
+		t.Fatalf("resolve of an unknown flag = %v, want ErrCodFlagNotFound", err)
+	}
+}
+
+func TestFlagsArePagedOldestFirst(t *testing.T) {
+	r := newFlagRig(t)
+	for i, seller := range []string{"s-c", "s-a", "s-b"} {
+		r.settleOrders(seller, 5, store.OrderStatusCompleted)
+		mustExec(t, r.pool, `UPDATE seller_cod_flags SET created_at = now() - make_interval(hours => $1) WHERE seller_id = $2`, 10-i, seller)
+	}
+	r.settleOrders("s-c", 17, store.OrderStatusCompleted)
+
+	var sellers []string
+	var after store.CodFlagCursor
+	for {
+		page, total, err := r.flags.ListCodFlags(t.Context(), store.CodFlagOpen, after, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if total != 3 {
+			t.Fatalf("total = %d, want 3", total)
+		}
+		for _, f := range page {
+			sellers = append(sellers, f.SellerID)
+			want := min(int(f.SettledCount), 20)
+			if len(f.SettledReturns) != want {
+				t.Errorf("%s lists %d returns, want %d", f.SellerID, len(f.SettledReturns), want)
+			}
+			for i := 1; i < len(f.SettledReturns); i++ {
+				if f.SettledReturns[i].SettledAt.After(f.SettledReturns[i-1].SettledAt) {
+					t.Errorf("%s: the returns are not newest first", f.SellerID)
+				}
+			}
+			after = store.CodFlagCursor{CreatedAt: f.CreatedAt, ID: f.ID}
+		}
+		if len(page) < 2 {
+			break
+		}
+	}
+	if got := fmt.Sprint(sellers); got != "[s-c s-a s-b]" {
+		t.Fatalf("sellers = %s, want the oldest flag first", got)
+	}
+}
+
+func TestErasingASellerRemovesTheFlags(t *testing.T) {
+	r := newFlagRig(t)
+	for _, seller := range []string{"gone", "stays"} {
+		r.settleOrders(seller, 5, store.OrderStatusCompleted)
+	}
+	if _, err := r.flags.ResolveCodFlag(t.Context(), r.wantFlag("gone", 5, 5).ID, store.CodFlagDismissed, "x", "ops"); err != nil {
+		t.Fatal(err)
+	}
+	r.settleOrders("gone", 5, store.OrderStatusCompleted)
+	if n := countRows(t, r.pool, `SELECT count(*) FROM seller_cod_flags WHERE seller_id = 'gone'`); n != 2 {
+		t.Fatalf("flags before the erasure = %d, want 2", n)
+	}
+	if err := r.orders.EraseUser(t.Context(), "gone"); err != nil {
+		t.Fatal(err)
+	}
+	if n := countRows(t, r.pool, `SELECT count(*) FROM seller_cod_flags WHERE seller_id = 'gone'`); n != 0 {
+		t.Fatalf("flags after the erasure = %d, want 0", n)
+	}
+	r.wantFlag("stays", 5, 5)
+}

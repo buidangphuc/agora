@@ -82,7 +82,8 @@ make tidy       # go mod tidy
 - The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
-- Pagination is an offset, so rows written between pages can shift results.
+- Pagination is an offset, newest first, so rows written between two pages can appear on both. None is skipped.
+- A caller that retries after a lost answer can write the same action twice; a reader sees two rows.
 - Principal metadata is trusted as forwarded; the service is meant to be reachable only through the gateway or from other services.
 - `coverage.out` and `coverage.summary` are gitignored test artifacts.
 

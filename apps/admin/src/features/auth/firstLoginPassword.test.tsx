@@ -91,7 +91,7 @@ describe("first login forced password change", () => {
       },
     });
     const fd = new FormData();
-    fd.set("username", "lan.01");
+    fd.set("identifier", "lan@example.com");
     fd.set("password", "one-time-pw");
     fd.set("returnUrl", "/label");
     await expect(loginAction({ ok: false }, fd)).rejects.toThrow(
@@ -176,9 +176,7 @@ describe("first login forced password change", () => {
     changePassword.mockRejectedValueOnce(
       new ConnectError("password too short", Code.InvalidArgument),
     );
-    const policy = await changePasswordAction(
-      input({ newPassword: "abc", confirmPassword: "abc" }),
-    );
+    const policy = await changePasswordAction(input());
     expect(changePassword).toHaveBeenCalledTimes(1);
     expect(policy.ok).toBe(false);
     expect(fieldsOf(policy)).toEqual(["newPassword"]);
@@ -201,10 +199,18 @@ describe("first login forced password change", () => {
     expect(refreshSession).not.toHaveBeenCalled();
   });
 
+  it.each(["abc", "a".repeat(73)])(
+    "refuses a password of a wrong length without a call",
+    async (newPassword) => {
+      const res = await changePasswordAction(
+        input({ newPassword, confirmPassword: newPassword }),
+      );
+      expect(fieldsOf(res)).toEqual(["newPassword"]);
+      expect(changePassword).not.toHaveBeenCalled();
+    },
+  );
+
   it("stays on the step with a field error in the form (Eval admin UI: Identity errors show as field errors)", async () => {
-    changePassword.mockRejectedValueOnce(
-      new ConnectError("password too short", Code.InvalidArgument),
-    );
     const user = userEvent.setup();
     render(await ChangePasswordPage());
     await user.type(screen.getByLabelText(/Mật khẩu hiện tại/), "one-time-pw");
@@ -285,7 +291,7 @@ describe("first login forced password change", () => {
       },
     });
     const fd = new FormData();
-    fd.set("username", "lan.01");
+    fd.set("identifier", "lan@example.com");
     fd.set("password", "permanent-pw");
     await expect(loginAction({ ok: false }, fd)).rejects.toThrow(
       "NEXT_REDIRECT",

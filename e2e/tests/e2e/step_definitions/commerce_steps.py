@@ -24,6 +24,7 @@ from src.api.services import (
     PaymentService,
 )
 from src.models import Listing
+from src.utils import data as fake
 from src.utils import get_test_data_manager
 from tests.e2e.support.world import World
 
@@ -42,7 +43,7 @@ def _subject(token: str) -> str:
 
 
 def _user(role: str) -> dict[str, str]:
-    token = AuthService().register(f"e2e_{role}_{uuid.uuid4().hex[:10]}", PASSWORD, role=role)
+    token = AuthService().register(fake.unique_username(role), PASSWORD, role=role)
     return {"token": token, "id": _subject(token)}
 
 
@@ -63,9 +64,6 @@ def _save_address(token: str) -> None:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Ha Noi",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
 

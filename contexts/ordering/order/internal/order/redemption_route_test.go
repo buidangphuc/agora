@@ -38,13 +38,13 @@ func (p *routePromo) ValidateAndReserve(_ context.Context, in *promotionv1.Valid
 	p.reserves = append(p.reserves, in)
 	v, ok := p.vouchers[in.GetCode()]
 	if !ok {
-		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "voucher not found"}, nil
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND}, nil
 	}
 	if v.scope == promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP && v.sellerID != in.GetSellerId() {
-		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "voucher belongs to another shop"}, nil
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER}, nil
 	}
 	if in.GetCartSubtotal() < v.minSpend {
-		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "below minimum spend"}, nil
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND}, nil
 	}
 	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: v.discount, VoucherId: "v_" + in.GetCode(), Scope: v.scope, SellerId: v.sellerID}, nil
 }
@@ -120,7 +120,7 @@ func TestShopSlotRefusesPlatformScope_MultishopCheckout_APlatformCodeInAShopSlot
 		t.Fatalf("Multishop checkout: A platform code in a shop slot is refused: err=%v", err)
 	}
 	o := out.shops["A"]
-	if o.valid || o.reason == "" || o.discount != 0 {
+	if o.valid || o.refusal == 0 || o.discount != 0 {
 		t.Errorf("Multishop checkout: A platform code in a shop slot is refused: outcome=%+v", o)
 	}
 	if !p.wasReleased("shop:chk_1:A") {
@@ -136,7 +136,7 @@ func TestShopVoucherSellerNotInSelectionRefused_MultishopCheckout(t *testing.T) 
 		t.Fatalf("Multishop checkout: A shop voucher for a shop outside the selection is refused: err=%v", err)
 	}
 	o := out.shops["Z"]
-	if o.valid || o.reason != "voucher does not apply to this checkout" {
+	if o.valid || o.refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_IN_CHECKOUT {
 		t.Errorf("Multishop checkout: A shop voucher for a shop outside the selection is refused: outcome=%+v", o)
 	}
 	if n := len(p.calls()); n != 0 {
@@ -170,7 +170,7 @@ func TestPlatformSlotRefusesShopScope_MultishopCheckout_AShopCodeInThePlatformSl
 	if err != nil {
 		t.Fatalf("Multishop checkout: A shop code in the platform slot is refused: err=%v", err)
 	}
-	if out.platform.valid || out.platform.reason == "" || out.platform.discount != 0 {
+	if out.platform.valid || out.platform.refusal == 0 || out.platform.discount != 0 {
 		t.Errorf("Multishop checkout: A shop code in the platform slot is refused: outcome=%+v", out.platform)
 	}
 	if !p.wasReleased("platform:chk_1") {
@@ -209,7 +209,7 @@ func TestLegacyVoucherCodeShopScopeRefused_MultishopCheckout(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Multishop checkout: A legacy shop code is refused as a platform voucher: err=%v", err)
 			}
-			if out.platform.valid || out.platform.reason == "" || out.platform.discount != 0 {
+			if out.platform.valid || out.platform.refusal == 0 || out.platform.discount != 0 {
 				t.Errorf("Multishop checkout: A legacy shop code is refused as a platform voucher: outcome=%+v", out.platform)
 			}
 			if len(out.shops) != 0 {
@@ -229,7 +229,7 @@ func TestLegacyVoucherCodeUnknownRefused_MultishopCheckout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Multishop checkout: An unknown legacy code is refused: err=%v", err)
 	}
-	if out.platform.valid || out.platform.reason != "voucher not found" || out.platform.discount != 0 {
+	if out.platform.valid || out.platform.refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND || out.platform.discount != 0 {
 		t.Errorf("Multishop checkout: An unknown legacy code is refused: outcome=%+v", out.platform)
 	}
 	if n := len(p.calls()); n != 1 {

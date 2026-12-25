@@ -1,13 +1,16 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hideReview } from "@/lib/gateway/reviews";
+import { hideReview, unhideReview } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { hideReviewAction } from "./reviewActions";
+import { hideReviewAction, unhideReviewAction } from "./reviewActions";
 
-vi.mock("@/lib/gateway/reviews", () => ({ hideReview: vi.fn() }));
+vi.mock("@/lib/gateway/reviews", () => ({
+  hideReview: vi.fn(),
+  unhideReview: vi.fn(),
+}));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
@@ -23,6 +26,7 @@ beforeEach(() => {
     scopes: ["admin"],
   });
   vi.mocked(hideReview).mockResolvedValue("ok");
+  vi.mocked(unhideReview).mockResolvedValue("ok");
 });
 
 describe("hideReviewAction", () => {
@@ -109,5 +113,49 @@ describe("hideReviewAction", () => {
       expect(JSON.stringify(spy.mock.calls)).not.toContain("BÍ-MẬT-LÝ-DO");
       spy.mockRestore();
     }
+  });
+});
+
+describe("unhideReviewAction", () => {
+  it("shows the review again with the trimmed reason", async () => {
+    expect(await unhideReviewAction("r1", " Ẩn nhầm ")).toEqual({
+      ok: true,
+      message: "Đã hiện lại đánh giá.",
+    });
+    expect(unhideReview).toHaveBeenCalledWith("r1", "Ẩn nhầm");
+    expect(hideReview).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/reviews");
+  });
+
+  it.each([
+    ["  ", "Vui lòng nhập lý do hiện lại."],
+    ["a".repeat(501), "Lý do hiện lại tối đa 500 ký tự."],
+  ])("refuses to show again without a valid reason", async (reason, error) => {
+    expect(await unhideReviewAction("r1", reason)).toEqual({
+      ok: false,
+      error,
+    });
+    expect(unhideReview).not.toHaveBeenCalled();
+  });
+
+  it("refuses to show again without the admin scope", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u1",
+      name: "b",
+      scopes: ["listing.write"],
+    });
+    expect((await unhideReviewAction("r1", "x")).ok).toBe(false);
+    expect(unhideReview).not.toHaveBeenCalled();
+  });
+
+  it("answers a failed unhide with its own text", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(unhideReview).mockResolvedValue("unavailable");
+    expect(await unhideReviewAction("r1", "BÍ-MẬT-LÝ-DO")).toEqual({
+      ok: false,
+      error: "Chưa hiện lại được đánh giá. Vui lòng thử lại sau.",
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("BÍ-MẬT-LÝ-DO");
+    log.mockRestore();
   });
 });

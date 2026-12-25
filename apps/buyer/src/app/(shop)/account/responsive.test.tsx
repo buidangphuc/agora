@@ -1,10 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  AlertType,
-  DigestFrequency,
-} from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 
 // jsdom has no layout engine, so this checks the responsive contract of the
 // markup (class structure) for every account route. Measured layout at 375px
@@ -25,15 +22,21 @@ vi.mock("@/lib/gateway/addresses", () => ({
       recipientName: "Nguyễn Văn A",
       phone: "0912345678",
       street: "1 Lê Lợi",
-      ward: "",
-      district: "",
-      city: "TP. HCM",
+      province: 79,
+      provinceName: "TP. HCM",
+      wardCode: "26740",
+      wardName: "Phường A",
       isDefault: false,
     },
   ]),
 }));
 vi.mock("@/lib/gateway/account", () => ({
-  getMyEmail: vi.fn(async () => ({ email: "", pendingEmail: "a@b.vn" })),
+  getMyAccount: vi.fn(async () => ({
+    phone: "0912345678",
+    displayName: "An",
+    email: "",
+    pendingEmail: "a@b.vn",
+  })),
 }));
 vi.mock("@/lib/gateway/sessions", () => ({
   listSessions: vi.fn(async () => [
@@ -84,7 +87,6 @@ vi.mock("@/lib/gateway/notification", () => ({
   ]),
   getNotificationPrefs: vi.fn(async () => ({
     typeEnabled: {},
-    digestFreq: DigestFrequency.OFF,
   })),
 }));
 vi.mock("@/features/address/actions", () => ({}));
@@ -111,7 +113,7 @@ type Page = () => Promise<React.JSX.Element>;
 const SHELL_PAGES: [string, Page][] = [
   ["/account/addresses", () => AddressesPage() as never],
   ["/account/security", () => SecurityPage({}) as never],
-  ["/account/referral", () => ReferralPage() as never],
+  ["/account/referral", () => ReferralPage({}) as never],
   ["/account/following", () => FollowingPage({}) as never],
 ];
 

@@ -31,6 +31,7 @@ type Clients struct {
 	Address identityv1.AddressServiceClient
 	Voucher promotionv1.VoucherServiceClient
 	Flash   promotionv1.FlashSaleServiceClient
+	Xu      promotionv1.XuServiceClient
 }
 
 func DialAll(s config.Settings) (*Clients, error) {
@@ -60,6 +61,7 @@ func DialAll(s config.Settings) (*Clients, error) {
 	c.Address = identityv1.NewAddressServiceClient(identityConn)
 	c.Voucher = NewServicePromotionClient(promotionv1.NewVoucherServiceClient(promotionConn))
 	c.Flash = NewServiceFlashClient(promotionv1.NewFlashSaleServiceClient(promotionConn))
+	c.Xu = NewServiceXuClient(promotionv1.NewXuServiceClient(promotionConn))
 	return c, nil
 }
 

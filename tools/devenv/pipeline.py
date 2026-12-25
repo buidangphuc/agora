@@ -16,8 +16,10 @@ CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
 QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
 BORROWED = {
     "contexts/ai/recsys/tests/test_erasure_compose.py",
+    "edge/gateway/internal/chatfeed/feed_test.go",
     "units.yaml: eval {analytics}/internal/export/testdata/",
     "units.yaml: featurestore {analytics}/internal/export/testdata/",
+    "units.yaml: gateway {chat}/internal/events/testdata/",
     "units.yaml: order {payment}/internal/payment/testdata/",
     "units.yaml: payment {identity}/internal/identity/testdata/",
     "units.yaml: payment {order}/internal/events/testdata/",

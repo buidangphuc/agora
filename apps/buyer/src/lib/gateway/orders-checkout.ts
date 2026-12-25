@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
+
 import type {
   CheckoutGroupQuote,
   CheckoutVoucherScope,
@@ -9,7 +11,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import { type ViewOrder, gateway, isoTs, mapOrder } from "./orders-shared.js";
 
 export async function calculateShippingFee(
-  city: string,
+  province: number,
   itemsSubtotal: number,
 ): Promise<{
   shippingFee: number;
@@ -19,7 +21,7 @@ export async function calculateShippingFee(
 } | null> {
   try {
     const res = await gateway().order.calculateShippingFee(
-      { city, itemsSubtotal: BigInt(itemsSubtotal) },
+      { province, itemsSubtotal: BigInt(itemsSubtotal) },
       { timeoutMs: 2000 },
     );
     return {
@@ -44,9 +46,8 @@ export interface ConfirmedAddressInput {
   recipientName: string;
   phone: string;
   street: string;
-  ward: string;
-  district: string;
-  city: string;
+  province: number;
+  wardCode: string;
 }
 
 export interface CreateOrderOptions {
@@ -100,7 +101,7 @@ export interface ViewVoucherQuote {
   scope: CheckoutVoucherScope;
   sellerId: string;
   valid: boolean;
-  reason: string;
+  refusal: VoucherRefusal;
   discountAmount: number;
 }
 
@@ -117,9 +118,10 @@ export interface ViewCheckoutPreview {
     recipientName: string;
     phone: string;
     street: string;
-    ward: string;
-    district: string;
-    city: string;
+    province: number;
+    provinceName: string;
+    wardCode: string;
+    wardName: string;
   } | null;
 }
 
@@ -153,7 +155,7 @@ function mapVoucherQuote(v: VoucherQuote): ViewVoucherQuote {
     scope: v.scope,
     sellerId: v.sellerId,
     valid: v.valid,
-    reason: v.reason,
+    refusal: v.refusal,
     discountAmount: Number(v.discountAmount),
   };
 }
@@ -187,9 +189,10 @@ export async function previewCheckout(
           recipientName: a.recipientName,
           phone: a.phone,
           street: a.street,
-          ward: a.ward,
-          district: a.district,
-          city: a.city,
+          province: a.province,
+          provinceName: a.provinceName,
+          wardCode: a.wardCode,
+          wardName: a.wardName,
         }
       : null,
   };

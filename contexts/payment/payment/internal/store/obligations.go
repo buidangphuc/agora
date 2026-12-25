@@ -11,6 +11,7 @@ type PayoutObligations struct {
 	Available int64
 	Held      int64
 	Pending   int32
+	Debt      int64
 }
 
 type ObligationsReader interface {
@@ -27,7 +28,7 @@ func (r *PostgresLedgerRepository) PayoutObligations(ctx context.Context, userID
 		return PayoutObligations{}, err
 	}
 	w := computeWithdrawal(balance, credits)
-	out := PayoutObligations{Available: w.Withdrawable, Held: w.Held}
+	out := PayoutObligations{Available: w.Withdrawable, Held: w.Held, Debt: walletDebt(balance)}
 	const q = `SELECT COUNT(*) FROM payout_requests WHERE seller_id = $1 AND status IN (1, 2)`
 	if err := r.pool.QueryRow(ctx, q, userID).Scan(&out.Pending); err != nil {
 		return PayoutObligations{}, fmt.Errorf("count pending payouts: %w", err)

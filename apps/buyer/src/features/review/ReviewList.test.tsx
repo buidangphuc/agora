@@ -33,6 +33,25 @@ async function renderList(
 }
 
 describe("ReviewList", () => {
+  it("shows the reply of the shop as text", async () => {
+    await renderList({
+      reviews: [
+        makeReview({
+          id: "r1",
+          reply: { body: "<b>Cảm ơn</b> bạn", createdAt: "25/12/2026" },
+        }),
+        makeReview({ id: "r2" }),
+      ],
+    });
+    const [first, second] = screen.getAllByTestId("review-item");
+    const reply = within(first).getByTestId("review-reply");
+    expect(reply).toHaveTextContent("Phản hồi của shop");
+    expect(reply).toHaveTextContent("<b>Cảm ơn</b> bạn");
+    expect(reply).toHaveTextContent("25/12/2026");
+    expect(reply.querySelector("b")).toBeNull();
+    expect(within(second).queryByTestId("review-reply")).toBeNull();
+  });
+
   it("renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current", async () => {
     await renderList({ reviews: makeReviews(3), total: 23, page: 3 });
     expect(screen.getAllByTestId("review-item")).toHaveLength(3);

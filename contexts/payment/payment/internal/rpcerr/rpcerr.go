@@ -13,6 +13,9 @@ const (
 	ReasonFundsOnHold          = "FUNDS_ON_HOLD"
 	ReasonInsufficientBalance  = "INSUFFICIENT_BALANCE"
 	ReasonSellerBalanceShort   = "SELLER_BALANCE_SHORT"
+	ReasonMethodDisabled       = "PAYMENT_METHOD_DISABLED"
+	ReasonRefundNotFailed      = "REFUND_NOT_FAILED"
+	ReasonRefundAlreadyPaid    = "REFUND_ALREADY_PAID"
 	ReasonPayoutNotPending     = "PAYOUT_NOT_PENDING"
 )
 

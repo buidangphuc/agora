@@ -34,6 +34,7 @@ func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 		{&orderv1.OrderCompleted{}, func() (outbox.Row, error) { return events.BuildCompletedOutboxRow(o) }},
 		{&orderv1.OrderCancelled{}, func() (outbox.Row, error) { return events.BuildCancelledOutboxRow(o) }},
 		{&orderv1.ReturnRequested{}, func() (outbox.Row, error) { return events.BuildReturnRequestedOutboxRow(ret, "VND") }},
+		{&orderv1.ReturnSettledOutside{}, func() (outbox.Row, error) { return events.BuildReturnSettledOutsideOutboxRow(ret, "VND") }},
 		{&orderv1.ReturnRefunded{}, func() (outbox.Row, error) {
 			return events.BuildReturnRefundedOutboxRow(store.ReturnRefund{Return: ret, Currency: "VND", PaidAt: at})
 		}},

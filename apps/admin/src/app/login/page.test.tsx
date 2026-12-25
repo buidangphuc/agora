@@ -25,7 +25,7 @@ describe("admin login page", () => {
   it("renders the login form without a registration link", async () => {
     render(await LoginPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
-    expect(screen.getByLabelText(/Tên đăng nhập/)).toBeVisible();
+    expect(screen.getByLabelText(/Số điện thoại hoặc email/)).toBeVisible();
     expect(screen.queryByRole("link", { name: /Đăng ký/ })).toBeNull();
   });
 

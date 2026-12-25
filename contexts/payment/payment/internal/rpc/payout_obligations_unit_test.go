@@ -41,7 +41,7 @@ var obligationsNow = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
 func newObligationsHandler(t *testing.T, ledger store.LedgerRepository) *rpc.Handler {
 	t.Helper()
 	s := newStores()
-	svc, err := payment.NewService(s.payments, s.wallets, &mockOrderClient{}, discardLogger(), s.writer, ledger, s.settlement,
+	svc, err := payment.NewService(s.payments, s.wallets, &mockOrderClient{}, discardLogger(), s.writer, s.attempts, ledger, s.settlement,
 		payment.WithPayoutHold(hold), payment.WithClock(func() time.Time { return obligationsNow }))
 	if err != nil {
 		t.Fatal(err)
@@ -52,14 +52,14 @@ func newObligationsHandler(t *testing.T, ledger store.LedgerRepository) *rpc.Han
 func TestPayoutObligationsKeepTheirFieldsAndUseTheHoldPolicy(t *testing.T) {
 	ledger := &scriptedObligations{
 		InMemoryLedgerRepository: fake.NewInMemoryLedgerRepository(),
-		out:                      store.PayoutObligations{Available: 1, Held: 2, Pending: 3},
+		out:                      store.PayoutObligations{Available: 1, Held: 2, Pending: 3, Debt: 4},
 	}
 	res, err := newObligationsHandler(t, ledger).GetPayoutObligations(serviceCtx(internalScope), &paymentv1.GetPayoutObligationsRequest{UserId: "S"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.GetAvailableBalance() != 1 || res.GetHeldBalance() != 2 || res.GetPendingPayouts() != 3 {
-		t.Fatalf("got %v, want available 1, held 2, pending 3", res)
+	if res.GetAvailableBalance() != 1 || res.GetHeldBalance() != 2 || res.GetPendingPayouts() != 3 || res.GetDebtBalance() != 4 {
+		t.Fatalf("got %v, want available 1, held 2, pending 3, debt 4", res)
 	}
 	want := []obligationsCall{{"S", store.Holdback{Window: 7 * 24 * time.Hour, Now: obligationsNow}}}
 	if !slices.Equal(ledger.calls, want) {

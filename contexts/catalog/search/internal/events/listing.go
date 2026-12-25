@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"google.golang.org/protobuf/proto"
 
@@ -13,23 +14,20 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 // Discriminator types carried in EventEnvelope.Type
 const (
-	listingChangedType         = "platform.listing.v1.ListingChanged"
-	listingBaseInfoChangedType = "platform.listing.v1.ListingBaseInfoChanged"
-	listingPricingChangedType  = "platform.listing.v1.ListingPricingChanged"
-	listingStockChangedType    = "platform.listing.v1.ListingStockChanged"
-	listingStatusChangedType   = "platform.listing.v1.ListingStatusChanged"
+	listingChangedType      = "platform.listing.v1.ListingChanged"
+	listingStockChangedType = "platform.listing.v1.ListingStockChanged"
 )
 
 // NewListingEventHandler is ListingEventHandlerWithEmbedder plus the tag classifier
 // (add-tag-classifier-filter-enrichment): create/update events carry the
-// listing's canonical SPU tags and per-variant attributes into the read-model, and a
-// base-info event refreshes the SPU tags. A nil classifier skips classification. A
+// listing's canonical SPU tags and per-variant attributes into the read-model. A nil classifier skips classification. A
 // classifier error never fails the ingestion (like the embedder): the document is
 // written with tags_pending and keeps the tags it already had.
 func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, classifier taxonomy.Classifier) func(context.Context, consume.Record) error {
@@ -51,14 +49,8 @@ func (p *listingProjector) handle(ctx context.Context, rec consume.Record) error
 	switch env.GetType() {
 	case listingChangedType:
 		return p.listingChanged(ctx, &env)
-	case listingBaseInfoChangedType:
-		return p.baseInfoChanged(ctx, &env)
-	case listingPricingChangedType:
-		return p.pricingChanged(ctx, &env)
 	case listingStockChangedType:
 		return p.stockChanged(ctx, &env)
-	case listingStatusChangedType:
-		return p.statusChanged(ctx, &env)
 	default:
 		return nil // not ours; ignore
 	}
@@ -77,6 +69,7 @@ func (p *listingProjector) listingChanged(ctx context.Context, env *eventsv1.Eve
 		return p.idx.Delete(ctx, l.GetId(), version)
 	}
 	doc := toDoc(l, version)
+	doc.SKUs = skuDocs(ctx, l)
 	classifyDoc(ctx, p.classifier, l, &doc)
 	// D7: the creation time is the CREATED envelope's occurred_at; the
 	// index keeps the earliest, so UPDATED events never touch it.
@@ -89,57 +82,6 @@ func (p *listingProjector) listingChanged(ctx context.Context, env *eventsv1.Eve
 		doc.VectorPending = vec == nil
 	}
 	return p.idx.Upsert(ctx, doc)
-}
-
-func (p *listingProjector) baseInfoChanged(ctx context.Context, env *eventsv1.EventEnvelope) error {
-	var base listingv1.ListingBaseInfoChanged
-	if err := decodePayload(env, &base); err != nil {
-		return err
-	}
-	version := envVersion(env)
-	if base.GetListingId() == "" {
-		return errNoListingID()
-	}
-	if base.GetChangeType() == listingv1.ChangeType_CHANGE_TYPE_DELETED {
-		return p.idx.Delete(ctx, base.GetListingId(), version)
-	}
-	fields := map[string]interface{}{
-		"id":          base.GetListingId(),
-		"title":       base.GetTitle(),
-		"description": base.GetDescription(),
-		"category_id": base.GetCategoryId(),
-		"seller_id":   base.GetSellerId(),
-		"status":      statusString(base.GetStatus()),
-		"version":     version,
-	}
-	classifyFields(ctx, p.classifier, &base, fields)
-	if vec, tried := p.embedText(ctx, base.GetTitle(), base.GetDescription()); tried {
-		if vec != nil {
-			fields["embedding"] = vec
-		}
-		fields["vector_pending"] = vec == nil
-	}
-	return p.idx.PartialUpdate(ctx, base.GetListingId(), fields)
-}
-
-func (p *listingProjector) pricingChanged(ctx context.Context, env *eventsv1.EventEnvelope) error {
-	var pricing listingv1.ListingPricingChanged
-	if err := decodePayload(env, &pricing); err != nil {
-		return err
-	}
-	if pricing.GetListingId() == "" {
-		return errNoListingID()
-	}
-	effectivePrice := pricing.GetOriginalPrice()
-	if pricing.GetIsOnSale() && pricing.GetPromotionalPrice() > 0 {
-		effectivePrice = pricing.GetPromotionalPrice()
-	}
-	// Partial update price field in OpenSearch without re-indexing text
-	return p.idx.PartialUpdate(ctx, pricing.GetListingId(), map[string]interface{}{
-		"price":    effectivePrice,
-		"currency": pricing.GetCurrency(),
-		"version":  envVersion(env),
-	})
 }
 
 func (p *listingProjector) stockChanged(ctx context.Context, env *eventsv1.EventEnvelope) error {
@@ -171,24 +113,6 @@ func (p *listingProjector) stockChanged(ctx context.Context, env *eventsv1.Event
 	return p.idx.UpdateStock(ctx, sc.GetListingId(), sc.GetStock(), version)
 }
 
-func (p *listingProjector) statusChanged(ctx context.Context, env *eventsv1.EventEnvelope) error {
-	var st listingv1.ListingStatusChanged
-	if err := decodePayload(env, &st); err != nil {
-		return err
-	}
-	version := envVersion(env)
-	if st.GetListingId() == "" {
-		return errNoListingID()
-	}
-	if st.GetStatus() == listingv1.ListingStatus_LISTING_STATUS_REJECTED {
-		return p.idx.Delete(ctx, st.GetListingId(), version)
-	}
-	return p.idx.PartialUpdate(ctx, st.GetListingId(), map[string]interface{}{
-		"status":  statusString(st.GetStatus()),
-		"version": version,
-	})
-}
-
 func decodePayload(env *eventsv1.EventEnvelope, msg proto.Message) error {
 	if err := proto.Unmarshal(env.GetPayload(), msg); err != nil {
 		return consume.Permanent(fmt.Errorf("unmarshal %s: %w", msg.ProtoReflect().Descriptor().Name(), err))
@@ -212,24 +136,7 @@ func (p *listingProjector) embedText(ctx context.Context, title, description str
 	return vec, true
 }
 
-func classifyFields(ctx context.Context, c taxonomy.Classifier, base *listingv1.ListingBaseInfoChanged, fields map[string]interface{}) {
-	if c == nil {
-		return
-	}
-	res, err := c.Classify(ctx, taxonomy.Listing{
-		Title: base.GetTitle(), Description: base.GetDescription(), CategoryID: base.GetCategoryId(),
-	})
-	if err != nil {
-		slog.WarnContext(ctx, "taxonomy classify failed, tags_pending", "listing_id", base.GetListingId(), "error", err)
-		fields["tags_pending"] = true
-		return
-	}
-	fields["facet_tags"] = nonNil(res.FacetTags)
-	fields["tag_labels"] = nonNil(res.TagLabels)
-	fields["tags_pending"] = false
-}
-
-// classifyDoc fills the doc's SPU tags and nested SKUs from the classifier; on
+// classifyDoc adds the classifier's tags to the doc and its nested SKUs; on
 // error it only sets TagsPending so the write guard keeps the stored tags.
 func classifyDoc(ctx context.Context, c taxonomy.Classifier, l *listingv1.Listing, doc *index.ListingDoc) {
 	if c == nil {
@@ -249,15 +156,40 @@ func classifyDoc(ctx context.Context, c taxonomy.Classifier, l *listingv1.Listin
 	}
 	doc.FacetTags = res.FacetTags
 	doc.TagLabels = res.TagLabels
-	doc.SKUs = res.SKUs
 	doc.SKULabels = res.SKULabels
+	for i := range doc.SKUs {
+		s := &doc.SKUs[i]
+		s.Attrs = append(s.Attrs, res.VariantTags[s.VariantID]...)
+		slices.Sort(s.Attrs)
+	}
 }
 
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
+func skuDocs(ctx context.Context, l *listingv1.Listing) []index.SkuDoc {
+	var out []index.SkuDoc
+	for _, v := range l.GetVariants() {
+		out = append(out, index.SkuDoc{
+			VariantID: v.GetId(), SkuCode: v.GetSku(), Name: v.GetName(), Price: v.GetPrice(),
+			Stock: v.GetStock(), InStock: v.GetStock() > 0, Attrs: optionAttrs(ctx, l.GetId(), v),
+		})
 	}
-	return s
+	return out
+}
+
+func optionAttrs(ctx context.Context, listingID string, v *listingv1.Variant) []string {
+	attrs := []string{}
+	for _, o := range v.GetOptions() {
+		if _, listed := o.GetChoice().(*listingv1.VariantOption_Value); !listed {
+			continue
+		}
+		group := variantoptions.GroupID(o.GetGroup())
+		if _, known := variantoptions.List().Label(group, o.GetValue()); !known {
+			slog.WarnContext(ctx, "unknown variant option left out", "listing_id", listingID, "group", o.GetGroup().String(), "value", o.GetValue())
+			continue
+		}
+		attrs = append(attrs, index.AttrKey(group, o.GetValue()))
+	}
+	slices.Sort(attrs)
+	return attrs
 }
 
 // toDoc maps a proto Listing to the indexed document, stamping the read-model

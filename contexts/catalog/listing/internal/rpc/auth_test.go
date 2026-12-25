@@ -58,7 +58,7 @@ func TestRPCsWithoutPrincipalAreUnauthenticated(t *testing.T) {
 			return err
 		},
 		"ModerateListing": func(ctx context.Context) error {
-			_, err := mh.ModerateListing(ctx, modReq("L-1", decApprove, "", ""))
+			_, err := mh.ModerateListing(ctx, modReq("L-1", decApprove, 0, ""))
 			return err
 		},
 		"ListModerationQueue": func(ctx context.Context) error {
@@ -143,7 +143,7 @@ func TestSellerCannotModerateOrReadQueue(t *testing.T) {
 	for name, ctx := range sellers {
 		t.Run(name, func(t *testing.T) {
 			f := newMHFixture()
-			_, err := f.h.ModerateListing(ctx, modReq("L-1", decApprove, "", ""))
+			_, err := f.h.ModerateListing(ctx, modReq("L-1", decApprove, 0, ""))
 			if st := status.Convert(err); st.Code() != codes.PermissionDenied || st.Message() != "missing scope" {
 				t.Fatalf("ModerateListing got %v %q, want PermissionDenied %q", st.Code(), st.Message(), "missing scope")
 			}

@@ -95,9 +95,10 @@ def test_a_go_image_runs_as_non_root_on_an_allow_list_context(dockerfile, folder
 
 def test_a_migration_image_holds_the_runner_and_the_sql_of_one_context():
     build, final = (ROOT / MIGRATIONS).read_text(encoding="utf-8").split("\nFROM ")
-    assert f"./{SHARED}/cmd/migrate" in build
+    assert f"-o /out/migrate ./{SHARED}/cmd/migrate" in build
+    assert 'cp -R "./${UNIT:?}" /out/migrations ' in build
     lines = final.splitlines()
-    assert [line for line in lines if line.startswith("COPY ")] == ["COPY --from=build /out/migrate /migrate", "COPY ${UNIT:?} /migrations"]
+    assert [line for line in lines if line.startswith("COPY ")] == ["COPY --from=build /out/ /"]
     assert "USER nonroot:nonroot" in lines
     assert lines[-1] == 'ENTRYPOINT ["/migrate"]'
     ignore = (ROOT / f"{MIGRATIONS}.dockerignore").read_text(encoding="utf-8").splitlines()

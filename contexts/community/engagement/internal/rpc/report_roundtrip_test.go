@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 func TestReportContract_FieldNumbers_Scenario_ReportsContractHonest(t *testing.T) {
@@ -25,6 +26,7 @@ func TestReportContract_FieldNumbers_Scenario_ReportsContractHonest(t *testing.T
 		"note": {5, protoreflect.StringKind}, "reporter_id": {6, protoreflect.StringKind},
 		"status": {7, protoreflect.EnumKind}, "created_at": {8, protoreflect.MessageKind},
 		"resolved_at": {9, protoreflect.MessageKind}, "resolution_note": {10, protoreflect.StringKind},
+		"reason": {11, protoreflect.EnumKind},
 	}
 	if md.Fields().Len() != len(want) {
 		t.Errorf("Report has %d fields, want %d", md.Fields().Len(), len(want))
@@ -61,7 +63,7 @@ func TestReportContract_EnumValues_Scenario_ReportsContractHonest(t *testing.T) 
 func TestReportContract_RoundTrip_Scenario_ReportsContractHonest(t *testing.T) {
 	in := &engagementv1.Report{
 		Id: "r1", TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING,
-		TargetId: "l1", ReasonCode: "spam", Note: "n", ReporterId: "u1",
+		TargetId: "l1", Reason: listingv1.ModerationReason_MODERATION_REASON_SCAM, Note: "n", ReporterId: "u1",
 		Status:         engagementv1.ReportStatus_REPORT_STATUS_DISMISSED,
 		CreatedAt:      timestamppb.New(timestamppb.Now().AsTime()),
 		ResolvedAt:     timestamppb.Now(),

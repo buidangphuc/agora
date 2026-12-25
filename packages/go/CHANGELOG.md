@@ -12,6 +12,7 @@
 - New command `cmd/migrate <folder>`: applies the SQL files of a folder to `DATABASE_URL`. A run that is stopped before the end fails.
 - New in `testkit`: `MigratedDB`, `EmptyDB`, `MigratedFrom`, `UnitMigrations` and `CheckMigrations`. They run the database bootstrap of `infra/compose/postgres-init`, so tests use the deployed roles. The fixtures run Postgres 16, as compose and the cluster do; before it was 17.
 - New in `testkit`: `GoldenEvent` reads an event envelope with its payload from a JSON file, and `MatchGoldenEvent` compares a produced event with such a file. A producer and its consumers in other contexts test against the same file.
+- New `outbox.Store.ListParked` and `Store.CountParked`, the field `RequeueFilter.EventID`, and the command `cmd/outbox-requeue`, which lists parked outbox rows and requeues them with `-apply`.
 - New package `vntime`: `Day` and `Monday` give the calendar date and the start of the week in Vietnam.
 
 Upgrade notes:

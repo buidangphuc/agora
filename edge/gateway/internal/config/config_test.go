@@ -22,7 +22,7 @@ var upstreamKeys = []string{
 
 var managedKeys = append([]string{
 	"ENV", "LOG_LEVEL", "LOG_JSON", "GRPC_HOST", "GRPC_PORT", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY",
-	"GRPC_REFLECTION_ENABLED", "KAFKA_BROKERS", "KAFKA_ANALYTICS_TOPIC", "IDENTITY_EVENTS_TOPIC",
+	"GRPC_REFLECTION_ENABLED", "KAFKA_BROKERS", "KAFKA_ANALYTICS_TOPIC", "IDENTITY_EVENTS_TOPIC", "CHAT_EVENTS_TOPIC",
 	"OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME", "MOCK_DATA",
 	"JWKS_URL", "JWKS_CACHE_TTL", "PUBLIC_SCOPES", "RATE_LIMIT_RPS", "RATE_LIMIT_BURST",
 	"CALL_TIMEOUT_SECONDS", "RETRY_MAX", "CORS_ORIGINS", "TRACK_RATE_LIMIT_RPS", "TRACK_RATE_LIMIT_BURST",
@@ -495,5 +495,21 @@ func TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt(t *t
 	}
 	if err := sdkconfig.CheckEnvExample("../../.env.example", config.Settings{}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestChatEventsTopic(t *testing.T) {
+	for set, want := range map[string]string{"": "chat.events", "chat.custom": "chat.custom"} {
+		baseEnv(t)
+		if set != "" {
+			t.Setenv("CHAT_EVENTS_TOPIC", set)
+		}
+		s, err := config.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.Chat.Topic != want {
+			t.Errorf("CHAT_EVENTS_TOPIC=%q gives %q, want %q", set, s.Chat.Topic, want)
+		}
 	}
 }

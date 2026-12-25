@@ -1,5 +1,9 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import {
+  ModerationReason,
+  ScreenFlagSource,
+} from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -23,7 +27,7 @@ vi.mock("./session.js", () => ({
 //   ModerationQueueItemView = { id, title, sellerId: string; price: number;
 //     submittedAt: string /* ISO-8601 UTC */; screenFlags: string[] }
 //   moderateListing(listingId, decision: "approve" | "reject" | "ban",
-//                   reasonCode, note) =>
+//                   reason, note) =>
 //     { status: "ok" } | { status: "unauthenticated" | "forbidden" | "not_found"
 //       | "failed_precondition" | "invalid" | "unavailable" }
 //   Results never carry err.message.
@@ -33,7 +37,11 @@ function stub(listing: Record<string, ReturnType<typeof vi.fn>>) {
   return listing;
 }
 
-function item(id: string, iso: string, flags: string[] = []) {
+function item(
+  id: string,
+  iso: string,
+  flags: { source: ScreenFlagSource; keyword: string }[] = [],
+) {
   return {
     listing: {
       id,
@@ -42,7 +50,7 @@ function item(id: string, iso: string, flags: string[] = []) {
       price: 120000n,
       currency: "VND",
       status: ListingStatus.PENDING_REVIEW,
-      moderation: { reasonCode: "", note: "", screenFlags: flags },
+      moderation: { reason: ModerationReason.UNSPECIFIED, note: "", flags },
     },
     submittedAt: Timestamp.fromDate(new Date(iso)),
   };
@@ -56,7 +64,9 @@ describe("listModerationQueue gateway wrapper", () => {
     const listing = stub({
       listModerationQueue: vi.fn().mockResolvedValue({
         items: [
-          item("a", "2026-10-01T00:00:00Z", ["keyword:x"]),
+          item("a", "2026-10-01T00:00:00Z", [
+            { source: ScreenFlagSource.KEYWORD, keyword: "x" },
+          ]),
           item("b", "2026-10-02T00:00:00Z"),
           item("c", "2026-10-03T00:00:00Z"),
         ],
@@ -74,7 +84,7 @@ describe("listModerationQueue gateway wrapper", () => {
       title: "T-a",
       sellerId: "s-1",
       submittedAt: "2026-10-01T00:00:00.000Z",
-      screenFlags: ["keyword:x"],
+      screenFlags: ["Từ khóa: x"],
     });
     expect(res.nextCursor).toBe("20");
   });
@@ -115,7 +125,12 @@ describe("moderateListing gateway wrapper", () => {
   // Scenario: Moderation UI: Approve publishes and removes the row
   it("approve sends one APPROVE call with a 5 s timeout", async () => {
     const listing = stub({ moderateListing: rpc() });
-    const res = await moderateListing("l1", "approve", "", "");
+    const res = await moderateListing(
+      "l1",
+      "approve",
+      ModerationReason.UNSPECIFIED,
+      "",
+    );
     expect(res).toEqual({ status: "ok" });
     expect(listing.moderateListing).toHaveBeenCalledTimes(1);
     const [req, opts] = listing.moderateListing.mock.calls[0];
@@ -132,13 +147,13 @@ describe("moderateListing gateway wrapper", () => {
     await moderateListing(
       "l1",
       "reject",
-      "counterfeit",
+      ModerationReason.COUNTERFEIT,
       "Ảnh sản phẩm là hàng nhái",
     );
     expect(listing.moderateListing.mock.calls[0][0]).toMatchObject({
       listingId: "l1",
       decision: ModerationDecision.REJECT,
-      reasonCode: "counterfeit",
+      reason: ModerationReason.COUNTERFEIT,
       note: "Ảnh sản phẩm là hàng nhái",
     });
   });
@@ -146,10 +161,10 @@ describe("moderateListing gateway wrapper", () => {
   // Scenario: Moderation UI: Ban removes the listing from the queue
   it("ban sends decision BAN", async () => {
     const listing = stub({ moderateListing: rpc() });
-    await moderateListing("l1", "ban", "prohibited_item", "");
+    await moderateListing("l1", "ban", ModerationReason.PROHIBITED_ITEM, "");
     expect(listing.moderateListing.mock.calls[0][0]).toMatchObject({
       decision: ModerationDecision.BAN,
-      reasonCode: "prohibited_item",
+      reason: ModerationReason.PROHIBITED_ITEM,
     });
   });
 
@@ -169,7 +184,12 @@ describe("moderateListing gateway wrapper", () => {
         .fn()
         .mockRejectedValue(new ConnectError("secret db host pg-1:5432", code)),
     });
-    const res = await moderateListing("l1", "reject", "other", "");
+    const res = await moderateListing(
+      "l1",
+      "reject",
+      ModerationReason.OTHER,
+      "",
+    );
     expect(res).toEqual({ status });
     expect(JSON.stringify(res)).not.toContain("pg-1");
   });
@@ -177,7 +197,9 @@ describe("moderateListing gateway wrapper", () => {
   // Scenario: Moderation UI: Audit unavailable leaves the row
   it("maps a non-Connect failure to unavailable", async () => {
     stub({ moderateListing: vi.fn().mockRejectedValue(new Error("boom")) });
-    expect(await moderateListing("l1", "approve", "", "")).toEqual({
+    expect(
+      await moderateListing("l1", "approve", ModerationReason.UNSPECIFIED, ""),
+    ).toEqual({
       status: "unavailable",
     });
   });

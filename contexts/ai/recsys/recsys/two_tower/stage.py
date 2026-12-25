@@ -1,7 +1,7 @@
 """The two-tower stage of the batch run: governed features and pairs in, publishable vectors out.
 
 Inputs, all governed:
-- the item catalogue and item features: the latest ``item_popularity@v2`` snapshot (every row is a
+- the item catalogue and item features: the latest ``item_popularity@v3`` snapshot (every row is a
   catalogue item, so an item with no interactions in the dataset still gets a vector);
 - user features: the latest ``user_activity@v3`` snapshot (a user without a row trains as all zeros);
 - attributes (optional, see ``TWO_TOWER_REQUIRE_ATTRIBUTES``): the latest ``item_attributes@v1`` snapshot
@@ -32,7 +32,7 @@ from recsys.two_tower.pipeline import TwoTowerReport, train_and_index_two_tower
 
 log = logging.getLogger("recsys.two_tower.stage")
 
-ITEM_VIEW, ITEM_VERSION = "item_popularity", 2
+ITEM_VIEW, ITEM_VERSION = "item_popularity", 3
 USER_VIEW, USER_VERSION = "user_activity", 3
 ATTRIBUTES_VIEW, ATTRIBUTES_VERSION = "item_attributes", 1
 PREFERENCES_VIEW, PREFERENCES_VERSION = "user_preferences", 2

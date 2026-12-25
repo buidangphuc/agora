@@ -26,6 +26,7 @@ type InMemoryReferralRepo struct {
 	processed  map[string]time.Time
 	referrals  map[string]*store.Referral
 	rewards    []*store.Reward
+	reviews    map[string]*store.HeldReward
 	outbox     []outbox.Row
 }
 
@@ -38,6 +39,7 @@ func NewInMemoryReferralRepo() *InMemoryReferralRepo {
 		buyers:     make(map[string]time.Time),
 		processed:  make(map[string]time.Time),
 		referrals:  make(map[string]*store.Referral),
+		reviews:    make(map[string]*store.HeldReward),
 	}
 }
 
@@ -160,7 +162,7 @@ func (r *InMemoryReferralRepo) RewardTotals(_ context.Context, userID string) (s
 			continue
 		}
 		switch rw.Status {
-		case store.RewardPending:
+		case store.RewardPending, store.RewardHeld:
 			t.PendingXU += rw.AmountXU
 		case store.RewardReleased:
 			t.ReleasedXU += rw.AmountXU
@@ -220,7 +222,9 @@ func (r *InMemoryReferralRepo) ApplyUserRegistered(_ context.Context, in store.U
 	if !r.markProcessed(in.EventID, in.At) {
 		return nil
 	}
-	r.accounts[in.UserID] = in.RegisteredAt
+	if at, ok := r.accounts[in.UserID]; !ok || in.RegisteredAt.Before(at) {
+		r.accounts[in.UserID] = in.RegisteredAt
+	}
 	if in.ReferralCode == "" {
 		return nil
 	}
@@ -309,8 +313,14 @@ func (r *InMemoryReferralRepo) ApplyOrderCompleted(_ context.Context, in store.O
 			return nil
 		}
 	}
+	id := store.NewRewardID()
+	review := &store.HeldReward{SellerID: in.SellerID, OrderTotal: in.OrderTotal}
+	if r.erased[in.SellerID] {
+		review.SellerID = ""
+	}
+	r.reviews[id] = review
 	r.rewards = append(r.rewards, &store.Reward{
-		ID:         store.NewRewardID(),
+		ID:         id,
 		ReferrerID: ref.ReferrerID,
 		RefereeID:  in.BuyerID,
 		OrderID:    in.OrderID,
@@ -331,7 +341,7 @@ func (r *InMemoryReferralRepo) ApplyReturnRequested(_ context.Context, in store.
 		return nil
 	}
 	for _, rw := range r.rewards {
-		if rw.OrderID != in.OrderID || rw.Status != store.RewardPending {
+		if rw.OrderID != in.OrderID || (rw.Status != store.RewardPending && rw.Status != store.RewardHeld) {
 			continue
 		}
 		if _, hasCode := r.codeByUser[rw.ReferrerID]; !hasCode {
@@ -366,6 +376,9 @@ func (r *InMemoryReferralRepo) ReleaseDue(_ context.Context, in store.ReleaseInp
 	released := 0
 	var errs []error
 	for _, rw := range due {
+		if r.hold(rw, in.Hold) {
+			continue
+		}
 		today, total := 0, 0
 		for _, other := range r.rewards {
 			if other.ReferrerID != rw.ReferrerID || other.Status != store.RewardReleased || other.ReleasedAt == nil {
@@ -421,8 +434,16 @@ func (r *InMemoryReferralRepo) EraseUser(_ context.Context, userID string) error
 	defer r.mu.Unlock()
 	r.erased[userID] = true
 	for _, rw := range r.rewards {
-		if rw.ReferrerID == userID && rw.Status == store.RewardPending {
+		if rw.ReferrerID == userID && (rw.Status == store.RewardPending || rw.Status == store.RewardHeld) {
 			rw.Status = store.RewardVoid
+		}
+	}
+	for _, review := range r.reviews {
+		if review.SellerID == userID {
+			review.SellerID = ""
+		}
+		if review.ResolvedBy == userID {
+			review.ResolvedBy = ""
 		}
 	}
 	if code, ok := r.codeByUser[userID]; ok {

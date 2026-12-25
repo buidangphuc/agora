@@ -1,5 +1,5 @@
 import { violations } from "@fe-platform/ui/testing/axe";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,9 +36,10 @@ const home: ViewAddress = {
   recipientName: "Nguyễn Văn A",
   phone: "0912345678",
   street: "1 Lê Lợi",
-  ward: "P. Bến Nghé",
-  district: "Quận 1",
-  city: "TP. HCM",
+  province: 79,
+  provinceName: "TP. HCM",
+  wardCode: "26740",
+  wardName: "Phường Sài Gòn",
   isDefault: true,
 };
 const office: ViewAddress = {
@@ -71,7 +72,7 @@ describe("AddressManager", () => {
     expect(within(cards[0]).getByText("Mặc định")).toBeInTheDocument();
     expect(within(cards[1]).queryByText("Mặc định")).toBeNull();
     expect(
-      within(cards[0]).getByText("1 Lê Lợi, P. Bến Nghé, Quận 1, TP. HCM"),
+      within(cards[0]).getByText("1 Lê Lợi, Phường Sài Gòn, TP. HCM"),
     ).toBeInTheDocument();
     // The default address can only be edited.
     expect(within(cards[0]).queryByRole("button", { name: "Xóa" })).toBeNull();
@@ -79,12 +80,25 @@ describe("AddressManager", () => {
   });
 });
 
+async function chooseUnit(
+  user: ReturnType<typeof setupUser>,
+  name: string,
+  typed: string,
+  option: string,
+) {
+  const input = screen.getByRole("combobox", { name });
+  await waitFor(() => expect(input).toBeEnabled());
+  await user.type(input, typed);
+  await user.click(screen.getByRole("option", { name: option }));
+}
+
 function fillRequired(user: ReturnType<typeof setupUser>) {
   return (async () => {
     await user.type(screen.getByLabelText(/Họ và tên/), "Nguyễn Văn A");
     await user.type(screen.getByLabelText(/Số điện thoại/), "0912345678");
     await user.type(screen.getByLabelText(/Địa chỉ chi tiết/), "1 Lê Lợi");
-    await user.type(screen.getByLabelText(/Tỉnh \/ Thành phố/), "TP. HCM");
+    await chooseUnit(user, "Tỉnh / Thành phố", "ha noi", "Hà Nội");
+    await chooseUnit(user, "Phường / Xã", "ba dinh", "Phường Ba Đình");
   })();
 }
 
@@ -106,7 +120,8 @@ describe("AddressModal", () => {
     expect(createAddressAction).toHaveBeenCalledTimes(1);
     const sent = vi.mocked(createAddressAction).mock.calls[0][0];
     expect(sent.get("recipientName")).toBe("Nguyễn Văn A");
-    expect(sent.get("city")).toBe("TP. HCM");
+    expect(sent.get("province")).toBe("1");
+    expect(sent.get("wardCode")).toBe("00004");
     expect(toast.success).toHaveBeenCalledWith("Đã thêm địa chỉ thành công.");
     expect(onClose).toHaveBeenCalled();
   });
@@ -117,13 +132,51 @@ describe("AddressModal", () => {
       "recipientName",
       "phone",
       "street",
-      "ward",
-      "district",
-      "city",
+      "province",
+      "wardCode",
       "isDefault",
     ]) {
       expect(document.querySelector(`[name="${name}"]`)).not.toBeNull();
     }
+  });
+
+  it("asks for the ward and sends nothing without it", async () => {
+    const user = setupUser();
+    render(<AddressModal onClose={() => {}} />);
+    await user.type(screen.getByLabelText(/Họ và tên/), "Nguyễn Văn A");
+    await user.type(screen.getByLabelText(/Số điện thoại/), "0912345678");
+    await user.type(screen.getByLabelText(/Địa chỉ chi tiết/), "1 Lê Lợi");
+    await chooseUnit(user, "Tỉnh / Thành phố", "ha noi", "Hà Nội");
+    await user.click(screen.getByRole("button", { name: "Thêm mới" }));
+    expect(screen.getByText("Vui lòng chọn phường / xã.")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Phường / Xã" })).toHaveFocus();
+    expect(createAddressAction).not.toHaveBeenCalled();
+  });
+
+  it("asks for the old province when the old tab is open", async () => {
+    const user = setupUser();
+    render(<AddressModal onClose={() => {}} />);
+    await user.type(screen.getByLabelText(/Họ và tên/), "Nguyễn Văn A");
+    await user.type(screen.getByLabelText(/Số điện thoại/), "0912345678");
+    await user.type(screen.getByLabelText(/Địa chỉ chi tiết/), "1 Lê Lợi");
+    await user.click(screen.getByRole("tab", { name: "Địa chỉ cũ" }));
+    const old = screen.getByRole("combobox", { name: "Tỉnh / Thành phố cũ" });
+    await waitFor(() => expect(old).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Thêm mới" }));
+    expect(
+      screen.getByText("Vui lòng chọn tỉnh / thành phố cũ."),
+    ).toBeVisible();
+    expect(old).toHaveFocus();
+    expect(createAddressAction).not.toHaveBeenCalled();
+  });
+
+  it("opens an address with its units", async () => {
+    render(<AddressModal address={home} onClose={() => {}} />);
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Phường / Xã" })).toHaveValue(
+        "Phường Sài Gòn",
+      ),
+    );
   });
 
   it("closes on Escape and returns focus to the opener", async () => {

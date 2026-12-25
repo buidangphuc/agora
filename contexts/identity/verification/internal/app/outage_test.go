@@ -30,7 +30,7 @@ func TestServiceOutlivesABrokerThatStopsBeforeTheCommit(t *testing.T) {
 	db := connect()
 	for _, user := range []string{"first", "second"} {
 		if _, err := db.Exec(ctx, `INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at)
-			VALUES ('s-' || $1, $1, 'id_card', 'kyc/' || $1 || '/a', 'VERIFIED', now())`, user); err != nil {
+			VALUES ('s-' || $1, $1, 'national_id', 'kyc/' || $1 || '/a', 'VERIFIED', now())`, user); err != nil {
 			t.Fatalf("seed %s: %v", user, err)
 		}
 	}

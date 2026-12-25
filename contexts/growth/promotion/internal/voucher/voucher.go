@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	spb "google.golang.org/genproto/googleapis/rpc/status"
@@ -11,7 +12,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // Discount type / scope enum values (mirror platform.promotion.v1 without importing
@@ -26,12 +26,9 @@ const (
 const (
 	defaultPageSize = 50
 
-	maxPerUserLimit   = 1000
-	myVouchersLimit   = 50
-	defaultHoldTTL    = 15 * time.Minute
-	ReasonNotEligible = "VOUCHER_NOT_ELIGIBLE"
-	ReasonPerUser     = "VOUCHER_PER_USER_LIMIT"
-	ReasonQuota       = "voucher quota exhausted"
+	maxPerUserLimit = 1000
+	myVouchersLimit = 50
+	defaultHoldTTL  = 15 * time.Minute
 )
 
 const grpcCodeUnavailable int32 = 14
@@ -54,7 +51,6 @@ type Service struct {
 	vouchers     store.VoucherRepository
 	reservations store.ReservationRepository
 	audit        *auditx.Gate
-	event        func(context.Context, store.Voucher) (outbox.Row, error)
 	logger       *slog.Logger
 	nowFn        func() time.Time
 	orders       OrderClient
@@ -65,7 +61,6 @@ func New(
 	vouchers store.VoucherRepository,
 	reservations store.ReservationRepository,
 	audit *auditx.Gate,
-	event func(context.Context, store.Voucher) (outbox.Row, error),
 	logger *slog.Logger,
 ) *Service {
 	if logger == nil {
@@ -75,7 +70,6 @@ func New(
 		vouchers:     vouchers,
 		reservations: reservations,
 		audit:        audit,
-		event:        event,
 		logger:       logger,
 		nowFn:        time.Now,
 		holdTTL:      defaultHoldTTL,
@@ -94,9 +88,13 @@ func (s *Service) WithReservationTTL(d time.Duration) *Service {
 	return s
 }
 
+func normalizeCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
+}
+
 // GetVoucher looks a voucher up by code.
 func (s *Service) GetVoucher(ctx context.Context, code string) (store.Voucher, error) {
-	return s.vouchers.GetByCode(ctx, code)
+	return s.vouchers.GetByCode(ctx, normalizeCode(code))
 }
 
 func (s *Service) ListMyVouchers(ctx context.Context, userID string) ([]store.Voucher, error) {

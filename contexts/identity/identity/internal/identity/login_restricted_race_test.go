@@ -20,7 +20,7 @@ func TestLoginOfASellerRestrictedMeanwhileGetsNoListingWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := users.Create(ctx, store.User{ID: "u-1", Username: "alice", PasswordHash: string(hash), Roles: []string{"seller"}}); err != nil {
+	if _, err := users.Create(ctx, store.User{ID: "u-1", Phone: storetest.Phone("alice"), PasswordHash: string(hash), Roles: []string{"seller"}}); err != nil {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, users, sessions).WithPasswordComparer(func(hash, password []byte) error {
@@ -36,7 +36,7 @@ func TestLoginOfASellerRestrictedMeanwhileGetsNoListingWrite(t *testing.T) {
 		return nil
 	})
 
-	res, err := svc.Login(ctx, "alice", "password123")
+	res, err := svc.Login(ctx, storetest.Phone("alice"), "password123")
 	if err != nil {
 		t.Fatalf("login of a restricted seller: %v", err)
 	}

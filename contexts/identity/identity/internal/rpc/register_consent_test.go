@@ -73,12 +73,12 @@ func consentRegisterHandler(t *testing.T, terms, privacy []string) (*rpc.AuthHan
 }
 
 func registerReq(name, terms, privacy string) *identityv1.RegisterRequest {
-	return &identityv1.RegisterRequest{Username: name, Password: "password123", Role: "buyer", TermsVersion: terms, PrivacyVersion: privacy}
+	return &identityv1.RegisterRequest{Phone: storetest.Phone(name), Password: "password123", Role: "buyer", TermsVersion: terms, PrivacyVersion: privacy}
 }
 
 func assertNothingCreated(t *testing.T, users *consentUsers, name string) {
 	t.Helper()
-	if _, err := users.GetByUsername(context.Background(), name); err == nil {
+	if _, err := users.GetByLogin(context.Background(), storetest.Login(name)); err == nil {
 		t.Fatalf("user %q exists after a rejected Register", name)
 	}
 	if n := users.rowCount(); n != 0 {
@@ -146,7 +146,7 @@ func TestRegisterWithoutVersionsIsRejected(t *testing.T) {
 				t.Fatalf("want InvalidArgument, got %v", err)
 			}
 			assertNothingCreated(t, users, "bob")
-			_, err = h.Login(context.Background(), &identityv1.LoginRequest{Username: "bob", Password: "password123"})
+			_, err = h.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("bob"), Password: "password123"})
 			if err == nil {
 				t.Fatal("login succeeded for a user whose Register was rejected")
 			}

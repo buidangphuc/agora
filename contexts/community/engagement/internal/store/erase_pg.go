@@ -33,14 +33,13 @@ func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, e
 			{"anonymise answers", `UPDATE product_answers SET user_id = $2 WHERE user_id = $1`},
 			{"anonymise claimant disputes", `UPDATE disputes SET claimant_id = $2, reason = '', evidence_urls = '{}' WHERE claimant_id = $1`},
 			{"anonymise defendant disputes", `UPDATE disputes SET defendant_id = $2 WHERE defendant_id = $1`},
+			{"delete review replies", `DELETE FROM review_replies WHERE seller_id = $1`},
 			{"delete helpful votes", `DELETE FROM review_helpful_votes WHERE user_id = $1`},
 			{"delete favorites", `DELETE FROM favorites WHERE user_id = $1`},
 			{"delete follows", `DELETE FROM follows WHERE user_id = $1 OR seller_id = $1`},
 			{"delete reports", `DELETE FROM reports WHERE reporter_id = $1`},
 			{"delete collections", `DELETE FROM collections WHERE user_id = $1`},
 			{"delete history", `DELETE FROM view_history WHERE user_id = $1`},
-			{"delete checkins", `DELETE FROM checkins WHERE user_id = $1`},
-			{"delete loyalty", `DELETE FROM loyalty_accounts WHERE user_id = $1`},
 		}
 		for _, s := range steps {
 			var (

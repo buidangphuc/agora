@@ -816,6 +816,36 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredWithoutCode`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-later-signup-event-does-not-make-the-account-younger
+  title: "A later signup event does not make the account younger"
+  persona: buyer
+  priority: P2
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a second `UserRegistered` of a user has another event id and a later time"
+    - "Then the registration time stays the first one"
+  tags: [referral]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestALaterSignupEventDoesNotMakeTheAccountYounger"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-runtime.default-names-of-the-dead-letter-topics
+  title: "Default names of the dead-letter topics"
+  persona: admin
+  priority: P2
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When `referral` loads its settings without the keys of the dead-letter topics"
+    - "Then the names are `order.events.referral.dlq` and `identity.events.referral-signup.dlq`"
+  tags: [referral]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/config/referral_settings_test.go::TestReferralSettingsDefaults"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.a-redelivered-signup-creates-nothing-twice
   title: A redelivered signup creates nothing twice
   persona: buyer
@@ -914,6 +944,25 @@ features:
       - "contexts/growth/referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
       - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestInitialMigrationSetsDefaultsChecksAndIndexes"
   notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.typed-referral-code-any-spelling
+  title: "Typed values: A referral code is found in any spelling"
+  persona: buyer
+  priority: P2
+  summary: "Typed values: A referral code is found in any spelling (change typed-value-sets)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user redeems or registers with a code in lower case"
+    - "Then the referral is attributed to its owner"
+  tags: [typed-values]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/referral/referral_test.go::TestAReferralCodeIsUpperCaseAndFoundInAnySpelling"
+      - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredAttributesACodeInLowerCase"
+      - "contexts/growth/referral/internal/store/typed_sets_pg_test.go::TestTheTablesKeepOnlyUpperCaseCodesAndKnownTargets"
+  notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
 - id: referral-runtime.a-buyer-with-no-referral-is-ignored
   title: A buyer with no referral is ignored
@@ -1188,6 +1237,260 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestReleaseRollsBackWithOutbox`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-review.a-return-ends-a-held-reward
+  title: "Referral review: A return ends a held reward"
+  persona: admin
+  priority: P1
+  summary: "Referral review: A return ends a held reward (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When `ReturnRequested` for order `o1` is consumed while its reward is `HELD`"
+    - "Then the reward is `VOID`, the referral is `ATTRIBUTED` and the next completed order of the invitee creates a new reward"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAReturnEndsAHeldReward"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.each-signal-holds-at-its-limit-and-not-below-it
+  title: "Referral review: Each signal holds at its limit and not below it"
+  persona: admin
+  priority: P1
+  summary: "Referral review: Each signal holds at its limit and not below it (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When the signals are computed at the limit of each signal and one step below it"
+    - "Then exactly that signal is found at the limit and none below it"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/hold_signals_test.go::TestEachSignalIsFoundAtItsLimitAndNotBelow"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.a-first-order-in-the-inviter-s-own-shop-is-held
+  title: "Referral review: A first order in the inviter's own shop is held"
+  persona: admin
+  priority: P1
+  summary: "Referral review: A first order in the inviter's own shop is held (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When a seller invites a buyer, the first order of that buyer is in the shop of the seller, and the sweep runs after the return window"
+    - "Then the reward is `HELD` with the signal `self_shop`, no `ReferralRewardReleased` is written and the referral stays `QUALIFIED`"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAFirstOrderInTheInvitersShopIsHeld"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.the-signals-see-the-orders-and-accounts-of-the-inviter
+  title: "Referral review: The signals see the orders and accounts of the inviter"
+  persona: admin
+  priority: P1
+  summary: "Referral review: The signals see the orders and accounts of the inviter (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When three invited first orders are in one shop, or five invited accounts registered within 24 hours, and the sweep runs"
+    - "Then the due rewards are `HELD` with `same_shop` or `signup_burst`, and the rewards of another inviter are released"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestTheSignalsSeeTheOrdersAndAccountsOfTheInviter"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.two-sweeps-give-one-state
+  title: "Referral review: Two sweeps give one state"
+  persona: admin
+  priority: P1
+  summary: "Referral review: Two sweeps give one state (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When two sweeps run at the same time over a suspicious reward and an ordinary one"
+    - "Then the first is `HELD` once without an event and the second is released once"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/held_rewards_pg_test.go::TestTwoSweepsGiveOneState"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.a-held-reward-counts-for-the-lifetime-cap
+  title: "Referral review: A held reward counts for the lifetime cap"
+  persona: admin
+  priority: P1
+  summary: "Referral review: A held reward counts for the lifetime cap (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When an inviter with a lifetime cap of 1 has one `HELD` reward and a second invitee completes an order"
+    - "Then no reward is created, the referral of the second invitee is `CAPPED`, and `pending_xu` still holds the held reward"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAHeldRewardCountsForTheLifetimeCap"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.an-invalid-limit-stops-the-start
+  title: "Referral review: An invalid limit stops the start"
+  persona: admin
+  priority: P1
+  summary: "Referral review: An invalid limit stops the start (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When `REFERRAL_HOLD_SAME_SHOP_ORDERS` is 1 or `REFERRAL_HOLD_SIGNUP_BURST` is 0"
+    - "Then loading the settings fails and names the variable"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/config/hold_settings_test.go::TestInvalidHoldLimitsAreRefused"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.only-an-admin-lists-and-resolves
+  title: "Referral review: Only an admin lists and resolves"
+  persona: admin
+  priority: P1
+  summary: "Referral review: Only an admin lists and resolves (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When a caller without a principal, a buyer and an admin call both RPCs"
+    - "Then the first gets `UNAUTHENTICATED`, the second `PERMISSION_DENIED`, nothing changes for either, and the admin succeeds"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/review_test.go::TestOnlyAnAdminListsAndResolvesHeldRewards"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.the-queue-shows-the-signals-and-the-decision
+  title: "Referral review: The queue shows the signals and the decision"
+  persona: admin
+  priority: P1
+  summary: "Referral review: The queue shows the signals and the decision (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When an admin lists held rewards page by page, and lists the voided ones after a decision"
+    - "Then each page holds the next rewards with their signals, order and shop, and the voided reward carries the decision, the admin and the note"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/review_test.go::TestTheQueueShowsTheSignalsAndTheDecision"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.a-decision-is-audited-first
+  title: "Referral review: A decision is audited first"
+  persona: admin
+  priority: P1
+  summary: "Referral review: A decision is audited first (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When an admin resolves a held reward while audit answers, and another one while audit is down"
+    - "Then the first writes one event `referral.reward_resolve` before the change, and the second answers `UNAVAILABLE` and leaves the reward `HELD`"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/review_test.go::TestADecisionIsAuditedFirst"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.an-invalid-decision-is-refused
+  title: "Referral review: An invalid decision is refused"
+  persona: admin
+  priority: P1
+  summary: "Referral review: An invalid decision is refused (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When an admin resolves without a resolution, without a note, with a note of 501 characters, an unknown reward, or a reward that is not held"
+    - "Then the answers are `INVALID_ARGUMENT` for the first three, `NOT_FOUND` and `FAILED_PRECONDITION`, and no audit event is written"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/review_test.go::TestAnInvalidDecisionIsRefused"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.a-released-decision-keeps-the-caps
+  title: "Referral review: A released decision keeps the caps"
+  persona: admin
+  priority: P1
+  summary: "Referral review: A released decision keeps the caps (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When an admin releases a held reward whose inviter is at the daily cap, and the sweep runs on that day and on the next"
+    - "Then the reward stays `PENDING` on that day, is `RELEASED` on the next with one event, and the signals do not hold it again"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAReleasedDecisionKeepsTheCapsAndSkipsTheSignals"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.a-voided-reward-is-not-earned-again
+  title: "Referral review: A voided reward is not earned again"
+  persona: admin
+  priority: P1
+  summary: "Referral review: A voided reward is not earned again (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When an admin voids a held reward and the invitee completes another order"
+    - "Then no new reward exists and the referral is still `QUALIFIED`"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAVoidedRewardIsNotEarnedAgain"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.two-admins-decide-at-the-same-time
+  title: "Referral review: Two admins decide at the same time"
+  persona: admin
+  priority: P1
+  summary: "Referral review: Two admins decide at the same time (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When two admins resolve one held reward at the same time with different decisions"
+    - "Then one succeeds, the other is refused as not held, and the stored decision is the one of the first"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/held_rewards_pg_test.go::TestTwoDecisionsGiveOneState"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-review.an-admin-stops-a-self-made-reward-end-to-end
+  title: "Referral review: An admin stops a self-made reward end to end"
+  persona: admin
+  priority: P1
+  summary: "Referral review: An admin stops a self-made reward end to end (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When a seller invites a buyer who buys first in the shop of the seller, the return window ends, and an admin voids the held reward through the gateway"
+    - "Then the seller sees the reward as held and then no reward, no `ReferralRewardReleased` is published for it, and the audit log has one `referral.reward_resolve` of the admin"
+  tags: [referral-service]
+  status: automated
+  covered_by: "referral/referral_review.feature::An admin voids the reward of an order in the inviter's own shop"
+  notes: "What a lower test misses: the order, referral and audit services with the gateway scope over real events."
+- id: referral-review.the-service-needs-the-audit-address
+  title: "Referral review: The service needs the audit address"
+  persona: admin
+  priority: P1
+  summary: "Referral review: The service needs the audit address (change referral-review)"
+  entry_route: /admin/cases
+  services: [referral]
+  acceptance:
+    - "When `referral` starts without `UPSTREAM_AUDIT_ADDR`"
+    - "Then loading the settings fails and names the variable"
+  tags: [referral-service]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/config/hold_settings_test.go::TestTheAuditAddressIsRequired"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.pending-and-released-totals-are-separate
   title: Pending and released totals are separate
   persona: buyer
@@ -1768,6 +2071,41 @@ features:
   tests:
     integration:
       - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestAnAnonymousShareLinkNeedsNoUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral-user-erasure.ref-21-a-held-reward-of-an-erased-inviter-ends
+  title: "REF-21 A held reward of an erased inviter ends"
+  persona: buyer
+  priority: P1
+  summary: "REF-21 A held reward of an erased inviter ends (change referral-review)"
+  entry_route: /account/privacy
+  services: [referral]
+  acceptance:
+    - "Given U has a `HELD` reward and user W has another one"
+    - "When a `UserErased` event for U is consumed"
+    - "Then the reward of U is `VOID` and the reward of W is still `HELD`"
+  tags: [referral-user-erasure]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestErasureEndsTheHeldRewardsOfTheInviter"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral-user-erasure.ref-22-an-erased-seller-or-admin-leaves-no-id-in-the-rewards-of-others
+  title: "REF-22 An erased seller or admin leaves no id in the rewards of others"
+  persona: buyer
+  priority: P1
+  summary: "REF-22 An erased seller or admin leaves no id in the rewards of others (change referral-review)"
+  entry_route: /account/privacy
+  services: [referral]
+  acceptance:
+    - "When the seller of a rewarded order and the admin who decided on the reward are erased, and an order of that seller completes afterwards"
+    - "Then no reward holds the id of the seller or of the admin, and every reward keeps its status and amount"
+  tags: [referral-user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/held_rewards_pg_test.go::TestErasureClearsTheSellerAndTheAdminOfAReward"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 
 - id: referral.rewards.an-order-of-an-erased-referrer-s-referee-creates-no-reward-and-no-retry
@@ -2439,8 +2777,8 @@ features:
   entry_route: /
   services: [referral, gateway]
   acceptance:
-    - "When `CreateShareLink` is called with `target_type` `evil`, then `Listing`, then `listing ` (trailing space)"
-    - "Then each call returns `InvalidArgument` naming `target_type`, and no row is stored"
+    - "When `CreateShareLink` is called with a `target_kind` number outside the enum"
+    - "Then the call returns `InvalidArgument` naming the target type, and no row is stored"
   tags: [sharing, share-links, e2e]
   status: not-testable
   tests:
@@ -2601,6 +2939,191 @@ features:
   tags: [sharing, erasure, unit]
   status: not-testable
   notes: "VERIFIED BY contexts/growth/referral/internal/app TestErasureConsumerWiredOnIdentityTopic. Not producible end to end through the gateway (database, log or metadata level)."
+
+- id: sharing-lifecycle.sharing-twice-gives-one-link
+  title: "Share link lifecycle: Sharing twice gives one link"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Sharing twice gives one link (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user shares one listing twice with the `utm` pairs in another order, 20 times in parallel, and once with another `utm` value"
+    - "Then all calls but the last return one short code, the last returns a second one, and the table holds two rows"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestSharingTwiceGivesOneLink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.different-links-have-different-keys
+  title: "Share link lifecycle: Different links have different keys"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Different links have different keys (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When links differ in the creator, the target type, the target id, or only in where one `utm` text ends and the next begins"
+    - "Then each has its own key, and equal links have the same key"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/sharelink/dedupe_test.go::TestDifferentLinksHaveDifferentKeys"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.a-code-collision-does-not-return-the-link-of-another
+  title: "Share link lifecycle: A code collision does not return the link of another"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: A code collision does not return the link of another (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a new link gets a short code that another link has"
+    - "Then the call stores the link under a new code and the other link is unchanged"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestACodeCollisionIsNotMistakenForTheSameLink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.erasure-removes-the-key-of-the-user
+  title: "Share link lifecycle: Erasure removes the key of the user"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Erasure removes the key of the user (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user and a visitor shared the same target and the user is erased"
+    - "Then the link of the user has no creator and no key, both links resolve, and a visitor who shares again gets the link of the visitor"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestErasureRemovesTheKeyOfTheUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.only-unused-links-without-an-owner-are-deleted
+  title: "Share link lifecycle: Only unused links without an owner are deleted"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Only unused links without an owner are deleted (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When the job runs over links that were used 181 and 179 days ago, with and without an owner, and a `referral` link without an owner that was never used"
+    - "Then only the link without an owner that was used 181 days ago is deleted, and no scan of a link in use fails"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestOnlyUnusedLinksWithoutAnOwnerAreDeleted"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.a-use-keeps-the-link
+  title: "Share link lifecycle: A use keeps the link"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: A use keeps the link (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a link without an owner that was used 181 days ago is resolved, and another one is shared again, and the job runs"
+    - "Then both links still resolve"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_lifecycle_pg_test.go::TestAUseKeepsTheLink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.the-job-runs-with-the-service
+  title: "Share link lifecycle: The job runs with the service"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: The job runs with the service (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When `referral` starts over a table with an expired link"
+    - "Then the link is gone without a call"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/app/share_link_purge_test.go::TestTheServiceDeletesExpiredShareLinks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.a-user-sees-only-the-own-links
+  title: "Share link lifecycle: A user sees only the own links"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: A user sees only the own links (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user with three links, a user without links and an anonymous caller list their links"
+    - "Then the first gets three links over two pages, newest first, the second gets none, and the third gets `UNAUTHENTICATED`"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/sharing_owner_test.go::TestAUserSeesOnlyTheOwnLinks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.only-the-owner-deletes-a-link
+  title: "Share link lifecycle: Only the owner deletes a link"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Only the owner deletes a link (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When another user, an anonymous caller and the owner delete a link, and the owner deletes it again"
+    - "Then they get `NOT_FOUND`, `UNAUTHENTICATED`, success and `NOT_FOUND`, and the code resolves until the owner deleted it"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/sharing_owner_test.go::TestOnlyTheOwnerDeletesALink"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.an-invite-link-is-not-deleted
+  title: "Share link lifecycle: An invite link is not deleted"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: An invite link is not deleted (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When the owner deletes a link of the type `referral`, and another user tries the same"
+    - "Then the owner gets `FAILED_PRECONDITION`, the other `NOT_FOUND`, and the invite still resolves"
+  tags: [sharing]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/sharing_owner_test.go::TestAnInviteLinkIsNotDeleted"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing-lifecycle.share-delete-and-invite-end-to-end
+  title: "Share link lifecycle: Share, delete and invite end to end"
+  persona: buyer
+  priority: P1
+  summary: "Share link lifecycle: Share, delete and invite end to end (change share-link-lifecycle)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a buyer shares a listing twice through the gateway, deletes the link, and opens the short address of the link and of the own invite"
+    - "Then both shares gave one code, the deleted code answers `not_found` and leads to the home page, and the invite still leads to the sign-up"
+  tags: [sharing]
+  status: automated
+  covered_by: "referral/share_links.feature::A shared link is reused, deleted by its owner, and the invite stays"
+  notes: "What a lower test misses: the short address of the buyer app after a delete through the gateway."
 
 - id: referral-runtime.the-initial-migration-sets-defaults-checks-and-indexes
   title: "The initial migration sets defaults, checks and indexes"

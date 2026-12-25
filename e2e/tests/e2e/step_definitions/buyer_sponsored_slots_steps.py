@@ -58,11 +58,27 @@ def guest_search(world: World) -> None:
     _open_search(world, None)
 
 
+@when("a signed-in buyer opens the search page of that category")
+def buyer_search(world: World) -> None:
+    st = sup.state(world)
+    st["buyer"] = sup.register_buyer(world)
+    _open_search(world, st["buyer"])
+
+
+@when("the same buyer opens the search page of that category again")
+def buyer_search_again(world: World) -> None:
+    _open_search(world, sup.state(world)["buyer"])
+
+
 def _slot(world: World):
     return world.page.get_by_test_id("sponsored-slot").first
 
 
 def _click_slot(world: World) -> None:
+    for _ in range(3):
+        if _slot(world).count():
+            break
+        world.page.reload(wait_until="load")
     link = _slot(world).locator('a[href^="/listing/"]').first
     expect(link).to_be_visible(timeout=timeouts.DEFAULT)
     link.click()
@@ -90,6 +106,23 @@ def spent_after_click(world: World, amount: int) -> None:
         return last["spent"] == amount
 
     assert poll(reached, timeout_s=15), f"spent never reached {amount}: {last}"
+
+
+@then(
+    parsers.re(
+        r"the sponsored-slot campaign reads (?P<free>\d+) free clicks? and spent (?P<amount>\d+)"
+    ),
+    converters={"free": int, "amount": int},
+)
+def free_clicks(world: World, free: int, amount: int) -> None:
+    last = {}
+
+    def reached() -> bool:
+        last.update(sup.campaign(world))
+        return int(last.get("unbilledClicks", 0)) == free
+
+    assert poll(reached, timeout_s=15), f"free clicks never reached {free}: {last}"
+    assert int(last.get("spent", 0)) == amount, last
 
 
 @then(parsers.parse("the sponsored-slot campaign still reads spent {amount:d}"))

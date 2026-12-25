@@ -50,6 +50,7 @@ function campaigns(n: number): ViewAdCampaign[] {
     spent: 0,
     impressions: 0,
     clicks: 0,
+    unbilledClicks: 0,
     status: AdCampaignStatus.ACTIVE,
     statusText: "Đang chạy",
     createdAt: "",

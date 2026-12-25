@@ -47,7 +47,7 @@ func (r *rig) seedErasable(user string) {
 	ctx := context.Background()
 	for _, q := range []string{
 		`INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, shipping_address) VALUES ('o-` + user + `','` + user + `','s-1',2,1000,
-			'{"recipient_name":"Nguyễn Văn A","phone":"0901234567","street":"12 Lê Lợi","ward":"w","district":"d","city":"c"}'::jsonb)`,
+			'{"recipient_name":"Nguyễn Văn A","phone":"0901234567","street":"12 Lê Lợi","ward_code":"00004","ward_name":"w","province_code":1,"province_name":"p"}'::jsonb)`,
 		`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status) VALUES ('r-` + user + `','o-` + user + `','` + user + `','s-1','Hàng bị vỡ',1,1)`,
 		`INSERT INTO cart_items (id, user_id, listing_id, unit_price, title, seller_id) VALUES ('c-` + user + `','` + user + `','l-1',1,'Áo','s-1')`,
 	} {
@@ -172,10 +172,8 @@ func TestErasureConsumerIgnoresOtherEvents(t *testing.T) {
 	h := events.NewErasureConsumer(r.orders, quietLogger())
 
 	reg := erasureEnvelope(t, "e-1", userRegisteredType, &identityv1.UserRegistered{UserId: "u-1"})
-	granted := erasureEnvelope(t, "e-2", "platform.identity.v1.UserRoleGranted", &identityv1.UserRoleGranted{
-		UserId: "u-1", Role: "seller", GrantedAt: timestamppb.Now(),
-	})
-	for _, rec := range []consume.Record{reg, granted} {
+	revoked := erasureEnvelope(t, "e-2", "platform.identity.v1.SessionRevoked", &identityv1.SessionRevoked{UserId: "u-1"})
+	for _, rec := range []consume.Record{reg, revoked} {
 		if err := h.Handle(context.Background(), rec); err != nil {
 			t.Fatalf("ORD-8 Handle: %v", err)
 		}

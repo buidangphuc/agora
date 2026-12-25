@@ -95,7 +95,7 @@ func TestProcessMockPayment_DisabledByDefault_RefusedBeforeOwnershipAndLookup(t 
 func TestMockDataProviderSettlesThroughRealPath(t *testing.T) {
 	st := newStores()
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{
-		"order-1": {Id: "order-1", BuyerId: "buyer-1", SellerId: "seller-1", TotalAmount: 100000, Currency: "VND", Status: orderv1.OrderStatus_ORDER_STATUS_PENDING},
+		"order-1": {Id: "order-1", BuyerId: "buyer-1", SellerId: "seller-1", TotalAmount: 100000, Currency: "VND", Status: orderv1.OrderStatus_ORDER_STATUS_PENDING, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD},
 	}}
 	h := newHandler(t, st.service(t, orders), permissiveAudit)
 	buyer := principalCtx("buyer-1", auth.TypeUser)

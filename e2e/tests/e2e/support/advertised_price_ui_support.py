@@ -11,7 +11,7 @@ from typing import Any
 
 from playwright.sync_api import Locator, Page
 
-from src.api.services import AddressService, OrderService
+from src.api.services import AddressService, OrderService, address_units
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support.world import World
@@ -36,9 +36,7 @@ def register_buyer(city: str) -> dict[str, str]:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city=city,
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
+        province=city,
         is_default=True,
     )
     return {"username": username, "token": token, "city": city}
@@ -55,7 +53,10 @@ def shipping_fee(token: str, city: str, items_subtotal: int) -> dict[str, Any]:
     """The real CalculateShippingFee through the gateway: {fee, free, message}."""
     svc = OrderService(token=token)
     try:
-        res = svc.post(SHIPPING_FEE_PATH, {"city": city, "itemsSubtotal": items_subtotal})
+        res = svc.post(
+            SHIPPING_FEE_PATH,
+            {"province": address_units(city)["province"], "itemsSubtotal": items_subtotal},
+        )
     finally:
         svc.close()
     return {

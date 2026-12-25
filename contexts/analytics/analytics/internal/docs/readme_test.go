@@ -24,7 +24,7 @@ func rowContaining(t *testing.T, prefix string) string {
 // task 3: README Consume row for engagement.events lists ReviewHidden / review_hidden.
 func TestTask3_ReadmeConsumeRowListsReviewHidden(t *testing.T) {
 	row := rowContaining(t, "| Consume | `engagement.events`")
-	for _, want := range []string{"ReviewHidden", "review_hidden"} {
+	for _, want := range []string{"ReviewHidden", "review_hidden", "ReviewUnhidden", "review_unhidden"} {
 		if !strings.Contains(row, want) {
 			t.Errorf("Consume row missing %q", want)
 		}

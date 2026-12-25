@@ -30,8 +30,9 @@ for UI text plus 30 and 36 px display sizes reserved for hero and page-title hea
 
 ### Requirement: Tier 2 semantic aliases are CSS variables mapped into Tailwind
 
-`src/app/globals.css` SHALL define the semantic aliases as CSS custom properties that reference Tier 1
-values, and `tailwind.config.ts` SHALL expose them as colours: `action-primary`, `action-primary-hover`,
+The Tailwind plugin of `@fe-platform/config` SHALL write the semantic aliases into `:root` as CSS custom properties
+that reference Tier 1 values, and SHALL expose them as colours. The buyer and the seller app SHALL load one global style
+sheet, `@fe-platform/config/shop.css`. The aliases are: `action-primary`, `action-primary-hover`,
 `surface-page`, `surface-card`, `surface-muted`, `border-subtle`, `border-strong`, `text-primary`,
 `text-secondary`, `text-disabled`, `text-inverse`, `danger`, `promo`, `success`, `focus-ring`. Component
 code SHALL prefer aliases over primitives for colour.

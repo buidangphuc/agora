@@ -1,0 +1,85 @@
+import { revalidatePath } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { resolveProviderRefund } from "@/lib/gateway/providerRefunds";
+import { getPrincipal } from "@/lib/gateway/session";
+
+import { refundPaidByHandAction, retryRefundAction } from "./refundActions";
+
+vi.mock("@/lib/gateway/providerRefunds", () => ({
+  resolveProviderRefund: vi.fn(),
+}));
+vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
+vi.mock("@fe-platform/session/guest-guard", () => ({
+  redirectGuestToLogin: vi.fn(() => {
+    throw new Error("NEXT_REDIRECT");
+  }),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getPrincipal).mockReturnValue({
+    id: "a1",
+    name: "root",
+    scopes: ["admin"],
+  });
+  vi.mocked(resolveProviderRefund).mockResolvedValue("ok");
+});
+
+describe("refund actions", () => {
+  it("sends the decision and reloads the list", async () => {
+    expect((await retryRefundAction("r1")).ok).toBe(true);
+    expect(resolveProviderRefund).toHaveBeenCalledWith("r1", "RETRY", "");
+    expect((await refundPaidByHandAction("r1", " CK 1 ")).ok).toBe(true);
+    expect(resolveProviderRefund).toHaveBeenLastCalledWith(
+      "r1",
+      "PAID_BY_HAND",
+      "CK 1",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/payouts/refunds");
+  });
+
+  it.each(["", "  ", "a".repeat(201)])(
+    "needs a valid note to record a payment by hand",
+    async (note) => {
+      expect((await refundPaidByHandAction("r1", note)).ok).toBe(false);
+      expect(resolveProviderRefund).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a caller without the admin scope and sends a guest to login", async () => {
+    vi.mocked(getPrincipal).mockReturnValueOnce({
+      id: "u1",
+      name: "b",
+      scopes: ["listing.write"],
+    });
+    expect((await retryRefundAction("r1")).ok).toBe(false);
+    vi.mocked(getPrincipal).mockReturnValueOnce(null);
+    await expect(retryRefundAction("r1")).rejects.toThrow("NEXT_REDIRECT");
+    expect(resolveProviderRefund).not.toHaveBeenCalled();
+  });
+
+  it.each(["handled", "already_paid"] as const)(
+    "reloads the list when the refund is %s",
+    async (status) => {
+      vi.mocked(resolveProviderRefund).mockResolvedValue(status);
+      expect(await refundPaidByHandAction("r1", "CK 1")).toMatchObject({
+        ok: false,
+        handled: true,
+      });
+      expect(revalidatePath).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["unavailable", "unknown", "refused", "not_found"] as const)(
+    "claims nothing when the answer is %s",
+    async (status) => {
+      vi.mocked(resolveProviderRefund).mockResolvedValue(status);
+      expect(await retryRefundAction("r1")).toEqual({
+        ok: false,
+        error: expect.any(String),
+      });
+      expect(revalidatePath).not.toHaveBeenCalled();
+    },
+  );
+});
