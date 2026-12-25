@@ -96,9 +96,13 @@ func orderMoneyToProto(orders []store.OrderMoney) []*orderv1.OrderMoney {
 			OrderId: m.OrderID, Status: orderv1.OrderStatus(m.Status), PaymentMethod: paymentv1.PaymentMethod(m.PaymentMethod),
 			TotalAmount: m.TotalAmount, XuAmount: m.XuAmount, SellerId: m.SellerID, ItemsSubtotal: m.ItemsSubtotal,
 			ShopDiscountAmount: m.ShopDiscount, PlatformDiscountAmount: m.PlatformDiscount,
+			PaidOnline: m.PaidOnline,
 		}
 		for _, ret := range m.RefundedReturns {
 			out[i].RefundedReturns = append(out[i].RefundedReturns, &orderv1.RefundedReturn{ReturnId: ret.ID, RefundAmount: ret.Amount})
+		}
+		for _, ret := range m.ValuedReturns {
+			out[i].ValuedReturns = append(out[i].ValuedReturns, &orderv1.ValuedReturn{ReturnId: ret.ID, XuAmount: ret.Xu, PlatformDiscountAmount: ret.Voucher})
 		}
 	}
 	return out

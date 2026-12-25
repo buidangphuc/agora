@@ -239,6 +239,7 @@ func TestAPaymentWhoseOrderStayedBehindIsFound(t *testing.T) {
 	r.wantIn(old, nil)
 	r.wantIn(old, want[:1], want[0])
 	r.book.byID["pending"].Status = orderv1.OrderStatus_ORDER_STATUS_PAID
+	r.book.byID["pending"].PaidOnline = true
 	r.credit("pending", 1000, 0)
 	r.wantIn(old, want[:1])
 
