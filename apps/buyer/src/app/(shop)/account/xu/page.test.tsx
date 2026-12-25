@@ -77,6 +77,19 @@ describe("/account/xu", () => {
     }
   });
 
+  it("names spent and returned xu", async () => {
+    vi.mocked(listMyXuEntries).mockResolvedValue({
+      entries: [
+        { id: "2", kind: "RETURN", amount: 50, createdAt: "2/12/2026" },
+        { id: "1", kind: "SPEND", amount: -50, createdAt: "1/12/2026" },
+      ],
+      nextCursor: "",
+    });
+    render(await page());
+    expect(screen.getByText("Dùng xu cho đơn hàng")).toBeInTheDocument();
+    expect(screen.getByText("Hoàn xu")).toBeInTheDocument();
+  });
+
   it("pages through the history", async () => {
     vi.mocked(listMyXuEntries).mockResolvedValue({
       entries: [],

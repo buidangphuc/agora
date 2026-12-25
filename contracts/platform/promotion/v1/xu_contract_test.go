@@ -17,7 +17,7 @@ func TestXuBelongToPromotionAndNotToEngagement(t *testing.T) {
 	for i := range methods.Len() {
 		got[string(methods.Get(i).Name())] = true
 	}
-	want := map[string]bool{"CheckIn": true, "GetMyXu": true, "ListMyXuEntries": true, "GetXuLiability": true}
+	want := map[string]bool{"CheckIn": true, "GetMyXu": true, "ListMyXuEntries": true, "GetXuLiability": true, "GetXuBalance": true, "HoldXu": true, "BindXu": true, "ReleaseXu": true}
 	if !maps.Equal(got, want) {
 		t.Errorf("XuService has %v, want %v", got, want)
 	}
@@ -32,10 +32,10 @@ func TestXuBelongToPromotionAndNotToEngagement(t *testing.T) {
 	}
 }
 
-func TestNoXuRequestNamesAUser(t *testing.T) {
+func TestOnlyTheServiceCallsNameAUser(t *testing.T) {
 	messages := promotionv1.File_platform_promotion_v1_xu_proto.Messages()
 	for i := range messages.Len() {
-		if m := messages.Get(i); m.Fields().ByName("user_id") != nil {
+		if m := messages.Get(i); m.Fields().ByName("user_id") != nil && m.Name() != "HoldXuRequest" && m.Name() != "GetXuBalanceRequest" {
 			t.Errorf("%s has a user_id: the user is the principal", m.Name())
 		}
 	}

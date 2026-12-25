@@ -15,7 +15,7 @@ import (
 
 func (r *holdRig) sweepOwed(t *testing.T, after time.Duration) {
 	t.Helper()
-	if err := r.svc.SweepOwedFlashReleases(context.Background(), time.Now().Add(after)); err != nil {
+	if err := r.svc.SweepOwedReleases(context.Background(), time.Now().Add(after)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -39,7 +39,7 @@ func (r *holdRig) cancelledOwing(t *testing.T, n int) []string {
 
 func (r *holdRig) owed(t *testing.T) int {
 	t.Helper()
-	got, err := r.orders.ListFlashReleaseOwed(context.Background(), time.Now().Add(time.Hour), store.FlashReleaseCursor{}, 1000)
+	got, err := r.orders.ListFlashReleaseOwed(context.Background(), time.Now().Add(time.Hour), store.OwedReleaseCursor{}, 1000)
 	if err != nil {
 		t.Fatal(err)
 	}

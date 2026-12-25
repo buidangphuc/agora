@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
@@ -43,7 +44,7 @@ func addrB() *identityv1.Address {
 	return &identityv1.Address{Id: "addr_B", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Ward: "W2", District: "D2", City: "Đà Nẵng"}
 }
 
-func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient) (*rpc.OrderHandler, *upstreamtest.Domain, store.CartRepository, *fake.InMemoryOrderRepository) {
+func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient, opts ...order.OrderServiceOption) (*rpc.OrderHandler, *upstreamtest.Domain, store.CartRepository, *fake.InMemoryOrderRepository) {
 	t.Helper()
 	domain := upstreamtest.NewDomain(map[string]int32{"lst_1": 10})
 	orders := fake.NewInMemoryOrderRepository()
@@ -53,7 +54,7 @@ func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient) (*rpc.Ord
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil)
+	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil, opts...)
 	return newHandler(t, svc, ac, nil), domain, carts, orders
 }
 

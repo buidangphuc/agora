@@ -108,6 +108,7 @@ type pvOpts struct {
 	releaseErr error
 	lines      []store.CartItem
 	vouchers   map[string]msVoucher
+	xu         order.XuClient
 }
 
 // pvNew: cart of buyer_1 = ci_a (sa, 2 x 1000), ci_b (sb, 1 x 2000), ci_c (sb, 1 x 1000).
@@ -147,6 +148,9 @@ func pvNew(t *testing.T, o pvOpts) *pvRig {
 		order.WithSagaRepository(r.sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(r.orders, inner)),
 		order.WithPromotionClient(r.promo),
+	}
+	if o.xu != nil {
+		opts = append(opts, order.WithXuClient(o.xu))
 	}
 	ac := &pvAddr{addrs: o.addrs, err: o.addrErr}
 	if o.listings != nil {

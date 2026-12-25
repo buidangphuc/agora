@@ -33,6 +33,10 @@ var internalRPCs = []string{
 	"platform.promotion.v1.VoucherService/BindReservation",
 	"platform.promotion.v1.VoucherService/CommitReservation",
 	"platform.promotion.v1.VoucherService/ReleaseReservation",
+	"platform.promotion.v1.XuService/BindXu",
+	"platform.promotion.v1.XuService/GetXuBalance",
+	"platform.promotion.v1.XuService/HoldXu",
+	"platform.promotion.v1.XuService/ReleaseXu",
 	"platform.search.v1.SearchService/GetListingStock",
 }
 
