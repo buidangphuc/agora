@@ -9,6 +9,7 @@ from typing import Any, Final, Protocol
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import has_phrase, strip_accents
 from app.modules.ai.llm.langfuse import LLMTraceContext
 from app.modules.ai.llm.runtime import ANSWERING_TARGET
 from app.modules.business.ai_assistant import metrics
@@ -31,7 +32,6 @@ from app.modules.business.ai_assistant.schemas import (
     ShoppingAssistantRequest,
     ShoppingAssistantResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
@@ -477,23 +477,21 @@ def _build_assistant_reply(query: str, products: list[ProductCard]) -> str:
 
 
 def _build_suggested_followups(query: str) -> list[str]:
-    norm = strip_accents(query)
-    if any(k in norm for k in ["ao", "quan", "vay", "giay", "thoi trang"]):
+    if has_phrase(query, ["áo", "quần", "váy", "giày", "thời trang"]):
         return [
             "Sản phẩm này có những size và màu nào?",
             "Có mã freeship hoặc giảm giá thêm không shop?",
             "Chính sách đổi trả size như thế nào?",
         ]
-    if any(
-        k in norm
-        for k in ["tai nghe", "ban phim", "chuot", "sac", "dien thoai", "cong nghe"]
+    if has_phrase(
+        query, ["tai nghe", "bàn phím", "chuột", "sạc", "điện thoại", "công nghệ"]
     ):
         return [
             "Sản phẩm có được bảo hành chính hãng bao lâu?",
             "Có hỗ trợ kết nối cả iOS và Android không?",
             "Giao hàng nhanh trong ngày được không shop?",
         ]
-    if any(k in norm for k in ["my pham", "kem", "serum", "da"]):
+    if has_phrase(query, ["mỹ phẩm", "kem", "serum", "da"]):
         return [
             "Sản phẩm này phù hợp cho loại da nào?",
             "Cách sử dụng mang lại hiệu quả tốt nhất?",

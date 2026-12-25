@@ -4,6 +4,7 @@ from typing import Final
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.copilot_llm import (
     COPILOT_PROMPT_VERSION,
@@ -14,7 +15,6 @@ from app.modules.business.ai_assistant.schemas import (
     ChatCopilotRequest,
     ChatCopilotResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
 
 MAX_MESSAGE_CHARS: Final = 1000
 MAX_DRAFTS: Final = 3

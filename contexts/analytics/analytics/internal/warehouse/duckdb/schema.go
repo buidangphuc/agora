@@ -3,6 +3,7 @@ package duckdb
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -112,16 +113,19 @@ FROM %s
 GROUP BY order_id, listing_id, variant_id
 HAVING sum(quantity) > 0 OR sum(line_amount) > 0`, warehouse.OrderFactsNetViewName, warehouse.OrderFactsTableName)
 
+func ga4EventCases() string {
+	var cases strings.Builder
+	for _, eventType := range slices.Sorted(maps.Keys(warehouse.GA4EventNames)) {
+		fmt.Fprintf(&cases, " WHEN '%s' THEN '%s'", eventType, warehouse.GA4EventNames[eventType])
+	}
+	return cases.String()
+}
+
 //nolint:gosec // only fixed identifiers are interpolated
 var ga4EventsViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW ga4_events AS
 SELECT
   event_id,
-  CASE event_type
-    WHEN 'view' THEN 'view_item'
-    WHEN 'click' THEN 'select_item'
-    WHEN 'impression' THEN 'view_item_list'
-    ELSE event_type
-  END AS event_name,
+  CASE event_type%s ELSE event_type END AS event_name,
   listing_id AS item_id,
   session_id,
   anonymous_id,
@@ -148,7 +152,7 @@ SELECT
   event_group_id,
   shipping_tier,
   payment_type
-FROM %s`, warehouse.TableName)
+FROM %s`, ga4EventCases(), warehouse.TableName)
 
 // attributedViewDDL adds source, medium, campaign, landing_page: the GA4 session
 // of the event's client whose window [ts, min(next session ts, ended_at+30min))

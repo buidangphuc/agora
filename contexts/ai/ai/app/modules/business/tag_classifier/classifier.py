@@ -2,8 +2,9 @@
 
 import time
 
+from app.core.text import strip_accents
 from app.modules.business.tag_classifier.extractors import extract_emergent_patterns
-from app.modules.business.tag_classifier.matching import matching_slugs, strip_accents
+from app.modules.business.tag_classifier.matching import matching_slugs
 from app.modules.business.tag_classifier.projection import (
     spu_document,
     variant_document,
@@ -84,7 +85,7 @@ def classify_spu(
         canonical_tags=final_canonical,
         candidate_tags=final_candidates,
         suggested_facet_filters=facet_filters,
-        category_id=request.category_id or "cat-general",
+        category_id=request.category_id,
         execution_time_ms=round(latency_ms, 2),
     )
 
@@ -151,7 +152,7 @@ def classify_sku_hierarchy(
 
     return ClassifySkuHierarchyResponse(
         spu_title=request.spu_title,
-        category_id=request.category_id or "cat-general",
+        category_id=request.category_id,
         spu_canonical_tags=spu_tags,
         sku_results=sku_results,
         spu_facet_filters=final_spu_facets,

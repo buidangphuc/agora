@@ -1918,6 +1918,57 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestKeywordMatchCaseAndDiacriticInsensitive`. Not producible end to end through the gateway (unit level)."
 
+  - id: listing.moderation-an-ordinary-phrase-is-no-prohibited-term
+    title: "Auto-screen: An ordinary phrase is no prohibited term"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: An ordinary phrase is no prohibited term"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the text has \"dịch vụ khi mua\", \"Thuốc làm trắng răng\", \"chat camera\" or \"siêu chất, cam kết\""
+      - "Then no term of the default list matches"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestOrdinaryPhrasesDoNotMatch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.moderation-spaces-and-punctuation-do-not-hide-a-term
+    title: "Auto-screen: Spaces and punctuation do not hide a term"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: Spaces and punctuation do not hide a term"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the text has \"Ma  túy\", \"ma tuý\", \"thuốc-lá\" or \"vu khi\""
+      - "Then the terms `ma túy`, `thuốc lá` and `vũ khí` match"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestTermsMatchAcrossSpacesPunctuationAndTonePlacement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.moderation-a-term-listed-without-accents-matches-every-accent
+    title: "Auto-screen: A term listed without accents matches every accent"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: A term listed without accents matches every accent"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the terms file has `vu khi` and the text has \"vũ khí\""
+      - "Then the term matches"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestATermListedWithoutAccentsMatchesEveryAccent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.moderation-auto-screen-ai-review-verdict-goes-to-review
     title: "Auto-screen: AI REVIEW verdict goes to review"
     persona: admin

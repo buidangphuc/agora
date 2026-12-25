@@ -1,3 +1,7 @@
+import {
+  ReviewSentiment,
+  SummarizeReviewsResponse,
+} from "@fe-platform/contract/platform/ai/v1/ai_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { summarizeReviews } from "./ai.js";
@@ -26,12 +30,14 @@ describe("summarizeReviews wrapper", () => {
   });
 
   it("forwards reviews and maps the summary", async () => {
-    const summarize = vi.fn().mockResolvedValue({
-      summary: "good",
-      pros: ["fast"],
-      cons: ["pricey"],
-      sentiment: "positive",
-    });
+    const summarize = vi.fn().mockResolvedValue(
+      new SummarizeReviewsResponse({
+        summary: "good",
+        pros: ["fast"],
+        cons: ["pricey"],
+        reviewSentiment: ReviewSentiment.POSITIVE,
+      }),
+    );
     stubAi(summarize);
     const res = await summarizeReviews("l1", [{ rating: 5, comment: "nice" }]);
     expect(summarize).toHaveBeenCalledWith({
@@ -42,7 +48,9 @@ describe("summarizeReviews wrapper", () => {
       summary: "good",
       pros: ["fast"],
       cons: ["pricey"],
-      sentiment: "positive",
+      sentiment: ReviewSentiment.POSITIVE,
+      requestId: "",
+      modelVersion: "",
     });
   });
 
