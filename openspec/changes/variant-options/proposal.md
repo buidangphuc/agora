@@ -31,6 +31,7 @@ that never enters the filters.
 
 ### Modified Capabilities
 - `tag-taxonomy-enrichment`
+- `typed-app-values`
 
 ## Impact
 

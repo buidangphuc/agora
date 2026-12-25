@@ -60,6 +60,12 @@ the description, the variant name, the SKU code or a custom text for them. An op
 - **THEN** the variant has the attribute `color:do`, and the document has no other `color` or `size` attribute or tag
 - **VERIFIED BY**: `contexts/catalog/search/internal/events/variant_options_test.go` `TestColourAndSizeComeFromTheOptions`, `contexts/ai/ai/tests/unit/modules/tag_classifier/test_no_colour_or_size.py` `test_words_never_give_a_colour_or_a_size`
 
+#### Scenario: A buyer finds a pink variant and not a lamp whose name sounds like colours
+
+- **GIVEN** a shirt with a variant of colour `hong` and a lamp titled "Đèn bàn trang trí" whose variant has the custom colour "Đen trắng"
+- **WHEN** a buyer searches for both and picks "Hồng" in the colour filter
+- **THEN** the filter offered no other colour, and the results show the shirt and not the lamp
+
 #### Scenario: Custom text and unknown values never enter the filters
 
 - **WHEN** an event has a variant with the custom colour "Đỏ" and another with a colour slug that is not on the list
@@ -125,3 +131,13 @@ colour or size in the URL.
 - **WHEN** a buyer opens `/search?sku.color=do,khong-co`
 - **THEN** the colour `do` is sent to the gateway and `khong-co` is not
 - **VERIFIED BY**: `apps/buyer/src/features/search/domain/url.test.ts` `drops a colour or size that is not on the list`
+
+### Requirement: The seed catalogue uses the list
+
+The products of `tools/seed/seed_full_marketplace.py` SHALL send options that `listing` accepts and no variant names.
+
+#### Scenario: Every seeded variant has listed options
+
+- **WHEN** the seed catalogue is checked against `contracts/variant-options/options.json`
+- **THEN** every variant has one or two options, each listed for the category of its product or a custom text of at most 50 characters
+- **VERIFIED BY**: `tools/seed/tests/test_seed_variant_options.py` `test_every_seeded_variant_has_options_listing_accepts`

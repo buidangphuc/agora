@@ -59,6 +59,7 @@ read and written with their variant, so a table of their own would only add a qu
 - An option that the list does not know is left out and logged as a warning; the listing is still indexed. A custom text is never an attribute.
 - When `ai` fails, the document has the variants of the event with their colour and size. The write script adds the stored
   attributes of the other groups to the variant with the same id. Before, the whole stored variants were kept.
+- The facet label of a colour or size is the label of the list. The names of the other groups come from the classifier (`sku_labels`).
 - `sku.color` and `sku.size` accept only listed slugs. The limit of 12 values per facet group stays for the open groups. The two
   closed groups return every value.
 

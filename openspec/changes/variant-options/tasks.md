@@ -25,11 +25,15 @@
 
 ## 6. Web
 
-- [ ] 6.1 `@fe-platform/contract/variant-options` and the options in the listing view
-- [ ] 6.2 Seller form: selects, "Khác", change of category
-- [ ] 6.3 Buyer: options on the product page, labels and URL check on the search page
+- [x] 6.1 `@fe-platform/contract/variant-options` and the options in the listing view
+- [x] 6.2 Seller form: selects, "Khác", change of category
+- [x] 6.3 Buyer: options on the product page, labels and URL check on the search page
 
 ## 7. Seed and docs
 
-- [ ] 7.1 Seed catalogue with options, checked against the list
-- [ ] 7.2 READMEs, architecture page, `FEATURES.yaml` entries, `openspec validate --strict`, `spec_sync.py --strict`
+- [x] 7.1 Seed catalogue with options, checked against the list
+- [x] 7.2 READMEs, architecture page, `FEATURES.yaml` entries, `openspec validate --strict`, `spec_sync.py --strict`
+
+## 8. Common run
+
+- [ ] 8.1 e2e on an index of this branch: `test_variant_option_filters.py` (new), `test_product_detail.py`, `test_d1_pdp.py`, `test_order_bundle_checkout.py`, `test_login_return.py`, `test_emit_tracking.py`, `test_referrer_hygiene.py`, `test_seller_erasure.py`, `test_search_facets.py`

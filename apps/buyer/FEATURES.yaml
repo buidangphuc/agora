@@ -2494,6 +2494,23 @@ features:
         - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::shows the variant's price, stock and SKU in the first server render for ?variant="
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.options.the-product-page-names-the-options
+    title: "The product page names the options"
+    persona: buyer
+    priority: P1
+    summary: "The product page names the options (change variant-options)"
+    entry_route: /listing/{id}
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens a product whose selected variant has the colour `xanh-la` and the custom size \"256GB\""
+      - "Then the details show \"Màu sắc\" with \"Xanh lá\" and \"Kích cỡ\" with \"256GB\", and follow the selection"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/SpecsSection.test.tsx::shows the options of the selected variant with their labels"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.an-unknown-variant-id-falls-back-safely
     title: "An unknown variant id falls back safely"
     persona: buyer
@@ -6831,7 +6848,7 @@ features:
     persona: guest
     priority: P1
     summary: "A failed lookup keeps the last known stock (change web-exact-amounts-and-stock)"
-    entry_route: /listing/[id]
+    entry_route: /listing/{id}
     services: [buyer, gateway, promotion]
     preconditions:
       login: guest
@@ -6851,7 +6868,7 @@ features:
     persona: guest
     priority: P1
     summary: "A reported zero is sold out (change web-exact-amounts-and-stock)"
-    entry_route: /listing/[id]
+    entry_route: /listing/{id}
     services: [buyer, gateway, promotion]
     preconditions:
       login: guest
@@ -16300,6 +16317,41 @@ features:
       unit:
         - "apps/buyer/src/lib/gateway/referral.test.ts::S18 maps status and formats release_at as dd/MM/yyyy in Asia/Ho_Chi_Minh"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.options.filters-show-vietnamese-labels
+    title: "Filters show Vietnamese labels"
+    persona: buyer
+    priority: P1
+    summary: "Filters show Vietnamese labels (change variant-options)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When the search answer has the values `xanh-la` and `trang-ngoc-trai` in the `color` facet"
+      - "Then the sidebar and the active filters show \"Xanh lá\" and \"Trắng ngọc trai\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/domain/attributeLabels.test.ts::reads colour and size labels from the option list"
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::shows the Vietnamese label of a colour"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.options.an-unknown-colour-in-the-url-is-ignored
+    title: "An unknown colour in the URL is ignored"
+    persona: buyer
+    priority: P1
+    summary: "An unknown colour in the URL is ignored (change variant-options)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens `/search?sku.color=do,khong-co`"
+      - "Then the colour `do` is sent to the gateway and `khong-co` is not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/domain/url.test.ts::drops a colour or size that is not on the list"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-facet-names
     title: "Typed values: The filters show the names of the taxonomy"
