@@ -45,3 +45,12 @@
   Evidence: 2026-12-25, `growth` back in 26 s with the newest migration image kept; Applications and pods of `dev` identical.
 - [x] 7.8 A failed group with a context that is new in `staging`: the others come back, and ArgoCD deletes the Applications and pods of the new one
   Evidence: 2026-12-25, `audit` and `growth` restored in one commit; Application, pod and Service of the gateway deleted. It took 1025 s, because refused tries counted as running; the fix for that has a unit test and did not run on a cluster.
+- [ ] 7.9 With a dirty `audit_db` in `staging`: `--running off` warns and switches off; `--running on` names database, version and service soon after Postgres answers, and the other services get healthy. After the runbook the service comes back
+  Open: for the next run on a cluster; only unit tests ran.
+
+## 8. Switch with a dirty database
+
+- [x] 8.1 [unit] Red tests: warning at off, error at on, running migration, no answer of Postgres
+- [x] 8.2 `deploy.py`: one function reads the databases for a release and for the switch
+- [x] 8.3 Runbook, `infra/cluster/README.md`, plan, feature manifest and floor
+- [x] 8.4 [unit] Red tests, then code: a migration that ends during the look, and a database that gets dirty after it

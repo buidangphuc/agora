@@ -231,7 +231,7 @@ only from `main`.
 - No Vault on the laptop. A script creates the Secrets of an environment once and never prints or commits a value.
 - **`staging` can be switched on and off through Git.** `envs/staging/state.yaml` says `running: true` or `false`; ArgoCD scales the environment, volumes stay. The
   script commits it and never scales by itself, because ArgoCD would undo that. A deploy to `staging` switches it on; the form `switch` and
-  `deploy.py <env> --running on|off` do the same by hand, for `dev` too. An e2e run does not switch it off, and a full one needs the whole cluster gone: run `make -C infra/cluster cluster-down` by hand, which deletes the data of the environments. Rules for A7: the file is the only switch; off means no running pods, while volumes, secrets and
+  `deploy.py <env> --running on|off` do the same by hand, for `dev` too. An e2e run does not switch it off, and a full one needs the whole cluster gone: run `make -C infra/cluster cluster-down` by hand. It stops the cluster and keeps the data; `cluster-up` starts it again, and only `cluster-delete` deletes (owner, 2026-12-25). Rules for A7: the file is the only switch; off means no running pods, while volumes, secrets and
   release files stay; a deploy waits until the stores are ready before the migration Jobs start; it is never switched off while a release there is `pending`. Sharing OpenSearch or Redpanda between environments is not an option: it breaks goal 2.
 - `ai` ignores `ENV` and has no staging mode, so in staging it would silently run with development rules. It gets one.
 
@@ -363,10 +363,11 @@ Until A3 is done, the service still owns its database in `dev`; there is no real
 
 | Point | Handling |
 |---|---|
-| Memory: Docker has 12.6 GB. `dev`, `staging`, ArgoCD and an e2e run may not fit together | Measured on 2026-12-25, see below: both environments fit, a full e2e beside the cluster does not. Run `cluster-down` before a full e2e; the data of the environments is lost. `staging` is switched by a commit to `envs/staging/state.yaml`, never by a direct scale (section 4) |
+| Memory: Docker has 12.6 GB. `dev`, `staging`, ArgoCD and an e2e run may not fit together | Measured on 2026-12-25, see below: both environments fit, a full e2e beside the cluster does not. Run `cluster-down` before a full e2e; it keeps the data of the environments. `staging` is switched by a commit to `envs/staging/state.yaml`, never by a direct scale (section 4) |
 | The forms `deploy`, `rollback` and `switch` with their new fields did not run in Gitea | Only their commands ran. Try them after the merge, when the workflows are on the `main` of `ci/agora` |
 | The full preview beside `dev`, and the full e2e after A3, did not run | Open in the tasks of A6 and A3 |
-| Switching off while a database is dirty is accepted, and after `on` that service gets no pod | Open: `switch()` in `deploy.py` does not check for it. The runbook and `infra/cluster/README.md` warn; the owner decides about a check |
+| Switching off while a database is dirty is accepted, and after `on` that service gets no pod | Decided by the owner on 2026-12-25: off stays allowed and prints a warning; `on` ends early and names database, version, service and runbook. Built with unit tests; the proof on kind is open (task 7.9 of A8) |
+| `cluster-down` only stops the kind node, and nobody has seen it come back on this machine | Open: prove on the next cluster run that addresses, ingress, ArgoCD, stores, logins and passwords survive a stop and a start (`openspec/changes/cluster-down-keeps-the-data`, section 3) |
 | The laptop sleeps, or the cluster is off | The poller catches up later; a deploy stopped half way stays `pending` and the next run finishes or restores it |
 | Host-mode runner under launchd: access to Docker and toolchains | First step of A1. If it fails, the same script runs from a terminal |
 | Equal code gives an equal image id | Not by itself: Docker wrote the build time into the image, so new SQL alone restarted the service. Fixed on 2026-12-25 for Go services: no provenance record and fixed times; two builds without a cache give the same id |
@@ -393,7 +394,7 @@ Memory of the kind node (`docker stats`), a short time after each step and witho
 | `dev` and a small preview | 2.50 GiB | |
 
 Both environments may stay on. **A full e2e does not fit beside the cluster**: when a compose stack of 41 containers started, the Docker VM had 391 MB free and a load of 43, both sides got timeouts, and pods and the control plane
-of kind restarted. Run `make -C infra/cluster cluster-down` before a full e2e: the data of the environments is lost, the releases come back from Gitea with `cluster-up`.
+of kind restarted. Run `make -C infra/cluster cluster-down` before a full e2e: it stops the cluster and keeps the data, and `cluster-up` starts it again. A stop and a start are not measured yet.
 
 | Step | Time |
 |---|---|

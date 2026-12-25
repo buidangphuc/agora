@@ -742,13 +742,13 @@ features:
       login: admin
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
-      - "When `make cluster-down` runs"
+      - "When `make cluster-delete CONFIRM=marketplace` runs"
       - "Then it deletes the kind cluster and no container or volume of Gitea or the registry"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_gitea.py::test_deleting_the_cluster_keeps_gitea_and_the_registry"
+        - "tools/asdlc/tests/test_cluster.py::test_deleting_the_cluster_keeps_gitea_and_the_registry"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcp-password
     title: "The password is generated once and never shown"
@@ -5515,4 +5515,304 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_compat.py::test_the_calls_of_the_moved_versions_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-off-warns-about-a-dirty-database
+    title: "Switching off warns about a dirty database"
+    persona: admin
+    priority: P1
+    summary: "Switching off warns about a dirty database"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When an environment is switched off while one database is dirty and another gives no answer"
+      - "Then the warning names the dirty one with version and runbook and the other one as not known, and the environment is switched off; an environment that is already off is not asked"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_warns_about_a_dirty_database"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-off-without-a-dirty-database-warns-about-nothing
+    title: "Switching off without a dirty database warns about nothing"
+    persona: admin
+    priority: P1
+    summary: "Switching off without a dirty database warns about nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When an environment is switched off and all its databases are clean"
+      - "Then no warning is printed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_without_a_dirty_database_warns_about_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-names-a-dirty-database
+    title: "Switching on names a dirty database"
+    persona: admin
+    priority: P1
+    summary: "Switching on names a dirty database"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When an environment is switched on, Postgres answers after some tries, and two databases are dirty"
+      - "Then the command fails within seconds after the answer and names both databases, their versions, their services and the runbook, and the environment stays on"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_names_a_dirty_database"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-waits-for-a-migration-that-still-runs
+    title: "Switching on waits for a migration that still runs"
+    persona: admin
+    priority: P1
+    summary: "Switching on waits for a migration that still runs"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a database has the dirty mark while its migration Job runs"
+      - "Then the command asks again until the Job is done or was refused, and only a mark that stays is an error"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_waits_for_a_migration_that_still_runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-without-an-answer-of-postgres-names-what-is-not-healthy
+    title: "Switching on without an answer of Postgres names what is not healthy"
+    persona: admin
+    priority: P1
+    summary: "Switching on without an answer of Postgres names what is not healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When Postgres gives no answer until the time of the command is over"
+      - "Then the command fails with the stores and services that are not healthy, and calls no database dirty"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_without_an_answer_of_postgres_names_what_is_not_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-stopping-the-cluster-keeps-its-node
+    title: "Stopping the cluster keeps its node"
+    persona: admin
+    priority: P1
+    summary: "Stopping the cluster keeps its node"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-down` runs, also a second time"
+      - "Then only the container of the node is stopped, nothing is deleted, and the output warns about a prune of Docker"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_stopping_the_cluster_keeps_its_node"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-stopping-without-a-cluster-is-no-error
+    title: "Stopping without a cluster is no error"
+    persona: admin
+    priority: P1
+    summary: "Stopping without a cluster is no error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-down` runs and there is no cluster"
+      - "Then it says so and changes nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_stopping_without_a_cluster_is_no_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-a-stopped-cluster-is-started-again
+    title: "A stopped cluster is started again"
+    persona: admin
+    priority: P1
+    summary: "A stopped cluster is started again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the bootstrap runs with a stopped cluster, and then again"
+      - "Then the first run starts the node, the second does not, and neither creates a cluster"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_a_stopped_cluster_is_started_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-a-new-cluster-is-created-once
+    title: "A new cluster is created once"
+    persona: admin
+    priority: P1
+    summary: "A new cluster is created once"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the bootstrap runs and there is no cluster"
+      - "Then one cluster is created"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_a_new_cluster_is_created_once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-a-started-node-is-waited-for
+    title: "A started node is waited for"
+    persona: admin
+    priority: P1
+    summary: "A started node is waited for"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the API refuses the connection, or the node is not ready or shows its state from before the stop"
+      - "Then nothing is applied until the node reports ready again, and when it never does the run fails and names the log"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_a_started_node_is_waited_for"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-the-start-uses-only-the-local-cluster
+    title: "The start uses only the local cluster"
+    persona: admin
+    priority: P1
+    summary: "The start uses only the local cluster"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the bootstrap calls `kubectl`"
+      - "Then every call names the context `kind-marketplace`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_the_start_uses_only_the_local_cluster"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-deleting-the-cluster-needs-its-name
+    title: "Deleting the cluster needs its name"
+    persona: admin
+    priority: P1
+    summary: "Deleting the cluster needs its name"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-delete` runs without `CONFIRM=marketplace`"
+      - "Then it fails, names what is lost and the command that keeps it, and deletes nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_deleting_the_cluster_needs_its_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-migration-that-ends-between-two-questions-is-not-dirty
+    title: "A migration that ends between two questions is not dirty"
+    persona: admin
+    priority: P1
+    summary: "A migration that ends between two questions is not dirty"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a database is read as dirty, and its migration Job ends and clears the mark before the Job is looked at"
+      - "Then the database is read once more and is not called dirty; when it gives no answer then, it is not known"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_migration_that_ends_between_two_questions_is_not_dirty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-names-a-database-that-gets-dirty-later
+    title: "Switching on names a database that gets dirty later"
+    persona: admin
+    priority: P1
+    summary: "Switching on names a database that gets dirty later"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the first looks find no dirty database, and later two services are not healthy, one with a dirty database and one whose database gives no answer"
+      - "Then the error names the first with version and runbook and the second as not known, and no database of a healthy service"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_names_a_database_that_gets_dirty_later"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-an-unknown-list-of-clusters-is-an-error
+    title: "An unknown list of clusters is an error"
+    persona: admin
+    priority: P1
+    summary: "An unknown list of clusters is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-down` or the bootstrap runs and `kind` cannot list the clusters"
+      - "Then it fails with the message of `kind`, does not say that there is no cluster, and stops, starts and creates none"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_an_unknown_list_of_clusters_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."

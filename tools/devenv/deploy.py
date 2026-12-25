@@ -23,6 +23,7 @@ import required_settings
 PLATFORM = "platform"
 PROMOTED_FROM = {"staging": "dev"}
 MIGRATION_SECONDS = 600
+LAST_LOOK_SECONDS = 10
 REFUSED_AS_DIRTY = "Dirty database version"
 MIGRATION_QUERY = "SELECT version, dirty FROM public.schema_migrations"
 OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbooks/failed-migration.md"
@@ -257,17 +258,31 @@ def failed_migration(service, database, version):
     return f"migration of {service} failed: database {database} is dirty at version {version}"
 
 
-def need_clean(root, env, services, new_stores):
+def look_at_databases(root, env, services):
+    dirty, busy, unknown = {}, [], []
     states = migration_states(root, env, services)
-    found, busy = [], [service for service, (_, _, dirty) in states.items() if dirty and migrating(env, service)]
-    for service, (db, version, dirty) in states.items():
-        if service in busy:
-            found.append(f"the migration of {service} to version {version} still runs in {db}, wait for it")
-        elif dirty:
-            found.append(f"{failed_migration(service, db, version)}; {OWNER_DECIDES}")
-    if found:
+    for service, (db, version, is_dirty) in states.items():
+        if is_dirty and migrating(env, service):
+            busy.append(f"the migration of {service} to version {version} still runs in {db}, wait for it")
+            continue
+        if is_dirty:
+            version, is_dirty = migration_state(env, db)
+        if is_dirty is None:
+            unknown.append(db)
+        elif is_dirty:
+            dirty[service] = f"{failed_migration(service, db, version)}; {OWNER_DECIDES}"
+    return dirty, busy, unknown, len(unknown) < len(states)
+
+
+def findings(dirty, busy, unknown):
+    return [*busy, *dirty.values(), *(f"the version of {db} is not known, because Postgres gave no answer" for db in unknown)]
+
+
+def need_clean(root, env, services, new_stores):
+    dirty, busy, unknown, _ = look_at_databases(root, env, services)
+    if found := [*busy, *dirty.values()]:
         sys.exit(f"deploy: nothing was released to {env}: {'; '.join(found)}")
-    if (unknown := [db for db, _, dirty in states.values() if dirty is None]) and not new_stores:
+    if unknown and not new_stores:
         sys.exit(f"deploy: nothing was released to {env}: the version of {', '.join(unknown)} is not known, because Postgres gave no answer")
 
 
@@ -381,9 +396,32 @@ def running_pods(env):
     return sorted(p["metadata"]["name"] for p in pods if p["status"].get("phase") not in ("Succeeded", "Failed"))
 
 
+def warn_before_off(root, env, services):
+    dirty, busy, unknown, _ = look_at_databases(root, env, services)
+    found = findings(dirty, busy, unknown)
+    if dirty:
+        found.append(f"after --running on {', '.join(dirty)} will not come back until that is decided")
+    if found:
+        print(f"deploy: warning: {'; '.join(found)}", flush=True)
+
+
+def dirty_after_on(root, env, services, end):
+    seen = False
+    while True:
+        dirty, busy, unknown, answered = look_at_databases(root, env, services)
+        if not busy and (not unknown or seen) or time.time() >= end:
+            return dirty
+        seen = answered
+        time.sleep(2)
+
+
 def switch(env, on, root=ae.REPO, timeout=240):
     known_environment(root, env)
     docs, word = {}, "on" if on else "off"
+    was_on, released = gitea.read(lambda tree: (is_on(tree, env), newest_releases(tree, env)))
+    services = [s["name"] for doc in released.values() for s in doc.get("services", [])]
+    if was_on and not on:
+        warn_before_off(root, env, services)
 
     def change(tree):
         docs.clear()
@@ -394,8 +432,14 @@ def switch(env, on, root=ae.REPO, timeout=240):
 
     gitea.write(f"{env}: {word}", change)
     end = time.time() + timeout
-    if failed := settle(env, docs, timeout, on):
-        sys.exit(f"deploy: {env} is set to {word}, but not done: {report(env, failed)}")
+    if on:
+        refresh()
+        if dirty := dirty_after_on(root, env, services, end):
+            sys.exit(f"deploy: {env} is set to on, but {', '.join(dirty)} do{'es' if len(dirty) == 1 else ''} not come back: {'; '.join(dirty.values())}; "
+                     "ArgoCD starts the others, look with: make -C infra/cluster status")
+    if failed := settle(env, docs, max(end - time.time(), LAST_LOOK_SECONDS), on):
+        found = findings(*look_at_databases(root, env, failed)[:3]) if on else []
+        sys.exit(f"deploy: {env} is set to {word}, but not done: {'; '.join([report(env, failed), *found])}")
     while not on and (left := running_pods(env)):
         if time.time() >= end:
             sys.exit(f"deploy: {env} is set to off, but these pods still run: {', '.join(left)}")

@@ -117,13 +117,6 @@ def test_the_cluster_address_of_gitea_stays():
     assert len(sources) > 5 and set(sources) == {"http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git"}
 
 
-def test_deleting_the_cluster_keeps_gitea_and_the_registry():
-    plan = subprocess.run(["make", "-n", "-C", str(CLUSTER), "cluster-down"], check=True, capture_output=True, text=True).stdout
-    assert "kind delete cluster --name marketplace" in plan
-    assert "docker" not in plan
-    assert "gitea" not in plan
-
-
 def test_the_password_is_generated_once_and_never_shown(hosted, monkeypatch, capfd):
     first = gitea.password()
     assert len(first) >= 32 and gitea.password() == first

@@ -12,6 +12,7 @@ reported without its database and version. This is package A8 of `plans/context-
 - Before a promotion or a rollback in such an environment the contracts are compared. All refusals are in one message, with the call that names the missing contexts too. `dev` is not compared.
 - A failed migration is reported with its database and version, in every environment. While a database is dirty, a release or rollback of its context is refused before the tests. Nothing repairs it.
 - `deploy.py` does not cut off a migration that still runs when its waiting time ends. A repeated try that only finds the database dirty does not count as running.
+- `--running off` warns when a database is dirty, and `--running on` ends early with the database, its version and the services that do not come back.
 - The forms `deploy` and `rollback` have a text field for further contexts.
 
 ## Capabilities
@@ -35,6 +36,8 @@ reported without its database and version. This is package A8 of `plans/context-
 - **The calls between units come from `units.yaml` at the commit of each context**, not from the checkout: `main` can have dropped a call that a promoted version still makes.
 - **A context that was never healthy is removed when its group fails**, in every environment: the others go back, and it cannot stay with contracts that no longer fit. ArgoCD then deletes its pods and its migration Job. Its database stays.
 - **A failed rollback in `dev` blocks the promotion** of that context, because the newest healthy release is the one that the owner left. A new release in `dev` ends it.
+- **Switching off is not refused while a database is dirty** (owner, 2026-12-25): the memory must be free when it is needed. The warning before it and the error after `on` say what is broken.
+- **`on` ends at the first look at the databases** and does not wait for the others: a service that depends on a broken one, as the gateway on `identity`, would use up the whole time. ArgoCD starts them without the command.
 - **`platform` is not mixed with a promotion**, because it comes from another commit.
 
 ## Non-goals

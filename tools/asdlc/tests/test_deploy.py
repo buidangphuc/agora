@@ -679,6 +679,114 @@ def test_switching_on_waits_until_everything_is_healthy(world, steps):
         deploy.switch("dev", True, root=world)
 
 
+def broken(service, number):
+    return f"migration of {service} failed: database {service}_db is dirty at version {number}"
+
+
+@pytest.fixture
+def switched(world, steps, monkeypatch):
+    seen = {"clock": 0, "asked": [], "states": {}, "refreshed": 0}
+
+    def read(env, database):
+        seen["asked"].append((env, database, state(world)["running"]))
+        answers = seen["states"].get(database, [("1", False)])
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    def sleep(seconds):
+        seen["clock"] += seconds
+
+    deploy.deploy("dev", ["audit", "growth", "edge"], root=world)
+    monkeypatch.setattr(deploy, "migration_state", read)
+    monkeypatch.setattr(deploy, "migrating", lambda env, service: False)
+    monkeypatch.setattr(deploy, "running_pods", lambda env: [])
+    monkeypatch.setattr(deploy, "refresh", lambda: seen.update(refreshed=seen["refreshed"] + 1))
+    monkeypatch.setattr(deploy.time, "sleep", sleep)
+    monkeypatch.setattr(deploy.time, "time", lambda: seen["clock"])
+    return seen
+
+
+def test_switching_off_warns_about_a_dirty_database(world, switched, capsys):
+    switched["states"] = {"audit_db": [("2", True)], "referral_db": [("", None)]}
+    deploy.switch("dev", False, root=world)
+    out = capsys.readouterr().out
+    assert state(world) == {"running": False} and "dev is off" in out
+    assert broken("audit", 2) in out and "docs/runbooks/failed-migration.md" in out
+    assert "the version of referral_db is not known" in out and "promotion" not in out
+    assert switched["asked"] and all(asked[2] for asked in switched["asked"])
+    switched["asked"].clear()
+    deploy.switch("dev", False, root=world)
+    assert switched["asked"] == [] and "dirty" not in capsys.readouterr().out
+
+
+def test_switching_off_without_a_dirty_database_warns_about_nothing(world, switched, capsys):
+    deploy.switch("dev", False, root=world)
+    assert "warning" not in capsys.readouterr().out
+
+
+def test_switching_on_names_a_dirty_database(world, steps, switched):
+    turn("false")
+    waited = len(steps["waits"])
+    switched["states"] = {"audit_db": [("", None), ("", None), ("2", True)], "promotion_db": [("", None), ("5", True)], "referral_db": [("", None), ("1", False)]}
+    with pytest.raises(SystemExit) as stopped:
+        deploy.switch("dev", True, root=world, timeout=240)
+    message = str(stopped.value)
+    assert broken("audit", 2) in message and broken("promotion", 5) in message and "docs/runbooks/failed-migration.md" in message
+    assert "audit, promotion do not come back" in message and "referral" not in message
+    assert state(world) == {"running": True} and switched["refreshed"] == 1
+    assert all(asked[2] for asked in switched["asked"])
+    assert switched["clock"] < 10 and len(steps["waits"]) == waited
+
+
+def test_switching_on_waits_for_a_migration_that_still_runs(world, steps, switched, monkeypatch):
+    turn("false")
+    switched["states"] = {"audit_db": [("2", True), ("2", True), ("2", False)]}
+    monkeypatch.setattr(deploy, "migrating", lambda env, service: True)
+    deploy.switch("dev", True, root=world)
+    assert steps["waits"][-1] == ("dev: on", ["audit", "edge", "growth", "platform"], True)
+    turn("false")
+    switched["states"] = {"audit_db": [("2", True)]}
+    answers = [True, False]
+    monkeypatch.setattr(deploy, "migrating", lambda env, service: answers.pop(0))
+    with pytest.raises(SystemExit, match="audit_db is dirty at version 2"):
+        deploy.switch("dev", True, root=world)
+
+
+def test_a_migration_that_ends_between_two_questions_is_not_dirty(world, steps, switched, monkeypatch):
+    turn("false")
+    states = {"audit_db": ("3", True)}
+    monkeypatch.setattr(deploy, "migration_state", lambda env, database: states.get(database, ("1", False)))
+    monkeypatch.setattr(deploy, "migrating", lambda env, service: states.update(audit_db=("3", False)) or False)
+    deploy.switch("dev", True, root=world)
+    assert steps["waits"][-1][0] == "dev: on"
+    states["audit_db"] = ("4", True)
+    deploy.need_clean(world, "dev", ["audit"], False)
+    monkeypatch.setattr(deploy, "migrating", lambda env, service: states.update(audit_db=("", None)) or False)
+    states["audit_db"] = ("4", True)
+    with pytest.raises(SystemExit, match="the version of audit_db is not known"):
+        deploy.need_clean(world, "dev", ["audit"], False)
+
+
+def test_switching_on_names_a_database_that_gets_dirty_later(world, steps, switched, monkeypatch):
+    turn("false")
+    switched["states"] = {"audit_db": [("", None), ("", None), ("3", True)], "referral_db": [("1", False), ("1", False), ("", None)],
+                          "promotion_db": [("1", False), ("1", False), ("6", True)]}
+    steps["fail"] = {steps["waited"] + 1: {name: "sync Failed: one or more tasks" for name in ("audit", "referral")}}
+    with pytest.raises(SystemExit, match="dev-audit: sync Failed") as stopped:
+        deploy.switch("dev", True, root=world)
+    message = str(stopped.value)
+    assert broken("audit", 3) in message and "docs/runbooks/failed-migration.md" in message
+    assert "the version of referral_db is not known" in message and "promotion" not in message
+
+
+def test_switching_on_without_an_answer_of_postgres_names_what_is_not_healthy(world, steps, switched):
+    turn("false")
+    switched["states"] = {f"{name}_db": [("", None)] for name in ("audit", "promotion", "referral")}
+    steps["fail"] = {steps["waited"] + 1: {"platform": "health Degraded"}}
+    with pytest.raises(SystemExit, match="dev-platform: health Degraded") as stopped:
+        deploy.switch("dev", True, root=world, timeout=60)
+    assert 60 <= switched["clock"] < 70 and "dirty" not in str(stopped.value)
+
+
 def test_switching_off_waits_until_no_pod_runs(world, steps, monkeypatch):
     deploy.deploy("dev", ["audit"], root=world)
     before, asked = commits(world), []
@@ -1205,7 +1313,8 @@ def test_a_dirty_database_of_an_environment_that_was_off_stops_the_release(world
     monkeypatch.setattr(deploy, "migration_state", lambda env, database: asked.append(state(world, env)) or ("2", True))
     with pytest.raises(SystemExit, match=DIRTY):
         (deploy.rollback if act == "rollback" else deploy.deploy)(env, ["audit"], root=world)
-    assert (asked, release(world, "audit", env)) == ([{"running": True}], good)
+    assert asked and all(seen == {"running": True} for seen in asked)
+    assert release(world, "audit", env) == good
 
 
 def test_the_first_release_of_the_stores_has_no_known_database(world, steps, monkeypatch):

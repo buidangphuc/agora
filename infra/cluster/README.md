@@ -23,9 +23,23 @@ make -C infra/cluster cluster-up         # same plane, with every environment of
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
 make -C infra/cluster status         # argocd apps + pods of the environments and previews
 make -C infra/cluster argocd-ui      # ArgoCD UI (admin / printed password)
-make -C infra/cluster cluster-down   # deletes the cluster; Gitea and the registry stay
+make -C infra/cluster cluster-down   # stops the cluster and keeps its data; cluster-up or preview-cluster-up starts it again
+make -C infra/cluster cluster-delete CONFIRM=marketplace   # deletes the cluster with all its data
 make -C infra/cluster ci-down        # stops Gitea, the runner and the poller; the data stays
 ```
+
+Gitea and the registry keep running after `cluster-down` and `cluster-delete`.
+
+### Stop, start, delete
+- `cluster-down` stops the container of the kind node, `marketplace-control-plane`. Databases, topics, Secrets and Applications stay on its Docker volume, and its memory is free. It stops the previews too.
+- **While the cluster is stopped, never run `docker system prune` or `docker container prune`.** They remove stopped containers, and this one holds the way to all the data. Its volume is then unused, and the next `docker volume prune` deletes it.
+  `cluster-up` would make a new, empty cluster with new passwords and no warning. To free disk space, start the cluster first.
+- `cluster-up` starts that container again, waits until the node reports ready, and then does the same as for a new cluster. It changes no password that exists. It can run at any time.
+- While the cluster is stopped, `deploy.py` ends with `does not run on this machine`, and an automatic run does nothing. `agora_env.py preview up` does not start it and fails: run `preview-cluster-up` first.
+- Run `agora_env.py preview down <id>` before `cluster-down`, or start the cluster for it. With a stopped cluster it reports `removed`, but the namespace `e2e-<id>` stays on the node. Left over? After the start: `kubectl --context kind-marketplace delete namespace e2e-<id>`.
+- `cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. It refuses without `CONFIRM=marketplace`. After it, `cluster-up` makes a new cluster: ArgoCD runs the releases again from their files in Gitea,
+  with empty databases and new passwords.
+- **Not proven yet:** a stop and a start were tested with faked commands only. How ingress, ArgoCD and the stores come back on kind is an open task of `openspec/changes/cluster-down-keeps-the-data`.
 
 ## Layout
 ```
@@ -42,7 +56,7 @@ One kind cluster, still named `marketplace`, holds the environments and the prev
 generated in the namespace that uses them. To add a service, see `infra/gitops/README.md`.
 
 ## CI
-Gitea runs outside the cluster, so its history survives `cluster-down` and it works while the cluster is off. `tools/devenv/gitea.py`
+Gitea runs outside the cluster, so its history survives `cluster-down` and `cluster-delete`, and it works while the cluster is off. `tools/devenv/gitea.py`
 starts it and is the only program that writes to it (`write` retries when another write was faster).
 
 - `ci/gitops` is the desired state that ArgoCD reads. `gitops-push` replaces it with `infra/gitops`, except the preview files
@@ -102,7 +116,8 @@ ArgoCD reads the file at the head of `ci/gitops`, and chart and settings at the 
 services are Healthy, `off` until no pod runs. Claims, Secrets and release files stay. Never scale by hand: ArgoCD reverts it.
 
 - `off` is refused while a release there is `pending`. A first release that failed, a rollback or a restore that did not get healthy, and one that was cut off all stay `pending`: release the context again, or fix it, before you switch off.
-- Do not switch off while a database there is dirty, also when the context was `restored`: nothing refuses it, and after `on` that service gets no pod until the mark is gone (`docs/runbooks/failed-migration.md`).
+- `off` is allowed while a database there is dirty, also when the context was `restored`, and prints a warning with database and version. After `on` that service gets no pod until the mark is gone: the command ends with an error as soon as Postgres answers and names
+  database, version, service and the runbook (`docs/runbooks/failed-migration.md`). A database that gets dirty later is named when the time is over. ArgoCD starts the other services; one that needs the missing service, as the gateway needs `identity`, is not ready either.
 - The form can be refused right after a merge: its first job stops a running automatic run, and the release this run was writing stays `pending`. The last job of the form finishes it; then start the form again.
 - A deploy or a rollback to an environment that is off switches it on, after its tests and builds, and waits for the stores. The environment stays on; switch it off yourself.
 - An automatic run does nothing while `dev` is off, and it stops without an error when `dev` is switched off between its releases or during its tests. It never switches `dev` on. The form `switch` starts one at its end, which makes up for what was missed.
@@ -127,7 +142,7 @@ e2e/.venv/bin/python tools/devenv/deploy.py staging audit growth identity edge
 - The form offers `admin` for `staging` too, because one list serves all environments; that run stops with `admin has no settings in envs/staging/services`.
 - The environments are separate by address, not by network: there is no NetworkPolicy. A pod of `dev` can reach the Postgres of `staging`, which asks for a password, and also its gRPC ports and its Redpanda, which has no authentication.
 - Memory of the kind node, idle (2026-12-25): 2.0 GiB with `dev`, 2.5 GiB with both, 2.1 GiB with `staging` off. Both can stay on. A full e2e on compose does not fit beside the cluster: run `make -C infra/cluster cluster-down` first.
-  That deletes the databases and the generated Secrets of `dev` and `staging` for good. After `cluster-up` ArgoCD runs the releases again from their files in Gitea, with empty databases and new passwords. Stopping only the kind node was not tried as a way to keep the data.
+  That keeps the data (see Stop, start, delete).
 
 ### When contracts do not fit
 Before a promotion, and before a rollback in `staging`, `tools/devenv/compat.py` compares the `.proto` files of each direct call between a context that moves and one that stays. Example:
@@ -168,8 +183,8 @@ since the newest commit that was tried. If the cluster is off it does nothing; s
 - To add a service: a file in `infra/gitops/envs/<env>/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it sets `secrets.enabled: true`. The next deploy creates its Secrets. A store: its manifest in `infra/gitops/envs/<env>/stores.yaml`.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
 - `env-secrets.sh <env>` generates every key that `secrets.keys` of a service and `secrets.extraKeys` of the environment name, and every database password. `cluster-up` and each deploy run it. A new cluster gets new values, so old sessions become invalid. It never changes a value that exists; it adds a key that is missing. A key that it cannot generate stops it with the name: add that key to the Secret by hand. A running pod reads an added key only after a restart.
-- `postgres-passwords` and the `DATABASE_URL` of the services belong together: never delete only one of them. The simplest way to new passwords is a new cluster.
-- A cluster from before 2026-12-25 has Secrets named `<service>-dev`, or fixed database passwords and the login `<service>_svc`. Create it again.
+- `postgres-passwords` and the `DATABASE_URL` of the services belong together: never delete only one of them. The simplest way to new passwords is a new cluster (`cluster-delete`, then `cluster-up`), which loses all data.
+- A cluster from before 2026-12-25 has Secrets named `<service>-dev`, or fixed database passwords and the login `<service>_svc`. Delete it with `cluster-delete` and create it again.
 
 ### Release files from before the template
 Release files in `ci/gitops` outlive the cluster. One that was written before the environments became folders names a `configRevision` without `platform/Chart.yaml`, `envs/common.yaml` and the migration
@@ -179,7 +194,7 @@ images, so ArgoCD cannot render it and a rollback to it cannot work. Remove them
 (cd tools/devenv && ../../e2e/.venv/bin/python -c 'import gitea; gitea.write("dev: remove the releases from before the environment template", lambda tree: [f.unlink() for f in (tree / "envs/dev/releases").glob("*.yaml")])')
 ```
 
-Then release `platform` first, and every context after it. If a cluster still runs with the old ApplicationSets `dev-platform` and `dev-services`, delete that cluster before `cluster-up`: two sets of
+Then release `platform` first, and every context after it. If a cluster still runs with the old ApplicationSets `dev-platform` and `dev-services`, delete that cluster with `cluster-delete` before `cluster-up`: two sets of
 ApplicationSets would own the same Applications.
 
 ## Smoke

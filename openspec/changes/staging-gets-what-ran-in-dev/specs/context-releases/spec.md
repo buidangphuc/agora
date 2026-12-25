@@ -172,6 +172,57 @@ A Job whose log says that the database was already dirty SHALL NOT count as runn
 - **THEN** it is not shorter
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_migration_may_run_as_long_as_its_job`
 
+### Requirement: Switching an environment names a dirty database
+
+`deploy.py <env> --running off` SHALL stay possible while a database of a released service is dirty, because the owner must be able to free the memory. Before it commits the switch it SHALL print a warning with each dirty database, its
+version and the runbook, and with each database whose version cannot be read.
+`deploy.py <env> --running on` SHALL read the databases of the released services as soon as Postgres answers. When one is dirty, the command SHALL fail without waiting for the rest of its time, and SHALL name the database, the version, the
+services that do not come back and the runbook. It SHALL NOT stop the start of the other services. A migration that still runs SHALL be waited for and SHALL NOT be called dirty, also when it ends between the look at the database and the look at its Job. When a service is not healthy at the end of the time, the command SHALL look at its database again and SHALL
+name it when it is dirty or cannot be read. The state SHALL be read by the function that checks
+the databases before a release.
+
+#### Scenario: Switching off warns about a dirty database
+
+- **WHEN** an environment is switched off while one database is dirty and another gives no answer
+- **THEN** the warning names the dirty one with version and runbook and the other one as not known, and the environment is switched off; an environment that is already off is not asked
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_off_warns_about_a_dirty_database`
+
+#### Scenario: Switching off without a dirty database warns about nothing
+
+- **WHEN** an environment is switched off and all its databases are clean
+- **THEN** no warning is printed
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_off_without_a_dirty_database_warns_about_nothing`
+
+#### Scenario: Switching on names a dirty database
+
+- **WHEN** an environment is switched on, Postgres answers after some tries, and two databases are dirty
+- **THEN** the command fails within seconds after the answer and names both databases, their versions, their services and the runbook, and the environment stays on
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_on_names_a_dirty_database`
+
+#### Scenario: Switching on waits for a migration that still runs
+
+- **WHEN** a database has the dirty mark while its migration Job runs
+- **THEN** the command asks again until the Job is done or was refused, and only a mark that stays is an error
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_on_waits_for_a_migration_that_still_runs`
+
+#### Scenario: A migration that ends between two questions is not dirty
+
+- **WHEN** a database is read as dirty, and its migration Job ends and clears the mark before the Job is looked at
+- **THEN** the database is read once more and is not called dirty; when it gives no answer then, it is not known
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_migration_that_ends_between_two_questions_is_not_dirty`
+
+#### Scenario: Switching on names a database that gets dirty later
+
+- **WHEN** the first looks find no dirty database, and later two services are not healthy, one with a dirty database and one whose database gives no answer
+- **THEN** the error names the first with version and runbook and the second as not known, and no database of a healthy service
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_on_names_a_database_that_gets_dirty_later`
+
+#### Scenario: Switching on without an answer of Postgres names what is not healthy
+
+- **WHEN** Postgres gives no answer until the time of the command is over
+- **THEN** the command fails with the stores and services that are not healthy, and calls no database dirty
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_on_without_an_answer_of_postgres_names_what_is_not_healthy`
+
 ## MODIFIED Requirements
 
 ### Requirement: Settings are pinned by the release
