@@ -4660,13 +4660,47 @@ features:
       login: buyer
     acceptance:
       - "When the buyer enters \"BOGUS-NOPE-999\" and presses \"Áp dụng\""
-      - "Then the `FormItem` shows the reason returned by the server, an error toast is shown, no discount is applied and the modal stays open"
+      - "Then the `FormItem` shows the text of the refusal returned by the server, an error toast is shown, no discount is applied and the modal stays open"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::rejects an invalid code with the reason, keeps the modal open and applies nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.a-refused-voucher-shows-its-vietnamese-text-in-the-cart-dialog
+    title: "A refused voucher shows its Vietnamese text in the cart dialog"
+    persona: buyer
+    priority: P2
+    summary: "A refused voucher shows its Vietnamese text in the cart dialog (change voucher-refusal-codes)"
+    entry_route: /cart
+    services: [buyer, gateway, promotion]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer applies an expired platform voucher, and one below its minimum spend, in the cart dialog"
+      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.\" show, and no discount is applied"
+    tags: [buyer, promo]
+    status: automated
+    covered_by: "frontend/ui_cart_page.feature::A refused voucher shows its Vietnamese text in the cart dialog"
+    notes: "Change voucher-refusal-codes."
+
+  - id: uicc.a-refused-voucher-shows-its-vietnamese-text-at-checkout
+    title: "A refused voucher shows its Vietnamese text at checkout"
+    persona: buyer
+    priority: P2
+    summary: "A refused voucher shows its Vietnamese text at checkout (change voucher-refusal-codes)"
+    entry_route: /checkout
+    services: [buyer, gateway, order, promotion]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer applies an expired platform voucher, and one below its minimum spend, on the payment step"
+      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.\" show, and no discount is applied"
+    tags: [buyer, promo]
+    status: automated
+    covered_by: "frontend/ui_checkout_flow.feature::A refused voucher shows its Vietnamese text at checkout"
+    notes: "Change voucher-refusal-codes."
 
   - id: uicc.voucher-modal-traps-focus-and-closes-with-escape
     title: "Voucher modal traps focus and closes with Escape"
@@ -17557,19 +17591,57 @@ features:
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`. Unit level; no e2e scenario."
 
-  - id: frontend-quality.action-errors-a-voucher-preview-reason-is-still-shown-as-written
-    title: "Action errors: a voucher preview reason is still shown as written"
+  - id: frontend-quality.action-errors-a-voucher-refusal-is-shown-in-vietnamese
+    title: "Action errors: a voucher refusal is shown in Vietnamese"
     persona: buyer
     priority: P2
-    summary: "Action errors: a voucher preview reason is still shown as written (change order-refusal-reasons)"
+    summary: "Action errors: a voucher refusal is shown in Vietnamese (change voucher-refusal-codes)"
     entry_route: /
     services: [buyer]
     acceptance:
-      - "When `previewVoucherAction` answers `valid = false` with a reason other than `inactive`"
-      - "Then the voucher dialog shows that reason in the field error and the toast"
+      - "When `previewVoucherAction` answers `valid = false` with `VOUCHER_REFUSAL_EXPIRED`"
+      - "Then the voucher dialog shows \"Mã giảm giá đã hết hạn.\" in the field error and the toast"
     tags: [frontend-quality, unit]
     status: not-testable
-    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a refusal other than inactive has its own Vietnamese text"
+    notes: "Unit level; the cart and checkout scenarios of voucher-refusal-codes cover it end to end."
+
+  - id: frontend-quality.action-errors-every-voucher-refusal-has-its-own-text
+    title: "Action errors: every voucher refusal has its own text"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: every voucher refusal has its own text (change voucher-refusal-codes)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the text of each value of `VoucherRefusal` and of an unknown number is read"
+      - "Then every named value has its own Vietnamese text and an unknown one shows \"Mã giảm giá không hợp lệ.\""
+    tags: [frontend-quality, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/voucher-refusals.test.ts::has its own Vietnamese text for every refusal of the contract"
+    notes: "Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-voucher-that-cannot-be-checked-says-so
+    title: "Action errors: a voucher that cannot be checked says so"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: a voucher that cannot be checked says so (change voucher-refusal-codes)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the preview call fails, and when the buyer sends a blank code"
+      - "Then the first is refused as `VOUCHER_REFUSAL_UNAVAILABLE` and the second as `VOUCHER_REFUSAL_CODE_REQUIRED` with no call"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::a failed check says that the voucher could not be checked, never err.message"
+        - "apps/buyer/src/features/voucher/actions.test.ts::refuses a blank code with CODE_REQUIRED and makes no call"
+    notes: "Unit level; no e2e scenario."
 
   - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
     title: "Return endings: The buyer sees the refund date and the outside refund"

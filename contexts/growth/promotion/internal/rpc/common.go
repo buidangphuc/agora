@@ -38,6 +38,7 @@ func mustErrorTable() grpcx.ErrorTable {
 	t, err := grpcx.NewErrorTable(
 		grpcx.Rule{Target: voucher.ErrInvalidVoucher, Code: codes.InvalidArgument, Message: "invalid voucher"},
 		grpcx.Rule{Target: store.ErrUserErased, Code: codes.NotFound, Message: "user not found"},
+		grpcx.Rule{Target: voucher.ErrNoReservationID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrVoucherNotFound, Code: codes.NotFound, Message: "voucher not found"},
 		grpcx.Rule{Target: store.ErrVoucherInactive, Code: codes.FailedPrecondition, Message: "voucher is inactive"},
 		grpcx.Rule{Target: store.ErrDuplicateCode, Code: codes.AlreadyExists, Message: "voucher code already exists"},

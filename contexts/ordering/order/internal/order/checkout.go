@@ -323,11 +323,11 @@ func (c *checkoutState) refusedVoucher() error {
 	}
 	for _, id := range sellers {
 		if o, ok := c.resolved.shops[id]; ok && !o.valid {
-			return fmt.Errorf("%w: %s", ErrVoucherRejected, o.reason)
+			return voucherRejected(o.refusal)
 		}
 	}
 	if p := c.resolved.platform; p.code != "" && !p.valid {
-		return fmt.Errorf("%w: %s", ErrVoucherRejected, p.reason)
+		return voucherRejected(p.refusal)
 	}
 	return nil
 }

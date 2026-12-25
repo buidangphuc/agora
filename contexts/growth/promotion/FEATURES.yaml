@@ -1793,6 +1793,22 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/voucher` `TestValidateAndReserveReleasedReplayReportsScope`. Not producible end to end through the gateway (unit level)."
 
+  - id: promotion.voucher-scope-a-reserve-without-a-reservation-id-is-an-error
+    title: "A reserve without a reservation id is an error"
+    persona: buyer
+    priority: P2
+    summary: "A reserve without a reservation id is an error (change voucher-refusal-codes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "A reserve without a reservation id is an error"
+    tags: [promotion, voucher-scope, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_refusal_test.go::TestAHoldWithoutAReservationIDIsAnError"
+    notes: "Unit level; no e2e scenario."
+
   - id: promotion.voucher-scope-replay-whose-voucher-is-gone-keeps-its-stored-outcome
     title: "Replay whose voucher is gone keeps its stored outcome"
     persona: buyer
@@ -4341,10 +4357,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v28b-other-reasons-keep-their-text
-    title: "V28b other reasons keep their text"
+    title: "V28b other refusals have their own Vietnamese text"
     persona: buyer
     priority: P1
-    summary: "Admin vouchers (change promotion-admin-vouchers): V28b other reasons keep their text"
+    summary: "Admin vouchers (change promotion-admin-vouchers): V28b other refusals have their own Vietnamese text"
     entry_route: /checkout
     services: [promotion, gateway, admin, buyer]
     preconditions:
@@ -4355,12 +4371,12 @@ features:
       - "Given the seeded admin for the voucher admin checks"
       - "And a promotion buyer has a qualifying cart and a saved address"
       - "When the buyer applies an unknown code at checkout"
-      - "Then the checkout voucher alert is shown, is not the stopped text and holds no raw \"inactive\""
+      - "Then the checkout voucher alert reads \"Không tìm thấy mã giảm giá.\""
     tags: [promotion, buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a reason other than inactive keeps its text"
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a refusal other than inactive has its own Vietnamese text"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v29-edit-end-date-and-quota
@@ -5710,7 +5726,7 @@ features:
       exercised: [promotion.v1.VoucherService.ValidateAndReserve, promotion.v1.VoucherService.ListMyVouchers]
     acceptance:
       - "When buyer B reserves the voucher owned by buyer A"
-      - "Then the reservation is refused with VOUCHER_NOT_ELIGIBLE and A's voucher is still unused"
+      - "Then the reservation is refused with VOUCHER_REFUSAL_NOT_ELIGIBLE and A's voucher is still unused"
     tags: [promotion, promo]
     status: not-testable
     tests:
@@ -5731,7 +5747,7 @@ features:
       exercised: [promotion.v1.VoucherService.ValidateAndReserve, promotion.v1.VoucherService.CommitReservation, promotion.v1.VoucherService.ListMyVouchers]
     acceptance:
       - "When the owner reserves and commits the voucher and reserves it again"
-      - "Then the first call is valid with discount 20000 and the second is refused with VOUCHER_PER_USER_LIMIT"
+      - "Then the first call is valid with discount 20000 and the second is refused with VOUCHER_REFUSAL_PER_USER_LIMIT"
     tags: [promotion, promo]
     status: not-testable
     tests:
@@ -5758,7 +5774,7 @@ features:
       exercised: [promotion.v1.VoucherService.CreateVoucher, promotion.v1.VoucherService.ValidateAndReserve, order.v1.OrderService.HasCompletedOrder]
     acceptance:
       - "When a buyer with a completed order reserves a new_user_only shop voucher"
-      - "Then the reservation is refused with VOUCHER_NOT_ELIGIBLE and a buyer without a completed order is accepted"
+      - "Then the reservation is refused with VOUCHER_REFUSAL_NOT_ELIGIBLE and a buyer without a completed order is accepted"
     tags: [promotion, promo]
     status: not-testable
     tests:
@@ -9134,7 +9150,7 @@ features:
     services: [promotion]
     acceptance:
       - "When buyer B holds r1 on a `per_user_limit = 1` voucher, the order service binds r1, the clock passes `expires_at`, and B reserves with r2"
-      - "Then r2 returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT`; after `ReleaseReservation` of r1, a reserve with r3 is valid"
+      - "Then r2 returns `valid=false` with refusal `VOUCHER_REFUSAL_PER_USER_LIMIT`; after `ReleaseReservation` of r1, a reserve with r3 is valid"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestBoundHoldCountsPastExpiry`. Service-level only, no e2e scenario."
@@ -9218,7 +9234,7 @@ features:
     services: [promotion]
     acceptance:
       - "When 20 concurrent `ValidateAndReserve` calls with distinct reservation ids and distinct buyers run on a voucher with quota 5 and used 0"
-      - "Then exactly 5 are valid, 15 return `valid=false` with reason `voucher quota exhausted`, and `used` is still 0 until commits arrive"
+      - "Then exactly 5 are valid, 15 return `valid=false` with refusal `VOUCHER_REFUSAL_QUOTA_EXHAUSTED`, and `used` is still 0 until commits arrive"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestQuotaRaceAtReserve`. Service-level only, no e2e scenario."
@@ -9233,7 +9249,7 @@ features:
     services: [promotion]
     acceptance:
       - "When a voucher with quota 1 has a hold whose `expires_at` has passed, and a second voucher with quota 1 has an order-bound hold past the same age"
-      - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`"
+      - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with refusal `VOUCHER_REFUSAL_QUOTA_EXHAUSTED`"
     tags: [promotion, unit]
     status: not-testable
     tests:
@@ -9436,7 +9452,7 @@ features:
     services: [promotion]
     acceptance:
       - "When user `buyer-1` previews a voucher whose `used` plus live holds equals quota"
-      - "Then the call returns `valid=false` with reason `voucher quota exhausted` and no row is written"
+      - "Then the call returns `valid=false` with refusal `VOUCHER_REFUSAL_QUOTA_EXHAUSTED` and no row is written"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestPreviewReportsQuotaExhausted`. Service-level only, no e2e scenario."

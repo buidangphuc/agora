@@ -2,6 +2,7 @@ import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoucherModal } from "./VoucherModal";
@@ -86,7 +87,7 @@ describe("VoucherModal", () => {
     await act(async () => {
       resolve({
         valid: true,
-        reason: "",
+        refusal: VoucherRefusal.UNSPECIFIED,
         discountAmount: 30000,
         voucherId: "v1",
       });
@@ -108,7 +109,7 @@ describe("VoucherModal", () => {
     const user = setupUser();
     vi.mocked(previewVoucherAction).mockResolvedValue({
       valid: false,
-      reason: "Mã không tồn tại",
+      refusal: VoucherRefusal.CODE_NOT_FOUND,
       discountAmount: 0,
       voucherId: "",
     });
@@ -120,8 +121,8 @@ describe("VoucherModal", () => {
     );
     await user.click(screen.getByRole("button", { name: "Áp dụng" }));
 
-    expect(screen.getByText("Mã không tồn tại")).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith("Mã không tồn tại");
+    expect(screen.getByText("Không tìm thấy mã giảm giá.")).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith("Không tìm thấy mã giảm giá.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(nav.replace).not.toHaveBeenCalled();
     expect(trackEcommerce).toHaveBeenCalledWith("apply_promotion", {
@@ -178,11 +179,11 @@ describe("VoucherModal", () => {
 });
 
 describe("VoucherModal inactive reason", () => {
-  async function applyRefused(reason: string) {
+  async function applyRefused(refusal: VoucherRefusal) {
     const user = setupUser();
     vi.mocked(previewVoucherAction).mockResolvedValue({
       valid: false,
-      reason,
+      refusal,
       discountAmount: 0,
       voucherId: "",
     });
@@ -196,7 +197,7 @@ describe("VoucherModal inactive reason", () => {
   }
 
   it("V28a: a code refused with reason inactive shows the Vietnamese text in the modal and the toast, never the raw reason", async () => {
-    await applyRefused("inactive");
+    await applyRefused(VoucherRefusal.INACTIVE);
     expect(
       screen.getByText("Mã giảm giá đã ngừng áp dụng."),
     ).toBeInTheDocument();
@@ -207,15 +208,15 @@ describe("VoucherModal inactive reason", () => {
     expect(nav.replace).not.toHaveBeenCalled();
   });
 
-  it("V28b: a reason other than inactive keeps its text", async () => {
-    await applyRefused("Mã đã hết hạn");
-    expect(screen.getByText("Mã đã hết hạn")).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith("Mã đã hết hạn");
+  it("V28b: a refusal other than inactive has its own Vietnamese text", async () => {
+    await applyRefused(VoucherRefusal.EXPIRED);
+    expect(screen.getByText("Mã giảm giá đã hết hạn.")).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith("Mã giảm giá đã hết hạn.");
     expect(screen.queryByText("Mã giảm giá đã ngừng áp dụng.")).toBeNull();
   });
 
-  it("V28b: an empty reason keeps the generic fallback text", async () => {
-    await applyRefused("");
+  it("V28b: an unknown refusal shows the generic text", async () => {
+    await applyRefused(99 as VoucherRefusal);
     expect(screen.getByText("Mã giảm giá không hợp lệ.")).toBeInTheDocument();
   });
 });

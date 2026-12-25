@@ -120,7 +120,7 @@ func TestCheckoutRefusalsCarryAReason(t *testing.T) {
 		{"voucher rejected", func(t *testing.T) error {
 			h, _ := twoShopCheckout(t, &scopedPromotion{scope: promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP})
 			return create(h, &orderv1.CreateOrderRequest{VoucherCode: "SHOPA"})
-		}, codes.FailedPrecondition, "voucher rejected: voucher cannot be used in this slot", "VOUCHER_REJECTED"},
+		}, codes.FailedPrecondition, "voucher rejected: wrong_slot", "VOUCHER_REJECTED"},
 		{"voucher named twice", func(t *testing.T) error {
 			h, _, _ := voucherCheckout(t)
 			return create(h, &orderv1.CreateOrderRequest{PlatformVoucherCode: "SAME", ShopVouchers: []*orderv1.ShopVoucher{{SellerId: "s1", Code: "SAME"}}})

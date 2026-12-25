@@ -393,7 +393,7 @@ func TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout(t *te
 	}
 	for _, v := range resp.GetVouchers() {
 		if !v.GetValid() {
-			t.Fatalf("voucher %s invalid: %s", v.GetCode(), v.GetReason())
+			t.Fatalf("voucher %s invalid: %s", v.GetCode(), v.GetRefusal())
 		}
 	}
 
@@ -488,23 +488,26 @@ func TestPreviewCheckoutIgnoresAnotherBuyersCart_MultishopCheckout(t *testing.T)
 }
 
 func TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout(t *testing.T) {
-	cases := map[string]order.CheckoutOption{
-		"shop voucher on another shop's group": order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sb", Code: "SHOPA"}}, ""),
-		"refused platform voucher":             order.WithVouchers(nil, "PHIGH"),
+	cases := map[string]struct {
+		vouchers order.CheckoutOption
+		refusal  promotionv1.VoucherRefusal
+	}{
+		"shop voucher on another shop's group": {order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sb", Code: "SHOPA"}}, ""), promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER},
+		"refused platform voucher":             {order.WithVouchers(nil, "PHIGH"), promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND},
 	}
-	for name, vouchers := range cases {
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			r := pvNew(t, pvOpts{addrs: []*identityv1.Address{pvHome()}})
 
-			resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil, vouchers)
+			resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil, tc.vouchers)
 			if err != nil {
 				t.Fatal(err)
 			}
 			if len(resp.GetVouchers()) != 1 {
 				t.Fatalf("vouchers = %v", resp.GetVouchers())
 			}
-			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetReason() == "" || v.GetDiscountAmount() != 0 {
-				t.Fatalf("voucher = %v, want invalid with a reason and no discount", v)
+			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetRefusal() != tc.refusal || v.GetDiscountAmount() != 0 {
+				t.Fatalf("voucher = %v, want refusal %s and no discount", v, tc.refusal)
 			}
 			for _, g := range resp.GetGroups() {
 				if g.GetShopDiscountAmount() != 0 || g.GetPlatformDiscountAmount() != 0 {

@@ -6984,6 +6984,59 @@ features:
     status: not-testable
     notes: "q11-checkout-contract: verified by: Go descriptor and round-trip test `checkout_compat_test.go` (tasks 2.1). Not producible end to end."
 
+  - id: checkout-contract.unit-voucher-refusals-have-fixed-names-and-numbers
+    title: "Checkout contract: Voucher refusals have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: Voucher refusals have fixed names and numbers (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `VoucherRefusal`"
+      - "Then its names and numbers are exactly those of the spec"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/voucher_refusal_compat_test.go::TestVoucherRefusalHasFixedNamesAndNumbers"
+    notes: "Not producible end to end."
+
+  - id: checkout-contract.unit-the-text-of-a-voucher-refusal-is-deprecated
+    title: "Checkout contract: The text of a voucher refusal is deprecated"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: The text of a voucher refusal is deprecated (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `ValidateAndReserveResponse` and `VoucherQuote`"
+      - "Then `reason` is deprecated and `refusal` has the type `VoucherRefusal` in both"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/voucher_refusal_compat_test.go::TestTheTextOfAVoucherRefusalIsDeprecated"
+    notes: "Not producible end to end."
+
+  - id: checkout-contract.unit-the-order-service-passes-the-refusal-of-promotion-on
+    title: "Checkout contract: The order service passes the refusal of promotion on"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: The order service passes the refusal of promotion on (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts, order]
+    acceptance:
+      - "When a checkout is previewed and placed with a voucher that promotion refuses, and with one in the wrong slot"
+      - "Then the quote and the refused order carry the refusal"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/route_voucher_edges_test.go::TestVoucherCountsOnlyInASlotOfItsScopeAndShop"
+        - "contexts/ordering/order/internal/order/redemption_test.go::TestCreateOrders_InvalidVoucher_RejectedAndStockReleased"
+    notes: "Unit level; the buyer text is covered by the two e2e scenarios of voucher-refusal-codes."
+
   - id: checkout-contract.unit-existing-order-messages-are-untouched
     title: "Checkout contract: Existing order messages are untouched"
     persona: buyer

@@ -1,5 +1,6 @@
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -186,7 +187,7 @@ beforeEach(() => {
   vi.mocked(listMyVouchers).mockResolvedValue({ ok: true, vouchers: [] });
   vi.mocked(previewVoucher).mockResolvedValue({
     valid: false,
-    reason: "",
+    refusal: VoucherRefusal.UNSPECIFIED,
     discountAmount: 0,
     voucherId: "",
   });
@@ -797,7 +798,7 @@ describe("/checkout scoped vouchers", () => {
             scope: CheckoutVoucherScope.SHOP,
             sellerId: "s1",
             valid: true,
-            reason: "",
+            refusal: VoucherRefusal.UNSPECIFIED,
             discountAmount: 30000,
           },
           {
@@ -805,7 +806,7 @@ describe("/checkout scoped vouchers", () => {
             scope: CheckoutVoucherScope.PLATFORM,
             sellerId: "",
             valid: true,
-            reason: "",
+            refusal: VoucherRefusal.UNSPECIFIED,
             discountAmount: 5000,
           },
         ],
@@ -862,7 +863,7 @@ describe("/checkout scoped vouchers", () => {
             scope: CheckoutVoucherScope.SHOP,
             sellerId: "s2",
             valid: false,
-            reason: "voucher belongs to another shop",
+            refusal: VoucherRefusal.WRONG_SELLER,
             discountAmount: 0,
           },
         ],
@@ -875,11 +876,11 @@ describe("/checkout scoped vouchers", () => {
     await go({ step: "payment", addr: "a1", sv: "s2:SHOPA10" });
     const b = screen.getByTestId("shop-voucher-s2");
     expect(
-      within(b).getByText("voucher belongs to another shop"),
+      within(b).getByText("Mã giảm giá không áp dụng cho shop này."),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("shop-voucher-s1")).queryByText(
-        "voucher belongs to another shop",
+        "Mã giảm giá không áp dụng cho shop này.",
       ),
     ).toBeNull();
     expect(screen.getByTestId("shop-discount-s2").textContent?.trim()).toBe(
@@ -951,7 +952,7 @@ describe("/checkout payment step own vouchers", () => {
             scope: CheckoutVoucherScope.PLATFORM,
             sellerId: "",
             valid: false,
-            reason: "below minimum spend",
+            refusal: VoucherRefusal.BELOW_MIN_SPEND,
             discountAmount: 0,
           },
         ],
@@ -960,7 +961,7 @@ describe("/checkout payment step own vouchers", () => {
     await go({ step: "payment", addr: "a2", pv: "WELCOME50" });
     expect(
       within(screen.getByTestId("platform-voucher")).getByText(
-        "below minimum spend",
+        "Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -1059,7 +1060,7 @@ describe("/checkout accessibility", () => {
             sellerId: "",
             applied: false,
             discountAmount: 0,
-            reason: "Voucher không tồn tại",
+            refusal: VoucherRefusal.CODE_NOT_FOUND,
           } as never,
         ],
       }),

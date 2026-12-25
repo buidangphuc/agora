@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -355,7 +356,7 @@ describe("orders gateway wrapper", () => {
             scope: CheckoutVoucherScope.SHOP,
             sellerId: "s1",
             valid: true,
-            reason: "",
+            refusal: VoucherRefusal.UNSPECIFIED,
             discountAmount: 5000n,
           },
           {
@@ -363,7 +364,7 @@ describe("orders gateway wrapper", () => {
             scope: CheckoutVoucherScope.PLATFORM,
             sellerId: "",
             valid: false,
-            reason: "min spend",
+            refusal: VoucherRefusal.BELOW_MIN_SPEND,
             discountAmount: 0n,
           },
         ],
@@ -424,7 +425,7 @@ describe("orders gateway wrapper", () => {
         scope: CheckoutVoucherScope.SHOP,
         sellerId: "s1",
         valid: true,
-        reason: "",
+        refusal: VoucherRefusal.UNSPECIFIED,
         discountAmount: 5000,
       },
       {
@@ -432,7 +433,7 @@ describe("orders gateway wrapper", () => {
         scope: CheckoutVoucherScope.PLATFORM,
         sellerId: "",
         valid: false,
-        reason: "min spend",
+        refusal: VoucherRefusal.BELOW_MIN_SPEND,
         discountAmount: 0,
       },
     ]);

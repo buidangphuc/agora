@@ -1,3 +1,4 @@
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -105,7 +106,7 @@ beforeEach(() => {
   vi.mocked(listVouchers).mockResolvedValue([]);
   vi.mocked(previewVoucher).mockResolvedValue({
     valid: false,
-    reason: "",
+    refusal: VoucherRefusal.UNSPECIFIED,
     discountAmount: 0,
     voucherId: "",
   });

@@ -7,26 +7,30 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 // ReserveResult is the outcome of ValidateAndReserve.
 type ReserveResult struct {
 	Valid          bool
-	Reason         string
+	Refusal        promotionv1.VoucherRefusal
 	DiscountAmount int64
 	VoucherID      string
 	Scope          int32
 	SellerID       string
 }
 
+// ErrNoReservationID is returned for a hold without a key.
+var ErrNoReservationID = errors.New("reservation_id is required")
+
 // ValidateAndReserve validates a voucher against a cart and places an idempotent
 // hold keyed on reservationID. A retry with the same reservationID returns the
 // original discount without decrementing quota or creating a second hold
-// (ADR-0008). A rejection returns Valid=false with a human-readable reason and
+// (ADR-0008). A rejection returns Valid=false with its refusal and
 // never creates a hold.
 func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, buyerID string, cartSubtotal int64, sellerID string) (ReserveResult, error) {
 	if strings.TrimSpace(reservationID) == "" {
-		return ReserveResult{Valid: false, Reason: "reservation_id is required"}, nil
+		return ReserveResult{}, ErrNoReservationID
 	}
 
 	// Idempotency: an existing hold for this reservation_id wins — return its
@@ -43,7 +47,7 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 			return ReserveResult{}, gerr
 		}
 		if existing.Status == store.ReservationReleased {
-			return ReserveResult{Valid: false, Reason: "reservation already released", Scope: scope, SellerID: owner}, nil
+			return ReserveResult{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_RESERVATION_RELEASED, Scope: scope, SellerID: owner}, nil
 		}
 		return ReserveResult{Valid: true, DiscountAmount: existing.DiscountAmount, VoucherID: existing.VoucherID, Scope: scope, SellerID: owner}, nil
 	}
@@ -58,8 +62,8 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 		}
 		return ReserveResult{}, err
 	}
-	refuse := func(reason string) (ReserveResult, error) {
-		return ReserveResult{Valid: false, Reason: reason, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+	refuse := func(refusal promotionv1.VoucherRefusal) (ReserveResult, error) {
+		return ReserveResult{Valid: false, Refusal: refusal, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
 	}
 
 	hold := store.Reservation{
@@ -75,9 +79,9 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 		stored, _, err = s.reservations.CreateGuarded(ctx, hold, store.ReserveGuard{PerUserLimit: int(voucher.PerUserLimit), Quota: voucher.Quota}, now)
 		switch {
 		case errors.Is(err, store.ErrPerUserLimit):
-			return refuse(ReasonPerUser)
+			return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT)
 		case errors.Is(err, store.ErrQuotaExhausted):
-			return refuse(ReasonQuota)
+			return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED)
 		}
 	} else {
 		stored, _, err = s.reservations.Create(ctx, hold)
@@ -102,7 +106,7 @@ func (s *Service) Preview(ctx context.Context, code, buyerID string, cartSubtota
 			return ReserveResult{}, err
 		}
 		if voucher.Used+int64(live) >= voucher.Quota {
-			return ReserveResult{Valid: false, Reason: ReasonQuota, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+			return ReserveResult{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
 		}
 	}
 	return ReserveResult{Valid: true, DiscountAmount: computeDiscount(voucher, cartSubtotal), VoucherID: voucher.ID, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
@@ -110,26 +114,26 @@ func (s *Service) Preview(ctx context.Context, code, buyerID string, cartSubtota
 
 func (s *Service) check(ctx context.Context, code, buyerID string, cartSubtotal int64, sellerID string) (store.Voucher, time.Time, *ReserveResult, error) {
 	if strings.TrimSpace(code) == "" {
-		return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Reason: "voucher code is required"}, nil
+		return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_REQUIRED}, nil
 	}
 
 	voucher, err := s.vouchers.GetByCode(ctx, code)
 	if err != nil {
 		if errors.Is(err, store.ErrVoucherNotFound) {
-			return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Reason: "voucher code not found"}, nil
+			return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND}, nil
 		}
 		return store.Voucher{}, time.Time{}, nil, err
 	}
 
 	now := s.nowFn()
-	refuse := func(reason string) (store.Voucher, time.Time, *ReserveResult, error) {
-		return voucher, now, &ReserveResult{Valid: false, Reason: reason, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+	refuse := func(refusal promotionv1.VoucherRefusal) (store.Voucher, time.Time, *ReserveResult, error) {
+		return voucher, now, &ReserveResult{Valid: false, Refusal: refusal, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
 	}
 	if voucher.OwnerUserID != "" && voucher.OwnerUserID != buyerID {
-		return refuse(ReasonNotEligible)
+		return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_ELIGIBLE)
 	}
-	if reason, ok := validateWindow(voucher, cartSubtotal, now); !ok {
-		return refuse(reason)
+	if refusal := validateWindow(voucher, cartSubtotal, now); refusal != 0 {
+		return refuse(refusal)
 	}
 	if voucher.PerUserLimit > 0 {
 		n, err := s.reservations.CountActiveByBuyer(ctx, voucher.ID, buyerID, now)
@@ -137,7 +141,7 @@ func (s *Service) check(ctx context.Context, code, buyerID string, cartSubtotal 
 			return store.Voucher{}, time.Time{}, nil, err
 		}
 		if n >= int(voucher.PerUserLimit) {
-			return refuse(ReasonPerUser)
+			return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT)
 		}
 	}
 	if voucher.NewUserOnly {
@@ -146,11 +150,11 @@ func (s *Service) check(ctx context.Context, code, buyerID string, cartSubtotal 
 			return store.Voucher{}, time.Time{}, nil, err
 		}
 		if has {
-			return refuse(ReasonNotEligible)
+			return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_ELIGIBLE)
 		}
 	}
-	if reason, ok := validateRemaining(voucher, sellerID); !ok {
-		return refuse(reason)
+	if refusal := validateRemaining(voucher, sellerID); refusal != 0 {
+		return refuse(refusal)
 	}
 	return voucher, now, nil, nil
 }
@@ -166,30 +170,30 @@ func (s *Service) buyerHasCompletedOrder(ctx context.Context, buyerID string) (b
 	return has, nil
 }
 
-func validateWindow(v store.Voucher, subtotal int64, now time.Time) (string, bool) {
+func validateWindow(v store.Voucher, subtotal int64, now time.Time) promotionv1.VoucherRefusal {
 	if !v.Active {
-		return "inactive", false
+		return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE
 	}
 	if !v.StartsAt.IsZero() && now.Before(v.StartsAt) {
-		return "voucher not yet active", false
+		return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_STARTED
 	}
 	if !v.EndsAt.IsZero() && !now.Before(v.EndsAt) {
-		return "voucher expired", false
+		return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED
 	}
 	if subtotal < v.MinSpend {
-		return "order subtotal below minimum spend", false
+		return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND
 	}
-	return "", true
+	return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_UNSPECIFIED
 }
 
-func validateRemaining(v store.Voucher, sellerID string) (string, bool) {
+func validateRemaining(v store.Voucher, sellerID string) promotionv1.VoucherRefusal {
 	if v.Quota > 0 && v.Used >= v.Quota {
-		return ReasonQuota, false
+		return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED
 	}
 	if v.Scope == voucherScopeShop && v.SellerID != "" && v.SellerID != sellerID {
-		return "voucher not valid for this seller", false
+		return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER
 	}
-	return "", true
+	return promotionv1.VoucherRefusal_VOUCHER_REFUSAL_UNSPECIFIED
 }
 
 // computeDiscount applies the discount math, clamped to never exceed the subtotal.

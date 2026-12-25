@@ -1736,7 +1736,7 @@ reservation.status U1 4
 stock.release U3
 reservation.status U3 4
 saga.status U4 3
-=> orders=0 err=voucher rejected: voucher belongs to another shop | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: wrong_seller | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 == refused vouchers
 cart.get
 listing.get lst_b
@@ -1766,7 +1766,7 @@ saga.recordVouchers U5 [U2]
 voucher.release U2
 saga.clearVoucher U2
 saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 1 cart.get
 => orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
 -- before at 2 listing.get
@@ -1797,7 +1797,7 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 4 listing.get
 => orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
 -- before at 5 flash.get
@@ -1835,7 +1835,7 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 10 flash.reserve
    saga.recordFlash U3 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1882,7 +1882,7 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 14 voucher.reserve
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1941,7 +1941,7 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 18 flash.release
    reservation.list U5
    stock.release U1
@@ -1951,7 +1951,7 @@ saga.status U5 3
    saga.recordVouchers U5 [U2]
    voucher.release U2
    saga.clearVoucher U2
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- before at 19 saga.clearFlash
    reservation.list U5
    stock.release U1
@@ -1961,13 +1961,13 @@ saga.status U5 3
    saga.recordVouchers U5 [U2]
    voucher.release U2
    saga.clearVoucher U2
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
 -- before at 20 reservation.list
    saga.recordVouchers U5 [U2]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 21 stock.release
    reservation.status U1 5
    stock.release U3
@@ -1976,7 +1976,7 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 22 reservation.status
    stock.release U3
    reservation.status U3 4
@@ -1984,31 +1984,31 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 23 stock.release
    reservation.status U3 5
    saga.recordVouchers U5 [U2]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 24 reservation.status
    saga.recordVouchers U5 [U2]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 25 saga.recordVouchers
    voucher.release U2
    saga.clearVoucher U2
    saga.status U5 3
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 26 voucher.release
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[U2] flash=[] heldVouchers=1
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=1 vouchers=[U2] flash=[] heldVouchers=1
 -- before at 27 saga.clearVoucher
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[U2] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=1 vouchers=[U2] flash=[] heldVouchers=0
 -- before at 28 saga.status
-=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: code_not_found | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
 == keyed
 saga.create key-1
 cart.get
