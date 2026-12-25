@@ -302,6 +302,22 @@ features:
         - "edge/gateway/internal/app/cockpit_jaeger_test.go::TestServedRequestAppearsInRecentTraces"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: observability.the-admin-access-log-holds-no-query
+    title: "The admin access log holds no query"
+    persona: admin
+    priority: P2
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an operator opens a page of `/admin` with a query"
+      - "Then the access log line holds the path and not the query"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.test.ts::the access log holds the path without the query"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ops.cockpit-empty-state
     title: Missing data renders as an empty state
     persona: admin

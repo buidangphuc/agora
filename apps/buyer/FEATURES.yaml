@@ -17730,6 +17730,56 @@ features:
         - "packages/web/session/src/token.test.ts::reads a Vietnamese name as UTF-8"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: observability.a-browser-cannot-choose-the-request-id
+    title: "A browser cannot choose the request id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a browser sends two requests with its own `x-request-id`"
+      - "Then each is forwarded with its own new id, and neither is the id of the browser"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/middleware.test.ts::replaces a request id of the browser with a new one per request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-log-line-the-page-and-the-refresh-call-hold-the-same-id
+    title: "The log line, the page and the refresh call hold the same id"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a request with an expired session passes the middleware of an app"
+      - "Then its access log line, the forwarded header and the refresh call hold one id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+        - "apps/seller/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+        - "apps/admin/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.two-gateway-calls-of-one-page-carry-the-same-id
+    title: "Two gateway calls of one page carry the same id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a page makes two gateway calls while it serves one request"
+      - "Then both carry the id of the request, and a call outside a request carries a random id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/gateway-server/src/auth.test.ts::two calls of one page carry the request id of the page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
     title: "Return endings: The buyer sees the refund date and the outside refund"
     persona: buyer

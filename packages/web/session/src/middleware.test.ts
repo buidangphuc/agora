@@ -63,7 +63,7 @@ describe("(d) session middleware behaviour", () => {
     const res = await buyer(
       req({ session: jwt({ exp: nowSec() - 60 }), agora_refresh: "R1" }),
     );
-    expect(refresh).toHaveBeenCalledWith("R1", undefined);
+    expect(refresh).toHaveBeenCalledWith("R1", undefined, expect.any(String));
     expect(res.cookies.get("session")?.value).toBe(token);
     expect(res.cookies.get("agora_refresh")?.value).toBe("R2");
     expect(res.cookies.get("session")).toEqual(
@@ -109,7 +109,11 @@ describe("(d) session middleware behaviour", () => {
     refresh.mockResolvedValue({ token: FRESH() });
     const res = await mw(req({ agora_refresh: "R1" }));
     expect(res.headers.get("x-middleware-request-x-pathname")).toBe("/x");
-    expect(refresh).toHaveBeenCalledWith("R1", { ip: "1.2.3.4" });
+    expect(refresh).toHaveBeenCalledWith(
+      "R1",
+      { ip: "1.2.3.4" },
+      expect.any(String),
+    );
   });
 
   it("uses prefixed cookie names for admin over https", async () => {
@@ -181,5 +185,25 @@ describe("FakeIdentity sanity", () => {
     expect(first.refreshToken).not.toBe(r1);
     await expect(id.refresh(r1)).rejects.toThrow("reused");
     expect(id.revokedCount()).toBe(1);
+  });
+});
+
+describe("request id", () => {
+  const idOf = (res: Response) =>
+    res.headers.get("x-middleware-request-x-request-id");
+
+  it("replaces a request id of the browser with a new one per request", async () => {
+    const send = () => buyer(req({}, { "x-request-id": "chosen-by-browser" }));
+    const [a, b] = [idOf(await send()), idOf(await send())];
+    expect(a).toMatch(/^[0-9a-f-]{36}$/);
+    expect(b).toMatch(/^[0-9a-f-]{36}$/);
+    expect(a).not.toBe(b);
+  });
+
+  it("uses the id of the caller for the page and the refresh call", async () => {
+    refresh.mockResolvedValue({ token: FRESH() });
+    const res = await buyer(req({ agora_refresh: "R1" }), "req-1");
+    expect(idOf(res)).toBe("req-1");
+    expect(refresh).toHaveBeenCalledWith("R1", undefined, "req-1");
   });
 });

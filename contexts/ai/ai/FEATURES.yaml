@@ -893,6 +893,22 @@ features:
         - "edge/gateway/internal/edge/headers_test.go::TestRequestIDIsValidatedBeforeForwarding"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own. ai/llm_judge.feature::A failing judge leaves chat untouched finds a chat trace by the X-Request-Id that the buyer sent."
 
+  - id: observability.the-assistants-search-and-listing-calls-carry-the-incoming-id
+    title: "The assistant's search and listing calls carry the incoming id"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When `ai` serves a call with a request id and reads from `search` and `listing`"
+      - "Then both calls carry that id as `x-request-id`"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_adapters.py::test_outbound_calls_carry_the_request_id_of_the_served_call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.llf-langfuse-without-a-pseudonym-key-refuses-to-start
     title: "Langfuse without a pseudonym key refuses to start"
     persona: admin
