@@ -20,7 +20,8 @@ def selected(path: str) -> set[str]:
     ("{modelserve}/tests/golden/embed_384.json", "modelserve", ["search"]),
     ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.parquet", "featurestore", ["recsys"]),
     ("{featurestore}/tests/golden/datasets/als_interactions/v3/as_of=20261009T120000Z.manifest.json", "featurestore", ["recsys"]),
-    ("{analytics}/internal/export/testdata/export_schemas.json", "analytics", ["featurestore", "forecast"]),
+    ("{analytics}/internal/export/testdata/export_schemas.json", "analytics", ["eval", "featurestore", "forecast"]),
+    ("{analytics}/internal/export/testdata/assistant_cards.parquet", "analytics", ["eval", "featurestore", "forecast"]),
     ("{forecast}/tests/golden/listing_forecast.json", "forecast", ["analytics"]),
 ])
 def test_a_golden_selects_its_provider_and_its_consumer(golden, provider, consumers):
