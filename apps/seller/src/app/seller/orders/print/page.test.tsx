@@ -136,7 +136,13 @@ describe("Order visibility: bundle lines on the packing slip", () => {
     expect(slip.getByText(/Giảm giá combo/)).toHaveTextContent(
       `-${formatPrice(30000)}`,
     );
-    expect(slip.getByText(formatPrice(190000))).toBeInTheDocument();
+    const bundled = slip.getByText("Sản phẩm a1").closest("tr") as HTMLElement;
+    expect(
+      within(bundled)
+        .getAllByRole("cell")
+        .at(-1)
+        ?.textContent?.replace(/\D/g, ""),
+    ).toBe("190000");
   });
 });
 
