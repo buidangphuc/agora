@@ -90,15 +90,13 @@ describe("parseAuditFilters", () => {
     ).toHaveLength(128);
   });
 
-  it("caps target_type, target_id and action at 128 (Oversized value is capped)", () => {
+  it("caps target_id and actor_id at 128 (Oversized value is capped)", () => {
     const r = parseAuditFilters({
-      target_type: "t".repeat(300),
       target_id: "i".repeat(300),
-      action: "a".repeat(300),
+      actor_id: "a".repeat(300),
     });
-    expect(r.filters.targetType).toHaveLength(128);
     expect(r.filters.targetId).toHaveLength(128);
-    expect(r.filters.action).toHaveLength(128);
+    expect(r.filters.actorId).toHaveLength(128);
   });
 
   it("from only sets a lower bound (Only a start date is given)", () => {
