@@ -27,12 +27,17 @@ var internalRPCs = []string{
 	"platform.order.v1.OrderService/HasCompletedOrder",
 	"platform.payment.v1.PaymentService/ChargeSellerFee",
 	"platform.payment.v1.PaymentService/GetPayoutObligations",
+	"platform.payment.v1.PaymentService/HandleProviderCallback",
 	"platform.promotion.v1.FlashSaleService/CommitFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ReleaseFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ReserveFlashSaleStock",
 	"platform.promotion.v1.VoucherService/BindReservation",
 	"platform.promotion.v1.VoucherService/CommitReservation",
 	"platform.promotion.v1.VoucherService/ReleaseReservation",
+	"platform.promotion.v1.XuService/BindXu",
+	"platform.promotion.v1.XuService/GetXuBalance",
+	"platform.promotion.v1.XuService/HoldXu",
+	"platform.promotion.v1.XuService/ReleaseXu",
 	"platform.search.v1.SearchService/GetListingStock",
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"time"
 
@@ -33,7 +34,8 @@ func (h *PrivacyHandler) WithExport(repo ExportRepository) *PrivacyHandler {
 
 type exportAccountDoc struct {
 	UserID                string   `json:"user_id"`
-	Username              string   `json:"username"`
+	Phone                 *string  `json:"phone"`
+	DisplayName           *string  `json:"display_name"`
 	Roles                 []string `json:"roles"`
 	Status                string   `json:"status"`
 	CreatedAt             string   `json:"created_at"`
@@ -49,9 +51,10 @@ type exportAddressDoc struct {
 	RecipientName string `json:"recipient_name"`
 	Phone         string `json:"phone"`
 	Street        string `json:"street"`
+	ProvinceCode  string `json:"province_code"`
+	Province      string `json:"province"`
+	WardCode      string `json:"ward_code"`
 	Ward          string `json:"ward"`
-	District      string `json:"district"`
-	City          string `json:"city"`
 	IsDefault     bool   `json:"is_default"`
 }
 
@@ -128,7 +131,7 @@ func buildExportDoc(e store.UserExport, now time.Time) exportDoc {
 		SchemaVersion: exportSchemaVersion,
 		GeneratedAt:   exportTime(now),
 		Account: exportAccountDoc{
-			UserID: e.Account.UserID, Username: e.Account.Username, Roles: roles, Status: e.Account.Status,
+			UserID: e.Account.UserID, Phone: exportText(e.Account.Phone), DisplayName: exportText(e.Account.DisplayName), Roles: roles, Status: e.Account.Status,
 			CreatedAt: exportTime(e.Account.CreatedAt), SellerTermsVersion: e.Account.SellerTermsVersion,
 			SellerTermsAcceptedAt: exportTimePtr(e.Account.SellerTermsAcceptedAt),
 			Email:                 exportText(e.Account.Email), EmailVerifiedAt: exportTimePtr(e.Account.EmailVerifiedAt),
@@ -142,7 +145,12 @@ func buildExportDoc(e store.UserExport, now time.Time) exportDoc {
 		Truncated:    exportTruncatedDoc{LoginHistory: e.LoginHistoryTruncated, Sessions: e.SessionsTruncated},
 	}
 	for _, a := range e.Addresses {
-		d.Addresses = append(d.Addresses, exportAddressDoc{ID: a.ID, RecipientName: a.RecipientName, Phone: a.Phone, Street: a.Street, Ward: a.Ward, District: a.District, City: a.City, IsDefault: a.IsDefault})
+		w := toWireAddress(a)
+		d.Addresses = append(d.Addresses, exportAddressDoc{
+			ID: a.ID, RecipientName: a.RecipientName, Phone: a.Phone, Street: a.Street,
+			ProvinceCode: fmt.Sprintf("%02d", a.Province), Province: w.GetProvinceName(), WardCode: a.WardCode, Ward: w.GetWardName(),
+			IsDefault: a.IsDefault,
+		})
 	}
 	for _, s := range e.Sessions {
 		d.Sessions = append(d.Sessions, exportSessionDoc{ID: s.ID, Device: s.Device, IP: s.IP, CreatedAt: exportTime(s.CreatedAt), LastSeen: exportTime(s.LastSeen), Revoked: s.Revoked})

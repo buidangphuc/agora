@@ -82,10 +82,20 @@ def wait_searchable(world: World) -> None:
     assert poll(both, timeout_s=60), "listings were not indexed for search in time"
 
 
-def spent(world: World) -> int:
+def register_buyer(world: World) -> str:
+    return world.service_factory.auth.register(
+        fake.unique_username("bss_buyer"), get_settings().seed_password, "buyer"
+    )
+
+
+def campaign(world: World) -> dict:
     st = state(world)
     data = post(st["seller"], SPONSORED + "ListMyAdCampaigns", {})
-    for campaign in data.get("campaigns") or []:
-        if campaign.get("id") == st["campaign"]:
-            return int(campaign.get("spent", 0))
+    for item in data.get("campaigns") or []:
+        if item.get("id") == st["campaign"]:
+            return item
     raise AssertionError(f"campaign {st['campaign']} not in ListMyAdCampaigns: {data}")
+
+
+def spent(world: World) -> int:
+    return int(campaign(world).get("spent", 0))

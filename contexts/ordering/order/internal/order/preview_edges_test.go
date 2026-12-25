@@ -42,28 +42,28 @@ func TestPreviewWithoutAnAddressTakesDiscountsButNeverBelowZero(t *testing.T) {
 	}
 }
 
-func TestPreviewQuotesOnlyAnAddressWithACity(t *testing.T) {
+func TestPreviewQuotesOnlyAnAddressWithUnits(t *testing.T) {
 	blankHome, blankOther := pvHome(), pvOther()
-	blankHome.City, blankOther.City = "  ", ""
+	blankHome.Province, blankOther.WardCode = 0, ""
 	for _, tc := range []struct {
 		name  string
 		id    string
 		addrs []*identityv1.Address
-		city  string
+		units identityv1.Province
 		fee   int64
 	}{
-		{"default", "", []*identityv1.Address{pvOther(), pvHome()}, "Hà Nội", 40000},
-		{"picked", "addr_other", []*identityv1.Address{pvHome(), pvOther()}, "Đà Nẵng", 70000},
-		{"blank default", "", []*identityv1.Address{blankHome, pvOther()}, "", 0},
-		{"blank picked", "addr_other", []*identityv1.Address{pvHome(), blankOther}, "", 0},
-		{"picked without any address", "addr_other", nil, "", 0},
+		{"default", "", []*identityv1.Address{pvOther(), pvHome()}, identityv1.Province_PROVINCE_HA_NOI, 40000},
+		{"picked", "addr_other", []*identityv1.Address{pvHome(), pvOther()}, identityv1.Province_PROVINCE_DA_NANG, 70000},
+		{"blank default", "", []*identityv1.Address{blankHome, pvOther()}, 0, 0},
+		{"blank picked", "addr_other", []*identityv1.Address{pvHome(), blankOther}, 0, 0},
+		{"picked without any address", "addr_other", nil, 0, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := pvNew(t, pvOpts{addrs: tc.addrs})
 
 			resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", tc.id, nil)
 
-			if tc.city == "" {
+			if tc.units == 0 {
 				if resp != nil || !errors.Is(err, order.ErrAddressNotFound) {
 					t.Fatalf("preview = %v, %v; want ErrAddressNotFound", resp, err)
 				}
@@ -72,8 +72,8 @@ func TestPreviewQuotesOnlyAnAddressWithACity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if resp.GetShippingAddress().GetCity() != tc.city || resp.GetShippingFee() != tc.fee || !resp.GetShippingQuoted() {
-				t.Errorf("quoted city %q, fee %d; want %q and %d", resp.GetShippingAddress().GetCity(), resp.GetShippingFee(), tc.city, tc.fee)
+			if resp.GetShippingAddress().GetProvince() != tc.units || resp.GetShippingFee() != tc.fee || !resp.GetShippingQuoted() {
+				t.Errorf("quoted province %s, fee %d; want %s and %d", resp.GetShippingAddress().GetProvince(), resp.GetShippingFee(), tc.units, tc.fee)
 			}
 		})
 	}

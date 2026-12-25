@@ -39,6 +39,7 @@ func BuildPlacedOutboxRow(order store.Order) (outbox.Row, error) {
 		BuyerId:       order.BuyerID,
 		SellerId:      order.SellerID,
 		TotalAmount:   order.TotalAmount,
+		XuAmount:      order.XuAmount,
 		Currency:      order.Currency,
 		PaymentMethod: paymentv1.PaymentMethod(order.PaymentMethod),
 		PlacedAt:      timestamppb.New(placedAt),

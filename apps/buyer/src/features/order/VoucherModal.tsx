@@ -5,6 +5,7 @@ import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { voucherRefusalText } from "@fe-platform/contract/views/voucher-refusals";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
@@ -87,11 +88,9 @@ function Slot({
           ))}
         </div>
       )}
-      {quote && !quote.valid && quote.reason && (
+      {quote && !quote.valid && (
         <p role="alert" className="text-xs text-danger">
-          {quote.reason === "inactive"
-            ? "Mã giảm giá đã ngừng áp dụng."
-            : quote.reason}
+          {voucherRefusalText(quote.refusal)}
         </p>
       )}
     </div>

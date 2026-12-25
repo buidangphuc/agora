@@ -17,7 +17,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const idemTTL = 24 * time.Hour
@@ -42,9 +41,9 @@ func newIdemRepo(mem *storefake.InMemoryFlashSaleRepository, log *callLog) *idem
 	return &idemRepo{InMemoryFlashSaleRepository: mem, log: log, recs: map[string]idemRec{}, cancelled: map[string]time.Time{}}
 }
 
-func (r *idemRepo) Create(ctx context.Context, c store.FlashSaleCampaign, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, error) {
+func (r *idemRepo) Create(ctx context.Context, c store.FlashSaleCampaign) (store.FlashSaleCampaign, error) {
 	r.log.add("insert")
-	out, err := r.InMemoryFlashSaleRepository.Create(ctx, c, event)
+	out, err := r.InMemoryFlashSaleRepository.Create(ctx, c)
 	if err == nil {
 		r.mu.Lock()
 		r.created++
@@ -82,7 +81,7 @@ func (r *idemRepo) LookupIdempotent(ctx context.Context, actorID, key string, no
 	return store.IdempotentCampaign{Campaign: c, PayloadHash: rec.hash}, nil
 }
 
-func (r *idemRepo) CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, now time.Time, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, bool, error) {
+func (r *idemRepo) CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, now time.Time) (store.FlashSaleCampaign, bool, error) {
 	r.log.add("insert")
 	r.mu.Lock()
 	rec, ok := r.recs[actorID+"|"+key]
@@ -94,7 +93,7 @@ func (r *idemRepo) CreateIdempotent(ctx context.Context, actorID, key, payloadHa
 		out, err := r.GetByID(ctx, rec.campaignID)
 		return out, false, err
 	}
-	out, err := r.InMemoryFlashSaleRepository.Create(ctx, c, event)
+	out, err := r.InMemoryFlashSaleRepository.Create(ctx, c)
 	if err != nil {
 		return store.FlashSaleCampaign{}, false, err
 	}
@@ -128,7 +127,6 @@ type createEnv struct {
 	repo     *idemRepo
 	audit    *recordingAuditWriter
 	listings *fakeListings
-	events   *eventLog
 	clk      *fakeClock
 }
 
@@ -138,11 +136,10 @@ func newCreateEnv(t *testing.T) createEnv {
 	repo := newIdemRepo(storefake.NewInMemoryFlashSaleRepository(), log)
 	aw := &recordingAuditWriter{log: log}
 	ls := &fakeListings{owners: map[string]string{"l1": "seller-1", "theirs": "seller-2"}, price: 100000}
-	events := &eventLog{}
 	clk := &fakeClock{t: svcT0}
-	svc := New(repo, nil, newFlags(t, flagProvider(true)), ls, auditx.NewGate(aw, nil), events.build, nil)
+	svc := New(repo, nil, newFlags(t, flagProvider(true)), ls, auditx.NewGate(aw, nil), nil)
 	svc.nowFn = clk.now
-	return createEnv{svc: svc, repo: repo, audit: aw, listings: ls, events: events, clk: clk}
+	return createEnv{svc: svc, repo: repo, audit: aw, listings: ls, clk: clk}
 }
 
 func adminParams() CreateCampaignParams {
@@ -179,9 +176,6 @@ func (e createEnv) assertNothingCreated(t *testing.T) {
 	}
 	if n := e.repo.recCount(); n != 0 {
 		t.Fatalf("idempotency records = %d, want 0", n)
-	}
-	if n := e.events.count(); n != 0 {
-		t.Fatalf("events built = %d, want 0", n)
 	}
 }
 
@@ -369,9 +363,6 @@ func TestCreateCampaignRetryReturnsSameCampaign(t *testing.T) {
 	}
 	if n := len(e.audit.got()); n != 1 {
 		t.Fatalf("audit events = %d, want 1", n)
-	}
-	if n := e.events.count(); n != 1 {
-		t.Fatalf("events built = %d, want 1", n)
 	}
 	if e.listings.calls != listingCalls {
 		t.Fatalf("retry made %d extra listing lookups, want 0", e.listings.calls-listingCalls)

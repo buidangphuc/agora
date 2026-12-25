@@ -15,7 +15,6 @@ import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
 import {
   AlertType,
-  DigestFrequency,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
@@ -100,7 +99,6 @@ beforeEach(() => {
       NOTIFICATION_TYPE_ORDER: true,
       NOTIFICATION_TYPE_CHAT: false,
     },
-    digestFreq: DigestFrequency.OFF,
   });
 });
 
@@ -327,11 +325,19 @@ describe("alert subscriptions and preferences", () => {
     render(await NotificationsPage({}));
     await user.click(screen.getByLabelText("Tin nhắn từ shop"));
     await user.click(screen.getByRole("button", { name: "Lưu tùy chọn" }));
-    expect(updateNotificationPrefsAction).toHaveBeenCalledWith(
-      { NOTIFICATION_TYPE_ORDER: true, NOTIFICATION_TYPE_CHAT: true },
-      DigestFrequency.OFF,
-    );
+    expect(updateNotificationPrefsAction).toHaveBeenCalledWith({
+      NOTIFICATION_TYPE_ORDER: true,
+      NOTIFICATION_TYPE_CHAT: true,
+    });
     expect(toast.success).toHaveBeenCalledWith("Đã lưu tùy chọn thông báo.");
+  });
+
+  it("offers no digest frequency", async () => {
+    render(await NotificationsPage({}));
+    const save = screen.getByRole("button", { name: "Lưu tùy chọn" });
+    const form = save.closest("form") as HTMLFormElement;
+    expect(within(form).queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(/tổng hợp/i)).toBeNull();
   });
 
   it("offers only the notification types a preference can turn off", async () => {

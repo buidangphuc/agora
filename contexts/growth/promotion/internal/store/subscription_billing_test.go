@@ -66,7 +66,7 @@ func TestDefaultPlansMatchMigratedCatalog_GoCatalogAndMigratedRowsAgree(t *testi
 		var tier int32
 		var price int64
 		var term int32
-		var limits map[string]string
+		var limits store.PlanLimits
 		err := pool.QueryRow(ctx, `SELECT tier, price, term_days, limits FROM subscription_plans WHERE id = $1`, want.ID).
 			Scan(&tier, &price, &term, &limits)
 		if err != nil {
@@ -76,8 +76,8 @@ func TestDefaultPlansMatchMigratedCatalog_GoCatalogAndMigratedRowsAgree(t *testi
 			t.Fatalf("plan %s row (tier %d price %d term %d) != DefaultPlans (tier %d price %d term %d)",
 				want.ID, tier, price, term, want.Tier, want.Price, want.TermDays)
 		}
-		if !reflect.DeepEqual(limits, want.Limits) {
-			t.Fatalf("plan %s limits %v != DefaultPlans %v", want.ID, limits, want.Limits)
+		if limits != want.Limits {
+			t.Fatalf("plan %s limits %+v != DefaultPlans %+v", want.ID, limits, want.Limits)
 		}
 	}
 	if want := []int64{0, 199000, 499000}; true {
@@ -95,7 +95,7 @@ func TestPlanTermDaysMustBePositive_SchemaRejectsZero(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
 
-	_, err := pool.Exec(ctx, `INSERT INTO subscription_plans (id, tier, price, term_days) VALUES ('plan_bad', 9, 1, 0)`)
+	_, err := pool.Exec(ctx, `INSERT INTO subscription_plans (id, tier, price, term_days, limits) SELECT 'plan_bad', 9, 1, 0, limits FROM subscription_plans WHERE id = 'plan_free'`)
 	assertCheckViolation(t, err, "insert term_days 0")
 
 	_, err = pool.Exec(ctx, `UPDATE subscription_plans SET term_days = 0 WHERE id = 'plan_pro'`)

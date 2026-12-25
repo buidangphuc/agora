@@ -80,7 +80,11 @@ describe("a buyer session written before the shared session package", () => {
     refreshSession.mockResolvedValue({ token: next, refreshToken: "R2" });
     const stale = writtenBefore(jwt({ exp: nowSec() - 60 }), "R1");
     const http = await middleware(nextVisit(stale));
-    expect(refreshSession).toHaveBeenCalledWith("R1", expect.anything());
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      expect.anything(),
+      expect.any(String),
+    );
     expect(withoutExpires(http)).toEqual([
       `session=${next}; Path=/; Max-Age=3600; HttpOnly; SameSite=lax`,
       "agora_refresh=R2; Path=/; Max-Age=2592000; HttpOnly; SameSite=lax",

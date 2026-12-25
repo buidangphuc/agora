@@ -49,18 +49,39 @@ func (r *PostgresOrderRepository) ClearVoucherSettleState(ctx context.Context, i
 	return tag.RowsAffected() == 1, nil
 }
 
-type FlashReleaseCursor struct {
+type OwedReleaseCursor struct {
 	UpdatedAt time.Time
 	ID        string
 }
 
-func (r *PostgresOrderRepository) ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after FlashReleaseCursor, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders
-		WHERE flash_release_owed AND updated_at <= $1 AND (updated_at, id) > ($2, $3)
+const (
+	flashReleaseOwed = "flash_release_owed"
+	xuReleaseOwed    = "xu_release_owed"
+)
+
+func (r *PostgresOrderRepository) ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error) {
+	return r.listOwed(ctx, flashReleaseOwed, cancelledBefore, after, limit)
+}
+
+func (r *PostgresOrderRepository) ClearFlashReleaseOwed(ctx context.Context, id string) error {
+	return r.clearOwed(ctx, flashReleaseOwed, id)
+}
+
+func (r *PostgresOrderRepository) ListXuReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error) {
+	return r.listOwed(ctx, xuReleaseOwed, cancelledBefore, after, limit)
+}
+
+func (r *PostgresOrderRepository) ClearXuReleaseOwed(ctx context.Context, id string) error {
+	return r.clearOwed(ctx, xuReleaseOwed, id)
+}
+
+func (r *PostgresOrderRepository) listOwed(ctx context.Context, column string, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error) {
+	q := `SELECT ` + orderColumns + ` FROM orders
+		WHERE ` + column + ` AND updated_at <= $1 AND (updated_at, id) > ($2, $3)
 		ORDER BY updated_at, id LIMIT $4`
 	rows, err := r.pool.Query(ctx, q, cancelledBefore, after.UpdatedAt, after.ID, limit)
 	if err != nil {
-		return nil, fmt.Errorf("list orders owing a flash release: %w", err)
+		return nil, fmt.Errorf("list orders with %s: %w", column, err)
 	}
 	defer rows.Close()
 	var res []Order
@@ -74,9 +95,9 @@ func (r *PostgresOrderRepository) ListFlashReleaseOwed(ctx context.Context, canc
 	return res, rows.Err()
 }
 
-func (r *PostgresOrderRepository) ClearFlashReleaseOwed(ctx context.Context, id string) error {
-	if _, err := r.pool.Exec(ctx, `UPDATE orders SET flash_release_owed = false WHERE id = $1`, id); err != nil {
-		return fmt.Errorf("clear flash release owed: %w", err)
+func (r *PostgresOrderRepository) clearOwed(ctx context.Context, column, id string) error {
+	if _, err := r.pool.Exec(ctx, `UPDATE orders SET `+column+` = false WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("clear %s: %w", column, err)
 	}
 	return nil
 }

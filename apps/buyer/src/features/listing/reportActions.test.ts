@@ -1,3 +1,4 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createReport } from "@/lib/gateway/reports";
@@ -25,7 +26,7 @@ vi.mock("@/lib/gateway/session", () => ({
 const REPORT_VIEW = {
   id: "r1",
   listingId: "l1",
-  reasonCode: "scam",
+  reason: ModerationReason.SCAM,
   note: "",
   reporterId: "u-1",
   status: "open" as const,
@@ -54,44 +55,66 @@ describe("reportListingAction", () => {
   it("sends one CreateReport call", async () => {
     const res = await reportListingAction(
       "l1",
-      "scam",
+      ModerationReason.SCAM,
       "Giá quá rẻ, yêu cầu chuyển khoản ngoài",
     );
     expect(res).toEqual({ ok: true, message: SUCCESS });
     expect(createReport).toHaveBeenCalledTimes(1);
     expect(createReport).toHaveBeenCalledWith(
       "l1",
-      "scam",
+      ModerationReason.SCAM,
       "Giá quá rẻ, yêu cầu chuyển khoản ngoài",
     );
   });
 
   // Scenario: Moderation UI: Submit a report with reason and note
-  it("trims reason and note and allows an empty note", async () => {
-    await reportListingAction("l1", "  scam ", "  ghi chú \n");
-    expect(createReport).toHaveBeenCalledWith("l1", "scam", "ghi chú");
+  it("trims the note and allows an empty note", async () => {
+    await reportListingAction("l1", ModerationReason.SCAM, "  ghi chú \n");
+    expect(createReport).toHaveBeenCalledWith(
+      "l1",
+      ModerationReason.SCAM,
+      "ghi chú",
+    );
 
     vi.mocked(createReport).mockClear();
-    const res = await reportListingAction("l1", "other", "");
+    const res = await reportListingAction("l1", ModerationReason.OTHER, "");
     expect(res.ok).toBe(true);
-    expect(createReport).toHaveBeenCalledWith("l1", "other", "");
+    expect(createReport).toHaveBeenCalledWith("l1", ModerationReason.OTHER, "");
   });
 
   // Scenario: Moderation UI: Reason is required
-  it.each(["", "   "])("blocks reason %j locally", async (reason) => {
-    const res = await reportListingAction("l1", reason, "x");
+  it.each([
+    ModerationReason.UNSPECIFIED,
+    ModerationReason.DUPLICATE,
+    ModerationReason.SELLER_ENFORCEMENT,
+    99,
+    "scam",
+  ])("blocks reason %j locally", async (reason) => {
+    const res = await reportListingAction(
+      "l1",
+      reason as ModerationReason,
+      "x",
+    );
     expect(res).toEqual({ ok: false, error: "Vui lòng chọn lý do." });
     expect(createReport).not.toHaveBeenCalled();
   });
 
   // Scenario: Moderation UI: Report note length boundary
   it("validates note length up to 500", async () => {
-    const ok = await reportListingAction("l1", "scam", "a".repeat(500));
+    const ok = await reportListingAction(
+      "l1",
+      ModerationReason.SCAM,
+      "a".repeat(500),
+    );
     expect(ok.ok).toBe(true);
     expect(createReport).toHaveBeenCalledTimes(1);
 
     vi.mocked(createReport).mockClear();
-    const bad = await reportListingAction("l1", "scam", "a".repeat(501));
+    const bad = await reportListingAction(
+      "l1",
+      ModerationReason.SCAM,
+      "a".repeat(501),
+    );
     expect(bad.ok).toBe(false);
     expect(createReport).not.toHaveBeenCalled();
   });
@@ -100,11 +123,15 @@ describe("reportListingAction", () => {
   it("measures the note after trimming", async () => {
     const res = await reportListingAction(
       "l1",
-      "scam",
+      ModerationReason.SCAM,
       `  ${"a".repeat(500)}  `,
     );
     expect(res.ok).toBe(true);
-    expect(createReport).toHaveBeenCalledWith("l1", "scam", "a".repeat(500));
+    expect(createReport).toHaveBeenCalledWith(
+      "l1",
+      ModerationReason.SCAM,
+      "a".repeat(500),
+    );
   });
 
   // Scenario: Moderation UI: Reporting twice is quietly accepted
@@ -113,7 +140,11 @@ describe("reportListingAction", () => {
       status: "ok",
       report: { ...REPORT_VIEW, id: "r-existing", note: "lần đầu" },
     });
-    const res = await reportListingAction("l1", "scam", "lần hai");
+    const res = await reportListingAction(
+      "l1",
+      ModerationReason.SCAM,
+      "lần hai",
+    );
     expect(res).toEqual({ ok: true, message: SUCCESS });
   });
 
@@ -122,16 +153,18 @@ describe("reportListingAction", () => {
     vi.mocked(createReport).mockResolvedValue({
       status: "failed_precondition",
     });
-    expect(await reportListingAction("l1", "scam", "n")).toEqual({
-      ok: false,
-      error: OWN,
-    });
+    expect(await reportListingAction("l1", ModerationReason.SCAM, "n")).toEqual(
+      {
+        ok: false,
+        error: OWN,
+      },
+    );
   });
 
   // Scenario: Moderation UI: Reporter without permission is refused
   it("maps permission denied apart from own listing", async () => {
     vi.mocked(createReport).mockResolvedValue({ status: "forbidden" });
-    const res = await reportListingAction("l1", "scam", "n");
+    const res = await reportListingAction("l1", ModerationReason.SCAM, "n");
     expect(res).toEqual({ ok: false, error: PERM });
     expect(res.ok === false && res.error).not.toBe(OWN);
   });
@@ -139,34 +172,42 @@ describe("reportListingAction", () => {
   // Scenario: Moderation UI: Open report cap is explained
   it("maps resource exhausted to the cap message", async () => {
     vi.mocked(createReport).mockResolvedValue({ status: "resource_exhausted" });
-    expect(await reportListingAction("l1", "scam", "n")).toEqual({
-      ok: false,
-      error: CAP,
-    });
+    expect(await reportListingAction("l1", ModerationReason.SCAM, "n")).toEqual(
+      {
+        ok: false,
+        error: CAP,
+      },
+    );
   });
 
   // Scenario: Moderation UI: Expired session while reporting
   it("maps unauthenticated", async () => {
     vi.mocked(createReport).mockResolvedValue({ status: "unauthenticated" });
-    expect(await reportListingAction("l1", "scam", "n")).toEqual({
-      ok: false,
-      error: EXPIRED,
-    });
+    expect(await reportListingAction("l1", ModerationReason.SCAM, "n")).toEqual(
+      {
+        ok: false,
+        error: EXPIRED,
+      },
+    );
   });
 
   // Scenario: Moderation UI: Report backend unavailable
   it("maps unavailable and unknown errors", async () => {
     vi.mocked(createReport).mockResolvedValue({ status: "unavailable" });
-    expect(await reportListingAction("l1", "scam", "n")).toEqual({
-      ok: false,
-      error: DOWN,
-    });
+    expect(await reportListingAction("l1", ModerationReason.SCAM, "n")).toEqual(
+      {
+        ok: false,
+        error: DOWN,
+      },
+    );
 
     vi.mocked(createReport).mockResolvedValue({ status: "not_found" });
-    expect((await reportListingAction("l1", "scam", "n")).ok).toBe(false);
+    expect(
+      (await reportListingAction("l1", ModerationReason.SCAM, "n")).ok,
+    ).toBe(false);
 
     vi.mocked(createReport).mockRejectedValue(new Error("pg-1:5432 down"));
-    const res = await reportListingAction("l1", "scam", "n");
+    const res = await reportListingAction("l1", ModerationReason.SCAM, "n");
     expect(res).toEqual({ ok: false, error: DOWN });
     expect(JSON.stringify(res)).not.toContain("pg-1");
   });
@@ -180,7 +221,7 @@ describe("reportListingAction", () => {
       vi.spyOn(console, "info").mockImplementation(() => {}),
     ];
     vi.mocked(createReport).mockRejectedValue(new Error("down"));
-    await reportListingAction("l1", "scam", "BÍ-MẬT-NOTE");
+    await reportListingAction("l1", ModerationReason.SCAM, "BÍ-MẬT-NOTE");
     for (const s of spies) {
       expect(JSON.stringify(s.mock.calls)).not.toContain("BÍ-MẬT-NOTE");
     }

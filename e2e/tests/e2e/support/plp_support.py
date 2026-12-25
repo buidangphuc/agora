@@ -55,7 +55,7 @@ def buyer(w: OicWorld, name: str = "buyer") -> Actor:
 
 # ── payments ─────────────────────────────────────────────────────────────
 def pay(w: OicWorld, b: Actor, order_id: str) -> str:
-    """Open and settle the mock payment of one order; returns the transaction id."""
+    """Open and settle the mock payment of one online order; returns the transaction id."""
     tx_id = o.open_payment(w, b, order_id)
     ok(o.settle_payment(w, b, tx_id))
     w.data.setdefault("tx", {})[order_id] = tx_id
@@ -64,7 +64,7 @@ def pay(w: OicWorld, b: Actor, order_id: str) -> str:
 
 def place_and_pay(w: OicWorld, b: Actor, listing: str = "L", qty: int = 1) -> tuple[str, str]:
     """A fresh order of `listing`, paid and `Paid` at the order service: (order id, transaction id)."""
-    order_id = o.place_order(w, b, listing, qty)
+    order_id = o.place_order(w, b, listing, qty, method=o.ONLINE)
     tx_id = pay(w, b, order_id)
     o.wait_status(w, b, order_id, o.PAID)
     return order_id, tx_id
@@ -97,7 +97,7 @@ def ledger(w: OicWorld, seller: Actor) -> list[dict]:
 
 
 def rows(w: OicWorld, seller: Actor, type_: str, amount: int | None = None) -> list[dict]:
-    got = [e for e in ledger(w, seller) if e.get("type") == type_]
+    got = [e for e in ledger(w, seller) if e.get("entryType") == f"WALLET_TRANSACTION_TYPE_{type_}"]
     if amount is not None:
         got = [e for e in got if int(e.get("amount", 0)) == amount]
     return got
@@ -154,7 +154,7 @@ def settle_sentinel(w: OicWorld, seller: Actor) -> None:
     price = SENTINEL_PRICE + n
     o.create_listing(w, name, seller, 20, price=price)
     b = buyer(w, "sentinel_buyer")
-    order_id = o.place_order(w, b, name, 1)
+    order_id = o.place_order(w, b, name, 1, method=o.ONLINE)
     pay(w, b, order_id)
     o.wait_status(w, b, order_id, o.PAID)
     wait_rows(w, seller, SETTLEMENT, price, 1)

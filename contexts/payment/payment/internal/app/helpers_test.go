@@ -99,6 +99,7 @@ func paySettings(port int, url, brokers string) config.Settings {
 			ConsumerGroup: "payment.settlement",
 			DLQTopic:      "order.events.payment-settlement.dlq",
 		},
+		Provider: config.Provider{MockSecret: "test-only-mock-provider-secret", SweepInterval: time.Minute, CheckAfter: 5 * time.Minute, RefundMaxWait: time.Hour},
 		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1"},
 	}
 }
@@ -223,7 +224,7 @@ func bootBinary(t *testing.T, bin string, env ...string) (*syncBuffer, int) {
 	cmd := exec.CommandContext(ctx, bin)
 	cmd.Env = append(os.Environ(),
 		"ENV=local", "KAFKA_BROKERS="+deadBroker, "GRPC_HOST=127.0.0.1", "GRPC_PORT="+strconv.Itoa(port),
-		"LOG_LEVEL=info", "LOG_JSON=false", "OTEL_ENABLED=false",
+		"MOCK_PROVIDER_SECRET=test-only-mock-provider-secret", "LOG_LEVEL=info", "LOG_JSON=false", "OTEL_ENABLED=false",
 		"UPSTREAM_ORDER_ADDR=127.0.0.1:1", "UPSTREAM_AUDIT_ADDR=127.0.0.1:1", "UPSTREAM_VERIFICATION_ADDR=127.0.0.1:1",
 	)
 	cmd.Env = append(cmd.Env, env...)

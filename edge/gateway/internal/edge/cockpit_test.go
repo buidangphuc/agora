@@ -416,7 +416,7 @@ func TestCockpitAnalyticsUnavailable(t *testing.T) {
 const jaegerFixture = `{"data":[
  {"traceID":"aaa111","spans":[
    {"spanID":"s1","operationName":"child","startTime":1759650000100000,"duration":300000,"references":[{"refType":"CHILD_OF","spanID":"s0"}]},
-   {"spanID":"s0","operationName":"POST /api/orders","startTime":1759650000000000,"duration":500000,"references":[]}]},
+   {"spanID":"s0","operationName":"platform.order.v1.OrderService/CreateOrder","startTime":1759650000000000,"duration":500000,"references":[]}]},
  {"traceID":"bbb222","spans":[
    {"spanID":"t0","operationName":"GET /api/search","startTime":1759650100000000,"duration":20000,"references":[]}]}
 ]}`
@@ -448,7 +448,7 @@ func TestCockpitTracesFromJaeger(t *testing.T) {
 	if newest.TraceID != "bbb222" || newest.Operation != "GET /api/search" || newest.SpanCount != 1 || newest.DurationMs != 20 {
 		t.Errorf("newest trace = %+v", newest)
 	}
-	if older.TraceID != "aaa111" || older.Operation != "POST /api/orders" || older.SpanCount != 2 || older.DurationMs != 500 {
+	if older.TraceID != "aaa111" || older.Operation != "platform.order.v1.OrderService/CreateOrder" || older.SpanCount != 2 || older.DurationMs != 500 {
 		t.Errorf("older trace = %+v (root op must be the parentless span)", older)
 	}
 	if older.JaegerURL != "http://localhost:16686/trace/aaa111" {

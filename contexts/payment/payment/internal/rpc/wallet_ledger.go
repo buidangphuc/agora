@@ -3,7 +3,9 @@ package rpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -13,6 +15,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
@@ -74,7 +77,11 @@ func (h *Handler) ListLedgerEntries(ctx context.Context, req *paymentv1.ListLedg
 	}
 	wire := make([]*paymentv1.WalletEntry, 0, len(entries))
 	for _, e := range entries {
-		wire = append(wire, toWireLedgerEntry(e))
+		entry, err := toWireLedgerEntry(e)
+		if err != nil {
+			return nil, h.fail(ctx, err)
+		}
+		wire = append(wire, entry)
 	}
 	return &paymentv1.ListLedgerEntriesResponse{
 		Entries: wire,
@@ -82,16 +89,21 @@ func (h *Handler) ListLedgerEntries(ctx context.Context, req *paymentv1.ListLedg
 	}, nil
 }
 
-func toWireLedgerEntry(e store.LedgerEntry) *paymentv1.WalletEntry {
+func toWireLedgerEntry(e store.LedgerEntry) (*paymentv1.WalletEntry, error) {
+	typ, okType := enumtext.Parse[paymentv1.WalletTransactionType](strings.ToLower(e.Type))
+	st, okStatus := enumtext.Parse[paymentv1.WalletEntryStatus](strings.ToLower(e.Status))
+	if !okType || !okStatus {
+		return nil, fmt.Errorf("ledger entry %s has the unknown type %q or status %q", e.ID, e.Type, e.Status)
+	}
 	return &paymentv1.WalletEntry{
 		Id:          e.ID,
 		SellerId:    e.SellerID,
-		Type:        e.Type,
+		EntryType:   typ,
 		Amount:      e.Amount,
-		Status:      e.Status,
+		EntryStatus: st,
 		CreatedAt:   timestamppb.New(e.CreatedAt),
 		ReferenceId: e.ReferenceID,
-	}
+	}, nil
 }
 
 func (h *Handler) GetOrderSettlement(ctx context.Context, req *paymentv1.GetOrderSettlementRequest) (*paymentv1.GetOrderSettlementResponse, error) {

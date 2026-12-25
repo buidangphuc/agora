@@ -10,15 +10,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
-type (
-	Stats   = store.Stats
-	Loyalty = store.Loyalty
-)
-
-func dayOf(t time.Time) time.Time {
-	y, m, d := t.UTC().Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
-}
+type Stats = store.Stats
 
 func clampPageSize(pageSize int32) int {
 	return pagination.Clamp(int(pageSize), store.DefaultPageSize, store.MaxPageSize)
@@ -31,8 +23,7 @@ type FakeRepository struct {
 	hist     map[string][]string             // userID -> listingIDs, most-recent-first
 	follows  map[string]map[string]struct{}  // userID -> set(sellerID)
 	sellerLs map[string]map[string]time.Time // sellerID -> listingID -> created_at
-	loyalty  map[string]Loyalty              // userID -> loyalty snapshot
-	checkins map[string]map[string]struct{}  // userID -> set(day "2006-01-02")
+	eventAt  map[string]time.Time            // listingID -> time of the last applied event
 }
 
 func NewFakeRepository() *FakeRepository {
@@ -42,8 +33,7 @@ func NewFakeRepository() *FakeRepository {
 		hist:     map[string][]string{},
 		follows:  map[string]map[string]struct{}{},
 		sellerLs: map[string]map[string]time.Time{},
-		loyalty:  map[string]Loyalty{},
-		checkins: map[string]map[string]struct{}{},
+		eventAt:  map[string]time.Time{},
 	}
 }
 
@@ -259,9 +249,26 @@ func (r *FakeRepository) IndexSellerListing(ctx context.Context, sellerID, listi
 	return r.UpsertSellerListing(ctx, sellerID, listingID, time.Now())
 }
 
+func (r *FakeRepository) applies(listingID string, at time.Time) bool {
+	last, known := r.eventAt[listingID]
+	if known && at.Before(last) {
+		return false
+	}
+	if !at.IsZero() {
+		r.eventAt[listingID] = at
+	}
+	return true
+}
+
 func (r *FakeRepository) UpsertSellerListing(_ context.Context, sellerID, listingID string, createdAt time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !r.applies(listingID, createdAt) {
+		return nil
+	}
+	if createdAt.IsZero() {
+		createdAt = time.Now()
+	}
 	// A listing has exactly one owner: drop it from any other seller first,
 	// keeping the original created_at when the owner is unchanged.
 	prev, owned := r.sellerLs[sellerID][listingID]
@@ -293,53 +300,16 @@ func (r *FakeRepository) ListingSeller(_ context.Context, listingID string) (str
 	return "", false, nil
 }
 
-func (r *FakeRepository) RemoveSellerListing(_ context.Context, listingID string) error {
+func (r *FakeRepository) RemoveSellerListing(_ context.Context, listingID string, at time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !r.applies(listingID, at) {
+		return nil
+	}
 	for _, set := range r.sellerLs {
 		delete(set, listingID)
 	}
 	return nil
-}
-
-func (r *FakeRepository) CheckIn(_ context.Context, userID string, day time.Time) (Loyalty, int64, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	d := dayOf(day)
-	key := d.Format("2006-01-02")
-
-	days := r.checkins[userID]
-	if days == nil {
-		days = map[string]struct{}{}
-		r.checkins[userID] = days
-	}
-	acct := r.loyalty[userID]
-
-	// Idempotent: already checked in today → return current snapshot, no reward.
-	if _, ok := days[key]; ok {
-		return acct, 0, nil
-	}
-
-	// Advance the streak, resetting to 1 unless the previous calendar day was
-	// the last check-in (first-ever check-in also lands on 1).
-	newStreak := int32(1)
-	if !acct.LastCheckin.IsZero() && acct.LastCheckin.Equal(d.AddDate(0, 0, -1)) {
-		newStreak = acct.Streak + 1
-	}
-	acct = Loyalty{
-		Streak:      newStreak,
-		CoinBalance: acct.CoinBalance + store.CheckInCoins,
-		LastCheckin: d,
-	}
-	r.loyalty[userID] = acct
-	days[key] = struct{}{}
-	return acct, store.CheckInCoins, nil
-}
-
-func (r *FakeRepository) GetLoyalty(_ context.Context, userID string) (Loyalty, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.loyalty[userID], nil
 }
 
 // keysetPage sorts ids ascending and returns one clamped page after cursor,

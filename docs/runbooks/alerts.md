@@ -1,5 +1,7 @@
 # Runbook: alerts and the local alert channel
 
+Rules: `infra/observability/prometheus/rules/alerts.yml`, loaded by the compose Prometheus (`http://localhost:9090/alerts`, no Alertmanager). The ConfigMap in `infra/gitops/platform/monitoring/alerts.yaml` holds the same text; change both, a test compares them.
+
 Nothing deploys the monitoring manifests since 2026-12-25 (`infra/gitops/platform/README.md`). The commands below name the namespace `marketplace`, as the manifests do; they work again when an environment runs them.
 
 Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> Alertmanager (`alertmanager.yaml`, one route) -> `webhook-logger` (`webhook-logger.yaml`, prints one JSON line per alert).
@@ -10,8 +12,31 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `HighLatencyP95` | edge p95 > 500 ms for 5m | `marketplace_rpc_client_call_duration_seconds_bucket` | warning |
 | `ServiceDown` | `up{job=~"ai\|otel-collector"} == 0` for 1m | scrape `up` | critical |
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
+| `OutboxRowsParked` | a service has had a parked outbox row for 5m | `marketplace_outbox_rows{state="parked"}` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
+
+The outbox series exist only for services that run with `OTEL_ENABLED=true`: in compose `identity`, `payment`, `listing`, `referral`, `order`, `engagement` and `chat`, off by default.
+
+## OutboxRowsParked
+Kafka refused an event of the service for good, for example because it is too large. The row stays `failed`, and every later event of the same item waits behind it. It never resolves by itself.
+
+| Service (`exported_job`) | Table |
+|---|---|
+| `identity` | `identity_outbox_events` |
+| `payment` | `payment_outbox_events` |
+| `listing` | `outbox_events` |
+| `referral` | `referral_outbox_events` |
+| `order` | `order_outbox_events` |
+| `engagement` | `engagement_outbox_events` |
+| `chat` | `chat_outbox_events` |
+
+1. Set `DATABASE_URL` to the database of the service. On a cluster, open a port-forward to Postgres first.
+2. List the parked rows and read `error`: `go run ./packages/go/cmd/outbox-requeue -table <table> -all`. Nothing changes without `-apply`.
+3. Fix the cause, for example the `max.message.bytes` of the topic. Without that the rows are parked again.
+4. Select the rows of that cause and check `matched`: `go run ./packages/go/cmd/outbox-requeue -table <table> -error-contains "<part of the error>"`. `-event-id` selects one row.
+5. Run the same command with `-apply`. `requeued` is the number of rows put back.
+6. Check that `marketplace_outbox_rows{state="parked", exported_job="<service>"}` is back at 0 and that the alert is resolved.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).

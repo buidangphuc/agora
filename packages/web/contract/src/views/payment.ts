@@ -5,6 +5,7 @@ import {
   PaymentRefundSource,
   PaymentStatus,
   type PaymentTransaction,
+  ProviderRefundStatus,
 } from "../generated/platform/payment/v1/payment_pb";
 
 export interface ViewPaymentRefund {
@@ -15,6 +16,7 @@ export interface ViewPaymentRefund {
   requestedAmount: number;
   amount: number;
   reason: string;
+  providerStatus: ProviderRefundStatus;
 }
 
 export interface ViewPaymentTransaction {
@@ -67,6 +69,19 @@ export function getPaymentStatusText(status: PaymentStatus): string {
   }
 }
 
+export function refundTransferText(status: ProviderRefundStatus): string {
+  switch (status) {
+    case ProviderRefundStatus.REQUESTED:
+    case ProviderRefundStatus.SENT:
+    case ProviderRefundStatus.FAILED:
+      return "Đang chuyển tiền về";
+    case ProviderRefundStatus.SUCCEEDED:
+      return "Đã chuyển tiền về";
+    default:
+      return "";
+  }
+}
+
 function mapRefund(r: PaymentRefund): ViewPaymentRefund {
   return {
     id: r.id,
@@ -75,6 +90,7 @@ function mapRefund(r: PaymentRefund): ViewPaymentRefund {
     requestedAmount: Number(r.requestedAmount),
     amount: Number(r.amount),
     reason: r.reason,
+    providerStatus: r.providerStatus,
   };
 }
 

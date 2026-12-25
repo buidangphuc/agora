@@ -34,6 +34,7 @@ var (
 	ErrNoPendingEmail     = store.ErrNoPendingEmail
 	ErrMailNotDeliverable = store.ErrMailNotDeliverable
 	ErrInvalidMailLink    = store.ErrMailTokenInvalid
+	ErrEmailTaken         = store.ErrEmailTaken
 
 	errAccountMailNotWired = errors.New("identity: account mail store is not wired")
 )

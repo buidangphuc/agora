@@ -1,4 +1,7 @@
-import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import {
+  KycRejectReason,
+  VerificationStatus,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import {
@@ -9,10 +12,10 @@ import { KycUploadForm } from "./KycUploadForm";
 
 export function VerificationPanel({
   status,
-  rejectReasonCode = "",
+  rejectReason = KycRejectReason.UNSPECIFIED,
 }: {
   status: VerificationStatus;
-  rejectReasonCode?: string;
+  rejectReason?: KycRejectReason;
 }) {
   const canSubmit =
     status !== VerificationStatus.PENDING &&
@@ -25,10 +28,7 @@ export function VerificationPanel({
             {verificationStatusLabel(status)}
           </p>
           {status === VerificationStatus.REJECTED && (
-            <Alert
-              type="error"
-              description={rejectReasonText(rejectReasonCode)}
-            />
+            <Alert type="error" description={rejectReasonText(rejectReason)} />
           )}
           {canSubmit && <KycUploadForm />}
         </div>

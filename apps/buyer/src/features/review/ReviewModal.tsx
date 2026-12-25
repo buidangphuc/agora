@@ -182,6 +182,10 @@ export function ReviewModal({
           )}
         </div>
 
+        <p className="text-sm text-text-secondary">
+          Sau khi gửi, bạn không thể sửa đánh giá.
+        </p>
+
         {error && <Alert type="error" title={error} />}
       </form>
     </Modal>

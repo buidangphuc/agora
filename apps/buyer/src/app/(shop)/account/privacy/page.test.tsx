@@ -9,6 +9,7 @@ import {
   listConsents,
 } from "@/lib/gateway/privacy";
 import { getPrincipal } from "@/lib/gateway/session";
+import { getMyXu } from "@/lib/gateway/xu";
 import { setupUser } from "@/test/user";
 
 const toast = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ vi.mock("@/lib/gateway/privacy", () => ({
   listConsents: vi.fn(),
   getDeletionStatus: vi.fn(),
 }));
+vi.mock("@/lib/gateway/xu", () => ({ getMyXu: vi.fn() }));
 vi.mock("@/features/privacy/actions", () => ({
   saveConsentAction: vi.fn(),
   exportDataAction: vi.fn(),
@@ -53,6 +55,13 @@ function records(n: number): ConsentEntry[] {
   }));
 }
 
+const xu = (balance: number) => ({
+  balance,
+  streak: 1,
+  nextExpiryXu: 0,
+  nextExpiryDate: "",
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({ id: "u", name: "t", scopes: [] });
@@ -64,6 +73,7 @@ beforeEach(() => {
     pending: false,
     eraseAfter: "",
   });
+  vi.mocked(getMyXu).mockResolvedValue(xu(10200));
 });
 
 function exportOrdersLinks() {
@@ -156,5 +166,32 @@ describe("/account/privacy accessibility", () => {
   it("the page has no axe violations", async () => {
     render(await PrivacyPage({}));
     expect(await violations(document.body)).toEqual([]);
+  });
+});
+
+describe("/account/privacy xu", () => {
+  it("says how many xu are lost with the account", async () => {
+    render(await PrivacyPage({}));
+    expect(
+      screen.getByText(
+        "Bạn còn 10.200 xu. Số xu này sẽ mất khi tài khoản bị xóa.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about xu to a user without xu", async () => {
+    vi.mocked(getMyXu).mockResolvedValue(xu(0));
+    render(await PrivacyPage({}));
+    expect(screen.queryByText(/ xu /)).toBeNull();
+  });
+
+  it("says that the xu could not be read", async () => {
+    vi.mocked(getMyXu).mockRejectedValue(new Error("down"));
+    render(await PrivacyPage({}));
+    expect(
+      screen.getByText(
+        "Chưa tải được số xu. Số xu còn lại sẽ mất khi tài khoản bị xóa.",
+      ),
+    ).toBeInTheDocument();
   });
 });

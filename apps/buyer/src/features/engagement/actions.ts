@@ -9,16 +9,15 @@ import {
   ok,
 } from "@/lib/action-result";
 import {
-  type CheckInResult,
   type ViewCollection,
   addFavorite,
   addToCollection,
-  checkIn,
   createCollection,
   followSeller,
   removeFavorite,
   unfollowSeller,
 } from "@/lib/gateway/engagement";
+import { type CheckInResult, checkIn } from "@/lib/gateway/xu";
 
 export async function addFavoriteAction(id: string): Promise<void> {
   await addFavorite(id);
@@ -88,7 +87,7 @@ export async function addToCollectionAction(
   }
 }
 
-// ── Loyalty / daily check-in ────────────────────────────────────────────────
+// ── Daily check-in ──────────────────────────────────────────────────────────
 
 export async function checkInAction(): Promise<{
   ok: boolean;
@@ -98,6 +97,7 @@ export async function checkInAction(): Promise<{
   try {
     const result = await checkIn();
     revalidatePath("/");
+    revalidatePath("/account/xu");
     return { ok: true, result };
   } catch {
     return {

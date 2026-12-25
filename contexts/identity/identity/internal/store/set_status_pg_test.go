@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -53,7 +55,7 @@ func newSetStatusEnv(t *testing.T, setup string) setStatusEnv {
 	t.Helper()
 	ctx := context.Background()
 	pool := latestPool(t)
-	if _, err := store.NewPostgresUserRepository(pool).Create(ctx, store.User{ID: "ue-st", Username: "ue-st", PasswordHash: "x", Roles: []string{"buyer"}}); err != nil {
+	if _, err := store.NewPostgresUserRepository(pool).Create(ctx, store.User{ID: "ue-st", Phone: storetest.Phone("ue-st"), PasswordHash: "x", Roles: []string{"buyer"}}); err != nil {
 		t.Fatal(err)
 	}
 	sessions := store.NewPostgresSessionRepository(pool)

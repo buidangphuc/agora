@@ -9,8 +9,17 @@ import {
   fail,
   ok,
 } from "@/lib/action-result";
-import { resendEmailVerification, setMyEmail } from "@/lib/gateway/account";
+import {
+  resendEmailVerification,
+  setMyEmail,
+  updateMyProfile,
+} from "@/lib/gateway/account";
 import { revokeSession } from "@/lib/gateway/sessions";
+import { errorReason } from "@fe-platform/contract/errors";
+import {
+  INVALID_DISPLAY_NAME,
+  validateDisplayName,
+} from "@fe-platform/session/credentials";
 
 const PAGE = "/account/security";
 
@@ -36,6 +45,24 @@ export async function setEmailAction(
     await setMyEmail(email.trim(), currentPassword);
   } catch (err) {
     return fail(emailRefusal(err));
+  }
+  revalidatePath(PAGE);
+  return ok();
+}
+
+export async function updateProfileAction(
+  displayName: string,
+): Promise<ActionResult> {
+  const invalid = validateDisplayName(displayName);
+  if (invalid) return fail(invalid);
+  try {
+    await updateMyProfile(displayName.trim());
+  } catch (err) {
+    return fail(
+      errorReason(err, "identity") === "DISPLAY_NAME_INVALID"
+        ? INVALID_DISPLAY_NAME
+        : GENERIC_ERROR_MESSAGE,
+    );
   }
   revalidatePath(PAGE);
   return ok();

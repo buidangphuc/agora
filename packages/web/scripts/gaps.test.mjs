@@ -34,10 +34,22 @@ describe("gaps.md", () => {
     }
   });
 
-  it("V35 other gaps untouched: G1 and G3-G6 rows remain", () => {
-    for (const n of [1, 3, 4, 5, 6]) {
-      expect(rowIds).toContain(`G${n}`);
+  it("enabled-payment-methods gap removed: no row with id G6", () => {
+    expect(rowIds).not.toContain("G6");
+  });
+
+  it("web-config-cleanup gap removed: no row with id G1", () => {
+    expect(rowIds).not.toContain("G1");
+  });
+
+  it("small-leftovers gaps removed: no row with id G3 or G5", () => {
+    for (const id of ["G3", "G5"]) {
+      expect(rowIds).not.toContain(id);
     }
+  });
+
+  it("V35 other gaps untouched: row G4 remains", () => {
+    expect(rowIds).toContain("G4");
   });
 
   it("V35 table format intact: every table row has the header cell count", () => {

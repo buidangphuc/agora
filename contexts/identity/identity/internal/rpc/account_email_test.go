@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -69,7 +71,7 @@ func (e *emailEnv) advance(d time.Duration) {
 
 func (e *emailEnv) register(t *testing.T, name, email string) string {
 	t.Helper()
-	res, err := e.auth.Register(context.Background(), &identityv1.RegisterRequest{Username: name, Password: emailPassword, Role: "buyer", Email: email})
+	res, err := e.auth.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone(name), Password: emailPassword, Role: "buyer", Email: email})
 	if err != nil {
 		t.Fatalf("Register(%s): %v", name, err)
 	}
@@ -157,7 +159,7 @@ func TestAccountEmailErrorCodes(t *testing.T) {
 	if msg := status.Convert(err).Message(); !strings.Contains(msg, "email") || strings.Contains(msg, "not an address") {
 		t.Errorf("message = %q, want the field name and not the value", msg)
 	}
-	_, err = e.auth.Register(context.Background(), &identityv1.RegisterRequest{Username: "binh", Password: emailPassword, Email: "bad@"})
+	_, err = e.auth.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("binh"), Password: emailPassword, Email: "bad@"})
 	wantMailCode(t, "register with an invalid address", err, codes.InvalidArgument)
 	wantMailCode(t, "first address", set("an@example.com", emailPassword), codes.OK)
 	wantMailCode(t, "second address at once", set("binh@example.com", emailPassword), codes.ResourceExhausted)

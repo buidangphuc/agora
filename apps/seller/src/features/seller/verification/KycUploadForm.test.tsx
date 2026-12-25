@@ -1,5 +1,12 @@
+import { KycDocumentType } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { KycUploadForm } from "./KycUploadForm";
@@ -32,6 +39,11 @@ function select(container: HTMLElement, files: File[]) {
   fireEvent.change(input, { target: { files } });
 }
 
+const documentType = () => screen.getByLabelText(/Loại giấy tờ/);
+const chooseType = () =>
+  fireEvent.change(documentType(), {
+    target: { value: String(KycDocumentType.BUSINESS_LICENSE) },
+  });
 const consent = () => screen.getByRole("checkbox");
 const submitBtn = () =>
   screen.getByRole("button", { name: "Gửi hồ sơ xác minh" });
@@ -65,6 +77,7 @@ describe("KycUploadForm", () => {
       mkFile("c.pdf", "application/pdf", 3000),
     ];
     select(container, files);
+    chooseType();
     fireEvent.click(consent());
     fireEvent.click(submitBtn());
     await waitFor(() => expect(submitKycAction).toHaveBeenCalledTimes(1));
@@ -92,11 +105,26 @@ describe("KycUploadForm", () => {
       expect(init.headers["Content-Type"]).toBe(files[i].type);
       expect(init.body).toBe(files[i]);
     });
-    expect(submitKycAction).toHaveBeenCalledWith("national_id", [
-      "ref-1",
-      "ref-2",
-      "ref-3",
+    expect(submitKycAction).toHaveBeenCalledWith(
+      KycDocumentType.BUSINESS_LICENSE,
+      ["ref-1", "ref-2", "ref-3"],
+    );
+  });
+
+  it("offers the three document types and sends nothing until one is chosen", () => {
+    const { container } = render(<KycUploadForm />);
+    const options = within(documentType()).getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Chọn loại giấy tờ",
+      "Căn cước công dân",
+      "Hộ chiếu",
+      "Giấy phép kinh doanh",
     ]);
+    select(container, [PNG()]);
+    fireEvent.click(consent());
+    expect(submitBtn()).toBeDisabled();
+    chooseType();
+    expect(submitBtn()).toBeEnabled();
   });
 
   it("Consent unticked blocks submission", () => {
@@ -105,6 +133,7 @@ describe("KycUploadForm", () => {
     expect(submitBtn()).toBeDisabled();
     fireEvent.click(submitBtn());
     expect(createKycUploadUrlAction).not.toHaveBeenCalled();
+    chooseType();
     fireEvent.click(consent());
     expect(submitBtn()).toBeEnabled();
   });
@@ -112,6 +141,7 @@ describe("KycUploadForm", () => {
   it("A file over 5 MiB is rejected before upload", () => {
     const { container } = render(<KycUploadForm />);
     select(container, [mkFile("big.png", "image/png", 5 * 1024 * 1024 + 1)]);
+    chooseType();
     fireEvent.click(consent());
     expect(screen.getByText("Tệp tối đa 5 MiB")).toBeInTheDocument();
     expect(submitBtn()).toBeDisabled();
@@ -122,6 +152,7 @@ describe("KycUploadForm", () => {
   it("A file of exactly 5 MiB is accepted", () => {
     const { container } = render(<KycUploadForm />);
     select(container, [mkFile("ok.png", "image/png", 5242880)]);
+    chooseType();
     fireEvent.click(consent());
     expect(screen.queryByText("Tệp tối đa 5 MiB")).toBeNull();
     expect(submitBtn()).toBeEnabled();
@@ -130,6 +161,7 @@ describe("KycUploadForm", () => {
   it("A wrong file type or an empty file is rejected", () => {
     const { container, unmount } = render(<KycUploadForm />);
     select(container, [mkFile("x.gif", "image/gif", 10)]);
+    chooseType();
     fireEvent.click(consent());
     expect(screen.getByText("Chỉ nhận JPG, PNG hoặc PDF")).toBeInTheDocument();
     expect(submitBtn()).toBeDisabled();
@@ -137,6 +169,7 @@ describe("KycUploadForm", () => {
 
     const second = render(<KycUploadForm />);
     select(second.container, [mkFile("e.png", "image/png", 0)]);
+    chooseType();
     fireEvent.click(consent());
     expect(screen.getByText("Tệp rỗng")).toBeInTheDocument();
     expect(submitBtn()).toBeDisabled();
@@ -145,6 +178,7 @@ describe("KycUploadForm", () => {
   it("More than three files are refused", () => {
     const { container } = render(<KycUploadForm />);
     select(container, [PNG(), PNG(), PNG(), PNG()]);
+    chooseType();
     fireEvent.click(consent());
     expect(screen.getByText("Tối đa 3 tệp")).toBeInTheDocument();
     expect(submitBtn()).toBeDisabled();
@@ -155,6 +189,7 @@ describe("KycUploadForm", () => {
   it("A failed PUT stops the submission and a retry reuses already uploaded refs", async () => {
     const { container } = render(<KycUploadForm />);
     select(container, [PNG(), PNG(), PNG()]);
+    chooseType();
     fireEvent.click(consent());
     fetchMock
       .mockResolvedValueOnce({ ok: true, status: 200 })
@@ -169,16 +204,16 @@ describe("KycUploadForm", () => {
     await waitFor(() => expect(submitKycAction).toHaveBeenCalledTimes(1));
     expect(createKycUploadUrlAction).toHaveBeenCalledTimes(4);
     expect(fetchMock).toHaveBeenCalledTimes(5);
-    expect(submitKycAction).toHaveBeenCalledWith("national_id", [
-      "ref-1",
-      "ref-3",
-      "ref-4",
-    ]);
+    expect(submitKycAction).toHaveBeenCalledWith(
+      KycDocumentType.BUSINESS_LICENSE,
+      ["ref-1", "ref-3", "ref-4"],
+    );
   });
 
   it("A failed PUT stops the submission: a network error (rejected fetch) behaves the same", async () => {
     const { container } = render(<KycUploadForm />);
     select(container, [PNG()]);
+    chooseType();
     fireEvent.click(consent());
     fetchMock.mockRejectedValueOnce(new TypeError("network"));
     fireEvent.click(submitBtn());
@@ -193,6 +228,7 @@ describe("KycUploadForm", () => {
     });
     const { container } = render(<KycUploadForm />);
     select(container, [PNG()]);
+    chooseType();
     fireEvent.click(consent());
     fireEvent.click(submitBtn());
     await screen.findByText("Hồ sơ không hợp lệ, vui lòng tải lại tệp");
@@ -208,6 +244,7 @@ describe("KycUploadForm", () => {
     );
     const { container } = render(<KycUploadForm />);
     select(container, [PNG()]);
+    chooseType();
     fireEvent.click(consent());
     fireEvent.click(submitBtn());
     fireEvent.click(submitBtn());
@@ -222,6 +259,7 @@ describe("KycUploadForm", () => {
   it("Image bytes and keys never reach logs or the server action payload: actions get no File and the DOM shows no url or ref", async () => {
     const { container } = render(<KycUploadForm />);
     select(container, [PNG(), PNG()]);
+    chooseType();
     fireEvent.click(consent());
     fireEvent.click(submitBtn());
     await waitFor(() => expect(submitKycAction).toHaveBeenCalledTimes(1));
@@ -231,7 +269,7 @@ describe("KycUploadForm", () => {
       expect(typeof call[1]).toBe("number");
     }
     const [docType, refs] = vi.mocked(submitKycAction).mock.calls[0];
-    expect(typeof docType).toBe("string");
+    expect(docType).toBe(KycDocumentType.BUSINESS_LICENSE);
     expect((refs as unknown[]).every((r) => typeof r === "string")).toBe(true);
     expect(container.innerHTML).not.toContain("https://s3/");
     expect(container.innerHTML).not.toMatch(/ref-\d/);

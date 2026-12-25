@@ -1,3 +1,4 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,7 +59,7 @@ describe("ReportListingButton", () => {
     render(<ReportListingButton listingId="L" loggedIn />);
     openDialog();
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "scam" },
+      target: { value: String(ModerationReason.SCAM) },
     });
     const submit = screen.getByRole("button", { name: "Gửi báo cáo" });
     fireEvent.click(submit);
@@ -66,7 +67,11 @@ describe("ReportListingButton", () => {
     await waitFor(() => expect(submit).toBeDisabled());
     fireEvent.click(submit);
     expect(reportListingAction).toHaveBeenCalledTimes(1);
-    expect(reportListingAction).toHaveBeenCalledWith("L", "scam", "");
+    expect(reportListingAction).toHaveBeenCalledWith(
+      "L",
+      ModerationReason.SCAM,
+      "",
+    );
 
     resolve({ ok: true, message: "Đã gửi báo cáo. Cảm ơn bạn." });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

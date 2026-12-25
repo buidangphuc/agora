@@ -50,11 +50,11 @@ func (a *pvAddr) ListAddresses(context.Context, *identityv1.ListAddressesRequest
 }
 
 func pvHome() *identityv1.Address {
-	return &identityv1.Address{Id: "addr_home", UserId: "buyer_1", RecipientName: "An", Phone: "0900000001", Street: "1 A St", Ward: "W1", District: "D1", City: "Hà Nội", IsDefault: true}
+	return &identityv1.Address{Id: "addr_home", UserId: "buyer_1", RecipientName: "An", Phone: "0900000001", Street: "1 A St", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", ProvinceName: "Hà Nội", WardName: "Phường Ba Đình", IsDefault: true}
 }
 
 func pvOther() *identityv1.Address {
-	return &identityv1.Address{Id: "addr_other", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Ward: "W2", District: "D2", City: "Đà Nẵng"}
+	return &identityv1.Address{Id: "addr_other", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Province: identityv1.Province_PROVINCE_DA_NANG, WardCode: "20242", ProvinceName: "Đà Nẵng", WardName: "Phường Hải Châu"}
 }
 
 type pvPromo struct {
@@ -107,6 +107,8 @@ type pvOpts struct {
 	listings   map[string]*listingv1.Listing
 	releaseErr error
 	lines      []store.CartItem
+	vouchers   map[string]msVoucher
+	xu         order.XuClient
 }
 
 // pvNew: cart of buyer_1 = ci_a (sa, 2 x 1000), ci_b (sb, 1 x 2000), ci_c (sb, 1 x 1000).
@@ -116,12 +118,16 @@ func pvNew(t *testing.T, o pvOpts) *pvRig {
 	if buyer == "" {
 		buyer = "buyer_1"
 	}
+	catalog := o.vouchers
+	if catalog == nil {
+		catalog = msCatalog()
+	}
 	r := &pvRig{
 		domain: upstreamtest.NewDomain(map[string]int32{"lst_a": 10, "lst_b": 10, "lst_c": 10}),
 		orders: fake.NewInMemoryOrderRepository(),
 		sagas:  &recordingSagaRepo{SagaRepository: fake.NewInMemorySagaRepository()},
 		cart:   fake.NewInMemoryCartRepository(),
-		promo:  &pvPromo{msPromo: newMsPromo(msCatalog()), releaseErr: o.releaseErr},
+		promo:  &pvPromo{msPromo: newMsPromo(catalog), releaseErr: o.releaseErr},
 	}
 	lines := o.lines
 	if lines == nil {
@@ -142,6 +148,9 @@ func pvNew(t *testing.T, o pvOpts) *pvRig {
 		order.WithSagaRepository(r.sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(r.orders, inner)),
 		order.WithPromotionClient(r.promo),
+	}
+	if o.xu != nil {
+		opts = append(opts, order.WithXuClient(o.xu))
 	}
 	ac := &pvAddr{addrs: o.addrs, err: o.addrErr}
 	if o.listings != nil {
@@ -393,7 +402,7 @@ func TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout(t *te
 	}
 	for _, v := range resp.GetVouchers() {
 		if !v.GetValid() {
-			t.Fatalf("voucher %s invalid: %s", v.GetCode(), v.GetReason())
+			t.Fatalf("voucher %s invalid: %s", v.GetCode(), v.GetRefusal())
 		}
 	}
 
@@ -488,23 +497,26 @@ func TestPreviewCheckoutIgnoresAnotherBuyersCart_MultishopCheckout(t *testing.T)
 }
 
 func TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout(t *testing.T) {
-	cases := map[string]order.CheckoutOption{
-		"shop voucher on another shop's group": order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sb", Code: "SHOPA"}}, ""),
-		"refused platform voucher":             order.WithVouchers(nil, "PHIGH"),
+	cases := map[string]struct {
+		vouchers order.CheckoutOption
+		refusal  promotionv1.VoucherRefusal
+	}{
+		"shop voucher on another shop's group": {order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sb", Code: "SHOPA"}}, ""), promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER},
+		"refused platform voucher":             {order.WithVouchers(nil, "PHIGH"), promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND},
 	}
-	for name, vouchers := range cases {
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			r := pvNew(t, pvOpts{addrs: []*identityv1.Address{pvHome()}})
 
-			resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil, vouchers)
+			resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil, tc.vouchers)
 			if err != nil {
 				t.Fatal(err)
 			}
 			if len(resp.GetVouchers()) != 1 {
 				t.Fatalf("vouchers = %v", resp.GetVouchers())
 			}
-			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetReason() == "" || v.GetDiscountAmount() != 0 {
-				t.Fatalf("voucher = %v, want invalid with a reason and no discount", v)
+			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetRefusal() != tc.refusal || v.GetDiscountAmount() != 0 {
+				t.Fatalf("voucher = %v, want refusal %s and no discount", v, tc.refusal)
 			}
 			for _, g := range resp.GetGroups() {
 				if g.GetShopDiscountAmount() != 0 || g.GetPlatformDiscountAmount() != 0 {

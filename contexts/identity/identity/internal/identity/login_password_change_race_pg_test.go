@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
@@ -42,7 +44,7 @@ func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Post
 			}
 			t.Cleanup(pool.Close)
 			svc := newSvc(t, store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool))
-			registered, err := svc.Register(ctx, username, oldPassword, "buyer")
+			registered, err := svc.Register(ctx, storetest.Phone(username), oldPassword, "buyer")
 			if err != nil {
 				t.Fatalf("register: %v", err)
 			}
@@ -58,7 +60,7 @@ func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Post
 				}
 				return err
 			})
-			res, loginErr := svc.Login(ctx, username, oldPassword)
+			res, loginErr := svc.Login(ctx, storetest.Phone(username), oldPassword)
 			if !replaced {
 				t.Fatal("the password was not replaced during the login")
 			}
@@ -77,7 +79,7 @@ func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Post
 					t.Error("the refresh token obtained with the old password still works")
 				}
 			}
-			if _, err := svc.Login(ctx, username, newPassword); err != nil {
+			if _, err := svc.Login(ctx, storetest.Phone(username), newPassword); err != nil {
 				t.Errorf("login with the new password: %v", err)
 			}
 		})

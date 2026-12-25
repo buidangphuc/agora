@@ -68,7 +68,7 @@ tools/seed/seed-marketplace.sh    # 3 demo shops with 10 products each
 |---|---|---|
 | Buyer app | http://localhost:3000 | register an account |
 | Seller app | http://localhost:3001 | `shop_dienmay` / `pass123` after the seed |
-| Admin app | http://localhost:3002 | `admin` / `admin-dev-password-123` |
+| Admin app | http://localhost:3002 | `admin@agora.test` / `admin-dev-password-123` |
 | Gateway | http://localhost:8080 | |
 
 These passwords exist only for local use.

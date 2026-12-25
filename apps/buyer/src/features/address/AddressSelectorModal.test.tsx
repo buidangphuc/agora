@@ -37,9 +37,10 @@ function addr(id: string, name: string, isDefault = false): ViewAddress {
     recipientName: name,
     phone: "0900000000",
     street: "1 Đường A",
-    ward: "P1",
-    district: "Q1",
-    city: "Hồ Chí Minh",
+    province: 79,
+    provinceName: "Hồ Chí Minh",
+    wardCode: "26740",
+    wardName: "P1",
     isDefault,
   };
 }
@@ -53,9 +54,7 @@ describe("AddressSelectorModal", () => {
     render(<AddressSelectorModal addresses={list} selectedId="a1" />);
     expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(screen.getByText("Mặc định")).toBeInTheDocument();
-    expect(
-      screen.getByText("1 Đường A, P1, Q1, Hồ Chí Minh"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("1 Đường A, P1, Hồ Chí Minh")).toBeInTheDocument();
   });
 
   it("changing the address updates ?addr= and closes the modal", async () => {

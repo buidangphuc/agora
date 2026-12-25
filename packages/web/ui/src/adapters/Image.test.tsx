@@ -32,6 +32,16 @@ describe("Image", () => {
     expect(box).toHaveClass("aspect-square");
   });
 
+  it("the fallback is a new element, so the browser counts no layout shift", () => {
+    const { container } = render(
+      <Image src="/broken.jpg" alt="Áo" aspect="square" />,
+    );
+    const placeholder = container.querySelector(".animate-pulse");
+    fireEvent.error(screen.getByAltText("Áo"));
+    expect(placeholder).not.toBeNull();
+    expect(placeholder?.isConnected).toBe(false);
+  });
+
   it("renders the fallback in the first paint for an empty src (no broken img swap)", () => {
     const html = renderToStaticMarkup(
       <Image src="" alt="Áo" aspect="square" />,

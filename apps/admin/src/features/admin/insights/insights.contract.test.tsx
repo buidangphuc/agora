@@ -10,6 +10,8 @@ import {
   GetRetentionCohortsResponse,
   GetSearchPerformanceResponse,
 } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
+import { AccountAdminService } from "@fe-platform/contract/platform/identity/v1/identity_connect";
+import { GetAccountStatsResponse } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 const wire = vi.hoisted(() => ({ transport: {} as unknown }));
 
@@ -104,6 +106,13 @@ it("the four panels render generated responses", async () => {
           ],
         }),
     });
+    service(AccountAdminService, {
+      getAccountStats: () =>
+        new GetAccountStatsResponse({
+          weeks: [{ week: "2026-09-28", newAccounts: 4n }],
+          personalisation: { accepted: 30n, refused: 10n, noAnswer: 5n },
+        }),
+    });
   });
 
   const params = parseInsightParams({ window: "72", weeks: "4", flag: "f1" });
@@ -124,8 +133,19 @@ it("the four panels render generated responses", async () => {
     "home_feed: fallback 12.5%",
   );
   expect(rows("insights_retention")).toEqual([
-    ["2026-09-28", "3", "66.7%", "33.3%", "0.0%", "25.0%", "100.0% · 50.0%"],
+    [
+      "2026-09-28",
+      "3",
+      "4",
+      "75.0%",
+      "66.7%",
+      "33.3%",
+      "0.0%",
+      "25.0%",
+      "100.0% · 50.0%",
+    ],
   ]);
+  expect(screen.getByTestId("insights_accounts")).toHaveTextContent("75.0%");
   expect(rows("insights_experiments")).toEqual([
     ["control", "200", "20", "10.0%", "6.6% – 14.9%"],
   ]);

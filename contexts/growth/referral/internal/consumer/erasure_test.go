@@ -3,6 +3,7 @@ package consumer_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -28,7 +29,7 @@ func erasedRecord(t testing.TB, eventID, user string) consume.Record {
 
 func (e *env) seedUser(t *testing.T, user string) string {
 	t.Helper()
-	code, err := e.repo.CreateCode(context.Background(), user, "CODE-"+user)
+	code, err := e.repo.CreateCode(context.Background(), user, strings.ToUpper("CODE-"+user))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,13 +1,15 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import Link from "next/link";
 
 import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
 import { CopyCodeButton } from "@/features/account/referral/CopyCodeButton";
-import { GenerateReferralCodeButton } from "@/features/account/referral/GenerateReferralCodeButton";
 import { RedeemReferralForm } from "@/features/account/referral/RedeemReferralForm";
 import { ShareInviteButton } from "@/features/account/referral/ShareInviteButton";
+import { SharedLinks } from "@/features/account/referral/SharedLinks";
 import { getMyReferral, listReferralRewards } from "@/lib/gateway/referral";
 import { getPrincipal } from "@/lib/gateway/session";
+import { listMyShareLinks } from "@/lib/gateway/sharing";
 import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
@@ -22,6 +24,7 @@ export const metadata = {
 
 const STATUS = {
   PENDING: { label: "Đang chờ", variant: "warning", tone: "warning" },
+  HELD: { label: "Đang xem xét", variant: "warning", tone: "warning" },
   RELEASED: { label: "Đã nhận", variant: "success", tone: "success" },
   VOID: { label: "Đã hủy", variant: "neutral", tone: "neutral" },
 } as const;
@@ -34,12 +37,18 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
-export default async function ReferralPage() {
+export default async function ReferralPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (!getPrincipal()) redirectGuestToLogin("/account/referral");
 
-  const [referral, rewards] = await Promise.all([
+  const cursor = (await searchParams)?.links;
+  const [referral, rewards, sharedLinks] = await Promise.all([
     getMyReferral(),
     listReferralRewards(),
+    listMyShareLinks(typeof cursor === "string" ? cursor : ""),
   ]);
 
   return (
@@ -74,7 +83,6 @@ export default async function ReferralPage() {
                       <span className="font-normal text-text-secondary">
                         Bạn chưa có mã giới thiệu.
                       </span>
-                      <GenerateReferralCodeButton />
                       <ShareInviteButton code="" />
                     </span>
                   ),
@@ -100,6 +108,9 @@ export default async function ReferralPage() {
                 }
               />
             </div>
+            <Link href="/account/xu" className="text-sm underline">
+              Xem số dư và lịch sử xu
+            </Link>
           </div>
         </CardContent>
       </Card>
@@ -144,6 +155,13 @@ export default async function ReferralPage() {
               ),
             }))}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SectionTitle>Link đã chia sẻ</SectionTitle>
+        <CardContent>
+          <SharedLinks page={sharedLinks} />
         </CardContent>
       </Card>
     </AccountShell>

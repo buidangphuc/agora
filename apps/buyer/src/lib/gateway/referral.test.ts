@@ -9,7 +9,6 @@ import {
 const rpc = vi.hoisted(() => ({
   getMyReferral: vi.fn(),
   listReferralRewards: vi.fn(),
-  createReferralCode: vi.fn(),
   redeemReferral: vi.fn(),
 }));
 
@@ -96,6 +95,16 @@ describe("listReferralRewards", () => {
       "Bạn bè hoàn tất đơn hàng đầu tiên",
       "Phần thưởng giới thiệu",
     ]);
+  });
+
+  it("S26 maps a held reward", async () => {
+    rpc.listReferralRewards.mockResolvedValue({
+      rewards: [
+        { id: "r1", amount: 10000n, status: ReferralRewardStatus.HELD },
+      ],
+    });
+    const [reward] = await listReferralRewards();
+    expect(reward.status).toBe("HELD");
   });
 
   it("S20 returns an empty list when the read fails", async () => {

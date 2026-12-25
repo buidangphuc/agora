@@ -38,7 +38,8 @@ TIMESTAMP_SKEW_S = 5.0
 CATEGORY_WORDS = {
     "open orders": r"order|đơn hàng|don hang",
     "open returns": r"return|trả hàng|tra hang",
-    "wallet balance": r"wallet|balance|số dư|so du|ví",
+    "wallet balance": r"wallet balance|số dư|so du",
+    "wallet debt": r"wallet debt|đang nợ|dang no",
     "pending payouts": r"payout|rút tiền|rut tien",
 }
 
@@ -148,12 +149,12 @@ def lit(value: str) -> str:
 
 def user_row(user_id: str) -> dict[str, str]:
     raw = psql(
-        "SELECT username, status, password_hash, array_to_string(roles, ',') "
+        "SELECT concat(phone, email, pending_email, display_name), status, password_hash, array_to_string(roles, ',') "
         f"FROM users WHERE id = {lit(user_id)};"
     )
     assert raw, f"no users row for {user_id}"
-    username, status, password_hash, roles = (raw.split("|") + ["", "", "", ""])[:4]
-    return {"username": username, "status": status, "password_hash": password_hash, "roles": roles}
+    personal, status, password_hash, roles = (raw.split("|") + ["", "", "", ""])[:4]
+    return {"personal": personal, "status": status, "password_hash": password_hash, "roles": roles}
 
 
 ERASED_TABLE_PATTERNS = {

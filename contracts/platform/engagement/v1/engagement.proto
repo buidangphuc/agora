@@ -6,6 +6,7 @@ package platform.engagement.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
+import "platform/listing/v1/listing.proto";
 
 // Owned by engagement (DB-per-service). Favorites and reviews require an authenticated
 // user; views, stats, and review listings are public.
@@ -26,6 +27,12 @@ service EngagementService {
   rpc GetListingRatingSummary(GetListingRatingSummaryRequest) returns (GetListingRatingSummaryResponse);
   rpc MarkReviewHelpful(MarkReviewHelpfulRequest) returns (MarkReviewHelpfulResponse);
   rpc GetShopRatingSummary(GetShopRatingSummaryRequest) returns (GetShopRatingSummaryResponse);
+  // ReplyToReview stores the one reply of the seller to a review. It cannot be changed later.
+  // Needs engagement:write; the caller must be the seller stored on the review (PermissionDenied
+  // otherwise, also when the review has none). InvalidArgument for an empty review_id, a body that is
+  // empty or longer than 500 characters after trim, or a refused text (reason REVIEW_TEXT_REFUSED,
+  // domain engagement). NotFound for an unknown or hidden review. AlreadyExists for a second reply.
+  rpc ReplyToReview(ReplyToReviewRequest) returns (ReplyToReviewResponse);
   // HideReview hides a review so it no longer appears in listings or ratings.
   // admin-only: Unauthenticated for anonymous callers, PermissionDenied for
   // authenticated non-admin callers. The actor is taken from the auth context,
@@ -36,6 +43,13 @@ service EngagementService {
   // audit sink is unavailable; the review is left visible. Internal when the
   // hide fails after the audit write.
   rpc HideReview(HideReviewRequest) returns (HideReviewResponse);
+  // UnhideReview shows a hidden review again, in listings and in ratings.
+  // Same callers, limits and errors as HideReview. Idempotent: a visible review
+  // returns OK and is not audited. Unavailable leaves the review hidden.
+  rpc UnhideReview(UnhideReviewRequest) returns (UnhideReviewResponse);
+  // ListHiddenReviews lists the hidden reviews of one listing, latest hide first.
+  // admin-only, like HideReview. It does not say who hid a review.
+  rpc ListHiddenReviews(ListHiddenReviewsRequest) returns (ListHiddenReviewsResponse);
 
   // ── Wishlist Collections (named lists on top of favorites) ──
   rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
@@ -80,8 +94,8 @@ service EngagementService {
   // ── Reports ──
   // CreateReport files a report against a listing. UNAUTHENTICATED for an
   // anonymous caller. INVALID_ARGUMENT for target type UNSPECIFIED, a target_id
-  // that is not a UUID, a reason_code outside prohibited_item | counterfeit |
-  // scam | misleading | inappropriate | other, or a note over 500 characters.
+  // that is not a UUID, a reason other than PROHIBITED_ITEM, COUNTERFEIT,
+  // SCAM, MISLEADING, INAPPROPRIATE or OTHER, or a note over 500 characters.
   // FAILED_PRECONDITION when the caller owns the listing. RESOURCE_EXHAUSTED
   // beyond 20 OPEN reports per reporter. The call is idempotent per (reporter, target) while OPEN:
   // a repeat returns the existing report. The target is not checked for existence.
@@ -104,12 +118,6 @@ service EngagementService {
   rpc IsFollowing(IsFollowingRequest) returns (IsFollowingResponse);
   // Feed of listings from sellers the caller follows (most-recent-first).
   rpc ListFollowedListings(ListFollowedListingsRequest) returns (ListFollowedListingsResponse);
-
-  // ── Loyalty / Daily Check-in ──
-  // Daily check-in that advances the caller's streak and awards coins.
-  rpc CheckIn(CheckInRequest) returns (CheckInResponse);
-  // Current loyalty snapshot (streak, coin balance, last check-in time).
-  rpc GetLoyalty(GetLoyaltyRequest) returns (GetLoyaltyResponse);
 }
 
 message AddFavoriteRequest {
@@ -183,6 +191,22 @@ message Review {
   repeated string media_urls = 9;   // review photos
   int64 helpful_count = 10;         // number of users who marked this helpful
   bool verified_purchase = 11;      // true for every review created after q2; false = legacy, excluded from ratings
+  ReviewReply reply = 12;           // unset when the seller has not replied
+}
+
+// The final reply of the seller to a review.
+message ReviewReply {
+  string body = 1;
+  google.protobuf.Timestamp created_at = 2;
+}
+
+message ReplyToReviewRequest {
+  string review_id = 1;
+  string body = 2;
+}
+
+message ReplyToReviewResponse {
+  ReviewReply reply = 1;
 }
 
 message RatingBreakdown {
@@ -196,6 +220,8 @@ message RatingBreakdown {
 message CreateReviewRequest {
   string listing_id = 1;
   int32 rating = 2; // 1-5
+  // InvalidArgument with reason REVIEW_TEXT_REFUSED (domain engagement) when it holds a phone number,
+  // a link, an email address or a banned word.
   string comment = 3;
   // required: a COMPLETED order of the caller containing listing_id
   // (empty: InvalidArgument; ineligible: FailedPrecondition; duplicate for the
@@ -255,6 +281,29 @@ message HideReviewRequest {
 }
 
 message HideReviewResponse {}
+
+message UnhideReviewRequest {
+  string review_id = 1;
+  string reason = 2;
+}
+
+message UnhideReviewResponse {}
+
+message ListHiddenReviewsRequest {
+  string listing_id = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message HiddenReview {
+  Review review = 1;
+  google.protobuf.Timestamp hidden_at = 2;
+  string reason = 3;
+}
+
+message ListHiddenReviewsResponse {
+  repeated HiddenReview reviews = 1;
+  platform.common.v1.PageResponse page = 2;
+}
 
 // ── Wishlist Collection Messages ──
 
@@ -428,7 +477,8 @@ message Report {
   string id = 1;
   ReportTargetType target_type = 2;
   string target_id = 3;
-  string reason_code = 4;
+  // Never set: use reason.
+  string reason_code = 4 [deprecated = true];
   string note = 5;
   // Reporter identity is returned to the reporter and to admin only, never to the reported seller.
   string reporter_id = 6;
@@ -436,13 +486,16 @@ message Report {
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp resolved_at = 9;
   string resolution_note = 10;
+  platform.listing.v1.ModerationReason reason = 11;
 }
 
 message CreateReportRequest {
   ReportTargetType target_type = 1;
   string target_id = 2;
-  string reason_code = 3;
+  // Never read: use reason.
+  string reason_code = 3 [deprecated = true];
   string note = 4;
+  platform.listing.v1.ModerationReason reason = 5;
 }
 
 message CreateReportResponse {
@@ -535,22 +588,3 @@ message ListFollowedListingsResponse {
   repeated string listing_ids = 1;
   platform.common.v1.PageResponse page = 2;
 }
-
-// ── Loyalty / Daily Check-in Messages ──
-
-message CheckInRequest {}
-
-message CheckInResponse {
-  int32 streak = 1;         // consecutive daily check-ins after this one
-  int64 coins_earned = 2;   // coins awarded by this check-in
-  int64 coin_balance = 3;   // resulting total coin balance
-}
-
-message GetLoyaltyRequest {}
-
-message GetLoyaltyResponse {
-  int32 streak = 1;
-  int64 coin_balance = 2;
-  google.protobuf.Timestamp last_checkin = 3;
-}
-

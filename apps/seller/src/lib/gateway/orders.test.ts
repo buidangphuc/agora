@@ -48,9 +48,10 @@ const protoOrder = {
     recipientName: "A",
     phone: "090",
     street: "1 Main",
-    ward: "W",
-    district: "D",
-    city: "HCM",
+    province: 79,
+    provinceName: "HCM",
+    wardCode: "26740",
+    wardName: "W",
   },
   items: [
     {
@@ -90,7 +91,7 @@ describe("orders gateway wrapper", () => {
       totalAmount: 120000,
       itemsSubtotal: 100000,
       shippingFee: 20000,
-      addressFull: "1 Main, W, D, HCM",
+      addressFull: "1 Main, W, HCM",
       recipientName: "A",
     });
     expect(res?.items[0]).toMatchObject({ id: "it1", unitPrice: 50000 });

@@ -100,29 +100,31 @@ var (
 var shopVoucherF = []wf{str("seller_id", 1), str("code", 2)}
 
 var previewReqF = []wf{
-	str("address_id", 1), str("item_ids", 2), rep("shop_vouchers", 3, shopVoucherT), str("platform_voucher_code", 4),
+	str("address_id", 1), str("item_ids", 2), rep("shop_vouchers", 3, shopVoucherT), str("platform_voucher_code", 4), i64("xu_amount", 5),
 }
 
 var groupQuoteF = []wf{
 	str("seller_id", 1), str("item_ids", 2), i64("items_subtotal", 3), i64("shipping_fee", 4),
 	boolean("is_free_shipping", 5), str("shop_voucher_code", 6), i64("shop_discount_amount", 7),
-	i64("platform_discount_amount", 8), i64("total_amount", 9), ts("estimated_delivery_at", 10),
+	i64("platform_discount_amount", 8), i64("total_amount", 9), ts("estimated_delivery_at", 10), i64("xu_amount", 11),
 }
 
 var voucherQuoteF = []wf{
 	str("code", 1), enm("scope", 2, scopeT), str("seller_id", 3), boolean("valid", 4),
-	str("reason", 5), i64("discount_amount", 6),
+	str("reason", 5), i64("discount_amount", 6), enm("refusal", 7, promoPkg+"VoucherRefusal"),
 }
 
 var previewRespF = []wf{
 	rep("groups", 1, groupQuoteT), rep("vouchers", 2, voucherQuote), i64("items_subtotal", 3),
 	i64("shipping_fee", 4), i64("discount_amount", 5), i64("total_amount", 6),
 	boolean("shipping_quoted", 7), msg("shipping_address", 8, addressT),
+	boolean("xu_available", 9), i64("xu_balance", 10), i64("xu_usable", 11), i64("xu_amount", 12),
 }
 
 var createOrderF = []wf{
 	str("address_id", 1), str("item_ids", 2), enm("payment_method", 3, payMethodT), str("voucher_code", 4),
 	rep("shop_vouchers", 5, shopVoucherT), str("platform_voucher_code", 6), msg("confirmed_address", 7, addressT),
+	i64("xu_amount", 8), i64("expected_total_amount", 9),
 }
 
 var shippingRespF = []wf{
@@ -130,7 +132,7 @@ var shippingRespF = []wf{
 	i32("estimated_delivery_days", 4), ts("estimated_delivery_at", 5),
 }
 
-var orderQ11F = []wf{str("checkout_id", 25), str("platform_voucher_code", 26), i64("platform_discount_amount", 27)}
+var orderQ11F = []wf{str("checkout_id", 25), str("platform_voucher_code", 26), i64("platform_discount_amount", 27), i64("xu_amount", 28)}
 
 // Scenario: Checkout contract: PreviewCheckout exists on OrderService
 func TestCheckoutContract_PreviewCheckoutExistsOnOrderService(t *testing.T) {
@@ -140,7 +142,7 @@ func TestCheckoutContract_PreviewCheckoutExistsOnOrderService(t *testing.T) {
 	for _, m := range svc.Method {
 		got[m.Name] = m
 	}
-	names := append(append([]string{}, existingOrderRPCs...), "ConfirmReceipt", "HasCompletedOrder", "GetUserObligations")
+	names := append(append([]string{}, existingOrderRPCs...), "ConfirmReceipt", "HasCompletedOrder", "GetUserObligations", "ListSellerCodFlags", "ResolveSellerCodFlag")
 	for _, n := range names {
 		m, ok := got[n]
 		if !ok {
@@ -297,7 +299,7 @@ func TestCheckoutContract_QuoteIsDocumentedAsBuyerOnly(t *testing.T) {
 func addressVals() map[string]any {
 	return map[string]any{
 		"id": "a-1", "user_id": "u-1", "recipient_name": "Nguyen Van A", "phone": "0900000000",
-		"street": "1 Le Loi", "ward": "Ben Nghe", "district": "1", "city": "HCM", "is_default": true,
+		"street": "1 Le Loi", "province": 79, "ward_code": "26740", "ward_name": "Phường Sài Gòn", "province_name": "Hồ Chí Minh", "is_default": true,
 	}
 }
 
@@ -428,7 +430,7 @@ func TestCheckoutContract_AddressFailuresAreDocumentedAsFailClosed(t *testing.T)
 	)
 	if err := checkNorm(all, ok, "empty address_id means the default address", "FAILED_PRECONDITION",
 		`"address not found"`, "no first-address fallback", `"address changed"`,
-		"recipient_name", "phone", "street", "ward", "district", "city",
+		"recipient_name", "phone", "street", "province", "ward_code",
 		"UNAVAILABLE", "nothing is reserved"); err != nil {
 		t.Error(err)
 	}
@@ -457,6 +459,16 @@ func TestCheckoutContract_ShippingResponseFieldsAreFixed(t *testing.T) {
 	c, ok := msgFieldComment(t, f, "CalculateShippingFeeResponse", "estimated_delivery_at")
 	if err := checkNorm(c, ok, "now + estimated_delivery_days"); err != nil {
 		t.Error(err)
+	}
+}
+
+// Scenario: Checkout contract: The fee request has a province and no city
+func TestShippingFeeRequestNamesAProvince(t *testing.T) {
+	f := loadCheckoutSet(t).file(t, orderFile)
+	m, _ := f.message(t, "CalculateShippingFeeRequest")
+	requireFields(t, m, []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province")}, 0)
+	if !reflect.DeepEqual(m.ReservedName, []string{"city"}) {
+		t.Errorf("reserved names %v, want city", m.ReservedName)
 	}
 }
 
@@ -529,6 +541,7 @@ func TestCheckoutContract_VoucherResponseReportsScopeAndShop(t *testing.T) {
 	requireFields(t, m, []wf{
 		boolean("valid", 1), str("reason", 2), i64("discount_amount", 3), str("voucher_id", 4),
 		enm("scope", 5, promoPkg+"VoucherScope"), str("seller_id", 6),
+		enm("refusal", 7, promoPkg+"VoucherRefusal"),
 	}, 0)
 	in := map[string]any{"valid": true, "discount_amount": 10000, "voucher_id": "v-1", "scope": 1, "seller_id": "s-a"}
 	assertEqual(t, roundTrip(t, s, m, in), in)
@@ -553,7 +566,7 @@ func TestCheckoutContract_ExistingOrderMessagesAreUntouched(t *testing.T) {
 		{"GetOrderRequest", []wf{str("id", 1)}},
 		{"ListBuyerOrdersRequest", []wf{enm("status_filter", 1, orderPkg+"OrderStatus")}},
 		{"CancelOrderRequest", []wf{str("id", 1), str("reason", 2), enm("reason_code", 3, cancelReasonT)}},
-		{"CalculateShippingFeeRequest", []wf{str("city", 1), i64("items_subtotal", 2)}},
+		{"CalculateShippingFeeRequest", []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province")}},
 		{"OrderPaidEvent", []wf{
 			str("order_id", 1), str("buyer_id", 2),
 			{"items", 3, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"},

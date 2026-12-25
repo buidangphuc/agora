@@ -37,6 +37,7 @@ const insightsOf = (over: Record<string, unknown> = {}) => ({
   retention: { status: "empty" },
   experiment: { status: "no_flag" },
   aiSurfaces: { status: "empty" },
+  accounts: { status: "unavailable" },
   ...over,
 });
 

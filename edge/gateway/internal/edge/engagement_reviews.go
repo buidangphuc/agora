@@ -23,6 +23,36 @@ func (f *EngagementForwarder) HideReview(
 	return connect.NewResponse(out), nil
 }
 
+func (f *EngagementForwarder) UnhideReview(
+	ctx context.Context, req *connect.Request[engagementv1.UnhideReviewRequest],
+) (*connect.Response[engagementv1.UnhideReviewResponse], error) {
+	var out *engagementv1.UnhideReviewResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.UnhideReview(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *EngagementForwarder) ListHiddenReviews(
+	ctx context.Context, req *connect.Request[engagementv1.ListHiddenReviewsRequest],
+) (*connect.Response[engagementv1.ListHiddenReviewsResponse], error) {
+	var out *engagementv1.ListHiddenReviewsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListHiddenReviews(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── Reviews & Ratings ──
 
 func (f *EngagementForwarder) CreateReview(
@@ -32,6 +62,21 @@ func (f *EngagementForwarder) CreateReview(
 	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.CreateReview(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *EngagementForwarder) ReplyToReview(
+	ctx context.Context, req *connect.Request[engagementv1.ReplyToReviewRequest],
+) (*connect.Response[engagementv1.ReplyToReviewResponse], error) {
+	var out *engagementv1.ReplyToReviewResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ReplyToReview(c, req.Msg)
 		return e
 	})
 	if err != nil {

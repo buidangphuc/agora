@@ -15,25 +15,41 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ]
       },
@@ -56,25 +72,41 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ]
       },
@@ -97,25 +129,41 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ],
         "moderation": {
@@ -141,29 +189,45 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ],
         "moderation": {
-          "reasonCode": "counterfeit",
+          "reason": "MODERATION_REASON_COUNTERFEIT",
           "decidedAt": "2026-10-01T09:00:00Z"
         }
       },
@@ -186,29 +250,45 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ],
         "moderation": {
-          "reasonCode": "prohibited_item",
+          "reason": "MODERATION_REASON_PROHIBITED_ITEM",
           "decidedAt": "2026-10-01T09:00:00Z"
         }
       },
@@ -231,29 +311,45 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ],
         "moderation": {
-          "reasonCode": "seller_enforcement"
+          "reason": "MODERATION_REASON_SELLER_ENFORCEMENT"
         }
       },
       "changeType": "CHANGE_TYPE_UPDATED"
@@ -275,25 +371,41 @@
         "imageKeys": [
           "img-1"
         ],
-        "categoryId": "cat-1",
+        "categoryId": "cat-fashion",
         "stock": 5,
         "variants": [
           {
             "id": "V-1",
             "listingId": "L-1",
-            "name": "Red",
+            "name": "Đỏ / L",
             "sku": "RJ-R",
             "price": "250000",
             "stock": 4,
-            "imageUrl": "img-r"
+            "imageUrl": "img-r",
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "do"
+              },
+              {
+                "group": "VARIANT_OPTION_GROUP_SIZE",
+                "value": "l"
+              }
+            ]
           },
           {
             "id": "V-2",
             "listingId": "L-1",
-            "name": "Blue",
+            "name": "Xanh dương",
             "sku": "RJ-B",
             "price": "260000",
-            "stock": 2
+            "stock": 2,
+            "options": [
+              {
+                "group": "VARIANT_OPTION_GROUP_COLOR",
+                "value": "xanh-duong"
+              }
+            ]
           }
         ]
       },
@@ -320,10 +432,16 @@
         {
           "id": "V-2",
           "listingId": "L-1",
-          "name": "Blue",
+          "name": "Xanh dương",
           "sku": "RJ-B",
           "price": "260000",
-          "stock": 0
+          "stock": 0,
+          "options": [
+            {
+              "group": "VARIANT_OPTION_GROUP_COLOR",
+              "value": "xanh-duong"
+            }
+          ]
         }
       ]
     }

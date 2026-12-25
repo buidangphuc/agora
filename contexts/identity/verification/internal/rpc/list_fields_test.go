@@ -15,10 +15,10 @@ func TestQueueRowCarriesTheSubmissionAndItsReview(t *testing.T) {
 	approved, _ := e.submit(buyer("seller_3"), 1)
 	e.clk.advance(time.Hour)
 	reviewedAt := e.clk.Now()
-	if err := e.review(admin("adm"), rejected, "reject", "document_expired"); err != nil {
+	if err := e.review(admin("adm"), rejected, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.review(admin("adm"), approved, "approve", ""); err != nil {
+	if err := e.review(admin("adm"), approved, "approve", 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -37,15 +37,16 @@ func TestQueueRowCarriesTheSubmissionAndItsReview(t *testing.T) {
 		t.Fatalf("rows = %v, want 3", l.GetSubmissions())
 	}
 	for name, want := range map[string]struct {
-		id, user, reason string
-		status           verificationv1.VerificationStatus
+		id, user string
+		reason   verificationv1.KycRejectReason
+		status   verificationv1.VerificationStatus
 	}{
-		"pending":  {pending, "seller_1", "", stPending},
-		"rejected": {rejected, "seller_2", "document_expired", stRejected},
-		"approved": {approved, "seller_3", "", stVerified},
+		"pending":  {pending, "seller_1", 0, stPending},
+		"rejected": {rejected, "seller_2", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED, stRejected},
+		"approved": {approved, "seller_3", 0, stVerified},
 	} {
 		row := rows[want.id]
-		if row.GetUserId() != want.user || row.GetDocType() != "national_id" || row.GetReasonCode() != want.reason || row.GetStatus() != want.status {
+		if row.GetUserId() != want.user || row.GetDocumentType() != verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID || row.GetRejectReason() != want.reason || row.GetStatus() != want.status {
 			t.Errorf("%s: row = %v", name, row)
 		}
 		if !row.GetCreatedAt().AsTime().Equal(createdAt) {

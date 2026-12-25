@@ -36,7 +36,7 @@ func (r *erasureRig) addOrder(id, buyer, seller string, status store.OrderStatus
 	r.t.Helper()
 	addr, _ := json.Marshal(map[string]any{
 		"id": "addr-" + id, "user_id": buyer, "recipient_name": "Nguyễn Văn A", "phone": "0901234567",
-		"street": "12 Lê Lợi", "ward": "Bến Nghé", "district": "Quận 1", "city": "Hồ Chí Minh", "is_default": true,
+		"street": "12 Lê Lợi", "ward_code": "26740", "ward_name": "Phường Sài Gòn", "province_code": 79, "province_name": "Hồ Chí Minh", "is_default": true,
 	})
 	r.exec(`INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, shipping_address) VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
 		id, buyer, seller, int32(status), total, string(addr))
@@ -80,7 +80,7 @@ func (r *erasureRig) addrField(orderID, field string) string {
 func (r *erasureRig) keptSnapshot() string {
 	return r.text(`SELECT COALESCE(string_agg(x, '|' ORDER BY x), '') FROM (
 		SELECT concat_ws(',', o.id, o.buyer_id, o.seller_id, o.status, o.total_amount, o.currency, o.tracking_number,
-			(o.shipping_address - 'recipient_name' - 'phone' - 'street' - 'ward' - 'district' - 'city')::text) AS x FROM orders o
+			(o.shipping_address - 'recipient_name' - 'phone' - 'street' - 'ward_code' - 'ward_name' - 'province_code' - 'province_name')::text) AS x FROM orders o
 		UNION ALL SELECT concat_ws(',', i.id, i.order_id, i.listing_id, i.title, i.quantity, i.unit_price) FROM order_items i
 		UNION ALL SELECT concat_ws(',', s.id, s.order_id, s.tracking_code, s.status) FROM shipments s
 		UNION ALL SELECT concat_ws(',', t.id, t.order_id, t.buyer_id, t.seller_id, t.refund_amount, t.status) FROM order_returns t
@@ -105,10 +105,13 @@ func (r *erasureRig) userSnapshot(user string) string {
 
 func (r *erasureRig) assertMasked(orderID string) {
 	r.t.Helper()
-	for _, f := range []string{"recipient_name", "phone", "street", "ward", "district", "city"} {
+	for _, f := range []string{"recipient_name", "phone", "street", "ward_name", "province_name"} {
 		if got := r.addrField(orderID, f); got != erasedMask {
 			r.t.Fatalf("order %s %s = %q, want %q", orderID, f, got, erasedMask)
 		}
+	}
+	if n := r.count(`SELECT count(*) FROM orders WHERE id = $1 AND shipping_address ?| '{ward_code,province_code}'`, orderID); n != 0 {
+		r.t.Fatalf("order %s keeps a unit code", orderID)
 	}
 }
 
@@ -276,8 +279,8 @@ func TestUserObligationsOfReturnEndings(t *testing.T) {
 	want("approved cash return", 0, 1)
 	r.exec(`UPDATE order_returns SET status = 1`)
 	want("pending cash return", 1, 1)
-	r.exec(`UPDATE order_returns SET status = 5`)
-	want("settled outside", 0, 0)
+	r.exec(`UPDATE order_returns SET status = 5, status_changed_at = now() - interval '8 days'`)
+	want("settled outside long ago", 0, 0)
 	r.exec(`UPDATE order_returns SET status = 2`)
 	r.exec(`UPDATE orders SET paid_at = now()`)
 	want("approved online return", 1, 1)

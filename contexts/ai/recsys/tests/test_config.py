@@ -15,7 +15,7 @@ REGISTRY = Path(__file__).resolve().parents[2] / "featurestore/registry"
 
 def test_defaults_load_without_env():
     s = config.load_settings(environ={})
-    assert s.dataset_dir == "/features/datasets/als_interactions/v3"
+    assert s.dataset_dir == "/features/datasets/als_interactions/v4"
     assert s.dataset_path == ""
     assert s.als_rank == 64
     assert s.top_n == 50

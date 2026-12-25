@@ -162,7 +162,7 @@ func TestReviewKycWritesAuditEvent(t *testing.T) {
 func TestReviewKycAuditDecisionNormalized(t *testing.T) {
 	e := newEnv()
 	id := submit(buyer("u-1"), t, e.h)
-	rev, err := e.h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, Decision: " Rejected ", ReasonCode: "document_expired"})
+	rev, err := e.h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, Decision: " Rejected ", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	if err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}

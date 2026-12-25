@@ -116,7 +116,7 @@ func TestHandlerRegisterMapsReferralCode(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h, users := newRegHandler(t, discardLogger())
-			_, err := h.Register(context.Background(), &identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer", ReferralCode: tc.in})
+			_, err := h.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer", ReferralCode: tc.in})
 			if err != nil {
 				t.Fatalf("Register: %v", err)
 			}
@@ -133,7 +133,7 @@ func TestHandlerRegisterResponseShapeIndependentOfCode(t *testing.T) {
 	var base []string
 	for i, code := range codes {
 		h, _ := newRegHandler(t, discardLogger())
-		resp, err := h.Register(context.Background(), &identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer", ReferralCode: code})
+		resp, err := h.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer", ReferralCode: code})
 		if err != nil {
 			t.Fatalf("Register(%q): %v", code, err)
 		}
@@ -155,7 +155,7 @@ func TestHandlerRegisterResponseShapeIndependentOfCode(t *testing.T) {
 func TestHandlerRegisterDuplicateWritesNoEvent(t *testing.T) {
 	h, users := newRegHandler(t, discardLogger())
 	ctx := context.Background()
-	req := &identityv1.RegisterRequest{Username: "dup", Password: "password123", Role: "buyer", ReferralCode: "AB12"}
+	req := &identityv1.RegisterRequest{Phone: storetest.Phone("dup"), Password: "password123", Role: "buyer", ReferralCode: "AB12"}
 	if _, err := h.Register(ctx, req); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestHandlerRegisterLogsNoRawIdentifiers(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	h, _ := newRegHandler(t, logger)
 	const code = "REFa1B2c3D4"
-	resp, err := h.Register(context.Background(), &identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer", ReferralCode: code})
+	resp, err := h.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer", ReferralCode: code})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,12 +193,12 @@ func TestHandlerRegisterFailureLogsNoRawIdentifiers(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	h, _ := newRegHandler(t, logger)
 	const code = "REFa1B2c3D4"
-	first, err := h.Register(context.Background(), &identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer", ReferralCode: code})
+	first, err := h.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer", ReferralCode: code})
 	if err != nil {
 		t.Fatal(err)
 	}
 	buf.Reset()
-	if _, err := h.Register(context.Background(), &identityv1.RegisterRequest{Username: "alice", Password: "password123", Role: "buyer", ReferralCode: code}); err == nil {
+	if _, err := h.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer", ReferralCode: code}); err == nil {
 		t.Fatal("duplicate must fail")
 	}
 	out := buf.String()

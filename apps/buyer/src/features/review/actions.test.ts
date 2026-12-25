@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,6 +70,21 @@ describe("createReviewAction", () => {
       ok: false,
       error: "Vui lòng đánh giá từ trang Đơn hàng của tôi.",
     });
+  });
+
+  it("explains a refused review text", async () => {
+    vi.mocked(createReview).mockRejectedValue(
+      new ConnectError("refused", Code.InvalidArgument, undefined, [
+        new ErrorInfo({ domain: "engagement", reason: "REVIEW_TEXT_REFUSED" }),
+      ]),
+    );
+    const res = await createReviewAction("l1", 5, "gọi 0912345678", "o1");
+    expect(res).toEqual({
+      ok: false,
+      error:
+        "Đánh giá không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("maps Unauthenticated on create", async () => {

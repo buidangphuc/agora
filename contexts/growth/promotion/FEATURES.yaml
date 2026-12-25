@@ -1793,6 +1793,22 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/voucher` `TestValidateAndReserveReleasedReplayReportsScope`. Not producible end to end through the gateway (unit level)."
 
+  - id: promotion.voucher-scope-a-reserve-without-a-reservation-id-is-an-error
+    title: "A reserve without a reservation id is an error"
+    persona: buyer
+    priority: P2
+    summary: "A reserve without a reservation id is an error (change voucher-refusal-codes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "A reserve without a reservation id is an error"
+    tags: [promotion, voucher-scope, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_refusal_test.go::TestAHoldWithoutAReservationIDIsAnError"
+    notes: "Unit level; no e2e scenario."
+
   - id: promotion.voucher-scope-replay-whose-voucher-is-gone-keeps-its-stored-outcome
     title: "Replay whose voucher is gone keeps its stored outcome"
     persona: buyer
@@ -1876,25 +1892,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/rpc` `TestValidateAndReserveEmptyReservationIDInvalid`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.service-runtime-hardening
-    title: Promotion service runs on the shared runtime with Postgres, Kafka and Flipt
-    persona: admin
-    priority: P1
-    kind: async_event
-    summary: An admin creates a platform voucher while Kafka is briefly down; the create succeeds and the change event is published after recovery.
-    entry_route: /
-    services: [promotion]
-    api:
-      exercised: [promotion.v1.CreateVoucher, promotion.v1.ReserveFlashSaleStock]
-    acceptance:
-      - Given the service runs with Postgres, Kafka and Flipt
-      - When an admin creates a platform voucher and Kafka is briefly down
-      - Then the create succeeds and VoucherChanged is published after recovery
-    tags: [promotion, runtime]
-    status: planned
-    covered_by: ""
-    notes: "Change promotion-go-sdk-v1. Scenario to be added by the e2e author."
-
   - id: promotion.duplicate-voucher-code-conflict
     title: Creating the same voucher code twice conflicts
     persona: admin
@@ -1909,9 +1906,11 @@ features:
       - When the admin creates a voucher with the same code again
       - Then the second call fails with AlreadyExists
     tags: [promotion, vouchers]
-    status: planned
-    covered_by: ""
-    notes: "Change promotion-go-sdk-v1. Scenario to be added by the e2e author."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/errors_test.go::TestDuplicateVoucherCodeIsAlreadyExists"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-an-empty-audit-address-is-refused-in-every-env
     title: "An empty audit address is refused in every ENV"
@@ -2134,19 +2133,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/app` `TestExecuteRejectsUnknownSubcommand`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-the-outbox-migration-equals-the-sdk-schema
-    title: "The outbox migration equals the SDK schema"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "The outbox migration equals the SDK schema"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestOutboxMigrationMatchesSDKSchema`. Not producible end to end through the gateway (unit level)."
-
   - id: promotion.runtime-production-code-has-no-in-memory-backend
     title: "Production code has no in-memory backend"
     persona: admin
@@ -2212,57 +2198,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/app` `TestKafkaOutageKeepsReadiness`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-creating-a-voucher-stores-one-outbox-row
-    title: "Creating a voucher stores one outbox row"
+  - id: promotion.runtime-creating-a-voucher-or-a-campaign-publishes-nothing
+    title: "Creating a voucher or a campaign publishes nothing"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change promotion-go-sdk-v1.
     entry_route: /
     services: [promotion]
     acceptance:
-      - "Creating a voucher stores one outbox row"
+      - "Creating a voucher or a campaign publishes nothing"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestCreateVoucherEnqueuesOutboxRow`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-creating-a-campaign-stores-one-outbox-row
-    title: "Creating a campaign stores one outbox row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Creating a campaign stores one outbox row"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestCreateCampaignEnqueuesFlashSaleChanged`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-the-envelope-carries-identity-and-ids
-    title: "The envelope carries identity and ids"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "The envelope carries identity and ids"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-an-envelope-without-a-principal-omits-it
-    title: "An envelope without a principal omits it"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "An envelope without a principal omits it"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/events` `TestEnvelopeWithoutPrincipalOmitsIt`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/store` `TestCreatesWorkWithoutTheOutboxTable`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-a-call-without-a-request-id-still-gets-one
     title: "A call without a request id still gets one"
@@ -2275,20 +2222,7 @@ features:
       - "A call without a request id still gets one"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/rpc` `TestCallWithoutRequestIDGetsOneInEnvelope`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-a-failed-insert-leaves-no-outbox-row
-    title: "A failed insert leaves no outbox row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "A failed insert leaves no outbox row"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestVoucherInsertFailureLeavesNoOutboxRow`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/rpc` `TestCallWithoutRequestIDGetsOneInTheLog`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-a-kafka-outage-does-not-fail-the-write
     title: "A Kafka outage does not fail the write"
@@ -2301,59 +2235,20 @@ features:
       - "A Kafka outage does not fail the write"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestKafkaOutageKeepsWriteAndRelaysLater`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/app` `TestKafkaOutageDoesNotFailAWrite`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-the-relayed-record-is-keyed-by-the-entity-id
-    title: "The relayed record is keyed by the entity id"
+  - id: promotion.runtime-a-refused-caller-stores-no-voucher
+    title: "A refused caller stores no voucher"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change promotion-go-sdk-v1.
     entry_route: /
     services: [promotion]
     acceptance:
-      - "The relayed record is keyed by the entity id"
+      - "A refused caller stores no voucher"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/events` `TestRelayedRecordKeyAndHeaders`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-a-refused-caller-writes-no-outbox-row
-    title: "A refused caller writes no outbox row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "A refused caller writes no outbox row"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/rpc` `TestRefusedCallerWritesNoOutboxRow`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-redemption-rpcs-write-no-event
-    title: "Redemption RPCs write no event"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Redemption RPCs write no event"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestRedemptionWritesNoOutboxRow`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-old-published-rows-are-purged
-    title: "Old published rows are purged"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Old published rows are purged"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestOutboxPurgeKeepsRecentAndUnpublished`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/rpc` `TestRefusedCallerStoresNoVoucher`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-unreachable-flipt-still-boots-and-fails-open
     title: "Unreachable Flipt still boots and fails open"
@@ -4341,10 +4236,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v28b-other-reasons-keep-their-text
-    title: "V28b other reasons keep their text"
+    title: "V28b other refusals have their own Vietnamese text"
     persona: buyer
     priority: P1
-    summary: "Admin vouchers (change promotion-admin-vouchers): V28b other reasons keep their text"
+    summary: "Admin vouchers (change promotion-admin-vouchers): V28b other refusals have their own Vietnamese text"
     entry_route: /checkout
     services: [promotion, gateway, admin, buyer]
     preconditions:
@@ -4355,12 +4250,12 @@ features:
       - "Given the seeded admin for the voucher admin checks"
       - "And a promotion buyer has a qualifying cart and a saved address"
       - "When the buyer applies an unknown code at checkout"
-      - "Then the checkout voucher alert is shown, is not the stopped text and holds no raw \"inactive\""
+      - "Then the checkout voucher alert reads \"Không tìm thấy mã giảm giá.\""
     tags: [promotion, buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a reason other than inactive keeps its text"
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a refusal other than inactive has its own Vietnamese text"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v29-edit-end-date-and-quota
@@ -5710,7 +5605,7 @@ features:
       exercised: [promotion.v1.VoucherService.ValidateAndReserve, promotion.v1.VoucherService.ListMyVouchers]
     acceptance:
       - "When buyer B reserves the voucher owned by buyer A"
-      - "Then the reservation is refused with VOUCHER_NOT_ELIGIBLE and A's voucher is still unused"
+      - "Then the reservation is refused with VOUCHER_REFUSAL_NOT_ELIGIBLE and A's voucher is still unused"
     tags: [promotion, promo]
     status: not-testable
     tests:
@@ -5731,7 +5626,7 @@ features:
       exercised: [promotion.v1.VoucherService.ValidateAndReserve, promotion.v1.VoucherService.CommitReservation, promotion.v1.VoucherService.ListMyVouchers]
     acceptance:
       - "When the owner reserves and commits the voucher and reserves it again"
-      - "Then the first call is valid with discount 20000 and the second is refused with VOUCHER_PER_USER_LIMIT"
+      - "Then the first call is valid with discount 20000 and the second is refused with VOUCHER_REFUSAL_PER_USER_LIMIT"
     tags: [promotion, promo]
     status: not-testable
     tests:
@@ -5758,7 +5653,7 @@ features:
       exercised: [promotion.v1.VoucherService.CreateVoucher, promotion.v1.VoucherService.ValidateAndReserve, order.v1.OrderService.HasCompletedOrder]
     acceptance:
       - "When a buyer with a completed order reserves a new_user_only shop voucher"
-      - "Then the reservation is refused with VOUCHER_NOT_ELIGIBLE and a buyer without a completed order is accepted"
+      - "Then the reservation is refused with VOUCHER_REFUSAL_NOT_ELIGIBLE and a buyer without a completed order is accepted"
     tags: [promotion, promo]
     status: not-testable
     tests:
@@ -6816,6 +6711,86 @@ features:
     tags: [promotion, ads, unit]
     status: not-testable
     notes: "promotion-ads-serving: VERIFIED BY promotion `internal/store` TestConcurrentClicksSameTokenChargeOnce. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+
+  - id: promotion.acb-clicks-of-logged-out-visitors-cost-nothing
+    title: "Clicks of logged-out visitors cost nothing"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 anonymous clicks on 20 fresh tokens hit a campaign"
+      - "Then none is charged, all are counted as free and every token is consumed"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestAnonymousClicksCostNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-one-buyer-costs-one-bid-per-campaign-and-day
+    title: "One buyer costs one bid per campaign and day"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer clicks 5 fresh tokens at the same time, and one more after midnight in Vietnam"
+      - "Then the first day costs one bid and the click after midnight a second one"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestOneBuyerCostsOneBidPerDay"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-two-buyers-cost-two-bids
+    title: "Two buyers cost two bids"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When two buyers each click one fresh token of a campaign on one day"
+      - "Then both clicks are charged"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestTwoBuyersCostTwoBids"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-the-stored-key-names-no-user
+    title: "The stored key names no user"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the click days are read after a charged click"
+      - "Then they hold a hash that differs per campaign and no user id"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestClickKeyNamesNoUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-click-days-older-than-two-days-are-deleted
+    title: "Click days older than two days are deleted"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the sweeper runs with click days of 3 days ago, 2 days ago and today"
+      - "Then only the row of 3 days ago is deleted"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/sweeper_ad_impressions_test.go::TestSweeperPurgesOldClickDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.ads-unit-a-failed-charge-rolls-the-token-back
     title: "A failed charge rolls the token back"
@@ -8559,7 +8534,7 @@ features:
     entry_route: /
     services: [promotion]
     acceptance:
-      - "When a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to `promotion.events`"
+      - "When a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to another topic"
       - "Then the voucher API denies the call with `PERMISSION_DENIED` where it is routed, nothing is erased, and only records read from `identity.events` ever drive erasure"
     tags: [promotion, user-erasure, unit]
     status: not-testable
@@ -8737,6 +8712,403 @@ features:
     tests:
       unit:
         - "contexts/growth/promotion/internal/consumer/renewal_erased_test.go::TestTheRenewalSweepGoesOnWhenASellerWasErasedMeanwhile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-20-nothing-brings-an-erased-xu-account-back
+    title: "PRO-20 Nothing brings an erased xu account back"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with a check-in and a reward is erased, and then a new reward event and a check-in of that user arrive"
+      - "Then no account, lot or entry of the user exists, the event is not dead-lettered and the check-in answers `NOT_FOUND`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestNothingBringsAnErasedXuAccountBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-21-the-accounts-of-other-users-stay
+    title: "PRO-21 The accounts of other users stay"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user is erased while another user has xu"
+      - "Then the balance and the entries of the other user are unchanged"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestNothingBringsAnErasedXuAccountBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.vietnam-business-day.vietnam-day-a-second-check-in-of-one-vietnam-morning-earns-no-xu
+    title: "Vietnam day: A second check-in of one Vietnam morning earns no xu"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer checks in at 2026-09-03T23:30:00Z and at 2026-09-04T00:30:00Z, 06:30 and 07:30 of one day in Vietnam"
+      - "Then the second check-in earns 0 xu, the streak does not change from 1 and the stored date is 2026-09-04"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestCheckInCountsOncePerVietnamDay"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.vietnam-business-day.vietnam-day-the-streak-continues-over-midnight-in-vietnam
+    title: "Vietnam day: The streak continues over midnight in Vietnam"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer checks in at 2026-09-04T16:59:00Z and at 2026-09-04T17:00:00Z"
+      - "Then both check-ins earn xu and the streak is 2"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestCheckInStreakContinuesOverVietnamMidnight"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-1-parallel-writers-keep-the-books-balanced
+    title: "XU-1 Parallel writers keep the books balanced"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 writers book check-ins, rewards and repeated rewards of one user at the same time"
+      - "Then every source is booked once and the sum of the entries equals the sum of the remaining xu of all lots"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestParallelXuBookingsKeepTheBooksBalanced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-2-the-expiry-date-is-the-same-day-twelve-months-later
+    title: "XU-2 The expiry date is the same day twelve months later"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When xu are earned on 29 February 2028, on 31 December 2026 and at 23:59 in Vietnam on 10 January 2027"
+      - "Then they expire at 23:59:59 in Vietnam on 28 February 2029, 31 December 2027 and 10 January 2028"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_test.go::TestXuExpireAtTheEndOfTheSameDayTwelveMonthsLater"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-3-an-expired-lot-leaves-the-balance-and-a-younger-lot-stays
+    title: "XU-3 An expired lot leaves the balance and a younger lot stays"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a check-in lot of 200 xu passed its `expires_at`, no sweep has run and a younger lot of 10000 xu is live"
+      - "Then `GetMyXu` answers 10000 xu and the expiry date of the younger lot"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestAnExpiredLotLeavesTheBalanceBeforeTheSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-4-two-parallel-check-ins-book-one-lot
+    title: "XU-4 Two parallel check-ins book one lot"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 check-ins of one user on one Vietnam day run at the same time"
+      - "Then one of them earns 200 xu, the others earn 0, every answer shows a streak of 1 and one lot exists"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestParallelCheckInsOfOneDayBookOneLot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-6-an-amount-of-zero-is-refused-at-start
+    title: "XU-6 An amount of zero is refused at start"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When `promotion` starts with `XU_CHECKIN_AMOUNT` 0 or below"
+      - "Then loading the settings fails and names the variable"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/config/xu_test.go::TestXuCheckInAmountMustBePositive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-7-a-redelivered-reward-is-booked-once
+    title: "XU-7 A redelivered reward is booked once"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a released reward of 10000 xu is delivered twice and then in a second envelope with the same `reward_id`"
+      - "Then the inviter has one lot of 10000 xu that expires 12 months after `released_at`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestAReleasedRewardIsBookedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-8-a-malformed-reward-goes-to-the-dlq
+    title: "XU-8 A malformed reward goes to the DLQ"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a reward has no `reward_id`, no `referrer_id`, no `released_at`, or an amount of 0 or -1"
+      - "Then the record is refused as permanent and no lot exists"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestAMalformedRewardIsRefusedForGood"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-9-two-sweeps-write-one-entry
+    title: "XU-9 Two sweeps write one entry"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When two sweeps run at the same time over an expired lot with 200 remaining xu"
+      - "Then the lot has 0 remaining xu, exactly one `EXPIRE` entry of -200 exists and the books stay balanced"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestTwoXuSweepsExpireALotOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-10-check-in-and-reward-are-one-balance
+    title: "XU-10 Check-in and reward are one balance"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer checks in, receives a released reward of 10000 xu and checks in again on the same day"
+      - "Then the balance is 10200 xu before and after the second check-in, and the history has two entries"
+    tags: [xu-one-account]
+    status: automated
+    covered_by: "promotion/xu_account.feature::XU-10 Check-in and reward are one balance"
+
+  - id: promotion.xu-account.xu-11-the-history-is-paged-without-gaps
+    title: "XU-11 The history is paged without gaps"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with 5 entries of one moment reads pages of 2"
+      - "Then three pages hold every entry once, and another user gets an empty list"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuEntriesArePagedWithoutGaps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-12-the-report-has-sums-only
+    title: "XU-12 The report has sums only"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When an admin with `promotion.admin` calls `GetXuLiability`, and an admin without that scope calls it"
+      - "Then the first gets the sums of live lots and of the last 30 days, and the second gets `PERMISSION_DENIED`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsPromotionAdmin"
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuLiabilitySumsLiveLotsAndRecentEarnings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-1-parallel-checkouts-cannot-spend-the-same-xu
+    title: "XUH-1 Parallel checkouts cannot spend the same xu"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 10 checkouts of 1000 xu each run at the same time on a balance of 1000 xu, and the one that won is repeated"
+      - "Then one hold of 1000 xu exists, nine calls answer `XU_SHORT`, the balance is 0 and the repeat takes nothing"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestParallelXuHoldsNeverSpendTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-2-the-oldest-xu-leave-first
+    title: "XUH-2 The oldest xu leave first"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with lots of 300 xu that expire in May and 500 xu that expire in June holds 100 xu and 250 xu for two orders"
+      - "Then the May lot is empty, the June lot has 450 xu left, and each order has its own hold and `SPEND` entry"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestAnXuHoldTakesTheOldestLotsFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-3-only-a-service-may-hold-xu
+    title: "XUH-3 Only a service may hold xu"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a visitor, a buyer, a buyer whose token names `promotion.reserve` and an admin call the four calls"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and the gateway answers 404 or 501 without a call to `promotion`"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_hold_test.go::TestXuHoldCallsAreServiceOnly"
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-4-other-shares-under-a-known-checkout-are-refused
+    title: "XUH-4 Other shares under a known checkout are refused"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a checkout that holds 100 xu for an order asks again with 200 xu, and a request has a negative share or the same order twice"
+      - "Then the first is refused as `ALREADY_EXISTS`, the others as `INVALID_ARGUMENT`, and the hold keeps 100 xu"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_hold_test.go::TestHoldXuRefusesOtherSharesAndBadInput"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-5-bind-and-sweep-have-one-winner
+    title: "XUH-5 Bind and sweep have one winner"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a bind and the sweep meet at the deadline of a hold, 50 times"
+      - "Then each time either the hold is bound and the xu are gone, or the bind fails and the balance is whole"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestBindAgainstTheHoldSweepHasOneWinner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-6-hold-release-sweep-and-expiry-of-one-user-run-together
+    title: "XUH-6 Hold, release, sweep and expiry of one user run together"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When holds, binds, releases, check-ins and both sweeps of one user run in parallel and every hold is released at the end"
+      - "Then no call fails with a deadlock, the entries equal the remaining xu and the balance is whole"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestXuHoldsReleasesAndSweepsOfOneUserDoNotDeadlock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-7-a-repeated-release-returns-nothing-more
+    title: "XUH-7 A repeated release returns nothing more"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a checkout with two orders releases one order twice, then the checkout, then an unknown id"
+      - "Then the calls return the share of the first order, 0, the share of the second order and 0"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestAnXuReleaseReturnsEachShareOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-8-a-return-meets-live-and-expired-lots
+    title: "XUH-8 A return meets live and expired lots"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a hold is released while its lot is live, expired and swept, expired and not swept, or an expired `RETURN` lot"
+      - "Then the xu return with the old date, come back with 30 days twice, or show a return and an expiry with a balance of 0"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestReturnedXuFollowTheExpiryOfTheirLot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-10-three-shops-share-10001-xu-and-only-the-cancelled-one-gives-back
+    title: "XUH-10 Three shops share 10001 xu and only the cancelled one gives back"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 10001 xu are used on orders of 33333, 33333 and 33334 dong, one order is cancelled unpaid and the others are cancelled later"
+      - "Then the shares sum to 10001, the first cancel returns only its share, and the balance is whole at the end"
+    tags: [checkout-xu-hold]
+    status: automated
+    covered_by: "order/checkout_xu.feature::XUH-10 Three shops share 10001 xu and only the cancelled one gives back"
+
+  - id: promotion.promotion-user-erasure.pro-22-a-late-release-after-the-erasure-books-nothing
+    title: "PRO-22 A late release after the erasure books nothing"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with a bound hold is erased and the hold is released afterwards"
+      - "Then the release answers success with 0 xu, the hold is closed without a user id, and no account, lot or entry exists"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestAReleaseAfterTheErasureBooksNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.erasure-ends-an-auto-renewing-paid-plan-now
@@ -9134,7 +9506,7 @@ features:
     services: [promotion]
     acceptance:
       - "When buyer B holds r1 on a `per_user_limit = 1` voucher, the order service binds r1, the clock passes `expires_at`, and B reserves with r2"
-      - "Then r2 returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT`; after `ReleaseReservation` of r1, a reserve with r3 is valid"
+      - "Then r2 returns `valid=false` with refusal `VOUCHER_REFUSAL_PER_USER_LIMIT`; after `ReleaseReservation` of r1, a reserve with r3 is valid"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestBoundHoldCountsPastExpiry`. Service-level only, no e2e scenario."
@@ -9218,7 +9590,7 @@ features:
     services: [promotion]
     acceptance:
       - "When 20 concurrent `ValidateAndReserve` calls with distinct reservation ids and distinct buyers run on a voucher with quota 5 and used 0"
-      - "Then exactly 5 are valid, 15 return `valid=false` with reason `voucher quota exhausted`, and `used` is still 0 until commits arrive"
+      - "Then exactly 5 are valid, 15 return `valid=false` with refusal `VOUCHER_REFUSAL_QUOTA_EXHAUSTED`, and `used` is still 0 until commits arrive"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestQuotaRaceAtReserve`. Service-level only, no e2e scenario."
@@ -9233,7 +9605,7 @@ features:
     services: [promotion]
     acceptance:
       - "When a voucher with quota 1 has a hold whose `expires_at` has passed, and a second voucher with quota 1 has an order-bound hold past the same age"
-      - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`"
+      - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with refusal `VOUCHER_REFUSAL_QUOTA_EXHAUSTED`"
     tags: [promotion, unit]
     status: not-testable
     tests:
@@ -9436,7 +9808,7 @@ features:
     services: [promotion]
     acceptance:
       - "When user `buyer-1` previews a voucher whose `used` plus live holds equals quota"
-      - "Then the call returns `valid=false` with reason `voucher quota exhausted` and no row is written"
+      - "Then the call returns `valid=false` with refusal `VOUCHER_REFUSAL_QUOTA_EXHAUSTED` and no row is written"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestPreviewReportsQuotaExhausted`. Service-level only, no e2e scenario."
@@ -9706,3 +10078,57 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`. Service-level only, no e2e scenario."
+
+  - id: promotion.typed-voucher-code-any-spelling
+    title: "Typed values: A voucher is found in any spelling"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A voucher is found in any spelling (change typed-value-sets)"
+    entry_route: /cart
+    services: [promotion]
+    acceptance:
+      - "When a voucher `Sale10` is created and a buyer enters ` sale10 `"
+      - "Then it is stored as `SALE10` and found, and a second `SALE10` is refused as a duplicate"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestAVoucherIsStoredInUpperCaseAndFoundInAnySpelling"
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestTheSameCodeInAnotherSpellingIsADuplicate"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestTheVoucherTableKeepsOnlyTrimmedUpperCaseCodes"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.typed-blank-voucher-code
+    title: "Typed values: A blank voucher code is a missing code"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A blank voucher code is a missing code (change typed-value-sets)"
+    entry_route: /cart
+    services: [promotion]
+    acceptance:
+      - "When a buyer sends a code of spaces"
+      - "Then the refusal is `CODE_REQUIRED`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestABlankCodeIsRefusedAsMissing"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.typed-plan-limits-typed
+    title: "Typed values: The plan table keeps typed limits"
+    persona: seller
+    priority: P2
+    summary: "Typed values: The plan table keeps typed limits (change typed-value-sets)"
+    entry_route: /seller/plans
+    services: [promotion]
+    acceptance:
+      - "When a plan row is written with a text number, a missing allowance, a negative count or an unknown analytics level"
+      - "Then the table refuses it, and the migration turns the seeded texts into typed limits"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestThePlanTableKeepsOnlyTypedLimits"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestMigrationTypesTheStoredCodesAndLimits"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

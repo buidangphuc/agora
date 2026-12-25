@@ -7,6 +7,8 @@ import { getImageUrl } from "@/domain/media";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { buyerAppUrl } from "@/lib/apps";
+import { variantName } from "@fe-platform/contract/variant-options";
+import type { ViewVariantOption } from "@fe-platform/contract/views/listings";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
@@ -26,6 +28,7 @@ import { Select } from "@fe-platform/ui/adapters/Select";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { MagicListingAssist } from "./MagicListingAssist";
+import { VariantOptionFields } from "./VariantOptionFields";
 import {
   type SellState,
   getUploadUrlAction,
@@ -43,12 +46,17 @@ import {
   variantPriceError,
   variantStockError,
 } from "./domain/validation";
+import {
+  optionsOfCategory,
+  variantOptionErrors,
+} from "./domain/variantOptions";
 
 const initialSellState: SellState = { ok: false, message: "" };
 
 export interface FormVariant {
   id?: string;
-  name: string;
+  name?: string;
+  options?: ViewVariantOption[];
   sku?: string;
   price?: number;
   stock?: number;
@@ -93,10 +101,16 @@ const textareaClass =
 interface VariantRow {
   key: string;
   value: FormVariant;
+  /** The seller picked an option once, so the row is sent and checked. */
+  picked?: boolean;
 }
 
 /** Images above this index are below the first screen: lazy loaded. */
 const EAGER_IMAGES = 6;
+
+function isSent({ value, picked }: VariantRow): boolean {
+  return Boolean(value.id || picked || value.options?.length);
+}
 
 function toNumber(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
@@ -176,8 +190,8 @@ export function ListingForm({
     toRows(Array.isArray(defaults.variants) ? defaults.variants : []),
   );
   const sentVariants = rows
-    .map((r) => r.value)
-    .filter((v) => v.name.trim() !== "");
+    .filter(isSent)
+    .map(({ value: { name, ...v } }) => ({ ...v, options: v.options ?? [] }));
   const [stockDelta, setStockDelta] = useState("");
   const [variantDeltas, setVariantDeltas] = useState<Record<string, string>>(
     {},
@@ -256,6 +270,7 @@ export function ListingForm({
         stock: true,
         stockDelta: true,
         categoryId: true,
+        variantOptions: true,
         variantPrice: true,
         variantStock: true,
       });
@@ -272,10 +287,8 @@ export function ListingForm({
       setStock(String(stockAfter));
       setStockDelta("");
       if (next.variants) {
-        const unnamed = rows.filter(
-          (r) => !r.value.id && r.value.name.trim() === "",
-        );
-        setRows([...toRows(next.variants), ...unnamed]);
+        const unfinished = rows.filter((r) => !isSent(r));
+        setRows([...toRows(next.variants), ...unfinished]);
       }
       setVariantDeltas({});
       setVariantDeltaTouched(false);
@@ -326,8 +339,28 @@ export function ListingForm({
   function patchVariant(key: string, patch: Partial<FormVariant>) {
     setRows((prev) =>
       prev.map((r) =>
-        r.key === key ? { ...r, value: { ...r.value, ...patch } } : r,
+        r.key === key
+          ? {
+              ...r,
+              value: { ...r.value, ...patch },
+              picked: r.picked || patch.options !== undefined,
+            }
+          : r,
       ),
+    );
+  }
+
+  function changeCategory(next: string) {
+    setCategoryId(next);
+    setRows((prev) =>
+      prev.map((r) => ({
+        ...r,
+        value: {
+          ...r.value,
+          options: optionsOfCategory(r.value.options ?? [], next),
+        },
+        picked: isSent(r),
+      })),
     );
   }
 
@@ -428,7 +461,7 @@ export function ListingForm({
               name="categoryId"
               value={categoryId}
               onChange={(e) =>
-                change("categoryId", () => setCategoryId(e.target.value))
+                change("categoryId", () => changeCategory(e.target.value))
               }
               onBlur={() => touch("categoryId")}
               placeholder="-- Chọn ngành hàng --"
@@ -580,17 +613,23 @@ export function ListingForm({
 
           <Section
             title="Phân loại"
-            description="Tuỳ chọn: thêm màu, kích cỡ... với giá và tồn kho riêng."
+            description="Tuỳ chọn: chọn màu sắc, kích cỡ theo ngành hàng, với giá và tồn kho riêng."
           >
-            {rows.map(({ key, value: v }) => (
+            {rows.map(({ key, value: v, picked }) => (
               <div
                 key={key}
                 className="grid grid-cols-1 gap-4 rounded-2xl border border-border-subtle bg-surface-muted p-4 sm:grid-cols-2 xl:grid-cols-4"
               >
-                <Input
-                  label="Tên phân loại"
-                  value={v.name}
-                  onChange={(e) => patchVariant(key, { name: e.target.value })}
+                <VariantOptionFields
+                  options={v.options ?? []}
+                  categoryId={categoryId}
+                  errors={
+                    touched.variantOptions && isSent({ key, value: v, picked })
+                      ? variantOptionErrors(v.options, categoryId)
+                      : undefined
+                  }
+                  onBlur={() => touch("variantOptions")}
+                  onChange={(options) => patchVariant(key, { options })}
                 />
                 <Input
                   label="SKU"
@@ -602,7 +641,7 @@ export function ListingForm({
                   type="number"
                   min={0}
                   error={
-                    touched.variantPrice && v.name.trim() !== ""
+                    touched.variantPrice && isSent({ key, value: v, picked })
                       ? variantPriceError(v.price)
                       : undefined
                   }
@@ -623,7 +662,7 @@ export function ListingForm({
                       Kho hiện tại: <strong>{v.stock ?? 0}</strong>
                     </p>
                     <Input
-                      label={`Điều chỉnh tồn kho (${v.name})`}
+                      label={`Điều chỉnh tồn kho (${variantName(v.options ?? []) || v.name})`}
                       type="number"
                       step={1}
                       error={
@@ -648,7 +687,7 @@ export function ListingForm({
                     type="number"
                     min={0}
                     error={
-                      touched.variantStock && v.name.trim() !== ""
+                      touched.variantStock && isSent({ key, value: v, picked })
                         ? variantStockError(v.stock)
                         : undefined
                     }
@@ -680,7 +719,7 @@ export function ListingForm({
               size="sm"
               fullWidth="mobile"
               onClick={() =>
-                setRows([...rows, { key: newRowKey(), value: { name: "" } }])
+                setRows([...rows, { key: newRowKey(), value: { options: [] } }])
               }
             >
               Thêm phân loại

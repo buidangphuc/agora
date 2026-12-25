@@ -1,8 +1,8 @@
 # notification
 
 Go gRPC service (port `:50058`) that owns the in-app notification inbox, price-drop and
-back-in-stock alert subscriptions, and per-user notification preferences. It also runs three
-Kafka consumers that turn domain events into inbox notifications, and a fourth that erases a deleted user's rows. It is deployed in the root
+back-in-stock alert subscriptions, and per-user notification preferences. It also runs four
+Kafka consumers that turn domain events into inbox notifications, and a fifth that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
 It also delivers account mails (the links that confirm an email address and reset a password) through a sender port. The only
@@ -28,7 +28,7 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 | `UnsubscribeAlert` | Idempotent; an unknown or foreign id is a no-op success, an empty one `InvalidArgument`. |
 | `ListAlertSubscriptions` | Caller's subscriptions. |
 | `GetNotificationPrefs` | Stored prefs, or defaults when the user has none (`prefs.DefaultPrefs`). |
-| `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name) and `digest_freq`. |
+| `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name). |
 
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
@@ -59,23 +59,24 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the Vietnamese text (`internal/mail/template.go`) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
 | `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the carrier and the tracking code; without a code the body names the order instead. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
+| `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with the amount in xu, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
 `OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
-`ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
-missing ids) goes to the DLQ at once. Chat and order notifications honour the recipient's `type_enabled` pref (a type
+missing ids) goes to the DLQ at once. Chat, order and referral notifications honour the recipient's `type_enabled` pref (a type
 with no stored setting counts as enabled). Listing alerts, the low-stock notification and the moderation notice do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
-transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
+transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.referral`.
 
-The consumers always start with the service. Brokers are shared by all five; topic, DLQ and group are per consumer.
+The consumers always start with the service. Brokers are shared by all six; topic, DLQ and group are per consumer.
 
 ## Data
 
@@ -87,7 +88,7 @@ Database `notification_db` on the shared Postgres (user `notification_svc`). Mig
 |---|---|
 | `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`; index `(user_id, created_at DESC)`. |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
-| `notification_prefs` | One row per user: `prefs` JSONB, `digest_freq` int, `updated_at`; index on `digest_freq`. |
+| `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
 | `mock_mails` | Mails of the mock sender: `user_id`, `to_address`, `subject`, `body` (holds a live link), `created_at`. Deleted after 24 hours (at start and hourly) and on erasure. |
 | `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
@@ -168,7 +169,7 @@ make check UNIT=contexts/messaging/notification   # the gate: vet, lint, tests, 
 ```
 
 The Postgres tests start their own container through `packages/go/pkg/testkit`; they are skipped without Docker,
-except in `make check`, where they must run. There is no CI config of its own; `make check` is the local gate. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
+except in `make check`, where they must run. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
 to exist.
 
 ## Spec and verification
@@ -189,10 +190,7 @@ to exist.
 ## Known gaps
 
 - **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending and nobody can reset a password.
-- **No digest delivery.** `digest_freq` is stored and `BundleDigest` (`internal/prefs`) / `ListUsersByDigestFreq`
-  exist, but nothing calls them: no scheduler runs and no digest notification is ever produced.
-- **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.
-  `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
+- `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
 - **No scope checks.** Handlers only require a user principal; no RPC calls
   `RequireScopes`. The service trusts the gateway-forwarded principal metadata.
 - **Listing alerts ignore preferences.** Only chat and order notifications check `type_enabled`; low-stock ones do not either.

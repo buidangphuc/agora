@@ -26,9 +26,8 @@ func TestAddressHandler(t *testing.T) {
 		createRes, err := h.CreateAddress(ctx, &identityv1.CreateAddressRequest{
 			RecipientName: "Nguyen Van A",
 			Phone:         "0912345678",
-			City:          "Ha Noi",
-			District:      "Hoan Kiem",
-			Ward:          "Trang Tien",
+			Province:      identityv1.Province_PROVINCE_HA_NOI,
+			WardCode:      "00004",
 			Street:        "18 Trang Tien",
 			IsDefault:     true,
 		})
@@ -52,9 +51,8 @@ func TestAddressHandler(t *testing.T) {
 			Id:            createRes.Address.Id,
 			RecipientName: "Nguyen Van B",
 			Phone:         "0987654321",
-			City:          "Ha Noi",
-			District:      "Ba Dinh",
-			Ward:          "Kim Ma",
+			Province:      identityv1.Province_PROVINCE_HA_NOI,
+			WardCode:      "00004",
 			Street:        "100 Kim Ma",
 			IsDefault:     true,
 		})
@@ -91,7 +89,7 @@ func TestListAddressesReturnsOnlyTheCallersOwn(t *testing.T) {
 	as := func(id string) context.Context {
 		return withPrincipal(context.Background(), &commonv1.Principal{Id: id, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER})
 	}
-	created, err := h.CreateAddress(as("buyer-b2"), &identityv1.CreateAddressRequest{RecipientName: "B2", Phone: "0912345678", Street: "1 Le Loi", City: "Ha Noi"})
+	created, err := h.CreateAddress(as("buyer-b2"), &identityv1.CreateAddressRequest{RecipientName: "B2", Phone: "0912345678", Street: "1 Le Loi", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004"})
 	if err != nil {
 		t.Fatalf("CreateAddress: %v", err)
 	}
@@ -113,7 +111,7 @@ func TestUpdateAddressMovesTheOnlyDefaultFlag(t *testing.T) {
 	ctx := withPrincipal(context.Background(), &commonv1.Principal{Id: "buyer-default", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER})
 	create := func(isDefault bool) string {
 		t.Helper()
-		res, err := h.CreateAddress(ctx, &identityv1.CreateAddressRequest{RecipientName: "R", Phone: "0912345678", Street: "1 Le Loi", City: "Ha Noi", IsDefault: isDefault})
+		res, err := h.CreateAddress(ctx, &identityv1.CreateAddressRequest{RecipientName: "R", Phone: "0912345678", Street: "1 Le Loi", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", IsDefault: isDefault})
 		if err != nil {
 			t.Fatalf("CreateAddress: %v", err)
 		}
@@ -131,7 +129,7 @@ func TestUpdateAddressMovesTheOnlyDefaultFlag(t *testing.T) {
 		{first, true, []string{first}},
 		{first, false, nil},
 	} {
-		if _, err := h.UpdateAddress(ctx, &identityv1.UpdateAddressRequest{Id: step.id, RecipientName: "R", Phone: "0912345678", Street: "1 Le Loi", City: "Ha Noi", IsDefault: step.isDefault}); err != nil {
+		if _, err := h.UpdateAddress(ctx, &identityv1.UpdateAddressRequest{Id: step.id, RecipientName: "R", Phone: "0912345678", Street: "1 Le Loi", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", IsDefault: step.isDefault}); err != nil {
 			t.Fatalf("UpdateAddress: %v", err)
 		}
 		list, err := h.ListAddresses(ctx, &identityv1.ListAddressesRequest{})

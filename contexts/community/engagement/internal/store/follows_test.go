@@ -282,7 +282,7 @@ func TestFollows_UpsertKeepsCreatedAtAndSingleOwner(t *testing.T) {
 				t.Fatalf("feed after redelivery = %v, want [m l] (l keeps its first created_at)", got)
 			}
 
-			_ = r.UpsertSellerListing(ctx, "s2", "l", t1)
+			_ = r.UpsertSellerListing(ctx, "s2", "l", t1.Add(2*time.Hour))
 			if seller, found, err := r.ListingSeller(ctx, "l"); err != nil || !found || seller != "s2" {
 				t.Fatalf("owner of l = %q found=%v err=%v, want s2", seller, found, err)
 			}
@@ -293,8 +293,8 @@ func TestFollows_UpsertKeepsCreatedAtAndSingleOwner(t *testing.T) {
 				t.Fatalf("feed of the second seller's follower = %v, want [l]", got)
 			}
 
-			_ = r.RemoveSellerListing(ctx, "l")
-			if err := r.RemoveSellerListing(ctx, "l"); err != nil {
+			_ = r.RemoveSellerListing(ctx, "l", t1.Add(3*time.Hour))
+			if err := r.RemoveSellerListing(ctx, "l", t1.Add(3*time.Hour)); err != nil {
 				t.Fatal(err)
 			}
 			if got := feed("u2"); len(got) != 0 {

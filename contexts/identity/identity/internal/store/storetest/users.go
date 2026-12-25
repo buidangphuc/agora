@@ -13,12 +13,23 @@ import (
 
 // InMemoryUserRepository is a fake store for tests.
 type InMemoryUserRepository struct {
-	mu     sync.RWMutex
-	byName map[string]store.User
-	byID   map[string]store.User
-	tokens map[string]store.PasswordResetToken
+	mu       sync.RWMutex
+	byID     map[string]store.User
+	tokens   map[string]store.PasswordResetToken
+	throttle map[string]store.LoginThrottle
 
 	sessions *InMemorySessionRepository
+
+	Stats      store.AccountStats
+	StatsFrom  time.Time
+	StatsWeeks int
+}
+
+func (r *InMemoryUserRepository) AccountStats(_ context.Context, from time.Time, weeks int) (store.AccountStats, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.StatsFrom, r.StatsWeeks = from, weeks
+	return r.Stats, nil
 }
 
 // AttachSessions links this twin with a session twin (shared sessions, outbox and
@@ -32,22 +43,23 @@ func (r *InMemoryUserRepository) AttachSessions(s *InMemorySessionRepository) {
 
 func NewInMemoryUserRepository() *InMemoryUserRepository {
 	return &InMemoryUserRepository{
-		byName: make(map[string]store.User),
-		byID:   make(map[string]store.User),
-		tokens: make(map[string]store.PasswordResetToken),
+		byID:     make(map[string]store.User),
+		tokens:   make(map[string]store.PasswordResetToken),
+		throttle: make(map[string]store.LoginThrottle),
 	}
 }
 
 func (r *InMemoryUserRepository) Create(_ context.Context, u store.User) (store.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if _, ok := r.byName[u.Username]; ok {
-		return store.User{}, store.ErrConflict
+	for _, login := range []store.LoginID{{Phone: u.Phone}, {Email: strings.ToLower(u.Email)}} {
+		if _, ok := r.find(login); ok {
+			return store.User{}, store.ErrConflict
+		}
 	}
 	if u.Status == "" {
 		u.Status = store.StatusActive
 	}
-	r.byName[u.Username] = u
 	r.byID[u.ID] = u
 	return u, nil
 }
@@ -66,14 +78,95 @@ func (r *InMemoryUserRepository) CreateRegistered(ctx context.Context, u store.U
 	return out, nil
 }
 
-func (r *InMemoryUserRepository) GetByUsername(_ context.Context, username string) (store.User, error) {
+func (r *InMemoryUserRepository) find(login store.LoginID) (store.User, bool) {
+	for _, u := range r.byID {
+		if (login.Phone != "" && u.Phone == login.Phone) || (login.Email != "" && strings.ToLower(u.Email) == login.Email) {
+			return u, true
+		}
+	}
+	return store.User{}, false
+}
+
+func (r *InMemoryUserRepository) GetByLogin(_ context.Context, login store.LoginID) (store.User, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	u, ok := r.byName[username]
+	u, ok := r.find(login)
 	if !ok {
 		return store.User{}, store.ErrNotFound
 	}
 	return u, nil
+}
+
+func (r *InMemoryUserRepository) SetDisplayName(_ context.Context, userID, name string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.byID[userID]
+	if !ok || u.Status == store.StatusDeleted {
+		return store.ErrNotFound
+	}
+	u.DisplayName = name
+	r.store(u)
+	return nil
+}
+
+func (r *InMemoryUserRepository) LoginBlockedUntil(_ context.Context, key []byte) (time.Time, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.throttle[string(key)].BlockedUntil, nil
+}
+
+func (r *InMemoryUserRepository) RecordLoginFailure(_ context.Context, key []byte, now time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.throttle[string(key)] = r.throttle[string(key)].Failed(now)
+	return nil
+}
+
+func (r *InMemoryUserRepository) ClearLoginFailures(_ context.Context, keys ...[]byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, key := range keys {
+		delete(r.throttle, string(key))
+	}
+	return nil
+}
+
+func (r *InMemoryUserRepository) KnownLoginIP(_ context.Context, login store.LoginID, ip string, since time.Time) (bool, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	u, ok := r.find(login)
+	if !ok || ip == "" || r.sessions == nil {
+		return false, nil
+	}
+	r.sessions.mu.RLock()
+	defer r.sessions.mu.RUnlock()
+	for _, e := range r.sessions.logins {
+		if e.UserID == u.ID && e.Success && e.IP == ip && !e.CreatedAt.Before(since) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (r *InMemoryUserRepository) ListExpiredSuspensions(_ context.Context, now time.Time, after store.DueSuspension, limit int) ([]store.DueSuspension, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var due []store.DueSuspension
+	for _, u := range r.byID {
+		if u.Status != store.StatusSuspended || u.StatusUntil.IsZero() || u.StatusUntil.After(now) {
+			continue
+		}
+		if u.StatusUntil.After(after.Until) || (u.StatusUntil.Equal(after.Until) && u.ID > after.ID) {
+			due = append(due, store.DueSuspension{ID: u.ID, Until: u.StatusUntil})
+		}
+	}
+	sort.Slice(due, func(i, j int) bool {
+		if !due[i].Until.Equal(due[j].Until) {
+			return due[i].Until.Before(due[j].Until)
+		}
+		return due[i].ID < due[j].ID
+	})
+	return due[:min(limit, len(due))], nil
 }
 
 func (r *InMemoryUserRepository) GetByID(_ context.Context, id string) (store.User, error) {
@@ -200,32 +293,37 @@ func (r *InMemoryUserRepository) GetResetToken(_ context.Context, tokenHash stri
 
 func (r *InMemoryUserRepository) store(u store.User) {
 	r.byID[u.ID] = u
-	r.byName[u.Username] = u
 }
 
-// ListUsers returns users whose id equals query or whose username starts with it,
-// optionally filtered by status, ordered by username. The cursor is the last
-// username of the previous page.
-func (r *InMemoryUserRepository) ListUsers(_ context.Context, query, status, cursor string, limit int) ([]store.User, string, error) {
+// ListUsers is the twin of PostgresUserRepository.ListUsers.
+func (r *InMemoryUserRepository) ListUsers(_ context.Context, f store.UserFilter, cursor string, limit int) ([]store.User, string, error) {
 	limit = clampListLimit(limit)
+	createdAt, id, err := store.ParseUserCursor(cursor)
+	if err != nil {
+		return nil, "", err
+	}
+	before := func(u store.User, at time.Time, id string) bool {
+		return u.CreatedAt.Before(at) || (u.CreatedAt.Equal(at) && u.ID < id)
+	}
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	found, _ := r.find(f.Login)
 	var all []store.User
 	for _, u := range r.byID {
-		if query != "" && u.ID != query && !strings.HasPrefix(u.Username, query) {
+		if f.Query != "" && u.ID != f.Query && u.ID != found.ID && !strings.HasPrefix(strings.ToLower(u.DisplayName), strings.ToLower(f.Query)) {
 			continue
 		}
-		if status != "" && u.Status != status {
+		if f.Status != "" && u.Status != f.Status {
 			continue
 		}
-		if cursor != "" && u.Username <= cursor {
+		if cursor != "" && !before(u, createdAt, id) {
 			continue
 		}
 		all = append(all, u)
 	}
-	sort.Slice(all, func(i, j int) bool { return all[i].Username < all[j].Username })
+	sort.Slice(all, func(i, j int) bool { return before(all[j], all[i].CreatedAt, all[i].ID) })
 	if len(all) > limit {
-		return all[:limit], all[limit-1].Username, nil
+		return all[:limit], store.UserCursor(all[limit-1]), nil
 	}
 	return all, "", nil
 }

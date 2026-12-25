@@ -170,6 +170,181 @@ features:
         - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestPasswordResetLogsCarryNoPersonalData"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.units-the-data-is-complete-and-linked
+    title: "The data is complete and linked"
+    persona: buyer
+    priority: P1
+    summary: "The data is complete and linked (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the data files are checked"
+      - "Then there are 34 provinces and 3,321 wards with unique codes, each ward in one province, and 63 old provinces and 10,040 old wards that each lead to 1 to 5 known wards of one province of today"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_admin_units.py::test_every_current_unit_has_its_own_code"
+        - "tools/asdlc/tests/test_admin_units.py::test_every_old_ward_leads_to_current_wards"
+        - "tools/asdlc/tests/test_admin_units.py::test_an_old_province_leads_to_one_current_province"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-go-and-web-read-the-same-units
+    title: "Go and web read the same units"
+    persona: buyer
+    priority: P1
+    summary: "Go and web read the same units (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the Go package and the web module look up ward 00004 and an unknown ward"
+      - "Then both name \"Phường Ba Đình\" in province 1, and both know no ward for the unknown code"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestWardLookup"
+        - "packages/web/contract/src/admin-units.test.ts::finds a ward with its province"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-broken-unit-data-is-refused
+    title: "Broken unit data is refused"
+    persona: buyer
+    priority: P1
+    summary: "Broken unit data is refused (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the Go package reads data with a repeated code, a unit without a name or a province that is not in the enum"
+      - "Then it fails with an error that names the code"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestParseRefusesBrokenUnits"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-a-known-ward-is-stored-and-named
+    title: "A known ward is stored and named"
+    persona: buyer
+    priority: P1
+    summary: "A known ward is stored and named (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer creates an address with province 1 and ward 00004"
+      - "Then the stored address has both codes, and the answer has the names \"Hà Nội\" and \"Phường Ba Đình\""
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/address_units_test.go::TestAddressIsNamedFromItsCodes"
+        - "contexts/identity/identity/internal/store/address_pg_test.go::TestAddressUnits_Postgres"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-unknown-units-are-refused
+    title: "Unknown units are refused"
+    persona: buyer
+    priority: P1
+    summary: "Unknown units are refused (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer creates or updates an address without a province, with a province number that does not exist, without a ward, with an unknown ward, or with a ward of another province"
+      - "Then the call fails with `INVALID_ARGUMENT` and nothing is stored"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/address_units_test.go::TestAddressUnitsRefused"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-a-ward-belongs-to-exactly-one-province
+    title: "A ward belongs to exactly one province"
+    persona: buyer
+    priority: P1
+    summary: "A ward belongs to exactly one province (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When each of the 3,321 wards is checked with each of the 34 provinces"
+      - "Then it is accepted with its own province and with no other"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestEveryWardHasExactlyOneProvince"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-the-units-of-another-buyer-s-address-cannot-be-changed
+    title: "The units of another buyer's address cannot be changed"
+    persona: buyer
+    priority: P1
+    summary: "The units of another buyer's address cannot be changed (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer updates the address of another buyer with valid units"
+      - "Then the call fails with `NOT_FOUND` and the address keeps its units"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/address_ownership_pg_test.go::TestUpdateAddressOfAnotherUserIsNotFoundAndChangesNothing"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-a-seeded-address-outside-the-data-is-reported
+    title: "A seeded address outside the data is reported"
+    persona: buyer
+    priority: P1
+    summary: "A seeded address outside the data is reported (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the addresses of the seeds and of the end-to-end data are checked against `units.json`, and a copy has a ward of another province"
+      - "Then every address of the seeds passes, and the changed copy fails with its ward code"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/seed/tests/test_seed_addresses.py::test_seeded_addresses_use_known_units"
+        - "tools/seed/tests/test_seed_addresses.py::test_a_ward_of_another_province_is_reported"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-the-enum-is-the-list-of-provinces
+    title: "The enum is the list of provinces"
+    persona: buyer
+    priority: P1
+    summary: "The enum is the list of provinces (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the enum is compared with the provinces of the data"
+      - "Then both have the same 34 codes, and the name of each value is the name of its province without accents"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestProvinceEnumIsTheListOfProvinces"
+    notes: "address-administrative-units (identity-auth-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-address-messages-carry-codes-and-no-free-text
+    title: "Address messages carry codes and no free text"
+    persona: buyer
+    priority: P1
+    summary: "Address messages carry codes and no free text (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the descriptor test reads the three address messages"
+      - "Then each has `province` and `ward_code`, none has `ward`, `district` or `city`, the removed names and numbers are reserved, and the requests have no name of a unit"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/address_contract_test.go::TestAddressMessagesCarryCodes"
+    notes: "address-administrative-units (identity-auth-contract): VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.password-reset-only-an-account-with-a-confirmed-address-gets-a-mail
     title: "Password reset: Only an account with a confirmed address gets a mail"
     persona: guest
@@ -2012,6 +2187,54 @@ features:
     status: not-testable
     notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: identity `internal/authz` `TestScopesForUserUnknownStatusFailsClosed`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
 
+  - id: user-enforcement.login-enforcement-the-sweep-lifts-an-expired-suspension-without-a-login
+    title: "Login enforcement: The sweep lifts an expired suspension without a login"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the sweeper runs for a user suspended until one second ago, a user suspended until later, and a user who was banned after the list was read, while the first user logs in at the same time"
+      - "Then the first user is active with exactly one `UserStatusChanged` with the reason `suspension_expired`, and the other two are unchanged"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/suspension_sweep_pg_test.go::TestLiftExpiredSuspensionsSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.login-enforcement-a-user-that-fails-does-not-stop-the-sweep
+    title: "Login enforcement: A user that fails does not stop the sweep"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the lift of one of three due users fails"
+      - "Then the other two are lifted and the next sweep tries the failed one again"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/suspension_sweep_test.go::TestLiftExpiredSuspensionsGoesOnAfterAFailure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.login-enforcement-a-suspended-seller-is-back-after-the-sweep-without-a-login
+    title: "Login enforcement: A suspended seller is back after the sweep without a login"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement)."
+    entry_route: /
+    services: [identity, listing, gateway]
+    acceptance:
+      - "When a seller is suspended for a few seconds and does not log in"
+      - "Then after the next sweep the listings of the seller are public again"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/suspension_sweep.feature::Login enforcement: A suspended seller is back after the sweep without a login"
+
   - id: user-enforcement.user-enforcement-new-user-is-active
     title: "User enforcement: New user is active"
     persona: admin
@@ -2627,6 +2850,89 @@ features:
     notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: identity `internal/rpc` `TestListUsersRequiresAdminScope`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
 
   # ---- identity-session-retention (e2e-author; planned until the feature scenarios run green)
+
+  - id: account-statistics.account-numbers-weeks-turn-at-monday-midnight-in-vietnam
+    title: "Account numbers: Weeks turn at Monday midnight in Vietnam"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (account-statistics)."
+    entry_route: /admin/cockpit
+    services: [identity]
+    acceptance:
+      - "When accounts are created on Sunday at 16:59:59 UTC and at 17:00:00 UTC, one in a week two weeks later, and an admin, a labeler and an erased account in the first week"
+      - "Then the first account and the erased one count in the first week, the second in the next, the week between has 0, and the admin and the labeler count nowhere"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_stats_pg_test.go::TestAccountStatsWeeks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account-statistics.account-numbers-the-span-is-bounded
+    title: "Account numbers: The span is bounded"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (account-statistics)."
+    entry_route: /admin/cockpit
+    services: [identity]
+    acceptance:
+      - "When an admin asks for 0, 1, 26, 27 and -1 weeks"
+      - "Then the first three return 12, 1 and 26 weeks and the last two fail `INVALID_ARGUMENT`"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/account_stats_test.go::TestGetAccountStatsBounds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account-statistics.account-numbers-other-callers-are-refused
+    title: "Account numbers: Other callers are refused"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (account-statistics)."
+    entry_route: /admin/cockpit
+    services: [identity]
+    acceptance:
+      - "When a buyer, a service principal and an anonymous caller ask for the numbers"
+      - "Then the first two fail `PERMISSION_DENIED`, the last `UNAUTHENTICATED`, and nothing is read"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/account_stats_test.go::TestGetAccountStatsNeedsAdmin"
+        - "edge/gateway/internal/edge/account_stats_test.go::TestGetAccountStatsIsAdminOnlyAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account-statistics.account-numbers-the-latest-answer-counts
+    title: "Account numbers: The latest answer counts"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (account-statistics)."
+    entry_route: /admin/cockpit
+    services: [identity]
+    acceptance:
+      - "When one user accepts, one accepts and then refuses, one answers only for analytics, one does nothing, and one accepts and is erased"
+      - "Then the counts are 1 accepted, 1 refused and 2 without an answer"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/account_stats_pg_test.go::TestAccountStatsPersonalisation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account-statistics.account-numbers-new-accounts-and-answers-reach-the-admin
+    title: "Account numbers: New accounts and answers reach the admin"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (account-statistics)."
+    entry_route: /admin/cockpit
+    services: [identity, gateway, admin]
+    acceptance:
+      - "When three buyers sign up, one accepts personalisation, one refuses and one does nothing"
+      - "Then the numbers of the admin rise by at least three new accounts and by at least one in each of the three counts, and the cockpit shows the panel"
+    tags: [account-numbers, admin]
+    status: automated
+    covered_by: "admin/account_numbers.feature::Account numbers: New accounts and answers reach the admin"
 
   - id: session-retention.revoked-session-older-than-retention-is-deleted
     title: "Session retention: revoked session older than retention is deleted"
@@ -5172,7 +5478,7 @@ features:
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_RequiresWriteScope"
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_EnqueuesEvent"
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.a-buyer-becomes-a-seller
     title: "Seller onboarding: a buyer becomes a seller"
@@ -5193,7 +5499,7 @@ features:
       contract:
         - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCReturnsSellerToken"
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.acceptance-is-recorded
     title: "Seller onboarding: acceptance is recorded"
@@ -5212,7 +5518,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.the-refresh-token-is-unchanged
     title: "Seller onboarding: the refresh token is unchanged"
@@ -5355,11 +5661,11 @@ features:
       unit:
         - "edge/gateway/internal/edge/auth_become_seller_test.go::TestBecomeSellerRequiresUserPrincipalAnonymous"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: seller-onboarding.the-first-grant-emits-one-event
-    title: "Seller onboarding: the first grant emits one event"
+  - id: seller-onboarding.the-first-grant-is-stored-once
+    title: "Seller onboarding: the first grant is stored once"
     persona: buyer
     priority: P1
-    summary: "Seller onboarding: the first grant emits one event"
+    summary: "Seller onboarding: the first grant is stored once"
     entry_route: /
     services: [identity, gateway]
     preconditions:
@@ -5367,16 +5673,14 @@ features:
     api:
       exercised: [identity.v1.BecomeSeller]
     acceptance:
-      - "Seller onboarding: the first grant emits one event"
+      - "Seller onboarding: the first grant is stored once"
     tags: [auth, seller]
     status: not-testable
     tests:
-      contract:
-        - "contexts/identity/identity/internal/events/userrolegranted_test.go::TestBuildUserRoleGrantedEnvelope"
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentOneEvent"
-        - "contexts/identity/identity/internal/app/outbox_test.go::TestRelayedRecordCarriesKeyTopicAndHeaders"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentGrantsOnce"
+        - "contexts/identity/identity/internal/app/become_seller_test.go::TestBecomeSellerIsStoredAndAuditedOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.a-second-call-is-idempotent
     title: "Seller onboarding: a second call is idempotent"
@@ -5399,11 +5703,11 @@ features:
       integration:
         - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerSecondCallIsIdempotent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: seller-onboarding.concurrent-calls-emit-one-event
-    title: "Seller onboarding: concurrent calls emit one event"
+  - id: seller-onboarding.concurrent-calls-grant-once
+    title: "Seller onboarding: concurrent calls grant once"
     persona: buyer
     priority: P1
-    summary: "Seller onboarding: concurrent calls emit one event"
+    summary: "Seller onboarding: concurrent calls grant once"
     entry_route: /
     services: [identity, gateway]
     preconditions:
@@ -5411,12 +5715,12 @@ features:
     api:
       exercised: [identity.v1.BecomeSeller]
     acceptance:
-      - "Seller onboarding: concurrent calls emit one event"
+      - "Seller onboarding: concurrent calls grant once"
     tags: [auth, seller]
     status: not-testable
     tests:
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentGrantsOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.an-admin-restriction-after-onboarding-still-applies
     title: "Seller onboarding: an admin restriction after onboarding still applies"
@@ -5437,20 +5741,6 @@ features:
       unit:
         - "contexts/identity/identity/internal/identity/refresh_enforcement_test.go::TestRefreshRestrictedDropsListingWrite"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: seller-onboarding.a-failed-transaction-leaves-no-event
-    title: "Seller onboarding: a failed transaction leaves no event"
-    persona: buyer
-    priority: P1
-    summary: "Seller onboarding: a failed transaction leaves no event"
-    entry_route: /
-    services: [identity, gateway]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "Seller onboarding: a failed transaction leaves no event (unit-verified)"
-    tags: [auth, seller, unit]
-    status: not-testable
-    notes: "identity-seller-onboarding: unit-verified, see the VERIFIED BY line in the spec: identity `internal/store` `TestGrantSellerRollsBackOutbox`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
   - id: seller-onboarding.an-admin-restriction-is-not-bypassed-by-a-concurrent-call
     title: "Seller onboarding: an admin restriction is not bypassed by a concurrent call"
     persona: buyer
@@ -6673,6 +6963,25 @@ features:
     tags: [auth, buyer]
     status: automated
     covered_by: "identity/account_deletion_obligations.feature::Open order blocks deletion"
+
+  - id: identity.wallet-debt-blocks-deletion
+    title: "Wallet debt blocks deletion"
+    persona: seller
+    priority: P1
+    summary: "A seller whose paid-out sale was refunded cannot delete the account (change wallet-debt-blocks-deletion)"
+    entry_route: /
+    services: [identity, gateway, order, payment]
+    preconditions:
+      login: seller
+      data: Needs e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s).
+    api:
+      exercised: [identity.v1.PrivacyService.RequestAccountDeletion, identity.v1.PrivacyService.GetAccountDeletionStatus, payment.v1.RequestPayout, payment.v1.ResolvePayout, payment.v1.RefundPayment]
+    acceptance:
+      - "When a seller whose sale was paid out and then refunded calls `RequestAccountDeletion` with the correct password"
+      - "Then the call fails `FAILED_PRECONDITION` with the reason `WALLET_DEBT` and a message without an amount, and nothing is scheduled"
+    tags: [auth, seller, destructive]
+    status: automated
+    covered_by: "identity/account_deletion_obligations.feature::Wallet debt blocks deletion"
 
   - id: identity.typed-wrong-current-password
     title: "Typed values: A wrong current password is not a lost session"
@@ -9452,6 +9761,312 @@ features:
       integration:
         - "contexts/identity/identity/internal/store/password_pg_test.go::TestUpdatePasswordTxKeepsCallerSession"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-every-spelling-of-one-number-is-one-account
+    title: "Phone login: Every spelling of one number is one account"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a number is written with `0`, `84`, `+84`, `0084`, spaces, dots and hyphens"
+      - "Then every spelling gives the same stored number, and normalising a stored number changes nothing"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizePhoneSpellings"
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizePhoneIsIdempotent_Property"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-a-number-that-is-not-a-vietnamese-mobile-number-is-refused
+    title: "Phone login: A number that is not a Vietnamese mobile number is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` receives an empty number, a landline, a foreign number, 8 or 10 digits after the prefix, or letters"
+      - "Then each call fails `INVALID_ARGUMENT` with the reason `PHONE_INVALID` and creates no account"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizePhoneRefusals"
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestRegisterRefusesAnInvalidPhone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-one-number-has-one-account
+    title: "Phone login: One number has one account"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a second visitor registers a number that exists, in another spelling"
+      - "Then the call fails `ALREADY_EXISTS` with the reason `PHONE_TAKEN` and creates no account"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestRegisterRefusesATakenPhoneInAnySpelling"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-a-password-over-72-bytes-is-refused-at-sign-up-and-at-password-change
+    title: "Phone login: A password over 72 bytes is refused at sign-up and at password change"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` and `ChangePassword` receive a password of 73 bytes, and then one of 72 bytes"
+      - "Then the first fails `INVALID_ARGUMENT` and the second succeeds"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestPasswordOver72BytesIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-a-buyer-signs-in-with-the-phone-number-and-with-the-confirmed-address
+    title: "Phone login: A buyer signs in with the phone number and with the confirmed address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity, gateway]
+    acceptance:
+      - "When a buyer signs up with a phone number and an address, confirms the address and signs in with the number in another spelling and with the address in another case"
+      - "Then both logins open a session of the same account"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/phone_login.feature::Phone login: A buyer signs in with the phone number and with the confirmed address"
+
+  - id: auth.phone-login-an-unconfirmed-address-does-not-log-in
+    title: "Phone login: An unconfirmed address does not log in"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user logs in with the pending address and the right password"
+      - "Then the call fails with the same error as an unknown account"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestLoginByPhoneAndConfirmedEmailOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-known-and-unknown-identifiers-get-the-same-answers
+    title: "Login back-off: Known and unknown identifiers get the same answers"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When ten wrong passwords in a row are sent for a known phone number, an unknown one and a text that is neither, with the clock standing still"
+      - "Then each gets five times `UNAUTHENTICATED` and then `RESOURCE_EXHAUSTED`, and no password is compared during the block"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestLoginBackoffIsTheSameForUnknownIdentifiers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-the-block-doubles-and-ends
+    title: "Login back-off: The block doubles and ends"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a wrong password follows the end of each block"
+      - "Then the blocks last 1, 2, 4, 8, 16, 30 and 30 seconds, a call during a block changes none of them, and the right password succeeds once a block has ended and clears the count"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestLoginBackoffDoublesToThirtySeconds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-parallel-failures-are-all-counted
+    title: "Login back-off: Parallel failures are all counted"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When 20 failures of one identifier are stored at the same time"
+      - "Then the row counts 20"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/login_throttle_pg_test.go::TestRecordLoginFailureCountsParallelFailures"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-the-owner-signs-in-from-a-known-address
+    title: "Login back-off: The owner signs in from a known address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an identifier is blocked and the right password comes from an address that signed in to the account 29 days ago, from one that did so 31 days ago and from a new one"
+      - "Then only the first signs in"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestLoginBackoffSkipsAKnownAddress"
+      integration:
+        - "contexts/identity/identity/internal/store/login_throttle_pg_test.go::TestKnownLoginIPWindow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-a-password-reset-ends-the-block
+    title: "Login back-off: A password reset ends the block"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the phone number and the address of an account are blocked and the owner completes a password reset"
+      - "Then both identifiers sign in with the new password at once"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestPasswordResetEndsTheLoginBackoff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-the-gateway-slows-a-guesser-down
+    title: "Login back-off: The gateway slows a guesser down"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity, gateway]
+    acceptance:
+      - "When a caller sends wrong passwords for one account through the gateway without a pause"
+      - "Then the first answers are `unauthenticated`, a later one is `resource_exhausted`, and the right password signs in once the block has ended"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/phone_login.feature::Login back-off: The gateway slows a guesser down"
+
+  - id: auth.login-back-off-old-rows-are-purged
+    title: "Login back-off: Old rows are purged"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the session sweeper runs with rows whose last failure is 23 and 25 hours old"
+      - "Then only the older row is gone"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/login_throttle_pg_test.go::TestPurgeLoginThrottle"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-second-account-cannot-confirm-the-same-address
+    title: "Account email: A second account cannot confirm the same address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When two accounts request the same address in different case and both open their links, one after the other and at the same time"
+      - "Then exactly one account has the address confirmed and the other call fails `ALREADY_EXISTS` with the reason `EMAIL_TAKEN`"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/login_id_pg_test.go::TestConfirmEmailIsUniqueWithoutCase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-bounds-and-characters
+    title: "Display name: Bounds and characters"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a name of 1, 40 and 41 characters, one with a line break and one with a bidirectional override is set"
+      - "Then the first two are stored trimmed and the others fail `INVALID_ARGUMENT` and change nothing"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizeDisplayName"
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestUpdateMyProfile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-only-the-signed-in-user-changes-the-own-name
+    title: "Display name: Only the signed-in user changes the own name"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an anonymous caller and a service principal call `UpdateMyProfile`"
+      - "Then the first fails `UNAUTHENTICATED` at the gateway and the second `PERMISSION_DENIED`, and nothing changes"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_profile_test.go::TestUpdateMyProfileNeedsAUser"
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestUpdateMyProfile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-an-account-without-a-name-exposes-nothing
+    title: "Display name: An account without a name exposes nothing"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a service asks for the profile of an account with a phone number and an address and no display name"
+      - "Then the profile has an empty name"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/profile_test.go::TestGetPublicProfiles_NoLoginIsExposed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-a-buyer-sets-a-name-that-others-see
+    title: "Display name: A buyer sets a name that others see"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity, engagement, chat, gateway]
+    acceptance:
+      - "When a buyer sets a name on the account page, writes a review and a chat message, and a buyer without a name does the same"
+      - "Then the review and the message show the name of the first buyer and the neutral labels for the second"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/display_name.feature::Display name: A buyer sets a name that others see"
 
   - id: identity.labeler-role-seller-is-denied
     title: "Seller is denied"

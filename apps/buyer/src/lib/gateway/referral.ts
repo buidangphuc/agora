@@ -9,7 +9,7 @@
  */
 import "server-only";
 
-import { Timestamp } from "@bufbuild/protobuf";
+import type { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 
 import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
@@ -36,7 +36,7 @@ export interface ViewReferral {
   releasedXu: number;
 }
 
-export type ViewReferralRewardStatus = "PENDING" | "RELEASED" | "VOID";
+export type ViewReferralRewardStatus = "PENDING" | "HELD" | "RELEASED" | "VOID";
 
 export interface ViewReferralReward {
   id: string;
@@ -60,6 +60,7 @@ function dateToString(ts?: Timestamp): string {
 function mapStatus(s: ReferralRewardStatus): ViewReferralRewardStatus {
   if (s === ReferralRewardStatus.RELEASED) return "RELEASED";
   if (s === ReferralRewardStatus.VOID) return "VOID";
+  if (s === ReferralRewardStatus.HELD) return "HELD";
   return "PENDING";
 }
 
@@ -78,12 +79,6 @@ function mapReward(r: ReferralReward): ViewReferralReward {
     status: mapStatus(r.status),
     releaseAt: dateToString(r.releaseAt),
   };
-}
-
-/** Mint (or return the existing) referral code for the calling user. */
-export async function createReferralCode(): Promise<string> {
-  const res = await referral().createReferralCode({});
-  return res.code;
 }
 
 export async function getMyReferral(): Promise<ViewReferral> {

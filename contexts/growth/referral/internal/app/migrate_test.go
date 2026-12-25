@@ -70,8 +70,8 @@ func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
 	if err := app.Migrate(context.Background()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
-	if v, dirty := migVersion(t, url); v != 3 || dirty {
-		t.Fatalf("schema_migrations = (%d, dirty=%v), want (3, false)", v, dirty)
+	if v, dirty := migVersion(t, url); v != 6 || dirty {
+		t.Fatalf("schema_migrations = (%d, dirty=%v), want (6, false)", v, dirty)
 	}
 	for _, table := range migrateTables {
 		if !migTableExists(t, url, table) {
@@ -90,8 +90,8 @@ func TestMigrateUpIsIdempotent(t *testing.T) {
 			t.Fatalf("migrate up run %d: %v", i, err)
 		}
 	}
-	if v, dirty := migVersion(t, url); v != 3 || dirty {
-		t.Fatalf("schema_migrations = (%d, dirty=%v), want (3, false)", v, dirty)
+	if v, dirty := migVersion(t, url); v != 6 || dirty {
+		t.Fatalf("schema_migrations = (%d, dirty=%v), want (6, false)", v, dirty)
 	}
 }
 
@@ -187,6 +187,7 @@ func TestBootBinaryNeverMigrates(t *testing.T) {
 		"GRPC_PORT="+strconv.Itoa(port),
 		"LOG_LEVEL=error",
 		"OTEL_ENABLED=false",
+		"UPSTREAM_AUDIT_ADDR=127.0.0.1:1",
 	)
 	if err := cmd.Start(); err != nil {
 		cancel()

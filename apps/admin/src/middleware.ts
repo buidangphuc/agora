@@ -1,17 +1,18 @@
-import { createSessionMiddleware } from "@fe-platform/session";
+import { createSessionMiddleware, newRequestId } from "@fe-platform/session";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { labelerMayOpen } from "@/app/labelerGuard";
 
+import { logAccess } from "@/lib/access-log";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { isLabelerOnly } from "@/lib/gateway/scopes";
 import { adminSession, sessionCookieNames } from "@/lib/gateway/session-cookie";
 import { clientContextFrom } from "@fe-platform/gateway-server";
 
 const session = createSessionMiddleware(adminSession, {
-  refresh: async (refreshToken, client) => {
-    const result = await refreshSession(refreshToken, client);
+  refresh: async (refreshToken, client, requestId) => {
+    const result = await refreshSession(refreshToken, client, requestId);
     return {
       token: result.token,
       refreshToken: result.refreshToken || undefined,
@@ -40,7 +41,9 @@ function scopesOf(token: string | undefined): string[] | null {
 }
 
 export async function middleware(req: NextRequest) {
-  const res = await session(req);
+  const requestId = newRequestId();
+  logAccess(req, requestId);
+  const res = await session(req, requestId);
   const name = sessionCookieNames(req.headers).access;
   const token = res.cookies.get(name)?.value || req.cookies.get(name)?.value;
   const scopes = scopesOf(token);

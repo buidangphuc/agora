@@ -127,7 +127,7 @@ func verdictRecord(t testing.TB, eventID, typ, referee string) consume.Record {
 	case typeRejected:
 		payload = &referralv1.ReferralRejected{RefereeId: referee, Reason: referralv1.ReferralRejectReason_REFERRAL_REJECT_REASON_UNKNOWN_CODE}
 	default:
-		payload = &referralv1.ReferralRewardReleased{RewardId: "rw-1", ReferrerId: "inviter-1", RefereeId: referee, AmountXu: 10000}
+		payload = &referralv1.ReferralRewardReleased{RewardId: "rw-1", ReferrerId: "inviter-1", RefereeId: referee, AmountXu: 10000, ReleasedAt: timestamppb.New(t0)}
 	}
 	return consume.Record{Topic: referralTopic, Key: []byte(referee), Value: envelope(t, eventID, typ, payload)}
 }

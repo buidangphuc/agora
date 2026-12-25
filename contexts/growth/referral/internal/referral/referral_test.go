@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,7 +83,7 @@ func (f *fixture) invitee(t testing.TB, _, code, referee, order string, releaseA
 	}
 	err = f.repo.ApplyOrderCompleted(ctx, store.OrderCompletedInput{
 		EventID: "oc-" + order, OrderID: order, BuyerID: referee, CompletedAt: t0.Add(-time.Hour),
-		ReleaseAt: releaseAt, At: t0.Add(-time.Hour), RewardXU: 10000, LifetimeCap: 1000,
+		ReleaseAt: releaseAt, At: t0.Add(-time.Hour), OrderTotal: 500000, RewardXU: 10000, LifetimeCap: 1000,
 	})
 	if err != nil {
 		t.Fatalf("order %s: %v", order, err)
@@ -119,8 +120,8 @@ func TestCreateThenGetRoundtrip(t *testing.T) {
 		t.Fatal("expected a non-empty referral code")
 	}
 
-	if !regexp.MustCompile(`^REF[0-9a-f]{8}$`).MatchString(code) {
-		t.Fatalf("code %q does not match ^REF[0-9a-f]{8}$", code)
+	if !regexp.MustCompile(`^REF[0-9A-F]{8}$`).MatchString(code) {
+		t.Fatalf("code %q does not match ^REF[0-9A-F]{8}$", code)
 	}
 
 	// Idempotent: a second CreateCode returns the same code.
@@ -428,5 +429,24 @@ func TestMalformedCursorStartsAtZero(t *testing.T) {
 				t.Fatalf("cursor %q: row %d is %s, expected %s", cur, i, got[i].GetId(), first[i].GetId())
 			}
 		}
+	}
+}
+
+func TestAReferralCodeIsUpperCaseAndFoundInAnySpelling(t *testing.T) {
+	f := newFixture()
+	ctx := context.Background()
+	f.registerNow(t, "alice", "bob", "carol")
+	code, err := f.svc.CreateCode(ctx, "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code != strings.ToUpper(code) {
+		t.Errorf("code = %q, want upper case", code)
+	}
+	if err := f.svc.Redeem(ctx, "bob", " "+strings.ToLower(code)+" "); err != nil {
+		t.Errorf("redeem of the lower case code: %v", err)
+	}
+	if err := f.svc.Redeem(ctx, "carol", "  "); !errors.Is(err, referral.ErrEmptyCode) {
+		t.Errorf("redeem of a blank code = %v, want ErrEmptyCode", err)
 	}
 }

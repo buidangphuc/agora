@@ -37,7 +37,9 @@ Behaviour of `SearchListings`:
 
 - Page size default 10, max 50; the cursor is an integer offset (a non-numeric or negative cursor means 0). `SearchListings` and `ListSavedSearches` fail `InvalidArgument` `page out of range` when `offset + page size` exceeds 10000, before OpenSearch is called.
 - Default mode is HYBRID when `ENABLE_HYBRID_SEARCH=true` and the query is non-empty, otherwise LEXICAL.
-- Lexical: `multi_match` over `title^2` and `description` plus term and price filters. Both legs
+- Lexical: `title^2` and `description` as written, plus `title.folded` and `description.folded^0.5` (lowercase, ASCII
+  folding: 'dien thoai' finds 'Điện thoại'), plus term and price filters. The two scores add up, so the exact text ranks
+  before a word that differs only by its accents. `Suggest` reads the title in both forms too. Both legs
   share `buildFilterClauses`: the published-only default, and `in_stock="true"` as `stock > 0`
   (a listing with no projected stock does not match). Any other `in_stock` value is `InvalidArgument`.
 - Sort: `SORT_BY_NEWEST` is `created_at` desc (unknown last), ties by `id`; equal prices of
@@ -50,7 +52,7 @@ Behaviour of `SearchListings`:
 - Attribution: every `SearchListingsResponse` and `RunSavedSearchResponse` carries a fresh random 32-hex `request_id` and a
   `model_version` of `<mode>@<SEARCH_RANKER_VERSION>`, where mode is the leg that answered (`lexical`, `semantic`, `hybrid`, or
   `hybrid+rerank` when the reranker reordered the fused list; a fail-open answer reports the leg that served it). `RunSavedSearch`
-  always reports `lexical`.
+  runs the same search as `SearchListings`, with no `search_mode` and no sort, and reports its mode.
 - Semantic: embeds the query through modelserve `POST /embed`, then runs a `knn` query on `embedding`.
 - Hybrid: runs lexical and semantic concurrently, always `HYBRID_FUSION_WINDOW` candidates per leg
   so that pages never repeat or skip a listing, then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
@@ -86,6 +88,8 @@ Behaviour of `SearchListings`:
   is `InvalidArgument` (also in saved searches). `Facets.tags` and `Facets.skus` in the response carry the
   per-group buckets, counting listings; `label` is the name of the tag in the taxonomy (`tag_labels` and
   `sku_labels` on the document, `group:slug=name`), empty for a listing indexed without it.
+- Colour and size (`sku.color`, `sku.size`) come only from the variant options of the event, never from words. Their values and
+  labels are the list `contracts/variant-options`: another value is `InvalidArgument`, and the facets return all values instead of 12.
 - A price-range bucket carries `price_from` (inclusive) and `price_to` (exclusive); its key is an opaque id.
 
 Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in
@@ -96,7 +100,7 @@ principal `service-search`, scope `ai.classify`, 2 s deadline; required). The qu
 
 | Direction | Topic | Type | Key |
 |---|---|---|---|
-| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `search.indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
+| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `search.indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingStockChanged`; other types are ignored | not used by the handler |
 | Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
 | Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
 | Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `search.erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
@@ -115,10 +119,9 @@ Handling (`internal/events/listing.go`):
   search never returns; the listing upsert merges its values and clears `pending_at`. An event not newer than a
   tombstone is ignored; a newer one is kept on the tombstone as pending. The sweep also deletes documents with no
   `status` and a `pending_at` older than `TOMBSTONE_TTL`, never a document that has a `status`.
-- Deletes (`ListingChanged` / `ListingBaseInfoChanged` DELETED, `ListingStatusChanged` REJECTED)
-  write a tombstone `{id, status: deleted, version, tombstoned_at}`. A `ListingChanged` at or
+- Deletes (`ListingChanged` DELETED) write a tombstone `{id, status: deleted, version, tombstoned_at}`. A `ListingChanged` at or
   before the tombstone's version (or with no `occurred_at`) is ignored; a newer one replaces it.
-  Partial and stock updates never touch a tombstone. `status=deleted` is hidden by the
+  Stock updates never touch a tombstone. `status=deleted` is hidden by the
   published-only default and rejected as a filter.
 - `ListingChanged`: upsert, or delete when `CHANGE_TYPE_DELETED`. Title and description are
   embedded synchronously; on embed failure the document is indexed with `vector_pending=true`.
@@ -140,10 +143,6 @@ Handling (`internal/events/listing.go`):
   decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
   `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
   without `changed_at`.
-- `ListingBaseInfoChanged`: partial update of title, description, category, seller, status, and
-  re-embed; delete on `CHANGE_TYPE_DELETED`.
-- `ListingPricingChanged`: partial update of `price` (promotional price if on sale) and `currency`.
-- `ListingStatusChanged`: delete on `REJECTED`, otherwise partial update of `status`.
 - Offsets are committed only after a record is handled or parked. Each consumer polls one record
   at a time and retries it with exponential backoff (100 ms base, 30 s cap) for at most 25 s
   from its first failure (`RetryBudget` of `packages/go`), then the DLQ. If the DLQ write fails the
@@ -183,7 +182,6 @@ if `.env.example` and the config structs drift in either direction.
 | `OPENSEARCH_URL` | `http://localhost:9200` | required non-empty |
 | `OPENSEARCH_INDEX` | `listings` | |
 | `MODEL_SERVER_URL` | `http://localhost:8100` | modelserve base URL (embed, rerank); 2 s HTTP client timeout |
-| `EMBEDDING_DIM` | `384` | Declared but not read by any non-test code; the index mapping hardcodes 384 |
 | `ENABLE_HYBRID_SEARCH` | `true` | |
 | `ENABLE_RERANKER` | `false` | |
 | `HYBRID_FUSION_WINDOW` | `200` | |
@@ -214,11 +212,9 @@ if `.env.example` and the config structs drift in either direction.
 
 Whole stack (root of the repo): `docker compose up -d --build`. This starts `search-migrate`,
 `search`, `search-indexer`, OpenSearch and Redpanda.
-The root compose runs a `modelserve` (port 8100), but `MODEL_SERVER_URL` is not set
-for `search` there, so embeds fail and hybrid search degrades to lexical (new documents are
-indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warning per
-`VECTOR_SWEEP_INTERVAL`). To get semantic results, point
-`MODEL_SERVER_URL` at it (`e2e/compose/standing.yaml` does).
+The embeddings come from `modelserve`, which has a deterministic fake behind it (`tei-fake`), so hybrid search
+works but says nothing about real semantic quality. Without `modelserve`, search degrades to lexical: new documents
+are indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warning per `VECTOR_SWEEP_INTERVAL`.
 No `--profile jobs` is needed for this service.
 
 Standalone, from the repository root (`make` does not load the file, export its variables first; set
@@ -258,7 +254,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` in this directory (219 features: 13 `automated`, 206 `not-testable`), with
+- Feature manifest: `FEATURES.yaml` in this directory (232 features: 14 `automated`, 218 `not-testable`), with
   `automated` entries mapped to feature files in `e2e/tests/e2e/features/` (for example
   `search/search_attribution.feature`, `search/hybrid_retrieval.feature`).
 - Verify coverage: `make -C e2e features-check`; for an OpenSpec change,
@@ -279,6 +275,40 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
   purged (`TOMBSTONE_TTL`, default 14 days) can resurrect the listing. A replay from the start
   processes events in order, so the delete is re-applied and re-arms the tombstone.
 
+## Runbook: recreate the index
+
+An index created before the folded fields (`title.folded`, `description.folded`) still answers, but only for text with
+its accents: `EnsureIndex` cannot add an analyzer to an open index. Recreate it once. `_reindex` copies `_source`, so
+stock, sales, rating, vectors, tombstones and all version fields stay, and no topic is replayed (a replay can bring back
+purged listings).
+
+1. Stop `search-indexer` and `search`, so that nothing writes to the index or creates it too early.
+2. Copy the index to a temporary one and compare the counts. Continue only when `failures` is empty and both counts are equal:
+
+   ```bash
+   curl -X PUT "$OPENSEARCH_URL/listings-copy" -H 'Content-Type: application/json' -d '{"mappings":{"enabled":false}}'
+   curl -X POST "$OPENSEARCH_URL/_reindex?refresh=true" -H 'Content-Type: application/json' -d '{"source":{"index":"listings"},"dest":{"index":"listings-copy"}}'
+   curl "$OPENSEARCH_URL/listings/_count"
+   curl "$OPENSEARCH_URL/listings-copy/_count"
+   ```
+
+3. Delete the index and start `search`, which creates it with the new mapping:
+
+   ```bash
+   curl -X DELETE "$OPENSEARCH_URL/listings"
+   ```
+
+4. Copy the documents back, compare the counts again, start `search-indexer`, and delete the copy:
+
+   ```bash
+   curl -X POST "$OPENSEARCH_URL/_reindex?refresh=true" -H 'Content-Type: application/json' -d '{"source":{"index":"listings-copy"},"dest":{"index":"listings"}}'
+   curl "$OPENSEARCH_URL/listings/_count"
+   curl -X DELETE "$OPENSEARCH_URL/listings-copy"
+   ```
+
+Search answers errors between the steps 1 and 3 and misses listings until step 4 ends. For local demo data, dropping the
+index and seeding again is shorter.
+
 ## Gotchas
 
 - The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
@@ -286,16 +316,13 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `search-indexer` service must receive `DATABASE_URL`.
 - The indexer is ready (health service name `""`) only while each of its consumers reaches Kafka and can commit; `liveness` does not depend on Kafka, so an outage never restarts it. The query server has no Kafka check.
-- The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
+- The index mapping is created once; changing a field's type or analyzer needs a new index ("Runbook: recreate the index"; a new vector dimension also needs new vectors, so a replay of the topic). Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
 - Tags, nested SKUs and their names (`facet_tags`, `skus`, `tag_labels`, `sku_labels`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` handles the saved-search Postgres only and plays no part.
 - A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once ai is back.
 - Hybrid search fails open quietly (plain `log.Printf`); a missing modelserve shows up as lexical-only results, not errors.
 
 ## Known gaps
 
-- `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
-- `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
-- Root compose runs a `modelserve` but does not set `MODEL_SERVER_URL` for `search` (see Run locally).
 - In hybrid mode with more lexical matches than `HYBRID_FUSION_WINDOW`, `Total` is the lexical total, while the facets count the fused candidates (`fusedTotals` in `internal/retrieval/hybrid.go`).
 
 ## References

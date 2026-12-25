@@ -5,6 +5,7 @@ import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   PaymentRefundSource,
   PaymentStatus,
+  ProviderRefundStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
@@ -220,6 +221,7 @@ describe("SellerReturns refund state", () => {
           requestedAmount: requested,
           amount,
           reason: "return_refunded",
+          providerStatus: ProviderRefundStatus.SUCCEEDED,
         },
       ],
     });

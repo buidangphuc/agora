@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
 
@@ -40,13 +41,19 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure,   // analytics-experiment-reports
 		auditv1connect.AuditServiceQueryAuditLogProcedure,
 		engagementv1connect.EngagementServiceResolveDisputeProcedure,
-		engagementv1connect.EngagementServiceListDisputesProcedure,  // engagement-dispute-escalation
-		engagementv1connect.EngagementServiceHideReviewProcedure,    // HideReview is admin-gated
+		engagementv1connect.EngagementServiceListDisputesProcedure, // engagement-dispute-escalation
+		engagementv1connect.EngagementServiceHideReviewProcedure,   // HideReview is admin-gated
+		engagementv1connect.EngagementServiceUnhideReviewProcedure,
+		engagementv1connect.EngagementServiceListHiddenReviewsProcedure,
 		engagementv1connect.EngagementServiceListReportsProcedure,   // listing reports
 		engagementv1connect.EngagementServiceResolveReportProcedure, // listing reports
 		orderv1connect.OrderServiceForceFailSagaProcedure,
+		orderv1connect.OrderServiceListSellerCodFlagsProcedure,
+		orderv1connect.OrderServiceResolveSellerCodFlagProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
+		paymentv1connect.PaymentServiceListProviderRefundsProcedure,
+		paymentv1connect.PaymentServiceResolveProviderRefundProcedure,
 		verificationv1connect.VerificationServiceReviewKycProcedure,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure, // verification-kyc-documents
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure,  // verification-kyc-documents
@@ -55,11 +62,15 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
 		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
+		identityv1connect.AccountAdminServiceGetAccountStatsProcedure,
+		referralv1connect.ReferralServiceListHeldRewardsProcedure,
+		referralv1connect.ReferralServiceResolveHeldRewardProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
 		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure,
 		evalv1connect.LabelingServiceNextTaskProcedure,
 		evalv1connect.LabelingServiceSubmitLabelProcedure,
 		evalv1connect.EvalAdminServiceCreateBatchProcedure,
@@ -167,6 +178,7 @@ func TestPromotionAdminPolicyEntries(t *testing.T) {
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure,
 	}
 	adminOnly := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "order.admin"}}
 	promoAdmin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin", "promotion.admin"}}

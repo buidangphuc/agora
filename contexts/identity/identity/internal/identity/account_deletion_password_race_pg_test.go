@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/upstream"
@@ -34,12 +36,12 @@ func TestDeletionRequestThatCheckedAReplacedPasswordIsRefused_Postgres(t *testin
 			pool := identityPool(t)
 			users, sessions := store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool)
 			owner := newSvc(t, users, sessions)
-			registered, err := owner.Register(ctx, "alice", "old-password", "buyer")
+			registered, err := owner.Register(ctx, storetest.Phone("alice"), "old-password", "buyer")
 			if err != nil {
 				t.Fatalf("register: %v", err)
 			}
 			kept, _ := tokenPayload(t, registered.Token)["sid"].(string)
-			stolen, err := owner.Login(ctx, "alice", "old-password")
+			stolen, err := owner.Login(ctx, storetest.Phone("alice"), "old-password")
 			if err != nil {
 				t.Fatalf("second session: %v", err)
 			}

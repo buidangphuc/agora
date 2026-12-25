@@ -1,0 +1,28 @@
+import { Link } from "@fe-platform/ui/adapters/Link";
+
+const TABS = [
+  { key: "payouts", href: "/admin/payouts", label: "Rút tiền" },
+  { key: "refunds", href: "/admin/payouts/refunds", label: "Hoàn tiền" },
+] as const;
+
+export function PayoutTabs({
+  current,
+}: {
+  current: (typeof TABS)[number]["key"];
+}) {
+  return (
+    <nav aria-label="Tiền ra" className="flex gap-3 text-sm">
+      {TABS.map((tab) => (
+        <Link
+          key={tab.key}
+          href={tab.href}
+          variant={tab.key === current ? "primary" : "ghost"}
+          size="sm"
+          aria-current={tab.key === current ? "page" : undefined}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

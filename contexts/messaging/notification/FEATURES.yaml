@@ -2678,6 +2678,23 @@ features:
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesAreShownInVietnamTime`. Unit level; no e2e scenario."
 
+  - id: notification.cod-claims-the-buyer-hears-of-a-settlement-outside
+    title: "COD claims: The buyer hears of a settlement outside"
+    persona: buyer
+    priority: P2
+    summary: "COD claims: The buyer hears of a settlement outside (change cod-refund-abuse)"
+    entry_route: /account/orders
+    services: [notification]
+    acceptance:
+      - "When a `ReturnSettledOutside` event for buyer \"B1\" and order \"O1\" is delivered twice"
+      - "Then buyer \"B1\" has exactly one notification, which names the 7 days and links to the returns of the order"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestReturnSettledOutsideAsksTheBuyerOnce"
+    notes: "cod-refund-abuse (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification-order-work.order-work-the-zone-of-the-host-is-not-used-for-a-deadline
     title: "Order work: The zone of the host is not used for a deadline"
     persona: buyer
@@ -2691,3 +2708,71 @@ features:
     tags: [notification-order-work, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesDoNotFollowTheHostZone`. Unit level; no e2e scenario."
+
+  - id: referral-reward-notification.the-inviter-hears-about-a-reward-once
+    title: "Referral reward: The inviter hears about a reward once"
+    persona: buyer
+    priority: P1
+    summary: "Referral reward: The inviter hears about a reward once (change referral-review)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a `ReferralRewardReleased` of 10000 xu is delivered twice"
+      - "Then the inviter has one unread notification that names `10.000 xu`, links to `/account/referral` and does not name the invited account"
+    tags: [buyer-notifications]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/referral_test.go::TestAReleasedRewardNotifiesTheInviterOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: referral-reward-notification.verdicts-are-ignored
+    title: "Referral reward: Verdicts are ignored"
+    persona: buyer
+    priority: P1
+    summary: "Referral reward: Verdicts are ignored (change referral-review)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When `ReferralAttributed` and `ReferralRejected` arrive"
+      - "Then the handler succeeds and no notification is stored"
+    tags: [buyer-notifications]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/referral_test.go::TestVerdictsOfReferralsAreIgnored"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: referral-reward-notification.a-malformed-event-is-refused-for-good
+    title: "Referral reward: A malformed event is refused for good"
+    persona: buyer
+    priority: P1
+    summary: "Referral reward: A malformed event is refused for good (change referral-review)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a `ReferralRewardReleased` has an undecodable payload, no event id, no inviter or no amount"
+      - "Then the handler returns a permanent error and stores nothing"
+    tags: [buyer-notifications]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/referral_test.go::TestAMalformedRewardEventIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: referral-reward-notification.the-type-can-be-switched-off
+    title: "Referral reward: The type can be switched off"
+    persona: buyer
+    priority: P1
+    summary: "Referral reward: The type can be switched off (change referral-review)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the inviter switched promotion notifications off and a reward is released"
+      - "Then no notification is stored"
+    tags: [buyer-notifications]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/referral_test.go::TestARewardRespectsThePreferences"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

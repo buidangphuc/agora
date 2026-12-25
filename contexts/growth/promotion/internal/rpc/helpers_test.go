@@ -35,11 +35,8 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
-
-const outboxTable = "promotion_outbox"
 
 const testIdem = "idem_fixture_01"
 
@@ -83,29 +80,20 @@ func (o ownedListings) GetListing(_ context.Context, req *listingv1.GetListingRe
 
 func owned() ownedListings { return ownedListings{"l1": "seller-1", "l2": "seller-2"} }
 
-func noVoucherEvent(context.Context, store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }
-
-func noCampaignEvent(context.Context, store.FlashSaleCampaign) (outbox.Row, error) {
-	return outbox.Row{}, nil
-}
-
-func campaignRow(store.FlashSaleCampaign) (outbox.Row, error) { return outbox.Row{}, nil }
-
-func voucherRow(store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }
-
 type rigOpts struct {
 	listings     listing.Getter
 	audit        auditx.Writer
 	vouchers     store.VoucherRepository
 	reservations store.ReservationRepository
 	holds        func(*storefake.InMemoryFlashHoldRepository) store.FlashHoldRepository
-	voucherEvent func(context.Context, store.Voucher) (outbox.Row, error)
 	logger       *slog.Logger
 	payment      *paymentfake.Charger
 	flags        flags.Evaluator
+	xu           *rpc.XuHandler
 }
 
 type rig struct {
+	conn         *grpc.ClientConn
 	vc           promotionv1.VoucherServiceClient
 	fc           promotionv1.FlashSaleServiceClient
 	sub          promotionv1.SubscriptionServiceClient
@@ -135,9 +123,6 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	if o.reservations == nil {
 		o.reservations = storefake.NewInMemoryReservationRepositoryWithVouchers(o.vouchers)
 	}
-	if o.voucherEvent == nil {
-		o.voucherEvent = noVoucherEvent
-	}
 	if o.logger == nil {
 		o.logger = slog.New(slog.DiscardHandler)
 	}
@@ -151,8 +136,8 @@ func startRig(t *testing.T, o rigOpts) *rig {
 		holds = o.holds(memHolds)
 	}
 
-	voucherSvc := voucher.New(o.vouchers, o.reservations, gate, o.voucherEvent, o.logger)
-	flashSvc := flashsale.New(cf, holds, o.flags, o.listings, gate, noCampaignEvent, o.logger)
+	voucherSvc := voucher.New(o.vouchers, o.reservations, gate, o.logger)
+	flashSvc := flashsale.New(cf, holds, o.flags, o.listings, gate, o.logger)
 	if o.payment == nil {
 		o.payment = paymentfake.New()
 	}
@@ -165,8 +150,13 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	sh := rpc.NewSubscriptionHandler(subSvc, o.logger)
 	ah := rpc.NewSponsoredHandler(adSvc, o.logger)
 
-	conn := serve(t, o.logger, vh, fh, sh, ah)
+	if o.xu == nil {
+		o.xu = rpc.NewXuHandler(nil, 1, o.logger)
+	}
+
+	conn := serve(t, o.logger, vh, fh, sh, ah, o.xu)
 	return &rig{
+		conn:         conn,
 		vc:           promotionv1.NewVoucherServiceClient(conn),
 		fc:           promotionv1.NewFlashSaleServiceClient(conn),
 		sub:          promotionv1.NewSubscriptionServiceClient(conn),
@@ -183,14 +173,14 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	}
 }
 
-func serve(t *testing.T, logger *slog.Logger, vh *rpc.VoucherHandler, fh *rpc.FlashSaleHandler, sh *rpc.SubscriptionHandler, ah *rpc.SponsoredHandler) *grpc.ClientConn {
+func serve(t *testing.T, logger *slog.Logger, vh *rpc.VoucherHandler, fh *rpc.FlashSaleHandler, sh *rpc.SubscriptionHandler, ah *rpc.SponsoredHandler, xh *rpc.XuHandler) *grpc.ClientConn {
 	t.Helper()
 	hl, err := healthx.New(healthx.DefaultInterval, logger)
 	if err != nil {
 		t.Fatalf("healthx.New: %v", err)
 	}
 	srv := grpcx.NewServer(grpcx.ServerOptions{Logger: logger, Health: hl})
-	rpc.Register(srv, vh, fh, sh, ah)
+	rpc.Register(srv, vh, fh, sh, ah, xh)
 	lis := bufconn.Listen(1024 * 1024)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
@@ -253,7 +243,7 @@ func platformVoucher(code string, scope promotionv1.VoucherScope) *promotionv1.C
 	}
 }
 
-func newPostgres(t *testing.T) (*pgxpool.Pool, *outbox.Store) {
+func newPostgres(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
 	sub, err := fs.Sub(store.Migrations, "migrations")
@@ -268,20 +258,7 @@ func newPostgres(t *testing.T) (*pgxpool.Pool, *outbox.Store) {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	ob, err := outbox.NewStore(pool, outboxTable)
-	if err != nil {
-		t.Fatalf("outbox store: %v", err)
-	}
-	return pool, ob
-}
-
-func outboxCount(t *testing.T, pool *pgxpool.Pool) int {
-	t.Helper()
-	var n int
-	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM `+outboxTable).Scan(&n); err != nil {
-		t.Fatalf("count outbox: %v", err)
-	}
-	return n
+	return pool
 }
 
 func newCreateReq(listingID string) *promotionv1.CreateCampaignRequest {

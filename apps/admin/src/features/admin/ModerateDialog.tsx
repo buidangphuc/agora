@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 
+import {
+  DECISION_REASONS,
+  moderationReasonText,
+} from "@fe-platform/contract/views/moderation";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -14,15 +18,6 @@ import {
 } from "./moderationActions";
 
 export type FixedDecision = "reject" | "ban";
-
-const REASONS: [string, string][] = [
-  ["prohibited_item", "Hàng cấm"],
-  ["counterfeit", "Hàng giả"],
-  ["misleading", "Thông tin gây hiểu lầm"],
-  ["inappropriate", "Nội dung không phù hợp"],
-  ["duplicate", "Tin đăng trùng lặp"],
-  ["other", "Khác"],
-];
 
 const MAX_NOTE = 500;
 const fieldClass =
@@ -67,7 +62,7 @@ export function ModerateDialog({
       moderateListingAction(
         listingId,
         chosen as FixedDecision,
-        reason,
+        Number(reason),
         note.trim(),
       ),
     );
@@ -129,9 +124,9 @@ export function ModerateDialog({
             className={fieldClass}
           >
             <option value="">Chọn lý do</option>
-            {REASONS.map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
+            {DECISION_REASONS.map((r) => (
+              <option key={r} value={r}>
+                {moderationReasonText(r)}
               </option>
             ))}
           </select>

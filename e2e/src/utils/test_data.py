@@ -1,9 +1,8 @@
 """Environment-partitioned test data access (mirrors bds `TestDataManager`).
 
 Singleton that reads `test-data/<env>/*.json`, caches parsed files, and exposes
-typed lookups. Seeded accounts (`shopee_tech_mall`, `khach_hang_shopee`, ...) come
-from `users.json`; their password matches the seed script's `SEED_PASSWORD`. The admin's
-credentials come from env `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (default in
+typed lookups. Seeded accounts come from `users.json`; their password matches the seed script's `SEED_PASSWORD`. The admin's
+credentials come from env `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (default in
 users.json = the compose dev password).
 """
 
@@ -61,11 +60,11 @@ class TestDataManager:
 
 
 def _to_user(raw: dict) -> User:
-    username, password = raw["username"], raw["password"]
+    username, password = raw["identifier"], raw["password"]
     if raw["role"] == "admin":
         # The admin is seeded by the identity service from SEED_ADMIN_* (compose sets a dev
         # default); read the same env here so a non-default password still logs in.
-        username = os.environ.get("SEED_ADMIN_USERNAME") or username
+        username = os.environ.get("SEED_ADMIN_EMAIL") or username
         password = os.environ.get("SEED_ADMIN_PASSWORD") or password
     return User(username=username, password=password, role=raw["role"])
 

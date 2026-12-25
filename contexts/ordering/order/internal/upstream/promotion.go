@@ -77,3 +77,27 @@ func (c serviceFlashClient) CommitFlashSaleStock(ctx context.Context, req *promo
 func (c serviceFlashClient) ReleaseFlashSaleStock(ctx context.Context, req *promotionv1.ReleaseFlashSaleStockRequest, opts ...grpc.CallOption) (*promotionv1.ReleaseFlashSaleStockResponse, error) {
 	return c.FlashSaleServiceClient.ReleaseFlashSaleStock(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
 }
+
+type serviceXuClient struct {
+	promotionv1.XuServiceClient
+}
+
+func NewServiceXuClient(inner promotionv1.XuServiceClient) promotionv1.XuServiceClient {
+	return serviceXuClient{XuServiceClient: inner}
+}
+
+func (c serviceXuClient) GetXuBalance(ctx context.Context, req *promotionv1.GetXuBalanceRequest, opts ...grpc.CallOption) (*promotionv1.GetXuBalanceResponse, error) {
+	return c.XuServiceClient.GetXuBalance(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
+}
+
+func (c serviceXuClient) HoldXu(ctx context.Context, req *promotionv1.HoldXuRequest, opts ...grpc.CallOption) (*promotionv1.HoldXuResponse, error) {
+	return c.XuServiceClient.HoldXu(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
+}
+
+func (c serviceXuClient) BindXu(ctx context.Context, req *promotionv1.BindXuRequest, opts ...grpc.CallOption) (*promotionv1.BindXuResponse, error) {
+	return c.XuServiceClient.BindXu(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
+}
+
+func (c serviceXuClient) ReleaseXu(ctx context.Context, req *promotionv1.ReleaseXuRequest, opts ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
+	return c.XuServiceClient.ReleaseXu(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
+}

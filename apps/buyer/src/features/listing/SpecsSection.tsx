@@ -1,26 +1,39 @@
+import type { ViewVariant } from "@/lib/gateway/listings";
+import { VARIANT_OPTIONS } from "@fe-platform/contract/variant-options";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
-import { SelectedSku, SelectedStock } from "./SelectedSku";
+import { SelectedOption, SelectedSku, SelectedStock } from "./SelectedSku";
 
 /**
  * "Chi tiết" section (`#specs`, always rendered): a Descriptions specs block from
- * real fields only (category name, selected-variant stock and SKU) followed by the
+ * real fields only (category name, selected-variant options, stock and SKU) followed by the
  * description text. A row without data is omitted, never invented.
  */
 export function SpecsSection({
   categoryName,
   hasSku,
+  variants,
   description,
 }: {
   categoryName?: string;
   /** Whether any variant carries a SKU (the value itself is the client leaf). */
   hasSku: boolean;
+  variants: ViewVariant[];
   description: string;
 }) {
   const items = [
     ...(categoryName
       ? [{ key: "category", label: "Danh mục", children: categoryName }]
       : []),
+    ...VARIANT_OPTIONS.groups
+      .filter((g) =>
+        variants.some((v) => v.options.some((o) => o.group === g.id)),
+      )
+      .map((g) => ({
+        key: g.id,
+        label: g.label,
+        children: <SelectedOption group={g.id} />,
+      })),
     { key: "stock", label: "Kho hàng", children: <SelectedStock /> },
     ...(hasSku
       ? [{ key: "sku", label: "Mã SKU", children: <SelectedSku /> }]

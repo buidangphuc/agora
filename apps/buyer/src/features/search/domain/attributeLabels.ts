@@ -1,3 +1,8 @@
+import {
+  optionGroupLabel,
+  optionLabel,
+} from "@fe-platform/contract/variant-options";
+
 import type { ViewAttributeFacet, ViewFacets } from "@/lib/gateway/search";
 
 export const GROUP_LABELS: ReadonlyMap<string, string> = new Map([
@@ -8,8 +13,6 @@ export const GROUP_LABELS: ReadonlyMap<string, string> = new Map([
   ["capacity", "Dung lượng"],
   ["ram", "RAM"],
   ["power", "Công suất"],
-  ["color", "Màu sắc"],
-  ["size", "Kích cỡ"],
   ["style", "Kiểu dáng"],
   ["usage", "Nhu cầu sử dụng"],
   ["edition", "Phiên bản"],
@@ -17,7 +20,7 @@ export const GROUP_LABELS: ReadonlyMap<string, string> = new Map([
 ]);
 
 export function attributeGroupLabel(group: string): string {
-  return GROUP_LABELS.get(group) ?? group;
+  return optionGroupLabel(group) ?? GROUP_LABELS.get(group) ?? group;
 }
 
 function slugWords(slug: string): string {
@@ -25,11 +28,13 @@ function slugWords(slug: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : slug;
 }
 
-export function attributeLabel(bucket: {
-  key: string;
-  label?: string;
-}): string {
-  return bucket.label || slugWords(bucket.key);
+export function attributeLabel(
+  group: string,
+  bucket: { key: string; label?: string },
+): string {
+  return (
+    optionLabel(group, bucket.key) || bucket.label || slugWords(bucket.key)
+  );
 }
 
 export function selectedAttributeLabel(
@@ -43,7 +48,7 @@ export function selectedAttributeLabel(
   const bucket = groups
     .find((g) => g.group === group)
     ?.buckets.find((b) => b.key === slug);
-  return attributeLabel(bucket ?? { key: slug });
+  return attributeLabel(group, bucket ?? { key: slug });
 }
 
 /** `sku.color` -> { prefix: "sku", group: "color" }. */

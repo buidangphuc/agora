@@ -230,10 +230,10 @@ def test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspace, l
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
-    edit_map(workspace, lambda m: m["units"]["referral"].update(calls={"audit": ["UPSTREAM_AUDIT_ADDR"]}))
+    edit_map(workspace, lambda m: m["units"]["referral"]["calls"].update(search=["UPSTREAM_SEARCH_ADDR"]))
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
-    assert lines_with(run, "⚠️", "referral", "audit", "UPSTREAM_AUDIT_ADDR")
+    assert lines_with(run, "⚠️", "referral", "search", "UPSTREAM_SEARCH_ADDR")
 
 
 @pytest.mark.parametrize(

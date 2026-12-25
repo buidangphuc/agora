@@ -57,7 +57,7 @@ def _pay(w: OicWorld, buyer: Actor, *listings: str) -> str:
     oic.ensure_address(w, buyer)
     for name in listings:
         oic.add_to_cart(w, buyer, name, 1)
-    orders = oic.ok(oic.checkout(w, buyer)).get("orders", [])
+    orders = oic.ok(oic.checkout(w, buyer, method=oic.ONLINE)).get("orders", [])
     assert len(orders) == 1, f"one seller, one checkout -> one order, got {orders}"
     order_id = orders[0]["id"]
     oic.pay_order(w, buyer, order_id)

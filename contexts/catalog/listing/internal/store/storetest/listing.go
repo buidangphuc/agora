@@ -234,7 +234,7 @@ func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (sto
 		if !ok {
 			continue
 		}
-		v := store.Variant{ID: old.ID, ListingID: l.ID, Name: in.Name, SKU: in.SKU, Price: in.Price, ImageURL: in.ImageURL, Stock: old.Stock}
+		v := store.Variant{ID: old.ID, ListingID: l.ID, Name: in.Name, SKU: in.SKU, Price: in.Price, ImageURL: in.ImageURL, Options: in.Options, Stock: old.Stock}
 		if v.Stock, err = addStock(old.Stock, deltas[old.ID], r.outstandingLocked(l.ID, old.ID)); err != nil {
 			return store.Listing{}, err
 		}

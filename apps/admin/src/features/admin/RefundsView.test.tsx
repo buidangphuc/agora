@@ -1,0 +1,119 @@
+import { violations } from "@fe-platform/ui/testing/axe";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
+import {
+  ProviderRefundStatus,
+  UnmatchedMoneyReason,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+
+import { RefundsView } from "./RefundsView";
+import { refundPaidByHandAction, retryRefundAction } from "./refundActions";
+
+vi.mock("./refundActions", () => ({
+  retryRefundAction: vi.fn(),
+  refundPaidByHandAction: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
+
+const row = (over: Partial<ProviderRefundRow> = {}): ProviderRefundRow => ({
+  id: "r1",
+  amount: 5000,
+  status: ProviderRefundStatus.FAILED,
+  orderId: "order-1",
+  unmatchedReason: UnmatchedMoneyReason.UNSPECIFIED,
+  providerTxnId: "T1",
+  tries: 10,
+  lastErrorCode: "REFUSED",
+  paidByHand: false,
+  note: "",
+  createdAt: "2026-12-01T17:30:00.000Z",
+  ...over,
+});
+const show = (rows: ProviderRefundRow[], extra = {}) =>
+  render(<RefundsView rows={rows} nextCursor="" filter="failed" {...extra} />);
+const press = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("RefundsView", () => {
+  it("lists failed and unmatched money and offers a decision only on a failed one", async () => {
+    const { container } = show([
+      row(),
+      row({
+        id: "r2",
+        orderId: "",
+        status: ProviderRefundStatus.SUCCEEDED,
+        unmatchedReason: UnmatchedMoneyReason.DUPLICATE_PAYMENT,
+        lastErrorCode: "",
+      }),
+    ]);
+    const [, failed, loose] = screen.getAllByRole("row");
+    expect(failed).toHaveTextContent("₫5.000");
+    expect(failed).toHaveTextContent("Hoàn tiền của đơn hàng");
+    expect(failed).toHaveTextContent("10 lần thử, lỗi REFUSED");
+    expect(loose).toHaveTextContent("Người mua trả tiền hai lần");
+    expect(loose).toHaveTextContent("Đã hoàn");
+    expect(screen.getAllByRole("button", { name: "Gửi lại" })).toHaveLength(1);
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("links the tabs, the filters and the next page", () => {
+    show([row()], { nextCursor: "c1" });
+    const href = (name: string) =>
+      screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("Rút tiền")).toBe("/admin/payouts");
+    expect(href("Tiền không khớp đơn")).toBe(
+      "/admin/payouts/refunds?filter=unmatched",
+    );
+    expect(href("Trang sau")).toBe(
+      "/admin/payouts/refunds?filter=failed&cursor=c1",
+    );
+  });
+
+  it("sends a refund again", async () => {
+    vi.mocked(retryRefundAction).mockResolvedValue({ ok: true, message: "Đã" });
+    show([row()]);
+    await press("Gửi lại");
+    expect(retryRefundAction).toHaveBeenCalledWith("r1");
+    expect(toast.success).toHaveBeenCalledWith("Đã");
+  });
+
+  it("needs a note to record a payment by hand", async () => {
+    vi.mocked(refundPaidByHandAction).mockResolvedValue({
+      ok: true,
+      message: "Đã ghi",
+    });
+    show([row()]);
+    await press("Đã trả thủ công");
+    await press("Xác nhận đã trả tiền");
+    expect(refundPaidByHandAction).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Ghi chú"), {
+      target: { value: "CK 123" },
+    });
+    await press("Xác nhận đã trả tiền");
+    expect(refundPaidByHandAction).toHaveBeenCalledWith("r1", "CK 123");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the dialog open with the error when nothing changed", async () => {
+    vi.mocked(refundPaidByHandAction).mockResolvedValue({
+      ok: false,
+      error: "Gián đoạn",
+    });
+    show([row()]);
+    await press("Đã trả thủ công");
+    fireEvent.change(screen.getByLabelText("Ghi chú"), {
+      target: { value: "CK 123" },
+    });
+    await press("Xác nhận đã trả tiền");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Gián đoạn");
+  });
+});

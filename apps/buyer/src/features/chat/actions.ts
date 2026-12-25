@@ -64,21 +64,26 @@ export async function sendMessageAction(
   threadId: string,
   content: string,
   sellerId?: string,
-): Promise<{ ok: boolean; newThreadId?: string; message?: string }> {
+): Promise<{
+  ok: boolean;
+  messageId?: string;
+  newThreadId?: string;
+  message?: string;
+}> {
   try {
-    await sendMessage(threadId, content);
+    const sent = await sendMessage(threadId, content);
     revalidatePath(`/chat/${threadId}`);
     revalidatePath("/chat");
-    return { ok: true };
+    return { ok: true, messageId: sent.id };
   } catch {
     // If thread does not exist yet in DB (direct URL navigation), initialize thread then send
     try {
       const targetSeller = sellerId || threadId;
       const thread = await getOrCreateThread(targetSeller, "");
-      await sendMessage(thread.id, content);
+      const sent = await sendMessage(thread.id, content);
       revalidatePath(`/chat/${thread.id}`);
       revalidatePath("/chat");
-      return { ok: true, newThreadId: thread.id };
+      return { ok: true, messageId: sent.id, newThreadId: thread.id };
     } catch {
       return {
         ok: false,

@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { subscribeAction } from "@/features/seller/actions";
 import {
-  PlanTier,
+  type PlanTier,
   getEntitlements,
   getMySubscription,
   listPlans,
@@ -122,7 +122,7 @@ beforeEach(() => {
   vi.mocked(getEntitlements).mockResolvedValue({
     tier: 1 as PlanTier,
     tierText: "Miễn phí",
-    limits: { max_listings: "10" },
+    maxListings: { unlimited: false, count: 10 },
   });
 });
 
@@ -156,12 +156,36 @@ describe("SellerPlansPage", () => {
     );
   });
 
+  it.each([
+    [{ unlimited: false, count: 10 }, "Số tin tối đa: 10"],
+    [{ unlimited: false, count: 0 }, "Số tin tối đa: 0"],
+    [{ unlimited: true, count: 0 }, "Số tin tối đa: Không giới hạn"],
+  ])("shows the allowance %o as %s", async (maxListings, text) => {
+    vi.mocked(getEntitlements).mockResolvedValue({
+      tier: 1 as PlanTier,
+      tierText: "Miễn phí",
+      maxListings,
+    });
+    await renderPage();
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it("shows no allowance when it could not be read", async () => {
+    vi.mocked(getEntitlements).mockResolvedValue({
+      tier: 1 as PlanTier,
+      tierText: "Miễn phí",
+      maxListings: null,
+    });
+    await renderPage();
+    expect(screen.queryByText(/Số tin tối đa/)).toBeNull();
+  });
+
   it("shows period end and renewal for the current paid plan", async () => {
     vi.mocked(getMySubscription).mockResolvedValue(sub(2, true));
     vi.mocked(getEntitlements).mockResolvedValue({
       tier: 2 as PlanTier,
       tierText: "Pro",
-      limits: { max_listings: "100" },
+      maxListings: { unlimited: false, count: 100 },
     });
     await renderPage();
     const pro = cardOf("Pro");

@@ -1,0 +1,198 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+var (
+	ErrProviderRefundNotFound = errors.New("provider refund not found")
+	ErrRefundNotFailed        = errors.New("provider refund has not failed")
+	ErrRefundAboveReceipt     = errors.New("refunds would exceed the received amount")
+)
+
+type ProviderRefundStatus string
+
+const (
+	ProviderRefundRequested ProviderRefundStatus = "REQUESTED"
+	ProviderRefundSent      ProviderRefundStatus = "SENT"
+	ProviderRefundSucceeded ProviderRefundStatus = "SUCCEEDED"
+	ProviderRefundFailed    ProviderRefundStatus = "FAILED"
+)
+
+type ProviderRefund struct {
+	ID              string
+	Provider        string
+	ProviderTxnID   string
+	Amount          int64
+	Status          ProviderRefundStatus
+	ProviderRef     string
+	Tries           int
+	NextTryAt       time.Time
+	LastErrorCode   string
+	PaidByHand      bool
+	Note            string
+	CreatedAt       time.Time
+	PaymentID       string
+	OrderID         string
+	UnmatchedReason UnmatchedReason
+}
+
+type RefundTry struct {
+	Status      ProviderRefundStatus
+	ProviderRef string
+	ErrorCode   string
+	Tries       int
+	NextTryAt   time.Time
+}
+
+type RefundDecision struct {
+	Status     ProviderRefundStatus
+	PaidByHand bool
+	Note       string
+	DecidedBy  string
+	NextTryAt  time.Time
+}
+
+type ProviderRefundFilter struct {
+	Status        ProviderRefundStatus
+	UnmatchedOnly bool
+	AfterCreated  time.Time
+	AfterID       string
+}
+
+type ProviderRefundStore interface {
+	ClaimProviderRefund(ctx context.Context, now, next time.Time) (*ProviderRefund, error)
+	MarkRefundSent(ctx context.Context, id string) (bool, error)
+	SaveRefundTry(ctx context.Context, id string, t RefundTry) error
+	GetProviderRefund(ctx context.Context, id string) (ProviderRefund, error)
+	ListProviderRefunds(ctx context.Context, f ProviderRefundFilter, limit int) ([]ProviderRefund, int64, error)
+	DecideProviderRefund(ctx context.Context, id string, d RefundDecision) (ProviderRefund, error)
+}
+
+func UnmatchedRefundID(unmatchedID string) string { return "unmatched:" + unmatchedID }
+
+const providerRefundSelect = `SELECT p.id, p.provider, p.provider_txn_id, p.amount, p.status, p.provider_refund_ref, p.tries, p.next_try_at,
+	p.last_error_code, p.paid_by_hand, p.note, p.created_at, COALESCE(t.id, ''), COALESCE(t.order_id, ''), COALESCE(u.reason, '')
+	FROM provider_refunds p
+	LEFT JOIN payment_refunds r ON r.id = p.id AND p.unmatched_id IS NULL
+	LEFT JOIN unmatched_money u ON u.id = p.unmatched_id
+	LEFT JOIN payment_transactions t ON t.id = COALESCE(r.payment_id, u.transaction_id) `
+
+func requestProviderRefund(ctx context.Context, tx pgx.Tx, provider, txnID, id string, unmatchedID *string, amount int64) error {
+	var received, refunded int64
+	if err := tx.QueryRow(ctx, `SELECT amount FROM provider_receipts WHERE provider = $1 AND provider_txn_id = $2 FOR UPDATE`,
+		provider, txnID).Scan(&received); err != nil {
+		return fmt.Errorf("lock receipt of a refund: %w", err)
+	}
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM provider_refunds WHERE provider = $1 AND provider_txn_id = $2`,
+		provider, txnID).Scan(&refunded); err != nil {
+		return fmt.Errorf("sum refunds of a receipt: %w", err)
+	}
+	if refunded+amount > received {
+		return fmt.Errorf("%w: received %d, refunded %d, asked %d", ErrRefundAboveReceipt, received, refunded, amount)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO provider_refunds (id, provider, provider_txn_id, unmatched_id, amount, next_try_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`, id, provider, txnID, unmatchedID, amount, time.Unix(0, 0)); err != nil {
+		return fmt.Errorf("insert provider refund: %w", err)
+	}
+	return nil
+}
+
+func loadProviderRefunds(ctx context.Context, q DBTX, where string, args ...any) ([]ProviderRefund, error) {
+	rows, err := q.Query(ctx, providerRefundSelect+where, args...)
+	if err != nil {
+		return nil, fmt.Errorf("load provider refunds: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ProviderRefund, error) {
+		var p ProviderRefund
+		err := row.Scan(&p.ID, &p.Provider, &p.ProviderTxnID, &p.Amount, &p.Status, &p.ProviderRef, &p.Tries, &p.NextTryAt,
+			&p.LastErrorCode, &p.PaidByHand, &p.Note, &p.CreatedAt, &p.PaymentID, &p.OrderID, &p.UnmatchedReason)
+		return p, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan provider refunds: %w", err)
+	}
+	return out, nil
+}
+
+func (s *PgAttemptStore) ClaimProviderRefund(ctx context.Context, now, next time.Time) (*ProviderRefund, error) {
+	var id string
+	err := s.pool.QueryRow(ctx, `UPDATE provider_refunds SET next_try_at = $2 WHERE id = (
+			SELECT id FROM provider_refunds WHERE status IN ('REQUESTED', 'SENT') AND next_try_at <= $1
+			ORDER BY next_try_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
+		RETURNING id`, now, next).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("claim provider refund: %w", err)
+	}
+	p, err := s.GetProviderRefund(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+func (s *PgAttemptStore) MarkRefundSent(ctx context.Context, id string) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE provider_refunds SET status = 'SENT', updated_at = now()
+		WHERE id = $1 AND status IN ('REQUESTED', 'SENT')`, id)
+	if err != nil {
+		return false, fmt.Errorf("mark provider refund as sent: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+func (s *PgAttemptStore) SaveRefundTry(ctx context.Context, id string, t RefundTry) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE provider_refunds SET status = $2,
+			provider_refund_ref = CASE WHEN $3 = '' THEN provider_refund_ref ELSE $3 END,
+			last_error_code = $4, tries = $5, next_try_at = $6, updated_at = now()
+		WHERE id = $1 AND status IN ('REQUESTED', 'SENT')`, id, t.Status, t.ProviderRef, t.ErrorCode, t.Tries, t.NextTryAt); err != nil {
+		return fmt.Errorf("save provider refund try: %w", err)
+	}
+	return nil
+}
+
+func (s *PgAttemptStore) GetProviderRefund(ctx context.Context, id string) (ProviderRefund, error) {
+	found, err := loadProviderRefunds(ctx, s.pool, `WHERE p.id = $1`, id)
+	if err != nil {
+		return ProviderRefund{}, err
+	}
+	if len(found) == 0 {
+		return ProviderRefund{}, ErrProviderRefundNotFound
+	}
+	return found[0], nil
+}
+
+func (s *PgAttemptStore) ListProviderRefunds(ctx context.Context, f ProviderRefundFilter, limit int) ([]ProviderRefund, int64, error) {
+	const wanted = `WHERE ($1 = '' OR p.status = $1) AND (NOT $2 OR p.unmatched_id IS NOT NULL)`
+	var total int64
+	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM provider_refunds p `+wanted, string(f.Status), f.UnmatchedOnly).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count provider refunds: %w", err)
+	}
+	out, err := loadProviderRefunds(ctx, s.pool, wanted+` AND (p.created_at, p.id) > ($3, $4) ORDER BY p.created_at, p.id LIMIT $5`,
+		string(f.Status), f.UnmatchedOnly, f.AfterCreated, f.AfterID, limit)
+	return out, total, err
+}
+
+func (s *PgAttemptStore) DecideProviderRefund(ctx context.Context, id string, d RefundDecision) (ProviderRefund, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE provider_refunds SET status = $2, paid_by_hand = $3, note = $4, resolved_by = $5,
+			next_try_at = $6, tries = 0, updated_at = now()
+		WHERE id = $1 AND status = 'FAILED'`, id, d.Status, d.PaidByHand, d.Note, d.DecidedBy, d.NextTryAt)
+	if err != nil {
+		return ProviderRefund{}, fmt.Errorf("decide provider refund: %w", err)
+	}
+	p, err := s.GetProviderRefund(ctx, id)
+	if err != nil {
+		return ProviderRefund{}, err
+	}
+	if tag.RowsAffected() == 0 {
+		return ProviderRefund{}, ErrRefundNotFailed
+	}
+	return p, nil
+}

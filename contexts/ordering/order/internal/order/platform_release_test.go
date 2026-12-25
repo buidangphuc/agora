@@ -24,7 +24,7 @@ type platPromo struct {
 }
 
 func (p *platPromo) ValidateAndReserve(context.Context, *promotionv1.ValidateAndReserveRequest, ...grpc.CallOption) (*promotionv1.ValidateAndReserveResponse, error) {
-	return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "unused"}, nil
+	return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE}, nil
 }
 
 func (p *platPromo) CommitReservation(context.Context, *promotionv1.CommitReservationRequest, ...grpc.CallOption) (*promotionv1.CommitReservationResponse, error) {

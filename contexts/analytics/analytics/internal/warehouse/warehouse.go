@@ -248,6 +248,7 @@ const (
 	FactSellerUnfollowed = "seller_unfollowed"
 	FactReviewCreated    = "review_created"
 	FactReviewHidden     = "review_hidden"
+	FactReviewUnhidden   = "review_unhidden"
 )
 
 // EngagementFactRecord is one row of engagement_facts: a server-truth preference

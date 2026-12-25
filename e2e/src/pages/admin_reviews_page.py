@@ -15,6 +15,11 @@ DIALOG = "Ẩn đánh giá"
 CONFIRM = "Ẩn đánh giá"
 REASON_FIELD = "Lý do ẩn"
 HIDDEN_TOAST = "Đã ẩn đánh giá."
+SHOW = "Hiện lại"
+SHOW_DIALOG = "Hiện lại đánh giá"
+SHOW_REASON_FIELD = "Lý do hiện lại"
+SHOWN_TOAST = "Đã hiện lại đánh giá."
+NO_REVIEW = "Không có đánh giá nào."
 
 
 class AdminReviewsPage(BasePage):
@@ -34,6 +39,16 @@ class AdminReviewsPage(BasePage):
     @property
     def dialog(self) -> Locator:
         return self.page.get_by_role("dialog", name=DIALOG)
+
+    @property
+    def hidden_rows(self) -> Locator:
+        return self.page.locator("tbody tr").filter(
+            has=self.page.get_by_role("button", name=SHOW, exact=True)
+        )
+
+    @property
+    def show_dialog(self) -> Locator:
+        return self.page.get_by_role("dialog", name=SHOW_DIALOG)
 
     def row(self, comment: str) -> Locator:
         return self.rows.filter(has_text=comment)

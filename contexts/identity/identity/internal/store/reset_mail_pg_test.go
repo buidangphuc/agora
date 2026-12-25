@@ -39,7 +39,7 @@ func resetEnv(t testing.TB, user string) (*pgxpool.Pool, *store.PostgresUserRepo
 
 func askReset(t testing.TB, repo *store.PostgresUserRepository, username, mailID string, at time.Time) {
 	t.Helper()
-	if err := repo.CreateResetMail(context.Background(), username, resetMail(mailID, at), resetCap); err != nil {
+	if err := repo.CreateResetMail(context.Background(), store.LoginID{Phone: username}, resetMail(mailID, at), resetCap); err != nil {
 		t.Fatalf("CreateResetMail(%s, %s): %v", username, mailID, err)
 	}
 }
@@ -191,7 +191,7 @@ func TestCreateResetMailSkipsIneligibleAccounts(t *testing.T) {
 	seedUser(t, pool, "u-pending", "'{buyer}'")
 	execAll(t, pool, `UPDATE users SET pending_email = 'p@example.com' WHERE id = 'u-pending'`)
 	for _, name := range []string{"nobody", "u-deleted", "u-none", "u-pending"} {
-		if err := repo.CreateResetMail(context.Background(), name, resetMail("m-"+name, mailNow), resetCap); !errors.Is(err, store.ErrNotFound) {
+		if err := repo.CreateResetMail(context.Background(), store.LoginID{Phone: name}, resetMail("m-"+name, mailNow), resetCap); !errors.Is(err, store.ErrNotFound) {
 			t.Fatalf("%s: err = %v, want ErrNotFound", name, err)
 		}
 	}
@@ -213,7 +213,7 @@ func TestCreateResetMailRollsBackWhenEnqueueFails(t *testing.T) {
 	pool, repo := resetEnv(t, "u-rb")
 	bad := resetMail("m-1", mailNow)
 	bad.Enqueue = failingMailEnqueue
-	if err := repo.CreateResetMail(context.Background(), "u-rb", bad, resetCap); err == nil || errors.Is(err, store.ErrNotFound) {
+	if err := repo.CreateResetMail(context.Background(), store.LoginID{Phone: "u-rb"}, bad, resetCap); err == nil || errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("err = %v, want the enqueue failure", err)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM account_mails`); n != 0 {
@@ -231,7 +231,7 @@ func TestResetMailCapHoldsForConcurrentRequests(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 8 {
 		wg.Go(func() {
-			switch err := repo.CreateResetMail(context.Background(), "u-cap", resetMail(fmt.Sprintf("m-%d", i), mailNow), resetCap); {
+			switch err := repo.CreateResetMail(context.Background(), store.LoginID{Phone: "u-cap"}, resetMail(fmt.Sprintf("m-%d", i), mailNow), resetCap); {
 			case err == nil:
 				created.Add(1)
 			case errors.Is(err, store.ErrMailCapReached):
@@ -260,7 +260,7 @@ func TestResetMailCapCountsASlidingHour_Property(t *testing.T) {
 		run++
 		user := fmt.Sprintf("u-slide-%d", run)
 		seedPropertyUsers(context.Background(), t, pool, []string{user})
-		if _, err := pool.Exec(context.Background(), `UPDATE users SET email = 'a@example.com', email_verified_at = now() WHERE id = $1`, user); err != nil {
+		if _, err := pool.Exec(context.Background(), `UPDATE users SET email = id || '@example.com', email_verified_at = now() WHERE id = $1`, user); err != nil {
 			t.Fatal(err)
 		}
 		now := mailNow
@@ -273,7 +273,7 @@ func TestResetMailCapCountsASlidingHour_Property(t *testing.T) {
 					inWindow++
 				}
 			}
-			err := repo.CreateResetMail(context.Background(), user, resetMail(fmt.Sprintf("s-%d-%d", run, i), now), resetCap)
+			err := repo.CreateResetMail(context.Background(), store.LoginID{Phone: user}, resetMail(fmt.Sprintf("s-%d-%d", run, i), now), resetCap)
 			switch {
 			case inWindow >= 3 && !errors.Is(err, store.ErrMailCapReached):
 				t.Fatalf("request with %d mails in the hour = %v, want ErrMailCapReached", inWindow, err)

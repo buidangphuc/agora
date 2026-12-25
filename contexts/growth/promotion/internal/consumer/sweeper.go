@@ -9,11 +9,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 const (
 	sweepBatch = 100
 	retention  = 30 * 24 * time.Hour
+
+	clickDaysKept = 2
 )
 
 type Sweeper struct {
@@ -27,6 +30,7 @@ func NewSweeper(pool *pgxpool.Pool, cfg Config) *Sweeper {
 
 func (s *Sweeper) Sweep(ctx context.Context) (int, error) {
 	defer s.purgeImpressions(ctx)
+	defer s.purgeClickDays(ctx)
 	total := 0
 	for {
 		n, err := s.sweepBatch(ctx)
@@ -49,6 +53,13 @@ func (s *Sweeper) purgeImpressions(ctx context.Context) {
 		if ct.RowsAffected() < sweepBatch {
 			return
 		}
+	}
+}
+
+func (s *Sweeper) purgeClickDays(ctx context.Context) {
+	oldest := vntime.Day(s.cfg.now()).AddDate(0, 0, -clickDaysKept)
+	if _, err := s.pool.Exec(ctx, `DELETE FROM ad_click_days WHERE day < $1`, oldest); err != nil {
+		s.cfg.logger().ErrorContext(ctx, "ad click day purge failed", "err", err)
 	}
 }
 

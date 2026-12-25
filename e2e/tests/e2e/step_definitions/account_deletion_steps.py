@@ -7,13 +7,17 @@ Erasure scenarios run on the short-window stack (compose/account-deletion.overri
 
 from __future__ import annotations
 
+import re
 import time
+import uuid
 
 import httpx
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
+from src.api.services import address_units
 from tests.e2e.support import account_deletion_support as ad
+from tests.e2e.support import audit_support as aud
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_support as plp
 from tests.e2e.support import user_enforcement_support as ue
@@ -80,6 +84,47 @@ def buyer_open_order(world: World, name: str) -> None:
     _buyer_with_open_order(world, name)
 
 
+def _pay_out_everything(world: World, w: o.OicWorld, seller: o.Actor) -> None:
+    amount = plp.balance(w, seller)
+    assert amount > 0, plp.ledger(w, seller)
+    requested = o.post(
+        w,
+        seller,
+        plp.PAYMENT,
+        "RequestPayout",
+        {
+            "idempotencyKey": uuid.uuid4().hex,
+            "amount": amount,
+            "bankCode": "VCB",
+            "accountNumber": "0123456789",
+            "accountName": "NGUYEN VAN A",
+        },
+    )
+    o.ok(requested)
+    payouts = plp.payout_history(w, seller)
+    assert len(payouts) == 1, payouts
+    admin = o.Actor(username="admin", token=aud.admin_token(world), role="admin")
+    body = {"payoutId": payouts[0]["id"], "outcome": "PAYOUT_OUTCOME_COMPLETED"}
+    o.ok(o.post(w, admin, plp.PAYMENT, "ResolvePayout", body))
+
+
+@given(
+    parsers.parse(
+        'a signed-in seller "{name}" whose sale of {price:d} was paid out and then refunded'
+    )
+)
+def seller_in_debt(world: World, name: str, price: int) -> None:
+    w = _oic(world)
+    listing = f"L-{name}"
+    seller = plp.seller_with_listing(w, price, name=listing)
+    plp.ensure_verified(w, seller)
+    order_id = plp.credit_and_age(w, seller, plp.buyer(w, name=f"buyer-{name}"), listing, price)
+    _pay_out_everything(world, w, seller)
+    o.ok(plp.refund(w, seller, w.data["tx"][order_id], price))
+    assert plp.balance(w, seller) < 0, plp.ledger(w, seller)
+    _users(world)[name] = _from_actor(seller)
+
+
 # ── stack configuration ──────────────────────────────────────────────────────
 
 
@@ -108,9 +153,7 @@ def _address_and_sessions(world: World, name: str, user: dict) -> None:
             "recipientName": "Nguyen Van A",
             "phone": "0912345678",
             "street": "29 Lieu Giai",
-            "city": "Ha Noi",
-            "ward": "Phuong Lieu Giai",
-            "district": "Quan Ba Dinh",
+            **address_units(),
             "isDefault": True,
         },
         user["token"],
@@ -178,6 +221,15 @@ def names_orders(world: World) -> None:
     msg = ad.message_of(_resp(world))
     assert ad.names_category(msg, "open orders"), f"message does not name open orders: {msg!r}"
     assert ad.carries_reason(_resp(world), "OPEN_ORDERS"), _resp(world).text[:300]
+
+
+@then("the failure message names the wallet debt without an amount")
+def names_debt(world: World) -> None:
+    msg = ad.message_of(_resp(world))
+    assert ad.names_category(msg, "wallet debt"), f"message does not name the debt: {msg!r}"
+    assert not ad.names_category(msg, "wallet balance"), f"message names a balance: {msg!r}"
+    assert not re.search(r"\d", msg), f"message carries an amount: {msg!r}"
+    assert ad.carries_reason(_resp(world), "WALLET_DEBT"), _resp(world).text[:300]
 
 
 # ── then: sweeper ────────────────────────────────────────────────────────────

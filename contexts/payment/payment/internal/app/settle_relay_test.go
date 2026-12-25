@@ -24,7 +24,7 @@ type pendingOrders struct {
 func (pendingOrders) GetOrder(_ context.Context, req *orderv1.GetOrderRequest) (*orderv1.GetOrderResponse, error) {
 	return &orderv1.GetOrderResponse{Order: &orderv1.Order{
 		Id: req.GetId(), BuyerId: "buyer-1", SellerId: "seller-1", TotalAmount: 250000, Currency: "VND",
-		Status: orderv1.OrderStatus_ORDER_STATUS_PENDING,
+		Status: orderv1.OrderStatus_ORDER_STATUS_PENDING, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
 	}}, nil
 }
 

@@ -16,6 +16,20 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";
 
+const MISSING_MONEY = {
+  title: "Chưa nhận được tiền",
+  description:
+    "Báo cho Agora rằng người bán chưa trả tiền cho yêu cầu trả hàng này.",
+};
+const REFUSED_RETURN = {
+  title: "Khiếu nại lên Agora",
+  description: "Mô tả vì sao bạn không đồng ý với quyết định của người bán.",
+};
+
+function claimOf(ret: ViewOrderReturn) {
+  return ret.status === ReturnStatus.REJECTED ? REFUSED_RETURN : MISSING_MONEY;
+}
+
 /**
  * The returns tab body: each of the order's returns as Descriptions plus its
  * status, or Empty. There is no refund control here: the seller refunds, and
@@ -44,7 +58,7 @@ export function ReturnRequestSection({
   const [returns, addReturn] = useReturnState(initialReturns);
   const [open, setOpen] = useState(false);
   const [disputes, setDisputes] = useState<ViewDispute[]>(initialDisputes);
-  const [escalating, setEscalating] = useState<string | null>(null);
+  const [escalating, setEscalating] = useState<ViewOrderReturn | null>(null);
 
   const canEscalateReturn = (ret: ViewOrderReturn) =>
     ret.canEscalate &&
@@ -88,9 +102,9 @@ export function ReturnRequestSection({
               <Button
                 variant="outline"
                 fullWidth="mobile"
-                onClick={() => setEscalating(ret.id)}
+                onClick={() => setEscalating(ret)}
               >
-                Khiếu nại lên Agora
+                {claimOf(ret).title}
               </Button>
             )}
           </React.Fragment>
@@ -116,7 +130,11 @@ export function ReturnRequestSection({
         onCreated={addReturn}
       />
 
-      <OrderDisputeList disputes={disputes} failed={disputesFailed} />
+      <OrderDisputeList
+        disputes={disputes}
+        returns={returns}
+        failed={disputesFailed}
+      />
 
       {escalating !== null && (
         <EscalateDisputeModal
@@ -124,7 +142,8 @@ export function ReturnRequestSection({
           onClose={() => setEscalating(null)}
           orderId={orderId}
           sellerId={sellerId}
-          returnId={escalating}
+          returnId={escalating.id}
+          {...claimOf(escalating)}
           onCreated={(d) => setDisputes((cur) => [d, ...cur])}
         />
       )}

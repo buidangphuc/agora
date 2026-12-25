@@ -11,7 +11,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type duplicateOnCreate struct {
@@ -22,7 +21,7 @@ func (duplicateOnCreate) GetByCode(context.Context, string) (store.Voucher, erro
 	return store.Voucher{}, store.ErrVoucherNotFound
 }
 
-func (duplicateOnCreate) Create(context.Context, store.Voucher, func(store.Voucher) (outbox.Row, error)) (store.Voucher, error) {
+func (duplicateOnCreate) Create(context.Context, store.Voucher) (store.Voucher, error) {
 	return store.Voucher{}, fmt.Errorf("insert voucher: %w", store.ErrDuplicateCode)
 }
 
@@ -49,11 +48,10 @@ func TestCreateVoucherTypedDuplicateMapsToAlreadyExistsNamingCode_V18_V18c(t *te
 }
 
 func TestCreateVoucherTakenCodeNamesCodeField_V18(t *testing.T) {
-	pool, ob := newPostgres(t)
+	pool := newPostgres(t)
 	r := startRig(t, rigOpts{
-		vouchers:     store.NewPostgresVoucherRepository(pool, ob),
+		vouchers:     store.NewPostgresVoucherRepository(pool),
 		reservations: store.NewPostgresReservationRepository(pool),
-		voucherEvent: realVoucherEvent,
 	})
 	req := platformVoucher("DUP-NAMED", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
 	if _, err := r.vc.CreateVoucher(adminCtx(t), req); err != nil {

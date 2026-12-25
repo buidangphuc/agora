@@ -14,6 +14,7 @@ export function variant(
     price: 0,
     stock: 10,
     imageUrl: "",
+    options: [],
     ...over,
   };
 }

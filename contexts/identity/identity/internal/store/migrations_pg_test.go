@@ -18,15 +18,15 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql,0003_password_reset_mail.down.sql,0003_password_reset_mail.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql,0003_password_reset_mail.down.sql,0003_password_reset_mail.up.sql,0004_login_throttle.down.sql,0004_login_throttle.up.sql,0005_phone_login.down.sql,0005_phone_login.up.sql,0006_address_units.down.sql,0006_address_units.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	pool := latestPool(t)
 	tables := func() int {
 		return intOf(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
 	}
-	if got := tables(); got != 10 {
-		t.Fatalf("tables after up = %d, want 10", got)
+	if got := tables(); got != 11 {
+		t.Fatalf("tables after up = %d, want 11", got)
 	}
 	emailColumns := func() int {
 		return intOf(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'users' AND column_name LIKE '%email%'`)
@@ -39,6 +39,44 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	}
 	if got := mailColumn(); got != 1 {
 		t.Fatalf("password_reset_tokens.mail_id after up = %d, want 1", got)
+	}
+	loginColumns := func() string {
+		var names string
+		if err := pool.QueryRow(context.Background(), `SELECT COALESCE(string_agg(column_name, ',' ORDER BY column_name), '') FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = 'users' AND column_name IN ('phone', 'display_name', 'username')`).Scan(&names); err != nil {
+			t.Fatal(err)
+		}
+		return names
+	}
+	if got := loginColumns(); got != "display_name,phone" {
+		t.Fatalf("login columns after up = %s", got)
+	}
+	unitColumns := func() string {
+		var names string
+		if err := pool.QueryRow(context.Background(), `SELECT COALESCE(string_agg(column_name, ',' ORDER BY column_name), '') FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = 'user_addresses' AND column_name IN ('province_code', 'ward_code', 'ward', 'district', 'city')`).Scan(&names); err != nil {
+			t.Fatal(err)
+		}
+		return names
+	}
+	if got := unitColumns(); got != "province_code,ward_code" {
+		t.Fatalf("unit columns after up = %s", got)
+	}
+	seedUser(t, pool, "u-kept", "'{buyer}'")
+	execAll(t, pool, migrationSQL(t, "0006_address_units.down.sql"))
+	if got := unitColumns(); got != "city,district,ward" {
+		t.Fatalf("unit columns after down 0006 = %s", got)
+	}
+	execAll(t, pool, migrationSQL(t, "0005_phone_login.down.sql"))
+	if got := loginColumns(); got != "username" {
+		t.Fatalf("login columns after down 0005 = %s", got)
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE username = 'u-kept'`); n != 1 {
+		t.Fatal("down 0005 did not fill the username")
+	}
+	execAll(t, pool, migrationSQL(t, "0004_login_throttle.down.sql"))
+	if got := tables(); got != 10 {
+		t.Fatalf("tables after down 0004 = %d, want 10", got)
 	}
 	execAll(t, pool, migrationSQL(t, "0003_password_reset_mail.down.sql"))
 	if got := mailColumn(); got != 0 {
@@ -55,8 +93,11 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	execAll(t, pool, migrationSQL(t, "0001_init.up.sql"))
 	execAll(t, pool, migrationSQL(t, "0002_account_email.up.sql"))
 	execAll(t, pool, migrationSQL(t, "0003_password_reset_mail.up.sql"))
-	if got := tables(); got != 10 {
-		t.Fatalf("tables after the second up = %d, want 10", got)
+	execAll(t, pool, migrationSQL(t, "0004_login_throttle.up.sql"))
+	execAll(t, pool, migrationSQL(t, "0005_phone_login.up.sql"))
+	execAll(t, pool, migrationSQL(t, "0006_address_units.up.sql"))
+	if got := tables(); got != 11 {
+		t.Fatalf("tables after the second up = %d, want 11", got)
 	}
 }
 

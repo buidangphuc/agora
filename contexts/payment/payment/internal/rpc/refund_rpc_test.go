@@ -166,11 +166,15 @@ func TestListLedgerEntries_References(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	refs := map[string]string{}
+	refs := map[string]paymentv1.WalletTransactionType{}
 	for _, e := range res.GetEntries() {
-		refs[e.GetReferenceId()] = e.GetType()
+		refs[e.GetReferenceId()] = e.GetEntryType()
 	}
-	want := map[string]string{tx.GetId(): store.LedgerTypeOrderSettlement, "rpc:R1": store.LedgerTypeRefundDeduction, "rpc:R2": store.LedgerTypeRefundDeduction}
+	want := map[string]paymentv1.WalletTransactionType{
+		tx.GetId(): paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
+		"rpc:R1":   paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+		"rpc:R2":   paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+	}
 	if len(refs) != len(want) {
 		t.Fatalf("references %v, want %v", refs, want)
 	}

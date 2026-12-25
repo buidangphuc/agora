@@ -41,6 +41,8 @@ defaults are fixed in `infra/compose/infra.yaml`:
 | prometheus (profile `observability`) | `prom/prometheus:v2.55.1` | 9090 |
 | grafana (profile `observability`) | `grafana/grafana:11.0.0` | 3003; anonymous access and sign-up off; datasources `prometheus` and `EvalDB` (uid `eval-db`, role `eval_ro` on `eval_db`, password from `GRAFANA_EVAL_DB_PASSWORD`, default `eval_ro_local`); folder "LLM eval" provisioned read-only from `infra/observability/grafana/provisioning/dashboards/llm-eval/` (six dashboards) |
 | otel-collector (profile `observability`) | `otel/opentelemetry-collector-contrib:0.104.0` | 4317 (OTLP gRPC), 4318 (OTLP HTTP), 8889 (metrics) |
+| loki (profile `observability`) | `grafana/loki:3.7.0` | none; logs of the last 24 hours, read through the Grafana data source `Loki` |
+| alloy (profile `observability`) | `grafana/alloy:v1.12.0` | none; reads the container logs of this compose project from the Docker socket (`DOCKER_GID` = its group on Linux, default 0) |
 
 The compose comment ties the Qdrant pin to the `qdrant-client` 1.19 used by consumers;
 bump them together. There is no `.env.example` and no drift gate here.
@@ -51,9 +53,12 @@ The whole stack, from the repository root:
 
 ```bash
 docker compose up -d --build                                       # infra + every service
-OTEL_ENABLED=true docker compose --profile observability up -d   # plus Grafana, Prometheus, Jaeger, Kafka UI, OTel collector
+OTEL_ENABLED=true docker compose --profile observability up -d   # plus Grafana, Prometheus, Jaeger, Loki, Kafka UI, OTel collector
 docker compose --profile jobs run --rm recsys
 ```
+
+The spans and metrics of `ai` are off on their own. To see `gateway` and `ai` in one Jaeger trace, also set
+`AI_OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318` (OTLP over HTTP, not 4317).
 
 Infra only, from the repository root:
 

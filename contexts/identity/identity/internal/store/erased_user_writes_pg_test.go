@@ -19,11 +19,11 @@ func TestAWriteThatWaitsForTheErasureStoresNothing_Postgres(t *testing.T) {
 		stored string
 	}{
 		{"address", func(ctx context.Context, pool *pgxpool.Pool) error {
-			_, err := store.NewPostgresAddressRepository(pool).Create(ctx, store.Address{UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", City: "HCM"})
+			_, err := store.NewPostgresAddressRepository(pool).Create(ctx, store.Address{UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", Province: 79, WardCode: "26740"})
 			return err
 		}, `SELECT count(*) FROM user_addresses WHERE user_id = $1`},
 		{"password reset mail", func(ctx context.Context, pool *pgxpool.Pool) error {
-			return store.NewPostgresUserRepository(pool).CreateResetMail(ctx, user, resetMail("m", base), resetCap)
+			return store.NewPostgresUserRepository(pool).CreateResetMail(ctx, store.LoginID{Phone: user}, resetMail("m", base), resetCap)
 		}, `SELECT count(*) FROM account_mails WHERE user_id = $1`},
 		{"hand-off code", func(ctx context.Context, pool *pgxpool.Pool) error {
 			return store.NewPostgresHandoffRepository(pool).InsertHandoffCode(ctx, newCode("c", user, handoffSeller, base.Add(time.Minute)), handoffCap, base, nil)

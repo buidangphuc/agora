@@ -61,9 +61,10 @@ type Edge struct {
 	limiter       *rateLimiter
 	// trackLimiter is the collector's own bucket (nil = unlimited) so a beacon
 	// burst never drains the caller's RPC bucket.
-	trackLimiter   *rateLimiter
-	aiTimeout      time.Duration
-	streamMaxBytes int
+	trackLimiter    *rateLimiter
+	callbackLimiter *rateLimiter
+	aiTimeout       time.Duration
+	streamMaxBytes  int
 	// streamRevocationEvery is how often an open stream polls the revocation list.
 	streamRevocationEvery time.Duration
 	streamIdle            time.Duration
@@ -86,6 +87,11 @@ const defaultStreamMaxBytes = 16384
 // WithTrackLimit gives POST /api/track its own per-visitor bucket.
 func (e *Edge) WithTrackLimit(rps float64, burst int) *Edge {
 	e.trackLimiter = newRateLimiter(rps, burst)
+	return e
+}
+
+func (e *Edge) WithCallbackLimit(rps float64, burst int) *Edge {
+	e.callbackLimiter = newRateLimiter(rps, burst)
 	return e
 }
 

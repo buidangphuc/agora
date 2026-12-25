@@ -12,6 +12,7 @@ resources:
     memory: 256Mi
 env:
   GRPC_PORT: "50062"
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
 probes:
   livenessService: liveness
 migrate:

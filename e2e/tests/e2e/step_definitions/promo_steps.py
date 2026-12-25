@@ -72,9 +72,6 @@ def promo_buyer_qualifying_cart(world: World) -> None:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Ha Noi",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
     sf.cart.add_to_cart(listing_id=listing.listing_id, quantity=1)

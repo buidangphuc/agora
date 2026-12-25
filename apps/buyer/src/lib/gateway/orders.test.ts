@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -59,9 +60,10 @@ const protoOrder = {
     recipientName: "A",
     phone: "090",
     street: "1 Main",
-    ward: "W",
-    district: "D",
-    city: "HCM",
+    province: 79,
+    provinceName: "HCM",
+    wardCode: "26740",
+    wardName: "W",
   },
   items: [
     {
@@ -100,7 +102,7 @@ describe("orders gateway wrapper", () => {
       totalAmount: 120000,
       itemsSubtotal: 100000,
       shippingFee: 20000,
-      addressFull: "1 Main, W, D, HCM",
+      addressFull: "1 Main, W, HCM",
       recipientName: "A",
     });
     expect(res[0].items[0]).toMatchObject({ id: "it1", unitPrice: 50000 });
@@ -214,10 +216,10 @@ describe("orders gateway wrapper", () => {
     const order = stubOrder({
       calculateShippingFee: vi.fn().mockRejectedValue(new Error("down")),
     });
-    await expect(calculateShippingFee("HCM", 100000)).resolves.toBeNull();
+    await expect(calculateShippingFee(79, 100000)).resolves.toBeNull();
     // bounded by the 2000 ms call timeout
     expect(order.calculateShippingFee).toHaveBeenCalledWith(
-      { city: "HCM", itemsSubtotal: 100000n },
+      { province: 79, itemsSubtotal: 100000n },
       { timeoutMs: 2000 },
     );
   });
@@ -230,9 +232,10 @@ describe("orders gateway wrapper", () => {
         message: "",
       }),
     });
-    await expect(calculateShippingFee("Hà Nội", 350000)).resolves.toMatchObject(
-      { shippingFee: 20000, isFreeShipping: false },
-    );
+    await expect(calculateShippingFee(1, 350000)).resolves.toMatchObject({
+      shippingFee: 20000,
+      isFreeShipping: false,
+    });
   });
 
   it("Order lifecycle: cancel sends the reason code with the label", async () => {
@@ -355,7 +358,7 @@ describe("orders gateway wrapper", () => {
             scope: CheckoutVoucherScope.SHOP,
             sellerId: "s1",
             valid: true,
-            reason: "",
+            refusal: VoucherRefusal.UNSPECIFIED,
             discountAmount: 5000n,
           },
           {
@@ -363,7 +366,7 @@ describe("orders gateway wrapper", () => {
             scope: CheckoutVoucherScope.PLATFORM,
             sellerId: "",
             valid: false,
-            reason: "min spend",
+            refusal: VoucherRefusal.BELOW_MIN_SPEND,
             discountAmount: 0n,
           },
         ],
@@ -377,9 +380,10 @@ describe("orders gateway wrapper", () => {
           recipientName: "A",
           phone: "090",
           street: "1 Main",
-          ward: "W",
-          district: "D",
-          city: "HCM",
+          province: 79,
+          provinceName: "HCM",
+          wardCode: "26740",
+          wardName: "W",
         },
       }),
     });
@@ -424,7 +428,7 @@ describe("orders gateway wrapper", () => {
         scope: CheckoutVoucherScope.SHOP,
         sellerId: "s1",
         valid: true,
-        reason: "",
+        refusal: VoucherRefusal.UNSPECIFIED,
         discountAmount: 5000,
       },
       {
@@ -432,7 +436,7 @@ describe("orders gateway wrapper", () => {
         scope: CheckoutVoucherScope.PLATFORM,
         sellerId: "",
         valid: false,
-        reason: "min spend",
+        refusal: VoucherRefusal.BELOW_MIN_SPEND,
         discountAmount: 0,
       },
     ]);
@@ -446,9 +450,10 @@ describe("orders gateway wrapper", () => {
         recipientName: "A",
         phone: "090",
         street: "1 Main",
-        ward: "W",
-        district: "D",
-        city: "HCM",
+        province: 79,
+        provinceName: "HCM",
+        wardCode: "26740",
+        wardName: "W",
       },
     });
   });
@@ -496,9 +501,8 @@ describe("orders gateway wrapper", () => {
         recipientName: "A",
         phone: "090",
         street: "1 Main",
-        ward: "W",
-        district: "D",
-        city: "HCM",
+        province: 79,
+        wardCode: "26740",
       },
     });
     const [req, opts] = order.createOrder.mock.calls[0];
@@ -512,9 +516,8 @@ describe("orders gateway wrapper", () => {
         recipientName: "A",
         phone: "090",
         street: "1 Main",
-        ward: "W",
-        district: "D",
-        city: "HCM",
+        province: 79,
+        wardCode: "26740",
       },
     });
     expect(opts).toEqual({ headers: { "Idempotency-Key": "key-9" } });
@@ -549,10 +552,10 @@ describe("orders gateway wrapper", () => {
           message: "",
         }),
     });
-    await expect(calculateShippingFee("HCM", 1)).resolves.toMatchObject({
+    await expect(calculateShippingFee(79, 1)).resolves.toMatchObject({
       estimatedDeliveryAt: "2023-11-14T22:13:20.000Z",
     });
-    await expect(calculateShippingFee("HCM", 1)).resolves.toMatchObject({
+    await expect(calculateShippingFee(79, 1)).resolves.toMatchObject({
       estimatedDeliveryAt: null,
     });
   });

@@ -120,17 +120,27 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	provider, err := payment.NewProvider(mocks, payment.MockProviderOptions{
+		Secret: s.Provider.MockSecret, Store: store.NewPgMockProviderStore(pool),
+	})
+	if err != nil {
+		return err
+	}
+
 	svc, err := payment.NewService(
 		store.NewPostgresPaymentRepository(pool),
 		store.NewPostgresWalletRepository(pool),
 		orderClient,
 		logger,
 		store.NewPgTxWriter(pool, outStore),
+		store.NewPgAttemptStore(pool, outStore),
 		store.NewPostgresLedgerRepository(pool),
 		store.NewPostgresSettlementLedger(pool),
 		payment.WithPayoutHold(s.Payout.Window),
 		payment.WithCommissionRate(s.Commission.RateBps),
-		payment.WithProvider(payment.NewProvider(mocks)),
+		payment.WithProvider(provider),
+		payment.WithStatusCheckAfter(s.Provider.CheckAfter),
+		payment.WithRefundWaits(s.Provider.SweepInterval, s.Provider.RefundMaxWait),
 	)
 	if err != nil {
 		return err
@@ -157,6 +167,16 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		_, err := store.PurgeOutbox(ctx, outStore)
 		return err
 	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
+	sweep, err := lifecycle.Every(s.Provider.SweepInterval, svc.SweepPayments, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
+	refunds, err := lifecycle.Every(s.Provider.SweepInterval, svc.SweepRefunds, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err
 	}
@@ -204,5 +224,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, consumer, erasureConsumer))
 }

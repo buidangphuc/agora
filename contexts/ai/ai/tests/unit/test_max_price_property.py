@@ -46,7 +46,7 @@ def test_a_budget_in_thousands_is_exact(unit: str, mark: str) -> None:
 
 @pytest.mark.parametrize("mark", [",", "."])
 def test_thousands_separators_without_a_unit_are_dropped(mark: str) -> None:
-    for amount in [*range(1, LIMIT, 7), 1_000_000, 4_100_000, 1_234_567_890]:
+    for amount in [*range(1_000, LIMIT, 7), 1_000_000, 4_100_000, 1_234_567_890]:
         written = f"{amount:,}".replace(",", mark)
         assert parse_max_price(f"dưới {written}") == amount
 

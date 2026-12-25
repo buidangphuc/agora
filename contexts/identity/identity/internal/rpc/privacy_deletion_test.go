@@ -22,6 +22,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -69,7 +71,7 @@ func (r *delRepo) GetByID(_ context.Context, id string) (store.User, error) {
 	if _, ok := r.sessions[id]; !ok {
 		return store.User{}, store.ErrNotFound
 	}
-	return store.User{ID: id, Username: "name-" + id, PasswordHash: r.hash, Status: store.StatusActive}, nil
+	return store.User{ID: id, Phone: storetest.Phone("name-" + id), PasswordHash: r.hash, Status: store.StatusActive}, nil
 }
 
 func (r *delRepo) ScheduleDeletion(_ context.Context, userID, checkedHash, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
@@ -299,6 +301,17 @@ func TestRequestAccountDeletionWalletBalanceBlocks(t *testing.T) {
 	st := wantDelCode(t, err, codes.FailedPrecondition)
 	if !strings.Contains(strings.ToLower(st.Message()), "wallet balance") || regexp.MustCompile(`\d`).MatchString(st.Message()) || repo.pending("u-1") {
 		t.Fatalf("message %q pending=%v, want category wallet balance without any amount", st.Message(), repo.pending("u-1"))
+	}
+}
+
+// Scenario: Wallet debt blocks deletion
+func TestRequestAccountDeletionWalletDebtBlocks(t *testing.T) {
+	h, repo, ob := newDeletion(t, "u-1")
+	ob.payout["u-1"] = upstream.PayoutObligations{DebtBalance: 50000}
+	_, err := request(sessCtx("u-1", "sess-A"), h, delPassword)
+	st := wantDelCode(t, err, codes.FailedPrecondition)
+	if !strings.HasSuffix(st.Message(), ": wallet debt") || repo.pending("u-1") {
+		t.Fatalf("message %q pending=%v, want only the category wallet debt", st.Message(), repo.pending("u-1"))
 	}
 }
 

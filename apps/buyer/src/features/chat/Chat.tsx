@@ -21,7 +21,12 @@ import {
   searchMessagesAction,
   sendMessageAction,
 } from "./actions";
-import { addOlderPage, mergeNewestPage } from "./domain/messages";
+import {
+  addOlderPage,
+  mergeNewestPage,
+  settleSentMessage,
+} from "./domain/messages";
+import { startLiveThread } from "./liveThread";
 
 // Default fallback suggestions before the seller asks the AI copilot.
 const DEFAULT_COPILOT_REPLIES = [
@@ -135,6 +140,9 @@ export function Chat({
   }
 
   const activeThreadId = activeThread?.id;
+  const shownThreadId = useRef(activeThreadId);
+  shownThreadId.current = activeThreadId;
+  const initialThreadId = propActiveThread?.id ?? initialThreads[0]?.id;
 
   // A thread switch disarms the pending copilot "edited" event.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the thread changes
@@ -168,13 +176,14 @@ export function Chat({
 
   // Sync initial messages when props change
   useEffect(() => {
+    if (initialThreadId !== shownThreadId.current) return;
     setLoaded((prev) =>
       mergeNewestPage(prev, {
         messages: initialMessages,
         olderCursor: initialOlderCursor,
       }),
     );
-  }, [initialMessages, initialOlderCursor]);
+  }, [initialThreadId, initialMessages, initialOlderCursor]);
 
   useLayoutEffect(() => {
     const container = messagesContainerRef.current;
@@ -195,18 +204,11 @@ export function Chat({
     }
   }, [lastMessageId]);
 
-  // Periodic refresh messages for current active thread
   useEffect(() => {
     if (!activeThreadId) return;
-    const interval = setInterval(async () => {
-      try {
-        const newest = await fetchThreadMessagesAction(activeThreadId);
-        setLoaded((prev) => mergeNewestPage(prev, newest));
-      } catch {
-        // ignore polling error
-      }
-    }, 4000);
-    return () => clearInterval(interval);
+    return startLiveThread(activeThreadId, (newest) =>
+      setLoaded((prev) => mergeNewestPage(prev, newest)),
+    );
   }, [activeThreadId]);
 
   // Real message search through the gateway (the chat service SearchMessages),
@@ -248,12 +250,16 @@ export function Chat({
       window.history.replaceState(null, "", "/chat");
     }
     setOlderFailed(false);
-    setLoaded((prev) => ({ ...prev, olderCursor: "" }));
-    try {
-      setLoaded(await fetchThreadMessagesAction(t.id));
-    } catch {
-      setLoaded({ messages: [], olderCursor: "" });
-    }
+    shownThreadId.current = t.id;
+    setLoaded((prev) => ({
+      messages: prev.messages.filter((m) => !m.unsynced),
+      olderCursor: "",
+    }));
+    const page = await fetchThreadMessagesAction(t.id).catch(() => ({
+      messages: [],
+      olderCursor: "",
+    }));
+    if (shownThreadId.current === t.id) setLoaded(page);
   }
 
   async function handleLoadOlder() {
@@ -306,24 +312,31 @@ export function Chat({
         messageType: MessageType.TEXT,
         listingId: "",
         payload: "",
+        unsynced: true,
       };
       setLoaded((prev) => ({
         ...prev,
         messages: [...prev.messages, tempMsg],
       }));
 
-      const res = await sendMessageAction(
-        activeThread.id,
-        content,
-        activeThread.sellerId,
-      );
-      if (res.ok && res.newThreadId && res.newThreadId !== activeThread.id) {
-        const updatedThread = { ...activeThread, id: res.newThreadId };
-        setActiveThread(updatedThread);
-        setThreads((prev) => [
-          updatedThread,
-          ...prev.filter((item) => item.id !== activeThread.id),
-        ]);
+      let sentId: string | undefined;
+      try {
+        const res = await sendMessageAction(
+          activeThread.id,
+          content,
+          activeThread.sellerId,
+        );
+        sentId = res.messageId;
+        if (res.ok && res.newThreadId && res.newThreadId !== activeThread.id) {
+          const updatedThread = { ...activeThread, id: res.newThreadId };
+          setActiveThread(updatedThread);
+          setThreads((prev) => [
+            updatedThread,
+            ...prev.filter((item) => item.id !== activeThread.id),
+          ]);
+        }
+      } finally {
+        setLoaded((prev) => settleSentMessage(prev, tempMsg.id, sentId));
       }
     });
   }

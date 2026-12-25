@@ -38,7 +38,7 @@ var serviceOnlyScopes = []enforcedScope{
 	{"order.read", "order (GetOrder for a service principal, held by payment and engagement)"},
 	{"promotion.reserve", "promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-order)"},
 	{"audit.write", "audit (WriteAuditEvent; held by any audit-producing service)"},
-	{"identity.read", "identity (GetPublicProfiles for a service principal, held by notification)"},
+	{"identity.read", "identity (GetPublicProfiles for a service principal, held by notification, engagement and chat)"},
 	{"identity.mail", "identity AccountMailService IssueAccountMail (held by service-notification)"},
 	{"features.read", "analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-ai)"},
 	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-recsys, the recsys trainer)"},
@@ -186,6 +186,7 @@ func TestAccountEmailRPCClasses(t *testing.T) {
 		"AuthService/ResetPassword":           {public: true},
 		"AuthService/SetMyEmail":              {userOnly: true},
 		"AuthService/ResendEmailVerification": {userOnly: true},
+		"AuthService/UpdateMyProfile":         {userOnly: true},
 		"AccountMailService/IssueAccountMail": {},
 	} {
 		if got := authz.IsPublicRPC(prefix + rpc); got != want.public {

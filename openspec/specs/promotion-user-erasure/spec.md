@@ -58,7 +58,7 @@ event type.
 - **THEN** the reservation is refused as an inactive voucher and no quota is consumed
 
 #### Scenario: PRO-9 A voucher owner cannot trigger erasure through the API
-- **WHEN** a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to `promotion.events`
+- **WHEN** a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to another topic
 - **THEN** the voucher API denies the call with `PERMISSION_DENIED` where it is routed, nothing is erased, and only records read from `identity.events` ever drive erasure
 - **VERIFIED BY**: contexts/growth/promotion/internal/consumer TestErasureOnlyFromIdentityEvents
 
@@ -119,3 +119,26 @@ The erasure SHALL store the lowercase hex HMAC-SHA256 of the user id in `promoti
 - **WHEN** a seller is erased after the renewal sweep selected the subscription
 - **THEN** the sweep reports no error for that seller
 - **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/renewal_erased_test.go` `TestTheRenewalSweepGoesOnWhenASellerWasErasedMeanwhile`
+
+### Requirement: The erasure deletes the xu account
+
+On `UserErased` `promotion` SHALL delete the xu account, lots and entries of the user in the erasure transaction. A check-in with a token that is still valid SHALL get `NOT_FOUND` with `user not found`, and a released reward that arrives later SHALL count as handled; neither SHALL create an account.
+
+#### Scenario: PRO-20 Nothing brings an erased xu account back
+- **WHEN** a user with a check-in and a reward is erased, and then a new reward event and a check-in of that user arrive
+- **THEN** no account, lot or entry of the user exists, the event is not dead-lettered and the check-in answers `NOT_FOUND`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/xu_reward_test.go` `TestNothingBringsAnErasedXuAccountBack`
+
+#### Scenario: PRO-21 The accounts of other users stay
+- **WHEN** a user is erased while another user has xu
+- **THEN** the balance and the entries of the other user are unchanged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/xu_reward_test.go` `TestNothingBringsAnErasedXuAccountBack`
+
+### Requirement: The holds of an erased user lose the user
+
+On `UserErased` `promotion` SHALL empty `user_id` in the xu holds of the user and delete their lots in the erasure transaction. A later release of such a hold SHALL be answered as done, return 0 xu and create no account.
+
+#### Scenario: PRO-22 A late release after the erasure books nothing
+- **WHEN** a user with a bound hold is erased and the hold is released afterwards
+- **THEN** the release answers success with 0 xu, the hold is closed without a user id, and no account, lot or entry exists
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/xu_hold_pg_test.go` `TestAReleaseAfterTheErasureBooksNothing`

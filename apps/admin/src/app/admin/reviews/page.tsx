@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { ReviewsView } from "@/features/admin/ReviewsView";
 import { parseReviewParams } from "@/features/admin/domain/reviewParams";
-import { listReviews } from "@/lib/gateway/reviews";
+import { listHiddenReviews, listReviews } from "@/lib/gateway/reviews";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Đánh giá sản phẩm",
-  description: "Xem và ẩn đánh giá của một tin đăng.",
+  description: "Xem, ẩn và hiện lại đánh giá của một tin đăng.",
   referrer: "no-referrer",
 };
 
@@ -47,7 +47,9 @@ export default async function ReviewsPage({
   const params = parseReviewParams(sp);
   if (!params.listing) return <ReviewsView {...params} total={0} rows={[]} />;
 
-  const result = await listReviews(params.listing, params.rating, params.page);
+  const result = params.hidden
+    ? await listHiddenReviews(params.listing, params.page)
+    : await listReviews(params.listing, params.rating, params.page);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/reviews", sp);
     return null;

@@ -31,7 +31,7 @@ func TestBundleDiscountKeepsEveryLineAtOrAboveZero(t *testing.T) {
 }
 
 func TestPlatformDiscountOfBillionDongShopsIsSplitBySubtotal(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 5_000_000_000, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 5_000_000_000, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 4_000_000_000},
 		{sellerID: "B", itemsSubtotal: 6_000_000_000},
 	}})
@@ -41,7 +41,7 @@ func TestPlatformDiscountOfBillionDongShopsIsSplitBySubtotal(t *testing.T) {
 }
 
 func TestPlatformDiscountRestMovesToTheNextShopWithRoom(t *testing.T) {
-	r := quoteSvc(t).quoteCheckout(quoteInput{city: quoteCity, platformDiscount: 1_799_999, groups: []quoteGroupInput{
+	r := quoteSvc(t).quoteCheckout(quoteInput{province: quoteProvince, platformDiscount: 1_799_999, groups: []quoteGroupInput{
 		{sellerID: "A", itemsSubtotal: 600_000},
 		{sellerID: "B", itemsSubtotal: 600_000},
 		{sellerID: "C", itemsSubtotal: 600_000},

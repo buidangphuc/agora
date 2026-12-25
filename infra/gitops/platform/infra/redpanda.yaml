@@ -14,6 +14,19 @@
 #                             (parks retries-exhausted purchase relays).
 #   • order.events — PRODUCE: allow ONLY principal order; deny all other producers
 #                             (the GA4 purchase relay trusts it; ga4-relay is consume-only).
+#   • listing.events — PRODUCE: allow ONLY principal listing.
+#                             CONSUME: allow groups search.indexer, engagement.feed, notification.listing,
+#                             analytics.listing-attrs, analytics.listing-replay.
+#   • identity.events — PRODUCE: allow ONLY principal identity (a forged UserErased deletes data).
+#                             CONSUME: allow groups <unit>.erasure of chat, engagement, eval, listing, notification,
+#                             order, payment, promotion, recsys, referral and search; ai.user-erasure,
+#                             analytics.user-erasure, analytics.ga4-relay-erasure, listing.identity,
+#                             notification.account-mail, promotion.identity, referral.identity,
+#                             verification.identity; and gateway, which reads without a group.
+#   • engagement.events — PRODUCE: allow ONLY principal engagement.
+#                             CONSUME: allow groups order.dispute, search.indexer, analytics.engagement.
+#   • referral.events — PRODUCE: allow ONLY principal referral.
+#                             CONSUME: allow group promotion.referral.
 # Mirrors the network-layer default-deny in chart NetworkPolicy: only the
 # rightful writer reaches the topic, closing the "any workload forges a settle
 # event" path. mTLS/SASL rollout is the tracked follow-up (ADR-0010).
@@ -81,10 +94,10 @@ spec:
 #   payment.events   produced by payment (outbox)      consumed by order (+ .dlq)
 #   order.events     produced by order (outbox)        consumed by notification, analytics (+ .dlq)
 #   analytics.ga4-relay.dlq  owner: analytics (ga4-relay parks retries-exhausted records)
-#   chat.events      produced by chat                  consumed by notification (+ .dlq)
+#   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
-#   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist)
-#   promotion.events, analytics.events — producers/consumers per their services
+#   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist) and the erasure consumers
+#   analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -109,7 +122,7 @@ spec:
                        order.events order.events.dlq order.events.payment-settlement.dlq \
                        chat.events chat.events.dlq \
                        listing.events listing.events.dlq \
-                       identity.events promotion.events analytics.events referral.events \
+                       identity.events analytics.events referral.events \
                        engagement.events engagement.events.analytics.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 || true
               done
@@ -117,8 +130,9 @@ spec:
               rpk topic create analytics.ga4-relay.dlq -X brokers="$BROKERS" -p 1 -r 1 -c retention.ms=604800000 || true
               rpk topic alter-config analytics.ga4-relay.dlq --set retention.ms=604800000 -X brokers="$BROKERS"
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
-                       referral.identity.dlq referral.order.dlq \
+                       identity.events.referral-signup.dlq order.events.referral.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
+                       referral.events.notification.dlq \
                        identity.events.search.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \

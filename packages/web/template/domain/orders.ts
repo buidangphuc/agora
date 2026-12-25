@@ -37,7 +37,7 @@ export function toOrderView(o: Order): OrderView {
     trackingNumber: o.trackingNumber,
     recipient: a?.recipientName ?? "",
     address: a
-      ? [a.street, a.ward, a.district, a.city].filter(Boolean).join(", ")
+      ? [a.street, a.wardName, a.provinceName].filter(Boolean).join(", ")
       : "",
     items: o.items.map((i) => ({
       title: i.title,

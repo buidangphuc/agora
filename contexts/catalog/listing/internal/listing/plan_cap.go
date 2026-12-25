@@ -13,7 +13,7 @@ func (s *ListingService) WithEntitlements(p EntitlementsPort) *ListingService {
 
 func (s *ListingService) createLimit(ctx context.Context, sellerID string) (int64, error) {
 	if s.ent == nil {
-		return -1, nil
+		return unlimited, nil
 	}
 	e, err := s.ent.Get(ctx, sellerID)
 	if err != nil {

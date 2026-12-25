@@ -77,7 +77,7 @@ func exportEnv(t *testing.T, logger *slog.Logger, exports ...store.UserExport) (
 
 func baseExport(id string) store.UserExport {
 	return store.UserExport{
-		Account:      store.ExportAccount{UserID: id, Username: "name-" + id, Roles: []string{"buyer"}, Status: "ACTIVE", CreatedAt: exportT0},
+		Account:      store.ExportAccount{UserID: id, Phone: "name-" + id, Roles: []string{"buyer"}, Status: "ACTIVE", CreatedAt: exportT0},
 		Addresses:    []store.Address{},
 		Sessions:     []store.Session{},
 		LoginHistory: []store.LoginEvent{},
@@ -135,7 +135,7 @@ func rawObj(t *testing.T, doc map[string]json.RawMessage, key string) map[string
 // Scenario: E1 Export lists every identity-held record of the caller
 func TestExportMyDataListsAllRecords(t *testing.T) {
 	e := baseExport("u-1")
-	e.Addresses = []store.Address{{ID: "a-1", UserID: "u-1", City: "Hanoi"}, {ID: "a-2", UserID: "u-1", City: "Hue"}}
+	e.Addresses = []store.Address{{ID: "a-1", UserID: "u-1", Province: 79, WardCode: "26740"}, {ID: "a-2", UserID: "u-1", Province: 79, WardCode: "26740"}}
 	e.Sessions = []store.Session{{ID: "s-1", CreatedAt: exportT0}, {ID: "s-2", CreatedAt: exportT0}, {ID: "s-3", CreatedAt: exportT0}}
 	e.LoginHistory = loginEvents(5, 10)
 	for i := 0; i < 4; i++ {
@@ -153,6 +153,9 @@ func TestExportMyDataListsAllRecords(t *testing.T) {
 	}
 	if got := rawObj(t, doc, "account")["user_id"]; got != "u-1" {
 		t.Errorf("account.user_id = %v", got)
+	}
+	if a := rawArr(t, doc, "addresses")[0]; a["province_code"] != "79" || a["province"] != "Hồ Chí Minh" || a["ward_code"] != "26740" || a["ward"] != "Phường Sài Gòn" {
+		t.Errorf("address = %v, want codes and names of its units", a)
 	}
 	var ver int
 	if err := json.Unmarshal(doc["schema_version"], &ver); err != nil || ver != 1 {
@@ -178,7 +181,7 @@ func TestExportMyDataExcludesCredentialsAndPinsKeys(t *testing.T) {
 		ID: "s-1", CreatedAt: exportT0, RefreshHash: "RTOKHASH-9f3a", PrevRefreshHash: "PREVHASH-77b1",
 		RefreshExpiresAt: exportT0.Add(time.Hour), UserStatus: "STATUS-REASON-LEAK",
 	}}
-	e.Account.Username = "plain"
+	e.Account.Phone = "plain"
 	h, _ := exportEnv(t, nil, e)
 	resp, _ := doExport(t, h, "u-1")
 	for _, secret := range []string{"RTOKHASH-9f3a", "PREVHASH-77b1", "password", "hash", "handoff", "status_reason", "STATUS-REASON-LEAK"} {
@@ -209,7 +212,7 @@ func TestExportMyDataExcludesCredentialsAndPinsKeys(t *testing.T) {
 	var doc map[string]json.RawMessage
 	_ = json.Unmarshal(resp.GetData(), &doc)
 	acct := rawObj(t, doc, "account")
-	wantAcct := []string{"created_at", "roles", "seller_terms_accepted_at", "seller_terms_version", "status", "user_id", "username", "email", "email_verified_at", "pending_email"}
+	wantAcct := []string{"created_at", "roles", "seller_terms_accepted_at", "seller_terms_version", "status", "user_id", "phone", "display_name", "email", "email_verified_at", "pending_email"}
 	var gotAcct []string
 	for k := range acct {
 		gotAcct = append(gotAcct, k)
@@ -436,7 +439,7 @@ func TestExportMyDataLogsNoPersonalData(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	e := baseExport("user-id-7f3c")
-	e.Account.Username = "export_log_probe"
+	e.Account.DisplayName = "export_log_probe"
 	for i := 0; i < 7; i++ {
 		e.Addresses = append(e.Addresses, store.Address{ID: fmt.Sprintf("a%d", i), UserID: e.Account.UserID, Street: "12 Probe Street", RecipientName: "Probe Person", Phone: "0909000111"})
 	}

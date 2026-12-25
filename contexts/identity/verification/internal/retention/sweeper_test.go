@@ -58,7 +58,7 @@ func seed(t *testing.T, pool *pgxpool.Pool, objs *objects.Fake, s seedSub) {
 	}
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, reviewed_at, created_at, superseded_at)
-		VALUES ($1, $2, 'id_card', $3, $4, $5, $6, $7)`,
+		VALUES ($1, $2, 'national_id', $3, $4, $5, $6, $7)`,
 		s.id, s.user, s.keys[0], s.status, reviewed, now.Add(-200*day), superseded); err != nil {
 		t.Fatalf("seed submission: %v", err)
 	}

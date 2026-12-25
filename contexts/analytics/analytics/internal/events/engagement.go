@@ -20,6 +20,7 @@ const (
 	SellerUnfollowedEventType = "platform.engagement.v1.SellerUnfollowed"
 	ReviewCreatedEventType    = "platform.engagement.v1.ReviewCreated"
 	ReviewHiddenEventType     = "platform.engagement.v1.ReviewHidden"
+	ReviewUnhiddenEventType   = "platform.engagement.v1.ReviewUnhidden"
 )
 
 // ErrUnknownEngagementType marks a well-formed envelope whose type is not an
@@ -74,6 +75,15 @@ func EngagementFactFromEnvelope(value []byte) (*warehouse.EngagementFactRecord, 
 			rec.ReviewID, rec.ListingID = m.GetReviewId(), m.GetListingId()
 			if m.GetHiddenAt() != nil {
 				rec.OccurredAt = m.GetHiddenAt().AsTime().UTC()
+			}
+		}
+	case ReviewUnhiddenEventType:
+		m := &engagementv1.ReviewUnhidden{}
+		payload, rec.Fact = m, warehouse.FactReviewUnhidden
+		fill = func() {
+			rec.ReviewID, rec.ListingID = m.GetReviewId(), m.GetListingId()
+			if m.GetUnhiddenAt() != nil {
+				rec.OccurredAt = m.GetUnhiddenAt().AsTime().UTC()
 			}
 		}
 	default:

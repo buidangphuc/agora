@@ -113,9 +113,6 @@ def seed_by_tags(request, world):  # noqa: ANN001
             recipient_name="Nguyen Van A",
             phone="0912345678",
             street="29 Lieu Giai",
-            city="Ha Noi",
-            ward="Phuong Lieu Giai",
-            district="Quan Ba Dinh",
             is_default=True,
         )
         addr_id = addr_res.get("address", {}).get("id", "")

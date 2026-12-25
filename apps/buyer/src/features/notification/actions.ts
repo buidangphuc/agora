@@ -10,7 +10,6 @@ import {
 } from "@/lib/action-result";
 import {
   type AlertType,
-  type DigestFrequency,
   markAllNotificationsRead,
   markNotificationRead,
   subscribeAlert,
@@ -96,10 +95,9 @@ export async function removeAlertSubscriptionAction(
 
 export async function updateNotificationPrefsAction(
   typeEnabled: Record<string, boolean>,
-  digestFreq: DigestFrequency,
 ): Promise<ActionResult> {
   try {
-    await updateNotificationPrefs(typeEnabled, digestFreq);
+    await updateNotificationPrefs(typeEnabled);
     revalidatePath("/notifications");
     return ok();
   } catch {

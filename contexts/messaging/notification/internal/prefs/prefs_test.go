@@ -42,18 +42,6 @@ func (r *fakeRepo) Upsert(_ context.Context, userID string, p *notificationv1.No
 	return p, nil
 }
 
-func (r *fakeRepo) ListUsersByDigestFreq(_ context.Context, freq notificationv1.DigestFrequency) ([]string, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	var out []string
-	for id, p := range r.rows {
-		if p.GetDigestFreq() == freq {
-			out = append(out, id)
-		}
-	}
-	return out, nil
-}
-
 func newService() (*prefs.Service, *fakeRepo) {
 	repo := newFakeRepo()
 	return prefs.NewService(repo), repo
@@ -65,9 +53,6 @@ func TestGetReturnsDefaultsWhenUnset_PreferencesDefaultAndRoundTripPerUser(t *te
 	got, err := svc.Get(context.Background(), "user_a")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
-	}
-	if got.GetDigestFreq() != notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF {
-		t.Fatalf("expected default digest OFF, got %v", got.GetDigestFreq())
 	}
 	if len(got.GetTypeEnabled()) != 6 {
 		t.Fatalf("expected 6 default types, got %d", len(got.GetTypeEnabled()))
@@ -103,22 +88,14 @@ func TestUpdateRoundtripAndIsolation_PreferencesDefaultAndRoundTripPerUser(t *te
 			notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT.String():  false,
 			notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER.String(): true,
 		},
-		DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY,
 	}
-	saved, err := svc.Update(ctx, "user_a", want)
-	if err != nil {
+	if _, err := svc.Update(ctx, "user_a", want); err != nil {
 		t.Fatalf("update: %v", err)
-	}
-	if saved.GetDigestFreq() != notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY {
-		t.Fatalf("expected WEEKLY, got %v", saved.GetDigestFreq())
 	}
 
 	got, err := svc.Get(ctx, "user_a")
 	if err != nil {
 		t.Fatalf("get: %v", err)
-	}
-	if got.GetDigestFreq() != notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY {
-		t.Fatalf("roundtrip digest mismatch: %v", got.GetDigestFreq())
 	}
 	if got.GetTypeEnabled()[notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT.String()] {
 		t.Fatalf("expected CHAT disabled after update")
@@ -127,9 +104,6 @@ func TestUpdateRoundtripAndIsolation_PreferencesDefaultAndRoundTripPerUser(t *te
 	other, err := svc.Get(ctx, "user_b")
 	if err != nil {
 		t.Fatalf("get user_b: %v", err)
-	}
-	if other.GetDigestFreq() != notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF {
-		t.Fatalf("cross-user leak: user_b digest %v", other.GetDigestFreq())
 	}
 	if !other.GetTypeEnabled()[notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT.String()] {
 		t.Fatalf("cross-user leak: user_b CHAT disabled")
@@ -156,7 +130,7 @@ func TestPrefsInputValidation_AMissingPrefsPayloadIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get after rejection: %v", err)
 	}
-	if got.GetDigestFreq() != notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF || len(got.GetTypeEnabled()) != 6 {
+	if len(got.GetTypeEnabled()) != 6 {
 		t.Fatalf("expected defaults after rejected update, got %+v", got)
 	}
 }
@@ -170,76 +144,16 @@ func TestSentinelErrorsAreDistinct_AMissingPrefsPayloadIsRejected(t *testing.T) 
 	}
 }
 
-func TestBucketDigestHelper_PreferencesDefaultAndRoundTripPerUser(t *testing.T) {
-	prefsByUser := map[string]*notificationv1.NotificationPrefs{
-		"user_a": {
-			TypeEnabled: map[string]bool{
-				notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER.String():     true,
-				notificationv1.NotificationType_NOTIFICATION_TYPE_PROMOTION.String(): false,
-			},
-		},
-		"user_b": {TypeEnabled: map[string]bool{}},
+func TestContractReservesTheRemovedDigestField(t *testing.T) {
+	d := (&notificationv1.NotificationPrefs{}).ProtoReflect().Descriptor()
+	if d.Fields().ByNumber(2) != nil || d.Fields().ByName("digest_freq") != nil {
+		t.Fatal("NotificationPrefs still has digest_freq")
 	}
-	recipients := []string{"user_a", "user_b"}
-	pending := []*notificationv1.Notification{
-		{Id: "n1", UserId: "user_a", Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER},
-		{Id: "n2", UserId: "user_a", Type: notificationv1.NotificationType_NOTIFICATION_TYPE_PROMOTION},
-		{Id: "n3", UserId: "user_b", Type: notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT},
-		{Id: "n4", UserId: "user_c", Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER},
-		nil,
+	if !d.ReservedRanges().Has(2) || !d.ReservedNames().Has("digest_freq") {
+		t.Fatal("number 2 and the name digest_freq must stay reserved")
 	}
-
-	buckets := prefs.BucketDigest(recipients, prefsByUser, pending)
-	if len(buckets) != 2 {
-		t.Fatalf("expected 2 buckets, got %d", len(buckets))
-	}
-	if buckets[0].UserID != "user_a" || len(buckets[0].Notifications) != 1 || buckets[0].Notifications[0].GetId() != "n1" {
-		t.Fatalf("user_a bucket wrong: %+v", buckets[0])
-	}
-	if buckets[1].UserID != "user_b" || len(buckets[1].Notifications) != 1 || buckets[1].Notifications[0].GetId() != "n3" {
-		t.Fatalf("user_b bucket wrong: %+v", buckets[1])
-	}
-}
-
-func TestBundleDigestSkipsOff_PreferencesDefaultAndRoundTripPerUser(t *testing.T) {
-	svc, _ := newService()
-	buckets, err := svc.BundleDigest(context.Background(), notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF, nil)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if buckets != nil {
-		t.Fatalf("expected no buckets for OFF, got %+v", buckets)
-	}
-}
-
-func TestBundleDigestByFrequency_PreferencesDefaultAndRoundTripPerUser(t *testing.T) {
-	svc, _ := newService()
-	ctx := context.Background()
-
-	if _, err := svc.Update(ctx, "daily_user", &notificationv1.NotificationPrefs{
-		DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY,
-	}); err != nil {
-		t.Fatalf("update daily_user: %v", err)
-	}
-	if _, err := svc.Update(ctx, "weekly_user", &notificationv1.NotificationPrefs{
-		DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY,
-	}); err != nil {
-		t.Fatalf("update weekly_user: %v", err)
-	}
-	pending := []*notificationv1.Notification{
-		{Id: "d1", UserId: "daily_user", Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER},
-		{Id: "w1", UserId: "weekly_user", Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER},
-	}
-
-	buckets, err := svc.BundleDigest(ctx, notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY, pending)
-	if err != nil {
-		t.Fatalf("bundle: %v", err)
-	}
-	if len(buckets) != 1 || buckets[0].UserID != "daily_user" {
-		t.Fatalf("expected only daily_user bundled, got %+v", buckets)
-	}
-	if len(buckets[0].Notifications) != 1 || buckets[0].Notifications[0].GetId() != "d1" {
-		t.Fatalf("expected d1 for daily_user, got %+v", buckets[0].Notifications)
+	if d.ParentFile().Enums().ByName("DigestFrequency") != nil {
+		t.Fatal("DigestFrequency is still in the contract")
 	}
 }
 

@@ -44,8 +44,8 @@ func TestEventWithoutRequiredFieldIsPermanentAndWritesNothing(t *testing.T) {
 		"completed without event_id":     {typ: typeOrderCompleted, payload: completedOrder(nil)},
 		"returned without order_id":      {typ: typeReturnRequested, eventID: "bad", payload: &orderv1.ReturnRequested{ReturnId: "ret"}},
 		"returned without event_id":      {typ: typeReturnRequested, payload: &orderv1.ReturnRequested{ReturnId: "ret", OrderId: "o-pending"}},
-		"registered without user_id":     {typ: typeUserRegistered, eventID: "bad", payload: &identityv1.UserRegistered{ReferralCode: "CODE-inviter"}},
-		"registered without event_id":    {typ: typeUserRegistered, payload: &identityv1.UserRegistered{UserId: "newcomer", ReferralCode: "CODE-inviter"}},
+		"registered without user_id":     {typ: typeUserRegistered, eventID: "bad", payload: &identityv1.UserRegistered{ReferralCode: "CODE-INVITER"}},
+		"registered without event_id":    {typ: typeUserRegistered, payload: &identityv1.UserRegistered{UserId: "newcomer", ReferralCode: "CODE-INVITER"}},
 		"erased without event_id":        {typ: typeUserErased, payload: &identityv1.UserErased{UserId: "inviter"}},
 	} {
 		t.Run(name, func(t *testing.T) {

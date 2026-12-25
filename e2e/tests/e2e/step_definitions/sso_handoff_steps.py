@@ -38,7 +38,7 @@ def _new_session_owner(world: World, role: str, username: str | None = None) -> 
         password = SETTINGS.seed_password
         resp = ue.call(
             ue.REGISTER,
-            {"username": username, "password": password, "role": role, **legal.versions()},
+            {"phone": username, "password": password, "role": role, **legal.versions()},
         )
         owner = {"username": username, "password": password, "role": role}
         if resp.status_code != 200:

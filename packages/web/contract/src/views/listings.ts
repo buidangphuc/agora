@@ -3,6 +3,9 @@ import {
   type Bundle,
   type Listing,
   ListingStatus,
+  type ModerationReason,
+  type VariantOption,
+  VariantOptionGroup,
 } from "../generated/platform/listing/v1/listing_pb";
 
 export interface ViewCategory {
@@ -14,6 +17,15 @@ export interface ViewCategory {
   iconUrl: string;
 }
 
+export type VariantOptionGroupId = "color" | "size";
+
+/** A listed value (`value` is its slug) or, with an empty `value`, a custom text. */
+export interface ViewVariantOption {
+  group: VariantOptionGroupId;
+  value: string;
+  customText: string;
+}
+
 export interface ViewVariant {
   id: string;
   listingId: string;
@@ -22,11 +34,12 @@ export interface ViewVariant {
   price: number;
   stock: number;
   imageUrl: string;
+  options: ViewVariantOption[];
 }
 
 /** Seller-safe moderation outcome; screen flags are deliberately absent. */
 export interface ViewModeration {
-  reasonCode: string;
+  reason: ModerationReason;
   note: string;
   decidedAt: string;
 }
@@ -72,6 +85,30 @@ function statusLabel(s: ListingStatus): string {
   }
 }
 
+function groupId(g: VariantOptionGroup): VariantOptionGroupId | undefined {
+  switch (g) {
+    case VariantOptionGroup.COLOR:
+      return "color";
+    case VariantOptionGroup.SIZE:
+      return "size";
+    default:
+      return undefined;
+  }
+}
+
+function mapOption(o: VariantOption): ViewVariantOption[] {
+  const group = groupId(o.group);
+  if (!group) return [];
+  const { choice } = o;
+  return [
+    {
+      group,
+      value: choice.case === "value" ? choice.value : "",
+      customText: choice.case === "customText" ? choice.value : "",
+    },
+  ];
+}
+
 export function mapListing(
   l: Listing,
   imageUrlOf: (key: string) => string,
@@ -85,6 +122,7 @@ export function mapListing(
     price: Number(v.price),
     stock: v.stock,
     imageUrl: v.imageUrl,
+    options: (v.options ?? []).flatMap(mapOption),
   }));
   return {
     id: l.id,
@@ -101,7 +139,7 @@ export function mapListing(
     variants,
     moderation: l.moderation
       ? {
-          reasonCode: l.moderation.reasonCode,
+          reason: l.moderation.reason,
           note: l.moderation.note,
           decidedAt: l.moderation.decidedAt
             ? new Date(

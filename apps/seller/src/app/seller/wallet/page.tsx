@@ -5,7 +5,10 @@ import { PayoutHistoryCard } from "@/features/seller/PayoutHistoryCard";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import { WalletVerificationNotice } from "@/features/seller/WalletVerificationNotice";
-import { ledgerTypeLabel } from "@/features/seller/domain/ledgerLabels";
+import {
+  ledgerStatusLabel,
+  ledgerTypeLabel,
+} from "@/features/seller/domain/ledgerLabels";
 import {
   type SearchParams,
   buildListHref,
@@ -54,7 +57,11 @@ const columns: TableColumn<ViewWalletEntry>[] = [
       </span>
     ),
   },
-  { key: "status", title: "Trạng thái", render: (e) => e.status || "—" },
+  {
+    key: "status",
+    title: "Trạng thái",
+    render: (e) => ledgerStatusLabel(e.status),
+  },
   { key: "createdAt", title: "Ngày", dataIndex: "createdAt" },
 ];
 

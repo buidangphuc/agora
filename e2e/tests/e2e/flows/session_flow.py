@@ -67,7 +67,7 @@ def login_with_headers(username: str, password: str, headers: dict[str, str]) ->
     """
     r = httpx.post(
         f"{get_settings().gateway_url.rstrip('/')}{ep.AUTH_LOGIN}",
-        json={"username": username, "password": password},
+        json={"identifier": username, "password": password},
         headers={"Content-Type": "application/json", **headers},
         timeout=15,
     )

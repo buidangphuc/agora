@@ -23,9 +23,6 @@ def create_order_via_api(
             recipient_name="Nguyen Van A",
             phone="0912345678",
             street="29 Lieu Giai",
-            city="Ha Noi",
-            ward="Phuong Lieu Giai",
-            district="Quan Ba Dinh",
             is_default=True,
         )
     except Exception:  # noqa: BLE001

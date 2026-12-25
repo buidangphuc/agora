@@ -12,14 +12,14 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const (
-	reasonNotEligible  = "VOUCHER_NOT_ELIGIBLE"
-	reasonPerUserLimit = "VOUCHER_PER_USER_LIMIT"
-	reasonMinSpend     = "order subtotal below minimum spend"
+	reasonNotEligible  = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_ELIGIBLE
+	reasonPerUserLimit = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT
+	reasonMinSpend     = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND
 )
 
 var userT0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
@@ -72,7 +72,7 @@ func newUserEnv(t *testing.T) *userEnv {
 	vrepo := storefake.NewInMemoryVoucherRepository()
 	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)
 	orders := &fakeOrders{}
-	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
+	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithOrderClient(orders)
 	clock := userT0
 	svc.nowFn = func() time.Time { return clock }
 	return &userEnv{svc: svc, vrepo: vrepo, rrepo: rrepo, orders: orders, clock: &clock}
@@ -97,7 +97,7 @@ func (e *userEnv) seed(t *testing.T, v store.Voucher) store.Voucher {
 	if v.Kind == 0 {
 		v.Kind = store.VoucherKindStandard
 	}
-	out, err := e.vrepo.Create(t.Context(), v, func(store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil })
+	out, err := e.vrepo.Create(t.Context(), v)
 	if err != nil {
 		t.Fatalf("seed %s: %v", v.Code, err)
 	}
@@ -121,10 +121,10 @@ func (e *userEnv) reserve(t *testing.T, id, code, buyer string, subtotal int64) 
 	return res
 }
 
-func assertRefused(t *testing.T, got ReserveResult, reason string) {
+func assertRefused(t *testing.T, got ReserveResult, refusal promotionv1.VoucherRefusal) {
 	t.Helper()
-	if got.Valid || got.Reason != reason {
-		t.Fatalf("result = %+v, want valid=false reason %q", got, reason)
+	if got.Valid || got.Refusal != refusal {
+		t.Fatalf("result = %+v, want valid=false refusal %s", got, refusal)
 	}
 }
 
@@ -235,12 +235,12 @@ func TestZeroPerUserLimitUnchanged(t *testing.T) {
 	vrepo := storefake.NewInMemoryVoucherRepository()
 	rrepo := &countingReservations{ReservationRepository: storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)}
 	orders := &fakeOrders{}
-	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
+	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithOrderClient(orders)
 	svc.nowFn = func() time.Time { return userT0 }
 	if _, err := vrepo.Create(t.Context(), store.Voucher{
 		Code: "Q5", Scope: scopePlatformWant, DiscountType: discountTypeFixed, DiscountValue: 1000, Quota: 5,
 		Kind: store.VoucherKindStandard,
-	}, func(store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"r1", "r2", "r3"} {

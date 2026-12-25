@@ -492,7 +492,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-short-id-gets-the-fallback-sender-name
     title: "A short id gets the fallback sender name"
@@ -509,7 +509,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-non-participant-cannot-change-another-pair-s-unread-count
     title: "A non-participant cannot change another pair's unread count"
@@ -1664,4 +1664,197 @@ features:
     tests:
       unit:
         - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestSendMessageRefusesMalformedRichMessages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-live-message-appears
+    title: "A seller's message appears in the open conversation of the buyer"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [chat, listing, gateway, buyer, identity]
+    acceptance:
+      - "When a buyer has a conversation open in the buyer app with its live stream connected, and the seller sends a message"
+      - "Then the message shows in the browser of the buyer within 10 seconds, without a reload and before the 30-second poll"
+    tags: [chat-live-push]
+    status: automated
+    covered_by: "chat/chat_live_push.feature::A seller's message appears in the open conversation of the buyer"
+    notes: "Only a running stack shows the outbox, the broker, the gateway stream and the session cookie of a real browser together."
+
+  - id: chat.clv-hint-reads-once
+    title: "A hint reads the newest page once"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the stream opens, and then one hint arrives"
+      - "Then the app reads the newest page once for each and shows the new message"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/liveThread.test.ts::reads the newest page when the stream opens and once per hint"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-hints-joined
+    title: "Hints during a read are joined"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When ten hints arrive while the newest page is being read"
+      - "Then exactly one more read follows"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/liveThread.test.ts::joins the hints that arrive during a read into one more read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-poll-interval
+    title: "The poll slows down while the stream is open"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the stream is not open yet, then opens, then closes"
+      - "Then the newest page is read every 4 seconds, then every 30 seconds, then every 4 seconds again"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/liveThread.test.ts::polls every 4 seconds without a stream and every 30 seconds with one"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-stream-reopened
+    title: "A lost stream is opened again after a read"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the stream closes, or sends the `unauthenticated` event"
+      - "Then the app closes it, reads the newest page, and only after that read opens a new stream"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/liveThread.test.ts::reads the newest page before it opens a closed stream again"
+        - "apps/buyer/src/features/chat/liveThread.test.ts::opens the stream again after the unauthenticated event"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-five-failures
+    title: "Five failures in a row end the attempts"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the stream fails five times in a row without opening"
+      - "Then no sixth stream is opened, the 4-second poll goes on, and showing the tab again starts a new attempt"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/liveThread.test.ts::waits longer after each failure and stops after five"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-hidden-tab
+    title: "A hidden tab holds no stream"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the tab is hidden for a minute and then shown"
+      - "Then the stream is closed and nothing is read while it is hidden, and a new stream is opened when it is shown"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/liveThread.test.ts::closes the stream of a hidden tab and opens it when shown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-other-thread-dropped
+    title: "A page of another thread is dropped"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the reader opens another thread while a page of the first one is still being read"
+      - "Then no message of the first thread is shown in the second"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::drops a page of the first thread that arrives after a switch"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the open thread when the page renders the first thread again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-unsent-kept
+    title: "A refresh during a send keeps the message"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When a refresh without the sent message arrives before and after the send is confirmed, and then one with it"
+      - "Then the message is shown exactly once each time"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps a sent message through refreshes until the server copy arrives"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-copy-before-confirm
+    title: "The server copy arrives before the send is confirmed"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When a refresh brings the server copy and the send is confirmed after it"
+      - "Then the message is shown once after the confirmation"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows a message once when its server copy arrives before the confirmation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clv-failed-send-removed
+    title: "A message that could not be sent is removed"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [buyer, gateway]
+    acceptance:
+      - "When the send fails"
+      - "Then the message is no longer shown"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::removes a message that could not be sent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.display-name-a-chat-message-carries-the-name-of-its-sender
+    title: "Display name: A chat message carries the name of its sender"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a message is sent by a user with a name, by one without, and while `identity` does not answer"
+      - "Then the message shows the name in the first case and \"Người dùng\" in the others, and is stored each time"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/sender_name_test.go::TestSendMessageStoresTheDisplayName"
     notes: "VERIFIED BY the tests above; no e2e scenario."

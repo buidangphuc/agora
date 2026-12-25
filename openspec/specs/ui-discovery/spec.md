@@ -367,6 +367,7 @@ remain visible only to principals with scope `listing.write`. The page SHALL hav
 `/api/suggest` by 200ms, SHALL support keyboard navigation of suggestions (ArrowUp/ArrowDown/Enter/Escape)
 with `role="combobox"`/`listbox`, and SHALL show trending keywords when the input is empty and focused. A
 failed suggestion request SHALL hide suggestions without an error toast. An empty submit SHALL NOT navigate.
+When the gateway call fails, `/api/suggest` SHALL answer 502 and log the kind of the error without the typed query.
 
 #### Scenario: Submit navigates to search
 
@@ -391,6 +392,12 @@ failed suggestion request SHALL hide suggestions without an error toast. An empt
 - **WHEN** suggestions are open and the visitor presses ArrowDown then Enter
 - **THEN** the first suggestion is submitted as the query
 - **VERIFIED BY**: `apps/buyer/src/features/search/SearchBar.test.tsx` `selects the first suggestion with ArrowDown then Enter`
+
+#### Scenario: A failed suggestion call is visible to operators
+
+- **WHEN** the gateway call behind `/api/suggest?q=ao` fails
+- **THEN** the route answers 502 with an empty list and logs the kind of the error, and the log line does not hold the query
+- **VERIFIED BY**: `apps/buyer/src/app/api/suggest/route.test.ts` `answers 502 and logs the kind of the error without the query`
 
 ### Requirement: Tracking hooks are unchanged
 

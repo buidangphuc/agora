@@ -59,7 +59,7 @@ def _refresh(token: str) -> httpx.Response:
 
 def _login(world: World) -> dict:
     ex = world.state.extra
-    return _result(_post(AUTH_LOGIN, {"username": ex["username"], "password": ex["password"]}))
+    return _result(_post(AUTH_LOGIN, {"identifier": ex["username"], "password": ex["password"]}))
 
 
 def _forged_token(sid: str, exp: int) -> str:
@@ -94,7 +94,7 @@ def registered_buyer(world: World) -> None:
         _post(
             AUTH_REGISTER,
             {
-                "username": username,
+                "phone": username,
                 "password": SETTINGS.seed_password,
                 "role": "buyer",
                 **legal.versions(),

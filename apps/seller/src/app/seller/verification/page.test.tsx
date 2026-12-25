@@ -1,5 +1,6 @@
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getVerificationStatus } from "@/lib/gateway/verification";
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { render, screen } from "@testing-library/react";
@@ -57,7 +58,7 @@ describe("/seller/verification page", () => {
       status: VerificationStatus.NOT_SUBMITTED,
       statusText: "",
       badge: false,
-      rejectReasonCode: "",
+      rejectReason: KycRejectReason.UNSPECIFIED,
     } as never);
     const { container } = await renderPage({ user_id: "someone-else" });
     expect(screen.getByText("Chưa gửi hồ sơ")).toBeInTheDocument();
@@ -70,7 +71,7 @@ describe("/seller/verification page", () => {
     vi.mocked(getVerificationStatus).mockResolvedValue({
       status: VerificationStatus.PENDING,
       badge: false,
-      rejectReasonCode: "",
+      rejectReason: KycRejectReason.UNSPECIFIED,
     } as never);
     const { container } = await renderPage();
     expect(screen.getByText("Đang chờ duyệt")).toBeInTheDocument();

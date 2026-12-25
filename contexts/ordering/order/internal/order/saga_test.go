@@ -202,7 +202,7 @@ func (c *fakeCartRepo) RemoveItems(_ context.Context, _ string, ids []string) er
 	return c.removeErr
 }
 
-func addr() store.Address { return store.Address{City: "Hà Nội"} }
+func addr() store.Address { return store.Address{Province: 1, WardCode: "00004"} }
 
 // the listing service reports insufficient stock as Success=false with no transport error; checkout
 // must treat that as a failed hold, not create an order that oversells the listing.
@@ -333,8 +333,14 @@ func (*fakeOrderRepo) ClearVoucherSettleState(context.Context, string, int32) (b
 	return false, nil
 }
 
-func (*fakeOrderRepo) ListFlashReleaseOwed(context.Context, time.Time, store.FlashReleaseCursor, int) ([]store.Order, error) {
+func (*fakeOrderRepo) ListFlashReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
 	return nil, nil
 }
 
 func (*fakeOrderRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
+
+func (*fakeOrderRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*fakeOrderRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }

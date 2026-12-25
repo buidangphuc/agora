@@ -1,3 +1,8 @@
+import { proto3 } from "@bufbuild/protobuf";
+import {
+  SagaStepKind,
+  SagaStepStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -45,8 +50,8 @@ describe("OrderTimeline", () => {
         shipment={null}
         sagaSteps={[
           {
-            name: "2. Stock Reserved",
-            status: "SUCCESS",
+            kind: SagaStepKind.STOCK_RESERVED,
+            status: SagaStepStatus.SUCCESS,
             detail: "ok",
             timestamp: "01/09",
           },
@@ -54,7 +59,7 @@ describe("OrderTimeline", () => {
       />,
     );
     expect(screen.getByTestId("timeline-saga")).toBeInTheDocument();
-    expect(screen.getByText("2. Stock Reserved")).toBeInTheDocument();
+    expect(screen.getByText("2. Giữ tồn kho")).toBeInTheDocument();
     expect(screen.queryByTestId("timeline-checkpoint")).toBeNull();
   });
 
@@ -81,26 +86,26 @@ describe("OrderTimeline", () => {
         shipment={null}
         sagaSteps={[
           {
-            name: "1. Order Created",
-            status: "SUCCESS",
+            kind: SagaStepKind.ORDER_CREATED,
+            status: SagaStepStatus.SUCCESS,
             detail: "",
             timestamp: "01/09",
           },
           {
-            name: "2. Stock Reserved",
-            status: "SUCCESS",
+            kind: SagaStepKind.STOCK_RESERVED,
+            status: SagaStepStatus.SUCCESS,
             detail: "",
             timestamp: "01/09",
           },
           {
-            name: "3. Payment",
-            status: "FAILED",
-            detail: "Thẻ bị từ chối",
+            kind: SagaStepKind.PAYMENT,
+            status: SagaStepStatus.SKIPPED,
+            detail: "Đơn bị hủy trước khi có thanh toán",
             timestamp: "01/09",
           },
           {
-            name: "4. Stock Released",
-            status: "COMPENSATED",
+            kind: SagaStepKind.COMPENSATION,
+            status: SagaStepStatus.COMPENSATED,
             detail: "Đã hoàn kho",
             timestamp: "01/09",
           },
@@ -109,10 +114,10 @@ describe("OrderTimeline", () => {
     );
     expect(screen.getAllByTestId("timeline-saga-step")).toHaveLength(4);
     const failures = screen.getAllByTestId("timeline-failure");
-    expect(failures).toHaveLength(2);
-    expect(failures[0]).toHaveTextContent("Thẻ bị từ chối");
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toHaveTextContent("Đã hoàn kho");
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Thẻ bị từ chối");
+    expect(alert).toHaveTextContent("Đã hoàn kho");
     expect(screen.getByRole("button", { name: "Mua lại" })).toBeInTheDocument();
   });
 
@@ -123,14 +128,14 @@ describe("OrderTimeline", () => {
         shipment={null}
         sagaSteps={[
           {
-            name: "1. Order Created",
-            status: "SUCCESS",
+            kind: SagaStepKind.ORDER_CREATED,
+            status: SagaStepStatus.SUCCESS,
             detail: "",
             timestamp: "01/09",
           },
           {
-            name: "3. Payment",
-            status: "PENDING",
+            kind: SagaStepKind.PAYMENT,
+            status: SagaStepStatus.PENDING,
             detail: "Đang chờ",
             timestamp: "",
           },
@@ -142,12 +147,42 @@ describe("OrderTimeline", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("names every step of the contract in Vietnamese and keeps an unknown one neutral", () => {
+    const kinds = proto3
+      .getEnumType(SagaStepKind)
+      .values.map((v) => v.no as SagaStepKind)
+      .concat(99 as SagaStepKind);
+    render(
+      <OrderTimeline
+        shipment={null}
+        sagaSteps={kinds.map((kind) => ({
+          kind,
+          status: 99 as SagaStepStatus,
+          detail: "",
+          timestamp: "",
+        }))}
+      />,
+    );
+    const titles = screen
+      .getAllByTestId("timeline-saga-step")
+      .map((item) => item.textContent);
+    expect(new Set(titles).size).toBe(kinds.length - 1);
+    expect(titles.at(-1)).toBe(titles[0]);
+    for (const title of titles) expect(title).not.toMatch(/^$|_/);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("omits the recovery action when no order id is given", () => {
     render(
       <OrderTimeline
         shipment={null}
         sagaSteps={[
-          { name: "3. Payment", status: "FAILED", detail: "x", timestamp: "" },
+          {
+            kind: SagaStepKind.COMPENSATION,
+            status: SagaStepStatus.COMPENSATED,
+            detail: "x",
+            timestamp: "",
+          },
         ]}
       />,
     );

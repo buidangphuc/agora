@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { hideReview } from "@/lib/gateway/reviews";
+import { hideReview, unhideReview } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { hideReasonError } from "./domain/reviewParams";
+import { hideReasonError, unhideReasonError } from "./domain/reviewParams";
 
-export type HideReviewActionResult =
+export type ReviewActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
@@ -16,25 +16,29 @@ const PATH = "/admin/reviews";
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const REFUSED = "Dữ liệu không hợp lệ; đánh giá không thay đổi.";
 
-const fail = (error: string): HideReviewActionResult => ({ ok: false, error });
+const fail = (error: string): ReviewActionResult => ({ ok: false, error });
 
-export async function hideReviewAction(
+async function moderate(
   reviewId: string,
   reason: string,
-): Promise<HideReviewActionResult> {
+  reasonError: (reason: string) => string | null,
+  call: typeof hideReview,
+  done: string,
+  failed: string,
+): Promise<ReviewActionResult> {
   const principal = getPrincipal();
   if (!principal) return redirectGuestToLogin(PATH);
   if (!principal.scopes.includes("admin")) return fail(PERM);
   if (typeof reviewId !== "string" || !reviewId || typeof reason !== "string") {
     return fail(REFUSED);
   }
-  const invalid = hideReasonError(reason);
+  const invalid = reasonError(reason);
   if (invalid) return fail(invalid);
 
-  switch (await hideReview(reviewId, reason.trim())) {
+  switch (await call(reviewId, reason.trim())) {
     case "ok":
       revalidatePath(PATH);
-      return { ok: true, message: "Đã ẩn đánh giá." };
+      return { ok: true, message: done };
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
@@ -44,6 +48,34 @@ export async function hideReviewAction(
     case "invalid":
       return fail(REFUSED);
     default:
-      return fail("Chưa ẩn được đánh giá. Vui lòng thử lại sau.");
+      return fail(failed);
   }
+}
+
+export async function hideReviewAction(
+  reviewId: string,
+  reason: string,
+): Promise<ReviewActionResult> {
+  return moderate(
+    reviewId,
+    reason,
+    hideReasonError,
+    hideReview,
+    "Đã ẩn đánh giá.",
+    "Chưa ẩn được đánh giá. Vui lòng thử lại sau.",
+  );
+}
+
+export async function unhideReviewAction(
+  reviewId: string,
+  reason: string,
+): Promise<ReviewActionResult> {
+  return moderate(
+    reviewId,
+    reason,
+    unhideReasonError,
+    unhideReview,
+    "Đã hiện lại đánh giá.",
+    "Chưa hiện lại được đánh giá. Vui lòng thử lại sau.",
+  );
 }

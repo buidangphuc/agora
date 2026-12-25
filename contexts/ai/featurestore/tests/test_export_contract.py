@@ -59,5 +59,5 @@ def test_materialize_reads_files_in_the_exported_schema(dirs, settings, redis):
 
     user = json.loads(redis.get("fs:user_activity:v3:u1"))
     assert (user["views_7d"], user["favorites_current"], user["paid_orders_30d"]) == (3, 1, 1)
-    item = json.loads(redis.get("fs:item_popularity:v2:L1"))
+    item = json.loads(redis.get("fs:item_popularity:v3:L1"))
     assert (item["views_7d"], item["favorites_current"]) == (3, 1)

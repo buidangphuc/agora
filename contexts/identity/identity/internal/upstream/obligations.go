@@ -19,6 +19,7 @@ type PayoutObligations struct {
 	AvailableBalance int64
 	HeldBalance      int64
 	PendingPayouts   int32
+	DebtBalance      int64
 }
 
 type Obligations struct {
@@ -46,5 +47,5 @@ func (o *Obligations) PayoutObligations(ctx context.Context, userID string) (Pay
 	if err != nil {
 		return PayoutObligations{}, err
 	}
-	return PayoutObligations{AvailableBalance: r.GetAvailableBalance(), HeldBalance: r.GetHeldBalance(), PendingPayouts: r.GetPendingPayouts()}, nil
+	return PayoutObligations{AvailableBalance: r.GetAvailableBalance(), HeldBalance: r.GetHeldBalance(), PendingPayouts: r.GetPendingPayouts(), DebtBalance: r.GetDebtBalance()}, nil
 }

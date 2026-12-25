@@ -1,0 +1,48 @@
+groups:
+  - name: marketplace-red
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(marketplace_rpc_client_call_duration_seconds_count{rpc_response_status_code!="OK"}[5m]))
+            / clamp_min(sum(rate(marketplace_rpc_client_call_duration_seconds_count[5m])), 1e-9) > 0.05
+          and sum(rate(marketplace_rpc_client_call_duration_seconds_count[5m])) > 0.05
+        for: 2m
+        labels: { severity: critical, service: gateway }
+        annotations:
+          summary: "Edge gRPC error rate above 5% for 2m"
+          runbook: docs/runbooks/service.md
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(marketplace_rpc_client_call_duration_seconds_bucket[5m]))) > 0.5
+        for: 5m
+        labels: { severity: warning, service: gateway }
+        annotations:
+          summary: "Edge gRPC p95 latency above 500ms for 5m"
+          runbook: docs/runbooks/service.md
+  - name: marketplace-availability
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"ai|otel-collector"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} scrape target is down"
+          runbook: docs/runbooks/alerts.md
+  - name: marketplace-data-quality
+    rules:
+      - alert: Ga4ReconcileDivergence
+        expr: ga4_reconcile_diff_ratio > 0.35
+        for: 5m
+        labels: { severity: warning, service: analytics }
+        annotations:
+          summary: "GA4 vs first-party {{ $labels.event_type }} count diverges beyond 35%"
+          runbook: docs/runbooks/alerts.md
+  - name: marketplace-events
+    rules:
+      - alert: OutboxRowsParked
+        expr: max by (exported_job) (marketplace_outbox_rows{state="parked"}) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has {{ $value }} parked outbox row(s); later events of the same items wait"
+          runbook: docs/runbooks/alerts.md

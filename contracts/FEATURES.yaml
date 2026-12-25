@@ -6966,6 +6966,59 @@ features:
     status: not-testable
     notes: "q11-checkout-contract: verified by: Go descriptor and round-trip test `checkout_compat_test.go` (tasks 2.1). Not producible end to end."
 
+  - id: checkout-contract.unit-voucher-refusals-have-fixed-names-and-numbers
+    title: "Checkout contract: Voucher refusals have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: Voucher refusals have fixed names and numbers (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `VoucherRefusal`"
+      - "Then its names and numbers are exactly those of the spec"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/voucher_refusal_compat_test.go::TestVoucherRefusalHasFixedNamesAndNumbers"
+    notes: "Not producible end to end."
+
+  - id: checkout-contract.unit-the-text-of-a-voucher-refusal-is-deprecated
+    title: "Checkout contract: The text of a voucher refusal is deprecated"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: The text of a voucher refusal is deprecated (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `ValidateAndReserveResponse` and `VoucherQuote`"
+      - "Then `reason` is deprecated and `refusal` has the type `VoucherRefusal` in both"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/voucher_refusal_compat_test.go::TestTheTextOfAVoucherRefusalIsDeprecated"
+    notes: "Not producible end to end."
+
+  - id: checkout-contract.unit-the-order-service-passes-the-refusal-of-promotion-on
+    title: "Checkout contract: The order service passes the refusal of promotion on"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: The order service passes the refusal of promotion on (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts, order]
+    acceptance:
+      - "When a checkout is previewed and placed with a voucher that promotion refuses, and with one in the wrong slot"
+      - "Then the quote and the refused order carry the refusal"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/route_voucher_edges_test.go::TestVoucherCountsOnlyInASlotOfItsScopeAndShop"
+        - "contexts/ordering/order/internal/order/redemption_test.go::TestCreateOrders_InvalidVoucher_RejectedAndStockReleased"
+    notes: "Unit level; the buyer text is covered by the two e2e scenarios of voucher-refusal-codes."
+
   - id: checkout-contract.unit-existing-order-messages-are-untouched
     title: "Checkout contract: Existing order messages are untouched"
     persona: buyer
@@ -8045,6 +8098,278 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/outbox TestRowsGaugeSkipsCollectionOnStatsError (testkit Postgres)"
 
+  - id: engagement-review-contract.the-reply-messages-have-the-agreed-fields
+    title: "The reply messages have the agreed fields"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the compiled descriptors are read"
+      - "Then the RPC, the request, the response and ReviewReply have exactly these fields, and Review.reply is field 12"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewreply_contract_test.go::TestReplyContractShape"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: engagement-review-contract.a-seller-id-in-the-reply-is-an-error
+    title: "A seller id in the reply is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a field of ReviewReply or the request holds seller or user in its name"
+      - "Then the contract test fails"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewreply_contract_test.go::TestReplyContractShape"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: engagement-review-contract.the-messages-have-the-agreed-fields
+    title: "The messages have the agreed fields"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the compiled descriptors are read"
+      - "Then the RPCs, the requests, HiddenReview and ReviewUnhidden have exactly these fields"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewunhide_contract_test.go::TestUnhideContractShape"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: engagement-review-contract.a-moderator-field-is-an-error
+    title: "A moderator field is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a field with hidden_by, moderator, admin or actor in its name is in one of the messages"
+      - "Then the contract test fails"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewunhide_contract_test.go::TestUnhideContractNamesNoModerator"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: go-sdk.the-parked-rows-of-a-filter-are-listed-oldest-first
+    title: "The parked rows of a filter are listed oldest first"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-requeue-command."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a table holds parked, pending and published rows and ListParked is called with a filter and a limit"
+      - "Then it returns the matching parked rows only, oldest first and at most as many as the limit, and CountParked returns the number of all matching rows"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/outbox/parked_test.go::TestListParkedReturnsMatchingRowsOldestFirst"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: go-sdk.a-run-without-apply-changes-nothing
+    title: "A run without -apply changes nothing"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-requeue-command."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the command runs with a selector and without -apply"
+      - "Then it prints the matching rows and their number, and every row keeps its status, attempts and error"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/cmd/outbox-requeue/main_test.go::TestDryRunShowsTheRowsAndChangesNothing"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: go-sdk.a-run-with-apply-requeues-the-matching-parked-rows
+    title: "A run with -apply requeues the matching parked rows"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-requeue-command."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the command runs with a selector and -apply"
+      - "Then the matching parked rows are pending with 0 attempts and no error, and published rows, rows that are backing off and other parked rows are unchanged"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/cmd/outbox-requeue/main_test.go::TestApplyRequeuesOnlyTheMatchingParkedRows"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: go-sdk.a-missing-or-second-selector-is-refused
+    title: "A missing or second selector is refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-requeue-command."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the command runs without -table, without a selector, with an empty selector value or with two selectors"
+      - "Then it exits with 2 before it opens the database"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/cmd/outbox-requeue/main_test.go::TestBadFlagsExitWith2"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: go-sdk.the-output-names-no-person
+    title: "The output names no person"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-requeue-command."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a parked row has a payload and an aggregate id"
+      - "Then neither is in the output of the command"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/cmd/outbox-requeue/main_test.go::TestOutputHoldsNoPayloadAndNoAggregateID"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: go-sdk.a-failed-database-access-is-an-error
+    title: "A failed database access is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-requeue-command."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When DATABASE_URL is empty, or the table does not exist"
+      - "Then the command exits with 1 and says why"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/cmd/outbox-requeue/main_test.go::TestDatabaseErrorsExitWith1"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: observability.a-service-with-an-outbox-has-the-telemetry-settings
+    title: "A service with an outbox has the telemetry settings"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-parked-alert."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the non-test code of a unit calls outbox.NewStore"
+      - "Then its compose entry has the three settings with the values of the gateway, and OTEL_ENABLED defaults to false"
+    tags: [observability, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_every_unit_with_an_outbox_exports_telemetry"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: observability.a-new-outbox-without-settings-is-an-error
+    title: "A new outbox without settings is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-parked-alert."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a unit opens an outbox and its compose entry lacks a setting"
+      - "Then the test fails and names the unit"
+    tags: [observability, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_a_missing_setting_names_the_unit"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: observability.the-compose-prometheus-loads-the-rules
+    title: "The compose Prometheus loads the rules"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-parked-alert."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the compose Prometheus starts"
+      - "Then the rules folder is mounted read-only and matched by rule_files"
+    tags: [observability, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_the_compose_prometheus_loads_the_rules"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: observability.a-change-of-one-copy-only-is-an-error
+    title: "A change of one copy only is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-parked-alert."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the text of the file and of the ConfigMap differ"
+      - "Then the test fails"
+    tags: [observability, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_the_cluster_copy_equals_the_rule_file"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: observability.a-parked-row-fires-after-5-minutes
+    title: "A parked row fires after 5 minutes"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-parked-alert."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When two replicas of listing report 1 parked row"
+      - "Then no alert fires after 4 minutes, and exactly one fires for listing after 5 minutes"
+    tags: [observability, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_a_parked_row_fires_one_alert_after_five_minutes"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
+  - id: observability.pending-rows-raise-no-error-alert
+    title: "Pending rows raise no error alert"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change outbox-parked-alert."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service reports 0 parked rows and some that are pending or backing off"
+      - "Then no alert fires"
+    tags: [observability, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_no_alert_without_a_parked_row"
+    notes: "Operator tooling with no user journey; verified by the test above."
+
   - id: go-sdk.a-mistyped-environment-fails-the-load
     title: "A mistyped environment fails the load"
     persona: guest
@@ -8093,19 +8418,19 @@ features:
     notes: "p10-gaps-contract: unit-verified: TestGapsContract_HandoffRPCs in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-becomeseller-and-event-exist
-    title: "BecomeSeller and event exist"
+    title: "BecomeSeller exists and has no event"
     persona: guest
     priority: P2
-    summary: "BecomeSeller and event exist"
+    summary: "BecomeSeller exists and has no event"
     entry_route: /
     services: [contracts]
     preconditions:
       login: guest
     acceptance:
-      - "BecomeSeller and event exist (unit-verified)"
+      - "BecomeSeller exists and has no event (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_BecomeSellerAndEvent in contracts/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_BecomeSellerWithoutEvent in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-existing-identity-contract-is-untouched
     title: "Existing identity contract is untouched"
@@ -11280,6 +11605,23 @@ features:
         - "contracts/audit_catalogue_contract_test.go::TestEveryAuditEventUsesTheCatalogueConstants"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: contracts.typed-closed-sets-are-enums
+    title: "Typed values: Every closed set is an enum"
+    persona: admin
+    priority: P2
+    summary: "Typed values: Every closed set is an enum (change typed-value-sets)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the contract test reads the messages that carried a closed set as text"
+      - "Then each has a typed field beside a deprecated text field"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/typed_sets_contract_test.go::TestAFixedSetIsAnEnumAndItsTextFieldIsDeprecated"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
     title: "Payout queue: A catalogue without the payout resolve is rejected"
     persona: guest
@@ -11295,6 +11637,24 @@ features:
     tests:
       unit:
         - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: referral-review-contract.the-catalogue-lists-the-reward-decision
+    title: "Referral review: The catalogue lists the reward decision"
+    persona: admin
+    priority: P1
+    summary: "Referral review: The catalogue lists the reward decision (change referral-review)"
+    entry_route: /admin/audit
+    services: [contracts]
+    acceptance:
+      - "When the catalogue test compares the comment, the shared list and the constants"
+      - "Then all of them hold `referral.reward_resolve` and the target type `referral_reward`, and a catalogue without them is refused"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/referral/v1/review_contract_test.go::TestTheReviewContract"
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: trust-legal-contract.missing-internal-note-is-caught
@@ -12565,6 +12925,22 @@ features:
     tags: [eval-contract, unit]
     status: not-testable
     notes: "eval-contract: unit-verified: TestIdentityAdditionsAreAdditive in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: audit-contract.the-catalogue-lists-the-refund-decision
+    title: "Provider refund: the catalogue lists the refund decision"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [contracts]
+    acceptance:
+      - "When the catalogue tests compare the comment, the shared list and the constants"
+      - "Then all of them hold `payment.refund_resolve`, and a list without it is refused"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-contract.unit-a-breaking-identity-edit-is-rejected
     title: "A breaking identity edit is rejected"

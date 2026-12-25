@@ -11,7 +11,7 @@ func TestSharingHandlerReferralTargetRoundTrip_OverGRPC(t *testing.T) {
 	client := dialSharing(t, newSharingHandler(t, newFakeShareLinks()))
 	utm := map[string]string{"utm_source": "referral", "utm_medium": "invite"}
 
-	created, err := client.CreateShareLink(t.Context(), &sharingv1.CreateShareLinkRequest{TargetType: "referral", TargetId: "ABC123", Utm: utm})
+	created, err := client.CreateShareLink(t.Context(), &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_REFERRAL, TargetId: "ABC123", Utm: utm})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestSharingHandlerReferralTargetRoundTrip_OverGRPC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.GetTargetType() != "referral" || got.GetTargetId() != "ABC123" || !maps.Equal(got.GetUtm(), utm) {
+	if got.GetTargetKind() != sharingv1.ShareTargetType_SHARE_TARGET_TYPE_REFERRAL || got.GetTargetId() != "ABC123" || !maps.Equal(got.GetUtm(), utm) {
 		t.Fatalf("resolved = %v, want referral/ABC123 with %v", got, utm)
 	}
 }
