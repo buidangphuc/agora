@@ -47,7 +47,7 @@ func TestShareLinkAccessPerForwardedPrincipal(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			call := metadata.AppendToOutgoingContext(ctx, c.md...)
-			created, err := client.CreateShareLink(call, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"}, grpc.WaitForReady(true))
+			created, err := client.CreateShareLink(call, &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l1"}, grpc.WaitForReady(true))
 			if err != nil {
 				t.Fatalf("CreateShareLink: %v", err)
 			}
