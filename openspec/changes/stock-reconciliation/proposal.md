@@ -19,7 +19,7 @@ None.
 
 ## Impact
 
-`contracts/platform/listing/v1`, `listing` (one read RPC), `order` (migration `0009_reconciliation`), `docs/runbooks`.
+`contracts/platform/listing/v1`, `listing` (one read RPC), `order` (migration `0008_reconciliation`), `docs/runbooks`.
 
 ## Non-goals
 

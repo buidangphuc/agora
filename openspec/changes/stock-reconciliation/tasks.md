@@ -5,7 +5,7 @@
 ## 2. Services
 
 - [ ] 2.1 `listing`: `BatchGetReservations`
-- [ ] 2.2 `order`: migration `0009_reconciliation`, the two rules, wiring, `server reconcile`
+- [ ] 2.2 `order`: migration `0008_reconciliation`, the two rules, wiring, `server reconcile`
 
 ## 3. Docs
 

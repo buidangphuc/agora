@@ -22,7 +22,7 @@ None.
 
 ## Impact
 
-`contracts/platform/order/v1`, `order` (one read RPC, migration `0008_order_updated_at_index`), `payment` (migration `0007_reconciliation`, scope `order.internal.read` on its order client), `packages/go/pkg/reconcile`, `infra/observability/prometheus/rules`, `infra/gitops/platform/monitoring/alerts.yaml`, `docs/runbooks`.
+`contracts/platform/order/v1`, `order` (one read RPC, migration `0008_reconciliation`), `payment` (migration `0007_reconciliation`, scope `order.internal.read` on its order client), `packages/go/pkg/reconcile`, `infra/observability/prometheus/rules`, `infra/gitops/platform/monitoring/alerts.yaml`, `docs/runbooks`.
 
 ## Non-goals
 
