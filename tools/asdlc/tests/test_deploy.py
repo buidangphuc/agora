@@ -269,6 +269,17 @@ def test_a_rollback_without_an_earlier_release_changes_nothing(world, steps):
     assert commits(world) == before
 
 
+def test_a_removed_release_file_starts_the_history_again(world, steps):
+    deploy.deploy("dev", ["audit"], root=world)
+    edit(world, "audit", "2")
+    deploy.deploy("dev", ["audit"], root=world)
+    gitea.write("remove", lambda tree: (tree / "envs/dev/releases/audit.yaml").unlink())
+    edit(world, "audit", "3")
+    deploy.deploy("dev", ["audit"], root=world)
+    with pytest.raises(SystemExit, match="audit has no earlier healthy release"):
+        deploy.rollback("dev", ["audit"])
+
+
 def application(**over):
     source = {"repoURL": "r", "targetRevision": "rev2", "helm": {"parameters": [{"name": "images.agora-audit", "value": "sha-2"}]}}
     app = {
