@@ -1493,6 +1493,57 @@ features:
         - "apps/seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.mlp-suggestions-are-applied-only-on-request
+    title: "Suggestions are applied only on request"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When the seller has typed a title and a description and runs Magic Listing"
+      - "Then a suggestion card appears and the typed values are unchanged until the seller activates \"Áp dụng\""
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.mlp-a-price-names-the-similar-products-behind-it
+    title: "A price names the similar products behind it"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When a suggestion has a price range from 6 listings"
+      - "Then the card shows the range with \"Dựa trên 6 sản phẩm tương tự\""
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/MagicListingAssist.test.tsx::names the similar products behind the price"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.mlp-without-similar-products-the-form-shows-no-price
+    title: "Without similar products the form shows no price"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When a seller asks for a suggestion for a product that nobody else sells"
+      - "Then the card says \"Chưa đủ sản phẩm tương tự để gợi ý giá\", has no price button, and \"Áp dụng tất cả\" leaves the price field as it is"
+    tags: [seller, ai]
+    status: automated
+    covered_by: "ai/magic_listing.feature::Without similar products the form shows no price"
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/MagicListingAssist.test.tsx::says so when there are too few similar products"
+
   - id: seller.order-detail
     title: Seller order detail on real data
     persona: seller

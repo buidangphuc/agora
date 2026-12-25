@@ -256,6 +256,25 @@ func TestVectorSweepIntervalDefaultsAndRefusesInvalid(t *testing.T) {
 	}
 }
 
+func TestTagSweepIntervalDefaultsAndRefusesInvalid(t *testing.T) {
+	indexerEnv(t)
+	s, err := config.LoadIndexer()
+	if err != nil {
+		t.Fatalf("LoadIndexer: %v", err)
+	}
+	if s.TagSweep.Interval != time.Minute {
+		t.Errorf("Interval = %s, want 1m", s.TagSweep.Interval)
+	}
+	for _, bad := range []string{"soon", "0s", "-1m"} {
+		t.Run(bad, func(t *testing.T) {
+			indexerEnv(t)
+			t.Setenv("TAG_SWEEP_INTERVAL", bad)
+			_, err := config.LoadIndexer()
+			mustErrNaming(t, err, "TAG_SWEEP_INTERVAL")
+		})
+	}
+}
+
 func TestValidateRequiresOpenSearchURL(t *testing.T) {
 	serverEnv(t)
 	t.Setenv("OPENSEARCH_URL", "")

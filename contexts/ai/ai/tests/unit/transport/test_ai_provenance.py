@@ -115,7 +115,7 @@ async def test_magic_listing_has_provenance():
         )
 
     assert _HEX32.match(reply.request_id)
-    assert reply.model_version == "rules-v1"
+    assert reply.model_version == "rules-v2"
     assert reply.generated_title
 
 

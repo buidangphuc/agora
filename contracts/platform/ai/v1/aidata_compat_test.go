@@ -22,6 +22,7 @@ var aiBaseline = map[string]map[string]string{
 	"MagicListingResponse": {
 		"generated_title": "1 string", "generated_description": "2 string", "suggested_category_id": "3 string",
 		"suggested_price_min": "4 int64", "suggested_price_max": "5 int64", "highlight_tags": "6 repeated string",
+		"comparable_count": "9 int32",
 	},
 	"ChatCopilotResponse":      {"quick_replies": "1 repeated string"},
 	"SummarizeReviewsResponse": {"summary": "1 string", "pros": "2 repeated string", "cons": "3 repeated string", "sentiment": "4 string", "review_sentiment": "7 enum:platform.ai.v1.ReviewSentiment"},
