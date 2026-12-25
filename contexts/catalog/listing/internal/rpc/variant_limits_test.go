@@ -35,7 +35,7 @@ func variantUpdate(variants ...*listingv1.Variant) *listingv1.UpdateListingReque
 func TestCreateListingVariantPriceMaximum(t *testing.T) {
 	h, repo := createHandler(t)
 	over := okListing()
-	over.Variants = []*listingv1.Variant{{Name: "ok", Price: 100}, {Name: "over", Price: highestVariantPrice + 1}}
+	over.Variants = []*listingv1.Variant{{Options: named("ok"), Price: 100}, {Options: named("over"), Price: highestVariantPrice + 1}}
 	if _, err := h.CreateListing(ownerCtx(), createReq(over)); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("one above the maximum: code = %v (%v), want InvalidArgument", status.Code(err), err)
 	}
@@ -43,7 +43,7 @@ func TestCreateListingVariantPriceMaximum(t *testing.T) {
 		t.Fatalf("rows written = %d, want 0", n)
 	}
 	highest := okListing()
-	highest.Variants = []*listingv1.Variant{{Name: "highest", Price: highestVariantPrice}}
+	highest.Variants = []*listingv1.Variant{{Options: named("highest"), Price: highestVariantPrice}}
 	resp, err := h.CreateListing(ownerCtx(), createReq(highest))
 	if err != nil || resp.GetListing().GetVariants()[0].GetPrice() != highestVariantPrice {
 		t.Fatalf("maximum: %+v (%v), want it stored", resp.GetListing().GetVariants(), err)
@@ -55,8 +55,8 @@ func TestUpdateListingVariantPriceMaximum(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h, repo := variantHandler(5)
 			for _, over := range []*listingv1.UpdateListingRequest{
-				variantUpdate(&listingv1.Variant{Id: "V1", Name: "Red", Price: highestVariantPrice + 1}),
-				variantUpdate(&listingv1.Variant{Id: "V1", Name: "Red", Price: 100}, &listingv1.Variant{Name: "Blue", Price: highestVariantPrice + 1}),
+				variantUpdate(&listingv1.Variant{Id: "V1", Options: named("Red"), Price: highestVariantPrice + 1}),
+				variantUpdate(&listingv1.Variant{Id: "V1", Options: named("Red"), Price: 100}, &listingv1.Variant{Options: named("Blue"), Price: highestVariantPrice + 1}),
 			} {
 				if _, err := h.UpdateListing(ctx, over); status.Code(err) != codes.InvalidArgument {
 					t.Fatalf("one above the maximum: code = %v (%v), want InvalidArgument", status.Code(err), err)
@@ -66,8 +66,8 @@ func TestUpdateListingVariantPriceMaximum(t *testing.T) {
 				t.Fatalf("variants after the refusals = %+v, want them unchanged", got.Variants)
 			}
 			highest := variantUpdate(
-				&listingv1.Variant{Id: "V1", Name: "Red", Price: highestVariantPrice},
-				&listingv1.Variant{Name: "Blue", Price: highestVariantPrice},
+				&listingv1.Variant{Id: "V1", Options: named("Red"), Price: highestVariantPrice},
+				&listingv1.Variant{Options: named("Blue"), Price: highestVariantPrice},
 			)
 			if _, err := h.UpdateListing(ctx, highest); err != nil {
 				t.Fatalf("maximum: %v", err)

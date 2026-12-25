@@ -13,7 +13,7 @@ import (
 func TestUpdateListingVariantStockMaximum(t *testing.T) {
 	h, repo := variantHandler(math.MaxInt32 - 1)
 	restock := func(delta int32) error {
-		req := variantUpdate(&listingv1.Variant{Id: "V1", Name: "Red", Price: 100})
+		req := variantUpdate(&listingv1.Variant{Id: "V1", Options: named("Red"), Price: 100})
 		req.VariantStockDeltas = []*listingv1.VariantStockDelta{{VariantId: "V1", Delta: delta}}
 		_, err := h.UpdateListing(ownerCtx(), req)
 		return err
