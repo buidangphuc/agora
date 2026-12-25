@@ -11,13 +11,13 @@ import (
 func TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	mk := func(code, seller string, scope int32, owner string, ends time.Time) store.Voucher {
 		v, err := repo.Create(ctx, store.Voucher{
 			Code: code, Scope: scope, SellerID: seller, OwnerUserID: owner, DiscountType: 1, DiscountValue: 10,
 			Quota: 5, StartsAt: now.Add(-2 * time.Hour), EndsAt: ends,
-		}, voucherEvent)
+		})
 		if err != nil {
 			t.Fatalf("create %s: %v", code, err)
 		}
@@ -53,11 +53,11 @@ func TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState(t *testing.T)
 func TestListMyShopVouchersStore_SecondPageHoldsTheTwentyFirst(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	for i := range 21 {
 		if _, err := repo.Create(ctx, store.Voucher{
 			Code: fmt.Sprintf("PAGE-%02d", i), Scope: 1, SellerID: "seller-A", DiscountType: 1, DiscountValue: 10, Quota: 5,
-		}, voucherEvent); err != nil {
+		}); err != nil {
 			t.Fatalf("create %d: %v", i, err)
 		}
 	}

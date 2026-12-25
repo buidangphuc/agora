@@ -15,7 +15,7 @@ func adminSeed(t *testing.T, repo *store.PostgresVoucherRepository, code string,
 	v, err := repo.Create(t.Context(), store.Voucher{
 		Code: code, Scope: 2, DiscountType: 1, DiscountValue: 10, MinSpend: 100, MaxDiscount: 50,
 		Quota: quota, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, voucherEvent)
+	})
 	if err != nil {
 		t.Fatalf("create %s: %v", code, err)
 	}
@@ -43,7 +43,7 @@ func assertMoneyFieldsUnchanged(t *testing.T, before, after store.Voucher) {
 
 func TestPostgresVoucherCreateIsActive_V1(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	v := adminSeed(t, repo, "ACT1", 5, 0)
 	if !v.Active || !v.DeactivatedAt.IsZero() {
 		t.Fatalf("new voucher active=%v deactivated_at=%v, want active and zero", v.Active, v.DeactivatedAt)
@@ -52,7 +52,7 @@ func TestPostgresVoucherCreateIsActive_V1(t *testing.T) {
 
 func TestPostgresVoucherDeactivate_V1(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "STOP1", 5, 2)
 	at := time.Now().UTC().Truncate(time.Microsecond)
 
@@ -78,7 +78,7 @@ func TestPostgresVoucherDeactivate_V1(t *testing.T) {
 
 func TestPostgresVoucherDeactivateTwiceKeepsOriginalTimestamp_V4(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	v := adminSeed(t, repo, "STOP2", 5, 0)
 	first := time.Now().UTC().Truncate(time.Microsecond)
 
@@ -100,7 +100,7 @@ func TestPostgresVoucherDeactivateTwiceKeepsOriginalTimestamp_V4(t *testing.T) {
 
 func TestPostgresVoucherDeactivateUnknown_V5(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	if _, err := repo.Deactivate(t.Context(), "missing", time.Now().UTC()); !errors.Is(err, store.ErrVoucherNotFound) {
 		t.Fatalf("err=%v, want ErrVoucherNotFound", err)
 	}
@@ -108,7 +108,7 @@ func TestPostgresVoucherDeactivateUnknown_V5(t *testing.T) {
 
 func TestPostgresVoucherUpdateRaiseQuota_V8(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "Q150", 100, 40)
 
 	got, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{Quota: 150})
@@ -127,7 +127,7 @@ func TestPostgresVoucherUpdateRaiseQuota_V8(t *testing.T) {
 
 func TestPostgresVoucherUpdateMoveEndsAt_V9(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "END1", 100, 40)
 	newEnd := before.EndsAt.Add(48 * time.Hour).Truncate(time.Microsecond)
 
@@ -147,7 +147,7 @@ func TestPostgresVoucherUpdateMoveEndsAt_V9(t *testing.T) {
 
 func TestPostgresVoucherUpdateBothFields_V8_V9(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "BOTH1", 100, 40)
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
 
@@ -163,7 +163,7 @@ func TestPostgresVoucherUpdateBothFields_V8_V9(t *testing.T) {
 
 func TestPostgresVoucherUpdateQuotaEqualToCurrentWithEndsAt_V12b(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "FULL1", 10, 10)
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
 
@@ -178,7 +178,7 @@ func TestPostgresVoucherUpdateQuotaEqualToCurrentWithEndsAt_V12b(t *testing.T) {
 
 func TestPostgresVoucherUpdateRefusedQuotaLeavesRowUnchanged_V10_V11(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "REF1", 100, 40)
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
 
@@ -196,7 +196,7 @@ func TestPostgresVoucherUpdateRefusedQuotaLeavesRowUnchanged_V10_V11(t *testing.
 
 func TestPostgresVoucherUpdateUnlimitedCannotBecomeFinite_V16b_V16c(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := adminSeed(t, repo, "UNL1", 0, 7)
 
 	if _, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{Quota: 500}); !errors.Is(err, store.ErrVoucherQuota) {
@@ -219,7 +219,7 @@ func TestPostgresVoucherUpdateUnlimitedCannotBecomeFinite_V16b_V16c(t *testing.T
 
 func TestPostgresVoucherUpdateInactiveAndUnknown_V15(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	v := adminSeed(t, repo, "INACT1", 10, 0)
 	if _, err := repo.Deactivate(t.Context(), v.ID, time.Now().UTC()); err != nil {
 		t.Fatalf("Deactivate: %v", err)
@@ -238,7 +238,7 @@ func TestPostgresVoucherUpdateInactiveAndUnknown_V15(t *testing.T) {
 
 func TestPostgresVoucherUpdateChecksStoredUsedNotCallerSnapshot_V16d(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	stale := adminSeed(t, repo, "RACE1", 10, 0)
 	if err := repo.IncrementUsed(t.Context(), stale.ID, 10); err != nil {
 		t.Fatalf("IncrementUsed: %v", err)
@@ -256,7 +256,7 @@ func TestPostgresVoucherUpdateChecksStoredUsedNotCallerSnapshot_V16d(t *testing.
 
 func TestPostgresVoucherConcurrentUpdatesNeverLowerQuotaBelowUsed_V16d(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	v := adminSeed(t, repo, "RACE2", 10, 0)
 
 	var wg sync.WaitGroup
@@ -291,7 +291,7 @@ func TestPostgresVoucherConcurrentUpdatesNeverLowerQuotaBelowUsed_V16d(t *testin
 
 func TestPostgresVoucherConcurrentDeactivateAndUpdateStayConsistent_V16f(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	for i := 0; i < 20; i++ {
 		code := "CONC" + string(rune('A'+i))
 		v := adminSeed(t, repo, code, 10, 0)
@@ -327,7 +327,7 @@ func TestPostgresVoucherConcurrentDeactivateAndUpdateStayConsistent_V16f(t *test
 
 func TestPostgresVoucherUpdateRefusedByKindChangesNothing(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := seedScoped(t, repo, "KIND2", 1, "", 10)
 	if _, err := pool.Exec(t.Context(), `UPDATE vouchers SET kind = 2, owner_user_id = 'buyer-1' WHERE id = $1`, before.ID); err != nil {
 		t.Fatalf("set kind: %v", err)

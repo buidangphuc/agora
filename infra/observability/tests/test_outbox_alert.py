@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[3]
 RULES = ROOT / "infra/observability/prometheus/rules/alerts.yml"
 CLUSTER_RULES = ROOT / "infra/gitops/platform/monitoring/alerts.yaml"
 SETTINGS = ("OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_METRIC_EXPORT_INTERVAL")
-OUTBOX_LEAVES = {"promotion"}
 
 
 def compose(name):
@@ -43,7 +42,7 @@ def missing_settings(services, units):
 
 
 def test_every_unit_with_an_outbox_exports_telemetry():
-    units = outbox_units() - OUTBOX_LEAVES
+    units = outbox_units()
     assert {"identity", "listing", "order"} <= units
     services = compose("services.yaml")
     assert environment(services["gateway"])["OTEL_ENABLED"] == "${OTEL_ENABLED:-false}"

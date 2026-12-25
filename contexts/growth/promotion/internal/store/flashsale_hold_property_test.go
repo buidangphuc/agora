@@ -204,7 +204,7 @@ func TestFlashStockSoldAndHeldNeverExceedTheCap(t *testing.T) {
 
 func TestPostgresFlashStockSoldAndHeldNeverExceedTheCap(t *testing.T) {
 	pool := newTestPool(t)
-	campaigns := store.NewPostgresFlashSaleRepository(pool, newOutbox(t, pool))
+	campaigns := store.NewPostgresFlashSaleRepository(pool)
 	limitRapid(t, 200, 30)
 	checkFlashStock(t, flashHoldEnv{campaigns: campaigns, holds: store.NewPostgresFlashHoldRepository(pool)},
 		func(ctx context.Context, id string, at time.Time) error {
