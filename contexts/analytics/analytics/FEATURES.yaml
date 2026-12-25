@@ -3253,6 +3253,23 @@ features:
         - "contexts/analytics/analytics/internal/events/ga4_names_contract_test.go::TestTheSharedGA4NamesCoverEveryEventType"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: analytics.ga4-an-event-type-without-another-ga4-name-keeps-its-own
+    title: "An event type without another GA4 name keeps its own"
+    persona: admin
+    priority: P2
+    summary: "An event type without another GA4 name keeps its own"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an event of type `share` is read from `ga4_events`"
+      - "Then its name is `share`"
+    tags: [analytics, ga4]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/ga4_names_test.go::TestGA4EventsViewUsesTheSharedEventNames"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: loop-event-storage.an-unrecognised-enum-value-is-stored-as-unspecified-without-failing
     title: "Loop storage: an unrecognised enum value is stored as unspecified without failing"
     persona: guest
