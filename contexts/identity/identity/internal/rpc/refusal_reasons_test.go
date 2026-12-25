@@ -69,6 +69,7 @@ func TestRequestAccountDeletionNamesEveryBlocker(t *testing.T) {
 		"seller order":   {user: upstream.UserObligations{OpenSellerOrders: 1}, want: []string{"OPEN_ORDERS"}},
 		"return":         {user: upstream.UserObligations{OpenReturns: 1}, want: []string{"OPEN_RETURNS"}},
 		"held balance":   {payout: upstream.PayoutObligations{HeldBalance: 5}, want: []string{"WALLET_BALANCE"}},
+		"wallet debt":    {payout: upstream.PayoutObligations{DebtBalance: 5}, want: []string{"WALLET_DEBT"}},
 		"pending payout": {payout: upstream.PayoutObligations{PendingPayouts: 1}, want: []string{"PENDING_PAYOUTS"}},
 		"all of them": {
 			user:   upstream.UserObligations{OpenBuyerOrders: 1, OpenReturns: 1},

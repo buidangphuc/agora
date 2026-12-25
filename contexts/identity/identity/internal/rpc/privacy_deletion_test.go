@@ -304,6 +304,17 @@ func TestRequestAccountDeletionWalletBalanceBlocks(t *testing.T) {
 	}
 }
 
+// Scenario: Wallet debt blocks deletion
+func TestRequestAccountDeletionWalletDebtBlocks(t *testing.T) {
+	h, repo, ob := newDeletion(t, "u-1")
+	ob.payout["u-1"] = upstream.PayoutObligations{DebtBalance: 50000}
+	_, err := request(sessCtx("u-1", "sess-A"), h, delPassword)
+	st := wantDelCode(t, err, codes.FailedPrecondition)
+	if !strings.HasSuffix(st.Message(), ": wallet debt") || repo.pending("u-1") {
+		t.Fatalf("message %q pending=%v, want only the category wallet debt", st.Message(), repo.pending("u-1"))
+	}
+}
+
 // Scenario: Pending payout blocks deletion
 func TestRequestAccountDeletionPendingPayoutBlocks(t *testing.T) {
 	h, repo, ob := newDeletion(t, "u-1")
