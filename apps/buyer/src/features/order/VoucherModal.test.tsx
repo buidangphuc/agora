@@ -7,7 +7,7 @@ import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/vouc
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoucherModal } from "./VoucherModal";
-import { type CheckoutState } from "./domain/checkoutParams";
+import type { CheckoutState } from "./domain/checkoutParams";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const toast = vi.hoisted(() => ({
@@ -512,6 +512,33 @@ describe("VoucherModal own vouchers", () => {
     const slot = within(screen.getByTestId("platform-voucher"));
     expect(slot.getAllByRole("button", { name: "WELCOME50" })).toHaveLength(1);
     expect(slot.getByRole("button", { name: "PLAT5" })).toBeInTheDocument();
+  });
+
+  it("a saved shop voucher is offered in the slot of its shop only", () => {
+    const savedA = ownVoucher("SAVEDA", {
+      scope: 1,
+      sellerId: "s1",
+      kind: 1,
+      ownerUserId: "",
+      saved: true,
+    });
+    render(
+      <VoucherModal
+        state={baseState}
+        groups={[group("s1"), group("s2")]}
+        quotes={[]}
+        available={{ s1: [savedA, ownVoucher("OTHERA")], s2: [] }}
+        myVouchers={[savedA, ownVoucher("WELCOME50")]}
+      />,
+    );
+    const offered = (slot: string) =>
+      within(screen.getByTestId(slot))
+        .getAllByRole("button")
+        .map((b) => b.textContent)
+        .filter((name) => name !== "Áp dụng");
+    expect(offered("shop-voucher-s1")).toEqual(["SAVEDA", "OTHERA"]);
+    expect(offered("shop-voucher-s2")).toEqual([]);
+    expect(offered("platform-voucher")).toEqual(["WELCOME50"]);
   });
 
   it("W7 Picker survives a read failure", () => {

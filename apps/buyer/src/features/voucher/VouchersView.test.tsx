@@ -9,6 +9,11 @@ import {
   VoucherScope,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
+vi.mock("./actions", () => ({
+  saveVoucherAction: vi.fn(),
+  unsaveVoucherAction: vi.fn(),
+}));
+
 import { VoucherCard } from "./VoucherCard";
 import { VouchersView } from "./VouchersView";
 import {
@@ -36,6 +41,8 @@ function voucher(over: Partial<ViewVoucher> = {}): ViewVoucher {
     endsAt: "31/10/2026",
     kind: 0,
     ownerUserId: "",
+    savable: true,
+    saved: false,
     ...over,
   };
 }
@@ -121,12 +128,11 @@ describe("VouchersView", () => {
     ).toBeInTheDocument();
   });
 
-  it("has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage", () => {
+  it("never touches localStorage", () => {
     const get = vi.spyOn(Storage.prototype, "getItem");
     const set = vi.spyOn(Storage.prototype, "setItem");
-    const { container } = render(<VouchersView vouchers={list} />);
-    expect(container.textContent).not.toMatch(/Lưu mã|Đã lưu/);
-    expect(screen.queryByRole("button")).toBeNull();
+    render(<VouchersView vouchers={list} />);
+    expect(screen.getAllByRole("button", { name: "Lưu" })).toHaveLength(3);
     expect(get).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
   });
@@ -174,6 +180,22 @@ describe("VoucherCard", () => {
       "href",
       "/search",
     );
+  });
+
+  it("a saved card says that saving holds no use", () => {
+    const { rerender } = render(<VoucherCard voucher={voucher()} />);
+    expect(screen.queryByText(/không giữ lượt dùng/)).toBeNull();
+    rerender(<VoucherCard voucher={voucher({ saved: true })} />);
+    expect(screen.getByText(/Lưu mã không giữ lượt dùng/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đã lưu" })).toBeEnabled();
+  });
+
+  it("a voucher that cannot be used has no save control", () => {
+    render(
+      <VoucherCard voucher={voucher({ savable: false })} loginHref="/x" />,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Lưu" })).toBeNull();
   });
 
   it("shows no usage bar for an unlimited quota", () => {

@@ -51,7 +51,7 @@ func TestTheReviewContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Action catalogue (34)", "referral.reward_resolve", "referral_reward"} {
+	for _, want := range []string{"Action catalogue (35)", "referral.reward_resolve", "referral_reward"} {
 		if !strings.Contains(string(audit), want) {
 			t.Errorf("audit.proto does not mention %q", want)
 		}

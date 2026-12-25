@@ -15,7 +15,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("SellerOnboarding", () => {
   it("[Seller onboarding UI: a buyer sees the onboarding screen] shows terms text, version and the accept button", () => {
-    render(<SellerOnboarding />);
+    render(<SellerOnboarding suggestedName="Shop An" />);
     expect(SELLER_TERMS_VERSION).toBeTruthy();
     expect(
       screen.getByText(new RegExp(SELLER_TERMS_VERSION)),
@@ -32,13 +32,16 @@ describe("SellerOnboarding", () => {
           release = r;
         }),
     );
-    render(<SellerOnboarding />);
+    render(<SellerOnboarding suggestedName="Shop An" />);
     const button = screen.getByRole("button", { name: ACCEPT });
     fireEvent.click(button);
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(acceptSellerTerms).toHaveBeenCalledTimes(1);
-    expect(acceptSellerTerms).toHaveBeenCalledWith(SELLER_TERMS_VERSION);
+    expect(acceptSellerTerms).toHaveBeenCalledWith(
+      SELLER_TERMS_VERSION,
+      "Shop An",
+    );
     await act(async () => {
       release({ error: "Không thể hoàn tất, thử lại sau" });
     });
@@ -49,7 +52,7 @@ describe("SellerOnboarding", () => {
     vi.mocked(acceptSellerTerms).mockResolvedValue({
       error: "Không thể xác nhận điều khoản",
     });
-    render(<SellerOnboarding />);
+    render(<SellerOnboarding suggestedName="Shop An" />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     });
@@ -61,7 +64,7 @@ describe("SellerOnboarding", () => {
 
   it("[Seller onboarding UI: a restricted account sees no onboarding button] denied result swaps to the denied notice without the button", async () => {
     vi.mocked(acceptSellerTerms).mockResolvedValue({ error: "denied" });
-    render(<SellerOnboarding />);
+    render(<SellerOnboarding suggestedName="Shop An" />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     });
@@ -73,7 +76,7 @@ describe("SellerOnboarding", () => {
   });
 
   it("[Seller onboarding UI: the screens offer the shopping and logout actions] onboarding and denied notice offer shopping and logout", () => {
-    const { unmount } = render(<SellerOnboarding />);
+    const { unmount } = render(<SellerOnboarding suggestedName="Shop An" />);
     expect(
       screen.getByRole("link", { name: "Về trang mua sắm" }),
     ).toHaveAttribute("href", "http://localhost:3000/");
@@ -90,8 +93,35 @@ describe("SellerOnboarding", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends the name the buyer typed over the suggestion", async () => {
+    vi.mocked(acceptSellerTerms).mockResolvedValue({ error: "failed" });
+    render(<SellerOnboarding suggestedName="Shop An" />);
+    const field = screen.getByLabelText(/Tên shop/);
+    expect(field).toHaveValue("Shop An");
+    expect(field).toBeRequired();
+    fireEvent.change(field, { target: { value: "Gốm Bát Tràng" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
+    });
+    expect(acceptSellerTerms).toHaveBeenCalledWith(
+      SELLER_TERMS_VERSION,
+      "Gốm Bát Tràng",
+    );
+  });
+
+  it("an invalid shop name is shown at the field and sends nothing", async () => {
+    render(<SellerOnboarding suggestedName="" />);
+    expect(screen.getByLabelText(/Tên shop/)).toHaveValue("");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
+    });
+    expect(screen.getByText("Nhập tên gian hàng.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Tên shop/)).toBeInvalid();
+    expect(acceptSellerTerms).not.toHaveBeenCalled();
+  });
+
   it("[Terms link opens the seller terms page] the terms link targets the buyer seller-terms page in a new tab", () => {
-    const { container } = render(<SellerOnboarding />);
+    const { container } = render(<SellerOnboarding suggestedName="Shop An" />);
     const link = container.querySelector(
       'a[href="http://localhost:3000/dieu-khoan-nguoi-ban"]',
     );
