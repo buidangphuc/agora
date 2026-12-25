@@ -109,7 +109,7 @@ request ─▶ gateway ─▶ [ deadline 5 s per attempt ] ─▶ service ─▶
    |---|---|
    | `search` or OpenSearch | the search page shows an error with a retry link; the gateway does not fall back to `listing` or to a cache |
    | `modelserve` (embeddings) | search answers with words only, without the search by meaning |
-   | `ai` tag classification | the listing is indexed with `tags_pending` and keeps the tags it had |
+   | `ai` tag classification | the listing is indexed with `tags_pending` and keeps the tags it had; a sweep adds the missing tags once `ai` answers |
    | the ranking or candidates of a recommendation | the popular list; if `ai` is unavailable, the row is not shown |
    | Kafka | writes still succeed; events wait in the outbox tables |
    | `audit` | admin mutations are refused |
