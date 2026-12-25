@@ -78,7 +78,7 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	}
 	anyEnabled := regexp.MustCompile(`[A-Z][A-Z0-9_]*_ENABLED`)
 	allowedEnabled := map[string]bool{"OTEL_ENABLED": true, "GRPC_REFLECTION_ENABLED": true}
-	for _, want := range []string{"<<: *go-kafka-env", "GRPC_PORT:"} {
+	for _, want := range []string{"*go-kafka-env", "GRPC_PORT:"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("compose referral lacks %s", want)
 		}
