@@ -1,0 +1,17 @@
+{
+  "envelope": {
+    "eventId": "payment-refunded:rpc:refund-1",
+    "type": "platform.payment.v1.PaymentRefunded",
+    "occurredAt": "2026-12-02T09:30:00Z"
+  },
+  "payload": {
+    "paymentId": "payment-1",
+    "orderId": "order-1",
+    "refundKey": "rpc:refund-1",
+    "source": "PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN",
+    "requestedAmount": "200000",
+    "amount": "200000",
+    "refundedTotal": "200000",
+    "refundedAt": "2026-12-02T09:30:00Z"
+  }
+}

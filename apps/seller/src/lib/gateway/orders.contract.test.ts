@@ -31,6 +31,7 @@ it("getOrder reads a generated GetOrderResponse", async () => {
             shippingFee: 20000n,
             discountAmount: 15000n,
             totalAmount: 205000n,
+            directRefundedAmount: 50000n,
             currency: "VND",
             paymentMethod: PaymentMethod.COD,
             shippingAddress: {
@@ -68,6 +69,7 @@ it("getOrder reads a generated GetOrderResponse", async () => {
     shippingFee: 20000,
     discountAmount: 15000,
     totalAmount: 205000,
+    directRefundedAmount: 50000,
     paymentMethodText: "Thanh toán khi nhận hàng (COD)",
     recipientName: "Nguyễn Văn A",
     phone: "0900000000",

@@ -89,6 +89,11 @@ func (s *scriptedOrders) ClearVoucherSettleState(context.Context, string, int32)
 	return s.clearErr == nil, s.clearErr
 }
 
+func (s *scriptedOrders) RecordDirectRefund(context.Context, store.DirectRefund) (bool, error) {
+	s.writes++
+	return s.writeErr == nil, s.writeErr
+}
+
 type ackKind string
 
 const (

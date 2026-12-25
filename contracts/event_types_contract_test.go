@@ -64,6 +64,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.listing.v1.ListingChanged",
 		"platform.order.v1.OrderCancelled",
 		"platform.order.v1.OrderPaidEvent",
+		"platform.order.v1.OrderRefundRecorded",
 		"platform.order.v1.ReturnRefunded",
 	},
 	"contexts/catalog/listing": {
@@ -109,6 +110,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.order.v1.OrderCompleted",
 		"platform.order.v1.OrderPaidEvent",
 		"platform.order.v1.OrderPlaced",
+		"platform.order.v1.OrderRefundRecorded",
 		"platform.order.v1.OrderShipped",
 		"platform.order.v1.ReturnRefunded",
 		"platform.order.v1.ReturnRequested",
@@ -118,6 +120,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.engagement.v1.DisputeResolved",
 		"platform.identity.v1.UserErased",
 		"platform.identity.v1.UserStatusChanged",
+		"platform.payment.v1.PaymentRefunded",
 		"platform.payment.v1.PaymentSettled",
 	},
 	"contexts/payment/payment": {
