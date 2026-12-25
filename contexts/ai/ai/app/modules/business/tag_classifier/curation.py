@@ -5,13 +5,13 @@ from dataclasses import dataclass
 
 from loguru import logger
 
+from app.core.errors import ConflictError, UnprocessableEntityError
 from app.core.text import strip_accents
 from app.modules.business.tag_classifier.extractors import extract_emergent_patterns
 from app.modules.business.tag_classifier.registry import TaxonomyRegistry
 from app.modules.business.tag_classifier.schemas import (
     ExploreTagsRequest,
     ExploreTagsResponse,
-    FacetGroup,
     PromoteTagRequest,
     TagItem,
     TagStatus,
@@ -85,6 +85,30 @@ def explore(registry: TaxonomyRegistry, request: ExploreTagsRequest) -> Explorat
 
 def plan_promotion(registry: TaxonomyRegistry, request: PromoteTagRequest) -> Promotion:
     """Resolve each slug to its promoted tag without touching the registry."""
+    slugs = list(dict.fromkeys(request.tag_slugs))
+    unknown = [
+        slug
+        for slug in slugs
+        if slug not in registry.candidates and slug not in registry.canonical
+    ]
+    if unknown:
+        raise UnprocessableEntityError(
+            "A slug is neither a candidate nor an official tag",
+            code="unknown_tag",
+            data={"tag_slugs": unknown},
+        )
+    duplicates = [
+        slug
+        for slug in slugs
+        if slug in registry.candidates
+        and registry.official_slug(registry.candidates[slug].name)
+    ]
+    if duplicates:
+        raise ConflictError(
+            "An official tag already has the name of this candidate",
+            code="duplicate_tag",
+            data={"tag_slugs": duplicates},
+        )
     working: dict[str, TagItem] = {}
     from_candidate: list[str] = []
     promoted: list[TagItem] = []
@@ -110,22 +134,9 @@ def plan_promotion(registry: TaxonomyRegistry, request: PromoteTagRequest) -> Pr
                 slug,
                 tag.facet_group.value,
             )
-        elif slug in registry.canonical:
+        else:
             tag = registry.canonical[slug].model_copy(deep=True)
             _add_synonyms(tag, request.add_synonyms)
-            working[slug] = tag
-        else:
-            tag = TagItem(
-                tag_id=f"tag-{slug}",
-                name=slug.replace("-", " ").title(),
-                slug=slug,
-                facet_group=request.target_facet_group or FacetGroup.FEATURE,
-                category_id=request.target_category_id or "all",
-                status=TagStatus.PROMOTED,
-                confidence=1.0,
-                is_canonical=True,
-                synonyms=list(dict.fromkeys(request.add_synonyms)),
-            )
             working[slug] = tag
         promoted.append(tag)
 

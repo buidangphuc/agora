@@ -2532,20 +2532,6 @@
         "conversion_lift": 0.0
        },
        {
-        "tag_id": "cand-bo-nho-512gb",
-        "name": "Bộ nhớ 512GB",
-        "slug": "bo-nho-512gb",
-        "facet_group": "capacity",
-        "category_id": "cat-electronics",
-        "status": "exploring",
-        "confidence": 0.92,
-        "is_canonical": false,
-        "synonyms": [],
-        "occurrence_count": 2,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       },
-       {
         "tag_id": "cand-ram-16gb",
         "name": "RAM 16GB",
         "slug": "ram-16gb",
@@ -2589,7 +2575,7 @@
        }
       ],
       "clusters_found": 5,
-      "new_candidate_count": 5
+      "new_candidate_count": 4
      }
     },
     {
@@ -2607,22 +2593,7 @@
      },
      "response": {
       "total_processed": 1,
-      "discovered_candidates": [
-       {
-        "tag_id": "cand-bo-nho-512gb",
-        "name": "Bộ nhớ 512GB",
-        "slug": "bo-nho-512gb",
-        "facet_group": "capacity",
-        "category_id": "cat-electronics",
-        "status": "exploring",
-        "confidence": 0.92,
-        "is_canonical": false,
-        "synonyms": [],
-        "occurrence_count": 3,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
+      "discovered_candidates": [],
       "clusters_found": 1,
       "new_candidate_count": 0
      }
@@ -2645,20 +2616,6 @@
         "is_canonical": false,
         "synonyms": [],
         "occurrence_count": 2,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       },
-       {
-        "tag_id": "cand-bo-nho-512gb",
-        "name": "Bộ nhớ 512GB",
-        "slug": "bo-nho-512gb",
-        "facet_group": "capacity",
-        "category_id": "cat-electronics",
-        "status": "exploring",
-        "confidence": 0.92,
-        "is_canonical": false,
-        "synonyms": [],
-        "occurrence_count": 3,
         "search_volume": 0,
         "conversion_lift": 0.0
        },
@@ -2705,9 +2662,9 @@
         "conversion_lift": 0.0
        }
       ],
-      "total": 5,
+      "total": 4,
       "canonical_count": 25,
-      "candidate_count": 5
+      "candidate_count": 4
      }
     }
    ]

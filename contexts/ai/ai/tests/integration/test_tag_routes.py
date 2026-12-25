@@ -31,7 +31,7 @@ ROUTES = [
     ("POST", "/tags/classify-sku-hierarchy", _SKU, "ai.classify"),
     ("GET", "/tags", None, "ai.classify"),
     ("POST", "/tags/explore", _EXPLORE, "admin"),
-    ("POST", "/tags/promote", {"tag_slugs": ["cong-suat-77w"]}, "admin"),
+    ("POST", "/tags/promote", {"tag_slugs": ["bluetooth-5-3"]}, "admin"),
 ]
 
 
