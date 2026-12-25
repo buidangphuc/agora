@@ -27,6 +27,7 @@ def test_build_ai_assistant_services_takes_no_rag_argument():
     assert "rag_min_score" not in params
     assert set(params) == {
         "grounding",
+        "comparables",
         "replier",
         "tracker",
         "token_prices",
