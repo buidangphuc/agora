@@ -2074,6 +2074,40 @@ features:
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: share-link-edge.the-caller-reaches-referral-with-the-own-principal
+    title: "Share link edge: The caller reaches referral with the own principal"
+    persona: buyer
+    priority: P1
+    summary: "Share link edge: The caller reaches referral with the own principal (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [gateway]
+    acceptance:
+      - "When a signed-in user calls both RPCs and sends a forged `x-principal-id`"
+      - "Then `referral` receives each request once with the id of the token"
+    tags: [sharing]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sharing_owner_test.go::TestShareLinkOwnerCallsCarryTheVerifiedPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: share-link-edge.a-failed-delete-is-not-retried
+    title: "Share link edge: A failed delete is not retried"
+    persona: buyer
+    priority: P1
+    summary: "Share link edge: A failed delete is not retried (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [gateway]
+    acceptance:
+      - "When `referral` is unavailable while a user deletes a link"
+      - "Then `referral` received exactly one call and the caller gets HTTP 503"
+    tags: [sharing]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sharing_owner_test.go::TestAFailedShareLinkDeleteIsNotRetried"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: user-enforcement.user-enforcement-edge-procedures-are-covered-by-the-unrouted-guard
     title: "User enforcement edge: Procedures are covered by the unrouted guard"
     persona: admin

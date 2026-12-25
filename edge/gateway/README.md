@@ -46,6 +46,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
 
+`SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
+
 `ReferralService.ListHeldRewards` (read) and `ResolveHeldReward` (write, one attempt) are forwarded for scope `admin` only; `referral` checks the scope again.
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.

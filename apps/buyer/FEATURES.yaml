@@ -13584,6 +13584,74 @@ features:
         - "apps/buyer/src/lib/gateway/referral.test.ts::S26 maps a held reward"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend-referral-invite.s27-the-links-are-listed-with-their-clicks
+    title: "S27 The links are listed with their clicks"
+    persona: buyer
+    priority: P1
+    summary: "S27 The links are listed with their clicks (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When the caller has a listing link with 4 clicks and an invite link"
+      - "Then show both with target, short address and clicks, and \"Xóa link\" only on the first"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S27 lists the shared links and offers no delete for an invite"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-referral-invite.s28-a-delete-is-confirmed-first
+    title: "S28 A delete is confirmed first"
+    persona: buyer
+    priority: P1
+    summary: "S28 A delete is confirmed first (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When the caller opens \"Xóa link\", closes the dialog, opens it again and confirms"
+      - "Then call the delete once, with that short code, and show \"Đã xóa link.\""
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S28 deletes a link only after the dialog is confirmed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-referral-invite.s29-a-refused-delete-reads-in-vietnamese
+    title: "S29 A refused delete reads in Vietnamese"
+    persona: buyer
+    priority: P1
+    summary: "S29 A refused delete reads in Vietnamese (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When the delete is refused as unknown, as an invite, or fails"
+      - "Then show a Vietnamese text for each and never a backend text"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/referral/actions.test.ts::S29 turns a refused delete into a Vietnamese text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-referral-invite.s30-the-links-cannot-be-read
+    title: "S30 The links cannot be read"
+    persona: buyer
+    priority: P1
+    summary: "S30 The links cannot be read (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When `ListMyShareLinks` fails, or the caller has no link"
+      - "Then show an error text or \"Bạn chưa chia sẻ link nào.\" in the section, and the rest of the page"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S30 shows the rest of the page when the links cannot be read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-welcome-checklist.w1-own-vouchers-listed-above-the-platform-list
     title: "W1 Own vouchers listed above the platform list"
     persona: buyer

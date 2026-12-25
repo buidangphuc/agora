@@ -6,8 +6,10 @@ import { AccountShell } from "@/features/account/AccountShell";
 import { CopyCodeButton } from "@/features/account/referral/CopyCodeButton";
 import { RedeemReferralForm } from "@/features/account/referral/RedeemReferralForm";
 import { ShareInviteButton } from "@/features/account/referral/ShareInviteButton";
+import { SharedLinks } from "@/features/account/referral/SharedLinks";
 import { getMyReferral, listReferralRewards } from "@/lib/gateway/referral";
 import { getPrincipal } from "@/lib/gateway/session";
+import { listMyShareLinks } from "@/lib/gateway/sharing";
 import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
@@ -35,12 +37,18 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
-export default async function ReferralPage() {
+export default async function ReferralPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
   if (!getPrincipal()) redirectGuestToLogin("/account/referral");
 
-  const [referral, rewards] = await Promise.all([
+  const cursor = (await searchParams)?.links;
+  const [referral, rewards, sharedLinks] = await Promise.all([
     getMyReferral(),
     listReferralRewards(),
+    listMyShareLinks(typeof cursor === "string" ? cursor : ""),
   ]);
 
   return (
@@ -147,6 +155,13 @@ export default async function ReferralPage() {
               ),
             }))}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SectionTitle>Link đã chia sẻ</SectionTitle>
+        <CardContent>
+          <SharedLinks page={sharedLinks} />
         </CardContent>
       </Card>
     </AccountShell>
