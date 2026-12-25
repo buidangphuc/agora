@@ -6,16 +6,14 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )
-
-const evRoleGranted = "t.UserRoleGranted"
 
 var gsNow = time.Date(2026, 11, 4, 9, 30, 15, 0, time.UTC)
 
@@ -62,8 +60,25 @@ func (e grantEnv) terms(t *testing.T, id string) (*string, *time.Time) {
 func (e grantEnv) eventCount(t *testing.T, id string) int {
 	t.Helper()
 	var n int
-	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id=$1 AND event_type=$2`, id, evRoleGranted).Scan(&n); err != nil {
+	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id=$1`, id).Scan(&n); err != nil {
 		t.Fatalf("count events: %v", err)
+	}
+	return n
+}
+
+func counted(n *atomic.Int32) func(context.Context) error {
+	return func(context.Context) error {
+		n.Add(1)
+		return nil
+	}
+}
+
+func sellerRoles(roles []string) int {
+	n := 0
+	for _, r := range roles {
+		if r == "seller" {
+			n++
+		}
 	}
 	return n
 }
@@ -75,29 +90,13 @@ func (e grantEnv) setStatus(t *testing.T, id, status string) {
 	}
 }
 
-func grantBuilder(calls *[]store.SellerGrant, mu *sync.Mutex) store.SellerEnqueueFn {
-	return func(g store.SellerGrant) (store.OutboxRow, error) {
-		if mu != nil {
-			mu.Lock()
-			defer mu.Unlock()
-		}
-		if calls != nil {
-			*calls = append(*calls, g)
-		}
-		return store.OutboxRow{
-			EventID: uuid.NewString(), AggregateType: "User", AggregateID: g.UserID, EventType: evRoleGranted,
-			Payload: []byte(g.Role),
-		}, nil
-	}
-}
-
-// Scenario: Seller onboarding: the first grant emits one event
-func TestGrantSellerFirstGrantEmitsOneEvent(t *testing.T) {
+// Scenario: Seller onboarding: the first grant is stored once
+func TestGrantSellerFirstGrantIsStoredOnce(t *testing.T) {
 	e := newGrantEnv(t)
 	e.seed(t, "gs-1")
-	var calls []store.SellerGrant
+	var audits atomic.Int32
 
-	res, err := e.users.GrantSeller(context.Background(), "gs-1", "V1", gsNow, grantBuilder(&calls, nil), nil)
+	res, err := e.users.GrantSeller(context.Background(), "gs-1", "V1", gsNow, counted(&audits))
 	if err != nil {
 		t.Fatalf("GrantSeller: %v", err)
 	}
@@ -114,11 +113,11 @@ func TestGrantSellerFirstGrantEmitsOneEvent(t *testing.T) {
 	if v == nil || *v != "V1" || at == nil || at.Sub(gsNow).Abs() > time.Second {
 		t.Errorf("terms = (%v, %v), want (V1, %v)", v, at, gsNow)
 	}
-	if got := e.eventCount(t, "gs-1"); got != 1 {
-		t.Errorf("UserRoleGranted rows = %d, want 1", got)
+	if got := e.eventCount(t, "gs-1"); got != 0 {
+		t.Errorf("outbox rows = %d, want 0", got)
 	}
-	if len(calls) != 1 || calls[0].UserID != "gs-1" || calls[0].Role != "seller" || !calls[0].GrantedAt.Equal(gsNow) {
-		t.Errorf("enqueue calls = %+v, want one {gs-1 seller %v}", calls, gsNow)
+	if audits.Load() != 1 {
+		t.Errorf("audit writes = %d, want 1", audits.Load())
 	}
 }
 
@@ -127,12 +126,12 @@ func TestGrantSellerSecondCallIsIdempotent(t *testing.T) {
 	e := newGrantEnv(t)
 	e.seed(t, "gs-2")
 	ctx := context.Background()
-	var calls []store.SellerGrant
-	if _, err := e.users.GrantSeller(ctx, "gs-2", "V1", gsNow, grantBuilder(&calls, nil), nil); err != nil {
+	var audits atomic.Int32
+	if _, err := e.users.GrantSeller(ctx, "gs-2", "V1", gsNow, counted(&audits)); err != nil {
 		t.Fatalf("first: %v", err)
 	}
 
-	res, err := e.users.GrantSeller(ctx, "gs-2", "V1", gsNow.Add(time.Hour), grantBuilder(&calls, nil), nil)
+	res, err := e.users.GrantSeller(ctx, "gs-2", "V1", gsNow.Add(time.Hour), counted(&audits))
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -146,19 +145,13 @@ func TestGrantSellerSecondCallIsIdempotent(t *testing.T) {
 	if v == nil || *v != "V1" || at == nil || at.Sub(gsNow).Abs() > time.Second {
 		t.Errorf("terms changed by second call: (%v, %v), want (V1, %v)", v, at, gsNow)
 	}
-	if got := e.eventCount(t, "gs-2"); got != 1 {
-		t.Errorf("UserRoleGranted rows = %d, want 1", got)
+	if got := e.eventCount(t, "gs-2"); got != 0 {
+		t.Errorf("outbox rows = %d, want 0", got)
 	}
-	if len(calls) != 1 {
-		t.Errorf("enqueue calls = %d, want 1", len(calls))
+	if audits.Load() != 1 {
+		t.Errorf("audit writes = %d, want 1", audits.Load())
 	}
-	n := 0
-	for _, r := range e.roles(t, "gs-2") {
-		if r == "seller" {
-			n++
-		}
-	}
-	if n != 1 {
+	if n := sellerRoles(e.roles(t, "gs-2")); n != 1 {
 		t.Errorf("seller role count = %d, want 1", n)
 	}
 }
@@ -168,7 +161,7 @@ func TestGrantSellerExistingSellerWithoutTermsIsNotRewritten(t *testing.T) {
 	e := newGrantEnv(t)
 	e.seed(t, "gs-3", "buyer", "seller")
 
-	res, err := e.users.GrantSeller(context.Background(), "gs-3", "V1", gsNow, grantBuilder(nil, nil), nil)
+	res, err := e.users.GrantSeller(context.Background(), "gs-3", "V1", gsNow, nil)
 	if err != nil {
 		t.Fatalf("GrantSeller: %v", err)
 	}
@@ -176,61 +169,18 @@ func TestGrantSellerExistingSellerWithoutTermsIsNotRewritten(t *testing.T) {
 		t.Errorf("Granted = true for an existing seller, want false")
 	}
 	if got := e.eventCount(t, "gs-3"); got != 0 {
-		t.Errorf("UserRoleGranted rows = %d, want 0 for an existing seller", got)
+		t.Errorf("outbox rows = %d, want 0 for an existing seller", got)
 	}
 	if v, at := e.terms(t, "gs-3"); v != nil || at != nil {
 		t.Errorf("terms = (%v, %v), want untouched NULLs", v, at)
 	}
 }
 
-// Scenario: Seller onboarding: a failed transaction leaves no event
-func TestGrantSellerRollsBackOutbox(t *testing.T) {
-	e := newGrantEnv(t)
-	e.seed(t, "gs-4")
-	boom := errors.New("enqueue failed")
-
-	_, err := e.users.GrantSeller(context.Background(), "gs-4", "V1", gsNow, func(store.SellerGrant) (store.OutboxRow, error) {
-		return store.OutboxRow{}, boom
-	}, nil)
-	if !errors.Is(err, boom) {
-		t.Fatalf("err = %v, want it to wrap the enqueue error", err)
-	}
-	if slices.Contains(e.roles(t, "gs-4"), "seller") {
-		t.Errorf("seller role persisted after a failed transaction")
-	}
-	if v, at := e.terms(t, "gs-4"); v != nil || at != nil {
-		t.Errorf("terms persisted after rollback: (%v, %v)", v, at)
-	}
-	if got := e.eventCount(t, "gs-4"); got != 0 {
-		t.Errorf("outbox rows = %d, want 0", got)
-	}
-}
-
-// Scenario: Seller onboarding: a failed transaction leaves no event
-func TestGrantSellerRollsBackRoleWhenOutboxInsertRefused(t *testing.T) {
-	e := newGrantEnv(t)
-	e.seed(t, "gs-5")
-
-	_, err := e.users.GrantSeller(context.Background(), "gs-5", "V1", gsNow, func(g store.SellerGrant) (store.OutboxRow, error) {
-		return store.OutboxRow{EventID: "", AggregateType: "User", AggregateID: g.UserID, EventType: evRoleGranted, Payload: []byte("seller")}, nil
-	}, nil)
-	if err == nil {
-		t.Fatal("want an error when the outbox insert is refused")
-	}
-	if slices.Contains(e.roles(t, "gs-5"), "seller") {
-		t.Errorf("seller role persisted although the outbox insert failed")
-	}
-	if got := e.eventCount(t, "gs-5"); got != 0 {
-		t.Errorf("outbox rows = %d, want 0", got)
-	}
-}
-
-// Scenario: Seller onboarding: concurrent calls emit one event
-func TestGrantSellerConcurrentOneEvent(t *testing.T) {
+// Scenario: Seller onboarding: concurrent calls grant once
+func TestGrantSellerConcurrentGrantsOnce(t *testing.T) {
 	e := newGrantEnv(t)
 	e.seed(t, "gs-6")
-	var mu sync.Mutex
-	var calls []store.SellerGrant
+	var audits atomic.Int32
 
 	const n = 2
 	start := make(chan struct{})
@@ -242,7 +192,7 @@ func TestGrantSellerConcurrentOneEvent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			results[i], errs[i] = e.users.GrantSeller(context.Background(), "gs-6", "V1", gsNow, grantBuilder(&calls, &mu), nil)
+			results[i], errs[i] = e.users.GrantSeller(context.Background(), "gs-6", "V1", gsNow, counted(&audits))
 		}()
 	}
 	close(start)
@@ -263,11 +213,14 @@ func TestGrantSellerConcurrentOneEvent(t *testing.T) {
 	if granted != 1 {
 		t.Errorf("calls reporting Granted = %d, want exactly 1", granted)
 	}
-	if got := e.eventCount(t, "gs-6"); got != 1 {
-		t.Errorf("UserRoleGranted rows = %d, want 1", got)
+	if n := sellerRoles(e.roles(t, "gs-6")); n != 1 {
+		t.Errorf("seller role count = %d, want 1", n)
 	}
-	if len(calls) != 1 {
-		t.Errorf("enqueue calls = %d, want 1", len(calls))
+	if got := e.eventCount(t, "gs-6"); got != 0 {
+		t.Errorf("outbox rows = %d, want 0", got)
+	}
+	if audits.Load() != 1 {
+		t.Errorf("audit writes = %d, want 1", audits.Load())
 	}
 }
 
@@ -293,7 +246,7 @@ func TestGrantSellerRechecksStatusUnderLock(t *testing.T) {
 	}
 	done := make(chan out, 1)
 	go func() {
-		res, err := e.users.GrantSeller(ctx, "gs-7", "V1", gsNow, grantBuilder(nil, nil), nil)
+		res, err := e.users.GrantSeller(ctx, "gs-7", "V1", gsNow, nil)
 		done <- out{res, err}
 	}()
 
@@ -351,7 +304,7 @@ func TestGrantSellerRefusesNonActiveStatuses(t *testing.T) {
 			e.seed(t, "gs-8")
 			e.setStatus(t, "gs-8", status)
 
-			_, err := e.users.GrantSeller(context.Background(), "gs-8", "V1", gsNow, grantBuilder(nil, nil), nil)
+			_, err := e.users.GrantSeller(context.Background(), "gs-8", "V1", gsNow, nil)
 			if !errors.Is(err, store.ErrNotActive) {
 				t.Fatalf("err = %v, want store.ErrNotActive", err)
 			}
@@ -372,7 +325,7 @@ func TestGrantSellerRefusesLabeler(t *testing.T) {
 	e := newGrantEnv(t)
 	e.seed(t, "gs-labeler", "labeler")
 
-	_, err := e.users.GrantSeller(context.Background(), "gs-labeler", "V1", gsNow, grantBuilder(nil, nil), nil)
+	_, err := e.users.GrantSeller(context.Background(), "gs-labeler", "V1", gsNow, nil)
 	if !errors.Is(err, store.ErrRoleNotEligible) {
 		t.Errorf("err = %v, want store.ErrRoleNotEligible", err)
 	}
@@ -393,17 +346,16 @@ func TestGrantSellerExistingSellerNotActiveIsRefused(t *testing.T) {
 	e.seed(t, "gs-9", "buyer", "seller")
 	e.setStatus(t, "gs-9", store.StatusRestricted)
 
-	_, err := e.users.GrantSeller(context.Background(), "gs-9", "V1", gsNow, grantBuilder(nil, nil), nil)
+	_, err := e.users.GrantSeller(context.Background(), "gs-9", "V1", gsNow, nil)
 	if !errors.Is(err, store.ErrNotActive) {
 		t.Fatalf("err = %v, want store.ErrNotActive before the idempotent path", err)
 	}
 }
 
-// Scenario: Seller onboarding: the first grant emits one event
 func TestGrantSellerUnknownUserIsNotFound(t *testing.T) {
 	e := newGrantEnv(t)
 
-	_, err := e.users.GrantSeller(context.Background(), "gs-missing", "V1", gsNow, grantBuilder(nil, nil), nil)
+	_, err := e.users.GrantSeller(context.Background(), "gs-missing", "V1", gsNow, nil)
 	if !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("err = %v, want store.ErrNotFound", err)
 	}
@@ -432,7 +384,7 @@ func TestGrantSellerAuditFailureRollsBack(t *testing.T) {
 		e.seed(t, "gs-a1")
 		boom := errors.New("audit unavailable")
 		var ran bool
-		_, err := e.users.GrantSeller(context.Background(), "gs-a1", "V1", gsNow, grantBuilder(nil, nil), func(context.Context) error {
+		_, err := e.users.GrantSeller(context.Background(), "gs-a1", "V1", gsNow, func(context.Context) error {
 			ran = true
 			return boom
 		})
@@ -450,7 +402,7 @@ func TestGrantSellerAuditFailureRollsBack(t *testing.T) {
 		e.seed(t, "gs-a2")
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		_, err := e.users.GrantSeller(ctx, "gs-a2", "V1", gsNow, grantBuilder(nil, nil), func(context.Context) error {
+		_, err := e.users.GrantSeller(ctx, "gs-a2", "V1", gsNow, func(context.Context) error {
 			cancel()
 			return nil
 		})
@@ -464,7 +416,7 @@ func TestGrantSellerAuditFailureRollsBack(t *testing.T) {
 		e := newGrantEnv(t)
 		e.seed(t, "gs-a3", "buyer", "seller")
 		calls := 0
-		res, err := e.users.GrantSeller(context.Background(), "gs-a3", "V1", gsNow, grantBuilder(nil, nil), func(context.Context) error {
+		res, err := e.users.GrantSeller(context.Background(), "gs-a3", "V1", gsNow, func(context.Context) error {
 			calls++
 			return errors.New("audit unavailable")
 		})
