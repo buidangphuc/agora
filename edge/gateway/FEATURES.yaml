@@ -5064,3 +5064,163 @@ features:
       unit:
         - "edge/gateway/internal/edge/cockpit_roster_test.go::TestCockpitRosterCoversEveryServedService"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-room-gets-hint
+    title: "A participant with an open room gets the hint"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a participant holds the live room of a thread open and a message event of that thread is published"
+      - "Then the connection receives one `chat.message` event whose data is exactly the message id"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/app/chat_feed_test.go::TestChatEventReachesTheOpenRoom"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-hint-id-only
+    title: "The hint holds the message id only"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the event that `chat` publishes for a message is applied"
+      - "Then the room of its thread gets the data `{\"message_id\": \"<id>\"}` and no other key"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestHintHoldsOnlyTheMessageID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-every-replica
+    title: "Every replica delivers the message"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When two gateway replicas read the same topic and one message event is published"
+      - "Then the rooms of both replicas get the hint"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestEveryReplicaDeliversTheMessage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-bad-record
+    title: "A bad record is skipped and counted"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an undecodable record with a user id as its key is published, and then a message event"
+      - "Then the message event is delivered, one record is counted as skipped, and one warn line holds the partition and the offset but not the key"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestUndecodableRecordIsSkippedAndCounted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-no-ids
+    title: "An event without ids is not broadcast"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an event of another type, a message without a thread id and a message without an id are applied"
+      - "Then no room gets an event, and only the two messages are refused as bad records"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestOtherTypesAndMissingIDsAreNotBroadcast"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-no-replay
+    title: "Old messages are not replayed at start"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a message event is on the topic before the feed starts, and further ones are published after it"
+      - "Then the later ones are delivered and the old one never is"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestOldMessagesAreNotReplayedAtStart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-no-group
+    title: "The feed creates no consumer group"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the feed has delivered a message from a real broker"
+      - "Then the broker lists no consumer group"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestFeedCreatesNoConsumerGroup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-outage
+    title: "A broker outage keeps readiness and the rooms"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a gateway is ready and the broker then stops"
+      - "Then the gateway stays ready, and a participant can still open the live room of a thread"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/app/chat_feed_test.go::TestBrokerOutageKeepsReadinessAndRooms"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-gauges
+    title: "The gauges follow the broker"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the feed runs against a reachable broker that then stops"
+      - "Then `gateway_chat_feed_up` reads 1 and, within 15 s of the stop, 0"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestGaugesFollowTheBroker"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-topic-setting
+    title: "The topic is a setting"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When config loads without `CHAT_EVENTS_TOPIC`, then with `CHAT_EVENTS_TOPIC=chat.custom`"
+      - "Then the topic is `chat.events`, then `chat.custom`"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/config/config_test.go::TestChatEventsTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -466,6 +466,7 @@ inputs:
     - "{modelserve}/tests/golden/"
   gateway:
     - "{web}/analytics/testdata/"
+    - "{chat}/internal/events/testdata/"
   admin:
     - "{gateway}/internal/edge/testdata/"
   identity:

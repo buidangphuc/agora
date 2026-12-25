@@ -131,7 +131,7 @@ An invalid or expired token gets `401`; an anonymous caller on a protected room 
 ### Consumes
 
 The upstream gRPC services above, `identity`'s JWKS over HTTP (`JWKS_URL`), Prometheus and
-Jaeger for the cockpit, and `identity.events` (below).
+Jaeger for the cockpit, `identity.events` and `chat.events` (below).
 
 ## Events
 
@@ -139,6 +139,7 @@ Jaeger for the cockpit, and `identity.events` (below).
 |---|---|---|---|---|
 | Produces | `KAFKA_ANALYTICS_TOPIC` (`analytics.events`) | `platform.analytics.v1.TrackingEvent` in an `EventEnvelope` (principal stamped from the edge-resolved identity) | session id, falling back to anonymous id, then listing id | Best-effort: a failed or slow publish (bounded by `TRACK_PUBLISH_TIMEOUT`) is logged and `/api/track` still returns `202`. The producer has no disabled mode. |
 | Consumes | `IDENTITY_EVENTS_TOPIC` (`identity.events`) | `platform.identity.v1.SessionRevoked` in an `EventEnvelope`; other types ignored | n/a | Feeds the session denylist. |
+| Consumes | `CHAT_EVENTS_TOPIC` (`chat.events`) | `platform.chat.v1.ChatMessage` in an `EventEnvelope`; other types ignored | n/a | Feeds the `chat:<thread id>` live rooms. |
 
 Envelope and topics follow ADR-0002.
 
@@ -159,6 +160,19 @@ claim is denylisted. There is no call to identity.
   (alert on `0`), `gateway_revocation_consumer_lag`, `gateway_revocation_denylist_size`.
 - A partition whose start offset equals its end offset (empty, or every record aged out) counts as caught up; only partitions with `end > start` are waited for. The lag gauge is recomputed every 5 s from polled end offsets minus the next offset to apply, so a stalled consumer reports a growing lag.
 - Tokens without a `sid` (service tokens) are never checked against the denylist.
+
+### Live chat rooms
+
+`internal/chatfeed` sends one `chat.message` event to the open room `chat:<thread_id>` for each stored message. Its data is
+`{"message_id": "..."}`: no text, sender or recipient. The browser reads the message through the normal call.
+
+- No consumer group: every replica reads every partition and serves its own connections. It starts at the end of the topic.
+- It never decides readiness. While Kafka is down the rooms stay open and the buyer app finds new messages with its poll.
+- A record that cannot be decoded or has no ids is skipped, counted and logged with its partition and offset.
+- OTel metrics (exported only when `OTEL_ENABLED=true`): `gateway_chat_feed_up`, `gateway_chat_feed_lag` (as of the last fetch),
+  `gateway_chat_feed_skipped`.
+- A deployed environment needs the buyer app and the gateway on one site, so that the browser sends the `session` cookie, and
+  an ingress that does not buffer event streams.
 
 ## Data
 
@@ -219,6 +233,7 @@ is not covered by that gate.
 | `KAFKA_BROKERS` | `localhost:9092` when `ENV` is local or test | Comma-separated; required when `ENV` is staging or production |
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Revocation source |
+| `CHAT_EVENTS_TOPIC` | `chat.events` | Source of the live chat rooms |
 | `OTEL_ENABLED` | `false` | Tracer and meter providers; also needed for the gRPC RED metrics and revocation gauges |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | |
 | `OTEL_SERVICE_NAME` | `gateway` | |
@@ -259,7 +274,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (300 features: 3 `automated`, 297 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (312 features: 3 `automated`, 309 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.
@@ -286,9 +301,8 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Known gaps
 
-- **Nothing publishes into `GlobalBroker`.** `RealtimeBroker.Broadcast` has no caller, so
-  `/api/events/live` currently delivers only the `connected` handshake and heartbeats, for every
-  room. The room list in the code comments (flash-sale stock, chat, notifications, `ops:orders`)
+- **Only the `chat:` rooms have a feed.** The other rooms of `/api/events/live` deliver only the `connected`
+  handshake and heartbeats. Their list in the code comments (flash-sale stock, notifications, `ops:orders`)
   describes intent, not a wired feed.
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.

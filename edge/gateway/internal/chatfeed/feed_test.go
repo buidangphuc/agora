@@ -265,7 +265,7 @@ func TestUndecodableRecordIsSkippedAndCounted(t *testing.T) {
 	}
 }
 
-func metric(t *testing.T, r *sdkmetric.ManualReader, name string) int64 {
+func metricValue(t *testing.T, r *sdkmetric.ManualReader, name string) int64 {
 	t.Helper()
 	var rm metricdata.ResourceMetrics
 	if err := r.Collect(context.Background(), &rm); err != nil {
@@ -302,15 +302,15 @@ func TestGaugesFollowTheBroker(t *testing.T) {
 	if err := RegisterMetrics(f); err != nil {
 		t.Fatal(err)
 	}
-	if got := metric(t, reader, "gateway_chat_feed_up"); got != 0 {
+	if got := metricValue(t, reader, "gateway_chat_feed_up"); got != 0 {
 		t.Fatalf("up before Run = %d, want 0", got)
 	}
 	start(t, f)
-	testkit.Eventually(t, within, func() bool { return metric(t, reader, "gateway_chat_feed_up") == 1 })
-	if lag, skipped := metric(t, reader, "gateway_chat_feed_lag"), metric(t, reader, "gateway_chat_feed_skipped"); lag != 0 || skipped != 0 {
+	testkit.Eventually(t, within, func() bool { return metricValue(t, reader, "gateway_chat_feed_up") == 1 })
+	if lag, skipped := metricValue(t, reader, "gateway_chat_feed_lag"), metricValue(t, reader, "gateway_chat_feed_skipped"); lag != 0 || skipped != 0 {
 		t.Fatalf("lag = %d, skipped = %d, want 0 and 0", lag, skipped)
 	}
 
 	broker.Stop(t)
-	testkit.Eventually(t, 15*time.Second, func() bool { return metric(t, reader, "gateway_chat_feed_up") == 0 })
+	testkit.Eventually(t, 15*time.Second, func() bool { return metricValue(t, reader, "gateway_chat_feed_up") == 0 })
 }
