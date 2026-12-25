@@ -30,7 +30,7 @@ func newTickRig(t *testing.T) *tickRig {
 	past, soon := r.now.Add(-time.Hour), r.now.Add(time.Hour)
 	for _, o := range []store.Order{
 		{ID: "expired", Status: store.OrderStatusPending, PaymentMethod: onlineMethod, PaymentDueAt: &past},
-		{ID: "reminder", Status: store.OrderStatusPending, PaymentMethod: onlineMethod, PaymentDueAt: &soon},
+		{ID: "reminder", Status: store.OrderStatusPending, TotalAmount: 5000, PaymentMethod: onlineMethod, PaymentDueAt: &soon},
 		{ID: "late", Status: store.OrderStatusPaid, PaymentMethod: onlineMethod, ShipBy: &past},
 		{ID: "complete", Status: store.OrderStatusShipped, AutoCompleteAt: &past},
 		{ID: "approve-order", Status: store.OrderStatusShipped},

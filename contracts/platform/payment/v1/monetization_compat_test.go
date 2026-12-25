@@ -281,7 +281,7 @@ func TestMonetization_GetOrderSettlementShape(t *testing.T) {
 	monShape(t, fd, "GetOrderSettlementResponse", map[string]string{
 		"order_id": "1 string", "credited": "2 int64", "commission": "3 int64", "commission_reversed": "4 int64",
 		"refund_deducted": "5 int64", "net": "6 int64", "commission_rate_bps": "7 int32",
-		"platform_voucher_clawback": "8 int64",
+		"platform_voucher_clawback": "8 int64", "xu_credited": "9 int64",
 	})
 }
 

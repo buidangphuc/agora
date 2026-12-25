@@ -9,17 +9,17 @@
 
 ## 3. payment (unit, integration)
 
-- [ ] 3.1 Red tests: settle by event, credit, cancel of 0, refusals, settlement view
+- [x] 3.1 Red tests: settle by event, credit, cancel of 0, refusals, settlement view
 - [x] 3.2 Migration `0006`, store, settlement handler, service, RPC
 
 ## 4. order (unit, integration)
 
-- [ ] 4.1 Red tests: method per order, refusal, reminder, breakdown
+- [x] 4.1 Red tests: method per order, refusal, reminder, breakdown
 - [x] 4.2 Placement, reminder query, event
 
 ## 5. Readers
 
-- [ ] 5.1 notification: order value; analytics and referral tests
+- [x] 5.1 notification: order value; analytics and referral tests
 - [x] 5.2 Web views, seller and buyer screens (vitest)
 
 ## 6. Docs
