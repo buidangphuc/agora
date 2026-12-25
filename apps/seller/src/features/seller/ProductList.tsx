@@ -12,15 +12,7 @@ import { ProductTable } from "./ProductTable";
 import { SellerFilterBar } from "./SellerFilterBar";
 import { SellerPagination } from "./SellerPagination";
 import { type ListParams, buildListHref } from "./domain/listParams";
-
-export const LISTING_STATUSES = ["published", "draft", "rejected"] as const;
-
-const STATUS_OPTIONS = [
-  { value: "all", label: "Tất cả" },
-  { value: "published", label: "Đang bán" },
-  { value: "draft", label: "Bản nháp" },
-  { value: "rejected", label: "Bị từ chối" },
-];
+import { LISTING_STATUS_OPTIONS } from "./domain/listingStatus";
 
 /**
  * Product Table List of /seller: filter bar (URL), Table, Pagination.
@@ -107,7 +99,7 @@ export function ProductList({
           basePath="/seller"
           q={params.q}
           status={params.status}
-          statusOptions={STATUS_OPTIONS}
+          statusOptions={LISTING_STATUS_OPTIONS}
           searchLabel="Tìm sản phẩm"
           placeholder="Tên sản phẩm hoặc mã"
         />
