@@ -54,9 +54,7 @@ describe("AddressSelectorModal", () => {
     render(<AddressSelectorModal addresses={list} selectedId="a1" />);
     expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(screen.getByText("Mặc định")).toBeInTheDocument();
-    expect(
-      screen.getByText("1 Đường A, P1, Hồ Chí Minh"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("1 Đường A, P1, Hồ Chí Minh")).toBeInTheDocument();
   });
 
   it("changing the address updates ?addr= and closes the modal", async () => {
