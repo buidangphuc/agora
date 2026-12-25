@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { Users } from "@/features/admin/Users";
 import { parseUserFilters } from "@/features/admin/domain/userFilters";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listUsers } from "@/lib/gateway/users";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

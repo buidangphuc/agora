@@ -16,7 +16,8 @@ function payloadOf(token: string): Record<string, unknown> | null {
   try {
     const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
-    const payload: unknown = JSON.parse(atob(padded));
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+    const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
     return typeof payload === "object" && payload !== null
       ? (payload as Record<string, unknown>)
       : null;

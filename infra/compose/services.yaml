@@ -863,6 +863,7 @@ services:
       context: .
       dockerfile: apps/buyer/Dockerfile
       args:
+        NEXT_PUBLIC_SITE_URL: "http://localhost:3000"
         NEXT_PUBLIC_LEGAL_TERMS_VERSION: "2026-11"
         NEXT_PUBLIC_PRIVACY_POLICY_VERSION: "2026-11"
     image: agora-buyer:local
@@ -870,8 +871,6 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
-      - NEXT_PUBLIC_SITE_URL=http://localhost:3000
       - GATEWAY_URL=http://gateway:8080
       - FEATURE_FLAGS_ENABLED=true
       - FLIPT_ADDR=flipt:8080
@@ -882,13 +881,13 @@ services:
     build:
       context: .
       dockerfile: apps/seller/Dockerfile
+      args:
+        NEXT_PUBLIC_BUYER_APP_URL: "http://localhost:3000"
     image: agora-seller:local
     restart: on-failure:5
     environment:
       - NODE_ENV=production
       - PORT=3001
-      - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
-      - NEXT_PUBLIC_BUYER_APP_URL=http://localhost:3000
       - GATEWAY_URL=http://gateway:8080
     ports:
       - "3001:3001"
@@ -902,7 +901,6 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3002
-      - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
       - GATEWAY_URL=http://gateway:8080
     ports:
       - "3002:3002"
