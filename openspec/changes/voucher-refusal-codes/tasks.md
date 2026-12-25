@@ -22,5 +22,5 @@
 ## 5. Verification
 
 - [ ] 5.1 Tests of the touched packages, `tsc` and lint of the buyer app
-- [ ] 5.2 `ci_local.sh specs features repo proto tdd`
+- [x] 5.2 `ci_local.sh specs features repo proto tdd`
 - [ ] 5.3 e2e `test_d2_cart_page.py` and `test_d2_checkout_flow.py` on a feature env
