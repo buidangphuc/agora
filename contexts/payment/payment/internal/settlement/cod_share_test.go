@@ -36,6 +36,9 @@ func TestACompletedCodOrderCreditsItsShareOnce(t *testing.T) {
 	r.wantSums("seller-cod", map[string]int64{store.LedgerTypeCodPlatformShare: 50000})
 	r.wantSums("seller-cash", nil)
 	r.wantSums("seller-online", nil)
+	if n := r.count(`SELECT count(*) FROM cod_sales WHERE cash_amount IN (50000, 100000)`); n != 2 {
+		t.Errorf("%d cash sales are stored, want 2", n)
+	}
 	if n := r.count(`SELECT count(*) FROM wallet_ledger WHERE reference_id = 'cod'`); n != 1 {
 		t.Errorf("%d entries refer to the order, want 1", n)
 	}

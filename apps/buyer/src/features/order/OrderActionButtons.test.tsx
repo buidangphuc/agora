@@ -93,6 +93,60 @@ describe("OrderActions reorder", () => {
   });
 });
 
+describe("OrderActions with xu", () => {
+  it.each([
+    [
+      { money: 64800, xu: 35200, paid: true },
+      "Bạn nhận lại 64.800đ và 35.200 xu.",
+    ],
+    [{ money: 0, xu: 90000, paid: true }, "Bạn nhận lại 90.000 xu."],
+    [{ money: 64800, xu: 0, paid: true }, "Bạn nhận lại 64.800đ."],
+    [{ money: 64800, xu: 35200, paid: false }, "Bạn nhận lại 35.200 xu."],
+  ])(
+    "names the money and the xu that a cancel gives back: %j",
+    async (parts, text) => {
+      renderActions(parts);
+      await setupUser().click(screen.getByRole("button", { name: "Hủy đơn" }));
+      expect(screen.getByRole("dialog")).toHaveTextContent(text);
+    },
+  );
+
+  it("promises nothing back for an unpaid order without xu", async () => {
+    renderActions({ money: 64800, xu: 0, paid: false });
+    await setupUser().click(screen.getByRole("button", { name: "Hủy đơn" }));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Bạn nhận lại");
+  });
+
+  it("limits a return by the order value and names both parts", async () => {
+    vi.mocked(createReturnRequestAction).mockResolvedValue({
+      ok: false,
+      error: "x",
+    });
+    renderActions({
+      canCancel: false,
+      canReturn: true,
+      orderTotal: 100000,
+      money: 60000,
+      xu: 40000,
+      paid: true,
+    });
+    const user = setupUser();
+    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Tối đa 100.000₫");
+    expect(dialog).toHaveTextContent("Bạn nhận lại 60.000đ và 40.000 xu.");
+    const amount = screen.getByTestId("return-amount");
+    await user.clear(amount);
+    await user.type(amount, "50000");
+    expect(dialog).toHaveTextContent("Bạn nhận lại 30.000đ và 20.000 xu.");
+    await user.selectOptions(screen.getByTestId("return-reason"), "defective");
+    await user.clear(amount);
+    await user.type(amount, "100001");
+    await user.click(screen.getByTestId("return-submit"));
+    expect(createReturnRequestAction).not.toHaveBeenCalled();
+  });
+});
+
 describe("OrderActions cancel", () => {
   async function openCancel(user: ReturnType<typeof setupUser>) {
     await user.click(screen.getByRole("button", { name: "Hủy đơn" }));

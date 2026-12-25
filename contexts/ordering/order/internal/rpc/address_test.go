@@ -49,6 +49,7 @@ func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient, opts ...o
 	t.Helper()
 	domain := upstreamtest.NewDomain(map[string]int32{"lst_1": 10})
 	orders := fake.NewInMemoryOrderRepository()
+	orders.SetMoneyPurchase("buyer_1", true)
 	carts := fake.NewInMemoryCartRepository()
 	if _, err := carts.AddItem(context.Background(), store.CartItem{
 		UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "s1", Title: "item",

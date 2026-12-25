@@ -61,6 +61,10 @@ beforeEach(() => {
       { source: "CHECK_IN", amount: 200 },
       { source: "REFERRAL", amount: 40000 },
     ],
+    held: 1500,
+    spent: 98000,
+    returned: 7600,
+    expired: 540,
   });
 });
 
@@ -172,6 +176,19 @@ describe("VouchersPage xu card", () => {
       "200 xu",
       "Giới thiệu bạn bè",
       "40.000 xu",
+    ]) {
+      expect(card).toHaveTextContent(text);
+    }
+  });
+
+  it("shows the xu held, spent, returned and expired", async () => {
+    render(await page());
+    const card = screen.getByTestId("xu-liability");
+    for (const text of [
+      "Đang giữ cho đơn chưa đặt xong1.500 xu",
+      "Đã dùng trong 30 ngày qua98.000 xu",
+      "Đã hoàn trong 30 ngày qua7.600 xu",
+      "Đã hết hạn trong 30 ngày qua540 xu",
     ]) {
       expect(card).toHaveTextContent(text);
     }

@@ -129,6 +129,7 @@ func pvNew(t *testing.T, o pvOpts) *pvRig {
 		cart:   fake.NewInMemoryCartRepository(),
 		promo:  &pvPromo{msPromo: newMsPromo(catalog), releaseErr: o.releaseErr},
 	}
+	r.orders.SetMoneyPurchase(buyer, true)
 	lines := o.lines
 	if lines == nil {
 		lines = []store.CartItem{

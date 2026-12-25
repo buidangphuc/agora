@@ -42,6 +42,23 @@ function view(order = makeOrder("order-1234-abcd")) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("OrderDetailView", () => {
+  it("says that a free order is being confirmed until it is paid", () => {
+    const free = (status: OrderStatus) =>
+      makeOrder("order-1234-abcd", status, {
+        paymentMethod: PaymentMethod.NOT_NEEDED,
+        totalAmount: 0,
+        xuAmount: 90000,
+        orderValue: 90000,
+      });
+    const { rerender } = render(view(free(OrderStatus.PENDING)));
+    expect(screen.getByText("Đang xác nhận đơn")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Thanh toán lại" })).toBeNull();
+    expect(screen.getByText("Đã dùng xu")).toBeInTheDocument();
+    expect(screen.getByText("-90.000 xu")).toBeInTheDocument();
+    rerender(view(free(OrderStatus.PAID)));
+    expect(screen.queryByText("Đang xác nhận đơn")).toBeNull();
+  });
+
   it("shows header, progress, descriptions, items and tabs for a shipped order", () => {
     render(
       view(

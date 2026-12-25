@@ -125,6 +125,7 @@ function group(
     shopVoucherCode: "",
     shopDiscountAmount: 0,
     platformDiscountAmount: 0,
+    xuAmount: 0,
     totalAmount: 220000,
     estimatedDeliveryAt: null,
     ...extra,
@@ -143,6 +144,13 @@ function preview(
     totalAmount: 220000,
     shippingQuoted: true,
     shippingAddress: null,
+    xu: {
+      available: true,
+      balance: 0,
+      usable: 0,
+      amount: 0,
+      firstPurchaseNeeded: false,
+    },
     ...extra,
   };
 }
@@ -311,6 +319,49 @@ describe("/checkout guest with a cart selection", () => {
       "/login?returnUrl=%2Fcheckout%3Fitems%3Dci1",
     );
     expect(getCart).not.toHaveBeenCalled();
+  });
+});
+
+describe("/checkout with xu", () => {
+  const rich = {
+    available: true,
+    balance: 500000,
+    usable: 220000,
+    amount: 0,
+    firstPurchaseNeeded: false,
+  };
+
+  it("asks the preview for xu only when the buyer chose them", async () => {
+    setPreview(preview({ xu: rich }));
+    await go({ step: "payment", addr: "a1" });
+    expect(previewCheckout).toHaveBeenLastCalledWith(
+      expect.objectContaining({ useXu: false }),
+    );
+    expect(screen.getByRole("checkbox", { name: /Dùng xu/ })).not.toBeChecked();
+    await go({ step: "payment", addr: "a1", xu: "1" });
+    expect(previewCheckout).toHaveBeenLastCalledWith(
+      expect.objectContaining({ useXu: true }),
+    );
+  });
+
+  it("hides the payment methods of a checkout of 0 dong", async () => {
+    const NOTHING = "Đơn này không cần thanh toán";
+    setPreview(
+      preview({
+        groups: [group("s1", { xuAmount: 220000, totalAmount: 0 })],
+        totalAmount: 0,
+        xu: { ...rich, amount: 220000 },
+      }),
+    );
+    await go({ step: "payment", addr: "a1", xu: "1" });
+    expect(screen.getByText(NOTHING)).toBeInTheDocument();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.getByRole("checkbox", { name: /Dùng xu/ })).toBeChecked();
+    expect(
+      screen.getAllByRole("link", { name: "Tiếp tục" })[0],
+    ).toHaveAttribute("href", expect.stringContaining("xu=1"));
+    await go({ step: "confirm", addr: "a1", xu: "1" });
+    expect(screen.getAllByText(NOTHING)).toHaveLength(2);
   });
 });
 

@@ -67,7 +67,7 @@ describe("checkoutAction", () => {
     expect(startPayment).toHaveBeenCalledTimes(0);
     expect(res).toEqual({
       ok: true,
-      data: { orderIds: ["o1", "o2"], paymentUrl: "/checkout/pay/o1" },
+      data: { orderIds: ["o1", "o2"], nextUrl: "/checkout/pay/o1" },
     });
   });
 
@@ -81,7 +81,7 @@ describe("checkoutAction", () => {
     expect(startPayment).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: true,
-      data: { orderIds: ["o1"], paymentUrl: undefined },
+      data: { orderIds: ["o1"], nextUrl: undefined },
     });
   });
 
@@ -97,19 +97,36 @@ describe("checkoutAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("an online checkout goes to the first order that has something to pay", async () => {
-    const free = { id: "o1", paymentMethod: PaymentMethod.NOT_NEEDED };
-    const money = { id: "o2", paymentMethod: PaymentMethod.MOCK_MOMO };
-    const place = async (orders: unknown[]) => {
-      vi.mocked(createOrder).mockResolvedValue(orders as never);
-      return checkoutAction({ paymentMethod: PaymentMethod.MOCK_MOMO });
-    };
-    expect(await place([free, money])).toMatchObject({
-      data: { paymentUrl: "/checkout/pay/o2" },
+  it("leads a free checkout to its orders and a mixed one to the payment", async () => {
+    const free = (id: string) => ({
+      id,
+      paymentMethod: PaymentMethod.NOT_NEEDED,
     });
-    expect(await place([free])).toEqual({
-      ok: true,
-      data: { orderIds: ["o1"], paymentUrl: undefined },
+    const money = { id: "o2", paymentMethod: PaymentMethod.MOCK_MOMO };
+    const cash = { id: "o3", paymentMethod: PaymentMethod.COD };
+    const next = async (
+      orders: unknown[],
+      method = PaymentMethod.MOCK_MOMO,
+    ) => {
+      vi.mocked(createOrder).mockResolvedValue(orders as never);
+      const res = await checkoutAction({ paymentMethod: method });
+      return res.ok ? res.data?.nextUrl : res;
+    };
+    expect(await next([free("o1"), money])).toBe("/checkout/pay/o2");
+    expect(await next([free("o1")])).toBe("/account/orders/o1?success=1");
+    expect(await next([free("o1")], PaymentMethod.COD)).toBe(
+      "/account/orders/o1?success=1",
+    );
+    expect(await next([free("o1"), free("o2")])).toBeUndefined();
+    expect(await next([free("o1"), cash], PaymentMethod.COD)).toBeUndefined();
+  });
+
+  it("sends the xu and the total that the buyer saw", async () => {
+    vi.mocked(createOrder).mockResolvedValue([{ id: "o1" }] as never);
+    await checkoutAction({ xuAmount: 35200, expectedTotal: 0 });
+    expect(vi.mocked(createOrder).mock.calls[0]?.[4]).toMatchObject({
+      xuAmount: 35200,
+      expectedTotal: 0,
     });
   });
 
@@ -123,7 +140,7 @@ describe("checkoutAction", () => {
     expect(startPayment).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: true,
-      data: { orderIds: ["o9"], paymentUrl: "/checkout/pay/o9" },
+      data: { orderIds: ["o9"], nextUrl: "/checkout/pay/o9" },
     });
   });
 
@@ -290,6 +307,34 @@ describe("order refusals by reason", () => {
     async (reason, code, error) => {
       vi.mocked(createOrder).mockRejectedValue(refusal(reason, code));
       expect(await checkoutAction(input)).toEqual({ ok: false, error });
+    },
+  );
+
+  it.each([
+    [
+      "XU_SHORT",
+      "Số xu của bạn hoặc giá đơn vừa thay đổi. Hãy kiểm tra lại đơn hàng.",
+    ],
+    [
+      "XU_AMOUNT_CHANGED",
+      "Số xu của bạn hoặc giá đơn vừa thay đổi. Hãy kiểm tra lại đơn hàng.",
+    ],
+    [
+      "XU_FIRST_PURCHASE_NEEDED",
+      "Bạn dùng được xu sau khi hoàn thành một đơn hàng có trả bằng tiền.",
+    ],
+  ])(
+    "asks for a new preview when the xu or the total changed: %s",
+    async (reason, error) => {
+      vi.mocked(createOrder).mockRejectedValue(
+        refusal(reason, Code.FailedPrecondition),
+      );
+      expect(await checkoutAction(input)).toEqual({
+        ok: false,
+        error,
+        quoteChanged: true,
+      });
+      expect(revalidatePath).toHaveBeenCalledWith("/checkout");
     },
   );
 
