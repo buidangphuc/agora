@@ -5,9 +5,11 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addBundleToCartAction } from "@/features/cart/actions";
+import { createReviewAction } from "@/features/review/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { addBundleToCart } from "@/lib/gateway/cart";
 import { createOrder } from "@/lib/gateway/orders";
+import { createReview } from "@/lib/gateway/reviews";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 
 import { checkoutAction } from "./actions";
@@ -19,6 +21,7 @@ vi.mock("@/lib/gateway/cart", () => ({
 }));
 vi.mock("@/lib/gateway/orders", () => ({ createOrder: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({ processMockPayment: vi.fn() }));
+vi.mock("@/lib/gateway/reviews", () => ({ createReview: vi.fn() }));
 
 interface RefusalRow {
   domain: string;
@@ -64,9 +67,9 @@ const handledByCode: Record<string, (err: ConnectError) => Promise<string>> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a buyer", () => {
-  it("come from order and payment, and from identity in its own test", () => {
+  it("come from order, payment and engagement, and from identity in its own test", () => {
     expect(new Set(shown.map((row) => row.domain))).toEqual(
-      new Set(["order", "payment", "identity"]),
+      new Set(["engagement", "order", "payment", "identity"]),
     );
   });
 
@@ -87,6 +90,19 @@ describe("refusal reasons the services send to a buyer", () => {
       expect(
         buyerPaymentRefusal(refused({ ...row, domain: "order" })),
       ).toBeUndefined();
+    },
+  );
+
+  it.each(shown.filter((row) => row.domain === "engagement"))(
+    "$reason of engagement has its own text",
+    async (row) => {
+      const text = async (reason: string) => {
+        vi.mocked(createReview).mockRejectedValue(refused({ ...row, reason }));
+        const res = await createReviewAction("l1", 5, "Tốt", "o1");
+        return res.ok ? "" : res.error;
+      };
+      expect(await text(row.reason)).not.toBe(await text("SOMETHING_NEW"));
+      expect(await text(row.reason)).not.toContain("raw server text");
     },
   );
 
