@@ -131,7 +131,7 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 			"from_status": orderv1.ReturnStatus(ret.Status).String(),
 		},
 	}, func(ctx context.Context) error {
-		return h.change(ctx, id, ret.Status, o.TotalAmount, online)
+		return h.change(ctx, id, ret.Status, o.Value(), online)
 	})
 }
 

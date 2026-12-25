@@ -10473,7 +10473,7 @@ features:
     title: "XUR-8 A redelivered refund returns the xu once"
     persona: buyer
     priority: P1
-    entry_route: "payment.events"
+    entry_route: "/account/xu"
     services: [promotion]
     acceptance:
       - "When refunds of 20000 and 20000 xu of an order that holds 40000 xu are delivered, each twice"
@@ -10489,7 +10489,7 @@ features:
     title: "XUR-9 A release and a refund of one order do not both pay"
     persona: buyer
     priority: P1
-    entry_route: "payment.events"
+    entry_route: "/account/xu"
     services: [promotion]
     acceptance:
       - "When an order is released and its late payment refunded, in either order and at the same time"
@@ -10505,7 +10505,7 @@ features:
     title: "XUR-10 An erased buyer gets no xu and stops nothing"
     persona: buyer
     priority: P1
-    entry_route: "payment.events"
+    entry_route: "/account/xu"
     services: [promotion]
     acceptance:
       - "When the refund of an order arrives whose buyer was erased, and one of an order that never held xu"

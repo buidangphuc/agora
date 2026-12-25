@@ -2764,7 +2764,7 @@ features:
     title: "XUR-13 The messages name money and xu"
     persona: buyer
     priority: P1
-    entry_route: "order.events"
+    entry_route: "/account/notifications"
     services: [notification]
     acceptance:
       - "When refunds of orders paid with money, with both and with xu alone are announced"

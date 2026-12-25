@@ -37,7 +37,7 @@ const (
 	PaymentStatusPaid        PaymentStatus = 2
 	PaymentStatusFailed      PaymentStatus = 3
 	PaymentStatusRefunded    PaymentStatus = 4
-	// PaymentStatusPartiallyRefunded: 0 < RefundedAmount < Amount (more refunds possible).
+	// PaymentStatusPartiallyRefunded: 0 < RefundedValue < Value (more refunds possible).
 	PaymentStatusPartiallyRefunded PaymentStatus = 5
 	// PaymentStatusCancelled: voided because its order was cancelled unpaid (terminal).
 	PaymentStatusCancelled PaymentStatus = 6
@@ -78,8 +78,13 @@ type PaymentTransaction struct {
 	SettledProvider string
 	SettledTxnID    string
 
-	XuAmount int64
+	XuAmount   int64
+	RefundedXu int64
 }
+
+func (t PaymentTransaction) Value() int64 { return t.Amount + t.XuAmount }
+
+func (t PaymentTransaction) RefundedValue() int64 { return t.RefundedAmount + t.RefundedXu }
 
 type PaymentRepository interface {
 	CreateTransaction(ctx context.Context, tx PaymentTransaction) (PaymentTransaction, error)
@@ -100,11 +105,11 @@ func NewPostgresPaymentRepository(pool *pgxpool.Pool) *PostgresPaymentRepository
 }
 
 const txColumns = `id, order_id, buyer_id, amount, currency, method, status, provider_reference, refunded_amount, created_at, updated_at,
-	COALESCE(settled_provider, ''), COALESCE(settled_provider_txn_id, ''), xu_amount`
+	COALESCE(settled_provider, ''), COALESCE(settled_provider_txn_id, ''), xu_amount, refunded_xu`
 
 func scanTransaction(row pgx.Row, t *PaymentTransaction) error {
 	var methodInt, statusInt int32
-	if err := row.Scan(&t.ID, &t.OrderID, &t.BuyerID, &t.Amount, &t.Currency, &methodInt, &statusInt, &t.ProviderReference, &t.RefundedAmount, &t.CreatedAt, &t.UpdatedAt, &t.SettledProvider, &t.SettledTxnID, &t.XuAmount); err != nil {
+	if err := row.Scan(&t.ID, &t.OrderID, &t.BuyerID, &t.Amount, &t.Currency, &methodInt, &statusInt, &t.ProviderReference, &t.RefundedAmount, &t.CreatedAt, &t.UpdatedAt, &t.SettledProvider, &t.SettledTxnID, &t.XuAmount, &t.RefundedXu); err != nil {
 		return err
 	}
 	t.Method = PaymentMethod(methodInt)

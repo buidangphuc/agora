@@ -7631,7 +7631,7 @@ features:
     services: [payment]
     acceptance:
       - "When a payment of 0 dong and 100000 xu, and one of 60000 dong and 40000 xu paid through a provider, are refunded in full"
-      - "Then the first event has an amount of 0 and 100000 xu and no provider refund exists for it, and the provider refund of the second is 60000"
+      - "Then the first event has an amount of 0 and 100000 xu and goes out without a provider refund, and the provider refund of the second is 60000"
     tags: [xu-refunds]
     status: not-testable
     tests:
@@ -7647,7 +7647,7 @@ features:
     services: [payment]
     acceptance:
       - "When orders paid with money, with both, with xu alone and with a platform voucher end by a cancel before the settle, a cancel after it, two returns, and a direct refund followed by a cancel"
-      - "Then in each case the refunds sum to the money and the xu of the order, the events carry the same sums, and the net of the seller is 0"
+      - "Then in each case the refunds sum to the money and the xu of the order, the net of the seller is 0, and an order cancelled without a payment gets nothing back"
     tags: [xu-refunds]
     status: not-testable
     tests:

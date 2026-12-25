@@ -50,6 +50,8 @@ func BuildReturnRefundedOutboxRow(refund store.ReturnRefund) (outbox.Row, error)
 		PaidAt:                   timestamppb.New(refund.PaidAt.UTC()),
 		GoodsAmount:              refund.GoodsAmount,
 		CumulativeRefundedAmount: refund.CumulativeRefunded,
+		OrderTotalAmount:         refund.OrderTotal,
+		OrderXuAmount:            refund.OrderXu,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal ReturnRefunded: %w", err)

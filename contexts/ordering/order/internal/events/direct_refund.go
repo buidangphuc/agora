@@ -31,6 +31,7 @@ func BuildOrderRefundRecordedOutboxRow(recorded store.RecordedRefund) (outbox.Ro
 		Items:                    lineItemFacts(o.Items, o.SellerID, o.Currency),
 		GoodsAmount:              o.GoodsAmount(),
 		CumulativeRefundedAmount: recorded.CumulativeRefunded,
+		XuAmount:                 refund.XuAmount,
 		NoSale:                   o.PaidAt == nil || o.Status == store.OrderStatusCancelled,
 	}
 	if o.PaidAt != nil {

@@ -158,6 +158,7 @@ export interface ViewOrderSettlement {
   commissionRatePercent: number;
   commissionReversed: number;
   refundDeducted: number;
+  xuClawback: number;
   net: number;
 }
 
@@ -176,6 +177,7 @@ export async function getOrderSettlement(
       commissionRatePercent: res.commissionRateBps / 100,
       commissionReversed: Number(res.commissionReversed),
       refundDeducted: Number(res.refundDeducted),
+      xuClawback: Number(res.xuClawback) || 0,
       net: Number(res.net),
     };
   } catch (err) {

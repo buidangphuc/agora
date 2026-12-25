@@ -7,6 +7,12 @@ export function formatVnd(n: number): string {
   return `${n.toLocaleString("vi-VN")}₫`;
 }
 
+export function refundParts(money: number, xu: number): string {
+  const xuText = `${xu.toLocaleString("vi-VN")} xu`;
+  if (!xu) return formatVnd(money);
+  return money ? `${formatVnd(money)} và ${xuText}` : xuText;
+}
+
 export type ReturnAction = "approve" | "reject" | "refund" | "settle";
 
 /** The actions a return offers; an order never paid online is settled outside instead of refunded. */
@@ -27,8 +33,8 @@ export function returnActions(
 export type RefundState =
   | { kind: "none" }
   | { kind: "processing" }
-  | { kind: "refunded"; amount: number }
-  | { kind: "partial"; amount: number };
+  | { kind: "refunded"; amount: number; xu: number }
+  | { kind: "partial"; amount: number; xu: number };
 
 /**
  * What the payment did with a REFUNDED return: it is processing until the
@@ -45,9 +51,10 @@ export function refundState(
     (r) => r.source === PaymentRefundSource.RETURN && r.sourceId === ret.id,
   );
   if (!refund) return { kind: "processing" };
-  return refund.amount < refund.requestedAmount
-    ? { kind: "partial", amount: refund.amount }
-    : { kind: "refunded", amount: refund.amount };
+  const { amount, xuAmount: xu } = refund;
+  return amount + xu < refund.requestedAmount
+    ? { kind: "partial", amount, xu }
+    : { kind: "refunded", amount, xu };
 }
 
 export function refundStateText(state: RefundState): string {
@@ -55,9 +62,9 @@ export function refundStateText(state: RefundState): string {
     case "processing":
       return "Đang xử lý hoàn tiền";
     case "refunded":
-      return `Đã hoàn ${formatVnd(state.amount)}`;
+      return `Đã hoàn ${refundParts(state.amount, state.xu)}`;
     case "partial":
-      return `Chỉ hoàn được ${formatVnd(state.amount)}`;
+      return `Chỉ hoàn được ${refundParts(state.amount, state.xu)}`;
     default:
       return "";
   }

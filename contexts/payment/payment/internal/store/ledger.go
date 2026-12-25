@@ -291,7 +291,7 @@ func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e Ledger
 const heldCreditsSQL = `SELECT c.seller_id, c.created_at,
 		(c.amount + COALESCE((SELECT SUM(d.amount) FROM wallet_ledger d
 			JOIN payment_refunds r ON r.id = d.reference_id
-			WHERE d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK') AND r.payment_id = c.reference_id), 0)
+			WHERE d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK', 'XU_CLAWBACK') AND r.payment_id = c.reference_id), 0)
 		+ COALESCE((SELECT SUM(m.amount) FROM wallet_ledger m
 			WHERE m.type = 'COMMISSION' AND m.reference_id = c.reference_id), 0))::BIGINT AS net
 	FROM wallet_ledger c

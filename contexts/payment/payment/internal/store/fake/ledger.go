@@ -80,7 +80,7 @@ func (r *InMemoryLedgerRepository) heldCreditsLocked(sellerID string, h store.Ho
 				continue
 			}
 			switch d.Type {
-			case store.LedgerTypeRefundDeduction, store.LedgerTypeCommissionReversal, store.LedgerTypePlatformVoucherClawback:
+			case store.LedgerTypeRefundDeduction, store.LedgerTypeCommissionReversal, store.LedgerTypePlatformVoucherClawback, store.LedgerTypeXuClawback:
 				if r.refunds == nil {
 					continue
 				}

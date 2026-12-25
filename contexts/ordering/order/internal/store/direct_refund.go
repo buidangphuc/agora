@@ -15,6 +15,7 @@ type DirectRefund struct {
 	OrderID    string
 	RefundKey  string
 	Amount     int64
+	XuAmount   int64
 	RefundedAt time.Time
 }
 
@@ -30,13 +31,15 @@ func WithDirectRefundOutbox(b DirectRefundOutboxBuilder) OrderRepoOption {
 	return func(c *orderRepoConfig) { c.directRefundOutbox = b }
 }
 
-func (o Order) GoodsAmount() int64 { return goodsAmount(o.TotalAmount, o.ShippingFee) }
+func (o Order) GoodsAmount() int64 { return goodsAmount(o.Value(), o.ShippingFee) }
 
-func goodsAmount(total, shipping int64) int64 {
-	if total > shipping {
-		return total - shipping
+func (o Order) Value() int64 { return o.TotalAmount + o.XuAmount }
+
+func goodsAmount(value, shipping int64) int64 {
+	if value > shipping {
+		return value - shipping
 	}
-	return total
+	return value
 }
 
 func (r *PostgresOrderRepository) RecordDirectRefund(ctx context.Context, refund DirectRefund) (bool, error) {

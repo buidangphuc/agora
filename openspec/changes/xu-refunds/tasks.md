@@ -5,29 +5,29 @@
 
 ## 2. Contract and split
 
-- [ ] 2.1 Red contract tests; `payment.proto`, `order.proto`; `buf lint`, `buf breaking`
-- [ ] 2.2 Red property test; `packages/go/pkg/refundsplit`
+- [x] 2.1 Red contract tests; `payment.proto`, `order.proto`; `buf lint`, `buf breaking`
+- [x] 2.2 Red property test; `packages/go/pkg/refundsplit`
 
 ## 3. payment (unit, integration)
 
-- [ ] 3.1 Red tests: split, parallel refunds, entries in both orders, held funds, view, event, provider
-- [ ] 3.2 Migration `0007`, store, event, RPC
+- [x] 3.1 Red tests: split, parallel refunds, entries in both orders, held funds, view, event, provider
+- [x] 3.2 Migration `0007`, store, event, RPC
 
 ## 4. promotion (unit, integration)
 
-- [ ] 4.1 Red tests: return once, race with a release, erased buyer, unknown hold, consumer
-- [ ] 4.2 Migration `0011`, store, consumer, topic, wiring
+- [x] 4.1 Red tests: return once, race with a release, erased buyer, unknown hold, consumer
+- [x] 4.2 Migration `0011`, store, consumer, topic, wiring
 
 ## 5. order (unit, integration)
 
-- [ ] 5.1 Red tests: cap in value, goods amount, direct refund with xu
-- [ ] 5.2 Service, store, events
+- [x] 5.1 Red tests: cap in value, goods amount, direct refund with xu
+- [x] 5.2 Service, store, events
 
 ## 6. Readers
 
-- [ ] 6.1 notification texts
-- [ ] 6.2 Web views, buyer and seller refunds (vitest)
+- [x] 6.1 notification texts
+- [x] 6.2 Web views, buyer and seller refunds (vitest)
 
 ## 7. Docs
 
-- [ ] 7.1 READMEs, CONTEXT_MAP, DATA_ARCHITECTURE
+- [x] 7.1 READMEs, CONTEXT_MAP, DATA_ARCHITECTURE

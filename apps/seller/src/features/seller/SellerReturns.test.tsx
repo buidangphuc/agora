@@ -57,6 +57,8 @@ function payment(over: Partial<ViewPaymentTransaction> = {}) {
   return {
     amount: 500000,
     refundedAmount: 0,
+    xuAmount: 0,
+    refundedXu: 0,
     refunds: [],
     status: PaymentStatus.PAID,
     statusText: "Đã thanh toán",
@@ -210,9 +212,11 @@ describe("SellerReturns actions per status", () => {
 });
 
 describe("SellerReturns refund state", () => {
-  const refundOf = (amount: number, requested: number) =>
+  const refundOf = (amount: number, requested: number, xuAmount = 0) =>
     payment({
       refundedAmount: amount,
+      xuAmount,
+      refundedXu: xuAmount,
       refunds: [
         {
           id: "f1",
@@ -220,6 +224,7 @@ describe("SellerReturns refund state", () => {
           sourceId: "r1",
           requestedAmount: requested,
           amount,
+          xuAmount,
           reason: "return_refunded",
           providerStatus: ProviderRefundStatus.SUCCEEDED,
         },
@@ -259,6 +264,20 @@ describe("SellerReturns refund state", () => {
     expect(
       within(screen.getByTestId("payment-summary")).getByText(
         "200.000₫ / 500.000₫",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the money and the xu of a refund", () => {
+    renderReturns([ret(ReturnStatus.REFUNDED)], {
+      payment: refundOf(120000, 200000, 80000),
+    });
+    expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
+      "Đã hoàn 120.000₫ và 80.000 xu",
+    );
+    expect(
+      within(screen.getByTestId("payment-summary")).getByText(
+        "120.000₫ và 80.000 xu / 500.000₫ và 80.000 xu",
       ),
     ).toBeInTheDocument();
   });

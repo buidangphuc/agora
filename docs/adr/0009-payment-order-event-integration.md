@@ -73,7 +73,7 @@ Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledg
 
 Status: accepted. Change: `direct-refund-event`.
 
-- **`payment.events` carries a second type.** Every refund with an applied amount above 0 writes one `PaymentRefunded` in its own
+- **`payment.events` carries a second type.** Every refund with applied money or xu writes one `PaymentRefunded` in its own
   transaction, whatever its source.
 - **The warning above about per-order ordering is outdated.** The shared outbox (`packages/go/pkg/outbox/claim.go`) claims only the oldest
   unpublished row of an aggregate. Both types use the aggregate `Payment` with the order id, so `PaymentSettled` leaves first.

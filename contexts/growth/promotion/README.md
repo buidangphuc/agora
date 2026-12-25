@@ -115,6 +115,9 @@ nothing more; other shares are `AlreadyExists`.
 - `ReleaseXu` returns the rest of a checkout or of one order and closes the hold. A repeat and an unknown id answer 0.
 - A return fills the lots the xu came from, the latest expiry first, with their old date. Xu of a lot that expired meanwhile come back in
   one `RETURN` lot of 30 days; xu of an expired `RETURN` lot are not renewed, and the history shows the return and the expiry.
+- A refund of a paid order returns its xu part: `PaymentRefunded` on `payment.events` (group `promotion.payment`, dead letters on
+  `payment.events.promotion.dlq`). `store.Return` books each refund key once and never more than the hold still has, so a release and a
+  refund of one order pay once. An order without a hold is parked; a hold of an erased buyer is acknowledged without a booking.
 - The erasure empties `user_id` in the holds and deletes their lots. A later release returns 0 and creates no account.
 - Closed holds are kept.
 
@@ -128,7 +131,7 @@ ADR-0016 layout under `internal/`:
 | `internal/config` | settings (SDK `config.Load`) |
 | `internal/store` | Postgres stores and embedded migrations |
 | `internal/upstream` | `audit`, `listing`, `order` and `payment` clients |
-| `internal/consumer` | new-user voucher issuance from identity and referral events, xu of released referral rewards, verdict sweeper, purge, subscription renewal sweeper |
+| `internal/consumer` | new-user voucher issuance from identity and referral events, xu of released referral rewards and of refunds, verdict sweeper, purge, subscription renewal sweeper |
 | `internal/listing` | listing ownership check |
 | `internal/voucher` | voucher rules and discount arithmetic |
 | `internal/flashsale` | flash-sale campaigns and stock holds |
@@ -153,12 +156,13 @@ for a remembered user, whose access token can still be valid: they answer `NotFo
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). Nine migrations in `internal/store/migrations/`
+Own database `promotion_db` (user `promotion_svc`). The migrations are in `internal/store/migrations/`
 (golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`,
 `0003_typed_sets` turns voucher codes into upper case and types the plan limits, `0004_xu_accounts` adds the xu tables,
 `0005_drop_promotion_outbox` drops the event outbox,
 `0006_ad_click_days` adds the free click counter and `ad_click_days`, `0007_xu_holds` the xu holds,
-`0008_voucher_saves` the saved vouchers, `0009_voucher_archive` adds `vouchers.archived_at` and makes `voucher_reservations` keep its voucher (`ON DELETE RESTRICT`):
+`0008_voucher_saves` the saved vouchers, `0009_voucher_archive` adds `vouchers.archived_at` and makes `voucher_reservations` keep its voucher (`ON DELETE RESTRICT`),
+`0011_xu_returns` the xu that refunds gave back:
 
 | Table | Notes |
 |---|---|
@@ -180,6 +184,7 @@ Own database `promotion_db` (user `promotion_svc`). Nine migrations in `internal
 | `xu_lots` | `kind` (`CHECK_IN`, `REFERRAL`, `RETURN`) and `source_id` unique together; `amount`, `remaining` (0..`amount`), `earned_at`, `expires_at`; deleted with the account |
 | `xu_holds` | PK `order_id`; `checkout_id`, `user_id` (empty after an erasure), `amount`, `returned`, `state` (`HELD`, `BOUND`, `CLOSED`), `expires_at` |
 | `xu_hold_lots` | which lot gave how much to a hold, and how much of it returned |
+| `xu_returns` | PK `order_id`, `refund_key`; `amount` asked and `returned`; makes a refund give its xu back once |
 | `xu_entries` | `kind` and `ref` unique together; `amount` is negative when xu leave; deleted with the account |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the

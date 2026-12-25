@@ -69,7 +69,7 @@ type ReturnRepository interface {
 	// The check and the insert are serialised per order (the order row is locked
 	// FOR UPDATE in Postgres, the repository mutex in memory). It returns
 	// ErrReturnExceedsRemainder, ErrNoReturnableRemainder or ErrOrderNotFound.
-	// orderTotal is the order's total_amount, which never changes after placement.
+	// orderTotal is the order's value, money plus xu, which never changes after placement.
 	CreateReturnCapped(ctx context.Context, ret OrderReturn, orderTotal int64) (OrderReturn, error)
 	GetReturn(ctx context.Context, id string) (OrderReturn, error)
 	GetReturnByOrderID(ctx context.Context, orderID string) (OrderReturn, error)
@@ -90,7 +90,7 @@ type ReturnRepository interface {
 // ReturnRefund is a return that has just won APPROVED -> REFUNDED, with the sale it
 // refunds. Return is the row the compare-and-set returned (its RefundAmount is the
 // stored amount and its UpdatedAt the transition time). GoodsAmount is what the buyer
-// paid without shipping; CumulativeRefunded sums the order's refunded returns, this
+// paid in money and xu without shipping; CumulativeRefunded sums the order's refunded returns, this
 // one included, and its direct refunds.
 type ReturnRefund struct {
 	Return             OrderReturn
@@ -99,6 +99,8 @@ type ReturnRefund struct {
 	Items              []OrderItem
 	GoodsAmount        int64
 	CumulativeRefunded int64
+	OrderTotal         int64
+	OrderXu            int64
 }
 
 // RefundOutboxBuilder turns a won refund into the outbox row to persist alongside
@@ -482,6 +484,8 @@ func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.T
 		Items:              items,
 		GoodsAmount:        sale.goods,
 		CumulativeRefunded: refunded,
+		OrderTotal:         sale.total,
+		OrderXu:            sale.xu,
 	})
 	if err != nil {
 		return fmt.Errorf("build return refunded outbox row: %w", err)
@@ -490,6 +494,7 @@ func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.T
 }
 
 type returnedSale struct {
+	total, xu      int64
 	goods          int64
 	directRefunded int64
 	currency       string
@@ -497,16 +502,16 @@ type returnedSale struct {
 }
 
 func lockReturnOrder(ctx context.Context, tx pgx.Tx, returnID string) (sale returnedSale, found bool, err error) {
-	var total, shipping int64
-	err = tx.QueryRow(ctx, `SELECT total_amount, shipping_fee, direct_refunded_amount, currency, paid_at FROM orders
-		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping, &sale.directRefunded, &sale.currency, &sale.paidAt)
+	var shipping int64
+	err = tx.QueryRow(ctx, `SELECT total_amount, xu_amount, shipping_fee, direct_refunded_amount, currency, paid_at FROM orders
+		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&sale.total, &sale.xu, &shipping, &sale.directRefunded, &sale.currency, &sale.paidAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return returnedSale{}, false, nil
 	}
 	if err != nil {
 		return returnedSale{}, false, fmt.Errorf("lock order of return %q: %w", returnID, err)
 	}
-	sale.goods = goodsAmount(total, shipping)
+	sale.goods = goodsAmount(sale.total+sale.xu, shipping)
 	return sale, true, nil
 }
 

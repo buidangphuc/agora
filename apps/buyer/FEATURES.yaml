@@ -19017,10 +19017,11 @@ features:
     services: [buyer]
     acceptance:
       - "When the buyer opens an order with a refund of 30000 dong and 20000 xu and one of xu alone"
-      - "Then the first shows both parts and the second only its xu"
+      - "Then the first shows both parts and the second its xu without an amount of money"
     tags: [xu-refunds]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::shows the money and the xu of each refund"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the money and the xu of a refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."

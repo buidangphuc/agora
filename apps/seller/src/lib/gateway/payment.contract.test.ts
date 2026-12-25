@@ -25,6 +25,7 @@ it("getOrderSettlement reads a generated GetOrderSettlementResponse", async () =
           commission: 14000n,
           commissionReversed: 5600n,
           refundDeducted: 124000n,
+          xuClawback: 20000n,
           net: 177600n,
           commissionRateBps: 500,
         });
@@ -37,6 +38,7 @@ it("getOrderSettlement reads a generated GetOrderSettlementResponse", async () =
     commission: 14000,
     commissionReversed: 5600,
     refundDeducted: 124000,
+    xuClawback: 20000,
     net: 177600,
     commissionRatePercent: 5,
   });

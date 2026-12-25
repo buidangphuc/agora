@@ -42,11 +42,14 @@ const (
 	consumeRetryBudget  = 25 * time.Second
 	identityTopic       = "identity.events"
 	referralTopic       = "referral.events"
+	paymentTopic        = "payment.events"
 	identityGroup       = "promotion.identity"
 	erasureGroup        = "promotion.erasure"
 	referralGroup       = "promotion.referral"
+	paymentGroup        = "promotion.payment"
 	identityDLQTopic    = "identity.events.promotion.dlq"
 	referralDLQTopic    = "referral.events.promotion.dlq"
+	paymentDLQTopic     = "payment.events.promotion.dlq"
 	closeGrace          = 2 * time.Second
 	auditScope          = "audit.write"
 	auditServicePrefix  = "service-"
@@ -233,6 +236,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
+	paymentConsumer, err := newConsumer(s, &stack, pub, logger, paymentGroup, paymentTopic, paymentDLQTopic,
+		consumer.NewPaymentHandler(pool, handlerCfg))
+	if err != nil {
+		return err
+	}
 	verdictSweeper := consumer.NewSweeper(pool, handlerCfg)
 
 	newUserPurge, err := lifecycle.Every(newUserPurgeEvery, func(ctx context.Context) error {
@@ -254,7 +262,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep, xuHoldSweep))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, paymentConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep, xuHoldSweep))
 }
 
 func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {

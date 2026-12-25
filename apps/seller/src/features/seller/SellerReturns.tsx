@@ -23,6 +23,7 @@ import {
 import {
   type ReturnAction,
   formatVnd,
+  refundParts,
   refundState,
   refundStateText,
   returnActions,
@@ -124,7 +125,7 @@ export function SellerReturns({
               {
                 key: "refunded",
                 label: "Đã hoàn",
-                children: `${formatVnd(payment.refundedAmount)} / ${formatVnd(payment.amount)}`,
+                children: `${refundParts(payment.refundedAmount, payment.refundedXu)} / ${refundParts(payment.amount, payment.xuAmount)}`,
               },
             ]}
           />

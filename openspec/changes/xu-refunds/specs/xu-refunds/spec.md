@@ -47,7 +47,7 @@ For a credited payment each refund SHALL book `REFUND_DEDUCTION` for its money a
 
 #### Scenario: XUR-7 A refund of xu alone is announced and sends no money
 - **WHEN** a payment of 0 dong and 100000 xu, and one of 60000 dong and 40000 xu paid through a provider, are refunded in full
-- **THEN** the first event has an amount of 0 and 100000 xu and no provider refund exists for it, and the provider refund of the second is 60000
+- **THEN** the first event has an amount of 0 and 100000 xu and goes out without a provider refund, and the provider refund of the second is 60000
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/xu_refund_pg_test.go` `TestARefundOfXuAloneIsAnnouncedWithoutMoney`
 
 ### Requirement: Promotion returns the xu of a refund once
@@ -94,8 +94,8 @@ The notifications of a refund and of a cancelled paid order SHALL say, for an or
 
 #### Scenario: XUR-14 The order page shows both parts of a refund
 - **WHEN** the buyer opens an order with a refund of 30000 dong and 20000 xu and one of xu alone
-- **THEN** the first shows both parts and the second only its xu
-- **VERIFIED BY**: `apps/buyer/src/features/payment/OrderRefunds.test.tsx` `shows the money and the xu of each refund`
+- **THEN** the first shows both parts and the second its xu without an amount of money
+- **VERIFIED BY**: `apps/buyer/src/features/payment/OrderRefunds.test.tsx` `shows the money and the xu of each refund`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `names the money and the xu of a refund`
 
 ### Requirement: Every online ending gives both parts back
 
@@ -103,7 +103,7 @@ Whatever ends an order that was paid in the system, the buyer SHALL have both pa
 
 #### Scenario: XUR-15 Each ending settles each kind of payment
 - **WHEN** orders paid with money, with both, with xu alone and with a platform voucher end by a cancel before the settle, a cancel after it, two returns, and a direct refund followed by a cancel
-- **THEN** in each case the refunds sum to the money and the xu of the order, the events carry the same sums, and the net of the seller is 0
+- **THEN** in each case the refunds sum to the money and the xu of the order, the net of the seller is 0, and an order cancelled without a payment gets nothing back
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/xu_refund_test.go` `TestEveryOnlineEndingGivesBothPartsBack`
 
 #### Scenario: XUR-16 Returns and a cancel give xu and money back end to end

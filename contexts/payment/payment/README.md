@@ -38,7 +38,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 | `ListLedgerEntries` | `sellerAccess`, admin read allowed | Ledger model, newest first, with `entry_type` and `entry_status` as enums (the text fields `type` and `status` are never set), opaque offset cursor (`o:<offset>`, base64; the page size is clamped by `pagination.Clamp`), page size default 20 and max 100. `reference_id`: the payment id for an `ORDER_SETTLEMENT` or a `COMMISSION`, the refund key (`rpc:`/`return:`/`cancel:`) for a `REFUND_DEDUCTION` or a `COMMISSION_REVERSAL`, the caller's reference for a `SUBSCRIPTION_FEE`, and a hash of seller and idempotency key (`payout:`), or `payout-reject:<payout_id>`, for a `PAYOUT`. A platform voucher clawback is listed as `WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK` with the refund key as `reference_id`. |
 | `ResolvePayout` | Principal with scope `admin`, or a service principal with scope `payment:write`; a seller or buyer gets `PermissionDenied`, no principal `Unauthenticated`. The gateway routes it for scope `admin` only | `payout_id` required (`InvalidArgument`), `outcome` `COMPLETED` or `REJECTED` (else `InvalidArgument`), `reason` up to 200 characters (counted in characters, not bytes), required for `REJECTED`; unknown payout `NotFound`. Only a `PENDING` payout resolves (`PROCESSING`, or a payout already resolved with the other outcome, is `FailedPrecondition` with reason `PAYOUT_NOT_PENDING`). `COMPLETED` is `FailedPrecondition` with reason `SELLER_BALANCE_SHORT` while the ledger balance minus the held money is below 0: a refund after the request has used that money, and only `REJECTED` can end the payout until the debt is covered. One transaction under the seller lock sets the payout status, `resolution_reason`, `resolved_by` (keyed fingerprint of the resolver, never the raw principal id) and `resolved_at` and moves its `PAYOUT` ledger entry out of `PENDING`; `REJECTED` moves exactly one `PENDING` `PAYOUT` entry linked to the payout, else `FailedPrecondition` `payout has no pending ledger entry` and nothing is written, and appends a positive `PAYOUT` entry (status `REJECTED`, reference `payout-reject:<payout_id>`) of the full amount, so the balance returns. The same outcome again is a no-op success with `already_resolved` true, checked before the balance. The answer masks the account number. Runs through the audit gate like the admin refund: a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`) is written first, and an audit failure returns `UNAVAILABLE` with the payout untouched. |
 | `GetPayoutObligations` | Service principal holding scope `payment.internal.read` only (`auth.RequireService`); a user principal or a service without the scope gets `PermissionDenied`, no principal `Unauthenticated`. Not routed at the gateway | Internal, for `identity`'s erasure check. Empty `user_id` is `InvalidArgument`. Returns `available_balance` (withdrawable: balance minus held, never below 0), `held_balance` (proceeds inside the hold window, same split as payouts) and `pending_payouts` (payout requests PENDING or PROCESSING; a payout resolved by `ResolvePayout` leaves the count in the same transaction as its ledger entry) and `debt_balance` (how far the ledger sum is below 0, as a positive amount, `internal/store/wallet_debt.go`). A user with no wallet reads zeros. |
-| `GetOrderSettlement` | Authenticated; the order's seller (user principal whose id is the settled seller) or a principal with scope `admin`; anyone else gets `NotFound` "settlement not found" (`GetOrderSettlement` in `internal/rpc/wallet_ledger.go`) | Read-only breakdown of a settled order: `credited`, `commission`, `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` (positive VND, 0 without a platform voucher), `net` (credited, less commission, plus commission reversed, less refund deducted, less clawback) and `commission_rate_bps`. Empty `order_id` is `InvalidArgument`; an order with no settled payment or credit yet is `NotFound`. |
+| `GetOrderSettlement` | Authenticated; the order's seller (user principal whose id is the settled seller) or a principal with scope `admin`; anyone else gets `NotFound` "settlement not found" (`GetOrderSettlement` in `internal/rpc/wallet_ledger.go`) | Read-only breakdown of a settled order: `credited`, `commission`, `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` (positive VND, 0 without a platform voucher), `net` (credited, less commission, plus commission reversed, less refund deducted, less both clawbacks), `xu_credited` and `xu_clawback` (the xu part, positive VND) and `commission_rate_bps`. Empty `order_id` is `InvalidArgument`; an order with no settled payment or credit yet is `NotFound`. |
 | `ChargeSellerFee` | Service principal with scope `payment:write` only (`internal/rpc/seller_fee.go`); a user or admin is `PermissionDenied`; not exposed by `gateway` | Appends one negative COMPLETED `SUBSCRIPTION_FEE` row per `reference_id` (1-64 chars, `InvalidArgument` otherwise; `seller_id` required; `amount` > 0; `kind` must be `SELLER_FEE_KIND_SUBSCRIPTION`). Balance check, hold check and debit are the payout's atomic step (`AppendDebitOnce` in `internal/store/ledger.go`): above the balance `FailedPrecondition` `insufficient wallet balance`, above the withdrawable amount the hold refusal. A replay of the same reference and amount returns the existing entry with `created=false` (even after the balance dropped); the same reference with another amount is `AlreadyExists`, checked before the balance: `promotion` sends an amount no wallet can hold to learn whether a reference is booked. |
 
 `sellerAccess` (`internal/rpc/wallet_ledger.go`) never trusts the request `seller_id` alone:
@@ -60,7 +60,7 @@ the own transaction. The
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
 | Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed payment emits nothing. |
-| Produces | `payment.events` | `platform.payment.v1.PaymentRefunded` in an `EventEnvelope` | `order_id` | One per refund with an applied amount above 0, whatever its source, written in the transaction of `ApplyRefund`. Event id `payment-refunded:<refund key>`. Same outbox aggregate as `PaymentSettled`, so the rows of one order leave in order. No buyer id and no reason. |
+| Produces | `payment.events` | `platform.payment.v1.PaymentRefunded` in an `EventEnvelope` | `order_id` | One per refund with applied money or xu, whatever its source, written in the transaction of `ApplyRefund`. Event id `payment-refunded:<refund key>`. Same outbox aggregate as `PaymentSettled`, so the rows of one order leave in order. `amount` and `refunded_total` are money, `xu_amount` the xu that `promotion` returns, `requested_amount` the asked value. No buyer id and no reason. |
 | Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 
@@ -106,7 +106,7 @@ cancelled order there.
   of 0 (a shop voucher covers the order) writes no entry.
 - In the same transaction it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
   shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
-  amount. An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
+  value. An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
   increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
 - At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
   replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
@@ -123,10 +123,12 @@ cancelled order there.
 
 ### Refund model (`payment_refunds`)
 
-A payment can be refunded several times, up to its amount. Each refund is one `payment_refunds`
+A payment can be refunded several times, up to its value: `amount` (money) plus `xu_amount`. Every requested amount is a part of that
+value, and each refund returns money and xu in the proportion used (`packages/go/pkg/refundsplit`): after a total refunded value T the
+xu are `floor(xu_amount * T / value)`, so the last refund closes both. Each refund is one `payment_refunds`
 row under a deterministic key, with its source, source id, requested and applied amount and
-reason. `refunded_amount` is the sum of the applied amounts. Status: `PAID` (nothing refunded),
-`PARTIALLY_REFUNDED` (5: `0 < refunded_amount < amount`), `REFUNDED` (4: fully refunded).
+reason. `refunded_amount` and `refunded_xu` are the sums of the applied parts. Status: `PAID` (nothing refunded),
+`PARTIALLY_REFUNDED` (5: some of the value), `REFUNDED` (4: both parts fully refunded).
 
 | Source | Stored key (= `PaymentRefund.id` = deduction `reference_id`) | `source_id` | Mode |
 |---|---|---|---|
@@ -141,19 +143,19 @@ RPC keys are global: reusing one on another payment is `AlreadyExists`.
 (`SELECT ... FOR UPDATE`, the serialisation point of every refund path; lock order payment row,
 then seller lock); an existing key with the same payment and requested amount is a replay that
 returns the current state (any amount for the remainder mode), otherwise `AlreadyExists`; then the
-mode against `remaining = amount - refunded_amount`:
+mode against `remaining = value - refunded_amount - refunded_xu`:
 
 - **strict** (RPC): `PAID`/`PARTIALLY_REFUNDED` only (else `FailedPrecondition`); above
   `remaining` is refused and writes nothing.
 - **clamp** (return): applies `min(requested, remaining)` and records both. On a `REFUNDED`
   payment it records an applied 0 with no deduction.
 - **remainder** (cancel): applies `remaining`; writes nothing when 0 remains or the payment is
-  `REFUNDED`. For a payment with an amount of 0 it writes one refund of 0, sets `REFUNDED`, and takes back the whole credit (as
+  `REFUNDED`. For a payment with a value of 0 it writes one refund of 0, sets `REFUNDED`, and takes back the whole credit (as
   `PLATFORM_VOUCHER_CLAWBACK`) and the whole commission.
 
-It writes the refund row, `refunded_amount`, the status and, when the applied amount is positive
-and the payment was credited, one `REFUND_DEDUCTION` of `-applied` referencing the refund key, for
-the credited seller. Concurrent refunds never push `refunded_amount` above `amount`.
+It writes the refund row, both refunded parts, the status and, when the payment was credited, one `REFUND_DEDUCTION` of the money and one
+`XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. The commission reversal and the
+voucher clawback follow the refunded value. Concurrent refunds never push a part above what was used.
 
 **Over-refund rule (returns).** Two caps. `order` refuses a return above the order's
 returnable remainder at request time. At refund time the payment's remainder is authoritative,
@@ -180,7 +182,7 @@ money:
 ### Refund deduction
 
 Credit and refunds serialise on the payment row, then take the seller lock payouts use. A refund
-writes its `REFUND_DEDUCTION` only when a credit for that payment exists. If refunds land first,
+writes its `REFUND_DEDUCTION` and `XU_CLAWBACK` only when a credit for that payment exists. If refunds land first,
 the credit path writes one deduction per refund row with a positive applied amount together with
 the credit. Either order ends with one credit and one deduction per positive refund, and a
 never-credited payment is never deducted.
@@ -240,7 +242,7 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, and `0006_xu`, the xu of a payment and the refund of 0. Compose applies them
+The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, `0006_xu`, the xu of a payment and the refund of 0, and `0007_xu_refunds`, the refunded xu and the entry type `XU_CLAWBACK`. Compose applies them
 with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 

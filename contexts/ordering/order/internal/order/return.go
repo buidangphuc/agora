@@ -46,10 +46,10 @@ func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID
 		Status:       store.ReturnStatusPending,
 	}
 
-	// The cap (order total minus the order's non-rejected returns) is checked and
+	// The cap (order value minus the order's non-rejected returns) is checked and
 	// the return inserted under one per-order lock, so concurrent requests never
-	// exceed the order total.
-	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.TotalAmount)
+	// exceed the order value.
+	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.Value())
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrReturnExceedsRemainder):

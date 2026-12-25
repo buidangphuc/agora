@@ -37,6 +37,7 @@ func BuildPaymentRefundedOutboxRow(refund store.AppliedRefund) (outbox.Row, erro
 		Amount:          r.Amount,
 		RefundedTotal:   refund.RefundedTotal,
 		RefundedAt:      refundedAt,
+		XuAmount:        r.XuAmount,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal PaymentRefunded: %w", err)

@@ -37,15 +37,15 @@ func ReversalTarget(commission, refunded, paid int64) int64 {
 	return min(got, commission)
 }
 
-func RefundedPart(part, refunded, paid int64) int64 {
-	if paid == 0 {
+func RefundedPart(part, refunded, value int64) int64 {
+	if value == 0 {
 		return part
 	}
-	return ReversalTarget(part, refunded, paid)
+	return ReversalTarget(part, refunded, value)
 }
 
 func (t PaymentTransaction) Closes(r Refund) bool {
-	return t.Amount == 0 && r.Source == RefundSourceOrderCancel
+	return t.Value() == 0 && r.Source == RefundSourceOrderCancel
 }
 
 func (c Commissionable) creditAmount(paid int64) int64 {

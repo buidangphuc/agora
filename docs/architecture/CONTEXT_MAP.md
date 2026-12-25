@@ -81,7 +81,7 @@ Two facts follow:
 |---|---|---|
 | `listing.events` | listing | search, engagement, notification, analytics |
 | `order.events` | order | payment, notification, referral, search, analytics |
-| `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin) |
+| `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `chat.events` | chat | notification, gateway (live rooms) |
