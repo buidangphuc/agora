@@ -42,6 +42,7 @@ export interface ViewChatMessage {
   messageType: MessageType;
   listingId: string;
   payload: string;
+  unsynced?: boolean;
 }
 
 export interface ThreadMessagesPage {

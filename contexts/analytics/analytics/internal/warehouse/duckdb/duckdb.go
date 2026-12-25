@@ -50,22 +50,67 @@ var (
 	insertOrderFactsSQL = buildInsertOrderFactsSQL()
 )
 
-// buildIdempotentInsert builds an anti-join append keyed on event_id:
-// INSERT ... SELECT CAST(? AS type)... WHERE NOT EXISTS (same event_id). Kafka
-// delivery is at-least-once, so a redelivered event must not create a second
-// row. An anti-join (not a unique index) is used because existing volumes may
-// already hold duplicates, which would make CREATE UNIQUE INDEX fail. Rows of
-// one batch run in one transaction, so duplicates inside a batch are also
-// skipped. The event_id is bound twice: last placeholder feeds the NOT EXISTS.
+func buildInsert(table string, names, types []string) string {
+	return fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", table, strings.Join(names, ", "), castPlaceholders(types))
+}
+
+// buildIdempotentInsert builds an anti-join append keyed on event_id for writers
+// that handle one record at a time:
+// INSERT ... SELECT CAST(? AS type)... WHERE NOT EXISTS (same event_id).
+// The event_id is bound twice: the last placeholder feeds the NOT EXISTS. Every
+// row scans the table, so batches use newRows with buildInsert instead.
 func buildIdempotentInsert(table string, names, types []string) string {
-	sel := make([]string, len(names))
-	for i := range names {
-		sel[i] = fmt.Sprintf("CAST(? AS %s)", types[i])
-	}
 	return fmt.Sprintf(
 		"INSERT INTO %s (%s) SELECT %s WHERE NOT EXISTS (SELECT 1 FROM %s WHERE event_id = ?)",
-		table, strings.Join(names, ", "), strings.Join(sel, ", "), table,
+		table, strings.Join(names, ", "), castPlaceholders(types), table,
 	)
+}
+
+func castPlaceholders(types []string) string {
+	sel := make([]string, len(types))
+	for i, t := range types {
+		sel[i] = fmt.Sprintf("CAST(? AS %s)", t)
+	}
+	return strings.Join(sel, ", ")
+}
+
+// newRows returns the rows of batch whose event_id is neither in table nor
+// earlier in batch, in order. Kafka delivery is at-least-once, so a redelivered
+// event must not create a second row; a unique index is not possible because
+// existing volumes may already hold duplicates. It scans the table once per
+// batch. Lookup then insert is safe only while one consumer writes the table.
+func newRows[T any](ctx context.Context, tx *sql.Tx, table string, batch []T, eventID func(T) string) ([]T, error) {
+	ids := make([]any, len(batch))
+	for i, r := range batch {
+		ids[i] = eventID(r)
+	}
+	marks := strings.TrimSuffix(strings.Repeat("?, ", len(ids)), ", ")
+	rows, err := tx.QueryContext(ctx, fmt.Sprintf("SELECT event_id FROM %s WHERE event_id IN (%s)", table, marks), ids...)
+	if err != nil {
+		return nil, fmt.Errorf("lookup event ids in %s: %w", table, err)
+	}
+	defer rows.Close()
+	seen := make(map[string]struct{}, len(batch))
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan event id of %s: %w", table, err)
+		}
+		seen[id] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("lookup event ids in %s: %w", table, err)
+	}
+	fresh := make([]T, 0, len(batch))
+	for _, r := range batch {
+		id := eventID(r)
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		fresh = append(fresh, r)
+	}
+	return fresh, nil
 }
 
 // ExportParquet writes the whole tracking_events table out as columnar Parquet at

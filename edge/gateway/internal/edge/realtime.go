@@ -21,7 +21,7 @@ import (
 // RealtimeBroker multiplexes live events to connected browser SSE clients by room.
 // Rooms:
 // - "listing:{id}": Flash sale stock battle, price drops
-// - "chat:{thread}": Instant live messages
+// - "chat:{thread}": "chat.message" hints with the id of a new message, from internal/chatfeed
 // - "user:{id}": Notification bell
 // - "ops:orders": Live Order Ticker for Admin Cockpit
 type RealtimeBroker struct {
