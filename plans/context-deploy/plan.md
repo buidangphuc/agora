@@ -5,6 +5,7 @@ Status: part A and B1 approved by the owner on 2026-12-24. Base: `origin/main` e
 **The approval covers part A and B1** (the platform), with Gitea Actions in place of GitHub Actions and kind as the cluster. The rest of B, C and D is the direction; each gets its own plan after A5.
 **Owner decisions of 2026-12-25:** the old `marketplace` stack goes before A3, with Vault and External Secrets, so each environment has its own generated Kubernetes
 Secrets; compose keeps fixed local passwords but gets the three database roles; A4b in its small form (section 3); the ML, data and monitoring manifests stay, marked as deployed by nothing.
+B1 is postponed: after the test rework 215 scenarios are left, every cluster needs the same containers, and e2e runs once for all open work. A6 to A8 do not need it; B2 would.
 Counts come from a static survey of that commit; nothing was run on a cluster. Section 10 lists what is still unproven.
 
 ## 1. Goal
