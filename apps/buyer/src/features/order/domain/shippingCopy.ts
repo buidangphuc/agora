@@ -1,7 +1,7 @@
 /** Orders at or above this subtotal ship free (display copy; the order service decides). */
 export const FREE_SHIPPING_THRESHOLD = 500000;
 
-/** Lowest and highest standard fee, shown when no city quote is available. */
+/** Lowest and highest standard fee, shown when no quote of a province is available. */
 export const SHIPPING_FEE_RANGE = { min: 20000, max: 35000 } as const;
 
 /** Shipping as the checkout views show it; the amounts come from the order service. */

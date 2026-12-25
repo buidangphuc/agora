@@ -101,7 +101,7 @@ export function mapOrder(o: Order): ViewOrder {
   const addr = o.shippingAddress;
   let addressFull = "";
   if (addr) {
-    const parts = [addr.street, addr.ward, addr.district, addr.city].filter(
+    const parts = [addr.street, addr.wardName, addr.provinceName].filter(
       Boolean,
     );
     addressFull = parts.join(", ");
