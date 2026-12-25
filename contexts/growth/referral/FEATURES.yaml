@@ -1700,6 +1700,58 @@ features:
       - "contexts/growth/referral/internal/config/tombstone_secret_test.go::TestTombstoneSecretIsDeclaredAndOptionalOnlyLocally"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 
+- id: referral.user-erasure.call-of-an-erased-user
+  title: "REF-18 A call with the token of an erased user is not found"
+  persona: buyer
+  priority: P1
+  summary: "REF-18 A call with the token of an erased user is not found (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When an erased user, whose access token is still valid, creates or reads the own referral code, redeems a code or creates a share link"
+    - "Then each call returns `NOT_FOUND` with `user not found` and no row holds the user id"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/app/erased_calls_test.go::TestCallsWithTheTokenOfAnErasedUserAreNotFoundAndStoreNothing"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.call-and-erasure-overlap
+  title: "REF-19 A call and the erasure of its user overlap"
+  persona: buyer
+  priority: P1
+  summary: "REF-19 A call and the erasure of its user overlap (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a referral code, a redemption or a share link is stored while the erasure of that user is not committed"
+    - "Then the call waits, is refused as erased and stores nothing, and the same call of another user succeeds"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestACallDuringTheErasureOfItsUserStoresNothing"
+      - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestTheCallsWorkForAUserWhoIsNotErased"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.anonymous-share-link
+  title: "REF-20 An anonymous share link needs no user"
+  persona: buyer
+  priority: P1
+  summary: "REF-20 An anonymous share link needs no user (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a caller without a principal creates a share link after a user was erased"
+    - "Then the link is stored without a creator"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestAnAnonymousShareLinkNeedsNoUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
 - id: referral.rewards.an-order-of-an-erased-referrer-s-referee-creates-no-reward-and-no-retry
   title: "An order of an erased referrer's referee creates no reward and no retry"
   persona: buyer

@@ -74,7 +74,13 @@ func (r *PostgresReferralRepo) CreateCode(ctx context.Context, userID, code stri
 		ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
 		RETURNING code`
 	var stored string
-	if err := r.pool.QueryRow(ctx, q, userID, code).Scan(&stored); err != nil {
+	err := r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockLiveUser(ctx, tx, r.tombstoneSecret, userID); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, q, userID, code).Scan(&stored)
+	})
+	if err != nil {
 		return "", err
 	}
 	return stored, nil

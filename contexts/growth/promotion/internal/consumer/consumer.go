@@ -141,7 +141,7 @@ func NewIdentityHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 		now := cfg.now()
 		hasCode := ev.GetReferralCode() != ""
 		err = postgres.WithTx(ctx, pool, func(tx pgx.Tx) error {
-			if err := store.LockUserForEvent(ctx, tx, cfg.TombstoneSecret, ev.GetUserId()); err != nil {
+			if err := store.LockLiveUsers(ctx, tx, cfg.TombstoneSecret, ev.GetUserId()); err != nil {
 				return err
 			}
 			fresh, err := markProcessed(ctx, tx, env.GetEventId(), now)
@@ -201,7 +201,7 @@ func NewReferralHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 		}
 		now := cfg.now()
 		err = postgres.WithTx(ctx, pool, func(tx pgx.Tx) error {
-			if err := store.LockUserForEvent(ctx, tx, cfg.TombstoneSecret, referee); err != nil {
+			if err := store.LockLiveUsers(ctx, tx, cfg.TombstoneSecret, referee); err != nil {
 				return err
 			}
 			fresh, err := markProcessed(ctx, tx, env.GetEventId(), now)

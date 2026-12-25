@@ -92,6 +92,17 @@ def test_events_of_other_users_in_the_same_batch_are_applied(monkeypatch):
     assert not [k for k in redis.scan_iter(match="*") if GONE in k or "l-gone" in k]
 
 
+def test_the_erasure_deletes_the_session_state_of_events_without_a_session(monkeypatch):
+    redis = fakeredis.FakeRedis(decode_responses=True)
+    stamp = {"consent_bytes": consent(True), "at": int(time.time()), "session": ""}
+    messages = [TrackingMsg(event(u, "l-1", event_id=f"evt-{u}", **stamp)) for u in (GONE, HERE, f"{GONE}-2")]
+    run_nearline(monkeypatch, redis, *messages)
+    kept = [k for k in redis.scan_iter(match="*") if not k.startswith(f"recs:nearline:user:{GONE}:")]
+    kept.remove(f"recs:nearline:session:{GONE}:items")
+    erase(redis, GONE)
+    assert set(redis.scan_iter(match="*")) == {*kept, ERASED_KEY}
+
+
 def test_an_erased_user_is_remembered_once_by_keyed_hash_without_expiry():
     redis = fakeredis.FakeRedis(decode_responses=True)
     erase(redis, GONE, GONE)
@@ -147,11 +158,12 @@ def test_the_secret_is_never_empty_and_never_the_local_value_in_a_strict_env(env
             unset.validate_for_erasure()
 
 
-def test_compose_gives_both_consumers_the_same_secret():
+def test_compose_gives_the_consumers_and_the_job_the_same_secret():
     import yaml  # noqa: PLC0415
 
     services = yaml.safe_load(COMPOSE.read_text())["services"]
     secrets = {
-        _env(services[name]).get("ERASURE_TOMBSTONE_SECRET") for name in ("recsys-nearline", "recsys-erasure")
+        _env(services[name]).get("ERASURE_TOMBSTONE_SECRET")
+        for name in ("recsys-nearline", "recsys-erasure", "recsys")
     }
     assert len(secrets) == 1 and secrets != {None}

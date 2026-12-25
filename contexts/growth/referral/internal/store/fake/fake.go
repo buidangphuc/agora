@@ -91,6 +91,9 @@ func (r *InMemoryReferralRepo) GetCodeByUser(_ context.Context, userID string) (
 func (r *InMemoryReferralRepo) CreateCode(_ context.Context, userID, code string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.erased[userID] {
+		return "", store.ErrUserErased
+	}
 	if existing, ok := r.codeByUser[userID]; ok {
 		return existing, nil
 	}
@@ -251,6 +254,9 @@ func (r *InMemoryReferralRepo) addReferral(referrer, referee, code string, at ti
 func (r *InMemoryReferralRepo) Redeem(_ context.Context, in store.RedeemInput) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.erased[in.RefereeID] {
+		return store.ErrUserErased
+	}
 	owner, ok := r.userByCode[in.Code]
 	if !ok {
 		return store.ErrCodeNotFound

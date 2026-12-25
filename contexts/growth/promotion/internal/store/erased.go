@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,17 +32,25 @@ func rememberErasedUser(ctx context.Context, tx pgx.Tx, secret, userID string, a
 	return nil
 }
 
-func LockUserForEvent(ctx context.Context, tx pgx.Tx, secret, userID string) error {
-	key := userHMAC(secret, userID)
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 0))`, key); err != nil {
-		return fmt.Errorf("lock user for event: %w", err)
+func LockLiveUsers(ctx context.Context, tx pgx.Tx, secret string, userIDs ...string) error {
+	var keys []string
+	for _, id := range userIDs {
+		if id != "" {
+			keys = append(keys, userHMAC(secret, id))
+		}
 	}
-	var erased bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM promotion_erased_users WHERE user_hmac = $1)`, key).Scan(&erased); err != nil {
-		return fmt.Errorf("look up erased user: %w", err)
-	}
-	if erased {
-		return ErrUserErased
+	slices.Sort(keys)
+	for _, key := range slices.Compact(keys) {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 0))`, key); err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
+		var erased bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM promotion_erased_users WHERE user_hmac = $1)`, key).Scan(&erased); err != nil {
+			return fmt.Errorf("look up erased user: %w", err)
+		}
+		if erased {
+			return ErrUserErased
+		}
 	}
 	return nil
 }

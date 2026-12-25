@@ -122,7 +122,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 
 	holds := store.NewPostgresFlashHoldRepository(pool)
-	campaigns := store.NewPostgresFlashSaleRepository(pool, outStore)
+	campaigns := store.NewPostgresFlashSaleRepository(pool, outStore).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	payments, err := upstream.NewPaymentClient(s.Upstream.PaymentAddr, s.Upstream.PaymentTimeout)
 	if err != nil {
 		return err
@@ -137,18 +137,18 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		stack.Push(func(context.Context) error { return orderClient.Close() })
 		orders = orderClient
 	}
-	reservations := store.NewPostgresReservationRepository(pool)
-	voucherSvc := voucher.New(store.NewPostgresVoucherRepository(pool, outStore), reservations, gate, voucherEvent, logger).
+	reservations := store.NewPostgresReservationRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
+	voucherSvc := voucher.New(store.NewPostgresVoucherRepository(pool, outStore).WithTombstoneSecret(s.Erasure.TombstoneSecret), reservations, gate, voucherEvent, logger).
 		WithOrderClient(orders).
 		WithReservationTTL(s.NewUser.ReservationTTL)
 	flashSvc := flashsale.New(campaigns, holds, evaluator, listings, gate, campaignEvent, logger)
-	subRepo := store.NewPostgresSubscriptionRepository(pool)
+	subRepo := store.NewPostgresSubscriptionRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	subSvc := subscription.New(subRepo, logger).WithPayment(payments)
 	renewalSweeper := consumer.NewRenewalSweeper(subRepo, payments, consumer.RenewalConfig{
 		RetryWindow: s.Subscription.RenewalRetryWindow,
 		Logger:      logger,
 	})
-	adSvc := sponsored.New(store.NewPostgresAdCampaignRepository(pool), listings, gate, logger).WithLimits(s.Ads.MaxBid, s.Ads.MaxBudget).WithMinBid(s.Ads.MinBid)
+	adSvc := sponsored.New(store.NewPostgresAdCampaignRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret), listings, gate, logger).WithLimits(s.Ads.MaxBid, s.Ads.MaxBudget).WithMinBid(s.Ads.MinBid)
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	rpc.Register(srv,

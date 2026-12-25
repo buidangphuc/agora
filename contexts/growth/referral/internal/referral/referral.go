@@ -17,6 +17,7 @@ var (
 	ErrAlreadyRedeemed = errors.New("user has already redeemed a referral code")
 	ErrNotEligible     = errors.New("account is not eligible to redeem a referral code")
 	ErrReferrerCapped  = errors.New("referral code owner reached the lifetime cap")
+	ErrUserErased      = errors.New("user is erased")
 )
 
 type Service struct {
@@ -39,7 +40,11 @@ func (s *Service) CreateCode(ctx context.Context, userID string) (string, error)
 	} else if !errors.Is(err, store.ErrCodeNotFound) {
 		return "", err
 	}
-	return s.repo.CreateCode(ctx, userID, store.NewCode())
+	code, err := s.repo.CreateCode(ctx, userID, store.NewCode())
+	if errors.Is(err, store.ErrUserErased) {
+		return "", ErrUserErased
+	}
+	return code, err
 }
 
 type MyReferral struct {
@@ -102,6 +107,8 @@ func (s *Service) Redeem(ctx context.Context, refereeID, code string) error {
 		return ErrNotEligible
 	case errors.Is(err, store.ErrReferrerCapped):
 		return ErrReferrerCapped
+	case errors.Is(err, store.ErrUserErased):
+		return ErrUserErased
 	}
 	return err
 }

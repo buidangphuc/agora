@@ -55,12 +55,18 @@ type FlashSaleRepository interface {
 
 // PostgresFlashSaleRepository persists campaigns in promotion_db.
 type PostgresFlashSaleRepository struct {
-	pool   *pgxpool.Pool
-	outbox *outbox.Store
+	pool            *pgxpool.Pool
+	outbox          *outbox.Store
+	tombstoneSecret string
 }
 
 func NewPostgresFlashSaleRepository(pool *pgxpool.Pool, ob *outbox.Store) *PostgresFlashSaleRepository {
 	return &PostgresFlashSaleRepository{pool: pool, outbox: ob}
+}
+
+func (r *PostgresFlashSaleRepository) WithTombstoneSecret(secret string) *PostgresFlashSaleRepository {
+	r.tombstoneSecret = secret
+	return r
 }
 
 const campaignColumns = `id, listing_id, variant_id, sale_price, stock_cap, stock_sold, starts_at, ends_at, seller_id`
@@ -93,6 +99,9 @@ func (r *PostgresFlashSaleRepository) Create(ctx context.Context, c FlashSaleCam
 	const q = `INSERT INTO flash_sale_campaigns (` + campaignColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, c.SellerID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, q,
 			c.ID, c.ListingID, c.VariantID, c.SalePrice, c.StockCap, c.StockSold, nullableTime(c.StartsAt), nullableTime(c.EndsAt), c.SellerID,
 		); err != nil {

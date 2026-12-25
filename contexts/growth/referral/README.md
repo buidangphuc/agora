@@ -26,9 +26,9 @@ data; there is no admin or cross-user path. There are no `RequireScopes` / scope
 
 | RPC | Behavior | Errors |
 |---|---|---|
-| `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated` |
-| `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated` |
-| `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
+| `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated`; `NotFound` erased caller |
+| `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
+| `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code or erased caller; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
 | `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
 
 ### SharingService
@@ -37,7 +37,7 @@ Neither RPC needs a principal or a scope; anonymous callers are accepted.
 
 | RPC | Behavior | Errors |
 |---|---|---|
-| `CreateShareLink(target_type, target_id, utm)` | Mints a 7-character base62 `short_code` (crypto/rand, up to 5 tries on a collision). The id of an authenticated principal is stored as `created_by`; without a principal, or with the gateway's anonymous one, it is `''`. | `InvalidArgument`: empty or unknown `target_type` (allowed: `listing`, `shop`, `seller`, `referral`), empty `target_id` or one over 128 runes, `utm` over 10 keys, a key over 32 runes or a value over 128. The message names the field, never the value. |
+| `CreateShareLink(target_type, target_id, utm)` | Mints a 7-character base62 `short_code` (crypto/rand, up to 5 tries on a collision). The id of an authenticated principal is stored as `created_by`; without a principal, or with the gateway's anonymous one, it is `''`. | `InvalidArgument`: empty or unknown `target_type` (allowed: `listing`, `shop`, `seller`, `referral`), empty `target_id` or one over 128 runes, `utm` over 10 keys, a key over 32 runes or a value over 128. The message names the field, never the value. `NotFound` erased caller. |
 | `ResolveShareLink(short_code)` | Atomically increments `click_count` and returns the target, `utm`, `og_meta` and the new `click_count`. | `InvalidArgument` empty code; `NotFound` unknown code |
 
 Consumes: no upstream RPCs. Postgres and Kafka. A share link's target is not checked against the service that owns it.
@@ -58,6 +58,8 @@ The erasure also remembers the user in `referral_erased_users`, in the same tran
 `UserRegistered` and `OrderCompleted` share. A `UserRegistered` or `OrderCompleted` of a remembered user stores and publishes nothing, so its
 referrer gets no reward: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
 A `ReturnRequested` is still applied, because it only voids the referrer's reward.
+The calls that store something for their caller (`CreateReferralCode`, `GetMyReferral`, `RedeemReferral`, `CreateShareLink`) take the same lock and
+answer `NotFound` (`user not found`, as identity does) when the caller was erased but the access token is still valid.
 
 Produced through the `referral_outbox_events` outbox relayer on `referral.events`, keyed by referee id,
 with a stable event id:
