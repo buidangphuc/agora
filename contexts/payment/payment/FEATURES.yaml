@@ -7667,3 +7667,81 @@ features:
     tags: [xu-refunds]
     status: automated
     covered_by: "payment/xu_refunds.feature::XUR-16 Returns and a cancel give xu and money back end to end"
+
+  - id: payment.cod-platform-share.cps-1-a-redelivered-completion-credits-the-share-once
+    title: "CPS-1 A redelivered completion credits the share once"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the completion of a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is delivered twice, and one each of an order without a share and of an order paid online"
+      - "Then the first seller has one entry of 50000, and the others have none and are not parked"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestACompletedCodOrderCreditsItsShareOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-3-every-order-of-events-ends-with-the-same-balance
+    title: "CPS-3 Every order of events ends with the same balance"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a sale with a share of 50000 is completed and two returns take 20000 and 30000 back, in every order of the three events and each twice"
+      - "Then the seller has one credit, two reversals and a balance of 0"
+      - "And a reversal of an order that is not completed books nothing"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestCompletionAndReversalsCommute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-4-a-share-is-held-and-a-reversed-share-is-not
+    title: "CPS-4 A share is held and a reversed share is not"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a share of 50000 was credited inside the hold window and a return takes 20000 back"
+      - "Then 30000 is held, and a payout of more than the rest is refused"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestAPlatformShareIsHeldUntilTheWindowEnds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-5-every-cash-on-delivery-ending-gives-the-seller-the-right-share
+    title: "CPS-5 Every cash-on-delivery ending gives the seller the right share"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When orders with cash only, with xu, and with xu and a platform voucher end by a cancel before shipping, by a completion, by a return before it, by a return after it, and by two partial returns"
+      - "Then each seller has the share of what was not returned, and a cancelled order has no entry"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestEveryCodEndingGivesTheSellerTheRightShare"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-16-a-cash-on-delivery-sale-and-its-return-move-the-share-end-to-end
+    title: "CPS-16 A cash-on-delivery sale and its return move the share end to end"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a cash-on-delivery order with 40000 xu is completed and a return of 50000 is settled outside the system"
+      - "Then the seller first has 40000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
+    tags: [cod-platform-share]
+    status: automated
+    covered_by: "payment/cod_platform_share.feature::CPS-16 A cash-on-delivery sale and its return move the share end to end"

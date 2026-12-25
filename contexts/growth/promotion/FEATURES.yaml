@@ -10517,3 +10517,19 @@ features:
         - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundOfAnErasedBuyerBooksNothing"
         - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestAnUnusableXuRefundIsParked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.cod-platform-share.cps-12-only-a-service-may-return-xu
+    title: "CPS-12 Only a service may return xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When a user, an admin and a service without the scope call `ReturnXu`, and a service with it calls twice and for an unknown order"
+      - "Then the first three are refused, the repeat returns 0 and the unknown order is `NOT_FOUND`"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_return_test.go::TestOnlyAServiceReturnsXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

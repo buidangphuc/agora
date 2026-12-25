@@ -7604,3 +7604,19 @@ features:
     tags: [seller-kyc-ui, unit]
     status: not-testable
     notes: "seller-vietnam-time (seller-kyc-ui): VERIFIED BY `apps/seller/src/features/seller/domain/verificationStatus.test.ts` `names a wrong document type and keeps suspected fraud generic`. Unit level; no e2e scenario."
+
+  - id: seller.cod-platform-share.cps-14-the-seller-reads-the-cash-to-give-back
+    title: "CPS-14 The seller reads the cash to give back"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders/[id]"
+    services: [seller]
+    acceptance:
+      - "When the seller opens an approved return with 30000 cash and 20000 xu, and one without xu"
+      - "Then the first names 30000 cash and says that Agora returns 20000 xu, and the second shows no xu"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the cash the seller owes and the part that Agora returns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

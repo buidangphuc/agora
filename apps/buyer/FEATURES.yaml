@@ -19025,3 +19025,20 @@ features:
         - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::shows the money and the xu of each refund"
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the money and the xu of a refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.cod-platform-share.cps-15-the-buyer-reads-that-the-xu-came-back
+    title: "CPS-15 The buyer reads that the xu came back"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders/[id]"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens a valued return with 20000 xu and one that is not valued yet, and the seller settles the first"
+      - "Then the first says that 20000 xu are back, the second does not, and the notification names 20000 xu"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::says which xu came back"
+        - "contexts/messaging/notification/internal/events/cod_return_text_test.go::TestASettledReturnNamesItsXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
