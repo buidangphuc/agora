@@ -1,4 +1,5 @@
 """Compare the contracts between contexts that move to a commit and the contexts that already run in an environment (plans/context-deploy, A4b)."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,8 @@ import units  # noqa: E402
 
 ALSO_SERVES = {"ai": ("chat", "recommendation"), "referral": ("sharing",)}
 SHARED = "common"
+STRING = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+WORD = re.compile(rf"//[^\n]*|/\*.*?\*/|({STRING}|\w+|[^\w\s])", re.S)
 
 
 class Refusal(NamedTuple):
@@ -43,11 +46,17 @@ def packages(unit_map, unit_id):
     return tuple(p for p in (unit_id, *ALSO_SERVES.get(unit_id, ())) if (folder / p).is_dir())
 
 
+def words(root, commit, path):
+    found = git(root, "show", f"{commit}:{path}")
+    return [w for w in WORD.findall(found.stdout) if w] if found.returncode == 0 else None
+
+
 def differing(root, folder, names, old, new):
     changed = git(root, "diff", "--name-only", "--no-renames", old, new, "--", *(f":(glob){folder}/{n}/**/*.proto" for n in names))
     if changed.returncode != 0:
         sys.exit(f"compat: {changed.stderr.strip()}")
-    return tuple(n for n in names if any(f.startswith(f"{folder}/{n}/") for f in changed.stdout.splitlines()))
+    files = [f for f in changed.stdout.splitlines() if words(root, old, f) != words(root, new, f)]
+    return tuple(n for n in names if any(f.startswith(f"{folder}/{n}/") for f in files))
 
 
 def refusals(root, unit_map, services, moved, running):

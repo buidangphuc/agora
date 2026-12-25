@@ -2,11 +2,11 @@
 
 - [x] 1.1 [unit] Red tests in `tools/asdlc/tests/test_compat.py`
 - [x] 1.2 `tools/devenv/compat.py`
-- [x] 1.3 Trial on `652216659` and `dbf05960c`: only the whole set passes, see "Trial" below
+- [x] 1.3 Trial on `652216659` and `dbf05960c`, see "Trial" below
 
 ## 2. Owner
 
-- [ ] 2.1 Decide before the wiring whether a changed comment in a `.proto` file counts
+- [x] 2.1 [unit] Comments in a `.proto` file do not count (owner, 2026-12-25)
 
 ## 3. Wiring of the comparison (later package, with A8)
 
@@ -43,11 +43,11 @@ Every context ran at the older commit, and one group at a time moved to the newe
 
 | Commits | Changed packages | `audit`, `edge`, `growth`, `identity` with the services of `dev` | All 11 contexts with a service |
 |---|---|---|---|
-| `652216659` to `dbf05960c` (8 merges) | 9 of 19 | none may move alone; of 15 groups only all four together pass | none may move alone; only all together pass |
+| `652216659` to `dbf05960c` (8 merges) | 7 of 19 | `audit` may move alone; the other three pass as one group | 1 of 11 |
 | 8 single merges before it, 5 of them | 0 | all four may move alone | all 11 may move alone |
-| `f11da629f` to `652216659` | 1 | all four may move alone | 9 of 11 |
-| `bf84969bc` to `823873e6a` | 4 | 2 of 4 | 1 of 11 |
-| `e4892c187` to `bf84969bc` | 4 | none | 2 of 11 |
+| `f11da629f` to `652216659` | 0 | all four may move alone | all 11 may move alone |
+| `bf84969bc` to `823873e6a` | 3 | 2 of 4 | 2 of 11 |
+| `e4892c187` to `bf84969bc` | 2 | all four may move alone | 5 of 11 |
 
-With comments left out of the comparison, `audit` could move alone in the first row and all four in the last one. The gateway calls 15 units and `audit` has 8 direct callers, so
+The gateway calls 15 units and `audit` has 8 direct callers, so
 a changed contract there pulls most contexts along. The check is useful when promotions follow merges closely, and close to "promote everything" when they do not.
