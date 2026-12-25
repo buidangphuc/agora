@@ -177,10 +177,13 @@ func TestPrivacyServiceRPCsAreUserOnlyAndNeverPublic(t *testing.T) {
 }
 
 // Scenario: Account email: An unknown, used or expired link is refused with one error
+// Scenario: Password reset: The gateway forwards the reset calls without a session
 func TestAccountEmailRPCClasses(t *testing.T) {
 	const prefix = "/platform.identity.v1."
 	for rpc, want := range map[string]struct{ public, userOnly bool }{
 		"AuthService/ConfirmEmail":            {public: true},
+		"AuthService/RequestPasswordReset":    {public: true},
+		"AuthService/ResetPassword":           {public: true},
 		"AuthService/SetMyEmail":              {userOnly: true},
 		"AuthService/ResendEmailVerification": {userOnly: true},
 		"AccountMailService/IssueAccountMail": {},

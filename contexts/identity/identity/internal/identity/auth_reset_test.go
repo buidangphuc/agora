@@ -62,11 +62,7 @@ func (e *resetEnv) liveSessions(t *testing.T) []store.Session {
 
 func (e *resetEnv) token(t *testing.T) string {
 	t.Helper()
-	tok, _, err := e.svc.RequestPasswordReset(context.Background(), "carol")
-	if err != nil || tok == "" {
-		t.Fatalf("request reset: %q %v", tok, err)
-	}
-	return tok
+	return mintResetToken(t, e.users, e.uid, e.clock.Now())
 }
 
 func TestResetPassword_ExpiryUsesServiceClock(t *testing.T) {
@@ -156,27 +152,5 @@ func TestChangePassword_NoCallerSessionRevokesAll(t *testing.T) {
 	}
 	if e.revokedRows() != 2 {
 		t.Fatalf("SessionRevoked rows = %d, want 2", e.revokedRows())
-	}
-}
-
-type lookupFailUsers struct {
-	*storetest.InMemoryUserRepository
-	err error
-}
-
-func (l *lookupFailUsers) GetByUsername(context.Context, string) (store.User, error) {
-	return store.User{}, l.err
-}
-
-func TestIssuePasswordReset_LookupErrorReturned(t *testing.T) {
-	dbErr := errors.New("connection reset by peer")
-	users := &lookupFailUsers{InMemoryUserRepository: storetest.NewInMemoryUserRepository(), err: dbErr}
-	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	iss, err := svc.IssuePasswordReset(context.Background(), "anyone")
-	if !errors.Is(err, dbErr) {
-		t.Fatalf("err = %v, want the lookup error, not an unknown-username success", err)
-	}
-	if iss.Token != "" || !iss.ExpiresAt.IsZero() {
-		t.Fatalf("issue = %+v, want zero value", iss)
 	}
 }

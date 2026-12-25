@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
@@ -16,16 +17,16 @@ import (
 
 func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Postgres(t *testing.T) {
 	const username, oldPassword, newPassword = "race-user", "old-password", "new-password"
-	replace := map[string]func(ctx context.Context, svc *identity.AuthService, userID string) error{
-		"change": func(ctx context.Context, svc *identity.AuthService, userID string) error {
+	replace := map[string]func(ctx context.Context, pool *pgxpool.Pool, svc *identity.AuthService, userID string) error{
+		"change": func(ctx context.Context, _ *pgxpool.Pool, svc *identity.AuthService, userID string) error {
 			return svc.ChangePassword(ctx, userID, "", oldPassword, newPassword)
 		},
-		"reset": func(ctx context.Context, svc *identity.AuthService, _ string) error {
-			issued, err := svc.IssuePasswordReset(ctx, username)
+		"reset": func(ctx context.Context, pool *pgxpool.Pool, svc *identity.AuthService, userID string) error {
+			token, err := insertResetToken(ctx, pool, userID, time.Now())
 			if err != nil {
 				return err
 			}
-			return svc.ResetPassword(ctx, issued.Token, newPassword)
+			return svc.ResetPassword(ctx, token, newPassword)
 		},
 	}
 	for name, replacePassword := range replace {
@@ -51,7 +52,7 @@ func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Post
 				err := bcrypt.CompareHashAndPassword(hash, password)
 				if err == nil && !replaced {
 					replaced = true
-					if rerr := replacePassword(ctx, svc, registered.UserID); rerr != nil {
+					if rerr := replacePassword(ctx, pool, svc, registered.UserID); rerr != nil {
 						t.Errorf("replace password: %v", rerr)
 					}
 				}
