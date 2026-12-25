@@ -30,7 +30,6 @@ def _has_accents(text: str) -> bool:
 def has_phrase(
     text: str, phrases: Iterable[str], *, accented_only: Collection[str] = ()
 ) -> bool:
-    """Whole words only; accents count unless the text was typed without them."""
     words = _words(text)
     if _has_accents(words):
         typed = f" {' '.join(map(_tone_last, words.split()))} "
