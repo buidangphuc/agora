@@ -15,4 +15,4 @@
 ## 3. Verification
 
 - [x] 3.1 Vitest of the touched files, `tsc`, lint and boundary checks of the three apps and `packages/web`
-- [ ] 3.2 Build of the buyer and the seller app with other URLs: the canonical link and the buyer link show them
+- [x] 3.2 Build of the buyer and the seller app with other URLs: the canonical link and the buyer link show them
