@@ -677,6 +677,7 @@ describe("marketing actions", () => {
     listingId: "l1",
     salePrice: 50000,
     stockCap: 10,
+    perBuyerLimit: 0,
     startsAt: new Date("2026-06-16T00:00:00Z"),
     endsAt: new Date("2026-06-17T00:00:00Z"),
     idempotencyKey: "key-12345678",

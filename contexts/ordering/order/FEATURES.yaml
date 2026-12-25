@@ -11474,6 +11474,90 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestReservationSweepMakesNoFlashCallForCancelledOrders`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
+  - id: order.adv-flash-buyer-limit-two-variants-of-one-listing-are-added-up
+    title: "Flash buyer limit: Two variants of one listing are added up"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Two variants of one listing are added up (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer who can still buy 2 units checks out 2 units of one variant and 1 of another at the sale price"
+      - "Then the checkout is refused with `allowed` 2, no reserve is sent, no saga is left open and the cart prices are unchanged"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/flash_buyer_limit_test.go::TestTwoVariantsOfOneListingAreAddedUp"
+    notes: "flash-sale-buyer-limit (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-flash-buyer-limit-a-race-at-the-hold-ends-in-the-same-refusal
+    title: "Flash buyer limit: A race at the hold ends in the same refusal"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A race at the hold ends in the same refusal (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the reserve is refused with `buyer_limit`"
+      - "Then the checkout is refused with the same error, the stock is released and the cart price is unchanged"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/flash_buyer_limit_test.go::TestARaceAtTheHoldEndsInTheSameRefusal"
+    notes: "flash-sale-buyer-limit (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-flash-buyer-limit-the-hold-names-the-buyer
+    title: "Flash buyer limit: The hold names the buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The hold names the buyer (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer checks out a flash-priced line"
+      - "Then `ReserveFlashSaleStock` carries the id of the buyer"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/flash_buyer_limit_test.go::TestTheHoldNamesTheBuyer"
+    notes: "flash-sale-buyer-limit (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-flash-buyer-limit-the-refusal-carries-the-reason-and-the-number
+    title: "Flash buyer limit: The refusal carries the reason and the number"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The refusal carries the reason and the number (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout is refused because 2 units are allowed"
+      - "Then the caller gets `FAILED_PRECONDITION` with reason `FLASH_BUYER_LIMIT`, domain `order` and metadata `allowed` = `2`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/flash_buyer_limit_test.go::TestTheBuyerLimitRefusalCarriesTheNumber"
+    notes: "flash-sale-buyer-limit (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-flash-buyer-limit-the-limit-holds-from-the-cart-to-the-cancel
+    title: "Flash buyer limit: The limit holds from the cart to the cancel"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The limit holds from the cart to the cancel (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [order, promotion, listing, gateway]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a sale has limit 2, a buyer tries to order 3 units, then orders 2, then adds the listing again, and then cancels the order"
+      - "Then 3 units are refused, 2 are sold at the sale price, the next line has the regular price, and after the cancel the sale price is offered again"
+    tags: [flash-sale-buyer-limit]
+    status: automated
+    covered_by: "order/flash_buyer_limit.feature::Flash buyer limit: The limit holds from the cart to the cancel"
+
   - id: order.key-a-retry-runs-while-a-flash-release-is-still-owed
     title: "Checkout key: A retry runs while a flash release is still owed"
     persona: buyer

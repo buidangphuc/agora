@@ -13,6 +13,7 @@ const campaign = {
   id: "fs1",
   salePrice: 499_000,
   stockCap: 50,
+  perBuyerLimit: 0,
   stockSold: 0,
   remaining: 50,
 };

@@ -13551,6 +13551,23 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Cart selection: placing the order sends the selected ids: confirm step submits only the selected lines"
     notes: "VERIFIED BY the tests above. A one-line selection is ordered on the stack in frontend/cart_selection_ui.feature::Cart selection: checking out some lines leaves the others in the cart."
 
+  - id: frontend.pdp-flash-buyer-limit-the-banner-shows-the-limit
+    title: "Flash buyer limit: The banner shows the limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The banner shows the limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a visitor opens a listing on a sale with limit 2, and one on a sale without a limit"
+      - "Then only the first page shows \"Tối đa 2 sản phẩm mỗi người\""
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/LiveFlashSaleStock.limit.test.tsx::names the limit per buyer only when the campaign has one"
+    notes: "flash-sale-buyer-limit (ui-product-detail): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.cs-page-location-has-no-items-parameter
     title: "Cart selection: page_location has no items parameter"
     persona: buyer
@@ -18958,6 +18975,40 @@ features:
       unit:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers cash on delivery only when the methods cannot be read"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.flash-buyer-limit-a-refused-preview-asks-for-a-lower-quantity
+    title: "Flash buyer limit: A refused preview asks for a lower quantity"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A refused preview asks for a lower quantity (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [buyer]
+    acceptance:
+      - "When the preview is refused with `FLASH_BUYER_LIMIT` and `allowed` 2"
+      - "Then the page shows that 2 units are allowed at the flash sale price, a link to the cart, and no order button"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::a preview over the flash sale limit asks for a lower quantity"
+    notes: "flash-sale-buyer-limit (ui-cart-checkout): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.flash-buyer-limit-a-refused-order-asks-for-a-lower-quantity
+    title: "Flash buyer limit: A refused order asks for a lower quantity"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A refused order asks for a lower quantity (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [buyer]
+    acceptance:
+      - "When the order is refused with `FLASH_BUYER_LIMIT` without `allowed`"
+      - "Then the buyer reads that the quantity is above the limit of the flash sale and is asked to lower it"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a refusal of the flash sale limit asks for a lower quantity"
+    notes: "flash-sale-buyer-limit (ui-cart-checkout): VERIFIED BY the tests above; no e2e scenario."
 
   - id: cc.the-buyer-goes-to-the-page-that-payment-names
     title: "Checkout coherence: the buyer goes to the page that payment names"

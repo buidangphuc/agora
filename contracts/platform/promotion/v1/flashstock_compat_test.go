@@ -348,6 +348,7 @@ func TestFlashStock_MessageFieldsHaveFixedNamesAndNumbers(t *testing.T) {
 		"ReserveFlashSaleStockRequest": {
 			"reservation_id": "1 TYPE_STRING", "campaign_id": "2 TYPE_STRING", "listing_id": "3 TYPE_STRING",
 			"variant_id": "4 TYPE_STRING", "quantity": "5 TYPE_INT64", "expected_sale_price": "6 TYPE_INT64",
+			"buyer_id": "7 TYPE_STRING",
 		},
 		"ReserveFlashSaleStockResponse": {"reserved": "1 TYPE_BOOL", "reason": "2 TYPE_STRING"},
 		"CommitFlashSaleStockRequest":   {"reservation_id": "1 TYPE_STRING"},
@@ -377,7 +378,7 @@ func TestFlashStock_ExistingMessagesAreUntouched(t *testing.T) {
 			"starts_at": "7 TYPE_MESSAGE", "ends_at": "8 TYPE_MESSAGE",
 		},
 		"GetActiveFlashSaleRequest":  {"listing_id": "1 TYPE_STRING"},
-		"GetActiveFlashSaleResponse": {"active": "1 TYPE_BOOL", "campaign": "2 TYPE_MESSAGE"},
+		"GetActiveFlashSaleResponse": {"active": "1 TYPE_BOOL", "campaign": "2 TYPE_MESSAGE", "buyer_remaining": "3 TYPE_INT64"},
 		"GetFlashSaleStockRequest":   {"campaign_id": "1 TYPE_STRING"},
 		"GetFlashSaleStockResponse":  {"remaining": "1 TYPE_INT64", "stock_cap": "2 TYPE_INT64"},
 	}
@@ -392,6 +393,7 @@ func TestFlashStock_ExistingMessagesAreUntouched(t *testing.T) {
 			delete(g, "status")
 			delete(g, "cancelled_at")
 			delete(g, "seller_id")
+			delete(g, "per_buyer_limit")
 		}
 		if !reflect.DeepEqual(g, w) {
 			t.Errorf("%s fields = %v, want %v", name, g, w)
@@ -546,14 +548,14 @@ func TestFlashStock_ReserveReplayAfterRelease(t *testing.T) {
 func TestFlashStock_ReasonsAreDocumentedAsClosedSet(t *testing.T) {
 	f := loadFile(t)
 	c, ok := f.rpcComment(t, "ReserveFlashSaleStock")
-	err := checkKeys(c, ok, "not_active", "price_changed", "insufficient_stock",
-		"expected_sale_price", "cap - sold - holds < quantity", "closed",
-		"not_active, price_changed, insufficient_stock", "first failure")
+	err := checkKeys(c, ok, "not_active", "price_changed", "buyer_limit", "insufficient_stock",
+		"per_buyer_limit", "expected_sale_price", "cap - sold - holds < quantity", "closed",
+		"not_active, price_changed, buyer_limit, insufficient_stock", "first failure")
 	if err != nil {
 		t.Errorf("Reserve rpc: %v", err)
 	}
 	c, ok = f.fieldComment(t, "ReserveFlashSaleStockResponse", "reason")
-	if err := checkKeys(c, ok, "not_active", "price_changed", "insufficient_stock", "closed"); err != nil {
+	if err := checkKeys(c, ok, "not_active", "price_changed", "buyer_limit", "insufficient_stock", "closed"); err != nil {
 		t.Errorf("reason field: %v", err)
 	}
 }

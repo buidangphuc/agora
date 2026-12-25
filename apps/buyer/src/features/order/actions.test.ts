@@ -293,6 +293,17 @@ describe("order refusals by reason", () => {
     },
   );
 
+  it("a refusal of the flash sale limit asks for a lower quantity", async () => {
+    vi.mocked(createOrder).mockRejectedValue(
+      refusal("FLASH_BUYER_LIMIT", Code.FailedPrecondition),
+    );
+    expect(await checkoutAction(input)).toEqual({
+      ok: false,
+      error:
+        "Số lượng vượt quá giới hạn flash sale cho mỗi người. Vui lòng giảm số lượng trong giỏ hàng.",
+    });
+  });
+
   it("a reason of another service is not read as an order reason", async () => {
     vi.mocked(createOrder).mockRejectedValue(
       refusal("PRICE_CHANGED", Code.FailedPrecondition, "payment"),

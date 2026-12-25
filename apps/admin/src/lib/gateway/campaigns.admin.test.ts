@@ -49,6 +49,7 @@ const stored = new FlashSaleCampaign({
   listingId: "l-1",
   salePrice: 99000n,
   stockCap: 50n,
+  perBuyerLimit: 2n,
   stockSold: 7n,
   startsAt: Timestamp.fromDate(START),
   endsAt: Timestamp.fromDate(END),
@@ -61,6 +62,7 @@ const input = {
   variantId: "",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 2,
   startsAt: START,
   endsAt: END,
 };
