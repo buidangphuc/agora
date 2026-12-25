@@ -1595,6 +1595,111 @@ features:
   status: not-testable
   notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/store TestEraseUserLeavesOtherPendingRewards. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
+- id: referral.user-erasure.late-events-store-nothing
+  title: "REF-12 Late events of an erased user store nothing"
+  persona: buyer
+  priority: P1
+  summary: "REF-12 Late events of an erased user store nothing (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a `UserRegistered` or an `OrderCompleted` of a user arrives after the `UserErased` of that user, and the same events of another invitee follow"
+    - "Then no registration, first-order row, referral, reward or outbox row is added for the erased user, no event is dead-lettered, and the other invitee is attributed and rewarded"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_test.go::TestLateEventsOfAnErasedUserStoreNothing"
+      - "contexts/growth/referral/internal/app/late_events_test.go::TestAppSkipsTheLateRegistrationOfAnErasedUserAndGoesOn"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.event-and-erasure-overlap
+  title: "REF-13 An event and the erasure of the same user overlap"
+  persona: buyer
+  priority: P1
+  summary: "REF-13 An event and the erasure of the same user overlap (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a `UserRegistered` or an `OrderCompleted` is handled while the erasure of that user is not committed, or the erasure starts while the event is not committed"
+    - "Then the later one waits for the earlier one, and in the end no registration, first-order or code row of the user exists"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestALateEventDuringTheErasureStoresNothing"
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestAnErasureDuringAnEventRemovesWhatTheEventStored"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.remembered-by-keyed-hash
+  title: "REF-14 An erased user is remembered by a keyed hash only"
+  persona: buyer
+  priority: P1
+  summary: "REF-14 An erased user is remembered by a keyed hash only (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a user is erased twice and the processed-event purge runs 20 years later"
+    - "Then `referral_erased_users` holds one unchanged row with the HMAC of the id and no raw id"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestAnErasedUserIsRememberedByKeyedHashWithoutExpiry"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.failed-erasure-remembers-nobody
+  title: "REF-15 A failed erasure remembers nobody"
+  persona: buyer
+  priority: P1
+  summary: "REF-15 A failed erasure remembers nobody (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When the erasure transaction fails after the user was remembered"
+    - "Then `referral_erased_users` has no row for the user"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestAFailedErasureRemembersNobody"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.skipped-event-log
+  title: "REF-16 A skipped event is logged without the user"
+  persona: buyer
+  priority: P1
+  summary: "REF-16 A skipped event is logged without the user (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a late `UserRegistered` and a late `OrderCompleted` of an erased user are consumed"
+    - "Then both handlers succeed and the log names the event types and contains no user id"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/consumer/late_events_test.go::TestLateEventsOfAnErasedUserAreSkippedAndLoggedWithoutTheUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.key-is-required
+  title: "REF-17 The key of the hash is required"
+  persona: buyer
+  priority: P1
+  summary: "REF-17 The key of the hash is required (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When `referral` starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod"
+    - "Then loading the settings fails and names the variable"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/config/tombstone_secret_test.go::TestEmptyTombstoneSecretIsRefused"
+      - "contexts/growth/referral/internal/config/tombstone_secret_test.go::TestTombstoneSecretIsDeclaredAndOptionalOnlyLocally"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
 - id: referral.rewards.an-order-of-an-erased-referrer-s-referee-creates-no-reward-and-no-retry
   title: "An order of an erased referrer's referee creates no reward and no retry"
   persona: buyer
