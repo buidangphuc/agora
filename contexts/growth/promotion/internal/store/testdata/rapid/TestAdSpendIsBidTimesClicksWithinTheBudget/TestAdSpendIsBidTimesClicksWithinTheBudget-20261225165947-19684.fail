@@ -1,0 +1,61 @@
+# 2026/12/25 16:59:47.450371 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw bid: 2
+# 2026/12/25 16:59:47.450376 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw budget: 4
+# 2026/12/25 16:59:47.450383 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "serve again"
+# 2026/12/25 16:59:47.450386 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "expired click"
+# 2026/12/25 16:59:47.450387 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw token: "run8-t0"
+# 2026/12/25 16:59:47.450388 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "serve again"
+# 2026/12/25 16:59:47.450390 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "serve again"
+# 2026/12/25 16:59:47.450393 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "expired click"
+# 2026/12/25 16:59:47.450394 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw token: "run8-t1"
+# 2026/12/25 16:59:47.450395 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "resume"
+# 2026/12/25 16:59:47.450396 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "expired click"
+# 2026/12/25 16:59:47.450396 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw token: "run8-t1"
+# 2026/12/25 16:59:47.450397 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw action: "click"
+# 2026/12/25 16:59:47.450398 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw by: ""
+# 2026/12/25 16:59:47.450400 [TestAdSpendIsBidTimesClicksWithinTheBudget] [rapid] draw token: "run8-t1"
+# 2026/12/25 16:59:47.450401 [TestAdSpendIsBidTimesClicksWithinTheBudget] click run8-t1 by "" = {ListingID:listing-8 Charged:false}, <nil>; want charged true
+# 
+v0.4.8#5136343251093214578
+0xd9a3fedb261a0
+0x1f2f13c5e2a44
+0x1
+0xd281b2b245e1d
+0x1a47e8ab904266
+0x2
+0x3d3177089c8bb
+0x70f4fe6a2992c
+0x6
+0x1a534943d208e2
+0x193f70fab83c75
+0x1
+0x187cf710f05f9f
+0x0
+0x1fa539b3da7bca
+0x1fa22bb70564f8
+0xffffffffffffffff
+0x107b9e117afec8
+0x12f5cc44e4aabd
+0x7
+0x7
+0x6
+0x71e3dea11fb73
+0x19c4b96206032
+0x1
+0x28e721465c50c
+0x1
+0x19a1882d40806d
+0x1ab1e74ab8d045
+0x7
+0x4
+0x1418d8963642c5
+0x574ecc9ab5ed8
+0x1
+0xa44477978ff38
+0x1
+0x921d130da1ac1
+0x9f8c9f6cf482
+0x0
+0x1a1cc2d3105d52
+0x0
+0x1427e62275924d
+0x1
