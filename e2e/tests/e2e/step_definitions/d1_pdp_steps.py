@@ -1,13 +1,12 @@
 """Steps for frontend/product_detail_ui.feature (ui-phase-product-detail).
 
 Scenario names echo the spec scenarios of openspec/changes/ui-phase-product-detail. Sellers,
-listings, variants, images (object-store keys served as PNG through an intercepted route), reviews
-and shop names are seeded through the gateway; the buyer's session cookie is injected.
+listings, variants, reviews and shop names are seeded through the gateway; the buyer's session
+cookie is injected.
 """
 
 from __future__ import annotations
 
-import base64
 import uuid
 
 import httpx
@@ -30,9 +29,6 @@ from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 BASE = SETTINGS.base_url.rstrip("/")
-_PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-)
 _VARIANTS = [
     {"name": "128GB", "sku": "SKU-A", "price": 100_000, "stock": 10},
     {"name": "256GB", "sku": "SKU-B", "price": 150_000, "stock": 3},
@@ -60,7 +56,6 @@ def _seed(
     price: int = 100_000,
     stock: int = 12,
     variants: list[dict] | None = None,
-    images: int = 0,
     shop_name: str | None = None,
 ) -> str:
     username = fake.unique_username("pdp_seller")
@@ -77,15 +72,6 @@ def _seed(
         description="Mô tả sản phẩm seed cho PDP E2E.",
     )
     listing_id = svc.create_listing(listing, variants=variants)
-    if images:
-        current = svc.get_listing(listing_id)
-        current["imageKeys"] = [f"e2e/pdp/{uuid.uuid4().hex[:6]}-{i}.png" for i in range(images)]
-        svc.post("/platform.listing.v1.ListingService/UpdateListing", {"listing": current})
-        world.page.route(
-            "**/listing-images/**",
-            lambda route: route.fulfill(status=200, content_type="image/png", body=_PNG),
-        )
-        world.add_cleanup(lambda: world.page.unroute_all(behavior="ignoreErrors"))
     stored = svc.get_listing(listing_id)
     _x(world).update(
         pdp_listing_id=listing_id,
