@@ -4189,6 +4189,25 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/kycActions.test.ts` `KYC queue: Unknown submission or index is refused - viewKycDocumentAction maps not_found and invalid to the not found message (%s)`. Needs a gateway refusal, a forged server-action call or an unavailable upstream that the real stack cannot be driven into from the browser."
 
+  - id: admin.kyc-queue-unit-a-replaced-document-leaves-only-the-rejection
+    title: "KYC queue: A replaced document leaves only the rejection"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: A replaced document leaves only the rejection (unit-verified)"
+    entry_route: /admin/cases
+    services: [verification, gateway]
+    acceptance:
+      - "When the gateway refuses the document link or the approval of a pending row with reason DOCUMENT_CHANGED"
+      - "Then the row shows one alert and no Duyệt button, and Từ chối still opens the reject dialog"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::KYC queue: A replaced document leaves only the rejection"
+        - "apps/admin/src/features/admin/kycActions.test.ts::KYC queue: A replaced document leaves only the rejection"
+        - "apps/admin/src/lib/gateway/kyc.contract.test.ts::KYC queue: A replaced document leaves only the rejection"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.kyc-queue
     title: "KYC queue: Approve removes the row and verifies the seller"
     persona: admin

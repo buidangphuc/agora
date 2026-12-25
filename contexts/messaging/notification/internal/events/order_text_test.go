@@ -118,3 +118,28 @@ func TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement(t *testing.T) {
 		})
 	}
 }
+
+func TestAShippedOrderWithoutATrackingCodeNamesTheOrderInstead(t *testing.T) {
+	for _, code := range []string{"", "  \t"} {
+		event := shipped()
+		event.TrackingCode = code
+		n := buildOrder(t, event)
+		requireOrderText(t, n, "buyer-1", "/account/orders/ord-1", "ord-1")
+		if strings.Contains(n.GetBody(), "Mã vận đơn") {
+			t.Errorf("tracking code %q: body %q mentions a tracking code", code, n.GetBody())
+		}
+	}
+}
+
+func TestAShipReminderNamesTheOrderAndItsShipByTime(t *testing.T) {
+	event := shipReminder()
+	event.ShipBy = at(t, "2026-11-02T17:00:00Z")
+	requireOrderText(t, buildOrder(t, event), "S1", "/seller/orders/O1", "O1", "00:00 03/11/2026")
+
+	event.ShipBy = nil
+	n := buildOrder(t, event)
+	requireOrderText(t, n, "S1", "/seller/orders/O1", "O1")
+	if strings.Contains(n.GetBody(), "/") {
+		t.Errorf("body %q shows a date that the event does not carry", n.GetBody())
+	}
+}

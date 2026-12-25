@@ -60,7 +60,6 @@ job_repo() {
     $PY tools/asdlc/validate_plan.py "$d"
   done
   $PY tools/asdlc/asdlc_config.py --check
-  $PY tools/asdlc/check_gates.py
   $PY -m pytest -q "$($PY tools/asdlc/units.py --path gitops)/tests"
 }
 job_proto() {
@@ -70,9 +69,7 @@ job_proto() {
     && git archive --format=tar "$BASE_SHA" "$base_dir" | buf breaking "$dir" --against "-#format=tar,subdir=$base_dir"
 }
 job_tests_asdlc() {
-  local dirs="tools/asdlc/tests e2e/scripts/tests tools/seed/tests infra/observability/tests"
-  [ -d tools/asdlc/kev_eval/tests ] && dirs="$dirs tools/asdlc/kev_eval/tests"
-  $PY -m pytest -q --ignore-glob="*/fixtures/*" $dirs
+  $PY -m pytest -q --ignore-glob="*/fixtures/*" tools/asdlc/tests e2e/scripts/tests tools/seed/tests infra/observability/tests
   bash .claude/hooks/tests/test_guard_tests.sh
   bash tools/asdlc/tests/test_red_first.sh
 }

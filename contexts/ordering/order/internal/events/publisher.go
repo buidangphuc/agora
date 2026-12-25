@@ -21,6 +21,8 @@ const OrderPlacedEventType = "platform.order.v1.OrderPlaced"
 // OrderPaymentReminderEventType is the fully-qualified proto type for OrderPaymentReminder.
 const OrderPaymentReminderEventType = "platform.order.v1.OrderPaymentReminder"
 
+const OrderShipReminderEventType = "platform.order.v1.OrderShipReminder"
+
 // OrderCompletedEventType is the fully-qualified proto type for OrderCompleted.
 const OrderCompletedEventType = "platform.order.v1.OrderCompleted"
 

@@ -1,5 +1,6 @@
 import React from "react";
 
+import { formatPrice } from "@/components/ui/format";
 import { getImageUrl } from "@/domain/media";
 import type {
   ViewOrder,
@@ -16,6 +17,7 @@ import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Stepper } from "@fe-platform/ui/adapters/Stepper";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 import { ShipByLabel } from "./ShipByLabel";
 import { OrderStatusTag } from "./StatusTag";
@@ -36,7 +38,15 @@ const itemColumns: TableColumn<ViewOrderItem>[] = [
             radius="lg"
           />
         </div>
-        <span className="line-clamp-2 font-medium">{it.title}</span>
+        <div className="space-y-1">
+          <span className="line-clamp-2 font-medium">{it.title}</span>
+          {it.bundleId ? <Tag color="success">Combo</Tag> : null}
+          {it.bundleDiscount > 0 ? (
+            <div className="text-xs text-text-secondary">
+              Giảm giá combo: -{formatPrice(it.bundleDiscount)}
+            </div>
+          ) : null}
+        </div>
       </div>
     ),
   },
@@ -52,7 +62,12 @@ const itemColumns: TableColumn<ViewOrderItem>[] = [
     key: "line",
     title: "Thành tiền",
     align: "right",
-    render: (it) => <PriceTag price={it.unitPrice * it.quantity} size="md" />,
+    render: (it) => (
+      <PriceTag
+        price={it.unitPrice * it.quantity - it.bundleDiscount}
+        size="md"
+      />
+    ),
   },
 ];
 

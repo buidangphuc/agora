@@ -68,7 +68,8 @@ func (s *scriptedTx) Exec(_ context.Context, sql string, args ...any) (pgconn.Co
 		}
 	case strings.HasPrefix(sql, "INSERT INTO listing_last_seen "),
 		strings.HasPrefix(sql, "INSERT INTO listing_low_stock_state "),
-		strings.HasPrefix(sql, "DELETE FROM listing_low_stock_state "):
+		strings.HasPrefix(sql, "DELETE FROM listing_low_stock_state "),
+		strings.HasPrefix(sql, "DELETE FROM listing_decision_seen "):
 	default:
 		return pgconn.CommandTag{}, fmt.Errorf("unscripted statement %q", sql)
 	}

@@ -305,8 +305,8 @@ so many changes/agents run in parallel (each change is an isolated
 
 ## 9c. ASDLC v2 (agentic SDLC)
 
-- Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, decision engine, initiative workflow, test guard, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
-- Config and profile (`solo` / `team`): `asdlc.config.yaml`; gates: `tools/gates/`; scripts: `tools/asdlc/`; agents/skills: `.claude/`.
+- Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, gates, initiative workflow, test guard, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+- Config and profile (`solo` / `team`): `asdlc.config.yaml`; scripts: `tools/asdlc/`; agents/skills: `.claude/`.
 - **Default route:** an approved plan in `plans/<id>/` is built wave by wave with the skill `wave-build`; its agents follow `.claude/skills/wave-build/RULES.md`.
 - Other skills: with a signed spec lock, `initiative-plan` -> human lock -> `initiative-build` -> `feature-run`; `spec-clarify` before the lock; `release` for phase 8. By task: `proto-change` (contract), `new-go-service`, `web` (`packages/web`), `spec-to-e2e`, `spec-dispatch`, `docs-sync`, `repo-doctor`, `gate-digest`.
 - Initiative route only: the `implementer` subagent cannot edit test files (`.claude/hooks/guard-tests.sh`); only `test-author` / `e2e-author` do.

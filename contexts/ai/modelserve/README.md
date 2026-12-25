@@ -152,7 +152,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 - Runs only against `tei-fake`, in compose and on the cluster. The root compose starts it but wires no service to it.
 - `/rerank` and `/generate` have no real runtime anywhere in the repo, only the fake.
 - No streaming for `/generate` or chat completions.
-- The rerank and chat paths have unit tests with mock upstreams and no scenario in `e2e`.
+- The chat path has unit tests with mock upstreams and no scenario in `e2e`.
 
 ## 10. Links
 

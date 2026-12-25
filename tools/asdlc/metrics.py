@@ -3,19 +3,16 @@
 
 Inputs (all optional; with none of them it prints "no ASDLC runs yet"):
   metrics/runs/<change>.jsonl   run events written by the feature-run skill (format: metrics/README.md)
-  Kev log(s)                    $KEV_LOG, ~/tools/kev/log.jsonl, tools/gates/runs/kev.jsonl (rows filtered by
-                                tag prefix = change id)
   git history                   post-merge fix commits + archived cycle time (via baseline.py)
 
 Usage:
-  python tools/asdlc/metrics.py [--runs-dir metrics/runs] [--kev-log PATH ...]
+  python tools/asdlc/metrics.py [--runs-dir metrics/runs]
                                   [--baseline metrics/baseline.json] [--out metrics/summary.json] [--no-git]
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -23,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import baseline as bl  # noqa: E402  (reuse: parse_ts, percentile, collect)
 
 REPO_ROOT = bl.REPO_ROOT
-RED_RESULTS = {"fail", "red", "block", "would_block", "veto"}  # gate results that count as "gate red"
+RED_RESULTS = {"fail", "red", "block"}  # gate results that count as "gate red"
 # Canonical names (metrics/README.md) plus the aliases the feature-run skill writes today.
 ROUND_EVENTS = {"round", "task_round"}
 DONE_EVENTS = {"done", "run_done"}
@@ -55,29 +52,6 @@ def load_runs(runs_dir: Path) -> dict:
     for evs in runs.values():
         evs.sort(key=lambda e: bl.parse_ts(e["ts"]))
     return runs
-
-
-def load_kev(paths) -> list:
-    rows = []
-    for p in paths:
-        p = Path(p).expanduser()
-        if p.is_file():
-            rows += [r for r in _read_jsonl(p) if isinstance(r, dict)]
-    return rows
-
-
-def kev_stats(rows, change: str) -> dict:
-    mine = [r for r in rows if str(r.get("tag") or "").startswith(change)]
-    lat = [r["latency_ms"] for r in mine if isinstance(r.get("latency_ms"), (int, float))]
-    wall = [r["wall_ms"] for r in mine if isinstance(r.get("wall_ms"), (int, float))]
-    r1 = lambda x: None if x is None else round(x, 1)  # noqa: E731
-    return {
-        "calls": len(mine),
-        "errors": sum(1 for r in mine if r.get("exit") not in (0, None)),
-        "latency_ms_p50": r1(bl.percentile(lat, 50)),
-        "latency_ms_p95": r1(bl.percentile(lat, 95)),
-        "wall_ms_p50": r1(bl.percentile(wall, 50)),
-    }
 
 
 def aggregate_run(change: str, events: list) -> dict:
@@ -120,7 +94,6 @@ def summarize(rows: list) -> dict:
         "rounds_median": rnd(bl.percentile([r["rounds"] for r in rows], 50)),
         "gate_red_total": sum(r["gate_red"] for r in rows),
         "tokens_total": sum(r["tokens"] for r in rows),
-        "kev_calls_total": sum(r["kev"]["calls"] for r in rows),
         "n_with_fix_data": len(fixes),
         "fix_rate": rnd(sum(1 for f in fixes if f > 0) / len(fixes)) if fixes else None,
     }
@@ -141,7 +114,7 @@ def compare(summary: dict, base: dict | None) -> dict:
     }
 
 
-def build(runs: dict, kev_rows: list, base_summary: dict | None, git_rows: dict | None) -> dict:
+def build(runs: dict, base_summary: dict | None, git_rows: dict | None) -> dict:
     """git_rows: change id -> baseline.py row (post_merge_fixes, cycle_hours) or None to skip git."""
     rows = []
     for change in sorted(runs):
@@ -151,7 +124,6 @@ def build(runs: dict, kev_rows: list, base_summary: dict | None, git_rows: dict 
         r["git_cycle_hours"] = g["cycle_hours"] if g else None  # same definition as the baseline
         if r["cycle_hours"] is None and r["git_cycle_hours"] is not None:
             r["cycle_hours"] = r["git_cycle_hours"]
-        r["kev"] = kev_stats(kev_rows, change)
         rows.append(r)
     s = summarize(rows)
     return {"summary": s, "comparison": compare(s, base_summary), "runs": rows}
@@ -162,9 +134,9 @@ def render_table(data: dict) -> str:
     if not rows:
         return "no ASDLC runs yet"
     f = lambda v: "-" if v is None else str(v)  # noqa: E731
-    hdr = ["change", "cycle_h", "wall_h", "rounds", "gate_red", "tokens", "kev_calls", "kev_p50_ms", "fixes"]
+    hdr = ["change", "cycle_h", "wall_h", "rounds", "gate_red", "tokens", "fixes"]
     body = [[r["change"], f(r["cycle_hours"]), f(r["wall_hours"]), f(r["rounds"]), f(r["gate_red"]),
-             f(r["tokens"]), f(r["kev"]["calls"]), f(r["kev"]["latency_ms_p50"]), f(r["post_merge_fixes"])]
+             f(r["tokens"]), f(r["post_merge_fixes"])]
             for r in rows]
     w = [max(len(x[i]) for x in [hdr] + body) for i in range(len(hdr))]
     line = lambda x: "  ".join(c.ljust(w[i]) for i, c in enumerate(x)).rstrip()  # noqa: E731
@@ -188,7 +160,6 @@ def _abs(p) -> Path:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs-dir", default="metrics/runs")
-    ap.add_argument("--kev-log", action="append", help="repeatable; default $KEV_LOG, ~/tools/kev/log.jsonl, tools/gates/runs/kev.jsonl")
     ap.add_argument("--baseline", default="metrics/baseline.json")
     ap.add_argument("--out", default="metrics/summary.json")
     ap.add_argument("--no-git", action="store_true", help="skip git (post-merge fixes / archived cycle time)")
@@ -198,8 +169,6 @@ def main(argv=None) -> int:
     if not runs:
         print("no ASDLC runs yet")
         return 0
-    kev_paths = a.kev_log or [os.environ.get("KEV_LOG") or "~/tools/kev/log.jsonl", "tools/gates/runs/kev.jsonl"]
-    kev_paths = [_abs(p) for p in kev_paths]
     bp = _abs(a.baseline)
     base = json.loads(bp.read_text(encoding="utf-8")).get("summary") if bp.is_file() else None
     git_rows = None
@@ -208,7 +177,7 @@ def main(argv=None) -> int:
             git_rows = {r["id"]: r for r in bl.collect()["rows"]}
         except Exception as e:  # git missing / not a repo: still report the rest
             print(f"warning: git data unavailable ({e})", file=sys.stderr)
-    data = build(runs, load_kev(kev_paths), base, git_rows)
+    data = build(runs, base, git_rows)
     out = _abs(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

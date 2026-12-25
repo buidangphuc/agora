@@ -25,6 +25,10 @@ class LoginPage(BasePage):
         return self.page.get_by_role("button", name="Đăng nhập")
 
     @property
+    def forgot_password_link(self) -> Locator:
+        return self.page.get_by_role("link", name="Quên mật khẩu?")
+
+    @property
     def error_message(self) -> Locator:
         # Server-action error text rendered in a red <p>.
         return self.page.get_by_text("không chính xác", exact=False)
