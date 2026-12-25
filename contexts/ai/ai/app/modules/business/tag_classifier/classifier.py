@@ -2,8 +2,9 @@
 
 import time
 
+from app.core.text import strip_accents
 from app.modules.business.tag_classifier.extractors import extract_emergent_patterns
-from app.modules.business.tag_classifier.matching import matching_slugs, strip_accents
+from app.modules.business.tag_classifier.matching import matching_slugs
 from app.modules.business.tag_classifier.projection import (
     spu_document,
     variant_document,

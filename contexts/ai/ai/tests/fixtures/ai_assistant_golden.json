@@ -493,7 +493,8 @@
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 3.0/5), sản phẩm nhận ý kiến trái chiều. Điểm được khen nhiều nhất: Giao hàng & đóng gói. Điểm cần cải thiện: Chất lượng sản phẩm.",
         "pros": [
-          "Giao hàng & đóng gói"
+          "Giao hàng & đóng gói",
+          "Mẫu mã & thiết kế"
         ],
         "cons": [
           "Chất lượng sản phẩm",
@@ -566,7 +567,8 @@
           "Giao hàng & đóng gói",
           "Giá cả",
           "Dịch vụ & hỗ trợ",
-          "Mẫu mã & thiết kế"
+          "Mẫu mã & thiết kế",
+          "Đúng mô tả"
         ],
         "cons": [],
         "sentiment": "positive"

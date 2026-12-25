@@ -1,11 +1,11 @@
 from loguru import logger
 
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.schemas import (
     ReviewItem,
     SummarizeReviewsRequest,
     SummarizeReviewsResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
 
 # Aspect keyword map for deterministic pros/cons extraction from review text.
 # Each entry maps a Vietnamese aspect label to accent-stripped trigger keywords.

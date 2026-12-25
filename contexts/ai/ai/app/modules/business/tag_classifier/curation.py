@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 from loguru import logger
 
+from app.core.text import strip_accents
 from app.modules.business.tag_classifier.extractors import extract_emergent_patterns
-from app.modules.business.tag_classifier.matching import strip_accents
 from app.modules.business.tag_classifier.registry import TaxonomyRegistry
 from app.modules.business.tag_classifier.schemas import (
     ExploreTagsRequest,

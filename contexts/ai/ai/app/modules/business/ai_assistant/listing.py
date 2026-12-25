@@ -3,11 +3,11 @@ import re
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.schemas import (
     MagicListingRequest,
     MagicListingResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
 
 
 class ListingCopywriter:

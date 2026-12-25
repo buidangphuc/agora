@@ -7,13 +7,13 @@ from typing import Final, Protocol
 
 from loguru import logger
 
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.adapters.search import (
     SearchHitFacts,
     SearchOutcome,
 )
 from app.modules.business.ai_assistant.schemas import ProductCard
-from app.modules.business.ai_assistant.text import strip_accents
 
 MAX_CARDS: Final = 5
 
@@ -58,7 +58,7 @@ def amount_in_dong(digits: str, unit: str | None) -> int | None:
 def parse_max_price(message: str) -> int | None:
     text = unicodedata.normalize("NFKC", message).lower()
     text = join_million_amounts(_RESOLUTION_AFTER_MILLION.sub(r"\1", text))
-    norm = strip_accents(text).replace("đ", "d")
+    norm = strip_accents(text)
     match = _PRICE_PHRASE.search(norm)
     if match is None:
         return None

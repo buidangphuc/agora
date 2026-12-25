@@ -3,11 +3,11 @@
 import asyncio
 from collections.abc import Iterable, Mapping
 
+from app.core.text import strip_accents
 from app.modules.business.tag_classifier.matching import (
     Matchers,
     compile_candidate_matchers,
     compile_synonym_matchers,
-    strip_accents,
 )
 from app.modules.business.tag_classifier.schemas import TagItem
 
