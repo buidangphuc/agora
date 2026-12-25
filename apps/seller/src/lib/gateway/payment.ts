@@ -128,11 +128,13 @@ export interface ViewPayout {
   createdAt: string;
 }
 
-function payoutStatusName(status: PayoutStatus): PayoutStatusName {
-  if (status === PayoutStatus.COMPLETED) return "COMPLETED";
-  if (status === PayoutStatus.REJECTED) return "REJECTED";
-  return "PENDING";
-}
+const PAYOUT_STATUS_NAMES: Record<PayoutStatus, PayoutStatusName> = {
+  [PayoutStatus.UNSPECIFIED]: "UNKNOWN",
+  [PayoutStatus.PENDING]: "PENDING",
+  [PayoutStatus.PROCESSING]: "PROCESSING",
+  [PayoutStatus.COMPLETED]: "COMPLETED",
+  [PayoutStatus.REJECTED]: "REJECTED",
+};
 
 export async function listPayoutHistory(
   sellerId: string,
@@ -142,7 +144,7 @@ export async function listPayoutHistory(
     id: p.id,
     amount: Number(p.amount),
     bankCode: p.bankCode,
-    status: payoutStatusName(p.status),
+    status: PAYOUT_STATUS_NAMES[p.status] ?? "UNKNOWN",
     reason: p.resolutionReason,
     createdAt: p.createdAt
       ? formatDate(Number(p.createdAt.seconds) * 1000)

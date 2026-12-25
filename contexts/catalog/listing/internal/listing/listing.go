@@ -311,7 +311,7 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	l.LoadedUpdatedAt = existing.UpdatedAt
 	var updated store.Listing
 	ev := auditx.Event{
-		ActorID: ownerID, Action: "listing.admin_update", TargetType: "listing", TargetID: existing.ID,
+		ActorID: ownerID, Action: auditx.ActionListingAdminUpdate, TargetType: auditx.TargetListing, TargetID: existing.ID,
 		Metadata: map[string]string{
 			"seller_id": existing.SellerID, "status": strings.ToLower(l.Status),
 			"stock_delta": strconv.FormatInt(int64(l.StockDelta), 10),
@@ -350,7 +350,7 @@ func (s *ListingService) DeleteWithEvent(ctx context.Context, id, ownerID string
 	}
 	var deleted store.Listing
 	ev := auditx.Event{
-		ActorID: ownerID, Action: "listing.admin_delete", TargetType: "listing", TargetID: existing.ID,
+		ActorID: ownerID, Action: auditx.ActionListingAdminDelete, TargetType: auditx.TargetListing, TargetID: existing.ID,
 		Metadata: map[string]string{"seller_id": existing.SellerID},
 	}
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {

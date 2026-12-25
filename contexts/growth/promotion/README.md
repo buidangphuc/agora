@@ -59,7 +59,7 @@ Redemption flow: `ValidateAndReserve` is idempotent on `reservation_id` (a retry
 original hold; a released hold returns `valid=false`). It validates the time window, `min_spend`,
 quota and, for shop vouchers, that the voucher `seller_id` equals the request `seller_id`, then stores
 the discount. Quota is enforced at reserve: for `quota > 0` the hold insert runs in one transaction under
-a per-voucher advisory lock and is refused with `voucher quota exhausted` when `used` plus the live holds
+a per-voucher advisory lock and is refused with `VOUCHER_REFUSAL_QUOTA_EXHAUSTED` when `used` plus the live holds
 is at least `quota` (live = `reserved` and either order-bound or unexpired); `quota = 0` is unlimited and
 takes no quota lock. `BindReservation` makes a hold order-bound: it stops expiring by time and counts
 toward quota and the per-user limit until committed or released. `CommitReservation` and
@@ -73,13 +73,15 @@ releasable). Discount: percent =
 
 Retention: a daily job (also at start) deletes released holds and expired unbound holds older than 30 days (`PurgeReleasedAndExpired`, `internal/store/reservation.go`); committed and order-bound holds are kept.
 
-Per-user rules: after the idempotent-replay check, `ValidateAndReserve` refuses with `valid=false` and reason `VOUCHER_NOT_ELIGIBLE` when the voucher has an owner other than the buyer, or when `new_user_only` is set and the buyer has a completed order; and with `VOUCHER_PER_USER_LIMIT` when `per_user_limit > 0` and the buyer already has that many committed or unexpired reserved holds. The per-user count, the quota check and the hold insert share one transaction under the per-voucher advisory lock, so concurrent reserves are serialised (vouchers with `quota = 0` and `per_user_limit = 0` take no lock). The per-user check runs before the quota check. An unbound hold expires `VOUCHER_RESERVATION_TTL` after it is created (`voucher_reservations.expires_at`) and then stops counting; committed and order-bound holds always count. An unavailable `HasCompletedOrder` is gRPC `UNAVAILABLE`; no hold is made.
+Per-user rules: after the idempotent-replay check, `ValidateAndReserve` refuses with `valid=false` and refusal `VOUCHER_REFUSAL_NOT_ELIGIBLE` when the voucher has an owner other than the buyer, or when `new_user_only` is set and the buyer has a completed order; and with `VOUCHER_REFUSAL_PER_USER_LIMIT` when `per_user_limit > 0` and the buyer already has that many committed or unexpired reserved holds. The per-user count, the quota check and the hold insert share one transaction under the per-voucher advisory lock, so concurrent reserves are serialised (vouchers with `quota = 0` and `per_user_limit = 0` take no lock). The per-user check runs before the quota check. An unbound hold expires `VOUCHER_RESERVATION_TTL` after it is created (`voucher_reservations.expires_at`) and then stops counting; committed and order-bound holds always count. An unavailable `HasCompletedOrder` is gRPC `UNAVAILABLE`; no hold is made.
 
 Renewal: the renewal sweeper (`internal/consumer/renewal.go`, every minute, 500 rows per pass) takes active subscriptions whose `current_period_end` has passed, under the same per-seller lock. `auto_renew` off sets the row `cancelled` (FREE). Otherwise it charges the pending plan (or the current one) once per period with key `sub:<id>:<period_seq+1>:<plan_id>` and starts a new term; insufficient balance sets the row `expired` (FREE) at once, other payment errors are retried until `SUBSCRIPTION_RENEWAL_RETRY_WINDOW` after `current_period_end` and then expire it. An open charge attempt that differs from the wanted renewal is checked first, as in `Subscribe`: a paid one starts its term and keeps `auto_renew`, an unpaid one is replaced; a lapse on a payment error keeps the attempt so the next `Subscribe` can resume it. Gauge `subscription_renewals_overdue` counts rows still due after a pass.
 
 ## New-user vouchers
 
 `internal/consumer` consumes `identity.events` and `referral.events` (groups `promotion.identity` and `promotion.referral`, DLQ topics `identity.events.promotion.dlq` and `referral.events.promotion.dlq`; a record that keeps failing is retried for 25 s then dead-lettered, one record per poll, and a malformed event is a permanent failure dead-lettered after one attempt). Each account gets at most one `VOUCHER_KIND_NEW_USER` voucher: a fixed, platform-scoped, single-quota, `per_user_limit` 1 voucher bound to the account, valid for `NEW_USER_VOUCHER_TTL` from issue. `UserRegistered` without a referral code issues the welcome voucher (`NEW_USER_WELCOME_AMOUNT`). With a code it waits for the referral verdict: `ReferralAttributed` issues the invited voucher (`NEW_USER_INVITED_AMOUNT`), `ReferralRejected` issues the welcome voucher, and a verdict that arrives before the registration is kept and used. If no verdict arrives within `NEW_USER_VERDICT_TIMEOUT` the sweeper (every `NEW_USER_VERDICT_SWEEP_INTERVAL`) issues the welcome voucher; a later verdict changes nothing. Processed event ids (`promotion_processed_events`) make redelivery a no-op; issued bookkeeping older than 30 days is purged daily. NEW_USER vouchers emit no `VoucherChanged`, and logs carry only fingerprints.
+
+A refusal is a value of `VoucherRefusal` (`contracts/platform/promotion/v1/voucher_refusal.proto`) in `ValidateAndReserveResponse.refusal`; the old text field `reason` is never set. A reserve without a `reservation_id` is `INVALID_ARGUMENT`.
 
 `ValidateAndReserveResponse.scope` and `seller_id` echo the voucher's scope and owning seller on the valid, rejected and idempotent-replay paths. `scope` is `VOUCHER_SCOPE_SHOP` with `seller_id` set for shop vouchers, and the stored scope (`VOUCHER_SCOPE_PLATFORM`, or unspecified if it was created without one) with an empty `seller_id` for platform vouchers. Both are empty (unspecified scope, empty `seller_id`) when the code matches no voucher, or when a replayed `reservation_id` has no stored voucher.
 
@@ -114,6 +116,8 @@ and the voucher API has no erasure RPC.
 The erasure also remembers the user in `promotion_erased_users`, in the same transaction and under a lock per user that
 `UserRegistered` and the referral verdicts share. A `UserRegistered`, `ReferralAttributed` or `ReferralRejected` of a remembered user stores nothing
 and issues no voucher: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
+`CreateVoucher`, `ValidateAndReserve` (for its buyer), `CreateCampaign`, `Subscribe` and `CreateAdCampaign` take the same lock and store nothing
+for a remembered user, whose access token can still be valid: they answer `NotFound` (`user not found`, as identity does).
 
 | Topic | Type (`EventEnvelope.type`) | Key | Emitted when |
 |---|---|---|---|

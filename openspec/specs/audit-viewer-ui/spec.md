@@ -85,7 +85,7 @@ The page SHALL call `AuditService.QueryAuditLog` once per render with `page.page
 
 ### Requirement: Filters live in the URL and map to QueryAuditLog
 
-The page SHALL read `target_type`, `target_id`, `actor_id`, `action`, `from` and `to` from the URL query string, trim them, ignore empty values, cap `target_type`, `target_id`, `actor_id` and `action` at 128 characters and `cursor` at 256, and send only the non-empty ones as `targetType`, `targetId`, `actorId`, `action`, `createdAfter`, `createdBefore`. `from` and `to` SHALL be `YYYY-MM-DD` days in UTC+07:00, both inclusive: `createdAfter` is `from` 00:00 +07:00 and `createdBefore` is the day after `to` at 00:00 +07:00. The filter form SHALL be a GET form pre-filled from the URL, with a "Lọc" button and a "Xóa bộ lọc" link to `/admin/audit`.
+The page SHALL read `target_type`, `target_id`, `actor_id`, `action`, `from` and `to` from the URL query string, trim them, ignore empty values, cap `target_id` and `actor_id` at 128 characters and `cursor` at 256, refuse a `target_type` or `action` outside the audit catalogue, and send only the non-empty ones as `targetType`, `targetId`, `actorId`, `action`, `createdAfter`, `createdBefore`. `from` and `to` SHALL be `YYYY-MM-DD` days in UTC+07:00, both inclusive: `createdAfter` is `from` 00:00 +07:00 and `createdBefore` is the day after `to` at 00:00 +07:00. The filter form SHALL be a GET form pre-filled from the URL, with a "Lọc" button and a "Xóa bộ lọc" link to `/admin/audit`.
 
 #### Scenario: All filters are forwarded
 - **WHEN** the URL is `?target_type=order&target_id=o-1&actor_id=a-1&action=order.force_fail&from=2026-10-01&to=2026-10-02`
@@ -151,6 +151,11 @@ The page SHALL read `target_type`, `target_id`, `actor_id`, `action`, `from` and
 - **WHEN** a signed-in buyer opens `/admin/audit?actor_id=a-1`
 - **THEN** the page renders the 403 result and `QueryAuditLog` is called zero times
 - **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `does not query for a non-admin with filters`
+
+#### Scenario: A name outside the catalogue is refused
+- **WHEN** the URL is `?target_type=Listing` or `?action=Review.hide`
+- **THEN** the page says "Loại đối tượng hoặc hành động không có trong danh mục." and does not call `QueryAuditLog`
+- **VERIFIED BY**: `apps/admin/src/features/admin/domain/auditFilters.test.ts` `refuses %j, which is not in the catalogue`, `apps/admin/src/features/admin/AuditLogView.test.tsx` `says that a filter is not in the catalogue`
 
 ### Requirement: Empty, invalid-range and error states are shown in Vietnamese
 

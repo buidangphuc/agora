@@ -16,12 +16,14 @@ const STATUS_LABEL: Record<ReportItem["status"], string> = {
   open: "Đang mở",
   actioned: "Đã xử lý",
   dismissed: "Đã bác bỏ",
+  unknown: "Không xác định",
 };
 
 export function ReportRow({ report }: { report: ReportItem }) {
   const [moderate, setModerate] = useState(false);
   const [close, setClose] = useState(false);
   const [removed, setRemoved] = useState(false);
+  const known = report.status !== "unknown";
   return (
     <tr className="align-top">
       <td className="p-2">{report.listingId}</td>
@@ -36,24 +38,26 @@ export function ReportRow({ report }: { report: ReportItem }) {
             <span className="text-sm text-text-secondary">
               Tin đăng đã bị gỡ
             </span>
-          ) : (
+          ) : known ? (
             <Button size="xs" onClick={() => setModerate(true)}>
               Xử lý tin đăng
             </Button>
-          )}
+          ) : null}
           <LinkButton href={reviewsHref(report.listingId)} size="sm">
             Xem đánh giá
           </LinkButton>
-          <Button size="xs" variant="outline" onClick={() => setClose(true)}>
-            Đóng báo cáo
-          </Button>
+          {known ? (
+            <Button size="xs" variant="outline" onClick={() => setClose(true)}>
+              Đóng báo cáo
+            </Button>
+          ) : null}
         </div>
         <ModerateDialog
           listingId={report.listingId}
           isOpen={moderate}
           onClose={() => setModerate(false)}
           onResult={(res) => {
-            if (!res.ok && res.error === "Tin đăng không còn tồn tại.") {
+            if (!res.ok && res.code === "not_found") {
               setRemoved(true);
               setModerate(false);
             }

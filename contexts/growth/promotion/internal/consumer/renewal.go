@@ -80,10 +80,13 @@ func (s *RenewalSweeper) Sweep(ctx context.Context) (int, error) {
 
 func (s *RenewalSweeper) renew(ctx context.Context, sellerID string, now time.Time) (stillOverdue bool, err error) {
 	plan, attempt, stillOverdue, err := s.prepare(ctx, sellerID, now)
-	if err != nil || attempt == nil {
-		return stillOverdue, err
+	if err == nil && attempt != nil {
+		stillOverdue, err = s.settle(ctx, sellerID, now, plan, *attempt)
 	}
-	return s.settle(ctx, sellerID, now, plan, *attempt)
+	if errors.Is(err, store.ErrUserErased) {
+		return false, nil
+	}
+	return stillOverdue, err
 }
 
 func due(cur store.SellerSubscription, now time.Time) bool {

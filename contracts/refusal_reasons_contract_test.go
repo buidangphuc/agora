@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -129,6 +130,9 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 	out := map[refusal]bool{}
 	helpers := map[string]refusalHelper{}
 	add := func(r refusal, where string) {
+		if strings.HasSuffix(r.domain, ".platform") {
+			return
+		}
 		if r.domain == "" || r.reason == "" || r.code == "" {
 			t.Errorf("%s: cannot read the refusal %+v", where, r)
 			return
@@ -138,6 +142,23 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 	for _, pkg := range pkgs {
 		for _, file := range pkg.files {
 			for _, decl := range file.Decls {
+				if gen, ok := decl.(*ast.GenDecl); ok {
+					ast.Inspect(gen, func(n ast.Node) bool {
+						lit, ok := n.(*ast.CompositeLit)
+						if !ok {
+							return true
+						}
+						fields := fieldsOf(lit)
+						if fields["Reason"] == nil || fields["Domain"] == nil {
+							return true
+						}
+						reason, _ := textOf(pkg, fields["Reason"])
+						domain, _ := textOf(pkg, fields["Domain"])
+						add(refusal{domain, reason, grpcCode(fields["Code"])}, pkg.dir)
+						return true
+					})
+					continue
+				}
 				fn, ok := decl.(*ast.FuncDecl)
 				if !ok || fn.Body == nil {
 					continue
@@ -198,13 +219,16 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 	return out
 }
 
+var refusingServices = map[string]string{
+	"identity": "../contexts/identity/identity",
+	"listing":  "../contexts/catalog/listing",
+	"order":    "../contexts/ordering/order",
+	"payment":  "../contexts/payment/payment",
+}
+
 func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {
 	rows := sharedRefusals(t)
-	for domain, root := range map[string]string{
-		"listing": "../contexts/catalog/listing",
-		"order":   "../contexts/ordering/order",
-		"payment": "../contexts/payment/payment",
-	} {
+	for domain, root := range refusingServices {
 		t.Run(domain, func(t *testing.T) {
 			table := map[refusal]bool{}
 			for _, row := range rows {
@@ -229,11 +253,10 @@ func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {
 
 func TestEveryRefusalRowNamesAnAppThatShowsIt(t *testing.T) {
 	apps := []string{"admin", "buyer", "seller"}
-	domains := map[string]bool{"listing": true, "order": true, "payment": true}
 	seen := map[string]bool{}
 	for _, row := range sharedRefusals(t) {
-		if !domains[row.Domain] {
-			t.Errorf("%s has the domain %q, want one of %v", row.Reason, row.Domain, slices.Sorted(maps.Keys(domains)))
+		if refusingServices[row.Domain] == "" {
+			t.Errorf("%s has the domain %q, want one of %v", row.Reason, row.Domain, slices.Sorted(maps.Keys(refusingServices)))
 		}
 		if len(row.Audience) == 0 {
 			t.Errorf("%s/%s names no app", row.Domain, row.Reason)

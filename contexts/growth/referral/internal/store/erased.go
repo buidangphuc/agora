@@ -28,10 +28,10 @@ func rememberErasedUser(ctx context.Context, tx pgx.Tx, secret, userID string, a
 	return nil
 }
 
-func lockUserForEvent(ctx context.Context, tx pgx.Tx, secret, userID string) error {
+func lockLiveUser(ctx context.Context, tx pgx.Tx, secret, userID string) error {
 	key := userHMAC(secret, userID)
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 0))`, key); err != nil {
-		return fmt.Errorf("lock user for event: %w", err)
+		return fmt.Errorf("lock user: %w", err)
 	}
 	var erased bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM referral_erased_users WHERE user_hmac = $1)`, key).Scan(&erased); err != nil {

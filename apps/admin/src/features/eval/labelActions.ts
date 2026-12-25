@@ -19,7 +19,7 @@ export interface LabelNext {
 
 export type SubmitLabelActionResult =
   | { ok: true; data: LabelNext }
-  | { ok: false; error: string; next?: LabelNext };
+  | { ok: false; error: string; code?: "task_gone"; next?: LabelNext };
 
 const PATH = "/label";
 const MAX_CRITIQUE = 2000;
@@ -93,6 +93,7 @@ export async function submitLabelAction(input: {
       revalidatePath(PATH);
       return {
         ok: false,
+        code: "task_gone",
         error: "Nhiệm vụ không còn khả dụng",
         ...(reloaded.ok ? { next: reloaded.data } : {}),
       };

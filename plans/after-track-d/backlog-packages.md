@@ -1393,6 +1393,152 @@ After A5 of the deploy platform plan and by wave 12, size L, value high. Covers 
 - Not in the gate of a PR. It runs on request, after the full e2e, when a change touches one of the flows.
 - Later, with a stronger environment: long runs, load until failure, comparison of latency between runs, Grafana.
 
+## K16. Addresses use administrative units, not free text
+
+Right after the PR of the missing test types, size L, value high. Covers N-25.
+
+**Goal.** A delivery address names a real province and ward by code. Today `city`, `district` and `ward` are free text, and the shipping fee looks for letters in the city: order/internal/order/checkout.go, isMajorCity, accepts "Hồ Chí Minh", "HCM", "Hà Nội" and "HN". A buyer who types "Ha Noi" or "Sài Gòn" pays 35,000 instead of 20,000 and gets 4 days instead of 2.
+
+**Owner decisions, 2026-12-24**
+
+- The province is an enum. Buyers can enter an address with the units of today and with the old ones.
+- The ward is chosen from a list, not typed.
+
+**How "both" is read** (to be confirmed with the design): the codes of today are the only stored truth. Today there are 34 provinces and 3,321 wards without districts (Decision 19/2025/QĐ-TTg, in force since 2025-07-01). The form has a second tab with the old units (63 provinces, districts, wards), which finds the unit of today.
+
+**Steps**
+
+1. OpenSpec change address-administrative-units: deltas on order-address-eta, advertised-price-ui, checkout-contract, identity-auth-contract and the address parts of ui-account -> verify: openspec validate --strict
+2. Data: contracts/admin-units with units.json (code, name, type, parent), legacy.json (old province, district, ward) and legacy-to-current.json. A script builds them from two MIT datasets at fixed versions; licences and versions lie beside them. ThangLeQuoc/vietnamese-provinces-database v5.2.0 gives codes, names and types of today. tranngocminhhieu/vietnamadminunits, commit 7fac8c45, gives the old units and the old-to-new table, but no codes and the names of 2025. The script joins both by province and by the ward name without its type -> verify: a test finds 34 provinces and 3,321 wards, unique codes, a parent for every ward, 63 old provinces and 10,040 old wards, and at least one code for every old ward. The province codes are compared by hand with annex I of the decision
+3. identity.proto: enum Province with the official codes as numbers (PROVINCE_HA_NOI = 1, PROVINCE_HO_CHI_MINH = 79), named without the type of the unit, because Đồng Nai, Quảng Ninh and Bắc Ninh became cities in 2026 and kept their codes; Address and both requests get province and ward_code; city, district and ward go away. Names in the response are read-only and come from the data -> verify: a contract test keeps the enum and units.json equal
+4. identity: migration that replaces the three text columns with province_code and ward_code. There is no real data, so nothing is converted. Create and update refuse an unknown province, and a ward that is not in the province -> verify: unit tests over an in-memory store, one Postgres test, and a property: every ward of the data is accepted with its own province and with no other
+5. order: CalculateShippingFee and the checkout take the enum; isMajorCity becomes a set of two codes. The confirmed address is compared by codes. The order keeps the names as text in its own copy, because a unit can be renamed later -> verify: a table over all 34 provinces, and no comparison of names is left in the code
+6. One Go package and one TypeScript package read the same files. The wards of a province are loaded on demand, not with the page -> verify: the size of the address form in the first load stays within 5 KB of today
+7. Buyer form: province, then ward, both with a search that ignores accents. Tab "Địa chỉ cũ": province, district, ward. One target is filled in; several targets are offered as a choice -> verify: component tests for one target, several targets, a changed province that clears the ward, keyboard use, and axe
+8. Product page, checkout, order pages, data export, the packing slip and the seeds show names from the code -> verify: the present tests with the new fixtures
+9. E2e: the one main journey that enters an address uses the new form; no further scenario -> verify: it is green on a feature env
+
+**Proof.** Red first: "Ha Noi" gets the fee of the rest of the country today. After the change no text can be sent, and Hà Nội costs 20,000 whichever tab was used.
+
+**Depends on.** The PR of the missing test types (order, identity and buyer app)
+
+**Touches.** contracts/platform/{identity,order}/v1, contracts/admin-units, buf.yaml, contexts/identity/identity, contexts/ordering/order, edge/gateway, packages/go, packages/web, apps/buyer, apps/seller (packing slip), tools/seed, e2e, openspec
+
+**Risks.** The fields leave the contract, so buf breaking needs a narrow exception in buf.yaml, as D6 describes. In the table 471 of the old wards lie in 2 to 5 wards of today; the form must ask and never guess. Units keep changing: in 2026 three provinces became cities and 22 communes became wards, with the same codes. A later update of the data files must be enough, without a contract change. The dataset is community work: the counts and the province codes are checked, single wards are not.
+
+**Decisions**
+
+- A list for wards, not an enum. Reason: 3,321 values change with every reform, and an enum would need a contract change each time.
+- The old units are only a way to enter an address. Reason: two stored systems would need two fee rules and two lists in every report.
+- Open for the owner: since the reform Hồ Chí Minh includes the former Bình Dương and Bà Rịa - Vũng Tàu. The default is that the whole province 79 costs the inner-city fee.
+
+**State 2026-12-25.** Branch `feat/address-units` (local, old base): the unit data in `contracts/admin-units` and its tests are done. The service, the forms and the migration are not started.
+
+## K17. The rest of the closed value lists
+
+Size M, value high. Covers N-26.
+
+**Goal.** A value with a fixed set travels as an enum or a code, unknown values are refused, and people read a Vietnamese label. The first half is in PR 172.
+
+**State 2026-12-25.** Branch `feat/typed-sets-contract` (local, 31 commits, base `8fedf5547`). Contract, Go services and `ai` are written test-first. The last commit is `wip`: the web half is unfinished and untested. Nobody has reviewed the branch.
+
+**Steps**
+
+1. Merge `main`; verification migration 0003 and promotion migration 0003 are free when wave 4 (0002) and PR 172 (0002) are in -> verify: the migration tests
+2. Finish the web half: voucher refusal in both buyer modals, wallet entries and plan limits in the seller app, KYC document type and reject reasons, report and moderation reasons, share target -> verify: `npm run check` of the three apps
+3. Review the whole diff against the finding list (`~/.cache/agora-env/strings/scan.json` on the owner's machine), then gate and e2e -> verify: green
+
+**Items.** Voucher refusal reasons (`con-01`), wallet entry type and status (`con-02`), voucher codes without case (`con-08`), KYC document type chosen by the seller: CCCD, passport or business licence (`con-10`) and reject reasons (`con-11`), plan limits with an explicit "unlimited" (`com-09`), one list of report reasons (`ppl-4`, `web-11`), saga step (`con-18`), screen flags (`con-21`), share target (`com-15`).
+
+**Touches.** contracts, contexts/growth, contexts/payment, contexts/identity/verification, contexts/ordering/order, contexts/community/engagement, contexts/catalog/listing, contexts/ai/ai, the three apps
+
+## K18. Variant colour and size come from a list
+
+Size L, value high. Covers N-27.
+
+**Goal.** The colour and size filters are right. Today they are guessed from words: "Đèn bàn trang trí" counts as black and white, and "Hồng" cannot be filtered.
+
+**State 2026-12-25.** Branch `feat/variant-options` (local, 13 commits, base `8fedf5547`). The list, the contract field, listing with its migration, search and `ai` are written test-first. The last commit is `wip`: seller form, product page and filters are unfinished and untested. Nobody has reviewed the branch.
+
+**Steps**
+
+1. Merge `main`; the seller form also changed in wave 4 (image upload) and PR 172 (limits) -> verify: build
+2. Finish the seller form, the product page, the filters and the seed data -> verify: `npm run check` of both apps
+3. Review, gate, and e2e with a new index -> verify: a pink variant is found by its filter, and the lamp is not
+
+**Decisions**
+
+- The seller chooses from a list per category, with "Khác" as free text that never enters the filters (owner, 2026-12-25).
+
+**Touches.** contracts, contexts/catalog, contexts/ai/ai (tag classifier), apps/seller, apps/buyer, tools/seed, e2e
+
+## K19. Login by phone number or email instead of a username
+
+Size M, value high. Covers N-28.
+
+**Goal.** People log in with their phone number or their email. Today "Phuc" and "phuc" are two accounts, and a look-alike name can be registered.
+
+**State 2026-12-25.** Not started; decided by the owner. No design yet.
+
+**Known facts**
+
+- `users.phone` exists and is required; `email` is optional and has a verified date.
+- The username is also the public display name.
+- The password reset of wave 4 (PR 173, merged) finds the account only in `CreateResetMail` (`WHERE username = $1`), from `RequestPasswordResetRequest.username`. Keep its answer: the same for every input, given before any lookup.
+
+**Open for the design.** One spelling of a phone number, uniqueness of phone and verified email, whether an unverified email may log in, a separate display name, accounts of admins and labelers.
+
+**Depends on.** Nothing open. T3 of wave 5 changes the same login: design both together (plan.md, notes before wave 5)
+
+**Touches.** contracts, contexts/identity/identity, edge/gateway, the three apps, e2e, tools/seed
+
+## V5. E2e runs on released images
+
+Size L, value high. Covers N-29.
+
+**Goal.** Nobody builds the whole system from local code to run e2e. A contributor of one unit runs the tests of that unit; a system on their machine is optional and builds only the unit they change.
+
+**State 2026-12-25.** The owner agreed to the direction; no design yet. The deploy plan `plans/context-deploy` (sections 5 and 6, packages A5, B1, B2) covers a part. Decide first which plan carries this.
+
+**Known facts**
+
+- `agora_env.py` builds every unit that differs from `main`: 7 were asked for, 25 were built.
+- The registry holds images of 5 Go units; web and Python units are not released.
+- The web images hold their addresses from the build, so one image cannot serve two environments.
+- About 60 of 534 e2e Python files call Docker, Kafka or a database directly.
+- The scenarios assume data that others created: see the recsys item in V6.
+
+**Open for the owner**
+
+- What a PR runs before the merge. Proposed: the unit's own tests and the contract tests; e2e runs after the merge and blocks `staging`.
+- Where scenarios live when units become repositories. Proposed: one shared e2e repository.
+- Web addresses. Proposed: read when the container starts.
+
+**Depends on.** A5 (PR 169)
+
+## V6. Leftovers of the test rework
+
+Size S, value medium. Covers N-30.
+
+**Steps**
+
+1. Run on a real stack: `RAT-34 nightly chain` and `serving follows a promotion` with the shorter list (`TOP_N=5`, commit `9b5fb09ef` in PR 172). Changed after their last red run, not proven yet -> verify: green
+2. Run `tdd` once for PR 172 with its new exemptions -> verify: only the order of the e2e commits is red
+3. Run the Langfuse scenarios, among them `eval/consent_sweep` and `eval/eval_erasure`: they use the changed export file. Then tick task 5.2 of the archived change `assistant-card-click` -> verify: green
+4. `UNITS=finetune tools/asdlc/ci_local.sh --docker-tools python`: the real image build -> verify: green
+5. 18 scenarios in 13 feature files have a lower proof and wait for the owner to delete the files; `ui_components` and `ui_foundation` stay -> verify: `make -C e2e features-check`
+6. After PR 169: remove the OpenSearch skip line in the `go` job of `ci_local.sh`, and correct the two sentences in `docs/asdlc/ci.md` and `docs/agents/project.md` -> verify: the job `repo`
+7. An erased buyer who uses a voucher reads "promotion unavailable" instead of "account not found" (`order` maps the refusal) -> verify: a red test first
+8. The release sum of reservations per listing has no index on `listing_id`; add it when the table grows
+
+## K20. The assistant reads budgets and sizes correctly
+
+Size S, value low. Covers N-31.
+
+**Goal.** "1 triệu rưỡi" and "1 triệu 200" are read whole, and "giày size dưới 42" is not a budget of 42 dong. An existing test holds the bare number after "dưới" as an amount; decide the smallest amount that counts as money.
+
+**Touches.** contexts/ai/ai
+
 ## K15. Orders, payments, seller balances and stock are compared every day
 
 Wave 13, size L, value high. Covers N-11.

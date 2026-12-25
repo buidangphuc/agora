@@ -231,7 +231,31 @@ async def test_summarize_reviews_maps_fields():
         )
 
     assert reply.summary
-    assert reply.sentiment == "positive"
+    assert reply.review_sentiment == ai_pb2.REVIEW_SENTIMENT_POSITIVE
+
+
+@pytest.mark.parametrize(
+    ("ratings", "sentiment"),
+    [
+        ([5, 1], "REVIEW_SENTIMENT_MIXED"),
+        ([3, 3], "REVIEW_SENTIMENT_NEUTRAL"),
+        ([1, 2], "REVIEW_SENTIMENT_NEGATIVE"),
+        ([], "REVIEW_SENTIMENT_UNSPECIFIED"),
+    ],
+)
+async def test_summarize_reviews_sends_the_sentiment_of_the_contract(
+    ratings: list[int], sentiment: str
+):
+    async with _serving() as stub:
+        reply = await stub.SummarizeReviews(
+            ai_pb2.SummarizeReviewsRequest(
+                reviews=[ai_pb2.ReviewInput(rating=r) for r in ratings]
+            ),
+            metadata=_md("u1", "listing.read"),
+        )
+
+    assert ai_pb2.ReviewSentiment.Name(reply.review_sentiment) == sentiment
+    assert reply.sentiment == ""
 
 
 async def test_summarize_reviews_requires_listing_read():

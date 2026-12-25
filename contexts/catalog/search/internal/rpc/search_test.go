@@ -50,10 +50,10 @@ func (m *mockIndex) Search(_ context.Context, _ string, filters map[string]strin
 		Total: 2,
 		Facets: index.Facets{
 			Categories:  []index.FacetBucket{{Key: "cat_phones", Count: 2}},
-			PriceRanges: []index.FacetBucket{{Key: "0-100000", Count: 1}, {Key: "1000000+", Count: 1}},
+			PriceRanges: []index.FacetBucket{{Key: "0-100000", Count: 1, PriceTo: 100000}, {Key: "1000000+", Count: 1, PriceFrom: 1000000}},
 			Ratings:     []index.FacetBucket{{Key: "4", Count: 2}, {Key: "3", Count: 2}},
 			Sellers:     []index.FacetBucket{{Key: "seller_1", Count: 2}},
-			Tags:        []index.AttributeFacet{{Group: "connectivity", Buckets: []index.FacetBucket{{Key: "bluetooth-5-3", Count: 2}}}},
+			Tags:        []index.AttributeFacet{{Group: "connectivity", Buckets: []index.FacetBucket{{Key: "bluetooth-5-3", Label: "Bluetooth 5.3", Count: 2}}}},
 			SKUs:        []index.AttributeFacet{{Group: "color", Buckets: []index.FacetBucket{{Key: "xanh-navy", Count: 1}, {Key: "den", Count: 1}}}},
 		},
 	}, nil
@@ -105,6 +105,13 @@ func TestSearchHandler(t *testing.T) {
 		}
 		if len(f.GetPriceRanges()) != 2 || f.GetPriceRanges()[0].GetKey() != "0-100000" {
 			t.Errorf("price_ranges facet mismatch: %+v", f.GetPriceRanges())
+		}
+		low, top := f.GetPriceRanges()[0], f.GetPriceRanges()[1]
+		if low.PriceFrom != nil || low.GetPriceTo() != 100000 || top.GetPriceFrom() != 1000000 || top.PriceTo != nil {
+			t.Errorf("price bounds = %v and %v, want ..100000 and 1000000..", low, top)
+		}
+		if got := f.GetTags()[0].GetBuckets()[0].GetLabel(); got != "Bluetooth 5.3" {
+			t.Errorf("label of the tag bucket = %q, want Bluetooth 5.3", got)
 		}
 		if r := f.GetRatings(); len(r) != 2 || r[0].GetKey() != "4" || r[0].GetCount() != 2 || r[1].GetKey() != "3" || r[1].GetCount() != 2 {
 			t.Errorf("ratings facet must carry the index buckets 4 and 3 (BR-18): %+v", r)

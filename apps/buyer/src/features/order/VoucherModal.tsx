@@ -36,7 +36,7 @@ function Slot({
   onRemove: () => void;
 }) {
   const [code, setCode] = useState("");
-  const trimmed = code.trim().toUpperCase();
+  const trimmed = code.trim();
   return (
     <div data-testid={testId} className="space-y-2">
       <div className="flex min-h-6 flex-wrap items-center gap-2">

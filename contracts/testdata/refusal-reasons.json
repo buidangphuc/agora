@@ -1,4 +1,12 @@
 [
+  {"domain": "identity", "reason": "CURRENT_PASSWORD_WRONG", "code": "PermissionDenied", "audience": ["admin", "buyer"]},
+  {"domain": "identity", "reason": "EMAIL_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "OPEN_ORDERS", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "OPEN_RETURNS", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "PENDING_PAYOUTS", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "PRIVACY_POLICY_OUTDATED", "code": "InvalidArgument", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "TERMS_OUTDATED", "code": "InvalidArgument", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "WALLET_BALANCE", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "listing", "reason": "PLAN_FEATURED_LIMIT", "code": "ResourceExhausted", "audience": ["seller"]},
   {"domain": "listing", "reason": "PLAN_LISTING_LIMIT", "code": "ResourceExhausted", "audience": ["seller"]},
   {"domain": "order", "reason": "ADDRESS_CHANGED", "code": "FailedPrecondition", "audience": ["buyer"]},
@@ -28,6 +36,7 @@
   {"domain": "order", "reason": "VOUCHER_REJECTED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "payment", "reason": "FUNDS_ON_HOLD", "code": "FailedPrecondition", "audience": ["seller"]},
   {"domain": "payment", "reason": "INSUFFICIENT_BALANCE", "code": "FailedPrecondition", "audience": ["seller"]},
+  {"domain": "payment", "reason": "PAYMENT_METHOD_DISABLED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "payment", "reason": "PAYOUT_NOT_PENDING", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "payment", "reason": "SELLER_BALANCE_SHORT", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "payment", "reason": "SELLER_VERIFICATION_REQUIRED", "code": "FailedPrecondition", "audience": ["seller"]}

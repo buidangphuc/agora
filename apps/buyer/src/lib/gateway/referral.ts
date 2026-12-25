@@ -16,6 +16,7 @@ import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
 import { ReferralService } from "@fe-platform/contract/platform/referral/v1/referral_connect";
 import {
   type ReferralReward,
+  ReferralRewardReason,
   ReferralRewardStatus,
 } from "@fe-platform/contract/platform/referral/v1/referral_pb";
 
@@ -62,21 +63,21 @@ function mapStatus(s: ReferralRewardStatus): ViewReferralRewardStatus {
   return "PENDING";
 }
 
+function reasonLabel(reason: ReferralRewardReason): string {
+  return reason === ReferralRewardReason.INVITEE_FIRST_ORDER
+    ? "Bạn bè hoàn tất đơn hàng đầu tiên"
+    : "Phần thưởng giới thiệu";
+}
+
 function mapReward(r: ReferralReward): ViewReferralReward {
   return {
     id: r.id,
     amount: Number(r.amount),
-    reason: r.reason,
+    reason: reasonLabel(r.rewardReason),
     createdAt: tsToString(r.createdAt),
     status: mapStatus(r.status),
     releaseAt: dateToString(r.releaseAt),
   };
-}
-
-/** Mint (or return the existing) referral code for the calling user. */
-export async function createReferralCode(): Promise<string> {
-  const res = await referral().createReferralCode({});
-  return res.code;
 }
 
 export async function getMyReferral(): Promise<ViewReferral> {

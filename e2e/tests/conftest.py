@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,14 @@ from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 SCREENSHOT_DIR = Path(__file__).resolve().parent.parent / "test-results" / "screenshots"
+
+
+def pytest_configure(config):  # noqa: ANN001
+    if not config.option.collectonly and not os.getenv("AGORA_ENV"):
+        raise pytest.UsageError(
+            "no environment named: run `tools/devenv/agora_env.py e2e <env> <paths>`, "
+            "or name the stack that BASE_URL and GATEWAY_URL point at in AGORA_ENV (`main` = the plain compose stack)"
+        )
 
 
 # ── pytest-playwright overrides ──────────────────────────────────────────

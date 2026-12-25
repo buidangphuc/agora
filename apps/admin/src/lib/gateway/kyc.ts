@@ -2,6 +2,7 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { errorReason } from "@fe-platform/contract/errors";
 import { PageRequest } from "@fe-platform/contract/platform/common/v1/common_pb";
 import {
   GetKycDocumentUrlRequest,
@@ -36,6 +37,7 @@ export type KycFailure =
   | "forbidden"
   | "not_found"
   | "failed_precondition"
+  | "document_changed"
   | "invalid"
   | "unavailable";
 
@@ -71,7 +73,9 @@ function failure(err: unknown): KycFailure {
     case Code.NotFound:
       return "not_found";
     case Code.FailedPrecondition:
-      return "failed_precondition";
+      return errorReason(err, "verification") === "DOCUMENT_CHANGED"
+        ? "document_changed"
+        : "failed_precondition";
     case Code.InvalidArgument:
       return "invalid";
     default:

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   Dispute,
   DisputeStatus,
+  Report,
+  ReportStatus,
 } from "../generated/platform/engagement/v1/engagement_pb";
 import {
   Listing,
@@ -25,6 +27,7 @@ import { mapDispute } from "./disputes";
 import { mapListing } from "./listings";
 import { mapOrder, mapReturn, mapShipment } from "./orders";
 import { mapTransaction } from "./payment";
+import { mapReport } from "./reports";
 
 interface Screen {
   type: EnumType;
@@ -89,6 +92,11 @@ const screens: Record<string, Screen> = {
       REJECTED: "Đã từ chối",
     },
   },
+  report: {
+    type: proto3.getEnumType(ReportStatus),
+    show: (status) => mapReport(new Report({ status })).status,
+    texts: { OPEN: "open", ACTIONED: "actioned", DISMISSED: "dismissed" },
+  },
   listing: {
     type: proto3.getEnumType(ListingStatus),
     show: (status) => mapListing(new Listing({ status }), (key) => key).status,
@@ -114,7 +122,7 @@ describe.each(Object.entries(screens))("%s status", (_name, screen) => {
   });
 });
 
-it.each(["order", "shipment", "return", "payment"])(
+it.each(["order", "shipment", "return", "payment", "dispute", "report"])(
   "%s: a status that this build does not know is not shown as a normal one",
   (name) => {
     const { show, texts } = screens[name];

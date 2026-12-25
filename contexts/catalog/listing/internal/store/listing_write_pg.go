@@ -105,7 +105,7 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	return out, nil
 }
 
-const maxStock = 2147483647
+const maxStock int64 = 2147483647
 
 func classifyStockMiss(current int32, delta int32) error {
 	if int64(current)+int64(delta) < 0 {
@@ -116,10 +116,12 @@ func classifyStockMiss(current int32, delta int32) error {
 
 func applyListingStockDelta(ctx context.Context, q DBTX, listingID string, delta int32) (int32, error) {
 	const upd = `UPDATE listings SET stock = (stock::bigint + $2::bigint)::int
-		WHERE id = $1 AND stock::bigint + $2::bigint BETWEEN 0 AND 2147483647
+		WHERE id = $1 AND stock::bigint + $2::bigint BETWEEN 0 AND $3 - (
+			SELECT COALESCE(sum(quantity), 0) FROM reservations
+			WHERE listing_id = $1 AND variant_id = '' AND status <> 'released')
 		RETURNING stock`
 	var stock int32
-	err := q.QueryRow(ctx, upd, listingID, delta).Scan(&stock)
+	err := q.QueryRow(ctx, upd, listingID, delta, maxStock).Scan(&stock)
 	if err == nil {
 		return stock, nil
 	}
@@ -138,8 +140,10 @@ func applyListingStockDelta(ctx context.Context, q DBTX, listingID string, delta
 
 func applyVariantStockDelta(ctx context.Context, q DBTX, listingID, variantID string, delta int32) error {
 	const upd = `UPDATE listing_variants SET stock = (stock::bigint + $3::bigint)::int, updated_at = clock_timestamp()
-		WHERE id = $1 AND listing_id = $2 AND stock::bigint + $3::bigint BETWEEN 0 AND 2147483647`
-	tag, err := q.Exec(ctx, upd, variantID, listingID, delta)
+		WHERE id = $1 AND listing_id = $2 AND stock::bigint + $3::bigint BETWEEN 0 AND $4 - (
+			SELECT COALESCE(sum(quantity), 0) FROM reservations
+			WHERE listing_id = $2 AND variant_id = $1 AND status <> 'released')`
+	tag, err := q.Exec(ctx, upd, variantID, listingID, delta, maxStock)
 	if err != nil {
 		return fmt.Errorf("apply stock delta to variant %q: %w", variantID, err)
 	}

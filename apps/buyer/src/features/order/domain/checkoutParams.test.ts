@@ -2,9 +2,26 @@ import { describe, expect, it } from "vitest";
 
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
-import { checkoutHref, resolveCheckout } from "./checkoutParams";
+import {
+  type AddressRef,
+  type RawSearchParams,
+  checkoutHref,
+  resolveCheckout as resolve,
+} from "./checkoutParams";
 
 const addrs = [{ id: "a1" }, { id: "a2", isDefault: true }];
+const ALL = [
+  PaymentMethod.COD,
+  PaymentMethod.MOCK_MOMO,
+  PaymentMethod.MOCK_BANK,
+  PaymentMethod.MOCK_CARD,
+];
+
+const resolveCheckout = (
+  raw: RawSearchParams,
+  addresses: AddressRef[],
+  methods: PaymentMethod[] = ALL,
+) => resolve(raw, addresses, methods);
 
 describe("resolveCheckout", () => {
   it("defaults to the address step with the default address and COD", () => {
@@ -15,6 +32,7 @@ describe("resolveCheckout", () => {
       items: [],
       sv: {},
       pv: undefined,
+      payUnavailable: false,
       needsRedirect: false,
     });
   });
@@ -105,6 +123,25 @@ describe("resolveCheckout", () => {
     expect(r.pv).toBeUndefined();
     expect(r.needsRedirect).toBe(false);
     expect(checkoutHref({ ...r })).not.toContain("voucher");
+  });
+
+  it("turns a method that is not offered into COD and says so", () => {
+    for (const pay of ["2", "99", "abc"]) {
+      expect(
+        resolveCheckout({ step: "confirm", addr: "a1", pay }, addrs, [
+          PaymentMethod.COD,
+        ]),
+      ).toMatchObject({ pay: PaymentMethod.COD, payUnavailable: true });
+    }
+  });
+
+  it("keeps an offered method and says nothing", () => {
+    expect(
+      resolveCheckout({ pay: "3" }, addrs, [
+        PaymentMethod.COD,
+        PaymentMethod.MOCK_BANK,
+      ]),
+    ).toMatchObject({ pay: PaymentMethod.MOCK_BANK, payUnavailable: false });
   });
 
   it("reads the first value of a repeated param", () => {

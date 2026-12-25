@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
 import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
@@ -31,7 +33,10 @@ function href(params: Record<string, string>) {
   return `/admin/cases?${new URLSearchParams(params).toString()}`;
 }
 
-const COLUMNS: TableColumn<KycSubmissionView>[] = [
+const columns = (
+  changed: Record<string, string>,
+  onChanged: (id: string, error: string) => void,
+): TableColumn<KycSubmissionView>[] => [
   {
     key: "id",
     title: "Mã hồ sơ",
@@ -77,13 +82,25 @@ const COLUMNS: TableColumn<KycSubmissionView>[] = [
   {
     key: "docs",
     title: "Tài liệu",
-    render: (it) => <KycDocuments item={it} />,
+    render: (it) => (
+      <KycDocuments
+        item={it}
+        changedError={changed[it.id]}
+        onChanged={(error) => onChanged(it.id, error)}
+      />
+    ),
   },
   {
     key: "actions",
     title: "Thao tác",
     render: (it) =>
-      it.status === "PENDING" ? <KycRowControls item={it} /> : null,
+      it.status === "PENDING" ? (
+        <KycRowControls
+          item={it}
+          documentChanged={it.id in changed}
+          onChanged={(error) => onChanged(it.id, error)}
+        />
+      ) : null,
   },
 ];
 
@@ -96,6 +113,7 @@ export function KycQueueView({
   nextCursor: string;
   status: KycStatus;
 }) {
+  const [changed, setChanged] = useState<Record<string, string>>({});
   return (
     <div className="mt-6 space-y-4">
       <nav aria-label="Lọc hồ sơ xác minh" className="flex gap-3 text-sm">
@@ -119,7 +137,9 @@ export function KycQueueView({
         ) : (
           <Table<KycSubmissionView>
             caption="Hồ sơ xác minh người bán"
-            columns={COLUMNS}
+            columns={columns(changed, (id, error) =>
+              setChanged((c) => ({ ...c, [id]: error })),
+            )}
             dataSource={items}
             rowKey="id"
           />

@@ -118,6 +118,9 @@ class FakeRedis:
     def exists(self, key):
         return int(key in self.store)
 
+    def smismember(self, key, values):
+        return [0] * len(values)
+
     def delete(self, *keys):
         n = 0
         for k in keys:

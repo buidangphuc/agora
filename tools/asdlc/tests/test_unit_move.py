@@ -176,14 +176,11 @@ CHECKS = {
 
 def observed(root: Path) -> dict:
     routed = json.loads(run(root, "tools/asdlc/asdlc_config.py", "--routed").stdout)
-    covered = run(root, "-c", "import sys; sys.path.insert(0, 'tools/asdlc'); from pathlib import Path; "
-                  "from kev_eval import common; print(len(common.load_covered_by(Path('.'))))")
     mocks = run(root, "tools/asdlc/no_self_mock.py")
     features = run(root, *CHECKS["features"])
     return {
         "counts": yaml.safe_load(run(root, "tools/asdlc/units.py", "--counts").stdout),
         "routed": {tag: sorted(f.replace(f"{OLD.path}/", f"{NEW_PATH}/", 1) for f in found) for tag, found in routed.items()},
-        "covered_by": covered.stdout,
         "scanned_for_mocks": mocks.stderr,
         "coverage": features.stdout.split("Totals:")[1],
         "spec_sync": run(root, *CHECKS["spec_sync"]).stdout,

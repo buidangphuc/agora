@@ -7,7 +7,7 @@ import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/vouc
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoucherModal } from "./VoucherModal";
-import type { CheckoutState } from "./domain/checkoutParams";
+import { type CheckoutState } from "./domain/checkoutParams";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const toast = vi.hoisted(() => ({
@@ -355,19 +355,6 @@ describe("VoucherModal tracking", () => {
       ],
     });
     expect(trackEcommerce).not.toHaveBeenCalled();
-  });
-});
-
-describe("VoucherModal typed codes", () => {
-  it("applies a typed code in upper case", async () => {
-    const user = setupUser();
-    setup();
-    const slot = within(screen.getByTestId("platform-voucher"));
-    await user.type(slot.getByRole("textbox"), " sale10 ");
-    await user.click(slot.getByRole("button", { name: "Áp dụng" }));
-    expect(nav.replace).toHaveBeenCalledWith(
-      expect.stringContaining("pv=SALE10"),
-    );
   });
 });
 

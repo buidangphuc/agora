@@ -173,11 +173,17 @@ type SubscriptionRepository interface {
 // PostgresSubscriptionRepository persists subscriptions in promotion_db. Plans are
 // read-only reference data seeded by the initial migration.
 type PostgresSubscriptionRepository struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	tombstoneSecret string
 }
 
 func NewPostgresSubscriptionRepository(pool *pgxpool.Pool) *PostgresSubscriptionRepository {
 	return &PostgresSubscriptionRepository{pool: pool}
+}
+
+func (r *PostgresSubscriptionRepository) WithTombstoneSecret(secret string) *PostgresSubscriptionRepository {
+	r.tombstoneSecret = secret
+	return r
 }
 
 func scanPlan(row pgx.Row, p *Plan) error {

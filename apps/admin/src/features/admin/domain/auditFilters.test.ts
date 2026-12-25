@@ -44,6 +44,18 @@ describe("parseAuditFilters", () => {
     expect(r.params.action).toBeUndefined();
   });
 
+  it.each([
+    { target_type: "Listing" },
+    { target_type: "campaign" },
+    { action: "Review.hide" },
+    { action: "toString" },
+  ])("refuses %j, which is not in the catalogue", (searchParams) => {
+    const r = parseAuditFilters(searchParams);
+    expect(r.error).toBe("unknown_filter");
+    expect(r.params).toEqual({});
+    expect(r.filters).toEqual({});
+  });
+
   it("trims surrounding whitespace and takes the first value of an array (Empty and whitespace filters are omitted)", () => {
     const r = parseAuditFilters({
       actor_id: ["  a-1 ", "a-2"],
@@ -71,22 +83,20 @@ describe("parseAuditFilters", () => {
 
   it("keeps a value of exactly 128 chars and caps 129 (Oversized value is capped)", () => {
     expect(
-      parseAuditFilters({ action: "a".repeat(128) }).filters.action,
+      parseAuditFilters({ target_id: "a".repeat(128) }).filters.targetId,
     ).toHaveLength(128);
     expect(
-      parseAuditFilters({ action: "a".repeat(129) }).filters.action,
+      parseAuditFilters({ target_id: "a".repeat(129) }).filters.targetId,
     ).toHaveLength(128);
   });
 
-  it("caps target_type, target_id and action at 128 (Oversized value is capped)", () => {
+  it("caps target_id and actor_id at 128 (Oversized value is capped)", () => {
     const r = parseAuditFilters({
-      target_type: "t".repeat(300),
       target_id: "i".repeat(300),
-      action: "a".repeat(300),
+      actor_id: "a".repeat(300),
     });
-    expect(r.filters.targetType).toHaveLength(128);
     expect(r.filters.targetId).toHaveLength(128);
-    expect(r.filters.action).toHaveLength(128);
+    expect(r.filters.actorId).toHaveLength(128);
   });
 
   it("from only sets a lower bound (Only a start date is given)", () => {

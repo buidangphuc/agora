@@ -14,6 +14,12 @@ Feature: KYC documents are uploaded, reviewed, listed and erased through private
     And seller "R" reads verification status "VERIFICATION_STATUS_REJECTED"
     And the reject reason is "document_unreadable"
 
+  Scenario: A document replaced after the submission cannot be approved
+    Given seller "A" has a pending KYC submission
+    When seller "A" uploads another file of the same type and size through the first upload URL
+    Then the admin cannot open or approve the submission of seller "A" because "DOCUMENT_CHANGED"
+    And the admin can still reject the submission of seller "A" with reason_code "document_mismatch"
+
   @slow
   Scenario: UserErased removes the user's KYC data
     Given seller "A" has a verified KYC submission

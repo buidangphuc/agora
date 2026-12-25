@@ -44,7 +44,7 @@ fails collection). Select with `pytest -m <marker>`.
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in parallel. List the files that hold them with
 `grep -rl "@destructive" tests/e2e/features` (18 today).
-Headed mode: `HEADLESS=false make smoke`.
+The commands of this table need `AGORA_ENV` (see below), apart from `make collect`. Headed mode: `AGORA_ENV=main HEADLESS=false make smoke`.
 
 Run files in parallel with `pytest -n`, not as separate pytest processes: the recsys and featurestore jobs isolate
 their Redis DB (`10+N`) and Qdrant collections by xdist worker, and processes without a worker id all use DB 10.
@@ -61,6 +61,7 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 | Variable | Default | Purpose |
 |---|---|---|
 | `ENV` | `local` | Selects `env/.env.<ENV>` |
+| `AGORA_ENV` | none | Name of the environment under test; `agora_env.py e2e` sets it. Without it pytest stops, so a run never hits another stack by accident. `AGORA_ENV=main` tests the plain compose stack on its default ports, also for the Make targets |
 | `BASE_URL` | `http://localhost:3000` | Frontend |
 | `SELLER_BASE_URL` | `http://localhost:3001` | Seller app (`seller`); seller page objects set `app = "seller"` and `tests/e2e/support/apps.py` routes `/seller*` and `/sell` here |
 | `ADMIN_BASE_URL` | `http://localhost:3002` | Admin app (`admin`); admin page objects set `base_url_setting = "admin_base_url"` |
@@ -81,7 +82,6 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 
 The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 `expect_timeout_ms`) are not read from the environment by `get_settings()`.
-`scripts/upload_test_results.py` reads `DD_API_KEY` / `DATADOG_API_KEY` (stub).
 
 ## Run locally
 
@@ -102,11 +102,11 @@ Then:
 cd e2e
 make install        # uv sync --frozen --all-extras + Playwright Chromium
 make collect
-make smoke
+AGORA_ENV=main make smoke
 ```
 
 The stack must be up for anything but `make collect`. Select an environment with `ENV`
-(`ENV=staging pytest -m smoke`).
+(`AGORA_ENV=staging ENV=staging pytest -m smoke`).
 
 ### Fault-injection scenarios
 
@@ -217,7 +217,7 @@ tests/      conftest (fixtures/hooks/seeding), e2e/{features,step_definitions,fl
 unit/       tests of the fakes and helpers, no stack needed
 fakes/      llm_fake, tei_fake (compose/README.md)
 compose/    standing.yaml, preview.yaml and the scenario overlays
-scripts/    features.py + spec_sync.py (coverage gates); generate_report.py, upload_test_results.py
+scripts/    features.py + spec_sync.py (coverage gates); generate_report.py
 schemas/    features.schema.json
 test-data/  account and listing fixtures
 env/        .env.staging (committed), .env.local (gitignored)
@@ -254,9 +254,8 @@ env/        .env.staging (committed), .env.local (gitignored)
   (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.
-- No CI workflow in this repo, and no `.env.example` drift gate.
+- No `.env.example` drift gate.
 - Timeouts are not env-configurable (see Configuration).
-- `scripts/upload_test_results.py` is a stub.
 
 ## Links
 

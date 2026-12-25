@@ -122,15 +122,24 @@ message SummarizeReviewsRequest {
   repeated ReviewInput reviews = 2;
 }
 
+enum ReviewSentiment {
+  REVIEW_SENTIMENT_UNSPECIFIED = 0;
+  REVIEW_SENTIMENT_POSITIVE = 1;
+  REVIEW_SENTIMENT_MIXED = 2;
+  REVIEW_SENTIMENT_NEUTRAL = 3;
+  REVIEW_SENTIMENT_NEGATIVE = 4;
+}
+
 message SummarizeReviewsResponse {
   string summary = 1;
   repeated string pros = 2;
   repeated string cons = 3;
-  string sentiment = 4; // e.g. "positive", "mixed", "negative"
+  string sentiment = 4 [deprecated = true];
   // Opaque per-call id: a 32-character lowercase hex UUID (no dashes), unique per call. Empty when unset.
   string request_id = 5;
   // Which model produced this, as "<backend>:<prompt_version>", e.g. "mock:v1" or "rules-v1". Empty when unset.
   string model_version = 6;
+  ReviewSentiment review_sentiment = 7;
 }
 
 // ── Tag classification (add-tag-classifier-filter-enrichment) ──

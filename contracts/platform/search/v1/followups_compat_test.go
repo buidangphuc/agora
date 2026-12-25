@@ -37,7 +37,10 @@ var fuBaselineMessages = map[string]map[string]string{
 		"hits": "1 repeated message:platform.search.v1.SearchHit", "page": "2 message:platform.common.v1.PageResponse",
 		"facets": "3 message:platform.search.v1.Facets", "request_id": "4 string", "model_version": "5 string",
 	},
-	"FacetBucket":    {"key": "1 string", "count": "2 int64"},
+	"FacetBucket": {
+		"key": "1 string", "count": "2 int64", "label": "3 string",
+		"price_from": "4 optional int64", "price_to": "5 optional int64",
+	},
 	"AttributeFacet": {"group": "1 string", "buckets": "2 repeated message:platform.search.v1.FacetBucket"},
 	"Facets": {
 		"categories":   "1 repeated message:platform.search.v1.FacetBucket",

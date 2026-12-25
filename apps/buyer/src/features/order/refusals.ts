@@ -1,3 +1,4 @@
+import { errorReason } from "@fe-platform/contract/errors";
 import { orderErrorMessage } from "@fe-platform/contract/order-errors";
 
 import {
@@ -52,4 +53,15 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
 
 export function buyerOrderError(err: unknown): string {
   return orderErrorMessage(err, BUYER_REFUSALS);
+}
+
+const PAYMENT_REFUSALS: ReadonlyMap<string, string> = new Map([
+  [
+    "PAYMENT_METHOD_DISABLED",
+    "Phương thức thanh toán của đơn hàng hiện không khả dụng.",
+  ],
+]);
+
+export function buyerPaymentRefusal(err: unknown): string | undefined {
+  return PAYMENT_REFUSALS.get(errorReason(err, "payment"));
 }

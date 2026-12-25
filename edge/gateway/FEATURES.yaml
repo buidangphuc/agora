@@ -4514,6 +4514,40 @@ features:
     status: not-testable
     notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"A long coupon is truncated and not rejected\". VERIFIED BY gateway `internal/edge` `TestTrackTruncatesFreeTextFields`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
 
+  - id: gateway.typed-every-reason-is-forwarded
+    title: "Typed values: The gateway forwards every reason"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The gateway forwards every reason (change typed-app-values)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an upstream refuses with two `ErrorInfo` details, one of them with metadata"
+      - "Then the client receives both domains and reasons and no metadata"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestEveryReasonOfAnUpstreamReachesTheClient"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.a-checkout-value-outside-the-contract-is-left-empty
+    title: "A checkout value outside the contract is left empty"
+    persona: buyer
+    priority: P2
+    summary: "A checkout value outside the contract is left empty (change typed-app-values)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"SPX_STANDARD\", and another with \"COD\" and \"FREE\""
+      - "Then both events are published, the first with both fields empty and the second with both values"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_checkout_values_test.go::TestTrackKeepsOnlyTheCheckoutValuesOfTheContract"
+    notes: "typed-app-values: VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.heh-an-email-in-a-free-text-field-is-masked
     title: "An email in a free-text field is masked"
     persona: guest
@@ -4805,6 +4839,41 @@ features:
         - "edge/gateway/internal/edge/auth_account_email_test.go::TestAccountMailIsNotRoutedForSpoofedServicePrincipals"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.password-reset-the-gateway-forwards-the-reset-calls-without-a-session
+    title: "Password reset: The gateway forwards the reset calls without a session"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a caller without a token calls `RequestPasswordReset` and `ResetPassword` through the gateway"
+      - "Then `identity` receives each call once, and a refusal by `identity` keeps its code and is not retried"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_password_reset_test.go::TestPasswordResetIsPublicAtTheEdge"
+        - "contexts/identity/identity/internal/authz/coverage_test.go::TestAccountEmailRPCClasses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.password-reset-the-reset-calls-share-the-rate-limit-of-the-caller-address
+    title: "Password reset: The reset calls share the rate limit of the caller address"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When one address sends more reset calls than its burst"
+      - "Then the calls over the burst answer 429 and do not reach `identity`"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_password_reset_test.go::TestPasswordResetIsRateLimitedPerAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.egr-anonymous-refused
     title: "An anonymous caller is refused"
     persona: guest
@@ -4994,4 +5063,196 @@ features:
     tests:
       unit:
         - "edge/gateway/internal/edge/cockpit_roster_test.go::TestCockpitRosterCoversEveryServedService"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment-methods-edge.a-visitor-reads-the-list
+    title: "Payment methods edge: a visitor reads the list"
+    persona: guest
+    priority: P1
+    entry_route: /
+    services: [gateway, payment]
+    acceptance:
+      - "When a request without a token calls ListPaymentMethods through the gateway"
+      - "Then the gateway answers 200 with the methods of payment in the same order"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_methods_test.go::TestListPaymentMethodsIsOpenToVisitors"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment-methods-edge.a-failed-read-is-tried-again
+    title: "Payment methods edge: a failed read is tried again"
+    persona: guest
+    priority: P1
+    entry_route: /
+    services: [gateway, payment]
+    acceptance:
+      - "When payment answers `unavailable` to every call and the gateway may retry 2 times"
+      - "Then payment receives exactly 3 calls and the caller gets 503"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_methods_test.go::TestListPaymentMethodsIsRetriedAsARead"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-room-gets-hint
+    title: "A participant with an open room gets the hint"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a participant holds the live room of a thread open and a message event of that thread is published"
+      - "Then the connection receives one `chat.message` event whose data is exactly the message id"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/app/chat_feed_test.go::TestChatEventReachesTheOpenRoom"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-hint-id-only
+    title: "The hint holds the message id only"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the event that `chat` publishes for a message is applied"
+      - "Then the room of its thread gets the data `{\"message_id\": \"<id>\"}` and no other key"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestHintHoldsOnlyTheMessageID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-every-replica
+    title: "Every replica delivers the message"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When two gateway replicas read the same topic and one message event is published"
+      - "Then the rooms of both replicas get the hint"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestEveryReplicaDeliversTheMessage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-bad-record
+    title: "A bad record is skipped and counted"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an undecodable record with a user id as its key is published, and then a message event"
+      - "Then the message event is delivered, one record is counted as skipped, and one warn line holds the partition and the offset but not the key"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestUndecodableRecordIsSkippedAndCounted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-no-ids
+    title: "An event without ids is not broadcast"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an event of another type, a message without a thread id and a message without an id are applied"
+      - "Then no room gets an event, and only the two messages are refused as bad records"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestOtherTypesAndMissingIDsAreNotBroadcast"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-no-replay
+    title: "Old messages are not replayed at start"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a message event is on the topic before the feed starts, and further ones are published after it"
+      - "Then the later ones are delivered and the old one never is"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestOldMessagesAreNotReplayedAtStart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-no-group
+    title: "The feed creates no consumer group"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the feed has delivered a message from a real broker"
+      - "Then the broker lists no consumer group"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestFeedCreatesNoConsumerGroup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-outage
+    title: "A broker outage keeps readiness and the rooms"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a gateway is ready and the broker then stops"
+      - "Then the gateway stays ready, and a participant can still open the live room of a thread"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/app/chat_feed_test.go::TestBrokerOutageKeepsReadinessAndRooms"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-gauges
+    title: "The gauges follow the broker"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the feed runs against a reachable broker that then stops"
+      - "Then `gateway_chat_feed_up` reads 1 and, within 15 s of the stop, 0"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/chatfeed/feed_test.go::TestGaugesFollowTheBroker"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.clv-topic-setting
+    title: "The topic is a setting"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When config loads without `CHAT_EVENTS_TOPIC`, then with `CHAT_EVENTS_TOPIC=chat.custom`"
+      - "Then the topic is `chat.events`, then `chat.custom`"
+    tags: [chat-live-push]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/config/config_test.go::TestChatEventsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."

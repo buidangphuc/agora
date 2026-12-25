@@ -34,8 +34,12 @@ describe("gaps.md", () => {
     }
   });
 
-  it("V35 other gaps untouched: G1 and G3-G6 rows remain", () => {
-    for (const n of [1, 3, 4, 5, 6]) {
+  it("enabled-payment-methods gap removed: no row with id G6", () => {
+    expect(rowIds).not.toContain("G6");
+  });
+
+  it("V35 other gaps untouched: G1 and G3-G5 rows remain", () => {
+    for (const n of [1, 3, 4, 5]) {
       expect(rowIds).toContain(`G${n}`);
     }
   });

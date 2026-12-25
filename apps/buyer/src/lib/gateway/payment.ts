@@ -19,6 +19,15 @@ function gateway() {
   return makeClients(getToken());
 }
 
+/** The methods the payment service can serve now; null when they cannot be read. */
+export async function listPaymentMethods(): Promise<PaymentMethod[] | null> {
+  try {
+    return (await gateway().payment.listPaymentMethods({})).methods;
+  } catch {
+    return null;
+  }
+}
+
 export async function createPayment(
   orderId: string,
   method: PaymentMethod,

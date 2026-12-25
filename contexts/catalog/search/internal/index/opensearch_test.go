@@ -156,10 +156,10 @@ func TestSearch_ParsesFacetAggregations(t *testing.T) {
 
 	// Price ranges emitted in fixed order with the seeded counts.
 	wantPrice := []index.FacetBucket{
-		{Key: "0-100000", Count: 1},
-		{Key: "100000-500000", Count: 0},
-		{Key: "500000-1000000", Count: 1},
-		{Key: "1000000+", Count: 1},
+		{Key: "0-100000", Count: 1, PriceTo: 100000},
+		{Key: "100000-500000", Count: 0, PriceFrom: 100000, PriceTo: 500000},
+		{Key: "500000-1000000", Count: 1, PriceFrom: 500000, PriceTo: 1000000},
+		{Key: "1000000+", Count: 1, PriceFrom: 1000000},
 	}
 	if len(res.Facets.PriceRanges) != len(wantPrice) {
 		t.Fatalf("price_ranges len = %d, want %d: %+v", len(res.Facets.PriceRanges), len(wantPrice), res.Facets.PriceRanges)

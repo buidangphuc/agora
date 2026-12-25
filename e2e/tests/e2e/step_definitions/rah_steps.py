@@ -64,7 +64,7 @@ def _click_and_pay(c: Ctx) -> None:
     listing = e.listing_id(w, "L1")
     roe.post([roe.beacon("impression", listing_id=listing, **_kw(i))], buyer.token)
     roe.post([roe.beacon("click", listing_id=listing, **_kw(i))], buyer.token)
-    order_id = oic.place_order(w, buyer, "L1", 1)
+    order_id = oic.place_order(w, buyer, "L1", 1, method=oic.ONLINE)
     oic.pay_order(w, buyer, order_id)
     oic.wait_status(w, buyer, order_id, oic.PAID)
 

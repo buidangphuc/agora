@@ -47,6 +47,13 @@ function submit(): boolean {
 }
 
 describe("LoginForm", () => {
+  it("links to the page that asks for a reset link", () => {
+    render(<LoginForm />);
+    expect(
+      screen.getByRole("link", { name: "Quên mật khẩu?" }),
+    ).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("blocks an empty username, shows help, marks it invalid and focuses it", () => {
     render(<LoginForm />);
     const username = screen.getByLabelText(/Tên đăng nhập/);

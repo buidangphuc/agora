@@ -82,6 +82,7 @@ func TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning(t *testing.T) {
 		{"OrderPlaced", &orderv1.OrderPlaced{OrderId: "O1", BuyerId: "B1", PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_COD}},
 		{"OrderPaidEvent", &orderv1.OrderPaidEvent{OrderId: "O1", BuyerId: "B1"}},
 		{"OrderPaymentReminder", &orderv1.OrderPaymentReminder{OrderId: "O1"}},
+		{"OrderShipReminder", &orderv1.OrderShipReminder{OrderId: "O1"}},
 		{"OrderCancelled", &orderv1.OrderCancelled{OrderId: "O1", SellerId: "S1", ReasonCode: orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED}},
 		{"OrderCancelled", &orderv1.OrderCancelled{OrderId: "O1", SellerId: "S1", ReasonCode: orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE}},
 		{"OrderCompleted", &orderv1.OrderCompleted{OrderId: "O1", SellerId: "S1"}},

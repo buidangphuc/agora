@@ -50,8 +50,9 @@ message SearchListingsRequest {
   platform.common.v1.PageRequest page = 2;
   // Optional structured filters (e.g. status, currency), applied alongside the
   // free-text match. Engine translates these to term filters.
-  // Known keys include category_id, seller_id, status and in_stock ("true" keeps
-  // only listings whose projected stock is > 0).
+  // Allowed keys: category_id, seller_id, currency, status, in_stock ("true" keeps
+  // only listings whose projected stock is > 0), tag.<group> and sku.<group>. Any
+  // other key is INVALID_ARGUMENT.
   map<string, string> filters = 3;
   string category_id = 4;
   int64 min_price = 5;
@@ -91,8 +92,15 @@ message SearchListingsResponse {
 
 // One facet value + how many matching listings carry it.
 message FacetBucket {
-  string key = 1;   // category_id / seller_id / price-range label / rating floor
+  string key = 1;   // category_id / seller_id / tag slug / rating floor; an opaque id for a price range
   int64 count = 2;
+  // Display name of a tag bucket as the taxonomy spells it, e.g. "Màu Đen Nhám"; empty for
+  // every other facet and for a tag indexed without its name.
+  string label = 3;
+  // Bounds of a price-range bucket: price_from is inclusive, price_to exclusive, absent = unbounded.
+  // The matching request is min_price = price_from and max_price = price_to - 1.
+  optional int64 price_from = 4;
+  optional int64 price_to = 5;
 }
 
 // One dynamic facet group (e.g. "color") with its value buckets; key = canonical tag slug,
@@ -105,7 +113,7 @@ message AttributeFacet {
 // Facet aggregations computed alongside hits (OpenSearch aggregations).
 message Facets {
   repeated FacetBucket categories = 1;   // key = category_id
-  repeated FacetBucket price_ranges = 2; // key = bucket label e.g. "0-100000"
+  repeated FacetBucket price_ranges = 2; // bounds in price_from / price_to
   repeated FacetBucket ratings = 3;      // key = rating floor e.g. "4" (>=4 stars)
   repeated FacetBucket sellers = 4;      // key = seller_id
   repeated AttributeFacet tags = 5;      // SPU tags by group; filter key "tag.<group>"
@@ -126,8 +134,9 @@ message SuggestResponse {
 
 // ── Saved Search Messages ──
 
-// A persisted query + filters the caller can re-run. filters_json is the opaque
-// JSON blob mirroring SearchListingsRequest.filters/structured filters.
+// A persisted query + filters the caller can re-run. filters_json is a JSON object of
+// string values with the keys of SearchListingsRequest.filters plus min_price, max_price
+// and min_rating; SaveSearch refuses any other key with INVALID_ARGUMENT.
 message SavedSearch {
   string id = 1;
   string query = 2;

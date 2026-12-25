@@ -55,11 +55,11 @@ def test_fixture_covers_every_flow_and_branch():
     assert {
         "cat-fashion",
         "cat-electronics",
-        "cat-home-living",
+        "cat-home",
         "cat-beauty",
         "cat-sports",
-        "cat-general",
-    } <= categories
+        "",
+    } == categories
     assert (
         len(
             {

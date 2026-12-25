@@ -21,3 +21,16 @@ Feature: Cart page - shop groups, mutations and the voucher modal
     And the d2 buyer opens the voucher modal
     And the d2 buyer applies the code "SAVE10" in the voucher modal
     Then the modal closes, a success toast shows and the discount row and total reflect the server amount
+
+  Scenario Outline: A refused voucher shows its Vietnamese text in the cart dialog
+    Given a d2 buyer has a cart with one item priced 300000 and stock 50
+    And a platform voucher that is refused as "<voucher>"
+    When the d2 buyer opens the cart
+    And the d2 buyer opens the voucher modal
+    And the d2 buyer applies that code in the voucher modal
+    Then the voucher modal stays open with the refusal "<text>"
+
+    Examples:
+      | voucher       | text                                                 |
+      | expired       | Mã giảm giá đã hết hạn.                              |
+      | below-minimum | Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá. |

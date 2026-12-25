@@ -17,7 +17,7 @@ import pytest
 from pytest_bdd import given, parsers, then
 
 from tests.e2e.step_definitions.order_multishop_checkout_steps import *  # noqa: F401,F403
-from tests.e2e.step_definitions.order_multishop_checkout_steps import _placed
+from tests.e2e.step_definitions.order_multishop_checkout_steps import _placed, _req
 from tests.e2e.step_definitions.order_multishop_checkout_steps import place as _place_when
 from tests.e2e.step_definitions.plp_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.plp_steps import (
@@ -78,6 +78,7 @@ def _fields(resp: httpx.Response) -> dict[str, int]:
 
 @given(parsers.parse('"{label}" places the order with the same selection'))
 def places_given(msw, label):
+    _req(msw, label)["method"] = o.ONLINE
     _place_when(msw, label)
 
 

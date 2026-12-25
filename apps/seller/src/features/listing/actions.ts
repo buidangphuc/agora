@@ -18,6 +18,7 @@ import {
   updateListing,
 } from "@/lib/gateway/listings";
 import { errorReasons } from "@fe-platform/contract/errors";
+import { imageSizeError } from "./domain/image";
 import { type FieldErrors, validateListingFields } from "./domain/validation";
 
 export interface SellState {
@@ -113,19 +114,17 @@ export async function magicListingAction(
 /** Server Action: get a presigned S3 PUT URL for uploading an image. */
 export async function getUploadUrlAction(
   contentType: string,
+  sizeBytes: number,
   filename?: string,
 ) {
+  const refused = { ok: false, uploadUrl: "", imageKey: "", publicUrl: "" };
+  const sizeError = imageSizeError(sizeBytes);
+  if (sizeError) return { ...refused, message: sizeError };
   try {
-    const res = await getImageUploadUrl(contentType, filename);
+    const res = await getImageUploadUrl(contentType, sizeBytes, filename);
     return { ok: true, message: "", ...res };
   } catch {
-    return {
-      ok: false,
-      message: GENERIC_ERROR_MESSAGE,
-      uploadUrl: "",
-      imageKey: "",
-      publicUrl: "",
-    };
+    return { ...refused, message: GENERIC_ERROR_MESSAGE };
   }
 }
 

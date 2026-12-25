@@ -7,6 +7,7 @@ Only the favicon-independent brand scenario (SEO-27) drives a browser.
 
 from __future__ import annotations
 
+import json
 import re
 import time
 import uuid
@@ -40,7 +41,9 @@ class Doc(HTMLParser):
         self.titles: list[str] = []
         self.metas: list[dict[str, str]] = []
         self.links: list[dict[str, str]] = []
+        self.json_ld: list[str] = []
         self._in_title = False
+        self._in_json_ld = False
         self._svg_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
@@ -50,6 +53,9 @@ class Doc(HTMLParser):
         elif tag == "title" and self._svg_depth == 0:
             self._in_title = True
             self.titles.append("")
+        elif tag == "script" and a.get("type") == "application/ld+json":
+            self._in_json_ld = True
+            self.json_ld.append("")
         elif tag == "meta":
             self.metas.append(a)
         elif tag == "link":
@@ -60,8 +66,12 @@ class Doc(HTMLParser):
             self._svg_depth -= 1
         elif tag == "title":
             self._in_title = False
+        elif tag == "script":
+            self._in_json_ld = False
 
     def handle_data(self, data: str) -> None:
+        if self._in_json_ld:
+            self.json_ld[-1] += data
         if self._in_title:
             self.titles[-1] += data
 
@@ -258,6 +268,21 @@ def og_image_first(world: World) -> None:
         assert len(values) == 1, f"og:image: {values}"
         assert re.match(r"^https?://", values[0]), values[0]
         assert first in values[0] and second not in values[0], values[0]
+
+
+@then(
+    parsers.parse('the page holds one Product block for "{url}" that is in stock and priced in VND')
+)
+def one_product_block(world: World, url: str) -> None:
+    for f in _all(world):
+        blocks = [json.loads(raw) for raw in f.doc.json_ld]
+        products = [b for b in blocks if b.get("@type") == "Product"]
+        assert len(products) == 1, f"{f.path}: {len(products)} Product blocks"
+        product = products[0]
+        assert product["url"] == _sub(world, url), product["url"]
+        offer = product["offers"]
+        assert offer["price"] > 0 and offer["priceCurrency"] == "VND", offer
+        assert offer["availability"] == "https://schema.org/InStock", offer
 
 
 @then("the page has no og meta tag and no canonical link")

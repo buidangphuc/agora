@@ -21,7 +21,7 @@ func WithPaymentReminderBefore(d time.Duration) OrderServiceOption {
 	return func(s *OrderService) { s.paymentReminderBefore = d }
 }
 
-// SweepLifecycle runs one lifecycle tick at now: the reminder pass. Each pass
+// SweepLifecycle runs one lifecycle tick at now. Each pass
 // handles at most lifecycleBatch orders and is safe to repeat and to run on
 // several replicas (the stamp is a compare-and-set).
 func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
@@ -29,6 +29,7 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	// Expiry runs first so an order already past its deadline is never reminded.
 	s.expireUnpaid(ctx, now)
 	s.remindUnpaid(ctx, now)
+	s.remindLateShipments(ctx, now)
 	if _, err := s.AutoCompleteShipped(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "auto-complete shipped orders", "error", err)
 	}
@@ -136,6 +137,20 @@ func (s *OrderService) remindUnpaid(ctx context.Context, now time.Time) {
 			if !errors.Is(err, store.ErrStatusConflict) && !errors.Is(err, store.ErrOrderNotFound) {
 				s.logger.ErrorContext(ctx, "mark payment reminder sent", "order_id", o.ID, "error", err)
 			}
+		}
+	}
+}
+
+func (s *OrderService) remindLateShipments(ctx context.Context, now time.Time) {
+	due, err := s.orderRepo.FindLateShipments(ctx, now, lifecycleBatch)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "find late shipments", "error", err)
+		return
+	}
+	for _, o := range due {
+		if _, err := s.orderRepo.MarkShipReminderSent(ctx, o.ID, now); err != nil &&
+			!errors.Is(err, store.ErrStatusConflict) && !errors.Is(err, store.ErrOrderNotFound) {
+			s.logger.ErrorContext(ctx, "mark ship reminder sent", "order_id", o.ID, "error", err)
 		}
 	}
 }

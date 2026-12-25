@@ -181,8 +181,8 @@ func (s *DisputeService) ResolveDispute(
 
 	ev := auditx.Event{
 		ActorID:    actorID,
-		Action:     "dispute.resolve",
-		TargetType: "dispute",
+		Action:     auditx.ActionDisputeResolve,
+		TargetType: auditx.TargetDispute,
 		TargetID:   id,
 		Metadata: map[string]string{
 			"resolution": existing.Resolution,

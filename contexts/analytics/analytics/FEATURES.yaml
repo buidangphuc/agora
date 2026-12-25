@@ -1016,13 +1016,48 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback\" and with a real model version, 1 each"
+      - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback/serving-fallback/similarity/none\" and with a real model version, 1 each"
       - "Then the report gives \"cart_cross_sell\" a fallback share above 0 and below 1"
     tags: [recommendations, analytics, admin]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestGetRecommendationPerformance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.roe-an-outage-shows-as-fallback
+    title: "An outage shows as fallback"
+    persona: admin
+    priority: P2
+    summary: "An outage shows as fallback"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
+    services: [analytics, ai]
+    acceptance:
+      - "When every impression of a placement has model version `serving-fallback/serving-fallback/similarity/none`"
+      - "Then the fallback share of the placement is 1"
+    tags: [recommendations, analytics, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/fallback_share_test.go::TestFallbackShareOfAnOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.roe-ai-and-analytics-know-the-same-tiers
+    title: "ai and analytics know the same tiers"
+    persona: admin
+    priority: P2
+    summary: "ai and analytics know the same tiers"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
+    services: [analytics, ai]
+    acceptance:
+      - "When the tiers of the ladder in `ai` and the fallback rule of `analytics` are compared with `contracts/testdata/recommendation-tiers.json`"
+      - "Then `ai` sends exactly these tiers, and `analytics` counts exactly those marked as fallback"
+    tags: [recommendations, analytics, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_tiers_contract.py::test_the_tiers_are_those_that_analytics_reads"
+        - "contexts/analytics/analytics/internal/rpc/fallback_share_test.go::TestFallbackShareReadsTheTierOfTheModelVersion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.order-facts-buyer
@@ -3198,6 +3233,42 @@ features:
     tags: [tracking, analytics, loop-event-storage, unit]
     status: not-testable
     notes: "analytics-loop-event-storage: unit-verified: contexts/analytics/analytics/internal/events/tracking_test.go TestExistingEventTypeNamesUnchanged. Not producible end to end (consumer-internal mapping)."
+
+  - id: analytics.ga4-a-favourite-is-add-to-wishlist-in-ga4-events
+    title: "A favourite is add_to_wishlist in ga4_events"
+    persona: admin
+    priority: P2
+    summary: "A favourite is add_to_wishlist in ga4_events"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When one event of each stored type is read from `ga4_events`"
+      - "Then each name equals `contracts/testdata/ga4-event-names.json`, with `add_to_wishlist` and not `favorite` for a favourite"
+    tags: [analytics, ga4]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/ga4_names_test.go::TestGA4EventsViewUsesTheSharedEventNames"
+        - "packages/web/analytics/src/ga4-names.contract.test.ts::%s is the GA4 event %s"
+        - "contexts/analytics/analytics/internal/events/ga4_names_contract_test.go::TestTheSharedGA4NamesCoverEveryEventType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.ga4-an-event-type-without-another-ga4-name-keeps-its-own
+    title: "An event type without another GA4 name keeps its own"
+    persona: admin
+    priority: P2
+    summary: "An event type without another GA4 name keeps its own"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an event of type `share` is read from `ga4_events`"
+      - "Then its name is `share`"
+    tags: [analytics, ga4]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/ga4_names_test.go::TestGA4EventsViewUsesTheSharedEventNames"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.an-unrecognised-enum-value-is-stored-as-unspecified-without-failing
     title: "Loop storage: an unrecognised enum value is stored as unspecified without failing"
@@ -7245,3 +7316,79 @@ features:
       unit:
         - "contexts/analytics/analytics/internal/app/relay_test.go::TestRelayReadinessFollowsKafka"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: analytics.bulk-append-large-table
+    title: "A batch on a large table stays inside the write bound"
+    persona: guest
+    priority: P2
+    summary: "A batch on a large table stays inside the write bound (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch of 500 new tracking records and a batch of 500 new order facts are written to tables of 1,000,000 rows"
+      - "Then each write completes in under 5 s and adds 500 rows"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchOnALargeTableStaysInsideTheWriteBound"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.bulk-append-first-row-wins
+    title: "The first of two rows with one event id is stored"
+    persona: guest
+    priority: P2
+    summary: "The first of two rows with one event id is stored (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch holds event e1 twice with different listings, and e0, which is already stored"
+      - "Then the table holds the stored e0 unchanged and the first e1, and for tracking duplicates_skipped increases by 2"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchKeepsTheFirstRowOfAnEventID"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.bulk-append-failure-stores-nothing
+    title: "A failure in the middle of a batch stores nothing"
+    persona: guest
+    priority: P2
+    summary: "A failure in the middle of a batch stores nothing (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the second row of a batch cannot be inserted"
+      - "Then the write returns an error, the table and the duplicate counter are unchanged, and the same batch is stored once the cause is gone"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchFailureInTheMiddleStoresNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.bulk-append-late-erased-event
+    title: "A late event of an erased user is stored once under the pseudonym"
+    persona: guest
+    priority: P2
+    summary: "A late event of an erased user is stored once under the pseudonym (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch holds a late tracking event of an erased user twice, and is delivered again"
+      - "Then the table holds one row for it, with the pseudonym in place of the user, session and anonymous ids and no properties or GA client id"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchStoresALateEventOfAnErasedUserOnceUnderThePseudonym"
+    notes: "VERIFIED BY the test above; no e2e scenario."

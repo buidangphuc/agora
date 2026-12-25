@@ -5,6 +5,8 @@ import { expect, it, vi } from "vitest";
 
 import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
 import {
+  type GetImageUploadUrlRequest,
+  GetImageUploadUrlResponse,
   GetListingResponse,
   type ListMyListingsRequest,
   ListMyListingsResponse,
@@ -18,7 +20,7 @@ vi.mock("@connectrpc/connect-node", () => ({
 }));
 vi.mock("./session.js", () => ({ getToken: () => "test-token" }));
 
-import { getListing, listMyListings } from "./listings.js";
+import { getImageUploadUrl, getListing, listMyListings } from "./listings.js";
 
 it("listMyListings reads a generated ListMyListingsResponse", async () => {
   const requests: ListMyListingsRequest[] = [];
@@ -90,4 +92,30 @@ it("getListing reads a generated Listing with moderation", async () => {
     decidedAt: "2026-10-14T05:00:00.000Z",
   });
   expect(JSON.stringify(listing)).not.toContain("SECRET-FLAG");
+});
+
+it("getImageUploadUrl announces the type and the size of the image", async () => {
+  const requests: GetImageUploadUrlRequest[] = [];
+  wire.transport = createRouterTransport(({ service }) => {
+    service(ListingService, {
+      getImageUploadUrl: (req) => {
+        requests.push(req);
+        return new GetImageUploadUrlResponse({
+          uploadUrl: "http://put",
+          imageKey: "k1.png",
+          publicUrl: "http://pub/k1.png",
+        });
+      },
+    });
+  });
+
+  const grant = await getImageUploadUrl("image/png", 2048, "a.png");
+  expect(requests.map((r) => r.toJson())).toEqual([
+    { contentType: "image/png", sizeBytes: "2048", filename: "a.png" },
+  ]);
+  expect(grant).toEqual({
+    uploadUrl: "http://put",
+    imageKey: "k1.png",
+    publicUrl: "http://pub/k1.png",
+  });
 });

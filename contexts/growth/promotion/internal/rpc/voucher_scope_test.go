@@ -83,6 +83,9 @@ func TestValidateAndReserveHandlerEchoesScopeOnRejection(t *testing.T) {
 	if resp.GetValid() || resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP || resp.GetSellerId() != "seller-1" {
 		t.Errorf("valid=%v scope=%v seller=%q, want false/SHOP/seller-1", resp.GetValid(), resp.GetScope(), resp.GetSellerId())
 	}
+	if resp.GetRefusal() != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER {
+		t.Errorf("refusal = %s, want WRONG_SELLER", resp.GetRefusal())
+	}
 }
 
 // Scenario: A buyer preview receives the scope

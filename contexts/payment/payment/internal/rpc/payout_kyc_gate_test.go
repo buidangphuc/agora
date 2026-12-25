@@ -88,6 +88,12 @@ func TestPayoutKycGate_InvalidAmountIsRejectedBeforeTheGate(t *testing.T) {
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("missing bank fields: %v", err)
 	}
+	unknown := bankReq("seller-1", 1000)
+	unknown.BankCode = "Vietcombank"
+	if _, err := f.h.RequestPayout(sellerCtx("seller-1"), unknown); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("unknown bank: %v, want InvalidArgument", err)
+	}
+	f.assertUntouched(t, "seller-1", 1_000_000)
 	if got := f.gate.seen(); len(got) != 0 {
 		t.Fatalf("gate called %v, want 0 calls", got)
 	}

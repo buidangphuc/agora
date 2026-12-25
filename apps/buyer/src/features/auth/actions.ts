@@ -2,6 +2,7 @@
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorReason } from "@fe-platform/contract/errors";
 import { isUsableToken } from "@fe-platform/session";
 import {
   AUTH_EVENT_COOKIE,
@@ -167,21 +168,14 @@ export async function registerAction(
         username: "Tên đăng nhập đã tồn tại.",
       });
     }
-    if (
-      err instanceof ConnectError &&
-      err.code === Code.InvalidArgument &&
-      /terms_version|privacy_version/.test(err.message)
-    ) {
+    const reason = errorReason(err, "identity");
+    if (reason === "TERMS_OUTDATED" || reason === "PRIVACY_POLICY_OUTDATED") {
       return registerFailure(
         username,
         "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại.",
       );
     }
-    if (
-      err instanceof ConnectError &&
-      err.code === Code.InvalidArgument &&
-      err.rawMessage === "invalid email"
-    ) {
+    if (reason === "EMAIL_INVALID") {
       return registerFailure(username, INVALID_EMAIL, { email: INVALID_EMAIL });
     }
     return registerFailure(username, GENERIC_ERROR_MESSAGE);

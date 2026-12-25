@@ -1,3 +1,4 @@
+import { ReviewSentiment } from "@fe-platform/contract/platform/ai/v1/ai_pb";
 import { within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -77,7 +78,7 @@ const summary = {
   summary: "Pin tốt, giao nhanh",
   pros: ["Pin tốt"],
   cons: [],
-  sentiment: "Tích cực",
+  sentiment: ReviewSentiment.POSITIVE,
   requestId: "req-2",
   modelVersion: "m1",
 };

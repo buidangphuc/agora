@@ -39,6 +39,7 @@ const AUDIT_DOWN =
 const SELF =
   "Bạn không thể xử lý hồ sơ của chính mình hoặc không có quyền thực hiện thao tác này.";
 const DECIDED = "Hồ sơ đã được xử lý hoặc không còn ở trạng thái chờ.";
+const DOC_CHANGED = "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.";
 const REVIEW_DOWN = "Không xử lý được hồ sơ. Vui lòng thử lại sau.";
 
 function form(fields: Record<string, string>): FormData {
@@ -260,6 +261,19 @@ describe("reviewKycAction", () => {
     await expect(reviewKycAction(reviewForm())).rejects.toThrow(
       "NEXT_REDIRECT",
     );
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("a document that changed after the submission", () => {
+  it("KYC queue: A replaced document leaves only the rejection - the view and the approval report the change", async () => {
+    vi.mocked(getKycDocumentUrl).mockResolvedValue({
+      status: "document_changed",
+    });
+    vi.mocked(reviewKyc).mockResolvedValue({ status: "document_changed" });
+    const refused = { ok: false, error: DOC_CHANGED, documentChanged: true };
+    expect(await viewKycDocumentAction(viewForm())).toEqual(refused);
+    expect(await reviewKycAction(reviewForm())).toEqual(refused);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

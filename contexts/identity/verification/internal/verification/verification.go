@@ -33,12 +33,15 @@ var (
 	ErrTooManyDocs     = errors.New("at most 3 documents per submission")
 	ErrObjectMissing   = errors.New("document has not been uploaded")
 	ErrObjectMismatch  = errors.New("uploaded document does not match its upload grant")
+	ErrDocumentChanged = errors.New("document changed after it was submitted")
 	ErrInvalidReason   = errors.New("reject_reason must be a known reason when rejecting and unspecified when approving")
 	ErrInvalidStatus   = errors.New("status filter must be PENDING, VERIFIED or REJECTED")
 	ErrInvalidCursor   = errors.New("invalid page cursor")
 	ErrInvalidIndex    = errors.New("document index out of range")
 	ErrInvalidIDs      = errors.New("user_ids must contain between 1 and 50 ids")
 	ErrNoObjectStorage = errors.New("object storage is not configured")
+
+	errNoETag = errors.New("object storage returned no ETag")
 
 	docRefPattern = regexp.MustCompile(`^kyc/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
@@ -147,6 +150,9 @@ func (s *VerificationService) Review(ctx context.Context, id, decision string) (
 	next := store.StatusRejected
 	if norm == "approve" {
 		next = store.StatusVerified
+		if err := s.CheckDocuments(ctx, id); err != nil {
+			return "", err
+		}
 	}
 	sub, err := s.repo.UpdateStatus(ctx, id, next, time.Now().UTC())
 	if err != nil {
@@ -215,7 +221,7 @@ func (s *VerificationService) SubmitDocuments(ctx context.Context, userID, docTy
 }
 
 func (s *VerificationService) verifyObjects(ctx context.Context, grants []store.Grant) error {
-	for _, g := range grants {
+	for i, g := range grants {
 		info, err := s.objs.Stat(ctx, g.ObjectKey)
 		if errors.Is(err, objects.ErrNotFound) {
 			return ErrObjectMissing
@@ -229,6 +235,40 @@ func (s *VerificationService) verifyObjects(ctx context.Context, grants []store.
 			}
 			return ErrObjectMismatch
 		}
+		if info.ETag == "" {
+			return errNoETag
+		}
+		grants[i].ETag = info.ETag
+	}
+	return nil
+}
+
+func (s *VerificationService) CheckDocuments(ctx context.Context, submissionID string) error {
+	docs, err := s.repo.ListDocuments(ctx, submissionID)
+	if err != nil {
+		return err
+	}
+	for _, d := range docs {
+		if err := s.checkDocument(ctx, d); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *VerificationService) checkDocument(ctx context.Context, d store.Document) error {
+	if s.objs == nil {
+		return ErrNoObjectStorage
+	}
+	info, err := s.objs.Stat(ctx, d.ObjectKey)
+	if errors.Is(err, objects.ErrNotFound) {
+		return ErrDocumentChanged
+	}
+	if err != nil {
+		return err
+	}
+	if info.ETag == "" || info.ETag != d.ETag {
+		return ErrDocumentChanged
 	}
 	return nil
 }
@@ -317,30 +357,30 @@ func (s *VerificationService) List(ctx context.Context, status store.Status, cur
 	return page, nil
 }
 
-func (s *VerificationService) DocumentKey(ctx context.Context, submissionID string, index int32) (*store.Submission, string, error) {
+func (s *VerificationService) Document(ctx context.Context, submissionID string, index int32) (*store.Submission, store.Document, error) {
 	sub, err := s.Get(ctx, submissionID)
 	if err != nil {
-		return nil, "", err
+		return nil, store.Document{}, err
 	}
 	docs, err := s.repo.ListDocuments(ctx, submissionID)
 	if err != nil {
-		return nil, "", err
+		return nil, store.Document{}, err
 	}
 	if index < 0 || int(index) >= len(docs) {
-		return nil, "", ErrInvalidIndex
+		return nil, store.Document{}, ErrInvalidIndex
 	}
 	if docs[index].DeletedAt != nil {
-		return nil, "", store.ErrNotFound
+		return nil, store.Document{}, store.ErrNotFound
 	}
-	return sub, docs[index].ObjectKey, nil
+	return sub, docs[index], nil
 }
 
-func (s *VerificationService) DocumentURL(ctx context.Context, key string) (string, time.Time, error) {
-	if s.objs == nil {
-		return "", time.Time{}, ErrNoObjectStorage
+func (s *VerificationService) DocumentURL(ctx context.Context, d store.Document) (string, time.Time, error) {
+	if err := s.checkDocument(ctx, d); err != nil {
+		return "", time.Time{}, err
 	}
 	exp := s.now().Add(documentURLTTL)
-	url, err := s.objs.PresignGet(ctx, key, documentURLTTL)
+	url, err := s.objs.PresignGet(ctx, d.ObjectKey, documentURLTTL)
 	return url, exp, err
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 if [ $# -lt 2 ]; then
-  echo "usage: [LOG_DIR=<dir>] [WORKERS=7] e2e.sh <worktree> <env id> [parallel|overlays|destructive]..." >&2
+  echo "usage: [LOG_DIR=<dir>] [WORKERS=6] e2e.sh <worktree> <env id> [parallel|overlays|destructive]..." >&2
   exit 2
 fi
 cd "$1" || exit 2
@@ -26,7 +26,7 @@ for part in "$@"; do
   log="$LOG_DIR/$part.log"
   case "$part" in
     parallel)
-      runner "$ENV_ID" -- tests/e2e "${SLOW[@]}" -n "${WORKERS:-7}" --dist loadfile \
+      runner "$ENV_ID" -- tests/e2e "${SLOW[@]}" -n "${WORKERS:-6}" --dist loadfile \
         -m "not destructive and $LEFT_OUT and not ($OVERLAYS)" --junitxml="$LOG_DIR/$part.xml" > "$log" 2>&1 ;;
     overlays)
       runner --with-overlays "$ENV_ID" "$STEPS" -m "($OVERLAYS) and not langfuse and not needs_langfuse" > "$log" 2>&1 ;;

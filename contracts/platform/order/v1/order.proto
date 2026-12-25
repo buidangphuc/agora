@@ -748,6 +748,15 @@ message OrderPaymentReminder {
   google.protobuf.Timestamp payment_due_at = 5;
 }
 
+// OrderShipReminder is emitted once per order (via the outbox, to order.events) by the
+// first lifecycle sweep after ship_by, while the order is not shipped. It cancels nothing.
+// The consumer dispatches on EventEnvelope.type.
+message OrderShipReminder {
+  string order_id = 1;
+  string seller_id = 2;
+  google.protobuf.Timestamp ship_by = 3;
+}
+
 // OrderCompleted is emitted once per order (via the outbox, to order.events) in the
 // same transaction that completes it; the consumer dispatches on EventEnvelope.type.
 message OrderCompleted {

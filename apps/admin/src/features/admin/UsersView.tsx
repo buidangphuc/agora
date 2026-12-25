@@ -16,6 +16,7 @@ const STATUS_LABEL: Record<AccountStatusName, string> = {
   suspended: "Tạm khóa",
   banned: "Cấm",
   deleted: "Đã xóa",
+  unknown: "Không xác định",
 };
 const STATUS_ORDER: UserStatusName[] = [
   "active",
@@ -259,7 +260,8 @@ export function UsersView({
                 <td className="p-2">
                   {u.id === selfId ||
                   u.roles.includes("admin") ||
-                  u.status === "deleted" ? null : (
+                  u.status === "deleted" ||
+                  u.status === "unknown" ? null : (
                     <RowForm userId={u.id} onSetStatus={onSetStatus} />
                   )}
                 </td>

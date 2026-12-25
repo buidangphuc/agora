@@ -13,6 +13,7 @@ import uuid
 import httpx
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from src.api.services import NotificationService
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
@@ -24,6 +25,8 @@ LISTING = "/platform.listing.v1.ListingService/"
 SEARCH = "/platform.search.v1.SearchService/SearchListings"
 FLAGGED_MARKERS = "Replica screen-review-marker"
 INDEX_S = 90.0
+NOTICE_S = 75.0
+SETTLE_S = 5.0
 
 
 def _x(world: World) -> dict:
@@ -204,3 +207,18 @@ def absent_from_search(world: World, seconds: int) -> None:
             return
         time.sleep(1.0)
     raise AssertionError(f"banned listing still in search after {seconds}s; hits={hits}")
+
+
+@then("the seller receives exactly one notice that links to the listing")
+def one_notice(world: World) -> None:
+    st = _x(world)
+    link = f"/seller/{st['mod_listing']}/edit"
+    inbox = NotificationService(token=st["mod_seller"])
+
+    def notices() -> list[dict]:
+        return [n for n in inbox.list_notifications() if n.get("linkUrl") == link]
+
+    s.eventually(notices, "a decision notice for the seller", timeout_s=NOTICE_S)
+    time.sleep(SETTLE_S)
+    got = notices()
+    assert len(got) == 1, f"want one notice, got {len(got)}: {got}"

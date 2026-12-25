@@ -4078,7 +4078,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "c3cff2aa-dd8b-43cb-bbd9-d5d1fe337783",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -4108,7 +4108,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "f2f00646-baa5-4aa8-98a0-6aebf99067cd",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -4138,7 +4138,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "d60c4636-f3d2-456c-9dce-2136fc4cd8bc",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -4168,7 +4168,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "0465e300-0898-478a-b474-6205c1a19034",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4198,7 +4198,7 @@
       "itemListId": "list-cat-appliances",
       "itemListName": "Danh Mục cat-appliances",
       "eventGroupId": "e289e3f8-f037-439b-8f0c-f7c8bae8d2f1",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -4228,7 +4228,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "4901378b-5324-46d7-83c3-33159e2a44ba",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -4258,7 +4258,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "7b00949d-f616-4703-a622-f2a81952825d",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4288,7 +4288,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "16d909bb-4430-4d46-b35f-496e66cb12b8",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -4318,7 +4318,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "6aaf07a5-bec1-4c6b-850a-1afdb5503ad8",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4348,7 +4348,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "83163b87-10bb-460f-b79e-926adacd3e3b",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4378,7 +4378,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "b5f96182-6da2-4009-bcc0-65925c857899",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -4408,7 +4408,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "795d255e-7f5a-42b3-846a-279db5e9fdff",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4438,7 +4438,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "6f419dd6-e85f-4d9b-a9d2-10b231d49e00",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -4468,7 +4468,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "cd7dc471-8d58-4cd3-932b-92978836ce4c",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4498,7 +4498,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "0d55f9b3-c19f-4bc4-a90c-cf851325abed",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -4528,7 +4528,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "0f905e84-0677-4fee-93e7-ff24cc3a9809",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4558,7 +4558,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "4337c94a-6db5-442b-815d-f8087cbf5d7b",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4588,7 +4588,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "0d306ade-5047-47e7-bedb-48b2c8541063",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -4618,7 +4618,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "452d5a10-fb1b-4611-b41f-adb8f307a93f",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4648,7 +4648,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "ae0c109c-4387-4c4b-8b1b-e4177f99245c",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4678,7 +4678,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "9d66d01d-3dac-4582-85a4-b1fd4b334115",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4708,7 +4708,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "ab666685-531a-4353-bf74-843197337814",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4738,7 +4738,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "caec84c3-0c61-4fcf-a4b5-770ba5b23080",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
@@ -4768,7 +4768,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "7b41d0b6-3629-4e5d-8b23-f19b3cbacabc",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4798,7 +4798,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "0c82a589-4162-4c96-81e3-41cf7484b611",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4828,7 +4828,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "aa973e03-7625-45b7-a52e-c9f77e405e49",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
@@ -4858,7 +4858,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "67dcbf5d-d38d-4472-9372-382fed0f8db1",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -4888,7 +4888,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "15ca9191-2787-4d16-8154-f9b60bd7df79",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -4918,7 +4918,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "a591addf-c47d-4122-bf54-7c98c199ce6b",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
@@ -4948,7 +4948,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "99803162-5fff-4b88-9cb7-f7834d38c868",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -4978,7 +4978,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "6a0279fb-1a9f-47d9-85c7-b7a1899fa46c",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -5008,7 +5008,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "30951ab3-47f9-4fc2-abb4-3bc2896d49c0",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -5038,7 +5038,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "5725e114-b7d8-4bd9-b3f6-331fba43be3f",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
@@ -5068,7 +5068,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "f619ac49-4bb9-4401-be6f-261b1ae1fa6a",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -5098,7 +5098,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "a0f3d005-0021-4274-b366-554519799c4e",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -5128,7 +5128,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "fd48a330-980b-4959-811e-bb75ce6429cf",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -5158,7 +5158,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "5c70bcf3-929a-48c3-b08f-37b97ccc3481",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -5188,7 +5188,7 @@
       "itemListId": "list-cat-fashion",
       "itemListName": "Danh Mục cat-fashion",
       "eventGroupId": "f28dc6e3-006d-4bcc-968f-33b18294fa67",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
@@ -5218,7 +5218,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "98fc2d37-8e0a-490a-9e77-cee48151d20f",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -5248,7 +5248,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "ec13cd08-49ae-4c58-a4b4-574248eef8b8",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -5278,7 +5278,7 @@
       "itemListId": "list-cat-appliances",
       "itemListName": "Danh Mục cat-appliances",
       "eventGroupId": "eb769e23-d2d4-4b78-9a51-465512f76850",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -5308,7 +5308,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "a810ca01-4d87-40dc-987a-0a1eb1b68029",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -5338,7 +5338,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "e9076139-c4a6-4d7d-9044-596ab635d1c5",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -5368,7 +5368,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "17c988b0-6926-4ce1-bd7f-bacbc5e922ec",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -5398,7 +5398,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "18915509-ce26-4a41-964d-fe6f9e10dfec",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -5428,7 +5428,7 @@
       "itemListId": "list-cat-electronics",
       "itemListName": "Danh Mục cat-electronics",
       "eventGroupId": "6cd2db9c-2ea1-451b-881a-880e45025d45",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
@@ -5458,7 +5458,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "a35e7209-6e7b-4555-9b82-38626152a0bb",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
@@ -5488,7 +5488,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "c53184c8-c78a-4a54-8830-7767a7cf480f",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -5518,7 +5518,7 @@
       "itemListId": "list-cat-home",
       "itemListName": "Danh Mục cat-home",
       "eventGroupId": "d66c7f11-70fd-464b-9226-3e89c50f2c03",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
@@ -5548,7 +5548,7 @@
       "itemListId": "list-cat-sports",
       "itemListName": "Danh Mục cat-sports",
       "eventGroupId": "86ad988c-03b3-4340-b612-168640599dce",
-      "shippingTier": "SPX_STANDARD",
+      "shippingTier": "STANDARD",
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",

@@ -58,7 +58,7 @@ func TestVoucherServiceEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reserve reject: %v", err)
 	}
-	if rej.GetValid() || rej.GetRefusal() == 0 {
+	if rej.GetValid() || rej.GetRefusal() != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND {
 		t.Fatalf("expected rejection with reason, got %+v", rej)
 	}
 }

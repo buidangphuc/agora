@@ -26,7 +26,7 @@ from .session_flow import (
 )
 from .stack_flow import stop_container, wait_for_gateway, wait_for_search
 from .tracking_flow import consume_tracking_events, tracking_event_type
-from .wallet_flow import request_seller_payout_via_api, settle_seeded_order_to_seller
+from .wallet_flow import request_seller_payout_via_api
 
 __all__ = [
     "admin_url",
@@ -44,7 +44,6 @@ __all__ = [
     "toggle_favorite_via_api",
     "verify_seller",
     "request_seller_payout_via_api",
-    "settle_seeded_order_to_seller",
     "consume_tracking_events",
     "tracking_event_type",
     "set_checkout_flag",

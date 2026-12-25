@@ -4,21 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import {
-  createReferralCode,
-  getMyReferral,
-  redeemReferral,
-} from "@/lib/gateway/referral";
+import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
 import { createShareLink } from "@/lib/gateway/sharing";
 
 import {
   createReferralInviteLinkAction,
-  ensureReferralCodeAction,
   redeemReferralAction,
 } from "./actions";
 
 vi.mock("@/lib/gateway/referral", () => ({
-  createReferralCode: vi.fn(),
   getMyReferral: vi.fn(),
   redeemReferral: vi.fn(),
 }));
@@ -27,25 +21,6 @@ vi.mock("@/lib/gateway/sharing", () => ({ createShareLink: vi.fn() }));
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
 
 beforeEach(() => vi.clearAllMocks());
-
-describe("ensureReferralCodeAction", () => {
-  it("returns the new code and revalidates the referral page", async () => {
-    vi.mocked(createReferralCode).mockResolvedValue("ABC123");
-    await expect(ensureReferralCodeAction()).resolves.toEqual({
-      ok: true,
-      data: { code: "ABC123" },
-    });
-    expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
-  });
-
-  it("resolves with { ok: false, error } on a gateway error", async () => {
-    vi.mocked(createReferralCode).mockRejectedValue(new Error("down"));
-    await expect(ensureReferralCodeAction()).resolves.toEqual({
-      ok: false,
-      error: GENERIC,
-    });
-  });
-});
 
 describe("redeemReferralAction", () => {
   it("rejects an empty code without calling the gateway", async () => {

@@ -25,7 +25,7 @@ var managedKeys = []string{
 	"OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "OUTBOX_PURGE_RETENTION", "OUTBOX_PURGE_INTERVAL",
 	"UPSTREAM_AUDIT_ADDR", "IDENTITY_EVENTS_TOPIC", "JWT_PRIVATE_KEY", "JWT_KID", "JWKS_HTTP_PORT",
 	"JWT_TTL_SECONDS", "REFRESH_TOKEN_HMAC_SECRET", "SEED_ADMIN_ENABLED", "SEED_ADMIN_USERNAME", "SEED_ADMIN_PASSWORD",
-	"PASSWORD_RESET_EXPOSE_TOKEN", "SESSION_RETENTION", "LOGIN_HISTORY_RETENTION", "SESSION_SWEEP_INTERVAL",
+	"SESSION_RETENTION", "LOGIN_HISTORY_RETENTION", "SESSION_SWEEP_INTERVAL",
 	"SESSION_SWEEP_BATCH_SIZE", "JWT_SECRET", "DATABASE_ENABLED", "KAFKA_ENABLED", "OUTBOX_ENABLED",
 	"OUTBOX_MAX_ATTEMPTS", "OUTBOX_CLAIM_LOCK_SECONDS", "SESSION_SWEEP_ENABLED",
 	"UPSTREAM_CALL_TIMEOUT_SECONDS", "SHUTDOWN_GRACE_SECONDS", "MOCK_DATA",
@@ -367,28 +367,6 @@ func TestLoadMigrateNeedsOnlyDatabase(t *testing.T) {
 	mustContain(t, err, "DATABASE_URL")
 }
 
-// Scenario: The reset token is never exposed in a deployed ENV
-func TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd(t *testing.T) {
-	localEnv(t)
-	if got := valueByEnv(t, mustLoad(t), "PASSWORD_RESET_EXPOSE_TOKEN"); got != false {
-		t.Fatalf("PASSWORD_RESET_EXPOSE_TOKEN default = %v, want false", got)
-	}
-	for _, env := range []string{"staging", "stage", "prod", "production", "Production"} {
-		strictEnv(t, env)
-		t.Setenv("PASSWORD_RESET_EXPOSE_TOKEN", "true")
-		_, err := config.Load()
-		mustContain(t, err, "PASSWORD_RESET_EXPOSE_TOKEN")
-	}
-	for _, env := range []string{"local", "test"} {
-		localEnv(t)
-		t.Setenv("ENV", env)
-		t.Setenv("PASSWORD_RESET_EXPOSE_TOKEN", "true")
-		if got := valueByEnv(t, mustLoad(t), "PASSWORD_RESET_EXPOSE_TOKEN"); got != true {
-			t.Errorf("ENV=%s flag = %v, want true", env, got)
-		}
-	}
-}
-
 // Scenario: Seed admin keeps its guard
 func TestSeedAdminValidation(t *testing.T) {
 	cases := []struct {
@@ -476,13 +454,13 @@ func TestStrictEnvRefusesDevSigningKey(t *testing.T) {
 // Scenario: Every strict refusal of one load is reported together
 func TestStrictEnvReportsAllRefusals(t *testing.T) {
 	strictEnv(t, "staging")
-	t.Setenv("PASSWORD_RESET_EXPOSE_TOKEN", "true")
+	t.Setenv("GRPC_REFLECTION_ENABLED", "true")
 	t.Setenv("JWT_PRIVATE_KEY", committedDevPEM(t))
 	t.Setenv("JWT_KID", devKID)
 	t.Setenv("KAFKA_BROKERS", "")
 	t.Setenv("LOG_KEY_FP_SECRET", "")
 	_, err := config.Load()
-	mustContain(t, err, "PASSWORD_RESET_EXPOSE_TOKEN", "refusing to start", "KAFKA_BROKERS", "LOG_KEY_FP_SECRET")
+	mustContain(t, err, "GRPC_REFLECTION_ENABLED", "refusing to start", "KAFKA_BROKERS", "LOG_KEY_FP_SECRET")
 }
 
 // Scenario: .env.example matches the declared keys

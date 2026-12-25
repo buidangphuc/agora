@@ -13,6 +13,7 @@ const (
 	ReasonFundsOnHold          = "FUNDS_ON_HOLD"
 	ReasonInsufficientBalance  = "INSUFFICIENT_BALANCE"
 	ReasonSellerBalanceShort   = "SELLER_BALANCE_SHORT"
+	ReasonMethodDisabled       = "PAYMENT_METHOD_DISABLED"
 	ReasonPayoutNotPending     = "PAYOUT_NOT_PENDING"
 )
 

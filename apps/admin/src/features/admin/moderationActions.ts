@@ -13,7 +13,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ModerateListingActionResult =
   | { ok: true; message: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code?: "not_found" };
 
 const PATH = "/admin/listings";
 const MAX_NOTE = 500;
@@ -66,7 +66,11 @@ export async function moderateListingAction(
     case "forbidden":
       return fail(PERM);
     case "not_found":
-      return fail("Tin đăng không còn tồn tại.");
+      return {
+        ok: false,
+        code: "not_found",
+        error: "Tin đăng không còn tồn tại.",
+      };
     case "failed_precondition":
       return fail(
         "Trạng thái hiện tại của tin đăng không cho phép thao tác này.",

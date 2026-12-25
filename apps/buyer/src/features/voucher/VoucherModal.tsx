@@ -68,7 +68,7 @@ export function VoucherModal({
   }
 
   async function handleApply() {
-    const trimmed = code.trim().toUpperCase();
+    const trimmed = code.trim();
     if (!trimmed) return;
     setError("");
     await apply.run(async () => {

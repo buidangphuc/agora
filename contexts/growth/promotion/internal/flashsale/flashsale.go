@@ -188,8 +188,8 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 	c.ID = store.NewID()
 	ev := auditx.Event{
 		ActorID:    p.CallerID,
-		Action:     "flash_sale.admin_create",
-		TargetType: "flash_sale",
+		Action:     auditx.ActionFlashSaleAdminCreate,
+		TargetType: auditx.TargetFlashSale,
 		TargetID:   c.ID,
 		Metadata:   map[string]string{"listing_id": listingID},
 	}

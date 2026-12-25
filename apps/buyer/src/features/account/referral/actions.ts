@@ -9,11 +9,7 @@ import {
   fail,
   ok,
 } from "@/lib/action-result";
-import {
-  createReferralCode,
-  getMyReferral,
-  redeemReferral,
-} from "@/lib/gateway/referral";
+import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
 import { createShareLink } from "@/lib/gateway/sharing";
 import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 
@@ -35,18 +31,6 @@ export async function createReferralInviteLinkAction(): Promise<
     return ok({ shortCode });
   } catch {
     return fail(INVITE_LINK_ERROR);
-  }
-}
-
-export async function ensureReferralCodeAction(): Promise<
-  ActionResult<{ code: string }>
-> {
-  try {
-    const code = await createReferralCode();
-    revalidatePath("/account/referral");
-    return ok({ code });
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 

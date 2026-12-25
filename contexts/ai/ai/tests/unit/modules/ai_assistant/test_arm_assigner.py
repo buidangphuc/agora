@@ -189,6 +189,7 @@ async def test_out_of_range_or_invalid_attachment_is_ignored_whole_unassigned():
         {"prompt_version": "3"},
         {"model_target": 5},
         {"guard_config": {"price": {"mode": "hold", "safe_answer": ""}}},
+        {"guard_config": {"return": {"mode": "flag", "safe_answer": "x"}}},
         {"model_target": "openai:fake-b", "retrieval": {"max_cards": 50}},
         "not json {",
         "[1,2]",

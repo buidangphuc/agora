@@ -51,6 +51,7 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: listing.ErrStockInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: listing.ErrVariantPriceInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: objects.ErrContentTypeNotAllowed, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: objects.ErrImageSizeInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrReservationMismatch, Code: codes.FailedPrecondition, Message: msgReusedID},
 		grpcx.Rule{Target: listing.ErrTransitionNotAllowed, Code: codes.FailedPrecondition, Message: msgStatusDecide},
 		grpcx.Rule{Target: listing.ErrForbidden, Code: codes.PermissionDenied},

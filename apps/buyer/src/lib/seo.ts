@@ -47,3 +47,46 @@ export function pageMetadata(input: {
     ...(product ? { other: { "og:type": "product" } } : {}),
   };
 }
+
+export function productJsonLd(input: {
+  title: string;
+  description: string;
+  path: string;
+  images: string[];
+  price: number;
+  inStock: boolean;
+  rating: { averageRating: number; reviewCount: number };
+}): string {
+  const url = absoluteUrl(input.path);
+  const product = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: input.title,
+    description: clip(input.description),
+    ...(input.images.length > 0
+      ? {
+          image: input.images.map((src) =>
+            src.startsWith("/") ? absoluteUrl(src) : src,
+          ),
+        }
+      : {}),
+    url,
+    offers: {
+      "@type": "Offer",
+      url,
+      price: input.price,
+      priceCurrency: "VND",
+      availability: `https://schema.org/${input.inStock ? "InStock" : "OutOfStock"}`,
+    },
+    ...(input.rating.reviewCount > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: input.rating.averageRating,
+            reviewCount: input.rating.reviewCount,
+          },
+        }
+      : {}),
+  };
+  return JSON.stringify(product).replace(/</g, "\\u003c");
+}

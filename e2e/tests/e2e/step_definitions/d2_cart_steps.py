@@ -10,7 +10,7 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from tests.e2e.support import d2_support as d2
-from tests.e2e.support.voucher_seed import ensure_known_voucher
+from tests.e2e.support.voucher_seed import ensure_known_voucher, seed_refused_voucher
 from tests.e2e.support.world import World
 
 REPO = Path(__file__).resolve().parents[4]
@@ -163,6 +163,23 @@ def voucher_applied(world: World) -> None:
     )
     assert digits(page.get_by_test_id("voucher-discount").inner_text()) == discount
     assert digits(page.get_by_test_id("order-total").inner_text()) == shop["price"] - discount
+
+
+@given(parsers.parse('a platform voucher that is refused as "{kind}"'))
+def refused_voucher(world: World, kind: str) -> None:
+    world.state.extra["d2_refused_code"] = seed_refused_voucher(kind)
+
+
+@when("the d2 buyer applies that code in the voucher modal")
+def apply_refused_code(world: World) -> None:
+    apply_code(world, world.state.extra["d2_refused_code"])
+
+
+@then(parsers.parse('the voucher modal stays open with the refusal "{text}"'))
+def refused_in_modal(world: World, text: str) -> None:
+    dialog = world.page.get_by_role("dialog")
+    expect(dialog.get_by_text(text, exact=True)).to_be_visible(timeout=timeouts.DEFAULT)
+    assert "voucher=" not in world.page.url, world.page.url
 
 
 # ── Empty cart, skeleton and layout shift ────────────────────────────────

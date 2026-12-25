@@ -18,6 +18,8 @@ const PRIVATE_LAYOUTS: { segment: string; file: string }[] = [
     "login",
     "register",
     "verify-email",
+    "forgot-password",
+    "reset-password",
   ].map((s) => ({ segment: s, file: join(SHOP, s, "layout.tsx") })),
   { segment: "(checkout)", file: join(APP_DIR, "(checkout)", "layout.tsx") },
 ];

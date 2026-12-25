@@ -119,8 +119,8 @@ func (s *ReportService) ResolveReport(ctx context.Context, adminID, id string, s
 	}
 	err = s.gate.Do(ctx, auditx.Event{
 		ActorID:    adminID,
-		Action:     "report.resolve",
-		TargetType: "report",
+		Action:     auditx.ActionReportResolve,
+		TargetType: auditx.TargetReport,
 		TargetID:   id,
 		Metadata:   map[string]string{"status": string(status), "listing_id": existing.TargetID, "resolution_note": note},
 	}, func(ctx context.Context) error {

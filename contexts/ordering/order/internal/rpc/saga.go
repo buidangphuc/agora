@@ -97,7 +97,7 @@ func (h *OrderHandler) ForceFailSaga(ctx context.Context, req *orderv1.ForceFail
 	}
 	var cancelled order.CancelResult
 	err = h.gate.Do(ctx, auditx.Event{
-		ActorID: principal.ID, Action: "order.force_fail", TargetType: "order", TargetID: req.GetOrderId(),
+		ActorID: principal.ID, Action: auditx.ActionOrderForceFail, TargetType: auditx.TargetOrder, TargetID: req.GetOrderId(),
 		Metadata: map[string]string{"fail_step": auditStep},
 	}, func(ctx context.Context) error {
 		var cerr error

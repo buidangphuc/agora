@@ -75,3 +75,7 @@ services:
   payment:
     environment:
       PAYOUT_HOLD_WINDOW: 20s
+
+  analytics:
+    environment:
+      PARQUET_EXPORT_INTERVAL_SECONDS: "15"

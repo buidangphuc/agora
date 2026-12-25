@@ -618,6 +618,7 @@ func TestQ7_MissingPrincipalScopeNoteIsCaught(t *testing.T) {
 const (
 	rejectEnum = "TYPE_ENUM .platform.referral.v1.ReferralRejectReason"
 	statusEnum = "TYPE_ENUM .platform.referral.v1.ReferralRewardStatus"
+	rewardEnum = "TYPE_ENUM .platform.referral.v1.ReferralRewardReason"
 )
 
 // Scenario: Q7 referral welcome contract: Referral enums have fixed names and numbers
@@ -634,6 +635,10 @@ func TestQ7_ReferralEnumsHaveFixedNamesAndNumbers(t *testing.T) {
 		"REFERRAL_REWARD_STATUS_PENDING":     1,
 		"REFERRAL_REWARD_STATUS_RELEASED":    2,
 		"REFERRAL_REWARD_STATUS_VOID":        3,
+	})
+	assertEnum(t, f, "ReferralRewardReason", map[string]int{
+		"REFERRAL_REWARD_REASON_UNSPECIFIED":         0,
+		"REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER": 1,
 	})
 }
 
@@ -656,7 +661,7 @@ func TestQ7_RewardAndSummaryAdditionsAreFixed(t *testing.T) {
 	assertMessageFields(t, f, map[string]map[string]string{
 		"ReferralReward": {
 			"id": "1 " + str, "amount": "2 " + i64, "reason": "3 " + str, "created_at": "4 " + tsType,
-			"status": "5 " + statusEnum, "release_at": "6 " + tsType,
+			"status": "5 " + statusEnum, "release_at": "6 " + tsType, "reward_reason": "7 " + rewardEnum,
 		},
 		"GetMyReferralResponse": {
 			"code": "1 " + str, "invited_count": "2 " + i64, "rewards_total": "3 " + i64,

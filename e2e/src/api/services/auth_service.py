@@ -10,7 +10,7 @@ from __future__ import annotations
 from src.constants import gateway_endpoints as ep
 from src.constants import legal_versions as legal
 
-from .base_service import BaseService
+from .base_service import BaseService, GatewayError
 
 
 class AuthService(BaseService):
@@ -22,7 +22,9 @@ class AuthService(BaseService):
                 {"username": username, "password": password, "role": role, **legal.versions()},
             )
             return _token(data)
-        except Exception:  # noqa: BLE001 - account may already exist; fall back to login
+        except GatewayError as e:
+            if e.status != 409:
+                raise
             return self.login(username, password)
 
     def login(self, username: str, password: str) -> str:

@@ -14,7 +14,7 @@ export interface ReportItem {
   reason: ModerationReason;
   note: string;
   reporterId: string;
-  status: "open" | "actioned" | "dismissed";
+  status: "open" | "actioned" | "dismissed" | "unknown";
   createdAt: string;
   resolutionNote: string;
 }

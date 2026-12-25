@@ -158,6 +158,7 @@ describe("submitLabelAction", () => {
     const res = await submitLabelAction(base);
     expect(res.ok).toBe(false);
     if (res.ok) return;
+    expect(res.code).toBe("task_gone");
     expect(res.error).toBe("Nhiệm vụ không còn khả dụng");
     expect(nextTask).toHaveBeenCalledTimes(1);
     expect(submitLabel).toHaveBeenCalledTimes(1);

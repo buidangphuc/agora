@@ -316,6 +316,33 @@ func TestPaymentReminderEnvelopeMatchesContract(t *testing.T) {
 	assert.True(t, due.Equal(ev.GetPaymentDueAt().AsTime()))
 }
 
+func TestShipReminderEnvelopeMatchesContract(t *testing.T) {
+	shipBy := time.Date(2026, 10, 9, 9, 30, 0, 0, time.UTC)
+	sent := shipBy.Add(time.Minute)
+	order := sampleOrder()
+	order.ShipBy, order.ShipReminderSentAt = &shipBy, &sent
+
+	row, err := events.BuildShipReminderOutboxRow(order)
+	require.NoError(t, err)
+	assert.Equal(t, "order-123", row.AggregateID, "key = order id")
+	assert.Equal(t, "Order", row.AggregateType)
+	assert.Equal(t, "platform.order.v1.OrderShipReminder", row.EventType)
+
+	var ev orderv1.OrderShipReminder
+	env := decodeEnvelope(t, row.Payload, &ev)
+	assert.Equal(t, row.EventType, env.GetType())
+	assert.Equal(t, row.EventID, env.GetEventId())
+	assert.True(t, sent.Equal(env.GetOccurredAt().AsTime()))
+	assert.Equal(t, "order-123", ev.GetOrderId())
+	assert.Equal(t, order.SellerID, ev.GetSellerId())
+	assert.True(t, shipBy.Equal(ev.GetShipBy().AsTime()))
+
+	again, err := events.BuildShipReminderOutboxRow(order)
+	require.NoError(t, err)
+	assert.Equal(t, row.EventID, again.EventID, "event id is stable per order")
+	assert.NotEqual(t, events.OrderPaymentReminderEventID("order-123"), row.EventID)
+}
+
 // Scenario: Order expiry: Repeated sweeps never repeat the reminder
 func TestPaymentReminderEventIDIsDeterministicPerOrder(t *testing.T) {
 	assert.Equal(t, events.OrderPaymentReminderEventID("a"), events.OrderPaymentReminderEventID("a"))

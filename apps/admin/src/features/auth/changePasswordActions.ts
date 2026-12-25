@@ -17,6 +17,7 @@ import {
   refreshCookieOptions,
   sessionCookieNames,
 } from "@/lib/gateway/session-cookie";
+import { errorReason } from "@fe-platform/contract/errors";
 import { clientContextFrom } from "@fe-platform/gateway-server";
 
 export type ChangePasswordResult =
@@ -82,17 +83,18 @@ export async function changePasswordAction(
       newPassword,
     });
   } catch (err) {
+    if (errorReason(err, "identity") === "CURRENT_PASSWORD_WRONG") {
+      return fieldFail({ oldPassword: "Mật khẩu hiện tại không đúng" });
+    }
     if (err instanceof ConnectError) {
       if (err.code === Code.PermissionDenied) {
         return { ok: false, error: FORBIDDEN };
       }
       if (err.code === Code.Unauthenticated) return redirect("/login");
       if (err.code === Code.InvalidArgument) {
-        return /old|current/i.test(err.rawMessage)
-          ? fieldFail({ oldPassword: "Mật khẩu hiện tại không đúng" })
-          : fieldFail({
-              newPassword: "Mật khẩu mới không đáp ứng yêu cầu bảo mật",
-            });
+        return fieldFail({
+          newPassword: "Mật khẩu mới không đáp ứng yêu cầu bảo mật",
+        });
       }
     }
     return { ok: false, error: GENERAL_ERROR };

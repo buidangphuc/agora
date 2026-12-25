@@ -91,6 +91,9 @@ func (r *InMemoryReferralRepo) GetCodeByUser(_ context.Context, userID string) (
 func (r *InMemoryReferralRepo) CreateCode(_ context.Context, userID, code string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.erased[userID] {
+		return "", store.ErrUserErased
+	}
 	if existing, ok := r.codeByUser[userID]; ok {
 		return existing, nil
 	}
@@ -186,12 +189,12 @@ func (r *InMemoryReferralRepo) ListRewards(_ context.Context, userID string, lim
 	out := make([]*referralv1.ReferralReward, 0, end-offset)
 	for _, rw := range mine[offset:end] {
 		out = append(out, &referralv1.ReferralReward{
-			Id:        rw.ID,
-			Amount:    rw.AmountXU,
-			Reason:    rw.Reason,
-			CreatedAt: timestamppb.New(rw.CreatedAt),
-			Status:    store.RewardStatusProto(rw.Status),
-			ReleaseAt: timestamppb.New(rw.ReleaseAt),
+			Id:           rw.ID,
+			Amount:       rw.AmountXU,
+			CreatedAt:    timestamppb.New(rw.CreatedAt),
+			Status:       store.RewardStatusProto(rw.Status),
+			RewardReason: store.RewardReasonProto(rw.Reason),
+			ReleaseAt:    timestamppb.New(rw.ReleaseAt),
 		})
 	}
 	return out, nil
@@ -251,6 +254,9 @@ func (r *InMemoryReferralRepo) addReferral(referrer, referee, code string, at ti
 func (r *InMemoryReferralRepo) Redeem(_ context.Context, in store.RedeemInput) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.erased[in.RefereeID] {
+		return store.ErrUserErased
+	}
 	owner, ok := r.userByCode[in.Code]
 	if !ok {
 		return store.ErrCodeNotFound

@@ -68,8 +68,8 @@ func (s *Service) UpdateCampaign(ctx context.Context, p UpdateCampaignParams) (s
 	var updated store.FlashSaleCampaign
 	ev := auditx.Event{
 		ActorID:    p.ActorID,
-		Action:     "campaign.update",
-		TargetType: "flash_sale",
+		Action:     auditx.ActionCampaignUpdate,
+		TargetType: auditx.TargetFlashSale,
 		TargetID:   p.CampaignID,
 	}
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {

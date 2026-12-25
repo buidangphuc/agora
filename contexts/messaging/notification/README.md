@@ -5,7 +5,7 @@ back-in-stock alert subscriptions, and per-user notification preferences. It als
 Kafka consumers that turn domain events into inbox notifications, and a fourth that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
-It also delivers account mails (the link that confirms an email address) through a sender port. The only
+It also delivers account mails (the links that confirm an email address and reset a password) through a sender port. The only
 adapter is the mock `mail`, which writes to the table `mock_mails`; no real email, push or SMS exists.
 
 ## Contract
@@ -54,23 +54,23 @@ Consumed only (it produces no events except dead-letter records). Each record va
 
 | Topic | Envelope `type` | Effect | DLQ |
 |---|---|---|---|
-| `listing.events` | `platform.listing.v1.ListingChanged`; `platform.listing.v1.ListingStockChanged` | `ListingChanged` self-diffs the snapshot against the stored last-seen price and stock. A price decrease notifies `PRICE_DROP` subscribers; a stock move from 0 to positive notifies `BACK_IN_STOCK` subscribers. A first-ever snapshot (no prior) never fires. `ListingStockChanged` (caused by orders) only stores the last-seen stock, creating the baseline for an unseen listing, and never fires back-in-stock, so only a seller edit that takes stock from 0 to positive alerts. It also sends the owner one `SYSTEM` low-stock notification when stock falls to `LOW_STOCK_THRESHOLD` or below, re-armed when stock rises above it (state in `listing_low_stock_state`). | `listing.events.dlq` |
+| `listing.events` | `platform.listing.v1.ListingChanged`; `platform.listing.v1.ListingStockChanged` | `ListingChanged` self-diffs the snapshot against the stored last-seen price and stock. A price decrease notifies `PRICE_DROP` subscribers; a stock move from 0 to positive notifies `BACK_IN_STOCK` subscribers. A first-ever snapshot (no prior) never fires. `ListingStockChanged` (caused by orders) only stores the last-seen stock, creating the baseline for an unseen listing, and never fires back-in-stock, so only a seller edit that takes stock from 0 to positive alerts. It also sends the owner one `SYSTEM` low-stock notification when stock falls to `LOW_STOCK_THRESHOLD` or below, re-armed when stock rises above it (state in `listing_low_stock_state`). A `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` and a newer `moderation.decided_at` than the stored one sends the owner one `SYSTEM` notice with the reason and the link `/seller/{listing_id}/edit`; the reason `seller_enforcement` sends none, and a decision without a `seller_id` is ignored (state in `listing_decision_seen`). | `listing.events.dlq` |
 | `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. | `chat.events.dlq` |
 | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the Vietnamese text (`internal/mail/template.go`) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
-| `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with carrier and tracking code. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
+| `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the carrier and the tracking code; without a code the body names the order instead. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
-`OrderPaymentReminder`, `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
+`OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
 `ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
-The payment deadline, the return deadline and the ship-by date of a new order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
+The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
 missing ids) goes to the DLQ at once. Chat and order notifications honour the recipient's `type_enabled` pref (a type
-with no stored setting counts as enabled). Listing alerts and the low-stock notification do not check prefs.
+with no stored setting counts as enabled). Listing alerts, the low-stock notification and the moderation notice do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
 transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
@@ -80,7 +80,7 @@ The consumers always start with the service. Brokers are shared by all five; top
 ## Data
 
 Database `notification_db` on the shared Postgres (user `notification_svc`). Migrations
-`0001_init` and `0002_mock_mails` in `internal/store/migrations` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
+`0001_init`, `0002_mock_mails` and `0003_listing_decision_seen` in `internal/store/migrations` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
 `notification-migrate` job in `infra/compose/services.yaml` applies it (`server migrate up`) before the service starts.
 
 | Table | Notes |
@@ -91,6 +91,7 @@ Database `notification_db` on the shared Postgres (user `notification_svc`). Mig
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
 | `mock_mails` | Mails of the mock sender: `user_id`, `to_address`, `subject`, `body` (holds a live link), `created_at`. Deleted after 24 hours (at start and hourly) and on erasure. |
 | `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
+| `listing_decision_seen` | Per listing: `decided_at` of the last moderation decision the seller was told about. Deleted with the listing. |
 
 Notification ids are `noti_` and alert ids `alert_` followed by a full UUID.
 
@@ -172,7 +173,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (153 features: 6 `automated`, 147 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (171 features: 8 `automated`, 163 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
@@ -187,7 +188,7 @@ to exist.
 
 ## Known gaps
 
-- **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending.
+- **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending and nobody can reset a password.
 - **No digest delivery.** `digest_freq` is stored and `BundleDigest` (`internal/prefs`) / `ListUsersByDigestFreq`
   exist, but nothing calls them: no scheduler runs and no digest notification is ever produced.
 - **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.

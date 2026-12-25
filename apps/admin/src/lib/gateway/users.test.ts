@@ -84,6 +84,19 @@ describe("listUsers gateway wrapper", () => {
     },
   );
 
+  it.each([Pb.UNSPECIFIED, 99 as Pb])(
+    "never shows the unknown status %s as an active account",
+    async (status) => {
+      stubAdmin(
+        vi.fn().mockResolvedValue({
+          users: [{ id: "u1", username: "an01", roles: [], status }],
+        }),
+      );
+      const res = await listUsers({ query: "" }, "");
+      expect(res.status === "ok" && res.users[0].status).toBe("unknown");
+    },
+  );
+
   it("maps users and next cursor (Users UI: Search is forwarded as typed fields)", async () => {
     stubAdmin(
       vi.fn().mockResolvedValue({

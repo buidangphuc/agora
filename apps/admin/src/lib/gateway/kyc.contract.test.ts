@@ -1,11 +1,12 @@
 import { Timestamp } from "@bufbuild/protobuf";
-import { createRouterTransport } from "@connectrpc/connect";
+import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import {
   KycDocumentType,
   KycRejectReason,
 } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { expect, it, vi } from "vitest";
 
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
 import {
   type ListKycSubmissionsRequest,
@@ -20,7 +21,7 @@ vi.mock("@connectrpc/connect-node", () => ({
 }));
 vi.mock("./session.js", () => ({ getToken: () => "test-token" }));
 
-import { listKycSubmissions } from "./kyc.js";
+import { getKycDocumentUrl, listKycSubmissions, reviewKyc } from "./kyc.js";
 
 it("listKycSubmissions reads a generated response", async () => {
   const requests: ListKycSubmissionsRequest[] = [];
@@ -70,4 +71,33 @@ it("listKycSubmissions reads a generated response", async () => {
   expect(requests.map((r) => r.toJson())).toEqual([
     { status: "VERIFICATION_STATUS_PENDING", page: { pageSize: 20 } },
   ]);
+});
+
+it("KYC queue: A replaced document leaves only the rejection - reads DOCUMENT_CHANGED from the refusal of verification", async () => {
+  const refuse = (reason: string) => () => {
+    throw new ConnectError("refused", Code.FailedPrecondition, undefined, [
+      new ErrorInfo({ reason, domain: "verification" }),
+    ]);
+  };
+  const serve = (reason: string) => {
+    wire.transport = createRouterTransport(({ service }) => {
+      service(VerificationService, {
+        getKycDocumentUrl: refuse(reason),
+        reviewKyc: refuse(reason),
+      });
+    });
+  };
+
+  serve("DOCUMENT_CHANGED");
+  expect(await getKycDocumentUrl("k-1", 0)).toEqual({
+    status: "document_changed",
+  });
+  expect(await reviewKyc("k-1", "approve", "")).toEqual({
+    status: "document_changed",
+  });
+
+  serve("ANOTHER_REASON");
+  expect(await reviewKyc("k-1", "approve", "")).toEqual({
+    status: "failed_precondition",
+  });
 });

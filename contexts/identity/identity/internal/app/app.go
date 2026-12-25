@@ -167,9 +167,10 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		cancel()
 	}
 
+	resets := identity.NewPasswordResets(users, logger)
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	rpc.Register(srv, rpc.Handlers{
-		Auth:    rpc.NewAuthHandler(svc).WithLogger(logger).WithExposeResetToken(s.PasswordReset.ExposeToken),
+		Auth:    rpc.NewAuthHandler(svc).WithLogger(logger).WithPasswordResets(resets),
 		Address: rpc.NewAddressHandler(store.NewPostgresAddressRepository(pool), logger),
 		Session: rpc.NewSessionHandler(sessions, logger).WithTokenTTL(ttl),
 		Profile: rpc.NewProfileHandler(users, logger),
@@ -250,7 +251,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 				OnShutdown:    []func(){health.Drain},
 				Closers:       []func(context.Context) error{stack.Close},
 				Logger:        logger,
-			}, health, jwks, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, erase))
+			}, health, jwks, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, resets, purge, sweep, erase))
 		},
 	}, nil
 }

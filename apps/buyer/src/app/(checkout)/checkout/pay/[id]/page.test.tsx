@@ -1,3 +1,5 @@
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -146,6 +148,37 @@ describe("/checkout/pay/[id]", () => {
     expect(
       screen.getByRole("button", { name: "Thanh toán thành công" }),
     ).toBeEnabled();
+  });
+
+  it("shows a refused payment method with a link to the order", async () => {
+    vi.mocked(getPayment).mockResolvedValue(null);
+    vi.mocked(createPayment).mockRejectedValue(
+      new ConnectError("raw server text", Code.FailedPrecondition, undefined, [
+        new ErrorInfo({ reason: "PAYMENT_METHOD_DISABLED", domain: "payment" }),
+      ]),
+    );
+    expect(await outcome()).toBeNull();
+    expect(
+      screen.getByText(
+        "Phương thức thanh toán của đơn hàng hiện không khả dụng.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem đơn hàng" })).toHaveAttribute(
+      "href",
+      "/account/orders/order-12345678",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Thanh toán thành công" }),
+    ).toBeNull();
+    expect(document.body.textContent).not.toContain("raw server text");
+  });
+
+  it("leaves every other payment failure to the error page", async () => {
+    vi.mocked(getPayment).mockResolvedValue(null);
+    vi.mocked(createPayment).mockRejectedValue(
+      new ConnectError("payment is down", Code.Unavailable),
+    );
+    await expect(outcome()).rejects.toThrow("payment is down");
   });
 
   it("failed transaction is reused and the order is kept", async () => {

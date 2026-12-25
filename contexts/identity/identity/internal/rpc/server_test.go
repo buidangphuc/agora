@@ -64,7 +64,7 @@ func startServerWithSessions(
 	logger := discardLogger()
 	authSvc := newSvc(t, userRepo, sessionRepo)
 	conn := startWire(t, rpc.Handlers{
-		Auth:    rpc.NewAuthHandler(authSvc).WithExposeResetToken(true),
+		Auth:    rpc.NewAuthHandler(authSvc),
 		Address: rpc.NewAddressHandler(addrRepo, logger),
 		Session: rpc.NewSessionHandler(sessionRepo, logger),
 	}, logger)
@@ -207,20 +207,9 @@ func TestPasswordManagement_E2E(t *testing.T) {
 		t.Fatalf("want pwd_user, got %s", loginResp.GetResult().GetUsername())
 	}
 
-	// 4. Request password reset
-	reqResetResp, err := authClient.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{
-		Username: "pwd_user",
-	})
-	if err != nil {
-		t.Fatalf("RequestPasswordReset: %v", err)
-	}
-	if reqResetResp.GetResetToken() == "" {
-		t.Fatal("expected non-empty reset token")
-	}
-
-	// 5. Reset password
+	// 4. Reset password
 	resetResp, err := authClient.ResetPassword(ctx, &identityv1.ResetPasswordRequest{
-		Token:       reqResetResp.GetResetToken(),
+		Token:       mintResetToken(t, userRepo, userID),
 		NewPassword: "resetpassword789",
 	})
 	if err != nil {
@@ -230,7 +219,7 @@ func TestPasswordManagement_E2E(t *testing.T) {
 		t.Fatal("expected ResetPassword success=true")
 	}
 
-	// 6. Login with reset password
+	// 5. Login with reset password
 	loginResetResp, err := authClient.Login(ctx, &identityv1.LoginRequest{
 		Username: "pwd_user",
 		Password: "resetpassword789",

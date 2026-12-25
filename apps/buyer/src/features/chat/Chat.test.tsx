@@ -538,6 +538,137 @@ describe("ChatView long thread", () => {
   });
 });
 
+describe("Chat live refresh", () => {
+  const message = (id: string, content: string, threadId = "t1") => ({
+    ...(messages[0] as ViewChatMessage),
+    id,
+    threadId,
+    content,
+  });
+  const other = { ...thread, id: "t2", listingTitle: "Laptop B" };
+  const count = (text: string) => screen.queryAllByText(text).length;
+
+  function deferred<T>() {
+    let resolve: (value: T) => void = () => {};
+    const promise = new Promise<T>((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  }
+
+  function chat(list: ViewChatMessage[]) {
+    return (
+      <Chat
+        threads={[thread, other]}
+        activeThread={thread}
+        initialMessages={list}
+        currentUserId={BUYER}
+      />
+    );
+  }
+
+  async function refreshWith(list: ViewChatMessage[]) {
+    vi.mocked(fetchThreadMessagesAction).mockResolvedValueOnce({
+      messages: list,
+      olderCursor: "",
+    });
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+  }
+
+  async function sendText(value: string) {
+    const answer = deferred<{ ok: boolean; messageId?: string }>();
+    vi.mocked(sendMessageAction).mockReturnValueOnce(answer.promise as never);
+    type(value);
+    const form = composer().closest("form");
+    if (!form) throw new Error("no composer form");
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    return (result: { ok: boolean; messageId?: string }) =>
+      act(async () => answer.resolve(result));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps a sent message through refreshes until the server copy arrives", async () => {
+    const first = message("m1", "tin một");
+    render(chat([first]));
+    const confirmSend = await sendText("tin của tôi");
+    expect(count("tin của tôi")).toBe(1);
+
+    const reply = message("m2", "tin hai");
+    await refreshWith([first, reply]);
+    expect(count("tin hai")).toBe(1);
+    expect(count("tin của tôi")).toBe(1);
+
+    await confirmSend({ ok: true, messageId: "m3" });
+    await refreshWith([first, reply]);
+    expect(count("tin của tôi")).toBe(1);
+
+    await refreshWith([first, reply, message("m3", "tin của tôi")]);
+    expect(count("tin của tôi")).toBe(1);
+    await refreshWith([first, reply, message("m3", "đã xóa")]);
+    expect(count("tin của tôi")).toBe(0);
+  });
+
+  it("shows a message once when its server copy arrives before the confirmation", async () => {
+    const first = message("m1", "tin một");
+    render(chat([first]));
+    const confirmSend = await sendText("tin của tôi");
+    await refreshWith([first, message("m2", "tin của tôi")]);
+    await confirmSend({ ok: true, messageId: "m2" });
+    expect(count("tin của tôi")).toBe(1);
+  });
+
+  it("removes a message that could not be sent", async () => {
+    render(chat([message("m1", "tin một")]));
+    const answerSend = await sendText("tin của tôi");
+    await answerSend({ ok: false });
+    expect(count("tin của tôi")).toBe(0);
+    expect(count("tin một")).toBe(1);
+  });
+
+  it("drops a page of the first thread that arrives after a switch", async () => {
+    render(chat([message("m1", "tin một")]));
+    const late = deferred<never>();
+    vi.mocked(fetchThreadMessagesAction).mockReturnValueOnce(late.promise);
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+
+    vi.mocked(fetchThreadMessagesAction).mockResolvedValueOnce({
+      messages: [message("n1", "tin của B", "t2")],
+      olderCursor: "",
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText(/Laptop B/));
+    });
+    await act(async () =>
+      late.resolve({
+        messages: [message("m2", "tin trễ")],
+        olderCursor: "",
+      } as never),
+    );
+    expect(count("tin của B")).toBe(1);
+    expect(count("tin trễ")).toBe(0);
+  });
+
+  it("keeps the open thread when the page renders the first thread again", async () => {
+    const { rerender } = render(chat([message("m1", "tin một")]));
+    vi.mocked(fetchThreadMessagesAction).mockResolvedValueOnce({
+      messages: [message("n1", "tin của B", "t2")],
+      olderCursor: "",
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText(/Laptop B/));
+    });
+    rerender(chat([message("m1", "tin một"), message("m2", "tin hai")]));
+    expect(count("tin của B")).toBe(1);
+    expect(count("tin hai")).toBe(0);
+  });
+});
+
 describe("Chat accessibility", () => {
   it.each([
     ["the buyer", BUYER],

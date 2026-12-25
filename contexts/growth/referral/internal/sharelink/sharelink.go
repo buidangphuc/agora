@@ -78,6 +78,7 @@ func validateTarget(targetType, targetID string, utm map[string]string) error {
 var (
 	ErrShareLinkNotFound = errors.New("share link not found")
 	ErrShortCodeExists   = errors.New("short code already exists")
+	ErrUserErased        = errors.New("user is erased")
 )
 
 type ShareLink struct {

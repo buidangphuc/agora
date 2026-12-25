@@ -215,6 +215,23 @@ func TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow(t *testing.T) 
 	}
 }
 
+func TestRunSweepRemindsTheSellerOfALateOrderOnce(t *testing.T) {
+	seed := newAppSeed(t)
+	late := seed.order(t, 1, store.OrderStatusPaid)
+	if _, err := seed.pool.Exec(context.Background(), `UPDATE orders SET ship_by = now() - interval '1 minute' WHERE id = $1`, late.ID); err != nil {
+		t.Fatal(err)
+	}
+	startSweeping(t, seed.url, func(*config.Settings) {})
+
+	testkit.Eventually(t, 10*time.Second, func() bool {
+		return len(seed.outboxPayloads(t, late.ID, "OrderShipReminder")) > 0
+	})
+	time.Sleep(2500 * time.Millisecond)
+	if n := len(seed.outboxPayloads(t, late.ID, "OrderShipReminder")); n != 1 {
+		t.Fatalf("ship reminders = %d, want 1", n)
+	}
+}
+
 func TestRunCancelsTheUnshippedOrderOfASellerBannedOnTheIdentityTopic(t *testing.T) {
 	seed := newAppSeed(t)
 	paid := seed.order(t, 1, store.OrderStatusPaid)

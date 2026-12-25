@@ -117,10 +117,25 @@ describe("ReportsView", () => {
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
 
+  it("shows a status that this build does not know, without actions", () => {
+    render(
+      <ReportsView
+        {...base}
+        reports={[{ ...base.reports[0], status: "unknown" }]}
+      />,
+    );
+    const row = screen.getAllByRole("row")[1];
+    expect(row).toHaveTextContent("Không xác định");
+    expect(
+      within(row).queryByRole("button", { name: "Đóng báo cáo" }),
+    ).toBeNull();
+  });
+
   it("labels a removed listing (Moderation UI: Removed listing is labelled)", async () => {
     vi.mocked(moderateListingAction).mockResolvedValue({
       ok: false,
-      error: "Tin đăng không còn tồn tại.",
+      code: "not_found",
+      error: "Tin đăng này đã bị xóa.",
     });
     render(<ReportsView {...base} />);
     expect(screen.queryByText("Tin đăng đã bị gỡ")).toBeNull();

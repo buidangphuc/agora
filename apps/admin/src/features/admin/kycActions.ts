@@ -10,14 +10,19 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ViewKycDocumentResult =
   | { ok: true; url: string; expiresAt: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; documentChanged?: true };
 
 export type ReviewKycActionResult =
   | { ok: true; message: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; documentChanged?: true };
 
 const PATH = "/admin/cases";
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
+const DOCUMENT_CHANGED = {
+  ok: false,
+  error: "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.",
+  documentChanged: true,
+} as const;
 const BAD_INPUT = "Dữ liệu không hợp lệ; hồ sơ không thay đổi.";
 
 function field(fd: FormData, key: string): string {
@@ -55,6 +60,8 @@ export async function viewKycDocumentAction(
       return redirectGuestToLogin(PATH);
     case "forbidden":
       return { ok: false, error: PERM };
+    case "document_changed":
+      return DOCUMENT_CHANGED;
     case "not_found":
     case "invalid":
       return { ok: false, error: "Không tìm thấy tài liệu này." };
@@ -110,6 +117,8 @@ export async function reviewKycAction(
         error:
           "Bạn không thể xử lý hồ sơ của chính mình hoặc không có quyền thực hiện thao tác này.",
       };
+    case "document_changed":
+      return DOCUMENT_CHANGED;
     case "failed_precondition":
       return {
         ok: false,

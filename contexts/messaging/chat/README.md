@@ -63,8 +63,9 @@ is `thread_id` and a row is published only after every older row of its thread (
 
 The relayer is the `packages/go` outbox relayer and always runs with the server; rows are written by `Store.EnqueueTx` in the message transaction.
 
-Known consumer: `notification` (group `notification.chat`, dead-letter topic
-`chat.events.dlq`), which creates a CHAT notification for the recipient.
+Known consumers: `notification` (group `notification.chat`, dead-letter topic
+`chat.events.dlq`), which creates a CHAT notification for the recipient, and `gateway` (no group),
+which tells the open live room of the thread.
 
 ## 3. Data
 
@@ -136,8 +137,8 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` in this directory declares 97 features: 3 `automated`, covered by the feature files in
-  `e2e/tests/e2e/features/chat/`, and 94 `not-testable`, covered by the tests their entries list.
+- `FEATURES.yaml` in this directory declares 108 features: 4 `automated`, covered by the feature files in
+  `e2e/tests/e2e/features/chat/`, and 104 `not-testable`, covered by the tests their entries list.
 - Gates: `make -C e2e features-check` (manifest and coverage) and
   `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change has a
   green e2e).
@@ -158,9 +159,7 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 
 - Sellers cannot write their own quick replies.
 - `SendMessage` does not check that the `listing_id` of a listing card names a real listing.
-- Live chat push is not wired end to end. `gateway` has an SSE broker with a
-  `chat:{thread}` room, but it does not consume `chat.events` and nothing publishes into that
-  room; only `notification` consumes the topic.
+- The live push covers the open conversation only: the thread list and the unread counts change on a page load.
 - Parked (`failed`) outbox rows have no command or alert rule, only an ERROR log and the `outbox.rows` gauge; recovery is manual SQL.
 - `StreamChat` is an unimplemented seed RPC in this service.
 

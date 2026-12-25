@@ -1,4 +1,13 @@
+import type { PaymentType } from "@fe-platform/analytics";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+
+export const PAYMENT_TYPES: Record<PaymentMethod, PaymentType | undefined> = {
+  [PaymentMethod.UNSPECIFIED]: undefined,
+  [PaymentMethod.COD]: "COD",
+  [PaymentMethod.MOCK_MOMO]: "MOCK_MOMO",
+  [PaymentMethod.MOCK_BANK]: "MOCK_BANK",
+  [PaymentMethod.MOCK_CARD]: "MOCK_CARD",
+};
 
 export interface PaymentOption {
   method: PaymentMethod;
@@ -34,6 +43,21 @@ export const PAYMENT_OPTIONS: readonly PaymentOption[] = [
     slot: "Thẻ",
   },
 ];
+
+/** The options to show: COD always, the others when the server lists them. */
+export function offeredOptions(
+  enabled: readonly PaymentMethod[] | null,
+): PaymentOption[] {
+  return PAYMENT_OPTIONS.filter(
+    (o) => o.method === PaymentMethod.COD || enabled?.includes(o.method),
+  );
+}
+
+export function offeredMethods(
+  enabled: readonly PaymentMethod[] | null,
+): PaymentMethod[] {
+  return offeredOptions(enabled).map((o) => o.method);
+}
 
 export function paymentOptionFor(method: PaymentMethod): PaymentOption {
   return (

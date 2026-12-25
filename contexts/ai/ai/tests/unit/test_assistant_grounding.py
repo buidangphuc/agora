@@ -247,6 +247,44 @@ def test_a_number_beside_the_budget_is_not_read_as_money(
     assert parse_max_price(message) == expected
 
 
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("dưới 1 triệu rưỡi", 1_500_000),
+        ("duoi 1 trieu ruoi", 1_500_000),
+        ("loa dưới 2tr rưỡi màu đen", 2_500_000),
+        (unicodedata.normalize("NFD", "dưới 1 triệu rưỡi"), 1_500_000),
+        ("tivi dưới 10 triệu rưỡi 4K", 10_500_000),
+        ("dưới 1 triệu 200", 1_200_000),
+        ("dưới 1tr 200", 1_200_000),
+        ("dưới 1 triệu 990 đồng", 1_990_000),
+        ("dưới 1 triệu 200, màu đen", 1_200_000),
+        ("có loa nào dưới 1 triệu 200?", 1_200_000),
+        ("dưới 1 triệu 200 cái", 1_000_000),
+        ("điện thoại dưới 1 triệu 128", 1_000_000),
+        ("loa dưới 1,5 triệu 200", 1_500_000),
+    ],
+)
+def test_half_a_million_and_bare_thousands_are_read_whole(message: str, expected: int):
+    assert parse_max_price(message) == expected
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("giày size dưới 42", None),
+        ("giày size dưới 42 giá dưới 500k", 500_000),
+        ("dưới 999", None),
+        ("dưới 1000", 1_000),
+        ("dưới 1.000", 1_000),
+    ],
+)
+def test_a_bare_number_under_a_thousand_dong_is_not_a_budget(
+    message: str, expected: int | None
+):
+    assert parse_max_price(message) == expected
+
+
 async def test_budget_phrase_is_sent_as_max_price():
     """Scenario: Budget phrase narrows the cards (search request carries the ceiling)."""
     search, listing = _world(1)
@@ -462,6 +500,18 @@ async def test_a_card_price_without_accents_is_kept(price_text: str):
     text = f"**Tai nghe Model 0** {price_text}"
     result = await _llm_answer(350_000, text)
     assert result.reply_text == text
+
+
+@pytest.mark.parametrize(
+    ("price", "price_text"),
+    [(1_500_000, "giá 1 triệu rưỡi"), (1_200_000, "giá 1 triệu 200.")],
+)
+async def test_a_reply_price_with_half_a_million_matches_the_card(
+    price: int, price_text: str
+):
+    text = f"**Tai nghe Model 0** {price_text}"
+    assert (await _llm_answer(price, text)).reply_text == text
+    assert (await _llm_answer(1_000_000, text)).reply_text != text
 
 
 async def test_llm_timeout_falls_back_to_template():

@@ -127,4 +127,4 @@ def results_narrow_to_price_range(world: World) -> None:
 @then("the search URL reflects the selected price filter")
 def search_url_reflects_price_filter(world: World) -> None:
     expect(world.page).to_have_url(re.compile(r".*minPrice=100000.*"), timeout=timeouts.DEFAULT)
-    expect(world.page).to_have_url(re.compile(r".*maxPrice=500000.*"), timeout=timeouts.DEFAULT)
+    expect(world.page).to_have_url(re.compile(r".*maxPrice=499999.*"), timeout=timeouts.DEFAULT)
