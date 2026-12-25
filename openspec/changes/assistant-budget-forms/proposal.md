@@ -25,7 +25,7 @@ the first two, 1000000 from the third and 1500 from the last. The cards are then
 
 ## Non-functional requirements
 
-- Parsing stays in process, with regular expressions of bounded repetition and no extra call.
+- Parsing stays in process, with regular expressions and no extra call.
 
 ## Data classification
 
