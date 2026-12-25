@@ -437,6 +437,7 @@ message UpdateListingRequest {
   // transaction; 0 means no change. A delta that would leave stock below zero
   // (which includes units held by active reservations) fails the whole update
   // with FAILED_PRECONDITION; a result above 2147483647 is INVALID_ARGUMENT.
+  // Units of reservations that are not released count towards that maximum.
   int32 stock_delta = 2;
   // Signed stock changes for existing variants of the listing.
   repeated VariantStockDelta variant_stock_deltas = 3;

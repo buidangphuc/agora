@@ -1319,13 +1319,14 @@ features:
     services: [admin, identity, gateway]
     acceptance:
       - "When an admin submits the status form of a row that was loaded before the account was erased"
-      - "Then `SetUserStatus` fails `FAILED_PRECONDITION`, the page module reports the refusal and the account stays deleted"
+      - "Then `SetUserStatus` fails `FAILED_PRECONDITION` with the reason `USER_ERASED`, the page shows its own message and the account stays deleted"
     tags: [admin, enforcement]
     status: not-testable
     tests:
       unit:
         - "contexts/identity/identity/internal/identity/set_status_erased_test.go::TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit"
-        - "apps/admin/src/lib/gateway/users.test.ts::maps failed precondition (Users UI: Server refuses a self or admin target)"
+        - "contexts/identity/identity/internal/rpc/accountadmin_erased_reason_test.go::TestSetUserStatusNamesTheErasedAccountAsTheReason"
+        - "apps/admin/src/features/admin/userActionsErased.test.ts::a refusal with the reason %s of %s has its text"
     notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-server-refuses-a-self-or-admin-target

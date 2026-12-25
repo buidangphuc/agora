@@ -20,7 +20,8 @@ import (
 // ErrStatusPrecondition: self target, admin target or erased account.
 var ErrStatusPrecondition = errors.New("status precondition failed")
 
-var errErasedTarget = fmt.Errorf("%w: account is erased", ErrStatusPrecondition)
+// ErrErasedTarget is the ErrStatusPrecondition of an erased account.
+var ErrErasedTarget = fmt.Errorf("%w: account is erased", ErrStatusPrecondition)
 
 // statusWriter is the optional repository surface for enforcement.
 type statusWriter interface {
@@ -105,7 +106,7 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 		return store.StatusResult{}, fmt.Errorf("%w: cannot change own status", ErrStatusPrecondition)
 	}
 	if target.Status == store.StatusDeleted {
-		return store.StatusResult{}, errErasedTarget
+		return store.StatusResult{}, ErrErasedTarget
 	}
 	for _, r := range target.Roles {
 		if r == authz.RoleAdmin {
@@ -131,7 +132,7 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 			return serr
 		})
 	if errors.Is(err, store.ErrUserErased) {
-		return store.StatusResult{}, errErasedTarget
+		return store.StatusResult{}, ErrErasedTarget
 	}
 	if err != nil {
 		return store.StatusResult{}, err

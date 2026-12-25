@@ -13,3 +13,18 @@
 - **WHEN** the owner sends a variant delta that would make the stock 2147483648, and then one that makes it 2147483647
 - **THEN** the first call fails `INVALID_ARGUMENT` and changes nothing, and the second stores 2147483647
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/variant_stock_limit_test.go` `TestUpdateListingVariantStockMaximum`, `contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go` `TestVariantStockMaximum_Postgres`
+
+### Requirement: Reserved units always fit when they come back
+
+A positive stock change of a listing or of a variant SHALL be refused with `INVALID_ARGUMENT` when the new stock plus the units of its reservations that are not released, active or committed, would be above 2147483647. The check SHALL run after the update holds the row of the listing, so a reservation that commits first is counted. A release or a sweep SHALL therefore never fail because the stock is too high.
+
+#### Scenario: A restock that leaves no room for reserved units is refused
+- **GIVEN** a listing or a variant with stock 10 and a reservation of 4 (stock 6), active or committed
+- **WHEN** the owner sends a delta of 2147483638, and then one of 2147483637
+- **THEN** the first call fails `INVALID_ARGUMENT` and changes nothing, the second succeeds, and the release or the sweep of the reservation then makes the stock 2147483647
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/restock_reserved_pg_test.go` `TestARestockLeavesRoomForTheUnitsThatCanComeBack_Postgres`
+
+#### Scenario: A restock that waits for a reserve counts its units
+- **WHEN** a restock starts while a reservation of the same listing is not committed yet, and only the units of that reservation make it too high
+- **THEN** the restock fails `INVALID_ARGUMENT` after the reservation commits, and the units can be released
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/restock_reserved_pg_test.go` `TestARestockDuringAReserveCountsTheReservedUnits_Postgres`
