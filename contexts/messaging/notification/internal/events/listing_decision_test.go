@@ -124,6 +124,23 @@ func TestChangesWithoutADecisionSendNoNotice(t *testing.T) {
 	}
 }
 
+func TestADecisionWithoutASellerIsNotSeen(t *testing.T) {
+	pool := newDB(t)
+	mustDeliver(t, newListing(pool), envelopeOf(t, "evt_1", listingChangedType, &listingv1.ListingChanged{
+		Listing: &listingv1.Listing{
+			Id: "listing_1", Title: "Giày chạy bộ", Price: 100, Stock: 100, Status: banned,
+			Moderation: &listingv1.ModerationInfo{ReasonCode: "counterfeit", DecidedAt: timestamppb.New(decidedAt)},
+		},
+		ChangeType: listingv1.ChangeType_CHANGE_TYPE_UPDATED,
+	}))
+	if got := totalNotifications(t, pool); got != 0 {
+		t.Errorf("notifications = %d, want none", got)
+	}
+	if n := seenDecisions(t, pool); n != 0 {
+		t.Errorf("seen decisions = %d, want 0", n)
+	}
+}
+
 func TestAHoldAfterADecisionRepeatsNothing(t *testing.T) {
 	pool := newDB(t)
 	h := newListing(pool)
