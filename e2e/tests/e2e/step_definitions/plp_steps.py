@@ -180,7 +180,11 @@ def seller_has_exactly(plp, n, type, amount, status):
         plp.data["last_rows"] = got
     p.quiet(plp, lambda: _exact(plp, seller, type, amount, n))
     if status:
-        bad = [e for e in p.rows(plp, seller, type, amount) if e.get("status") != status]
+        bad = [
+            e
+            for e in p.rows(plp, seller, type, amount)
+            if e.get("entryStatus") != f"WALLET_ENTRY_STATUS_{status}"
+        ]
         assert not bad, f"entries not {status}: {bad}"
 
 

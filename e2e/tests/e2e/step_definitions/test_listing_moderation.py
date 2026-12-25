@@ -64,7 +64,7 @@ def _moderate(world: World, decision: str, reason: str = "", note: str = "") -> 
     st = _x(world)
     body = {"listingId": st["mod_listing"], "decision": decision}
     if reason:
-        body["reasonCode"] = reason
+        body["reason"] = f"MODERATION_REASON_{reason.upper()}"
     if note:
         body["note"] = note
     return s.post(LISTING + "ModerateListing", body, st["mod_admin"])
@@ -177,8 +177,9 @@ def own_listings(world: World, status: str, reason: str) -> None:
     mine = [lst for lst in resp.json().get("listings", []) if lst.get("id") == st["mod_listing"]]
     assert len(mine) == 1, f"listing missing from ListMyListings: {resp.text}"
     assert mine[0].get("status") == status, f"status={mine[0].get('status')!r}, want {status!r}"
-    got = (mine[0].get("moderation") or {}).get("reasonCode")
-    assert got == reason, f"moderation.reasonCode={got!r}, want {reason!r}"
+    got = (mine[0].get("moderation") or {}).get("reason")
+    want = f"MODERATION_REASON_{reason.upper()}"
+    assert got == want, f"moderation.reason={got!r}, want {want!r}"
 
 
 @then(parsers.parse("the listing is found by a search within {seconds:d} seconds"))

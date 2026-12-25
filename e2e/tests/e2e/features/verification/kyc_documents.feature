@@ -12,7 +12,7 @@ Feature: KYC documents are uploaded, reviewed, listed and erased through private
     Then the call succeeds
     And 4 badge entries are returned with verified true only for seller "V"
     And seller "R" reads verification status "VERIFICATION_STATUS_REJECTED"
-    And the reject_reason_code is "document_unreadable"
+    And the reject reason is "document_unreadable"
 
   @slow
   Scenario: UserErased removes the user's KYC data

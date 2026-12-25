@@ -154,7 +154,7 @@ def upload_doc(
 
 
 def submit_with_uploads(
-    svc, docs: int = 1, doc_type: str = "national_id"
+    svc, docs: int = 1, document_type: str = "KYC_DOCUMENT_TYPE_NATIONAL_ID"
 ) -> tuple[str, list[str], list[bytes]]:
     """Upload `docs` objects and SubmitKyc with them; returns (submission id, refs, bodies)."""
     refs: list[str] = []
@@ -163,7 +163,7 @@ def submit_with_uploads(
         ref, body = upload_doc(svc)
         refs.append(ref)
         bodies.append(body)
-    resp = svc.submit_kyc_response(doc_type, refs[0], refs[1:])
+    resp = svc.submit_kyc_response(document_type, refs[0], refs[1:])
     assert resp.status_code == 200, f"SubmitKyc failed: {resp.status_code} {resp.text}"
     return resp.json()["id"], refs, bodies
 

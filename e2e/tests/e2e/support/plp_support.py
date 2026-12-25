@@ -97,7 +97,7 @@ def ledger(w: OicWorld, seller: Actor) -> list[dict]:
 
 
 def rows(w: OicWorld, seller: Actor, type_: str, amount: int | None = None) -> list[dict]:
-    got = [e for e in ledger(w, seller) if e.get("type") == type_]
+    got = [e for e in ledger(w, seller) if e.get("entryType") == f"WALLET_TRANSACTION_TYPE_{type_}"]
     if amount is not None:
         got = [e for e in got if int(e.get("amount", 0)) == amount]
     return got
