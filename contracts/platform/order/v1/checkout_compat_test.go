@@ -477,6 +477,7 @@ func TestCheckoutContract_OrderFieldsAreFixedAnd18To24StayFree(t *testing.T) {
 	f := loadCheckoutSet(t).file(t, orderFile)
 	m, _ := f.message(t, "Order")
 	want := append(append(append([]wf{}, orderExisting...), orderLifecycle...), orderQ11F...)
+	want = append(want, i64("direct_refunded_amount", 29))
 	requireFields(t, m, want, 0)
 	var nums []int
 	for _, fd := range m.Field {

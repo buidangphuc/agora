@@ -30,3 +30,5 @@ const OrderCompletedEventType = "platform.order.v1.OrderCompleted"
 const OrderEventsTopic = "order.events"
 
 const ReturnSettledOutsideEventType = "platform.order.v1.ReturnSettledOutside"
+
+const OrderRefundRecordedEventType = "platform.order.v1.OrderRefundRecorded"

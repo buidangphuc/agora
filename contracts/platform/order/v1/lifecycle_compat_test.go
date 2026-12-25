@@ -565,6 +565,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		enm("previous_status", 4, orderPkg+"OrderStatus"), i64("total_amount", 5), str("currency", 6),
 		ts("cancelled_at", 7), enm("reason_code", 8, cancelReasonT),
 		{"items", 9, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"}, ts("paid_at", 10),
+		i64("goods_amount", 11), i64("refunded_amount", 12),
 	}, 0)
 	paid, _ := f.message(t, "OrderPaidEvent")
 	requireFields(t, paid, []wf{

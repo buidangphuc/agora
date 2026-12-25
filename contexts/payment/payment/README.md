@@ -1,7 +1,7 @@
 # payment
 
 Go gRPC service for the **payment** bounded context of the Agora marketplace. It owns mock
-payment transactions, refunds, seller wallets and payouts, and publishes `PaymentSettled` via a
+payment transactions, refunds, seller wallets and payouts, and publishes `PaymentSettled` and `PaymentRefunded` via a
 transactional outbox. Deployed in the root compose as `payment` (gRPC `:50056`).
 
 **All money is MOCK** (root `AGENTS.md` §7, financial-safety policy): no real payment rail, bank
@@ -59,7 +59,8 @@ the own transaction. The
 
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
-| Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed or refunded payment emits nothing. |
+| Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed payment emits nothing. |
+| Produces | `payment.events` | `platform.payment.v1.PaymentRefunded` in an `EventEnvelope` | `order_id` | One per refund with an applied amount above 0, whatever its source, written in the transaction of `ApplyRefund`. Event id `payment-refunded:<refund key>`. Same outbox aggregate as `PaymentSettled`, so the rows of one order leave in order. No buyer id and no reason. |
 | Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 

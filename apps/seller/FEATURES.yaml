@@ -525,6 +525,25 @@ features:
         - "apps/seller/src/app/seller/orders/print/page.test.tsx::prints the bundle tag and discount on the slip"
     notes: "order-visibility-fixes (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.direct-refund-the-seller-reads-the-refunded-amount-on-the-order
+    title: "Direct refund: The seller reads the refunded amount on the order"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The seller reads the refunded amount on the order (change direct-refund-event)"
+    entry_route: /seller/orders
+    services: [seller]
+    acceptance:
+      - "When a seller opens an order with a direct refund of 200000"
+      - "Then a warning and the price summary name 200000"
+      - "And an order without a direct refund shows neither"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows a direct refund above the order and in the summary"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows no refund when nothing was refunded directly"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.the-order-view-carries-the-bundle-of-a-line
     title: "Order visibility: The order view carries the bundle of a line"
     persona: seller

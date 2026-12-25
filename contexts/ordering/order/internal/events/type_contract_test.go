@@ -38,6 +38,9 @@ func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 		{&orderv1.ReturnRefunded{}, func() (outbox.Row, error) {
 			return events.BuildReturnRefundedOutboxRow(store.ReturnRefund{Return: ret, Currency: "VND", PaidAt: at})
 		}},
+		{&orderv1.OrderRefundRecorded{}, func() (outbox.Row, error) {
+			return events.BuildOrderRefundRecordedOutboxRow(store.RecordedRefund{Order: o, Refund: store.DirectRefund{OrderID: "ord-1", RefundKey: "rpc:r", Amount: 1, RefundedAt: at}})
+		}},
 		{&orderv1.ListingSalesChanged{}, func() (outbox.Row, error) {
 			return events.BuildListingSalesChangedOutboxRow(store.ListingSalesChange{ListingID: "lst-1", SoldCount: 3, ChangedAt: at, SourceEventID: "e"})
 		}},

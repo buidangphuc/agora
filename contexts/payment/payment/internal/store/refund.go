@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 var (
@@ -76,6 +78,14 @@ type RefundResult struct {
 	Created     bool               // this call wrote the refund row
 	Deducted    bool               // a REFUND_DEDUCTION entry was written for the credited seller
 }
+
+type AppliedRefund struct {
+	OrderID       string
+	Refund        Refund
+	RefundedTotal int64
+}
+
+type RefundOutboxBuilder func(refund AppliedRefund) (outbox.Row, error)
 
 func ValidateRefundRequest(req RefundRequest) error {
 	if req.PaymentID == "" || req.Key == "" || req.Source == "" || req.SourceID == "" {
@@ -250,11 +260,25 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 		if res.Deducted, err = bookRefund(ctx, tx, t, r); err != nil {
 			return RefundResult{}, err
 		}
+		if err := s.announceRefund(ctx, tx, res.Transaction, r); err != nil {
+			return RefundResult{}, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return RefundResult{}, fmt.Errorf("commit refund: %w", err)
 	}
 	return res, nil
+}
+
+func (s *PostgresSettlementLedger) announceRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) error {
+	if s.refundOutbox == nil {
+		return nil
+	}
+	row, err := s.refundOutbox(AppliedRefund{OrderID: t.OrderID, Refund: r, RefundedTotal: t.RefundedAmount})
+	if err != nil {
+		return fmt.Errorf("build refund outbox row: %w", err)
+	}
+	return s.outbox.EnqueueTx(ctx, tx, row)
 }
 
 func lockRefundPayment(ctx context.Context, tx pgx.Tx, paymentID string) (PaymentTransaction, error) {

@@ -1318,6 +1318,91 @@ features:
     covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until payment cumulative refunds land; integrator flips to automated."
 
+  - id: payment.direct-refund-a-refund-and-its-replay-are-announced-once
+    title: "Direct refund: A refund and its replay are announced once"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund and its replay are announced once (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a paid payment of 500000 is refunded 200000 and the same refund id is sent again"
+      - "Then the outbox holds one `PaymentRefunded` with amount 200000, refunded total 200000, source `SELLER_OR_ADMIN` and the order id as its key"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundAndItsReplayAreAnnouncedOnce"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-a-refund-that-cannot-be-announced-is-not-applied
+    title: "Direct refund: A refund that cannot be announced is not applied"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund that cannot be announced is not applied (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the outbox row of a refund cannot be written"
+      - "Then the call fails, and no refund, no deduction and no outbox row exist"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundThatCannotBeAnnouncedIsNotApplied"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-a-return-refund-that-finds-nothing-left-is-not-announced
+    title: "Direct refund: A return refund that finds nothing left is not announced"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A return refund that finds nothing left is not announced (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return asks for 100000 of a payment that is fully refunded"
+      - "Then its refund is recorded with 0 and no `PaymentRefunded` is written for it"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundOfNothingIsNotAnnounced"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-the-settlement-leaves-before-the-refund
+    title: "Direct refund: The settlement leaves before the refund"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The settlement leaves before the refund (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payment is settled and refunded before the relayer runs"
+      - "Then `payment.events` receives `PaymentSettled` and then `PaymentRefunded`, both with the order id as key"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestTheSettlementLeavesBeforeTheRefund"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-the-running-service-announces-refunds
+    title: "Direct refund: The running service announces refunds"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The running service announces refunds (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the started `payment` service refunds a payment"
+      - "Then its outbox holds the `PaymentRefunded` of that refund"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/refund_wiring_test.go::TestTheRunningServiceAnnouncesARefund"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.prm-cum-the-order-s-seller-reads-the-payment-of-their-or
     title: "The order's seller reads the payment of their order"
     persona: seller

@@ -332,6 +332,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		PlatformVoucherCode:    o.PlatformVoucherCode,
 		PlatformDiscountAmount: o.PlatformDiscountAmount,
 		XuAmount:               o.XuAmount,
+		DirectRefundedAmount:   o.DirectRefundedAmount,
 	}
 }
 

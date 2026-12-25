@@ -43,6 +43,7 @@ export interface ViewOrder {
   checkoutId: string;
   platformVoucherCode: string;
   platformDiscountAmount: number;
+  directRefundedAmount?: number;
   recipientName: string;
   phone: string;
   addressFull: string;
@@ -132,6 +133,7 @@ export function mapOrder(o: Order): ViewOrder {
     checkoutId: o.checkoutId || "",
     platformVoucherCode: o.platformVoucherCode || "",
     platformDiscountAmount: Number(o.platformDiscountAmount) || 0,
+    directRefundedAmount: Number(o.directRefundedAmount) || 0,
     recipientName: addr?.recipientName ?? "",
     phone: addr?.phone ?? "",
     addressFull,
