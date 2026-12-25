@@ -107,6 +107,17 @@ func (b *xuBank) BindXu(_ context.Context, in *promotionv1.BindXuRequest, _ ...g
 	return &promotionv1.BindXuResponse{}, b.call("bind", func() error { b.bound[in.GetCheckoutId()] = true; return nil })
 }
 
+func (b *xuBank) ReturnXu(_ context.Context, in *promotionv1.ReturnXuRequest, _ ...grpc.CallOption) (*promotionv1.ReturnXuResponse, error) {
+	resp := &promotionv1.ReturnXuResponse{}
+	return resp, b.call("return", func() error {
+		give := min(in.GetAmountXu(), b.held[in.GetOrderId()])
+		b.held[in.GetOrderId()] -= give
+		b.balance += give
+		resp.ReturnedXu = give
+		return nil
+	})
+}
+
 func (b *xuBank) ReleaseXu(_ context.Context, in *promotionv1.ReleaseXuRequest, _ ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return &promotionv1.ReleaseXuResponse{}, b.call("release", func() error {
 		for id, amount := range b.held {

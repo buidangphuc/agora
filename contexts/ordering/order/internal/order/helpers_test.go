@@ -193,6 +193,10 @@ func (idleXu) BindXu(context.Context, *promotionv1.BindXuRequest, ...grpc.CallOp
 	return nil, status.Error(codes.Unimplemented, "idle xu fake")
 }
 
+func (idleXu) ReturnXu(context.Context, *promotionv1.ReturnXuRequest, ...grpc.CallOption) (*promotionv1.ReturnXuResponse, error) {
+	return &promotionv1.ReturnXuResponse{}, nil
+}
+
 func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle xu fake")
 }

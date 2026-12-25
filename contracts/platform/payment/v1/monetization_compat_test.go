@@ -200,12 +200,13 @@ func TestMonetization_WalletTypesShape(t *testing.T) {
 		"WALLET_TRANSACTION_TYPE_COMMISSION": 4, "WALLET_TRANSACTION_TYPE_COMMISSION_REVERSAL": 5,
 		"WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE": 6, "WALLET_TRANSACTION_TYPE_AD_SPEND": 7,
 		"WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK": 8, "WALLET_TRANSACTION_TYPE_XU_CLAWBACK": 9,
+		"WALLET_TRANSACTION_TYPE_COD_PLATFORM_SHARE": 10, "WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL": 11,
 	}
 	for k, v := range monBaselineWalletTypes {
 		want[k] = v
 	}
-	if e.Values().Len() != 10 {
-		t.Errorf("WalletTransactionType has %d values, want 10", e.Values().Len())
+	if e.Values().Len() != 12 {
+		t.Errorf("WalletTransactionType has %d values, want 12", e.Values().Len())
 	}
 	for n, num := range want {
 		v := e.Values().ByName(protoreflect.Name(n))

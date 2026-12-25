@@ -23,6 +23,10 @@ func (shortXu) HoldXu(context.Context, *promotionv1.HoldXuRequest, ...grpc.CallO
 	return nil, st.Err()
 }
 
+func (shortXu) ReturnXu(context.Context, *promotionv1.ReturnXuRequest, ...grpc.CallOption) (*promotionv1.ReturnXuResponse, error) {
+	return &promotionv1.ReturnXuResponse{}, nil
+}
+
 func (shortXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return &promotionv1.ReleaseXuResponse{}, nil
 }

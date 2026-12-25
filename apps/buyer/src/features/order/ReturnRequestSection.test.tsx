@@ -32,6 +32,10 @@ const pendingReturn = {
   statusText: "Chờ duyệt",
   canEscalate: false,
   autoRefundAt: "",
+  cashPart: 0,
+  xuPart: 0,
+  voucherPart: 0,
+  valuedAt: "",
 };
 
 const rejectedReturn = {
@@ -279,6 +283,37 @@ describe("ReturnRequestSection", () => {
       </ReturnStateProvider>,
     );
     expect(screen.getByTestId("return-status")).toHaveTextContent("Chờ duyệt");
+  });
+
+  it("says which xu came back", () => {
+    const { rerender } = render(
+      <ReturnRequestSection
+        orderId="o1"
+        orderTotal={100000}
+        initialReturns={[
+          {
+            ...pendingReturn,
+            status: ReturnStatus.APPROVED,
+            cashPart: 30000,
+            xuPart: 20000,
+            valuedAt: "2026-12-25T03:00:00.000Z",
+          },
+        ]}
+      />,
+    );
+    const BACK = "20.000 xu đã được trả về tài khoản xu của bạn";
+    const section = screen.getByTestId("return-section");
+    expect(section).toHaveTextContent(BACK);
+    expect(section).toHaveTextContent("30.000₫ tiền mặt và 20.000 xu");
+    rerender(
+      <ReturnRequestSection
+        key="waiting"
+        orderId="o1"
+        orderTotal={100000}
+        initialReturns={[{ ...pendingReturn, cashPart: 30000, xuPart: 20000 }]}
+      />,
+    );
+    expect(screen.getByTestId("return-section")).not.toHaveTextContent(BACK);
   });
 
   describe("escalation to Agora", () => {
