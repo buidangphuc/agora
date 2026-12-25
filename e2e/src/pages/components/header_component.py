@@ -18,6 +18,9 @@ class HeaderComponent(BaseComponent):
         form = self.root.locator("form").filter(has=self.search_input)
         return form.locator('button[type="submit"]')
 
+    def search_suggestion(self, text: str) -> Locator:
+        return self.root.get_by_role("option").filter(has_text=text)
+
     def search_for(self, term: str) -> None:
         """Type a query and submit — navigates to /search?q=<term>."""
         box = self.search_input
