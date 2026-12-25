@@ -148,9 +148,9 @@ def upload_doc(
     assert resp.status_code == 200, f"CreateKycUploadUrl failed: {resp.status_code} {resp.text}"
     grant = resp.json()
     put = http_put(grant["uploadUrl"], body, content_type)
-    assert 200 <= put.status_code < 300, (
-        f"PUT to the upload URL failed: {put.status_code} {put.text}"
-    )
+    assert (
+        200 <= put.status_code < 300
+    ), f"PUT to the upload URL failed: {put.status_code} {put.text}"
     return grant["docRef"], body
 
 

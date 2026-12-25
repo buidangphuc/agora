@@ -53,7 +53,10 @@ def shipping_fee(token: str, city: str, items_subtotal: int) -> dict[str, Any]:
     """The real CalculateShippingFee through the gateway: {fee, free, message}."""
     svc = OrderService(token=token)
     try:
-        res = svc.post(SHIPPING_FEE_PATH, {"province": address_units(city)["province"], "itemsSubtotal": items_subtotal})
+        res = svc.post(
+            SHIPPING_FEE_PATH,
+            {"province": address_units(city)["province"], "itemsSubtotal": items_subtotal},
+        )
     finally:
         svc.close()
     return {

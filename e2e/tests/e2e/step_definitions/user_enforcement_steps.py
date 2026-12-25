@@ -32,9 +32,9 @@ def _login(world: World) -> LoginPage:
 
 
 def _status_cell(row):
-    """The 'Trạng thái' td (4th column). The row also embeds the status <select> whose options list
+    """The 'Trạng thái' td (5th column). The row also embeds the status <select> whose options list
     every label, so whole-row text matching would pass before the update lands."""
-    return row.locator("td").nth(3)
+    return row.locator("td").nth(4)
 
 
 def _subject(world: World) -> dict:

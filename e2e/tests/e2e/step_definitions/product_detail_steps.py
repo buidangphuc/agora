@@ -53,8 +53,18 @@ def seed_variant_listing(
     listing_id = svc.create_listing(
         listing,
         variants=[
-            {"options": variant_options(other_size=first), "sku": "SKU-A", "price": first_price, "stock": 10},
-            {"options": variant_options(other_size=second), "sku": "SKU-B", "price": second_price, "stock": 3},
+            {
+                "options": variant_options(other_size=first),
+                "sku": "SKU-A",
+                "price": first_price,
+                "stock": 10,
+            },
+            {
+                "options": variant_options(other_size=second),
+                "sku": "SKU-B",
+                "price": second_price,
+                "stock": 3,
+            },
             {
                 "options": variant_options(other_size=_OUT_OF_STOCK_NAME),
                 "sku": "SKU-C",
