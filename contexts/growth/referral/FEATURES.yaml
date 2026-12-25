@@ -897,6 +897,24 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestOrderCompletedCreatesPendingReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.typed-reward-reason
+  title: "Typed values: A reward has a typed reason"
+  persona: buyer
+  priority: P2
+  summary: "Typed values: A reward has a typed reason (change typed-app-values)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a reward of a first order is listed, and a row with another reason is written"
+    - "Then the reward has `REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER`, and the database refuses the other row"
+  tags: [typed-values]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestInitialMigrationSetsDefaultsChecksAndIndexes"
+  notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
 - id: referral-runtime.a-buyer-with-no-referral-is-ignored
   title: A buyer with no referral is ignored
   persona: buyer

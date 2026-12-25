@@ -5028,6 +5028,23 @@ features:
         - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.typed-seller-status-filter
+    title: "Typed values: A listing under review can be filtered"
+    persona: seller
+    priority: P2
+    summary: "Typed values: A listing under review can be filtered (change typed-app-values)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When a seller picks \"Chờ duyệt\", \"Tạm ẩn\" or \"Bị khóa\""
+      - "Then `ListMyListings` is called with that status and the option stays selected"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Every listing status can be filtered] status=%s is offered and sent"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: sspu.title-search-runs-in-listing
     title: "Title search runs in listing"
     persona: seller

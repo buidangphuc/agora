@@ -45,6 +45,19 @@ proto name of the payload), `occurred_at`, `principal`, `traceparent`, `request_
 `payload` (bytes). Topic and key conventions are in ADR-0002 and ADR-0005 (for example
 `listing.events`). It produces and consumes no events itself.
 
+## Shared lists
+
+A list that several languages need and that is not a proto enum lives once under `contracts/testdata`. Tests of each side compare
+their own copy with it.
+
+| File | Compared by |
+|---|---|
+| `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the three apps |
+| `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
+| `payout-banks.json` | `payment`, `packages/web/contract` |
+| `facet-groups.json` | the tag classifier of `ai`, the buyer app |
+| `listing-events.json` | the consumers of `listing.events` |
+
 ## Build, test and lint
 
 Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are in the root `Makefile`; run them from the repository root.

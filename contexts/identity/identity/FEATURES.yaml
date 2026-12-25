@@ -6411,6 +6411,60 @@ features:
     status: automated
     covered_by: "identity/account_deletion_obligations.feature::Open order blocks deletion"
 
+  - id: identity.typed-wrong-current-password
+    title: "Typed values: A wrong current password is not a lost session"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A wrong current password is not a lost session (change typed-app-values)"
+    entry_route: /change-password
+    services: [identity]
+    acceptance:
+      - "When a labeler calls `ChangePassword` with a wrong current password"
+      - "Then the call fails `PERMISSION_DENIED` with the reason `CURRENT_PASSWORD_WRONG`, and the password stays valid"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_reasons_test.go::TestChangePasswordNamesAWrongCurrentPassword"
+        - "contexts/identity/identity/internal/rpc/forced_password_change_test.go::TestForcedChange_WrongOldPasswordKeepsFlag"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.typed-register-refusals
+    title: "Typed values: Register names the refused field"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: Register names the refused field (change typed-app-values)"
+    entry_route: /register
+    services: [identity]
+    acceptance:
+      - "When a visitor registers with an outdated terms version, an outdated privacy version or an invalid email"
+      - "Then the call fails `INVALID_ARGUMENT` with `TERMS_OUTDATED`, `PRIVACY_POLICY_OUTDATED` or `EMAIL_INVALID`, and the sign-up form shows the reload message or marks the email field"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_reasons_test.go::TestRegisterNamesTheRefusedField"
+        - "contexts/identity/identity/internal/rpc/refusal_reasons_test.go::TestRegisterNamesARefusedEmail"
+        - "apps/buyer/src/features/privacy/identityRefusals.contract.test.ts::$reason has its own text"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.typed-deletion-blockers
+    title: "Typed values: Every blocker of a deletion is named"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: Every blocker of a deletion is named (change typed-app-values)"
+    entry_route: /account/privacy
+    services: [identity]
+    acceptance:
+      - "When a user with an open order, an open return, a balance and a pending payout asks for the deletion"
+      - "Then the call fails `FAILED_PRECONDITION` with the four reasons and nothing is scheduled"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/refusal_reasons_test.go::TestRequestAccountDeletionNamesEveryBlocker"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.account-deletion-non-zero-wallet-balance-blocks-deletion
     title: "Non-zero wallet balance blocks deletion"
     persona: buyer

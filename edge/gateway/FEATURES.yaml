@@ -4514,6 +4514,40 @@ features:
     status: not-testable
     notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"A long coupon is truncated and not rejected\". VERIFIED BY gateway `internal/edge` `TestTrackTruncatesFreeTextFields`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
 
+  - id: gateway.typed-every-reason-is-forwarded
+    title: "Typed values: The gateway forwards every reason"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The gateway forwards every reason (change typed-app-values)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an upstream refuses with two `ErrorInfo` details, one of them with metadata"
+      - "Then the client receives both domains and reasons and no metadata"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestEveryReasonOfAnUpstreamReachesTheClient"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.a-checkout-value-outside-the-contract-is-left-empty
+    title: "A checkout value outside the contract is left empty"
+    persona: buyer
+    priority: P2
+    summary: "A checkout value outside the contract is left empty (change typed-app-values)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"SPX_STANDARD\", and another with \"COD\" and \"FREE\""
+      - "Then both events are published, the first with both fields empty and the second with both values"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_checkout_values_test.go::TestTrackKeepsOnlyTheCheckoutValuesOfTheContract"
+    notes: "typed-app-values: VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.heh-an-email-in-a-free-text-field-is-masked
     title: "An email in a free-text field is masked"
     persona: guest
