@@ -2678,6 +2678,23 @@ features:
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesAreShownInVietnamTime`. Unit level; no e2e scenario."
 
+  - id: notification.cod-claims-the-buyer-hears-of-a-settlement-outside
+    title: "COD claims: The buyer hears of a settlement outside"
+    persona: buyer
+    priority: P2
+    summary: "COD claims: The buyer hears of a settlement outside (change cod-refund-abuse)"
+    entry_route: /account/orders
+    services: [notification]
+    acceptance:
+      - "When a `ReturnSettledOutside` event for buyer \"B1\" and order \"O1\" is delivered twice"
+      - "Then buyer \"B1\" has exactly one notification, which names the 7 days and links to the returns of the order"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestReturnSettledOutsideAsksTheBuyerOnce"
+    notes: "cod-refund-abuse (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification-order-work.order-work-the-zone-of-the-host-is-not-used-for-a-deadline
     title: "Order work: The zone of the host is not used for a deadline"
     persona: buyer

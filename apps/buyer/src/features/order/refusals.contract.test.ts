@@ -20,7 +20,6 @@ vi.mock("@/lib/gateway/cart", () => ({
   reorder: vi.fn(),
 }));
 vi.mock("@/lib/gateway/orders", () => ({ createOrder: vi.fn() }));
-vi.mock("@/lib/gateway/payment", () => ({ processMockPayment: vi.fn() }));
 vi.mock("@/lib/gateway/reviews", () => ({ createReview: vi.fn() }));
 
 interface RefusalRow {

@@ -154,9 +154,6 @@ func (h *OrderHandler) ListOrderReturns(ctx context.Context, req *orderv1.ListOr
 // failed order lookup leaves can_escalate false.
 func (h *OrderHandler) wireReturn(ctx context.Context, r store.OrderReturn) *orderv1.OrderReturn {
 	w := toWireOrderReturn(r)
-	if r.Status != store.ReturnStatusRejected {
-		return w
-	}
 	if o, err := h.svc.GetOrder(ctx, r.OrderID); err == nil {
 		w.CanEscalate = h.svc.CanEscalate(r, o)
 	}

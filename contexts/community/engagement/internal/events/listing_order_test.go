@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 func withoutTime(t *testing.T, raw []byte) []byte {
@@ -41,9 +40,6 @@ func TestOldRemovalKeepsTheListing(t *testing.T) {
 	handle(t, h, changed(t, "l1", "seller", published, updated, t0.Add(time.Hour)))
 	handle(t, h, changed(t, "l1", "seller", draft, updated, t0))
 	handle(t, h, changed(t, "l1", "seller", published, deleted, t0))
-	handle(t, h, envelopeOf(t, "evt-st", statusType, &listingv1.ListingStatusChanged{
-		ListingId: "l1", Status: listingv1.ListingStatus_LISTING_STATUS_REJECTED,
-	}, t0))
 	if got := feed(t, r, "buyer"); len(got) != 1 || got[0] != "l1" {
 		t.Fatalf("feed = %v, want [l1]", got)
 	}

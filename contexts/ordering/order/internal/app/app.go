@@ -45,8 +45,8 @@ type reservationSweeper interface {
 	SweepExpiredReservations(ctx context.Context, now time.Time) (int, error)
 }
 
-type flashReleaseSweeper interface {
-	SweepOwedFlashReleases(ctx context.Context, now time.Time) error
+type owedReleaseSweeper interface {
+	SweepOwedReleases(ctx context.Context, now time.Time) error
 }
 
 type lifecycleSweeper interface {
@@ -66,9 +66,9 @@ func reservationSweep(svc reservationSweeper, interval time.Duration, logger *sl
 	}, lifecycle.WithLogger(logger))
 }
 
-func flashReleaseSweep(svc flashReleaseSweeper, interval time.Duration, logger *slog.Logger) (lifecycle.Component, error) {
+func owedReleaseSweep(svc owedReleaseSweeper, interval time.Duration, logger *slog.Logger) (lifecycle.Component, error) {
 	return lifecycle.Every(interval, func(ctx context.Context) error {
-		if err := svc.SweepOwedFlashReleases(ctx, time.Now()); err != nil {
+		if err := svc.SweepOwedReleases(ctx, time.Now()); err != nil {
 			return fmt.Errorf("flash release sweep: %w", err)
 		}
 		return nil
@@ -175,6 +175,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	returnRepo := store.NewPostgresReturnRepository(pool, outStore,
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
+		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
+		store.WithCodFlagRule(store.CodFlagRule{Window: s.CodRefundFlagWindow(), MinOrders: s.CodFlag.MinOrders, Percent: s.CodFlag.Percent}),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),
 		store.WithReturnAutoRefundAfter(s.ReturnAutoRefundAfter()))
@@ -190,9 +192,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		order.WithPaymentReminderBefore(reminderBefore),
 		order.WithSagaRepository(store.NewPostgresSagaRepository(pool)),
 		order.WithOrderShipper(orderRepo),
+		order.WithCodFlags(store.NewPostgresCodFlagRepository(pool)),
 		order.WithOrderPlacer(orderRepo),
 		order.WithPromotionClient(clients.Voucher),
-		order.WithOrderFlashSaleClient(clients.Flash))
+		order.WithOrderFlashSaleClient(clients.Flash),
+		order.WithXuClient(clients.Xu))
 	if err != nil {
 		return err
 	}
@@ -268,7 +272,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	logger.InfoContext(ctx, "reservation sweeper starting",
 		"reservation_ttl", reservationTTL.String(),
 		"sweep_interval", sweepInterval.String())
-	flashReleases, err := flashReleaseSweep(orderSvc, sweepInterval, logger)
+	flashReleases, err := owedReleaseSweep(orderSvc, sweepInterval, logger)
 	if err != nil {
 		return err
 	}

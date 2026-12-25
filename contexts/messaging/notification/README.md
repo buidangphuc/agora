@@ -64,7 +64,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
 `OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
-`ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
@@ -190,8 +190,7 @@ to exist.
 ## Known gaps
 
 - **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending and nobody can reset a password.
-- **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.
-  `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
+- `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
 - **No scope checks.** Handlers only require a user principal; no RPC calls
   `RequireScopes`. The service trusts the gateway-forwarded principal metadata.
 - **Listing alerts ignore preferences.** Only chat and order notifications check `type_enabled`; low-stock ones do not either.

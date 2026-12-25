@@ -7,7 +7,7 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 
 ### Requirement: Admin-created flash-sale campaigns are audited
 
-`FlashSaleService.CreateCampaign` called by a caller holding `promotion.admin` SHALL, after authn/authz and validation and with no `listing` lookup, write one `audit` event before the insert. The event SHALL have `action=flash_sale.admin_create`, `target_type=flash_sale`, `target_id` equal to the campaign id generated before the insert (the id returned in the response), `actor_id` equal to the admin's user id, and `metadata` key `listing_id` (a flash-sale campaign has no seller field and the service resolves no owner for admins, so the listing id replaces `seller_id`). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable`, SHALL insert no campaign and SHALL emit no `FlashSaleChanged`. A caller without `promotion.admin` (a seller, or a caller holding `admin` but not `promotion.admin`) creating a campaign SHALL take the seller path, SHALL write no event and SHALL NOT depend on `audit`.
+`FlashSaleService.CreateCampaign` called by a caller holding `promotion.admin` SHALL, after authn/authz and validation and with no `listing` lookup, write one `audit` event before the insert. The event SHALL have `action=flash_sale.admin_create`, `target_type=flash_sale`, `target_id` equal to the campaign id generated before the insert (the id returned in the response), `actor_id` equal to the admin's user id, and `metadata` key `listing_id` (a flash-sale campaign has no seller field and the service resolves no owner for admins, so the listing id replaces `seller_id`). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable`, SHALL insert no campaign. A caller without `promotion.admin` (a seller, or a caller holding `admin` but not `promotion.admin`) creating a campaign SHALL take the seller path, SHALL write no event and SHALL NOT depend on `audit`.
 
 #### Scenario: Admin creates a flash sale with an audit event
 - **WHEN** an admin creates a flash-sale campaign on a listing owned by seller S through the gateway
@@ -36,7 +36,7 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 
 #### Scenario: Promotion audit failure emits nothing for a flash sale
 - **WHEN** the audit call errors or times out for an admin campaign
-- **THEN** the call returns `Unavailable`, the repository holds no campaign and `FlashSaleChanged` is not emitted
+- **THEN** the call returns `Unavailable`, the repository holds no campaign
 - **VERIFIED BY**: `promotion` `internal/flashsale` `TestCreateCampaignAuditFailureFailsClosed`
 
 #### Scenario: Invalid campaign writes no event

@@ -26,13 +26,13 @@ const (
 	factsTable  = "engagement_outbox_events"
 	factsTopic  = "engagement.events"
 	listingType = "platform.listing.v1.ListingChanged"
-	statusType  = "platform.listing.v1.ListingStatusChanged"
 )
 
 var t0 = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 
 const (
 	published = listingv1.ListingStatus_LISTING_STATUS_PUBLISHED
+	rejected  = listingv1.ListingStatus_LISTING_STATUS_REJECTED
 	draft     = listingv1.ListingStatus_LISTING_STATUS_DRAFT
 	created   = listingv1.ChangeType_CHANGE_TYPE_CREATED
 	updated   = listingv1.ChangeType_CHANGE_TYPE_UPDATED

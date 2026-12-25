@@ -4,6 +4,7 @@ all:
 ai:
   the cluster runs the code default: [ENVIRONMENT]
   recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]
+  spans and metrics are exported in compose only: [OTEL_SERVICE_NAME]
 gateway:
   origins of the compose ports: [CORS_ORIGINS]
   raised for local e2e: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]
@@ -15,7 +16,7 @@ gateway:
 identity:
   the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
 payment:
-  mock payment provider: [MOCK_DATA]
+  mock payment provider: [MOCK_DATA, MOCK_PROVIDER_SECRET]
 notification:
   mock mail sender: [MOCK_DATA]
 verification:

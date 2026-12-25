@@ -9,7 +9,7 @@
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/feed_order_test.go` `TestAReplayedPublishDoesNotBringAListingBack`, `contexts/community/engagement/internal/events/listing_order_test.go` `TestReplayAfterDeleteKeepsTheFeedEmpty`
 
 #### Scenario: Follow feed order: An old removal does not hide a live listing
-- **WHEN** a listing is published at T2, and a removal of T1 arrives through `ListingChanged` or `ListingStatusChanged`
+- **WHEN** a listing is published at T2, and a change to draft or a deletion of T1 arrives
 - **THEN** the listing stays in the feed
 - **VERIFIED BY**: `contexts/community/engagement/internal/events/listing_order_test.go` `TestOldRemovalKeepsTheListing`
 

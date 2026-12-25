@@ -34,8 +34,7 @@ func consumerOptions(base consume.Options, opts []ConsumerOption) consume.Option
 }
 
 const (
-	listingChangedType       = "platform.listing.v1.ListingChanged"
-	listingStatusChangedType = "platform.listing.v1.ListingStatusChanged"
+	listingChangedType = "platform.listing.v1.ListingChanged"
 )
 
 type FeedStore interface {
@@ -86,18 +85,6 @@ func ListingEventHandler(store FeedStore) consume.Handler {
 				return fmt.Errorf("published listing %s has no seller id", l.GetId())
 			}
 			return store.UpsertSellerListing(ctx, l.GetSellerId(), l.GetId(), at)
-		case listingStatusChangedType:
-			var st listingv1.ListingStatusChanged
-			if err := proto.Unmarshal(env.GetPayload(), &st); err != nil {
-				return consume.Permanent(fmt.Errorf("unmarshal ListingStatusChanged: %w", err))
-			}
-			if st.GetListingId() == "" {
-				return fmt.Errorf("event has no listing id")
-			}
-			if st.GetStatus() != listingv1.ListingStatus_LISTING_STATUS_PUBLISHED {
-				return store.RemoveSellerListing(ctx, st.GetListingId(), at)
-			}
-			return nil
 		default:
 			return nil
 		}

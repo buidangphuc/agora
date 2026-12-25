@@ -23,6 +23,7 @@
     "referral.reward_resolve",
     "report.resolve",
     "return.admin_status_update",
+    "return.cod_flag_resolve",
     "return.dispute_refund",
     "review.hide",
     "review.unhide",

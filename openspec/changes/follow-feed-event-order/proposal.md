@@ -22,7 +22,6 @@ A replay of an old `PUBLISHED` event puts a deleted listing back into the follow
 - The time of every listing is stored, not only of deleted ones. It costs the same and also stops an old hold from hiding a live listing.
 - No purge, because it would open the gap again for a replay from the start.
 - No backfill: there is no real data, and the first event of a listing fills its row.
-- `ListingStatusChanged` is handled as it is today, with its time. Package D5 removes the case.
 
 ## Non-goals
 

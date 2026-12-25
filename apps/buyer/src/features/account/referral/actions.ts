@@ -10,7 +10,7 @@ import {
   ok,
 } from "@/lib/action-result";
 import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
-import { createShareLink } from "@/lib/gateway/sharing";
+import { createShareLink, deleteShareLink } from "@/lib/gateway/sharing";
 import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
@@ -50,6 +50,24 @@ export async function redeemReferralAction(
     }
     if (err instanceof ConnectError && err.code === Code.NotFound) {
       return fail(CODE_NOT_FOUND);
+    }
+    return fail(GENERIC_ERROR_MESSAGE);
+  }
+}
+
+export async function deleteShareLinkAction(
+  shortCode: string,
+): Promise<ActionResult> {
+  try {
+    await deleteShareLink(shortCode);
+    revalidatePath("/account/referral");
+    return ok();
+  } catch (err: unknown) {
+    if (err instanceof ConnectError && err.code === Code.NotFound) {
+      return fail("Link này không còn tồn tại.");
+    }
+    if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+      return fail("Không thể xóa link mời, vì bạn bè có thể đang dùng.");
     }
     return fail(GENERIC_ERROR_MESSAGE);
   }

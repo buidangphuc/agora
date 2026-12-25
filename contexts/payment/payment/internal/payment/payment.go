@@ -110,138 +110,150 @@ func (s *Service) GetPayment(ctx context.Context, id string, orderID string) (st
 }
 
 func (s *Service) MockSettlementEnabled() bool {
-	_, live := s.provider.(liveProvider)
-	return !live
+	_, mock := s.provider.(*mockProvider)
+	return mock
 }
+
+var errMockDisabled = status.Error(codes.FailedPrecondition, "mock payments are disabled")
 
 func (s *Service) ProcessMockPayment(
 	ctx context.Context,
 	transactionID string,
 	simulateSuccess bool,
 ) (store.PaymentTransaction, bool, string, error) {
-	tx, err := s.paymentRepo.GetTransaction(ctx, transactionID)
-	if err != nil {
-		return store.PaymentTransaction{}, false, "", ErrTransactionNotFound
-	}
-
-	if tx.Status == store.PaymentStatusPaid {
-		return tx, true, "Đơn hàng đã được thanh toán trước đó", nil
-	}
-	// Only PENDING or FAILED may be (re)settled. This early check gives the clear
-	// error; the writes below are a compare-and-set from PENDING/FAILED, so a racing
-	// call that settled (and maybe refunded) meanwhile is caught there too.
-	if tx.Status == store.PaymentStatusCancelled {
-		return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
-	}
-	if tx.Status == store.PaymentStatusRefunded || tx.Status == store.PaymentStatusPartiallyRefunded {
-		return store.PaymentTransaction{}, false, "", ErrPaymentRefunded
-	}
-
-	outcome, err := s.provider.Settle(ctx, tx, simulateSuccess)
-	if err != nil {
+	refuse := func(err error) (store.PaymentTransaction, bool, string, error) {
 		return store.PaymentTransaction{}, false, "", err
 	}
-
-	if outcome.Paid {
-		// Fail closed: re-read the order before settling; a cancelled order is voided,
-		// an unreachable order service settles nothing.
-		resp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: tx.OrderID})
-		if err != nil {
-			switch status.Code(err) {
-			case codes.Unavailable, codes.DeadlineExceeded, codes.Canceled:
-				return store.PaymentTransaction{}, false, "", fmt.Errorf("%w: %w", ErrOrderServiceUnavailable, err)
-			}
-			return store.PaymentTransaction{}, false, "", fmt.Errorf("%w: %w", ErrOrderNotFound, err)
-		}
-		if resp.GetOrder().GetStatus() == orderv1.OrderStatus_ORDER_STATUS_CANCELLED {
-			if err := s.VoidCancelledOrder(ctx, tx.OrderID); err != nil {
-				return store.PaymentTransaction{}, false, "", err
-			}
-			return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
-		}
-		if resp.GetOrder().GetStatus() != orderv1.OrderStatus_ORDER_STATUS_PENDING {
-			if paid, ok, msg, rerr := s.lostSettleRace(ctx, tx.ID); rerr == nil && ok {
-				return paid, true, msg, nil
-			}
-			return store.PaymentTransaction{}, false, "", ErrOrderNotAwaitingPayment
-		}
-		providerRef := outcome.ProviderReference
-
-		// AD4 (SA-H3): settle is event-carried, not a synchronous RPC. Write
-		// payment=PAID and a PaymentSettled outbox row in ONE transaction; the
-		// relayer publishes to "payment.events" and the order service consumes it. The
-		// old fire-and-forget order.UpdateOrderStatus call is intentionally gone.
-		updated, err := s.settlePaid(ctx, tx, providerRef)
-		if errors.Is(err, store.ErrNotSettleable) {
-			return s.lostSettleRace(ctx, tx.ID)
-		}
-		if err != nil {
-			return store.PaymentTransaction{}, false, "", fmt.Errorf("settle payment: %w", err)
-		}
-		// No ledger write here: the seller is credited from the order service's OrderPaidEvent
-		// (internal/consumer), so a payment that loses to a cancel never credits.
-		return updated, true, "Thanh toán giả lập thành công!", nil
+	mock, ok := s.provider.(*mockProvider)
+	if !ok {
+		return refuse(errMockDisabled)
 	}
-
-	// Simulate failure
-	updated, err := s.paymentRepo.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusFailed, outcome.ProviderReference)
+	tx, err := s.paymentRepo.GetTransaction(ctx, transactionID)
+	if err != nil {
+		return refuse(ErrTransactionNotFound)
+	}
+	switch tx.Status {
+	case store.PaymentStatusPending, store.PaymentStatusFailed:
+	default:
+		return mockAnswer(tx)
+	}
+	if simulateSuccess {
+		if err := s.requirePayableOrder(ctx, tx); err != nil {
+			if errors.Is(err, ErrOrderNotAwaitingPayment) {
+				if paid, ok, msg, rerr := s.lostSettleRace(ctx, tx.ID); rerr == nil && ok {
+					return paid, true, msg, nil
+				}
+			}
+			return refuse(err)
+		}
+		if tx.Amount == 0 {
+			settled, err := s.SettleZeroTotal(ctx, ZeroTotalOrder{OrderID: tx.OrderID, BuyerID: tx.BuyerID, Currency: tx.Currency, Method: tx.Method})
+			if err != nil {
+				return refuse(err)
+			}
+			return settled, true, mockPaidMessage, nil
+		}
+	}
+	a, err := s.openAttempt(ctx, []string{tx.ID}, s.now().Add(attemptLifetime))
 	if errors.Is(err, store.ErrNotSettleable) {
 		return s.lostSettleRace(ctx, tx.ID)
 	}
 	if err != nil {
-		return store.PaymentTransaction{}, false, "", fmt.Errorf("update status: %w", err)
+		return refuse(err)
 	}
-	return updated, false, "Giao dịch thanh toán bị từ chối.", nil
+	if !a.Covers([]string{tx.ID}) {
+		return refuse(ErrOrderServiceUnavailable)
+	}
+	cb := mock.callback(ProviderResult{AttemptID: a.ID, ProviderTxnID: "MOCK-FAIL-REJECTED", Amount: a.Amount})
+	if simulateSuccess {
+		if cb, err = mock.pay(ctx, a.ID, "mock-"+tx.ID, a.Amount); err != nil {
+			return refuse(err)
+		}
+	}
+	res, err := mock.VerifyCallback(ctx, cb)
+	if err != nil {
+		return refuse(err)
+	}
+	if _, err := s.applyProviderResult(ctx, res); err != nil {
+		return refuse(err)
+	}
+	cur, err := s.paymentRepo.GetTransaction(ctx, tx.ID)
+	if err != nil {
+		return refuse(err)
+	}
+	switch {
+	case simulateSuccess && cur.Status == store.PaymentStatusPaid && cur.ProviderReference == res.ProviderTxnID:
+		return cur, true, mockPaidMessage, nil
+	case !simulateSuccess && cur.Status == store.PaymentStatusFailed:
+		return cur, false, "Giao dịch thanh toán bị từ chối.", nil
+	case cur.Status == store.PaymentStatusPending || cur.Status == store.PaymentStatusFailed:
+		return refuse(ErrOrderNotAwaitingPayment)
+	}
+	return mockAnswer(cur)
 }
 
-// lostSettleRace answers a mock payment whose compare-and-set found the payment no
-// longer PENDING/FAILED: a concurrent call paid it (report it as already paid) or
-// it was refunded meanwhile (refuse, never reopen it).
+const mockPaidMessage = "Thanh toán giả lập thành công!"
+
+func (s *Service) requirePayableOrder(ctx context.Context, tx store.PaymentTransaction) error {
+	resp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: tx.OrderID})
+	if err != nil {
+		return orderLookupError(err)
+	}
+	switch resp.GetOrder().GetStatus() {
+	case orderv1.OrderStatus_ORDER_STATUS_PENDING:
+		return nil
+	case orderv1.OrderStatus_ORDER_STATUS_CANCELLED:
+		if err := s.VoidCancelledOrder(ctx, tx.OrderID); err != nil {
+			return err
+		}
+		return ErrPaymentCancelled
+	default:
+		return ErrOrderNotAwaitingPayment
+	}
+}
+
+func mockAnswer(tx store.PaymentTransaction) (store.PaymentTransaction, bool, string, error) {
+	switch tx.Status {
+	case store.PaymentStatusPaid:
+		return tx, true, "Đơn hàng đã được thanh toán trước đó", nil
+	case store.PaymentStatusCancelled:
+		return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
+	default:
+		return store.PaymentTransaction{}, false, "", ErrPaymentRefunded
+	}
+}
+
 func (s *Service) lostSettleRace(ctx context.Context, txID string) (store.PaymentTransaction, bool, string, error) {
 	cur, err := s.paymentRepo.GetTransaction(ctx, txID)
 	if err != nil {
 		return store.PaymentTransaction{}, false, "", err
 	}
-	if cur.Status == store.PaymentStatusPaid {
-		return cur, true, "Đơn hàng đã được thanh toán trước đó", nil
-	}
-	if cur.Status == store.PaymentStatusCancelled {
-		return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
-	}
-	return store.PaymentTransaction{}, false, "", ErrPaymentRefunded
+	return mockAnswer(cur)
 }
 
-// settlePaid drives a payment to PAID. With a transactional outbox writer wired
-// (production / AD4), the status write and the PaymentSettled event commit in
-// one transaction. Without one, it degrades to a status-only update so the flow
-// still completes (event emission then depends on the outbox writer being
-// wired). It never calls order.UpdateOrderStatus — order transition is driven by
-// the emitted event.
-func (s *Service) settlePaid(ctx context.Context, tx store.PaymentTransaction, providerRef string) (store.PaymentTransaction, error) {
-	eventID := uuid.NewString()
-	occurredAt := time.Now().UTC()
-	return s.txWriter.SettleTx(ctx, tx.ID, store.PaymentStatusPaid, providerRef,
-		func(settled store.PaymentTransaction) (outbox.Row, error) {
-			payload, err := events.BuildPaymentSettledEnvelope(
-				eventID,
-				settled.ID,
-				settled.OrderID,
-				settled.BuyerID,
-				paymentv1.PaymentStatus(settled.Status),
-				occurredAt,
-				"",
-			)
-			if err != nil {
-				return outbox.Row{}, err
-			}
-			return outbox.Row{
-				EventID:       eventID,
-				AggregateType: "Payment",
-				AggregateID:   settled.OrderID, // Kafka key = order_id
-				EventType:     events.PaymentSettledEventType,
-				Payload:       payload,
-			}, nil
-		})
+func (s *Service) settledEvent() store.SettleFn {
+	return func(settled store.PaymentTransaction) (outbox.Row, error) {
+		eventID := uuid.NewString()
+		payload, err := events.BuildPaymentSettledEnvelope(
+			eventID,
+			settled.ID,
+			settled.OrderID,
+			settled.BuyerID,
+			paymentv1.PaymentStatus(settled.Status),
+			time.Now().UTC(),
+			"",
+		)
+		if err != nil {
+			return outbox.Row{}, err
+		}
+		return outbox.Row{
+			EventID:       eventID,
+			AggregateType: "Payment",
+			AggregateID:   settled.OrderID,
+			EventType:     events.PaymentSettledEventType,
+			Payload:       payload,
+		}, nil
+	}
 }
 
 // ── Refund Payment ───────────────────────────────────────────────────

@@ -1,0 +1,9 @@
+DROP TABLE mock_provider_payments;
+ALTER TABLE payment_transactions
+    DROP CONSTRAINT payment_transactions_receipt_fk,
+    DROP COLUMN settled_provider,
+    DROP COLUMN settled_provider_txn_id;
+DROP TABLE unmatched_money;
+DROP TABLE provider_receipts;
+DROP TABLE payment_attempt_items;
+DROP TABLE payment_attempts;

@@ -7,7 +7,8 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { useState } from "react";
 
 import { useFragmentToken } from "@/features/auth/useFragmentToken";
-import { type ConfirmOutcome, confirmEmailAction } from "./actions";
+import { confirmEmailAction } from "./actions";
+import { type ConfirmOutcome, REFUSED_TEXT } from "./outcome";
 
 export function VerifyEmail() {
   const [outcome, setOutcome] = useState<ConfirmOutcome | null>(null);
@@ -23,12 +24,12 @@ export function VerifyEmail() {
     );
   }
 
-  if (token === "" || outcome === "invalid") {
+  if (token === "" || outcome === "invalid" || outcome === "taken") {
     return (
       <div className="flex flex-col gap-4">
         <Alert
           type="error"
-          description="Link xác nhận không còn hiệu lực. Hãy yêu cầu link mới trong trang bảo mật tài khoản."
+          description={REFUSED_TEXT[outcome === "taken" ? "taken" : "invalid"]}
         />
         <Link href="/account/security">Bảo mật tài khoản</Link>
       </div>
@@ -46,10 +47,7 @@ export function VerifyEmail() {
   return (
     <div className="flex flex-col gap-4">
       {outcome === "failed" && (
-        <Alert
-          type="error"
-          description="Chưa xác nhận được email. Vui lòng thử lại."
-        />
+        <Alert type="error" description={REFUSED_TEXT.failed} />
       )}
       <Button
         size="lg"

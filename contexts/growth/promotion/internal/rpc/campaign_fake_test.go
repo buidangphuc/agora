@@ -8,7 +8,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type campaignFake struct {
@@ -30,8 +29,8 @@ func newCampaignFake(inner *storefake.InMemoryFlashSaleRepository) *campaignFake
 	}
 }
 
-func (f *campaignFake) Create(ctx context.Context, c store.FlashSaleCampaign, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, error) {
-	out, err := f.InMemoryFlashSaleRepository.Create(ctx, c, event)
+func (f *campaignFake) Create(ctx context.Context, c store.FlashSaleCampaign) (store.FlashSaleCampaign, error) {
+	out, err := f.InMemoryFlashSaleRepository.Create(ctx, c)
 	if err != nil {
 		return out, err
 	}
@@ -173,8 +172,8 @@ func (f *campaignFake) LookupIdempotent(_ context.Context, actorID, key string, 
 	return store.IdempotentCampaign{}, store.ErrIdempotencyNotFound
 }
 
-func (f *campaignFake) CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, _ time.Time, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, bool, error) {
-	out, err := f.Create(ctx, c, event)
+func (f *campaignFake) CreateIdempotent(ctx context.Context, actorID, key, payloadHash string, c store.FlashSaleCampaign, _ time.Time) (store.FlashSaleCampaign, bool, error) {
+	out, err := f.Create(ctx, c)
 	if err != nil {
 		return out, false, err
 	}

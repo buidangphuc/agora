@@ -11,7 +11,7 @@ import subprocess
 
 from tests.e2e.support import review_order_support as ros
 
-ORDER_DLQ = "referral.order.dlq"
+ORDER_DLQ = "order.events.referral.dlq"
 
 
 def _stored(oic, name: str) -> list[tuple[str, str, int]]:

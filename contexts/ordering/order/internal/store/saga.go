@@ -58,6 +58,7 @@ type Saga struct {
 	Status         SagaStatus
 	VoucherHolds   []string
 	FlashHolds     []string
+	XuHeld         bool
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -114,6 +115,7 @@ type SagaRepository interface {
 	ClearVoucherHold(ctx context.Context, sagaID, holdID string) error
 	RecordFlashHolds(ctx context.Context, sagaID string, holdIDs []string) error
 	ClearFlashHold(ctx context.Context, sagaID, holdID string) error
+	SetXuHeld(ctx context.Context, sagaID string, held bool) error
 }
 
 // OrderReader is the slice of an order store the in-memory saga repository needs
@@ -190,11 +192,11 @@ func (r *PostgresSagaRepository) CreateSaga(ctx context.Context, s Saga) (Saga, 
 	return Saga{}, false, fmt.Errorf("idempotency key contended for buyer %q; retry", s.BuyerID)
 }
 
-const sagaColumns = `id, buyer_id, COALESCE(idempotency_key, ''), status, voucher_holds, flash_holds, created_at, updated_at`
+const sagaColumns = `id, buyer_id, COALESCE(idempotency_key, ''), status, voucher_holds, flash_holds, xu_held, created_at, updated_at`
 
 func scanSaga(row pgx.Row, s *Saga) error {
 	var statusInt int32
-	if err := row.Scan(&s.ID, &s.BuyerID, &s.IdempotencyKey, &statusInt, &s.VoucherHolds, &s.FlashHolds, &s.CreatedAt, &s.UpdatedAt); err != nil {
+	if err := row.Scan(&s.ID, &s.BuyerID, &s.IdempotencyKey, &statusInt, &s.VoucherHolds, &s.FlashHolds, &s.XuHeld, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return err
 	}
 	s.Status = SagaStatus(statusInt)
@@ -246,6 +248,17 @@ func (r *PostgresSagaRepository) RecordFlashHolds(ctx context.Context, sagaID st
 
 func (r *PostgresSagaRepository) ClearFlashHold(ctx context.Context, sagaID, holdID string) error {
 	return r.clearHold(ctx, "flash_holds", sagaID, holdID)
+}
+
+func (r *PostgresSagaRepository) SetXuHeld(ctx context.Context, sagaID string, held bool) error {
+	ct, err := r.pool.Exec(ctx, `UPDATE order_sagas SET xu_held = $2, updated_at = now() WHERE id = $1`, sagaID, held)
+	if err != nil {
+		return fmt.Errorf("set xu_held: %w", err)
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrSagaNotFound
+	}
+	return nil
 }
 
 func (r *PostgresSagaRepository) recordHolds(ctx context.Context, column, sagaID string, holdIDs []string) error {

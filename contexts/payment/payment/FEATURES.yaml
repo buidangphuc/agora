@@ -6633,3 +6633,394 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAStrangerBeforeTheMethod"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-claims-a-settlement-outside-moves-no-money
+    title: "COD claims: A settlement outside moves no money"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A settlement outside moves no money (change cod-refund-abuse)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When payment and analytics consume a `ReturnSettledOutside` event"
+      - "Then neither changes anything"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/settled_outside_test.go::TestASettlementOutsideMovesNoMoney"
+        - "contexts/analytics/analytics/internal/events/settled_outside_test.go::TestASettlementOutsideIsNoOrderFact"
+    notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.two-shops-are-paid-with-one-attempt
+    title: "Provider payment: two shops are paid with one attempt"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment for two PENDING orders of one checkout, 300000 and 120000 VND, and pays at the provider"
+      - "Then there is one attempt of 420000 VND, both payments read PAID and each order has exactly one `PaymentSettled` row"
+    tags: [payment-provider-flow]
+    status: automated
+    covered_by: "payment/provider_payment.feature::Provider payment: two shops are paid with one attempt"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestOneAttemptPaysEveryOrderOfACheckout"
+    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+
+  - id: payment.provider.orders-that-cannot-be-paid-together-are-refused
+    title: "Provider payment: orders that cannot be paid together are refused"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment for no order, 21 orders, a foreign order, a cash-on-delivery order, orders of two methods or two checkouts, a shipped order, or an order past its deadline"
+      - "Then each call fails and no payment is stored"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestStartPaymentRefusesOrdersThatCannotBePaidTogether"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-repeated-start-returns-the-open-attempt
+    title: "Provider payment: a repeated start returns the open attempt"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment for the same two orders twice, and then for one of them"
+      - "Then the second call returns the first attempt, the third opens a new attempt, and the first attempt reads SUPERSEDED"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestARepeatedStartReturnsTheOpenAttemptAndAnotherSetReplacesIt"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.an-attempt-ends-at-the-first-payment-deadline
+    title: "Provider payment: an attempt ends at the first payment deadline"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When one of two orders has 4 minutes left to be paid"
+      - "Then the attempt expires after 4 minutes, while an attempt for an order with more time expires after 15 minutes"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnAttemptEndsAtTheFirstPaymentDeadline"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.an-order-of-zero-is-paid-without-the-provider
+    title: "Provider payment: an order of zero is paid without the provider"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment twice for an order with a total of 0"
+      - "Then the order is paid, one `PaymentSettled` row exists and there is no attempt; together with another order only the other one is in the attempt"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnOrderOfZeroIsPaidWithoutTheProvider"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-refused-payment-can-be-tried-again
+    title: "Provider payment: a refused payment can be tried again"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the provider reports a refused payment and the buyer starts the payment again"
+      - "Then the first attempt reads FAILED, a new attempt opens, and paying it settles the order"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestARefusedPaymentCanBeTriedAgain"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-repeated-callback-settles-once
+    title: "Provider payment: a repeated callback settles once"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the same signed callback arrives 10 more times in parallel after the payment was settled"
+      - "Then the payment reads PAID, one `PaymentSettled` row exists and there is no unmatched money"
+    tags: [payment-provider-flow]
+    status: automated
+    covered_by: "payment/provider_payment.feature::Provider payment: a repeated callback settles once"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestARepeatedCallbackSettlesOnce"
+    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+
+  - id: payment.provider.the-callback-and-the-status-check-race
+    title: "Provider payment: the callback and the status check race"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When 10 callbacks and 10 status checks of two replicas report the same payment at the same time"
+      - "Then each order of the attempt is settled once and there is no unmatched money"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestParallelFirstCallbacksAndTheStatusCheckSettleOnce"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-wrong-amount-settles-nothing
+    title: "Provider payment: a wrong amount settles nothing"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the provider reports 1001 VND for an attempt of 1000 VND"
+      - "Then the payment stays PENDING, 1001 VND are kept as WRONG_AMOUNT, and a later payment of the right amount settles the order"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestAWrongAmountSettlesNothing"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-second-real-payment-is-kept-as-unmatched-money
+    title: "Provider payment: a second real payment is kept as unmatched money"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a buyer pays the same attempt twice at the provider"
+      - "Then the orders are settled once and the whole second amount is kept as DUPLICATE_PAYMENT"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestASecondPaymentOfOneAttemptIsKeptAsUnmatchedMoney"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-cancelled-order-leaves-its-part-of-the-money-unmatched
+    title: "Provider payment: a cancelled order leaves its part of the money unmatched"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When one of two orders is cancelled while the payment is open and the buyer pays both"
+      - "Then the other order is PAID and one ORDER_CANCELLED row holds the amount of the cancelled one"
+    tags: [payment-provider-flow]
+    status: automated
+    covered_by: "payment/provider_payment.feature::Provider payment: a cancelled order does not stop the other one"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestMoneyForACancelledOrderIsKeptApartFromTheOtherOrder"
+    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+
+  - id: payment.provider.money-waits-while-the-order-service-is-down
+    title: "Provider payment: money waits while the order service is down"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a paid callback arrives while `order` is unreachable"
+      - "Then the provider gets 200, the attempt reads as being confirmed, a new start offers no page to pay again, and the sweep settles the order once `order` answers"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestMoneyWaitsWhileTheOrderServiceIsDown"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.late-money-still-pays-an-open-order
+    title: "Provider payment: late money still pays an open order"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When money arrives for an EXPIRED attempt, or for a SUPERSEDED attempt whose successor is paid too"
+      - "Then the open order is settled once and the second amount for it is kept as ALREADY_PAID"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestLateMoneyStillPaysAnOpenOrder"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-refusal-after-the-money-changes-nothing
+    title: "Provider payment: a refusal after the money changes nothing"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a refused result arrives after a paid one whose order could not be read yet"
+      - "Then the payment is not marked FAILED and the sweep settles it"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestARefusalAfterTheMoneyChangesNothing"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-lost-callback-is-found-by-the-status-check
+    title: "Provider payment: a lost callback is found by the status check"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a buyer pays and the provider sends no callback"
+      - "Then the payment is PENDING after 4 minutes and PAID after the check that follows 5 minutes"
+    tags: [payment-provider-flow]
+    status: automated
+    covered_by: "payment/provider_payment.feature::Provider payment: a lost callback is found by the status check"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestALostCallbackIsFoundByTheStatusCheck"
+    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+
+  - id: payment.provider.every-adapter-keeps-the-port
+    title: "Provider payment: every adapter keeps the port"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the contract suite runs against each adapter and against a service without one"
+      - "Then every adapter passes it, and without an adapter start, callback and status check are refused"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_contract_test.go::TestEveryProviderKeepsThePort"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-forged-callback-changes-nothing
+    title: "Provider payment: a forged callback changes nothing"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a callback arrives without a signature, with another one, or with a changed outcome, attempt, amount or extra field"
+      - "Then each is answered with HTTP 400 and no attempt and no payment changes"
+    tags: [payment-provider-flow]
+    status: automated
+    covered_by: "payment/provider_payment.feature::Provider payment: a changed signature is refused"
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestAForgedCallbackChangesNothing"
+    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+
+  - id: payment.provider.the-mock-provider-needs-a-secret
+    title: "Provider payment: the mock provider needs a secret"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When `MOCK_DATA` names `payment-provider` and `MOCK_PROVIDER_SECRET` has 5 characters"
+      - "Then the provider is refused with an error that names `MOCK_PROVIDER_SECRET`"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestTheProviderNeedsASecretOnlyWithMockData"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider.a-failed-status-check-stops-nothing-else
+    title: "Provider payment: a failed status check stops nothing else"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the provider fails to answer for one attempt that has expired and answers for another"
+      - "Then the other attempt is settled in the same sweep, the first stays open, and it is closed as EXPIRED once the provider answers"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestAFailedStatusCheckStopsNothingElse"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-access.only-the-buyer-starts-a-payment
+    title: "Provider payment access: only the buyer starts a payment"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a visitor, another buyer, an admin and a service start a payment for a buyer's order, and the buyer includes a foreign order"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others get `PERMISSION_DENIED`, and only the buyer's own orders open an attempt"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/attempt_test.go::TestStartPaymentIsForTheBuyerOfEveryOrder"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-access.an-attempt-is-read-by-its-buyer-or-an-admin
+    title: "Provider payment access: an attempt is read by its buyer or an admin"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the buyer, an admin, a visitor and another buyer read an attempt"
+      - "Then the buyer and the admin get it, the visitor gets `UNAUTHENTICATED` and the other buyer `PERMISSION_DENIED`"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/attempt_test.go::TestAnAttemptIsReadByItsBuyerOrAnAdmin"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-access.only-the-buyer-completes-a-mock-payment
+    title: "Provider payment access: only the buyer completes a mock payment"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When another buyer or an admin completes the mock payment of an attempt, or the service runs without `MOCK_DATA`"
+      - "Then the call fails with `PERMISSION_DENIED`, or with `FAILED_PRECONDITION` without the mock provider"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/attempt_test.go::TestOnlyTheBuyerCompletesAMockPaymentAndOnlyWithMockData"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-access.a-callback-comes-only-from-the-gateway
+    title: "Provider payment access: a callback comes only from the gateway"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When a user with the scope name, an admin, or a service without the scope calls `HandleProviderCallback` with a validly signed request"
+      - "Then each gets `PERMISSION_DENIED` and nothing is settled; the gateway principal gets the answer of the adapter"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/attempt_test.go::TestAProviderCallbackComesOnlyFromTheGateway"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."

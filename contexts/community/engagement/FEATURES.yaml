@@ -5050,7 +5050,7 @@ features:
     entry_route: /
     services: [engagement]
     acceptance:
-      - "When a listing is published at T2, and a removal of T1 arrives through ListingChanged or ListingStatusChanged"
+      - "When a listing is published at T2, and a change to draft or a deletion of T1 arrives"
       - "Then the listing stays in the feed"
     tags: [engagement, unit]
     status: not-testable

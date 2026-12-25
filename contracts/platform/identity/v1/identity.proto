@@ -83,7 +83,7 @@ service AuthService {
   rpc PeekHandoffCode(PeekHandoffCodeRequest) returns (PeekHandoffCodeResponse);
   // BecomeSeller grants the seller role to the caller. Authenticated user:
   // requires a Principal, and the user id comes from the Principal, never from
-  // the request. Publishes one UserRoleGranted event.
+  // the request.
   rpc BecomeSeller(BecomeSellerRequest) returns (BecomeSellerResponse);
   // GetMyAccount is principal-scoped: the caller sees only their own account and
   // no request field selects another user. Routed at the gateway for any
@@ -655,15 +655,6 @@ message UserStatusChanged {
   string reason_code = 4;
   google.protobuf.Timestamp until = 5;
   google.protobuf.Timestamp changed_at = 6;
-}
-
-// UserRoleGranted is the event published on Kafka topic `identity.events` (keyed by user id,
-// wrapped in platform.events.v1.EventEnvelope with type
-// "platform.identity.v1.UserRoleGranted") when a user is granted a role.
-message UserRoleGranted {
-  string user_id = 1;
-  string role = 2;
-  google.protobuf.Timestamp granted_at = 3;
 }
 
 // UserRegistered is an internal-only event (never exposed at the gateway)

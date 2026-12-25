@@ -8436,19 +8436,19 @@ features:
     notes: "p10-gaps-contract: unit-verified: TestGapsContract_HandoffRPCs in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-becomeseller-and-event-exist
-    title: "BecomeSeller and event exist"
+    title: "BecomeSeller exists and has no event"
     persona: guest
     priority: P2
-    summary: "BecomeSeller and event exist"
+    summary: "BecomeSeller exists and has no event"
     entry_route: /
     services: [contracts]
     preconditions:
       login: guest
     acceptance:
-      - "BecomeSeller and event exist (unit-verified)"
+      - "BecomeSeller exists and has no event (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_BecomeSellerAndEvent in contracts/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_BecomeSellerWithoutEvent in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-existing-identity-contract-is-untouched
     title: "Existing identity contract is untouched"

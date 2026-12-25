@@ -27,6 +27,9 @@ type XuStore interface {
 	Get(ctx context.Context, userID string, now time.Time) (store.XuAccount, error)
 	ListEntries(ctx context.Context, userID string, after *store.XuCursor, limit int) ([]store.XuEntry, error)
 	Liability(ctx context.Context, now time.Time) (store.XuLiability, error)
+	Hold(ctx context.Context, checkoutID, userID string, shares []store.XuShare, now time.Time) (int64, error)
+	Bind(ctx context.Context, checkoutID string, now time.Time) error
+	Release(ctx context.Context, target store.XuHoldTarget, now time.Time) (int64, error)
 }
 
 type XuHandler struct {
@@ -137,6 +140,10 @@ func xuKindToProto(k store.XuKind) promotionv1.XuEntryKind {
 		return promotionv1.XuEntryKind_XU_ENTRY_KIND_REFERRAL
 	case store.XuExpire:
 		return promotionv1.XuEntryKind_XU_ENTRY_KIND_EXPIRE
+	case store.XuSpend:
+		return promotionv1.XuEntryKind_XU_ENTRY_KIND_SPEND
+	case store.XuReturn:
+		return promotionv1.XuEntryKind_XU_ENTRY_KIND_RETURN
 	default:
 		return promotionv1.XuEntryKind_XU_ENTRY_KIND_UNSPECIFIED
 	}

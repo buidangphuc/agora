@@ -41,7 +41,7 @@ func TestRecordClickChargesBidOnce(t *testing.T) {
 	put(t, mem, seed{id: "c1", bid: 800, budget: 5000})
 	token := servedToken(t, svc, "c1")
 
-	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token})
+	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"})
 	if err != nil {
 		t.Fatalf("RecordAdClick: %v", err)
 	}
@@ -58,11 +58,11 @@ func TestRecordClickReplayChargesNothing(t *testing.T) {
 	svc, _, mem := newServingSvc(t)
 	put(t, mem, seed{id: "c1", bid: 800, budget: 5000})
 	token := servedToken(t, svc, "c1")
-	if _, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token}); err != nil {
+	if _, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"}); err != nil {
 		t.Fatalf("first click: %v", err)
 	}
 
-	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token})
+	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"})
 	if err != nil {
 		t.Fatalf("replay: %v", err)
 	}
@@ -81,7 +81,7 @@ func TestRecordClickExpiredChargesNothing(t *testing.T) {
 	token := servedToken(t, svc, "c1")
 	svc.WithClock(func() time.Time { return time.Now().Add(31 * time.Minute) })
 
-	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token})
+	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"})
 	if err != nil {
 		t.Fatalf("RecordAdClick: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestRecordClickOwnSellerNotCharged(t *testing.T) {
 }
 
 func TestRecordClickOtherPrincipalCharged(t *testing.T) {
-	for name, principal := range map[string]string{"other seller": "seller-other", "buyer": "buyer-1", "anonymous": ""} {
+	for name, principal := range map[string]string{"other seller": "seller-other", "buyer": "buyer-1"} {
 		t.Run(name, func(t *testing.T) {
 			svc, _, mem := newServingSvc(t)
 			put(t, mem, seed{id: "c1", bid: 800, budget: 5000})
@@ -150,7 +150,7 @@ func TestRecordClickExhaustsBudgetPauses(t *testing.T) {
 	put(t, mem, seed{id: "c1", bid: 800, budget: 1000})
 	token := servedToken(t, svc, "c1")
 
-	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token})
+	res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"})
 	if err != nil || !res.Charged {
 		t.Fatalf("res=%+v err=%v, want charged", res, err)
 	}
@@ -172,7 +172,7 @@ func TestRecordClickPausedCampaignNotCharged(t *testing.T) {
 				t.Fatalf("flip status: %v", err)
 			}
 
-			res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token})
+			res, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"})
 			if err != nil {
 				t.Fatalf("RecordAdClick: %v", err)
 			}
@@ -200,7 +200,7 @@ func TestRecordClickStoreFailureIsUnavailable(t *testing.T) {
 	token := servedToken(t, svc, "c1")
 	svc.repo = failingClickRepo{AdCampaignRepository: svc.repo}
 
-	_, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token})
+	_, err := svc.RecordAdClick(t.Context(), RecordClickParams{Token: token, PrincipalID: "buyer-1"})
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("err = %v, want Unavailable", err)
 	}

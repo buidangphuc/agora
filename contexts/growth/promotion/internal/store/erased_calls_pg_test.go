@@ -19,7 +19,7 @@ type userCall struct {
 var callsOfAUser = map[string]userCall{
 	"create a shop voucher": {
 		call: func(ctx context.Context, t *testing.T, p *pgxpool.Pool) error {
-			_, err := store.NewPostgresVoucherRepository(p, newOutbox(t, p)).Create(ctx, store.Voucher{Code: "SHOP", Scope: 1, SellerID: "U"}, voucherEvent)
+			_, err := store.NewPostgresVoucherRepository(p).Create(ctx, store.Voucher{Code: "SHOP", Scope: 1, SellerID: "U"})
 			return err
 		},
 		rows: `SELECT count(*) FROM vouchers WHERE seller_id = 'U'`,
@@ -40,14 +40,14 @@ var callsOfAUser = map[string]userCall{
 	},
 	"create a flash sale": {
 		call: func(ctx context.Context, t *testing.T, p *pgxpool.Pool) error {
-			_, err := store.NewPostgresFlashSaleRepository(p, newOutbox(t, p)).Create(ctx, store.FlashSaleCampaign{ListingID: "l1", SellerID: "U"}, campaignEvent)
+			_, err := store.NewPostgresFlashSaleRepository(p).Create(ctx, store.FlashSaleCampaign{ListingID: "l1", SellerID: "U"})
 			return err
 		},
 		rows: `SELECT count(*) FROM flash_sale_campaigns WHERE seller_id = 'U'`,
 	},
 	"create a flash sale with an idempotency key": {
 		call: func(ctx context.Context, t *testing.T, p *pgxpool.Pool) error {
-			_, _, err := store.NewPostgresFlashSaleRepository(p, newOutbox(t, p)).CreateIdempotent(ctx, "U", "key", "hash", store.FlashSaleCampaign{ListingID: "l1", SellerID: "seller"}, erasedAt, campaignEvent)
+			_, _, err := store.NewPostgresFlashSaleRepository(p).CreateIdempotent(ctx, "U", "key", "hash", store.FlashSaleCampaign{ListingID: "l1", SellerID: "seller"}, erasedAt)
 			return err
 		},
 		rows: `SELECT count(*) FROM campaign_idempotency WHERE actor_id = 'U'`,

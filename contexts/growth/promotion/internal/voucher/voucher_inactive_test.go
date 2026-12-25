@@ -21,8 +21,7 @@ func newInactiveEnv(t *testing.T) *inactiveEnv {
 	mem := storefake.NewInMemoryVoucherRepository()
 	rep := &adminRepo{VoucherRepository: mem, log: log}
 	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(rep)
-	events := &eventLog{}
-	svc := New(rep, rrepo, auditx.NewGate(w, nil), events.build, nil)
+	svc := New(rep, rrepo, auditx.NewGate(w, nil), nil)
 	svc.nowFn = func() time.Time { return adminNow }
 	return &inactiveEnv{adminEnv: &adminEnv{svc: svc, mem: mem, rep: rep, w: w, log: log}, rrepo: rrepo}
 }

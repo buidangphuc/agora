@@ -26,6 +26,7 @@ const (
 	ActionReferralRewardResolve   = "referral.reward_resolve"
 	ActionReportResolve           = "report.resolve"
 	ActionReturnAdminStatusUpdate = "return.admin_status_update"
+	ActionReturnCodFlagResolve    = "return.cod_flag_resolve"
 	ActionReturnDisputeRefund     = "return.dispute_refund"
 	ActionReviewHide              = "review.hide"
 	ActionReviewUnhide            = "review.unhide"
@@ -78,6 +79,7 @@ var actions = []string{
 	ActionReferralRewardResolve,
 	ActionReportResolve,
 	ActionReturnAdminStatusUpdate,
+	ActionReturnCodFlagResolve,
 	ActionReturnDisputeRefund,
 	ActionReviewHide,
 	ActionReviewUnhide,

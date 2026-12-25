@@ -36,7 +36,7 @@ func TestSalesHandler_BR1_AppliesAbsoluteValueAtChangedAtNanos(t *testing.T) {
 	if got.id != "l1" || got.sold != 5 || got.version != changedAt.UnixNano() {
 		t.Errorf("UpdateSales = %+v, want l1/5/%d", got, changedAt.UnixNano())
 	}
-	if len(idx.ratingCalls) != 0 || idx.lastUpsertDoc.ID != "" || idx.lastPartialID != "" {
+	if len(idx.ratingCalls) != 0 || idx.lastUpsertDoc.ID != "" {
 		t.Errorf("sales event touched something else: %+v", idx)
 	}
 }

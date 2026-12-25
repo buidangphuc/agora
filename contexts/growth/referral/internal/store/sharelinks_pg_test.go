@@ -184,6 +184,7 @@ func TestMigrationsApply(t *testing.T) {
 		"short_code": false, "target_type": false, "target_id": false, "utm": false,
 		"og_title": false, "og_description": false, "og_image_url": false,
 		"click_count": false, "created_at": false, "created_by": false,
+		"dedupe_key": false, "last_used_at": false,
 	}
 	rows, err := pool.Query(ctx, `SELECT column_name FROM information_schema.columns WHERE table_name='share_links'`)
 	if err != nil {
@@ -218,7 +219,7 @@ func TestMigrationsApply(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT version FROM schema_migrations`).Scan(&version); err != nil {
 		t.Fatalf("schema_migrations: %v", err)
 	}
-	if version != 5 {
-		t.Fatalf("schema version = %d, want 5", version)
+	if version != 6 {
+		t.Fatalf("schema version = %d, want 6", version)
 	}
 }

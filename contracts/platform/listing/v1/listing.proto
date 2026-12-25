@@ -46,6 +46,17 @@ service ListingService {
   // listing's is INVALID_ARGUMENT; a variant absent from the request is removed
   // only when it has no active reservation (FAILED_PRECONDITION otherwise).
   rpc UpdateListing(UpdateListingRequest) returns (UpdateListingResponse);
+  // BatchUpdateOffers changes price and stock of 1 to 50 listings or variants of
+  // the caller and nothing else. Requires the listing.write scope; an admin
+  // follows the owner rule. One result per update, in the order of the request.
+  // The updates of one listing are applied together or not at all, with one
+  // ListingChanged; listings do not affect each other. idempotency_key names one
+  // save: a repeat with the same key and updates returns the first results for a
+  // day and applies nothing again; the same key with other updates of a listing is
+  // INVALID. A price change starts no review. INVALID_ARGUMENT for no update,
+  // more than 50, a repeated listing and variant pair, a missing listing_id, or a
+  // key that is blank or longer than 64 characters.
+  rpc BatchUpdateOffers(BatchUpdateOffersRequest) returns (BatchUpdateOffersResponse);
   // DeleteListing removes the caller's own listing (or any, for admin) and emits
   // ListingChanged(DELETED) so read-models drop it. A listing that is BANNED or
   // HELD fails with FAILED_PRECONDITION (an admin writing their own listing
@@ -111,6 +122,64 @@ service ListingService {
   // session, PERMISSION_DENIED for non-admin callers). Lists PENDING_REVIEW
   // listings, oldest first. It is a read and not audited.
   rpc ListModerationQueue(ListModerationQueueRequest) returns (ListModerationQueueResponse);
+}
+
+message PriceChange {
+  // 1 to 1000000000000 for a listing. A variant also takes 0, "use the price of the listing".
+  int64 price = 1;
+  // The price the seller saw. CONFLICT when the stored one differs.
+  int64 expected_price = 2;
+}
+
+message StockChange {
+  // Signed difference, not 0.
+  int32 delta = 1;
+  // The stock the seller saw. It never causes a conflict: the delta stays right
+  // after a sale.
+  int32 expected_stock = 2;
+}
+
+// At least one of price and stock is set.
+message OfferUpdate {
+  string listing_id = 1;
+  // Empty for the listing itself.
+  string variant_id = 2;
+  PriceChange price = 3;
+  StockChange stock = 4;
+}
+
+message BatchUpdateOffersRequest {
+  string idempotency_key = 1;
+  repeated OfferUpdate updates = 2;
+}
+
+enum OfferUpdateStatus {
+  OFFER_UPDATE_STATUS_UNSPECIFIED = 0;
+  OFFER_UPDATE_STATUS_OK = 1;
+  // The stored price is not expected_price.
+  OFFER_UPDATE_STATUS_CONFLICT = 2;
+  OFFER_UPDATE_STATUS_STOCK_BELOW_ZERO = 3;
+  // The listing is BANNED or HELD.
+  OFFER_UPDATE_STATUS_LOCKED = 4;
+  // Unknown listing or variant, or a listing of another seller.
+  OFFER_UPDATE_STATUS_NOT_FOUND = 5;
+  // A value outside its limits, an update without a change, or a used key.
+  OFFER_UPDATE_STATUS_INVALID = 6;
+  // Another update of the same listing was refused.
+  OFFER_UPDATE_STATUS_NOT_APPLIED = 7;
+}
+
+message OfferResult {
+  string listing_id = 1;
+  string variant_id = 2;
+  OfferUpdateStatus status = 3;
+  // The stored price and stock when the result was made; 0 for NOT_FOUND.
+  int64 price = 4;
+  int32 stock = 5;
+}
+
+message BatchUpdateOffersResponse {
+  repeated OfferResult results = 1;
 }
 
 enum ModerationDecision {
@@ -533,35 +602,10 @@ enum ChangeType {
   CHANGE_TYPE_DELETED = 3;
 }
 
-// ListingChanged is the monolithic domain event emitted on write (kept for backward compatibility).
+// ListingChanged is emitted on every write of a listing except a stock reservation.
 message ListingChanged {
   Listing listing = 1;
   ChangeType change_type = 2;
-}
-
-// ListingBaseInfoChanged is emitted when core metadata changes (title, description, category, images).
-message ListingBaseInfoChanged {
-  string listing_id = 1;
-  string title = 2;
-  string description = 3;
-  string category_id = 4;
-  repeated string image_keys = 5;
-  string seller_id = 6;
-  ListingStatus status = 7;
-  ChangeType change_type = 8;
-}
-
-// ListingPricingChanged is emitted when base price or promotional/discount pricing values change.
-// Promotion team triggers campaign values (flash sale, seasonal discounts, coupons), domain holds the pricing values.
-message ListingPricingChanged {
-  string listing_id = 1;
-  int64 original_price = 2; // Giá niêm yết gốc
-  int64 promotional_price = 3; // Giá sau khi áp dụng khuyến mãi / flash sale (nếu có)
-  string currency = 4;
-  int32 discount_rate = 5; // % giảm giá, ví dụ: 25 (%)
-  bool is_on_sale = 6; // true nếu đang trong đợt sale / giảm giá
-  string promotion_type = 7; // e.g. "FLASH_SALE", "MEGA_SALE", "DIRECT_DISCOUNT"
-  string campaign_id = 8; // ID chiến dịch do Promotion Team cấp
 }
 
 // ListingStockChanged is emitted when inventory levels change (purchases, reservations, restock).
@@ -570,11 +614,3 @@ message ListingStockChanged {
   int32 stock = 2;
   repeated Variant variants = 3;
 }
-
-// ListingStatusChanged is emitted when publication/moderation status changes.
-message ListingStatusChanged {
-  string listing_id = 1;
-  ListingStatus status = 2;
-}
-
-

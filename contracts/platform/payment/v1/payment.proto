@@ -74,6 +74,26 @@ enum PayoutOutcome {
   PAYOUT_OUTCOME_REJECTED = 2;
 }
 
+// Where one try to pay stands. Money that arrives for a SUPERSEDED, FAILED or EXPIRED attempt is still
+// accepted: it settles the orders that are still open and the rest is kept as unmatched money.
+enum PaymentAttemptStatus {
+  PAYMENT_ATTEMPT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_ATTEMPT_STATUS_STARTED = 1;
+  PAYMENT_ATTEMPT_STATUS_SUPERSEDED = 2; // a later attempt covers one of its orders
+  PAYMENT_ATTEMPT_STATUS_FAILED = 3;     // the provider reported a refused payment
+  PAYMENT_ATTEMPT_STATUS_EXPIRED = 4;    // expires_at has passed without money
+  PAYMENT_ATTEMPT_STATUS_SETTLED = 5;    // the money arrived; items tell what it paid
+}
+
+// What the buyer picks on the page of the mock provider.
+enum MockPaymentOutcome {
+  MOCK_PAYMENT_OUTCOME_UNSPECIFIED = 0;
+  MOCK_PAYMENT_OUTCOME_SUCCESS = 1;
+  MOCK_PAYMENT_OUTCOME_FAILURE = 2;
+  MOCK_PAYMENT_OUTCOME_CALLBACK_LOST = 3; // paid, but no callback is sent; the status check finds it
+  MOCK_PAYMENT_OUTCOME_WRONG_AMOUNT = 4;  // paid with another amount than asked
+}
+
 // PaymentSettled is emitted on Kafka topic "payment.events" (key = order_id),
 // wrapped in platform.events.v1.EventEnvelope, via payment's transactional
 // outbox. order consumes it idempotently to transition the order (ADR-0009).
@@ -112,6 +132,27 @@ message PaymentRefund {
   int64 amount = 5;
   string reason = 6;
   google.protobuf.Timestamp created_at = 7;
+}
+
+// One try to pay one or more orders of a checkout through the provider.
+message PaymentAttempt {
+  string id = 1;
+  PaymentMethod method = 2;
+  int64 amount = 3; // sum of the items, integer VND
+  string currency = 4;
+  PaymentAttemptStatus status = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+  repeated PaymentAttemptItem items = 8;
+  // The money arrived and the orders are not updated yet.
+  bool confirming = 9;
+}
+
+message PaymentAttemptItem {
+  string transaction_id = 1;
+  string order_id = 2;
+  int64 amount = 3;
+  PaymentStatus status = 4; // of the transaction, read now
 }
 
 message SellerWallet {
@@ -198,6 +239,29 @@ service PaymentService {
   // open transaction of the order, whatever its method.
   rpc CreatePayment(CreatePaymentRequest) returns (CreatePaymentResponse);
   rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+  // StartPayment opens one attempt for 1 to 20 PENDING orders of the caller and returns the page of the
+  // provider. The orders have the same online method, read from the orders, and the same checkout_id; one
+  // order alone needs no checkout_id. The amount is the sum of the open payments. The same set of orders
+  // returns its open attempt; another set that shares an order supersedes the old attempt. An order with a
+  // total of 0 is paid at once, without the provider. When no order is left to pay, attempt is unset.
+  // A foreign order is PERMISSION_DENIED; mixed orders, an order that is not PENDING and an order past its
+  // payment deadline are FAILED_PRECONDITION; a method that is not served carries the ErrorInfo reason
+  // PAYMENT_METHOD_DISABLED.
+  rpc StartPayment(StartPaymentRequest) returns (StartPaymentResponse);
+  // GetPaymentAttempt reads an attempt for its buyer or an admin. It is the only proof of a payment that a
+  // page may show: the parameters of a return URL prove nothing.
+  rpc GetPaymentAttempt(GetPaymentAttemptRequest) returns (GetPaymentAttemptResponse);
+  // HandleProviderCallback takes the raw request of a payment provider and returns the answer the provider
+  // expects. The signature in the request is the only proof. Internal: requires a service principal
+  // holding scope `payment.callback`. The gateway calls it for /api/payments/callback/{provider} and does
+  // not route it for browsers.
+  rpc HandleProviderCallback(HandleProviderCallbackRequest) returns (HandleProviderCallbackResponse);
+  // CompleteMockPayment plays the buyer on the page of the mock provider: it records the payment there and
+  // sends the signed callback through the code that HandleProviderCallback runs. For the buyer of the
+  // attempt; FAILED_PRECONDITION without the mock provider. The signed query is returned, so that a test
+  // can repeat or change it.
+  rpc CompleteMockPayment(CompleteMockPaymentRequest) returns (CompleteMockPaymentResponse);
+  // ProcessMockPayment pays one transaction through the mock provider: one attempt and one signed callback.
   rpc ProcessMockPayment(ProcessMockPaymentRequest) returns (ProcessMockPaymentResponse);
   rpc GetSellerWallet(GetSellerWalletRequest) returns (GetSellerWalletResponse);
   // Gate: seller verification required. The call succeeds only when the seller's
@@ -318,6 +382,55 @@ message GetPaymentRequest {
 
 message GetPaymentResponse {
   PaymentTransaction transaction = 1;
+}
+
+message StartPaymentRequest {
+  repeated string order_ids = 1; // 1 to 20, all of the caller
+}
+
+message StartPaymentResponse {
+  PaymentAttempt attempt = 1; // unset when nothing is left to pay
+  // Where to send the buyer: a path of the shop itself, or an https URL on a host of the provider. Empty
+  // while attempt.confirming is true.
+  string redirect_url = 2;
+  repeated string paid_order_ids = 3; // orders that are paid already, or were paid now for a total of 0
+}
+
+message GetPaymentAttemptRequest {
+  string attempt_id = 1;
+}
+
+message GetPaymentAttemptResponse {
+  PaymentAttempt attempt = 1;
+}
+
+message ProviderCallbackHeader {
+  string name = 1;
+  repeated string values = 2;
+}
+
+message HandleProviderCallbackRequest {
+  string provider = 1;
+  string http_method = 2;
+  string raw_query = 3;
+  repeated ProviderCallbackHeader headers = 4;
+  bytes body = 5;
+}
+
+message HandleProviderCallbackResponse {
+  int32 http_status = 1;
+  string content_type = 2;
+  bytes body = 3;
+}
+
+message CompleteMockPaymentRequest {
+  string attempt_id = 1;
+  MockPaymentOutcome outcome = 2;
+}
+
+message CompleteMockPaymentResponse {
+  PaymentAttempt attempt = 1;
+  string callback_query = 2; // signed; the same request repeated must change nothing
 }
 
 message ProcessMockPaymentRequest {
