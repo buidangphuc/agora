@@ -22,6 +22,8 @@ import (
 
 var paidSellers = []string{"seller-0", "seller-1", "seller-2"}
 
+var vietnam = time.FixedZone("ICT", 7*60*60)
+
 type paidLine struct {
 	seller, listing, variant int
 	quantity                 int32
@@ -48,7 +50,7 @@ func drawPaidOrders(t *rapid.T) []paidOrder {
 	for i := range orders {
 		orders[i] = paidOrder{
 			id:    fmt.Sprintf("order-%d", i),
-			at:    sep(3, 0).Add(time.Duration(rapid.IntRange(-2, 2).Draw(t, "seconds from midnight")) * time.Second),
+			at:    sep(2, 17).Add(time.Duration(rapid.IntRange(-2, 2).Draw(t, "seconds from midnight in Vietnam")) * time.Second),
 			lines: rapid.SliceOfN(line, 1, 5).Draw(t, "lines"),
 		}
 	}
@@ -104,7 +106,7 @@ func deliver(t *rapid.T, w *duckdb.Writer, orders []paidOrder) {
 func wantSellerDays(orders []paidOrder, seller int) []query.DayRevenue {
 	days := map[string]query.DayRevenue{}
 	for _, o := range orders {
-		day := o.at.Format(time.DateOnly)
+		day := o.at.In(vietnam).Format(time.DateOnly)
 		sold := false
 		for _, l := range o.lines {
 			if l.seller == seller {
