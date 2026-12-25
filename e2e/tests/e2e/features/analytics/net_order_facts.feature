@@ -7,7 +7,7 @@ Feature: Cancelled and refunded orders correct the seller's figures
   A day is a calendar day in Vietnam. (vietnam-business-day / order-facts)
 
   The revenue scenarios read GetRevenueBreakdown and GetSellerFunnel as the seller. The forecast scenario
-  waits for the next export cycle (300 s locally; override the wait with OFB_EXPORT_WAIT_S), then runs
+  waits for the next export cycle (15 s in an env, 300 s on plain compose; override the wait with OFB_EXPORT_WAIT_S), then runs
   the real job image.
 
   Scenario: Net order facts: A cancelled order leaves the seller's revenue
