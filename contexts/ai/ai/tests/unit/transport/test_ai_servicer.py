@@ -18,6 +18,7 @@ from app.modules.business.listing_screen.mock import MockScreenService
 from app.modules.business.listing_screen.ports import ScreenResult, ScreenVerdict
 from app.modules.business.tag_classifier.service import TagClassifierService
 from app.transport.grpc._pb.platform.ai.v1 import ai_pb2, ai_pb2_grpc
+from app.transport.grpc._pb.platform.listing.v1 import listing_pb2
 from app.transport.grpc.server import build_grpc_server
 from app.transport.grpc.servicers.ai import ai_service_registration
 from tests.factories import allow_all_limiter
@@ -357,8 +358,37 @@ async def test_screen_listing_mock_marker_in_title_is_review():
         )
 
     assert reply.verdict == ai_pb2.SCREEN_VERDICT_REVIEW
-    assert list(reply.labels) == ["mock_marker"]
+    assert list(reply.reasons) == [listing_pb2.MODERATION_REASON_OTHER]
+    assert not reply.unreadable
+    assert list(reply.labels) == []
     assert reply.backend == "mock"
+
+
+class _AnswerScreen:
+    def __init__(self, result: ScreenResult) -> None:
+        self._result = result
+
+    async def screen(self, *, title, description, listing_id="", category_id=""):
+        return self._result
+
+
+async def test_screen_listing_sends_the_reasons_and_the_unreadable_mark():
+    answer = ScreenResult(
+        ScreenVerdict.REVIEW,
+        ("prohibited_item", "scam"),
+        "llm_router",
+        unreadable=True,
+    )
+    async with _serving(screen=_AnswerScreen(answer)) as stub:
+        reply = await stub.ScreenListing(
+            _screen_req(), metadata=_service_md("ai.classify")
+        )
+
+    assert list(reply.reasons) == [
+        listing_pb2.MODERATION_REASON_PROHIBITED_ITEM,
+        listing_pb2.MODERATION_REASON_SCAM,
+    ]
+    assert reply.unreadable
 
 
 async def test_screen_listing_mock_clean_text_is_allow():
@@ -369,7 +399,7 @@ async def test_screen_listing_mock_clean_text_is_allow():
         )
 
     assert reply.verdict == ai_pb2.SCREEN_VERDICT_ALLOW
-    assert list(reply.labels) == []
+    assert list(reply.reasons) == []
     assert reply.backend == "mock"
 
 

@@ -25,16 +25,16 @@ async def test_default_settings_allow_clean_seed_text():
     )
 
     assert result.verdict == ScreenVerdict.ALLOW
-    assert list(result.labels) == []
+    assert list(result.reasons) == []
     assert result.backend == "mock"
 
 
-async def test_marker_in_title_is_review_with_mock_marker_label():
+async def test_marker_in_title_is_review_with_the_reason_other():
     """Scenario: Mock backend flags a listing containing the marker."""
     result = await _mock().screen(title=f"Cheap phone {MARKER}", description="ok")
 
     assert result.verdict == ScreenVerdict.REVIEW
-    assert list(result.labels) == ["mock_marker"]
+    assert list(result.reasons) == ["other"]
     assert result.backend == "mock"
 
 
@@ -43,15 +43,15 @@ async def test_marker_in_description_is_review():
     result = await _mock().screen(title="Cheap phone", description=f"see {MARKER}.")
 
     assert result.verdict == ScreenVerdict.REVIEW
-    assert list(result.labels) == ["mock_marker"]
+    assert list(result.reasons) == ["other"]
 
 
-async def test_clean_text_is_allow_without_labels():
+async def test_clean_text_is_allow_without_reasons():
     """Scenario: Mock backend allows a listing without the marker."""
     result = await _mock().screen(title="Road bike", description="Barely used")
 
     assert result.verdict == ScreenVerdict.ALLOW
-    assert list(result.labels) == []
+    assert list(result.reasons) == []
     assert result.backend == "mock"
 
 
@@ -74,7 +74,7 @@ async def test_marker_matches_case_insensitively_past_8000_chars():
     result = await _mock().screen(title="Clean title", description=description)
 
     assert result.verdict == ScreenVerdict.REVIEW
-    assert list(result.labels) == ["mock_marker"]
+    assert list(result.reasons) == ["other"]
 
 
 async def test_marker_in_mixed_case_title_is_review():

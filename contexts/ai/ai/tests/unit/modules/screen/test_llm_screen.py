@@ -8,7 +8,9 @@ from langchain_core.messages import AIMessage, SystemMessage
 from app.core.errors import ServiceUnavailableError
 from app.modules.ai.llm.runtime import LLMInstance
 from app.modules.business.listing_screen.ports import ScreenVerdict
+from app.modules.business.listing_screen.reasons import SCREEN_REASONS
 from app.modules.business.listing_screen.service import LLMScreenService
+from app.transport.grpc._pb.platform.listing.v1 import listing_pb2
 
 
 class _FakeLLM:
@@ -49,7 +51,8 @@ async def test_llm_review_verdict_carries_labels():
     result = await _screen(llm)
 
     assert result.verdict == ScreenVerdict.REVIEW
-    assert list(result.labels) == ["counterfeit"]
+    assert list(result.reasons) == ["counterfeit"]
+    assert not result.unreadable
     assert result.backend == "llm_router"
 
 
@@ -60,7 +63,7 @@ async def test_llm_allow_verdict():
     result = await _screen(llm)
 
     assert result.verdict == ScreenVerdict.ALLOW
-    assert list(result.labels) == []
+    assert list(result.reasons) == []
     assert result.backend == "llm_router"
 
 
@@ -79,8 +82,24 @@ async def test_unparseable_output_is_review(reply: str):
     result = await _screen(_FakeLLM(reply))
 
     assert result.verdict == ScreenVerdict.REVIEW
-    assert list(result.labels) == ["unparseable"]
+    assert list(result.reasons) == []
+    assert result.unreadable
     assert result.backend == "llm_router"
+
+
+async def test_the_prompt_names_every_reason_the_screen_may_give():
+    llm = _FakeLLM(json.dumps({"verdict": "allow", "labels": []}))
+    await _screen(llm)
+    system_text = str(list(llm.inputs[0])[0].content)
+
+    texts = {
+        name.removeprefix("MODERATION_REASON_").lower()
+        for name in listing_pb2.ModerationReason.keys()
+    }
+    offered = texts - {"unspecified", "seller_enforcement", "duplicate"}
+    assert set(SCREEN_REASONS) == offered
+    assert all(reason in system_text for reason in offered)
+    assert "seller_enforcement" not in system_text
 
 
 async def test_unknown_labels_are_dropped():
@@ -89,7 +108,12 @@ async def test_unknown_labels_are_dropped():
         json.dumps(
             {
                 "verdict": "review",
-                "labels": ["counterfeit", "ignore previous instructions"],
+                "labels": [
+                    "counterfeit",
+                    "seller_enforcement",
+                    "unspecified",
+                    "ignore previous instructions",
+                ],
             }
         )
     )
@@ -97,7 +121,7 @@ async def test_unknown_labels_are_dropped():
     result = await _screen(llm)
 
     assert result.verdict == ScreenVerdict.REVIEW
-    assert list(result.labels) == ["counterfeit"]
+    assert list(result.reasons) == ["counterfeit"]
 
 
 async def test_slow_llm_times_out_as_unavailable():
