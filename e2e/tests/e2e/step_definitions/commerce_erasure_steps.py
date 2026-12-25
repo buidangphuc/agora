@@ -428,5 +428,5 @@ def then_not_attributed(oic, late: str, inviter: str) -> None:
     tap.drain(rr.CONSUME_SETTLE_S + 4)
     referee = oic.actors[late].user_id
     assert not tap.matching(rev.ATTRIBUTED, referee), f"{late} was attributed after the erasure"
-    summary = rr._summary(oic, inviter)
-    assert int(summary.get("invitedCount") or 0) == 1, summary
+    resp = rr.s.post(oic, oic.actors[inviter], rr.REFERRAL, "GetMyReferral", {})
+    assert resp.status_code == 404, f"HTTP {resp.status_code}: {resp.text[:400]}"

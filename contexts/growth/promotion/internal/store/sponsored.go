@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
 // ErrAdCampaignNotFound is returned when an ad-campaign lookup misses.
@@ -126,11 +128,17 @@ type AdCampaignRepository interface {
 
 // PostgresAdCampaignRepository persists sponsored campaigns in promotion_db.
 type PostgresAdCampaignRepository struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	tombstoneSecret string
 }
 
 func NewPostgresAdCampaignRepository(pool *pgxpool.Pool) *PostgresAdCampaignRepository {
 	return &PostgresAdCampaignRepository{pool: pool}
+}
+
+func (r *PostgresAdCampaignRepository) WithTombstoneSecret(secret string) *PostgresAdCampaignRepository {
+	r.tombstoneSecret = secret
+	return r
 }
 
 const adCampaignColumns = `id, seller_id, listing_id, budget, bid, status, created_at, spent, impressions, clicks, category_id`
@@ -150,9 +158,13 @@ func (r *PostgresAdCampaignRepository) Create(ctx context.Context, c AdCampaign)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING ` + adCampaignColumns
 	var out AdCampaign
-	if err := scanAdCampaign(
-		r.pool.QueryRow(ctx, q, c.ID, c.SellerID, c.ListingID, c.Budget, c.Bid, c.Status, c.CategoryID), &out,
-	); err != nil {
+	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, c.SellerID); err != nil {
+			return err
+		}
+		return scanAdCampaign(tx.QueryRow(ctx, q, c.ID, c.SellerID, c.ListingID, c.Budget, c.Bid, c.Status, c.CategoryID), &out)
+	})
+	if err != nil {
 		return AdCampaign{}, fmt.Errorf("insert ad campaign: %w", err)
 	}
 	return out, nil

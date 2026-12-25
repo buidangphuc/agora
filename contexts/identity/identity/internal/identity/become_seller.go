@@ -72,8 +72,8 @@ func (s *AuthService) BecomeSeller(ctx context.Context, sid, termsVersion string
 	}
 	ev := auditx.Event{
 		ActorID:    p.ID,
-		Action:     "auth.become_seller",
-		TargetType: "user",
+		Action:     auditx.ActionAuthBecomeSeller,
+		TargetType: auditx.TargetUser,
 		TargetID:   p.ID,
 		Metadata:   map[string]string{"terms_version": termsVersion, "result": "granted"},
 	}

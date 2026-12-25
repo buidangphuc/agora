@@ -28,7 +28,7 @@ import (
 var (
 	// ErrInvalidInput is a bad register/login/password request.
 	ErrInvalidInput = errors.New("invalid input")
-	// ErrInvalidCredentials is a wrong username/password on login or password change.
+	// ErrInvalidCredentials is a wrong username/password on login.
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	// ErrInvalidToken is an invalid reset token.
 	ErrInvalidToken = errors.New("invalid reset token")
@@ -204,6 +204,11 @@ type FieldError struct{ Field string }
 func (e *FieldError) Error() string { return "invalid " + e.Field }
 
 func (e *FieldError) Unwrap() error { return ErrInvalidInput }
+
+func (e *FieldError) Is(target error) bool {
+	t, ok := target.(*FieldError)
+	return ok && t.Field == e.Field
+}
 
 // WithLegalVersions sets the accepted legal versions; the first entry of each list is the current version.
 func (s *AuthService) WithLegalVersions(terms, privacy []string) *AuthService {
@@ -383,7 +388,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 		return err
 	}
 	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(oldPassword)) != nil {
-		return ErrInvalidCredentials
+		return ErrPasswordMismatch
 	}
 	if u.MustChangePassword && newPassword == oldPassword {
 		return &FieldError{Field: "new_password"}
@@ -394,7 +399,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 	}
 	err = s.repo.UpdatePassword(ctx, userID, u.PasswordHash, string(newHash), keepSessionID, s.revokedEvent(ctx, s.clock()))
 	if errors.Is(err, store.ErrPasswordChanged) {
-		return ErrInvalidCredentials
+		return ErrPasswordMismatch
 	}
 	return err
 }

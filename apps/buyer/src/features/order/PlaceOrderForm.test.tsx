@@ -133,7 +133,7 @@ describe("PlaceOrderForm double-submit guard", () => {
         currency: "VND",
         value: 290000,
         shippingTier: "STANDARD",
-        paymentType: String(PaymentMethod.MOCK_MOMO),
+        paymentType: "MOCK_MOMO",
         items: props.items,
       }),
     );

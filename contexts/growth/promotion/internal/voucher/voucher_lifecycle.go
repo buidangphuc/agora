@@ -128,8 +128,8 @@ func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (sto
 	}
 	ev := auditx.Event{
 		ActorID:    p.AuditActorID,
-		Action:     "voucher.platform_create",
-		TargetType: "voucher",
+		Action:     auditx.ActionVoucherPlatformCreate,
+		TargetType: auditx.TargetVoucher,
 		TargetID:   v.Code,
 		Metadata: map[string]string{
 			"discount_type": promotionv1.DiscountType(p.DiscountType).String(),
@@ -138,7 +138,7 @@ func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (sto
 	}
 	addPerUserMeta(ev.Metadata, p.PerUserLimit > 0, p.PerUserLimit, p.NewUserOnly)
 	if p.Scope == voucherScopeShop {
-		ev.Action = "voucher.admin_create"
+		ev.Action = auditx.ActionVoucherAdminCreate
 		ev.Metadata["seller_id"] = p.SellerID
 	}
 	if err := s.audit.Do(ctx, ev, insert); err != nil {
@@ -169,8 +169,8 @@ func (s *Service) DeactivateVoucher(ctx context.Context, p DeactivateVoucherPara
 	var out store.Voucher
 	ev := auditx.Event{
 		ActorID:    p.AuditActorID,
-		Action:     "voucher.deactivate",
-		TargetType: "voucher",
+		Action:     auditx.ActionVoucherDeactivate,
+		TargetType: auditx.TargetVoucher,
 		TargetID:   cur.Code,
 	}
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
@@ -251,8 +251,8 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	var out store.Voucher
 	ev := auditx.Event{
 		ActorID:    p.AuditActorID,
-		Action:     "voucher.update",
-		TargetType: "voucher",
+		Action:     auditx.ActionVoucherUpdate,
+		TargetType: auditx.TargetVoucher,
 		TargetID:   cur.Code,
 		Metadata:   meta,
 	}

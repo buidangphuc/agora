@@ -2,7 +2,6 @@ import asyncio
 import math
 import re
 import time
-import unicodedata
 import uuid
 from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol
@@ -10,6 +9,7 @@ from typing import Any, Final, Protocol
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import has_phrase, strip_accents
 from app.modules.ai.llm.langfuse import LLMTraceContext
 from app.modules.ai.llm.runtime import ANSWERING_TARGET
 from app.modules.business.ai_assistant import metrics
@@ -20,8 +20,11 @@ from app.modules.business.ai_assistant.arms import (
 )
 from app.modules.business.ai_assistant.classifier import classify_feature
 from app.modules.business.ai_assistant.grounding import (
+    MILLION,
+    THOUSAND,
     ListingGrounding,
     amount_in_dong,
+    join_million_amounts,
 )
 from app.modules.business.ai_assistant.guard import AnswerGuard
 from app.modules.business.ai_assistant.schemas import (
@@ -29,7 +32,6 @@ from app.modules.business.ai_assistant.schemas import (
     ShoppingAssistantRequest,
     ShoppingAssistantResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
@@ -102,31 +104,23 @@ ASSISTANT_SYSTEM_PROMPT: Final = (
     "Không bịa sản phẩm hay giá."
 )
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
-_THOUSAND: Final = r"k|nghìn|nghin|ngàn|ngan"
-_MILLION: Final = r"triệu|trieu|tr"
 _PRICE_WORD: Final = (
     r"\b(?:gi[áa](?:[\s:]+(?:ch[ỉi]|c[òo]n|c[óo]|l[àa]))*|ch[ỉi]|c[òo]n)"
     r"(?:[\s:]+(?:kho[ảa]ng|t[ừu]|t[ầa]m))?[\s:]*"
 )
-_MILLION_AND_THOUSAND = re.compile(
-    rf"(\d+)\s*(?:{_MILLION})\s*(\d{{1,3}})\s*(?:{_THOUSAND})(?!\w)"
-)
-_MILLION_AND_FRACTION = re.compile(r"(\d+)tr(\d{1,3})(?:đ|₫)?(?!\w)")
 _PRICE_MENTION = re.compile(
     r"(\d+(?:[.,]\d+)*)\s*"
-    rf"(?:({_THOUSAND}|{_MILLION})|đ|₫|đồng(?!\s+hồ)|vnđ|vnd|(?<=[.,]\d{{3}})\s*dong)(?!\w)"
+    rf"(?:({THOUSAND}|{MILLION})|đ|₫|đồng(?!\s+hồ)|vnđ|vnd|(?<=[.,]\d{{3}})\s*dong)(?!\w)"
 )
 _BARE_PRICE = re.compile(
     rf"(?=\bgi[áa]\b){_PRICE_WORD}(\d{{1,3}}(?:[.,]\d{{3}})+)"
-    rf"(?!\w|[.,]\d|\s*(?:{_THOUSAND}|{_MILLION})(?!\w))"
+    rf"(?!\w|[.,]\d|\s*(?:{THOUSAND}|{MILLION})(?!\w))"
 )
 _RESOLUTION = re.compile(rf"({_PRICE_WORD})?(?<![\w.,])[2458]k(?!\w)")
 
 
 def _prices_in(text: str) -> list[int | None]:
-    text = unicodedata.normalize("NFKC", text).lower()
-    text = _MILLION_AND_THOUSAND.sub(lambda m: f"{m[1]}.{int(m[2]):03d}tr", text)
-    text = _MILLION_AND_FRACTION.sub(r"\1.\2tr", text)
+    text = join_million_amounts(text)
     text = _RESOLUTION.sub(lambda m: m[0] if m[1] else " ", text)
     mentions = _PRICE_MENTION.findall(text)
     mentions += [(digits, "") for digits in _BARE_PRICE.findall(text)]
@@ -483,23 +477,21 @@ def _build_assistant_reply(query: str, products: list[ProductCard]) -> str:
 
 
 def _build_suggested_followups(query: str) -> list[str]:
-    norm = strip_accents(query)
-    if any(k in norm for k in ["ao", "quan", "vay", "giay", "thoi trang"]):
+    if has_phrase(query, ["áo", "quần", "váy", "giày", "thời trang"]):
         return [
             "Sản phẩm này có những size và màu nào?",
             "Có mã freeship hoặc giảm giá thêm không shop?",
             "Chính sách đổi trả size như thế nào?",
         ]
-    if any(
-        k in norm
-        for k in ["tai nghe", "ban phim", "chuot", "sac", "dien thoai", "cong nghe"]
+    if has_phrase(
+        query, ["tai nghe", "bàn phím", "chuột", "sạc", "điện thoại", "công nghệ"]
     ):
         return [
             "Sản phẩm có được bảo hành chính hãng bao lâu?",
             "Có hỗ trợ kết nối cả iOS và Android không?",
             "Giao hàng nhanh trong ngày được không shop?",
         ]
-    if any(k in norm for k in ["my pham", "kem", "serum", "da"]):
+    if has_phrase(query, ["mỹ phẩm", "kem", "serum", "da"]):
         return [
             "Sản phẩm này phù hợp cho loại da nào?",
             "Cách sử dụng mang lại hiệu quả tốt nhất?",

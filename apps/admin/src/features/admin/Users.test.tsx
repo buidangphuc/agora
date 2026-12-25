@@ -274,6 +274,25 @@ describe("UsersView", () => {
     expect(sent?.get("reason")).toBe("fraud");
   });
 
+  it("shows the error of a refused status change in place of the earlier success (Users UI: Invalid input or unknown user from the server is reported)", async () => {
+    const message = "Đã cập nhật trạng thái; đã đăng xuất 2 phiên.";
+    const error = "Không tìm thấy người dùng này; trạng thái không thay đổi.";
+    vi.mocked(setUserStatusAction)
+      .mockResolvedValueOnce({ ok: true, message })
+      .mockResolvedValueOnce({ ok: false, error });
+    render(<Users {...base} />);
+    const flash = screen.getByTestId("users-flash");
+    const form = screen.getByTestId("users-status-form");
+
+    fireEvent.submit(form);
+    expect(await within(flash).findByRole("status")).toHaveTextContent(message);
+
+    fireEvent.submit(form);
+    expect(await within(flash).findByRole("alert")).toHaveTextContent(error);
+    expect(within(flash).queryByRole("status")).toBeNull();
+    expect(flash).not.toHaveTextContent(message);
+  });
+
   it("shows the h1 and the clear-filter control (Users UI: Rows show the user columns)", () => {
     render(<Users {...base} />);
     expect(

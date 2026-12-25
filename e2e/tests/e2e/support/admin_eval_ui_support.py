@@ -31,7 +31,16 @@ ASSISTANT = "/platform.ai.v1.AIService/ShoppingAssistant"
 ONE_TIME_PASSWORD = re.compile(r"^[A-Za-z0-9_-]{22}$")
 SEED_TIMEOUT_S = 150.0
 POLL_S = 3.0
-LEAK_KEYS = ("verdict", "source", "arm", "model", "goldVerdict", "guardVerdict", "gold_verdict", "guard_verdict")
+LEAK_KEYS = (
+    "verdict",
+    "source",
+    "arm",
+    "model",
+    "goldVerdict",
+    "guardVerdict",
+    "gold_verdict",
+    "guard_verdict",
+)
 
 
 def bag(world: World) -> dict[str, Any]:
@@ -52,7 +61,9 @@ def create_labeler(admin_tok: str, username: str) -> str:
     resp = s.post(ACCOUNT_ADMIN + "CreateLabeler", {"username": username}, admin_tok)
     assert resp.status_code == 200, f"CreateLabeler {resp.status_code}: {resp.text[:300]}"
     password = resp.json()["oneTimePassword"]
-    assert ONE_TIME_PASSWORD.match(password), f"unexpected one-time password shape: {len(password)} chars"
+    assert ONE_TIME_PASSWORD.match(
+        password
+    ), f"unexpected one-time password shape: {len(password)} chars"
     return password
 
 
@@ -84,7 +95,9 @@ def permanent_labeler(world: World) -> dict[str, str]:
     username = labeler_username()
     one_time = create_labeler(tok, username)
     restricted = login_result(username, one_time)
-    assert restricted.get("mustChangePassword") is True, f"first login not restricted: {restricted.keys()}"
+    assert (
+        restricted.get("mustChangePassword") is True
+    ), f"first login not restricted: {restricted.keys()}"
     permanent = f"Pw-{uuid.uuid4().hex[:10]}"
     resp = change_password(restricted["token"], one_time, permanent)
     assert resp.status_code == 200, f"ChangePassword {resp.status_code}: {resp.text[:300]}"
@@ -137,7 +150,9 @@ def wait_for_tasks(token: str, timeout_s: float = SEED_TIMEOUT_S) -> dict[str, A
         if last.get("task"):
             return last
         time.sleep(POLL_S)
-    raise AssertionError(f"no labelling task became available for the labeler within {timeout_s}s: {last}")
+    raise AssertionError(
+        f"no labelling task became available for the labeler within {timeout_s}s: {last}"
+    )
 
 
 def browser_state(page, context) -> dict[str, str]:

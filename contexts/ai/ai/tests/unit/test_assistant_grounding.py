@@ -201,6 +201,52 @@ def test_max_price_parsing(message: str, expected: int | None):
     assert parse_max_price(message) == expected
 
 
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("tai nghe dưới 1tr2", 1_200_000),
+        ("tai nghe dưới 1TR2", 1_200_000),
+        ("tai nghe dưới 1tr2đ", 1_200_000),
+        ("tai nghe dưới 1tr2 màu đen", 1_200_000),
+        ("không quá 1tr250", 1_250_000),
+        ("tối đa 1tr50k", 1_050_000),
+        ("dưới 1 triệu 200 nghìn", 1_200_000),
+        ("dưới 1 triệu 200 nghìn đồng", 1_200_000),
+        ("duoi 1 trieu 200 nghin", 1_200_000),
+        (unicodedata.normalize("NFD", "dưới 1 triệu 200 ngàn"), 1_200_000),
+        ("dưới 1.500k", 1_500_000),
+        ("dưới 1,500k", 1_500_000),
+        ("dưới 1.500 nghìn", 1_500_000),
+    ],
+)
+def test_a_budget_of_millions_and_thousands_is_read_whole(message: str, expected: int):
+    assert parse_max_price(message) == expected
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("giày dưới 1tr size 42", 1_000_000),
+        ("áo dưới 1tr 2 cái", 1_000_000),
+        ("điện thoại dưới 1tr 128GB", 1_000_000),
+        ("loa dưới 1tr 200W", 1_000_000),
+        ("tủ dưới 1 triệu 3 ngăn", 1_000_000),
+        ("tivi dưới 10 triệu 4K", 10_000_000),
+        ("áo dưới 1 triệu, giảm 200 nghìn", 1_000_000),
+        ("loa dưới 1,5 triệu 200 nghìn", 1_500_000),
+        ("loa dưới 1.5k", 1_500),
+        ("tai nghe model 1tr2", None),
+        ("tai nghe SM-1500K", None),
+        ("thảm dưới 1m2", None),
+        ("xe chạy dưới 1.500km", None),
+    ],
+)
+def test_a_number_beside_the_budget_is_not_read_as_money(
+    message: str, expected: int | None
+):
+    assert parse_max_price(message) == expected
+
+
 async def test_budget_phrase_is_sent_as_max_price():
     """Scenario: Budget phrase narrows the cards (search request carries the ceiling)."""
     search, listing = _world(1)
@@ -342,6 +388,7 @@ _PRICE_FORMS = [
     (1_200_000, "1tr2đ"),
     (1_200_000, "1 triệu 200 nghìn"),
     (1_050_000, "1tr50k"),
+    (1_500_000, "1.500k"),
 ]
 
 

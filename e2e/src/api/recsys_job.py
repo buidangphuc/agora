@@ -167,6 +167,7 @@ def start_mlflow(registry: MlflowRegistry | None = None) -> None:
 
 # ── the nightly chain on the compose stack (jobs profile) ─────────────────
 EARLY_STEP = "featurestore@early"
+CHAIN_JOB_ENV = {"TOP_N": "5"}
 
 
 @dataclass(frozen=True)
@@ -200,8 +201,12 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
 
     `job_env` adds `-e` flags to the recsys job only; the nightly-chain scenario passes none so
     that the compose file's own wiring (MLFLOW_TRACKING_URI, ENABLE_*) is what is under test.
+    TOP_N is always set: a test stack has fewer items than the default list length, every list would
+    hold the whole catalogue, and the structural gate rejects equal lists.
     """
-    flags = [part for k, v in (job_env or {}).items() for part in ("-e", f"{k}={v}")]
+    flags = [
+        part for k, v in {**CHAIN_JOB_ENV, **(job_env or {})}.items() for part in ("-e", f"{k}={v}")
+    ]
     # The gbdt stage joins impressions to the feature snapshot taken BEFORE them (point in time),
     # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now.
     early = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")

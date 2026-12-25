@@ -72,9 +72,12 @@ func (r *delRepo) GetByID(_ context.Context, id string) (store.User, error) {
 	return store.User{ID: id, Username: "name-" + id, PasswordHash: r.hash, Status: store.StatusActive}, nil
 }
 
-func (r *delRepo) ScheduleDeletion(_ context.Context, userID, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
+func (r *delRepo) ScheduleDeletion(_ context.Context, userID, checkedHash, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if checkedHash != r.hash {
+		return store.DeletionSchedule{}, store.ErrPasswordChanged
+	}
 	if e, ok := r.erase[userID]; ok {
 		return store.DeletionSchedule{RequestedAt: r.requested[userID], EraseAfter: e}, nil
 	}

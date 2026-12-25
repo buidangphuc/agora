@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
 type SubscriptionPeriod struct {
@@ -65,10 +67,17 @@ func (t *pgSubscriptionTx) UpdatePeriod(ctx context.Context, p SubscriptionPerio
 }
 
 func (r *PostgresSubscriptionRepository) WithSellerLock(ctx context.Context, sellerID string, fn func(ctx context.Context, tx SubscriptionTx) error) error {
-	if _, err := r.pool.Exec(ctx,
-		`INSERT INTO seller_subscriptions (id, seller_id, plan_id, status) VALUES ($1, $2, $3, $4)
-		 ON CONFLICT (seller_id) DO NOTHING`,
-		NewID(), sellerID, FreePlan().ID, SubscriptionStatusExpired); err != nil {
+	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, sellerID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx,
+			`INSERT INTO seller_subscriptions (id, seller_id, plan_id, status) VALUES ($1, $2, $3, $4)
+			 ON CONFLICT (seller_id) DO NOTHING`,
+			NewID(), sellerID, FreePlan().ID, SubscriptionStatusExpired)
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf("insert subscription placeholder: %w", err)
 	}
 	tx, err := r.pool.Begin(ctx)
@@ -76,6 +85,9 @@ func (r *PostgresSubscriptionRepository) WithSellerLock(ctx context.Context, sel
 		return fmt.Errorf("begin subscription tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, sellerID); err != nil {
+		return err
+	}
 	if err := fn(ctx, &pgSubscriptionTx{tx: tx, sellerID: sellerID}); err != nil {
 		return err
 	}

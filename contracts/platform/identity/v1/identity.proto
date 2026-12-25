@@ -500,7 +500,8 @@ service AccountAdminService {
   // principal, PERMISSION_DENIED otherwise). The user.set_status audit entry is
   // written first; if the audit store is down the call fails UNAVAILABLE with
   // no change. FAILED_PRECONDITION when the target is the caller's own id or an
-  // admin target. INVALID_ARGUMENT for status UNSPECIFIED, a reason_code that is
+  // admin target, or an erased account (ErrorInfo reason USER_ERASED, domain
+  // identity.platform). INVALID_ARGUMENT for status UNSPECIFIED, a reason_code that is
   // not lower_snake_case up to 64 characters, note over 500 characters, until
   // missing or not in the future for SUSPENDED, or until set for any other
   // status. NOT_FOUND for an unknown user. Publishes one UserStatusChanged per

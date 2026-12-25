@@ -226,10 +226,13 @@ func TestTrackTruncatesFreeTextFields(t *testing.T) {
 		t.Fatalf("accepted %d dropped %d, want 1 and 0", acc, drop)
 	}
 	ev := pub.events[0]
-	for name, got := range map[string]string{"coupon": ev.GetCoupon(), "itemCategory": ev.GetItemCategory(), "itemListId": ev.GetItemListId(), "itemListName": ev.GetItemListName(), "shippingTier": ev.GetShippingTier(), "paymentType": ev.GetPaymentType()} {
+	for name, got := range map[string]string{"coupon": ev.GetCoupon(), "itemCategory": ev.GetItemCategory(), "itemListId": ev.GetItemListId(), "itemListName": ev.GetItemListName()} {
 		if n := len([]rune(got)); n != 128 {
 			t.Errorf("%s has %d characters, want 128", name, n)
 		}
+	}
+	if ev.GetShippingTier() != "" || ev.GetPaymentType() != "" {
+		t.Errorf("shippingTier = %q, paymentType = %q, want both blank", ev.GetShippingTier(), ev.GetPaymentType())
 	}
 	if n := len([]rune(ev.GetCurrency())); n != 8 {
 		t.Errorf("currency has %d characters, want 8", n)

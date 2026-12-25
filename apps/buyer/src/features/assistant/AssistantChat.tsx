@@ -12,6 +12,23 @@ import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
 const PLACEMENT = "assistant.suggestions";
 
+function cardItem(
+  listingId: string,
+  position: number,
+  provenance?: AiProvenance,
+) {
+  return {
+    itemId: listingId,
+    index: position,
+    itemListId: PLACEMENT,
+    placementId: PLACEMENT,
+    ...(provenance?.requestId ? { impressionId: provenance.requestId } : {}),
+    ...(provenance?.modelVersion
+      ? { modelVersion: provenance.modelVersion }
+      : {}),
+  };
+}
+
 const APOLOGY =
   "Xin lỗi, trợ lý AI đang tạm thời không phản hồi. Vui lòng thử lại.";
 
@@ -83,18 +100,9 @@ export function AssistantChat({
         reportedShown.current.add(m.id);
         trackAiInteraction("assistant", "shown", undefined, m.provenance);
         trackEcommerce("view_item_list", {
-          items: m.product_cards.map((c, i) => ({
-            itemId: c.listing_id,
-            index: i + 1,
-            itemListId: PLACEMENT,
-            placementId: PLACEMENT,
-            ...(m.provenance?.requestId
-              ? { impressionId: m.provenance.requestId }
-              : {}),
-            ...(m.provenance?.modelVersion
-              ? { modelVersion: m.provenance.modelVersion }
-              : {}),
-          })),
+          items: m.product_cards.map((c, i) =>
+            cardItem(c.listing_id, i + 1, m.provenance),
+          ),
         });
       }
     }
@@ -157,9 +165,12 @@ export function AssistantChat({
       loading={ask.isRunning}
       onInputChange={setInput}
       onSend={handleSend}
-      onProductOpen={(listingId: string, provenance?: AiProvenance) =>
-        trackAiInteraction("assistant", "accepted", listingId, provenance)
-      }
+      onProductOpen={(listingId, position, provenance) => {
+        trackEcommerce("select_item", {
+          items: [cardItem(listingId, position, provenance)],
+        });
+        trackAiInteraction("assistant", "accepted", listingId, provenance);
+      }}
       canVote={signedIn && consented}
       votes={votes}
       onVote={handleVote}

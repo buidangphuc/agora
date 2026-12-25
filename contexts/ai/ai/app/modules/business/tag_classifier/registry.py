@@ -3,11 +3,11 @@
 import asyncio
 from collections.abc import Iterable, Mapping
 
+from app.core.text import strip_accents
 from app.modules.business.tag_classifier.matching import (
     Matchers,
     compile_candidate_matchers,
     compile_synonym_matchers,
-    strip_accents,
 )
 from app.modules.business.tag_classifier.schemas import TagItem
 
@@ -33,8 +33,11 @@ class TaxonomyRegistry:
             self._synonym_index[strip_accents(syn)] = tag.slug
         self._synonym_matchers = None
 
+    def official_slug(self, name: str) -> str | None:
+        return self._synonym_index.get(strip_accents(name))
+
     def register_candidate(self, tag: TagItem) -> None:
-        if tag.slug in self.canonical:
+        if tag.slug in self.canonical or self.official_slug(tag.name):
             return
         existing = self.candidates.get(tag.slug)
         if existing is None:

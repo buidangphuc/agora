@@ -1016,13 +1016,48 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback\" and with a real model version, 1 each"
+      - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback/serving-fallback/similarity/none\" and with a real model version, 1 each"
       - "Then the report gives \"cart_cross_sell\" a fallback share above 0 and below 1"
     tags: [recommendations, analytics, admin]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestGetRecommendationPerformance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.roe-an-outage-shows-as-fallback
+    title: "An outage shows as fallback"
+    persona: admin
+    priority: P2
+    summary: "An outage shows as fallback"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
+    services: [analytics, ai]
+    acceptance:
+      - "When every impression of a placement has model version `serving-fallback/serving-fallback/similarity/none`"
+      - "Then the fallback share of the placement is 1"
+    tags: [recommendations, analytics, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/fallback_share_test.go::TestFallbackShareOfAnOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.roe-ai-and-analytics-know-the-same-tiers
+    title: "ai and analytics know the same tiers"
+    persona: admin
+    priority: P2
+    summary: "ai and analytics know the same tiers"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
+    services: [analytics, ai]
+    acceptance:
+      - "When the tiers of the ladder in `ai` and the fallback rule of `analytics` are compared with `contracts/testdata/recommendation-tiers.json`"
+      - "Then `ai` sends exactly these tiers, and `analytics` counts exactly those marked as fallback"
+    tags: [recommendations, analytics, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_tiers_contract.py::test_the_tiers_are_those_that_analytics_reads"
+        - "contexts/analytics/analytics/internal/rpc/fallback_share_test.go::TestFallbackShareReadsTheTierOfTheModelVersion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.order-facts-buyer
@@ -1425,6 +1460,36 @@ features:
     tags: [tracking, unit]
     status: not-testable
     notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/export/export_test.go. Not producible end to end."
+
+  - id: tracking.the-exported-assistant-cards-equal-the-contract-file
+    title: "The exported assistant cards equal the contract file"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "tracking::The exported assistant cards equal the contract file"
+    tags: [tracking]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/export/assistant_cards_contract_test.go::TestAssistantCardsAreExportedAsEvalReadsThem"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: tracking.an-erased-buyer-leaves-the-exported-card-clicks
+    title: "An erased buyer leaves the exported card clicks"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "tracking::An erased buyer leaves the exported card clicks"
+    tags: [tracking]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/export/assistant_cards_contract_test.go::TestAnErasedBuyerLeavesTheExportedCardClicks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.unit-failed-export-keeps-previous-file
     title: "Failed export keeps previous file"
@@ -3168,6 +3233,42 @@ features:
     tags: [tracking, analytics, loop-event-storage, unit]
     status: not-testable
     notes: "analytics-loop-event-storage: unit-verified: contexts/analytics/analytics/internal/events/tracking_test.go TestExistingEventTypeNamesUnchanged. Not producible end to end (consumer-internal mapping)."
+
+  - id: analytics.ga4-a-favourite-is-add-to-wishlist-in-ga4-events
+    title: "A favourite is add_to_wishlist in ga4_events"
+    persona: admin
+    priority: P2
+    summary: "A favourite is add_to_wishlist in ga4_events"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When one event of each stored type is read from `ga4_events`"
+      - "Then each name equals `contracts/testdata/ga4-event-names.json`, with `add_to_wishlist` and not `favorite` for a favourite"
+    tags: [analytics, ga4]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/ga4_names_test.go::TestGA4EventsViewUsesTheSharedEventNames"
+        - "packages/web/analytics/src/ga4-names.contract.test.ts::%s is the GA4 event %s"
+        - "contexts/analytics/analytics/internal/events/ga4_names_contract_test.go::TestTheSharedGA4NamesCoverEveryEventType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.ga4-an-event-type-without-another-ga4-name-keeps-its-own
+    title: "An event type without another GA4 name keeps its own"
+    persona: admin
+    priority: P2
+    summary: "An event type without another GA4 name keeps its own"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an event of type `share` is read from `ga4_events`"
+      - "Then its name is `share`"
+    tags: [analytics, ga4]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/ga4_names_test.go::TestGA4EventsViewUsesTheSharedEventNames"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.an-unrecognised-enum-value-is-stored-as-unspecified-without-failing
     title: "Loop storage: an unrecognised enum value is stored as unspecified without failing"
@@ -6200,6 +6301,41 @@ features:
       unit:
         - "contexts/analytics/analytics/internal/rpc/forecast_property_test.go::TestReorderPointCoversTheLeadTimeWhateverTheHorizon"
     notes: "analytics-forecast-serving: VERIFIED BY contexts/analytics/analytics/internal/rpc/forecast_test.go TestGetDemandForecastReorderPoint. Not verifiable end to end: it needs a stubbed store fault, an unconfigured store or a code-level absence that no public-edge call can produce."
+
+  - id: analytics.demand-forecast-low-service-level
+    title: "A service level below 0.90 is refused"
+    persona: seller
+    priority: P1
+    summary: "A service level below 0.90 is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a seller calls GetDemandForecast with a service_level of 0.8999, 0.5, -0.95 or NaN, and then with 0.90 and with 0"
+      - "Then the first four fail INVALID_ARGUMENT and read nothing from Redis, 0.90 uses the factor 1.28 and 0 uses 1.65"
+    tags: [analytics, forecast, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/forecast_service_level_test.go::TestServiceLevelBelowTheMinimumIsRefusedWithoutRedisRead"
+    notes: "limits-and-erased-labels (analytics-demand-forecast): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.demand-forecast-safety-factor-order
+    title: "The safety factor never falls when the service level rises"
+    persona: seller
+    priority: P1
+    kind: invariant
+    summary: "The safety factor never falls when the service level rises (change limits-and-erased-labels)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When two service levels from 0.90 to 1 are compared on the same forecast"
+      - "Then the higher level has a safety factor at least as high as the lower one"
+    tags: [analytics, forecast, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/analytics/analytics/internal/rpc/forecast_service_level_test.go::TestSafetyFactorNeverFallsOverTheServiceLevelsThatAreAccepted"
+    notes: "limits-and-erased-labels (analytics-demand-forecast): VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast-invalid-ids
     title: "An invalid listing or seller id is rejected"

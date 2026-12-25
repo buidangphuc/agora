@@ -73,11 +73,17 @@ type ReservationRepository interface {
 
 // PostgresReservationRepository persists reservations in promotion_db.
 type PostgresReservationRepository struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	tombstoneSecret string
 }
 
 func NewPostgresReservationRepository(pool *pgxpool.Pool) *PostgresReservationRepository {
 	return &PostgresReservationRepository{pool: pool}
+}
+
+func (r *PostgresReservationRepository) WithTombstoneSecret(secret string) *PostgresReservationRepository {
+	r.tombstoneSecret = secret
+	return r
 }
 
 const reservationInsertColumns = `id, reservation_id, voucher_id, buyer_id, discount_amount, status, expires_at`
@@ -112,11 +118,19 @@ func (r *PostgresReservationRepository) Create(ctx context.Context, res Reservat
 	const ins = `INSERT INTO voucher_reservations (` + reservationInsertColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (reservation_id) DO NOTHING`
-	ct, err := r.pool.Exec(ctx, ins, res.ID, res.ReservationID, res.VoucherID, res.BuyerID, res.DiscountAmount, res.Status, res.ExpiresAt)
+	created := false
+	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, res.BuyerID); err != nil {
+			return err
+		}
+		ct, err := tx.Exec(ctx, ins, res.ID, res.ReservationID, res.VoucherID, res.BuyerID, res.DiscountAmount, res.Status, res.ExpiresAt)
+		created = err == nil && ct.RowsAffected() == 1
+		return err
+	})
 	if err != nil {
 		return Reservation{}, false, fmt.Errorf("insert reservation: %w", err)
 	}
-	if ct.RowsAffected() == 1 {
+	if created {
 		return res, true, nil
 	}
 	existing, err := r.GetByReservationID(ctx, res.ReservationID)
@@ -182,6 +196,9 @@ func (r *PostgresReservationRepository) CreateGuarded(ctx context.Context, res R
 	res.ExpiresAt = expiryOrDefault(res.ExpiresAt)
 	stored, created := res, false
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, res.BuyerID); err != nil {
+			return err
+		}
 		if err := lockVoucher(ctx, tx, res.VoucherID); err != nil {
 			return err
 		}

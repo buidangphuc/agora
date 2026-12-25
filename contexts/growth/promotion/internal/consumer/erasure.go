@@ -15,7 +15,7 @@ import (
 const typeUserErased = "platform.identity.v1.UserErased"
 
 func NewErasureHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
-	repo := store.NewPostgresErasureRepository(pool)
+	repo := store.NewPostgresErasureRepository(pool).WithTombstoneSecret(cfg.TombstoneSecret)
 	return func(ctx context.Context, rec consume.Record) error {
 		env, err := decode(rec)
 		if err != nil {

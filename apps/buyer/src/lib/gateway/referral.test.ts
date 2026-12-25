@@ -1,7 +1,10 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReferralRewardStatus } from "@fe-platform/contract/platform/referral/v1/referral_pb";
+import {
+  ReferralRewardReason,
+  ReferralRewardStatus,
+} from "@fe-platform/contract/platform/referral/v1/referral_pb";
 
 const rpc = vi.hoisted(() => ({
   getMyReferral: vi.fn(),
@@ -61,20 +64,20 @@ describe("listReferralRewards", () => {
         {
           id: "r1",
           amount: 10000n,
-          reason: "Bạn bè đăng ký",
+          rewardReason: ReferralRewardReason.INVITEE_FIRST_ORDER,
           status: ReferralRewardStatus.PENDING,
           releaseAt: new Timestamp({ seconds: 1795118400n }),
         },
         {
           id: "r2",
           amount: 20000n,
-          reason: "Bạn bè đăng ký",
+          rewardReason: ReferralRewardReason.INVITEE_FIRST_ORDER,
           status: ReferralRewardStatus.RELEASED,
         },
         {
           id: "r3",
           amount: 5000n,
-          reason: "Bạn bè đăng ký",
+          rewardReason: 99 as ReferralRewardReason,
           status: ReferralRewardStatus.VOID,
         },
       ],
@@ -88,6 +91,11 @@ describe("listReferralRewards", () => {
     expect(rewards[0].releaseAt).toBe("20/11/2026");
     expect(rewards[1].releaseAt).toBe("");
     expect(rewards.map((r) => r.amount)).toEqual([10000, 20000, 5000]);
+    expect(rewards.map((r) => r.reason)).toEqual([
+      "Bạn bè hoàn tất đơn hàng đầu tiên",
+      "Bạn bè hoàn tất đơn hàng đầu tiên",
+      "Phần thưởng giới thiệu",
+    ]);
   });
 
   it("S20 returns an empty list when the read fails", async () => {

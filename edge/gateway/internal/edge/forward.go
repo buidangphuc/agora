@@ -433,7 +433,6 @@ func toConnectErr(err error) error {
 		for _, d := range st.Details() {
 			if info, ok := d.(*errdetails.ErrorInfo); ok {
 				addErrorInfo(ce, info.GetDomain(), info.GetReason())
-				break
 			}
 		}
 		return ce
@@ -462,7 +461,6 @@ func toConnectErr(err error) error {
 	for _, d := range st.Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
 			addErrorInfo(ce, info.GetDomain(), info.GetReason())
-			break
 		}
 	}
 	return ce

@@ -1,32 +1,49 @@
-/**
- * Display labels for the dynamic (classifier) facets. The contract carries only a
- * facet group and a tag slug, so labels are derived here: a Vietnamese title per
- * known group (fallback: the group id) and the slug read back as words.
- */
-const GROUP_LABELS: Record<string, string> = {
-  connectivity: "Kết nối",
-  feature: "Tính năng",
-  material: "Chất liệu",
-  display: "Màn hình",
-  capacity: "Dung lượng",
-  ram: "RAM",
-  power: "Công suất",
-  color: "Màu sắc",
-  size: "Kích cỡ",
-  style: "Kiểu dáng",
-  usage: "Nhu cầu sử dụng",
-  edition: "Phiên bản",
-  general: "Khác",
-};
+import type { ViewAttributeFacet, ViewFacets } from "@/lib/gateway/search";
+
+export const GROUP_LABELS: ReadonlyMap<string, string> = new Map([
+  ["connectivity", "Kết nối"],
+  ["feature", "Tính năng"],
+  ["material", "Chất liệu"],
+  ["display", "Màn hình"],
+  ["capacity", "Dung lượng"],
+  ["ram", "RAM"],
+  ["power", "Công suất"],
+  ["color", "Màu sắc"],
+  ["size", "Kích cỡ"],
+  ["style", "Kiểu dáng"],
+  ["usage", "Nhu cầu sử dụng"],
+  ["edition", "Phiên bản"],
+  ["general", "Khác"],
+]);
 
 export function attributeGroupLabel(group: string): string {
-  return GROUP_LABELS[group] ?? group;
+  return GROUP_LABELS.get(group) ?? group;
 }
 
-/** "bluetooth-5-3" -> "Bluetooth 5 3"; "512gb" -> "512gb". */
-export function attributeSlugLabel(slug: string): string {
+function slugWords(slug: string): string {
   const words = slug.replace(/-/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : slug;
+}
+
+export function attributeLabel(bucket: {
+  key: string;
+  label?: string;
+}): string {
+  return bucket.label || slugWords(bucket.key);
+}
+
+export function selectedAttributeLabel(
+  facets: ViewFacets,
+  key: string,
+  slug: string,
+): string {
+  const { prefix, group } = splitAttrKey(key);
+  const groups: ViewAttributeFacet[] =
+    prefix === "sku" ? facets.skus : facets.tags;
+  const bucket = groups
+    .find((g) => g.group === group)
+    ?.buckets.find((b) => b.key === slug);
+  return attributeLabel(bucket ?? { key: slug });
 }
 
 /** `sku.color` -> { prefix: "sku", group: "color" }. */

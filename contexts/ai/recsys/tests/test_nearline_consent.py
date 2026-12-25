@@ -53,8 +53,9 @@ def event(
     event_id: str = "evt",
     category: str = "books",
     position: int = 1,
+    session: str = "sess-1",
 ) -> bytes:
-    tracking = _vi(1, etype) + _ld(2, listing.encode()) + _ld(3, b"sess-1") + _vi(7, position)
+    tracking = _vi(1, etype) + _ld(2, listing.encode()) + _ld(3, session.encode()) + _vi(7, position)
     tracking += _ld(19, category.encode())
     if consent_bytes is not None:
         tracking += _ld(26, consent_bytes)

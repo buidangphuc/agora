@@ -16,16 +16,27 @@ import (
 )
 
 type PostgresReferralRepo struct {
-	pool   *pgxpool.Pool
-	outbox *outbox.Store
+	pool            *pgxpool.Pool
+	outbox          *outbox.Store
+	tombstoneSecret string
 }
 
-func NewPostgresReferralRepo(pool *pgxpool.Pool) *PostgresReferralRepo {
+type Option func(*PostgresReferralRepo)
+
+func WithTombstoneSecret(secret string) Option {
+	return func(r *PostgresReferralRepo) { r.tombstoneSecret = secret }
+}
+
+func NewPostgresReferralRepo(pool *pgxpool.Pool, opts ...Option) *PostgresReferralRepo {
 	ob, err := outbox.NewStore(pool, OutboxTable)
 	if err != nil {
 		panic(fmt.Sprintf("store: outbox over %s: %v", OutboxTable, err))
 	}
-	return &PostgresReferralRepo{pool: pool, outbox: ob}
+	r := &PostgresReferralRepo{pool: pool, outbox: ob}
+	for _, opt := range opts {
+		opt(r)
+	}
+	return r
 }
 
 func (r *PostgresReferralRepo) inTx(ctx context.Context, fn func(tx pgx.Tx) error) (err error) {
@@ -63,7 +74,13 @@ func (r *PostgresReferralRepo) CreateCode(ctx context.Context, userID, code stri
 		ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
 		RETURNING code`
 	var stored string
-	if err := r.pool.QueryRow(ctx, q, userID, code).Scan(&stored); err != nil {
+	err := r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockLiveUser(ctx, tx, r.tombstoneSecret, userID); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, q, userID, code).Scan(&stored)
+	})
+	if err != nil {
 		return "", err
 	}
 	return stored, nil
@@ -138,12 +155,13 @@ func (r *PostgresReferralRepo) ListRewards(ctx context.Context, userID string, l
 	for rows.Next() {
 		var rw referralv1.ReferralReward
 		var createdAt, releaseAt time.Time
-		var status string
-		if err := rows.Scan(&rw.Id, &rw.Amount, &rw.Reason, &createdAt, &status, &releaseAt); err != nil {
+		var reason, status string
+		if err := rows.Scan(&rw.Id, &rw.Amount, &reason, &createdAt, &status, &releaseAt); err != nil {
 			return nil, err
 		}
 		rw.CreatedAt = timestamppb.New(createdAt)
 		rw.ReleaseAt = timestamppb.New(releaseAt)
+		rw.RewardReason = RewardReasonProto(reason)
 		rw.Status = RewardStatusProto(status)
 		out = append(out, &rw)
 	}
@@ -179,6 +197,9 @@ func (r *PostgresReferralRepo) PurgeProcessedEvents(ctx context.Context, before 
 
 func (r *PostgresReferralRepo) EraseUser(ctx context.Context, userID string) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := rememberErasedUser(ctx, tx, r.tombstoneSecret, userID, time.Now()); err != nil {
+			return err
+		}
 		for _, q := range []string{
 			`UPDATE referral_rewards SET status = 'VOID' WHERE user_id = $1 AND status = 'PENDING'`,
 			`DELETE FROM referral_codes WHERE user_id = $1`,
