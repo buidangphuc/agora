@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
-/** Same footprint as the payment page: summary card + simulator card. */
+/** Same footprint as the payment page: summary card + payment actions. */
 export default function PaymentLoading() {
   return (
     <section

@@ -59,6 +59,7 @@ their own policy. The compose stack has none.
    - A token bucket (`golang.org/x/time/rate`) per user id, or per client IP for anonymous callers.
    - Default 20 requests per second with a burst of 40 (`RATE_LIMIT_RPS`, `RATE_LIMIT_BURST`). Compose sets 1000 and 2000.
    - `POST /api/track` has its own bucket: 5 per second, burst 20 (`TRACK_RATE_LIMIT_RPS`, `TRACK_RATE_LIMIT_BURST`).
+   - `/api/payments/callback/{provider}` has its own bucket: 50 per second, burst 200 (`CALLBACK_RATE_LIMIT_RPS`, `CALLBACK_RATE_LIMIT_BURST`).
    - Over the limit, an RPC gets `resource_exhausted` (HTTP 429 over Connect) before any service is called. The plain HTTP
      routes answer 429 with `Retry-After: 1`.
    - The buckets live in the memory of one gateway process. With N gateways a caller gets N times the limit.

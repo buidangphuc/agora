@@ -57,6 +57,8 @@ func (w *InMemoryTxWriter) SettleTx(ctx context.Context, id string, status store
 	return updated, nil
 }
 
+func (w *InMemoryTxWriter) Payments() *InMemoryPaymentRepository { return w.repo }
+
 // Rows returns a copy of the enqueued outbox rows for assertions.
 func (w *InMemoryTxWriter) Rows() []outbox.Row {
 	w.mu.Lock()

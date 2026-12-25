@@ -26,7 +26,7 @@ Route groups and page-level gates:
 | `(shop)` signed-in | `/favorites`, `/chat`, `/notifications`, `/account/{orders,orders/[id],addresses,following,referral,security,privacy}` | redirect to `/login` without a session |
 | `(shop)` | `/chat/[id]` | redirects to `/chat?thread=<id>` |
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
-| `(checkout)` | `/checkout`, `/checkout/pay/[id]` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty |
+| `(checkout)` | `/checkout`, `/checkout/pay/[id]`, `/checkout/pay/mock/[attemptId]`, `/checkout/pay/return` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty. The pay page starts one payment for all unpaid orders of the checkout; `mock` plays the page of the provider; `return` shows the result it reads with `GetPaymentAttempt` |
 
 There is no `/admin` route and no link to one (FE-0006): the admin screens live in `apps/admin` on its own host, `/admin` here is the standard 404, and `src/app/admin-isolation.test.ts` fails the build on any `/admin` route or link.
 

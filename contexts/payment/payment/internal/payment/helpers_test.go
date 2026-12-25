@@ -14,6 +14,7 @@ import (
 
 type svcParts struct {
 	writer     store.PaymentTxWriter
+	attempts   store.AttemptStore
 	ledger     store.LedgerRepository
 	settlement store.SettlementLedger
 	options    []payment.Option
@@ -22,7 +23,10 @@ type svcParts struct {
 type svcOpt func(*svcParts)
 
 func withLedger(l store.LedgerRepository) svcOpt { return func(p *svcParts) { p.ledger = l } }
-func withWriter(w store.PaymentTxWriter) svcOpt  { return func(p *svcParts) { p.writer = w } }
+func withAttempts(a store.AttemptStore) svcOpt {
+	return func(p *svcParts) { p.attempts = a }
+}
+func withWriter(w store.PaymentTxWriter) svcOpt { return func(p *svcParts) { p.writer = w } }
 func withOptions(o ...payment.Option) svcOpt {
 	return func(p *svcParts) { p.options = append(p.options, o...) }
 }
@@ -51,6 +55,13 @@ func newSvc(payments store.PaymentRepository, wallet store.WalletRepository, ord
 	if parts.writer == nil {
 		parts.writer = fake.NewInMemoryTxWriter(mem)
 	}
+	if parts.attempts == nil {
+		stored := mem
+		if w, ok := parts.writer.(*fake.InMemoryTxWriter); ok {
+			stored = w.Payments()
+		}
+		parts.attempts = fake.NewInMemoryAttemptStore(stored, parts.writer)
+	}
 	if parts.ledger == nil {
 		parts.ledger = fake.NewInMemoryLedgerRepository()
 	}
@@ -65,7 +76,7 @@ func newSvc(payments store.PaymentRepository, wallet store.WalletRepository, ord
 		}
 		parts.settlement = fake.NewInMemorySettlementLedger(mem, mled)
 	}
-	svc, err := payment.NewService(payments, wallet, orders, logger, parts.writer, parts.ledger, parts.settlement, append([]payment.Option{payment.WithProvider(fixtureProvider())}, parts.options...)...)
+	svc, err := payment.NewService(payments, wallet, orders, logger, parts.writer, parts.attempts, parts.ledger, parts.settlement, append([]payment.Option{payment.WithProvider(fixtureProvider())}, parts.options...)...)
 	if err != nil {
 		panic(err)
 	}
@@ -77,5 +88,15 @@ func fixtureProvider() payment.Provider {
 	if err != nil {
 		panic(err)
 	}
-	return payment.NewProvider(set)
+	return mustProvider(set, fake.NewInMemoryMockProviderStore())
+}
+
+const mockSecret = "test-only-mock-provider-secret"
+
+func mustProvider(set *mockdata.Set, payments store.MockProviderStore) payment.Provider {
+	p, err := payment.NewProvider(set, payment.MockProviderOptions{Secret: mockSecret, Store: payments})
+	if err != nil {
+		panic(err)
+	}
+	return p
 }
