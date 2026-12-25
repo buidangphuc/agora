@@ -1016,13 +1016,48 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback\" and with a real model version, 1 each"
+      - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback/serving-fallback/similarity/none\" and with a real model version, 1 each"
       - "Then the report gives \"cart_cross_sell\" a fallback share above 0 and below 1"
     tags: [recommendations, analytics, admin]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestGetRecommendationPerformance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.roe-an-outage-shows-as-fallback
+    title: "An outage shows as fallback"
+    persona: admin
+    priority: P2
+    summary: "An outage shows as fallback"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
+    services: [analytics, ai]
+    acceptance:
+      - "When every impression of a placement has model version `serving-fallback/serving-fallback/similarity/none`"
+      - "Then the fallback share of the placement is 1"
+    tags: [recommendations, analytics, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/fallback_share_test.go::TestFallbackShareOfAnOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.roe-ai-and-analytics-know-the-same-tiers
+    title: "ai and analytics know the same tiers"
+    persona: admin
+    priority: P2
+    summary: "ai and analytics know the same tiers"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
+    services: [analytics, ai]
+    acceptance:
+      - "When the tiers of the ladder in `ai` and the fallback rule of `analytics` are compared with `contracts/testdata/recommendation-tiers.json`"
+      - "Then `ai` sends exactly these tiers, and `analytics` counts exactly those marked as fallback"
+    tags: [recommendations, analytics, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_tiers_contract.py::test_the_tiers_are_those_that_analytics_reads"
+        - "contexts/analytics/analytics/internal/rpc/fallback_share_test.go::TestFallbackShareReadsTheTierOfTheModelVersion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.order-facts-buyer
@@ -3198,6 +3233,25 @@ features:
     tags: [tracking, analytics, loop-event-storage, unit]
     status: not-testable
     notes: "analytics-loop-event-storage: unit-verified: contexts/analytics/analytics/internal/events/tracking_test.go TestExistingEventTypeNamesUnchanged. Not producible end to end (consumer-internal mapping)."
+
+  - id: analytics.ga4-a-favourite-is-add-to-wishlist-in-ga4-events
+    title: "A favourite is add_to_wishlist in ga4_events"
+    persona: admin
+    priority: P2
+    summary: "A favourite is add_to_wishlist in ga4_events"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When one event of each stored type is read from `ga4_events`"
+      - "Then each name equals `contracts/testdata/ga4-event-names.json`, with `add_to_wishlist` and not `favorite` for a favourite"
+    tags: [analytics, ga4]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/ga4_names_test.go::TestGA4EventsViewUsesTheSharedEventNames"
+        - "packages/web/analytics/src/ga4-names.contract.test.ts::%s is the GA4 event %s"
+        - "contexts/analytics/analytics/internal/events/ga4_names_contract_test.go::TestTheSharedGA4NamesCoverEveryEventType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.an-unrecognised-enum-value-is-stored-as-unspecified-without-failing
     title: "Loop storage: an unrecognised enum value is stored as unspecified without failing"

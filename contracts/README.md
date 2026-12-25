@@ -45,6 +45,18 @@ proto name of the payload), `occurred_at`, `principal`, `traceparent`, `request_
 `payload` (bytes). Topic and key conventions are in ADR-0002 and ADR-0005 (for example
 `listing.events`). It produces and consumes no events itself.
 
+## Shared lists
+
+Lists that units in several languages need live once in `contracts/testdata`. Tests of each side compare their own copy with the file.
+
+| File | Read by the tests of |
+|---|---|
+| `categories.json` | `listing` (category table), `ai` (Magic Listing) |
+| `recommendation-tiers.json` | `ai` (candidate ladder), `analytics` (fallback share) |
+| `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
+| `refusal-reasons.json` | the services that refuse with a reason, the three apps |
+| `listing-events.json` | `listing`, `search` |
+
 ## Build, test and lint
 
 Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are in the root `Makefile`; run them from the repository root.

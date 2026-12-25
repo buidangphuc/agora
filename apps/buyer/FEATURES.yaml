@@ -3270,6 +3270,40 @@ features:
         - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (ai UNAVAILABLE)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.review-summary-every-sentiment-has-a-vietnamese-label
+    title: "Every sentiment has a Vietnamese label"
+    persona: buyer
+    priority: P2
+    summary: "Every sentiment has a Vietnamese label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary is positive, mixed, neutral or negative"
+      - "Then the label is \"Tích cực\", \"Trái chiều\", \"Trung lập\" or \"Tiêu cực\", each in its own colour"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::has a Vietnamese label for every value of the contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.review-summary-an-unknown-sentiment-has-no-label
+    title: "An unknown sentiment has no label"
+    persona: buyer
+    priority: P2
+    summary: "An unknown sentiment has no label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary has no sentiment, or one that this build does not know"
+      - "Then the card shows no sentiment label"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::shows no label without a sentiment or for a value it does not know"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.a-slow-recommendation-call-does-not-block-the-page
     title: "A slow recommendation call does not block the page"
     persona: buyer
