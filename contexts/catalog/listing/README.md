@@ -41,7 +41,7 @@ Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion
 | Produces | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` (`CHANGE_TYPE_CREATED/UPDATED/DELETED`) in a `platform.events.v1.EventEnvelope` | listing id |
 | Produces | `listing.events` | `platform.listing.v1.ListingStockChanged` in a `platform.events.v1.EventEnvelope` | listing id |
 | Consumes | `identity.events` (`KAFKA_IDENTITY_TOPIC`, group `KAFKA_IDENTITY_GROUP`, DLQ `identity.events.dlq`) | `platform.identity.v1.UserStatusChanged` (holds or restores the seller's listings) | user id |
-| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles) | user id |
+| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles, and marks the seller) | user id |
 
 `ListingChanged` is emitted on Create/Update/Delete, on `ModerateListing`, and for every listing that `UserStatusChanged` holds or restores (UPDATED) or `UserErased` deletes (DELETED); an update's stock delta is announced by its `ListingChanged`, which carries the stock as stored after the delta. `ListingStockChanged` is written to the outbox inside every reserve, release and TTL-sweep transaction that changes stock: one per affected listing, with the listing's stock after the change and only the variants that changed. The transaction holds the row lock of the listing (the sweep locks its listings in id order) until it commits, also when only a variant changes, so the event with the newest `occurred_at` carries the stored stock. Idempotent no-ops (repeat reserve, repeated or unknown release, commit) emit nothing.
 
@@ -49,7 +49,7 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_svc`). Migrations in `internal/store/migrations` (golang-migrate, each with a `.down.sql`): `0001_init` creates the schema, `0002_newest_first_index` the index of `ListListings`, `0003_variant_options` the options of a variant, `0004_offer_update_results` the results of `BatchUpdateOffers`:
+Postgres `listing_db` (role `listing_svc`). Migrations in `internal/store/migrations` (golang-migrate, each with a `.down.sql`): `0001_init` creates the schema, `0002_newest_first_index` the index of `ListListings`, `0003_variant_options` the options of a variant, `0004_offer_update_results` the results of `BatchUpdateOffers`, `0005_erased_sellers` the marks of erased sellers:
 
 | Table | Holds |
 |---|---|
@@ -63,6 +63,7 @@ Postgres `listing_db` (role `listing_svc`). Migrations in `internal/store/migrat
 | `bundles` | bundle deals |
 | `processed_events` | dedupe of `UserStatusChanged` and `UserErased`; rows are purged after 14 days |
 | `seller_status_applied` | stale-event guard |
+| `erased_sellers` | mark of an erased seller: SHA-256 of the user id (no key, no raw id) and the time; the reservation sweeper deletes it after 14 days |
 
 The checks `reservations.status IN ('active','committed','released')`, `listings.stock >= 0` and `listing_variants.stock >= 0` are `NOT VALID`. Validate them with `psql "$DATABASE_URL" -f scripts/validate_constraints.sql` (refuses unless every violation count is 0).
 
@@ -158,6 +159,8 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda expo
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - Postgres and Kafka are required; the service does not start without them.
+- An erased seller stores no new listing, bundle or shop page with a token that is still valid: the write looks for the mark under the lock per seller that the erasure takes, and answers `PERMISSION_DENIED`.
+- `UserStatusChanged` and `UserErased` have separate consumer groups and can arrive in any order. A status event of an erased seller is only recorded in `processed_events`; it writes no row to `seller_status_applied`.
 - `ListingChanged` carries the full listing; `ListingStockChanged` is the only other event emitted.
 
 ## Known gaps

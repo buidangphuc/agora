@@ -336,13 +336,14 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 Ngoài ra:
 
 - Sáu nơi giữ một **dấu băm** của tài khoản đã xóa, không thời hạn, để dữ liệu đến muộn không làm tài khoản xuất hiện trở lại.
+- Phần tin đăng giữ **mã băm không có khóa** của tài khoản đã xóa trong 14 ngày rồi xóa, để một phiên đăng nhập còn hạn không tạo được tin đăng, gói sản phẩm hoặc trang shop mới. Vì không có khóa, người đã biết một mã tài khoản có thể kiểm tra mã đó có trong danh sách đã xóa hay không.
 - Cấu hình dành cho máy chủ dùng chung có tạo **bản sao lưu** cơ sở dữ liệu mỗi ngày và giữ 7 ngày. Người vừa xóa tài khoản vẫn còn trong các bản sao lưu cũ. Chưa có môi trường nào chạy với dữ liệu thật.
 
 **Câu hỏi**
 
 1. Mỗi cách xử lý trên có được coi là xóa hoặc khử nhận dạng không? Đặc biệt là các dòng còn giữ mã tài khoản ban đầu.
 2. Nội dung đánh giá, câu hỏi và câu trả lời có được giữ không, khi nội dung có thể tự nó chứa thông tin cá nhân?
-3. Dấu băm được giữ bao lâu?
+3. Dấu băm được giữ bao lâu? Căn cứ để giữ là gì? Với mã băm không có khóa của phần tin đăng, 14 ngày có phù hợp không, và có cần dùng khóa bí mật không?
 4. Bản sao lưu giữ thêm 7 ngày sau khi xóa có được không?
 
 **Lựa chọn**
@@ -460,9 +461,9 @@ Ngoài ra:
 
 Phần thưởng có dấu hiệu bất thường (xem DL-13) bị giữ lại. Quản trị viên xem mã tài khoản của người mời và người được mời, đơn hàng, shop, giá trị đơn và dấu hiệu, rồi quyết định trả hoặc hủy và có thể viết ghi chú.
 
-Mã mời cũng đi kèm thông tin đăng ký gửi giữa các phần của hệ thống. Có giới hạn: chỉ tính khi nhập mã trong 7 ngày đầu, tối đa 5 thưởng mỗi ngày và 50 thưởng cho cả đời tài khoản. Sau khi một trong hai người xóa tài khoản, quan hệ mời và phần thưởng vẫn còn.
+Mã mời cũng đi kèm thông tin đăng ký gửi giữa các phần của hệ thống. Có giới hạn: chỉ tính khi nhập mã trong 7 ngày đầu, tối đa 5 thưởng mỗi ngày và 50 thưởng cho cả đời tài khoản. Sau khi một trong hai người xóa tài khoản, quan hệ mời và phần thưởng vẫn còn. Link mời của người đã xóa cũng còn, kèm mã mời, dù mã không dùng được nữa; qua quan hệ mời, mã này vẫn dẫn về mã tài khoản cũ.
 
-**Câu hỏi:** Căn cứ nào cho phép lưu các dữ liệu này để chống gian lận? Người mời thấy số người đã mời và từng khoản thưởng, không thấy tên, nhưng có thể đoán ra ai đã mua hàng. Có phải báo trước cho người được mời không?
+**Câu hỏi:** Căn cứ nào cho phép lưu các dữ liệu này để chống gian lận? Người mời thấy số người đã mời và từng khoản thưởng, không thấy tên, nhưng có thể đoán ra ai đã mua hàng. Có phải báo trước cho người được mời không? Link mời của người đã xóa tài khoản có phải xóa không?
 
 **Lựa chọn:** (a) giữ và nêu rõ trong Chính sách bảo mật; (b) như (a) và thêm một câu ngay trên màn hình đăng ký có mã mời; (c) chỉ giữ đến khi thưởng được trả, khi đó giới hạn trọn đời khó áp dụng.
 
@@ -762,6 +763,7 @@ Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng 
 | Nhật ký quản trị | **Chưa có thời hạn** |
 | Tệp huấn luyện hệ thống gợi ý | **Chưa có thời hạn** |
 | Dấu băm của tài khoản đã xóa | **Chưa có thời hạn** |
+| Mã băm không có khóa của người bán đã xóa (phần tin đăng) | 14 ngày |
 
 ### 4.3. Cookie
 

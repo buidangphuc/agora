@@ -74,6 +74,10 @@ def new_seller(prefix: str) -> dict:
     return ue.register_user("seller", prefix)
 
 
+def post_listing(seller: dict, listing: dict[str, Any]) -> httpx.Response:
+    return s.post(LISTING + "CreateListing", {"listing": listing}, seller["token"])
+
+
 def create_listing(seller: dict, title: str | None = None, variants: int = 0) -> tuple[str, str]:
     """A published listing through the gateway; (id, title). `variants` adds that many variants."""
     title = title or f"Erasureprobe{uuid.uuid4().hex[:16]}"
@@ -96,7 +100,7 @@ def create_listing(seller: dict, title: str | None = None, variants: int = 0) ->
             }
             for i in range(variants)
         ]
-    resp = s.post(LISTING + "CreateListing", {"listing": listing}, seller["token"])
+    resp = post_listing(seller, listing)
     assert resp.status_code == 200, f"CreateListing {resp.status_code}: {resp.text}"
     return resp.json()["listing"]["id"], title
 

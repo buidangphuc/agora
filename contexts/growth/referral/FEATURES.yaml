@@ -1790,6 +1790,24 @@ features:
   covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"
   notes: "commerce-user-erasure: e2e in referral/user_erasure.feature (green: test_referral_user_erasure.py::test_ref2_a_deleted_code_no_longer_resolves)."
 
+- id: referral.ref-23-a-link-to-the-shop-of-an-erased-seller-ends
+  title: "REF-23 A link of another person to the shop of an erased seller ends"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change referral-privacy-fixes: REF-23 A link of another person to the shop of an erased seller ends"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "Given user W and a visitor each shared the shop of seller U"
+    - "When a `UserErased` event for U is consumed"
+    - "Then both links are gone, no share link holds the id of U, and links to other targets still resolve"
+  tags: [referral, user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/sharelink_erasure_pg_test.go::TestErasureDeletesTheLinksToTheShopOfTheUser"
+  notes: "referral-privacy-fixes (referral-user-erasure): VERIFIED BY the test above; no e2e scenario, because no page makes a link to a shop."
+
 - id: referral.ref-3-another-user-s-referral-data-is-untouched
   title: "REF-3 Another user's referral data is untouched"
   persona: buyer

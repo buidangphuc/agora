@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -46,11 +47,16 @@ func (w *PgTxWriter) applySellerStatus(ctx context.Context, userID, eventID stri
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	err = lockLiveSeller(ctx, tx, userID)
+	erased := errors.Is(err, ErrSellerErased)
+	if err != nil && !erased {
+		return 0, err
+	}
 	tag, err := tx.Exec(ctx, `INSERT INTO processed_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING`, eventID)
 	if err != nil {
 		return 0, fmt.Errorf("record event: %w", err)
 	}
-	if tag.RowsAffected() == 0 { // redelivery
+	if tag.RowsAffected() == 0 || erased {
 		return 0, tx.Commit(ctx)
 	}
 	tag, err = tx.Exec(ctx, `INSERT INTO seller_status_applied (user_id, changed_at) VALUES ($1, $2)
