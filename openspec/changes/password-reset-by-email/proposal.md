@@ -9,7 +9,7 @@ The call also becomes public, so it must not tell a stranger which accounts exis
 - `RequestPasswordReset` answers an empty message at once, before any lookup, for every username. The request waits on an in-process queue; a worker looks the account up and requests a mail for an account with a confirmed address, at most 3 per hour.
 - **BREAKING**: `RequestPasswordResetResponse` loses `reset_token` and `expires_at`. The setting `PASSWORD_RESET_EXPOSE_TOKEN` is gone.
 - `AccountMailPurpose` gains `RESET_PASSWORD`. `IssueAccountMail` mints the reset token of such a mail, for the address that is confirmed at that moment and with the expiry of the mail (15 minutes).
-- `ResetPassword` checks the token before it hashes the new password, so a wrong token costs no hash. A successful reset also ends the reset mails that are still on their way.
+- `ResetPassword` checks the token before it hashes the new password, so a wrong token costs no hash. A new password over 72 bytes is refused with `INVALID_ARGUMENT`. A successful reset also ends the reset mails that are still on their way, and so does a password change, which also ends the unused reset tokens.
 - `notification` gets the Vietnamese text of the reset mail with the link `/reset-password#token=...`.
 - The gateway forwards `RequestPasswordReset` and `ResetPassword` as public calls behind the existing rate limit per address.
 - The buyer app gets the pages `/forgot-password` and `/reset-password`; both login pages link to the first one.
@@ -37,6 +37,7 @@ none
 
 - A `forgot username` flow, a reset by email address, and a sign-in after the reset.
 - A stronger password rule: the server still accepts 4 characters.
+- The 72-byte limit in `Register` and `ChangePassword`, which still answer `INTERNAL`: a follow-up.
 - A mail provider. Without the mock sender a reset mail is dead-lettered, like every account mail.
 
 ## Non-functional requirements
@@ -65,6 +66,7 @@ none
 | Account | Spoofing: a reset link goes to an address the owner did not confirm | Only the address that is confirmed when the mail is issued gets a link; a pending one never does |
 | Reset token | Information disclosure through Kafka, an outbox, a dead-letter topic or a log | The event has only a mail id; the service stores the hash |
 | Reset token | Tampering: replay, or a second delivery that revives a used link | One conditional claim; a used token is never replaced; a reset ends the other tokens and the unsent mails |
+| Account | Elevation: a thief copied a reset link before the owner secured the mailbox and changed the password | A password change ends every reset token and unsent reset mail of the user |
 | Old sessions | Elevation: a thief keeps a session after the reset | The transaction of the reset revokes every session, which also ends unused hand-off codes |
 | Owner's mailbox | Abuse: a stranger who knows the username asks for mails | At most 3 per hour and account; no link is replaced by a later request, so the owner is not locked out |
 | `identity` CPU | Denial of service: random tokens force a password hash each | The token is looked up first; the gateway limits calls per address |

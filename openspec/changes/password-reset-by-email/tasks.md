@@ -14,6 +14,7 @@
 - [x] 3.3 `ResetPassword` checks the token before it hashes
 - [x] 3.4 `PASSWORD_RESET_EXPOSE_TOKEN` and its tests are gone
 - [x] 3.5 README and FEATURES.yaml
+- [x] 3.6 `ResetPassword` refuses more than 72 bytes; a password change ends the reset links
 
 ## 4. notification
 

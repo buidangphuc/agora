@@ -293,6 +293,42 @@ features:
         - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestResetPasswordEndsUnsentResetMails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: auth.password-reset-a-password-over-72-bytes-is-refused-and-keeps-the-token
+    title: "Password reset: A password over 72 bytes is refused and keeps the token"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a valid token is presented with a new password of 73 bytes and then with one of 72 bytes"
+      - "Then the first call fails `INVALID_ARGUMENT`, and the second one sets a password that signs in"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/auth_reset_test.go::TestResetPassword_LongPasswordKeepsToken"
+      integration:
+        - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestMailedLinkResetsThePasswordOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-password-change-ends-every-reset-link-of-the-user
+    title: "Password reset: A password change ends every reset link of the user"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user has one reset link and one reset mail without a link, and changes the password while signed in"
+      - "Then the link fails `already used`, the mail is not deliverable, and a reset link of another user still works"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestUpdatePasswordEndsResetLinks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.password-reset-the-mailed-token-has-the-expiry-of-the-mail-and-resets-the-password-once
     title: "Password reset: The mailed token has the expiry of the mail and resets the password once"
     persona: guest

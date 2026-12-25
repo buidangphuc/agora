@@ -934,6 +934,26 @@ features:
         - "apps/buyer/src/app/(shop)/reset-password/actions.test.ts::tells a refused link from an outage"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.password-reset-a-password-of-a-wrong-length-is-refused-at-the-field
+    title: "Password reset: A password of a wrong length is refused at the field"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer enters 3 characters, or 73 bytes, on `/reset-password`"
+      - "Then the field shows its own message and has the focus, nothing is sent, and a password of 72 bytes is sent"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password under the minimum without a request"
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password over 72 bytes without a request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.password-reset-the-token-and-the-password-stay-out-of-analytics
     title: "Password reset: The token and the password stay out of analytics"
     persona: guest

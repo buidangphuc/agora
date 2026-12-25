@@ -2,7 +2,7 @@
 
 ### Requirement: Buyers replace a forgotten password through a mailed link
 
-The login pages of the buyer and the seller app SHALL link to `/forgot-password` of the buyer app, which asks for the username and shows the same confirmation for every username. A call that is refused or fails SHALL show one error that does not depend on the account. The mailed link SHALL open `/reset-password`, which SHALL read the token from the URL fragment, remove the fragment before anything else runs, and post it with the new password. A successful reset SHALL lead to the login page without signing in.
+The login pages of the buyer and the seller app SHALL link to `/forgot-password` of the buyer app, which asks for the username and shows the same confirmation for every username. A call that is refused or fails SHALL show one error that does not depend on the account. The mailed link SHALL open `/reset-password`, which SHALL read the token from the URL fragment, remove the fragment before anything else runs, and post it with the new password. A password under 4 characters or over 72 bytes SHALL show a message at the field and send nothing. A successful reset SHALL lead to the login page without signing in.
 
 #### Scenario: Password reset: A buyer sets a new password from the mailed link
 - **WHEN** a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password
@@ -18,6 +18,11 @@ The login pages of the buyer and the seller app SHALL link to `/forgot-password`
 - **WHEN** `/reset-password` has no token, or `ResetPassword` refuses it
 - **THEN** one message says that the link is not valid any more and links to `/forgot-password`
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `a missing or refused token shows one message with a link to ask again`, `apps/buyer/src/app/(shop)/reset-password/actions.test.ts` `tells a refused link from an outage`
+
+#### Scenario: Password reset: A password of a wrong length is refused at the field
+- **WHEN** a buyer enters 3 characters, or 73 bytes, on `/reset-password`
+- **THEN** the field shows its own message and has the focus, nothing is sent, and a password of 72 bytes is sent
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `refuses a password under the minimum without a request`, `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `refuses a password over 72 bytes without a request`
 
 #### Scenario: Password reset: The token and the password stay out of analytics
 - **WHEN** a buyer with analytics consent opens the link and sets a new password

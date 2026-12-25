@@ -98,7 +98,7 @@ The gateway SHALL forward `RequestPasswordReset` and `ResetPassword` for everybo
 
 ### Requirement: Password reset is atomic and single-use
 
-`ResetPassword` SHALL be public: the token is the credential. It SHALL read the token by its hash and refuse an unknown, used or expired one before it hashes the new password, then in one database transaction claim the token with a conditional update (not used, `expires_at` not before the service clock's now), set the new password hash, clear `must_change_password`, mark every other unused reset token of the same user used, disable the reset mails of the user whose link is not issued yet and revoke the user's sessions (see "Password change and reset revoke sessions"). Of any number of concurrent calls with the same token exactly one SHALL succeed. A failure after the claim SHALL roll the claim back so the token stays usable. When no row is claimed the call SHALL read the token to return the same distinct errors as before: unknown token, `already used`, `expired`. A new password that fails validation SHALL be refused before the token is touched. Every timestamp of issue, creation and expiry check SHALL come from the service clock.
+`ResetPassword` SHALL be public: the token is the credential. It SHALL read the token by its hash and refuse an unknown, used or expired one before it hashes the new password, then in one database transaction claim the token with a conditional update (not used, `expires_at` not before the service clock's now), set the new password hash, clear `must_change_password`, mark every other unused reset token of the same user used, disable the reset mails of the user whose link is not issued yet and revoke the user's sessions (see "Password change and reset revoke sessions"). Of any number of concurrent calls with the same token exactly one SHALL succeed. A failure after the claim SHALL roll the claim back so the token stays usable. When no row is claimed the call SHALL read the token to return the same distinct errors as before: unknown token, `already used`, `expired`. A new password of fewer than 4 or more than 72 bytes SHALL be refused with `INVALID_ARGUMENT` before the token is touched. A password change by the signed-in user SHALL also mark the unused reset tokens of the user used and disable the reset mails whose link is not issued yet, in the transaction that sets the new hash. Every timestamp of issue, creation and expiry check SHALL come from the service clock.
 
 #### Scenario: Concurrent use of one token succeeds once
 - **WHEN** 8 calls to `ResetPassword` with the same valid token and different new passwords run concurrently
@@ -134,6 +134,16 @@ The gateway SHALL forward `RequestPasswordReset` and `ResetPassword` for everybo
 - **WHEN** a valid token is presented with a new password below the minimum length
 - **THEN** the call fails `INVALID_ARGUMENT` and the same token still resets with a valid password afterwards
 - **VERIFIED BY**: `identity` `internal/identity` `TestResetPassword_ShortPasswordKeepsToken`
+
+#### Scenario: Password reset: A password over 72 bytes is refused and keeps the token
+- **WHEN** a valid token is presented with a new password of 73 bytes and then with one of 72 bytes
+- **THEN** the first call fails `INVALID_ARGUMENT`, and the second one sets a password that signs in
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/auth_reset_test.go` `TestResetPassword_LongPasswordKeepsToken`, `contexts/identity/identity/internal/rpc/password_reset_test.go` `TestMailedLinkResetsThePasswordOnce`
+
+#### Scenario: Password reset: A password change ends every reset link of the user
+- **WHEN** a user has one reset link and one reset mail without a link, and changes the password while signed in
+- **THEN** the link fails `already used`, the mail is not deliverable, and a reset link of another user still works
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/reset_mail_pg_test.go` `TestUpdatePasswordEndsResetLinks`
 
 #### Scenario: Password reset: A token that cannot reset costs no password hash
 - **WHEN** `ResetPassword` is called with an unknown, a used and an expired token
