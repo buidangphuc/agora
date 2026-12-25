@@ -1428,6 +1428,25 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::the save button is busy and disabled until the preferences action resolves"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.no-digest-option
+    title: "No digest option"
+    persona: buyer
+    priority: P2
+    summary: "The preferences form offers no digest frequency"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer opens the preferences form"
+      - "Then it offers the notification types and the save button, and no choice of a digest frequency"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::offers no digest frequency"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: account.test-hooks-are-preserved
     title: "Test hooks are preserved"
     persona: buyer
