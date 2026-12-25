@@ -139,7 +139,7 @@ def test_an_unknown_context_is_an_error(repo, name):
 
 
 def test_contexts_have_the_names_of_the_release_files():
-    names = {compat.context_of(UNITS, u) for u in UNITS.of_kind("go")}
+    names = {compat.context_of(UNITS, u) for u in UNITS.of_kind(*compat.SERVICE_KINDS)}
     assert names == set(deploy.releases(ROOT))
 
 
