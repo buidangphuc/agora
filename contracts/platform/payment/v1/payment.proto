@@ -94,6 +94,32 @@ enum MockPaymentOutcome {
   MOCK_PAYMENT_OUTCOME_WRONG_AMOUNT = 4;  // paid with another amount than asked
 }
 
+// How far the money of a refund is on its way back through the provider.
+enum ProviderRefundStatus {
+  PROVIDER_REFUND_STATUS_UNSPECIFIED = 0; // nothing goes back through a provider
+  PROVIDER_REFUND_STATUS_REQUESTED = 1;
+  PROVIDER_REFUND_STATUS_SENT = 2;      // sent, or tried; the provider has not confirmed it
+  PROVIDER_REFUND_STATUS_SUCCEEDED = 3; // confirmed by the provider, or paid by hand
+  PROVIDER_REFUND_STATUS_FAILED = 4;    // every try failed; an admin decides
+}
+
+// Why received money settled no order.
+enum UnmatchedMoneyReason {
+  UNMATCHED_MONEY_REASON_UNSPECIFIED = 0;
+  UNMATCHED_MONEY_REASON_ORDER_CANCELLED = 1;
+  UNMATCHED_MONEY_REASON_ORDER_NOT_PENDING = 2;
+  UNMATCHED_MONEY_REASON_ALREADY_PAID = 3;
+  UNMATCHED_MONEY_REASON_WRONG_AMOUNT = 4;
+  UNMATCHED_MONEY_REASON_DUPLICATE_PAYMENT = 5;
+  UNMATCHED_MONEY_REASON_UNKNOWN_ATTEMPT = 6;
+}
+
+enum ProviderRefundResolution {
+  PROVIDER_REFUND_RESOLUTION_UNSPECIFIED = 0;
+  PROVIDER_REFUND_RESOLUTION_RETRY = 1;
+  PROVIDER_REFUND_RESOLUTION_PAID_BY_HAND = 2;
+}
+
 // PaymentSettled is emitted on Kafka topic "payment.events" (key = order_id),
 // wrapped in platform.events.v1.EventEnvelope, via payment's transactional
 // outbox. order consumes it idempotently to transition the order (ADR-0009).
@@ -132,6 +158,24 @@ message PaymentRefund {
   int64 amount = 5;
   string reason = 6;
   google.protobuf.Timestamp created_at = 7;
+  // UNSPECIFIED when the payment was not made through a provider or nothing was applied.
+  ProviderRefundStatus provider_status = 8;
+}
+
+// Money on its way back through the provider: one refund of a payment, or received money that fits no order.
+message ProviderRefund {
+  string id = 1; // sent to the provider on every try
+  string provider = 2;
+  string provider_txn_id = 3; // the payment that the money came with
+  int64 amount = 4;           // integer VND
+  ProviderRefundStatus status = 5;
+  string order_id = 6;                       // empty when no order is known
+  UnmatchedMoneyReason unmatched_reason = 7; // set for money that fits no order
+  int32 tries = 8;
+  string last_error_code = 9;
+  bool paid_by_hand = 10;
+  string note = 11; // of the admin
+  google.protobuf.Timestamp created_at = 12;
 }
 
 // One try to pay one or more orders of a checkout through the provider.
@@ -290,6 +334,17 @@ service PaymentService {
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
   rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
 
+  // ListProviderRefunds returns the money that goes back through the provider, oldest first. Requires scope
+  // `admin`. A malformed cursor is INVALID_ARGUMENT.
+  rpc ListProviderRefunds(ListProviderRefundsRequest) returns (ListProviderRefundsResponse);
+  // ResolveProviderRefund decides a FAILED refund. Requires scope `admin`; audited first as
+  // payment.refund_resolve. RETRY asks the provider about the refund and sends it again under the same id when
+  // the provider does not have it. PAID_BY_HAND needs a note and asks the provider first: it fails with
+  // FAILED_PRECONDITION, ErrorInfo reason REFUND_ALREADY_PAID, when the provider paid or is still paying, and
+  // with UNAVAILABLE when the provider does not answer. A refund that is not FAILED fails with
+  // FAILED_PRECONDITION, ErrorInfo reason REFUND_NOT_FAILED.
+  rpc ResolveProviderRefund(ResolveProviderRefundRequest) returns (ResolveProviderRefundResponse);
+
   // ── Seller Wallet Ledger ──
   rpc GetWalletBalance(GetWalletBalanceRequest) returns (GetWalletBalanceResponse);
   rpc ListLedgerEntries(ListLedgerEntriesRequest) returns (ListLedgerEntriesResponse);
@@ -442,6 +497,27 @@ message ProcessMockPaymentResponse {
   PaymentTransaction transaction = 1;
   bool success = 2;
   string message = 3;
+}
+
+message ListProviderRefundsRequest {
+  ProviderRefundStatus status = 1; // UNSPECIFIED returns every status
+  bool unmatched_only = 2;         // only money that fits no order
+  platform.common.v1.PageRequest page = 3;
+}
+
+message ListProviderRefundsResponse {
+  repeated ProviderRefund refunds = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message ResolveProviderRefundRequest {
+  string id = 1;
+  ProviderRefundResolution resolution = 2;
+  string note = 3; // required for PAID_BY_HAND, at most 200 characters
+}
+
+message ResolveProviderRefundResponse {
+  ProviderRefund refund = 1;
 }
 
 message GetSellerWalletRequest {

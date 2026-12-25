@@ -12876,6 +12876,22 @@ features:
     status: not-testable
     notes: "eval-contract: unit-verified: TestIdentityAdditionsAreAdditive in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
+  - id: audit-contract.the-catalogue-lists-the-refund-decision
+    title: "Provider refund: the catalogue lists the refund decision"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [contracts]
+    acceptance:
+      - "When the catalogue tests compare the comment, the shared list and the constants"
+      - "Then all of them hold `payment.refund_resolve`, and a list without it is refused"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
   - id: eval-contract.unit-a-breaking-identity-edit-is-rejected
     title: "A breaking identity edit is rejected"
     persona: guest
