@@ -63,6 +63,17 @@ func TestANewOrderNamesItsIdAndAmountWithCurrency(t *testing.T) {
 	}
 }
 
+func TestANewOrderNamesItsValueWithXu(t *testing.T) {
+	cod, online := placed(paymentv1.PaymentMethod_PAYMENT_METHOD_COD), paid()
+	cod.TotalAmount, cod.XuAmount = 60000, 40000
+	online.TotalAmount, online.XuAmount = 0, 100000
+	for name, event := range map[string]proto.Message{"cash on delivery": cod, "paid online": online} {
+		t.Run(name, func(t *testing.T) {
+			requireOrderText(t, buildOrder(t, event), "S1", "/seller/orders/O1", "100000 VND")
+		})
+	}
+}
+
 func TestANewOrderNamesItsShipByDateInVietnam(t *testing.T) {
 	cod, online := placed(paymentv1.PaymentMethod_PAYMENT_METHOD_COD), paid()
 	cod.ShipBy, online.ShipBy = at(t, "2026-11-02T17:00:00Z"), at(t, "2026-11-02T17:00:00Z")

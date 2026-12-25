@@ -116,7 +116,7 @@ func (s *InMemorySettlementLedger) OrderSettlement(_ context.Context, orderID st
 	if !ok {
 		return store.OrderSettlementView{}, store.ErrNotSettled
 	}
-	v := store.OrderSettlementView{SellerID: credit.SellerID, Credited: credit.Amount}
+	v := store.OrderSettlementView{SellerID: credit.SellerID, Credited: credit.Amount, XuCredited: t.XuAmount}
 	if c, ok := s.ledger.byReferenceLocked(store.LedgerTypeCommission, t.ID); ok {
 		v.Commission, v.CommissionRateBps = -c.Amount, c.RateBps
 	}
@@ -144,13 +144,16 @@ func (s *InMemorySettlementLedger) CreditSettlement(_ context.Context, orderID, 
 	if !ok {
 		return store.CreditResult{}, store.ErrNotSettled
 	}
-	if t.Amount <= 0 {
+	if t.Amount < 0 {
 		return store.CreditResult{}, store.ErrInvalidAmount
+	}
+	if c.CreditAmount(t.Amount+t.XuAmount) == 0 {
+		return store.CreditResult{Transaction: t}, nil
 	}
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
 	credit, credited, err := s.ledger.appendOnceLocked(store.LedgerEntry{
-		SellerID: sellerID, Type: store.LedgerTypeOrderSettlement, Amount: c.CreditAmount(t.Amount),
+		SellerID: sellerID, Type: store.LedgerTypeOrderSettlement, Amount: c.CreditAmount(t.Amount + t.XuAmount),
 		Status: store.LedgerStatusCompleted, ReferenceID: t.ID,
 	})
 	if err != nil {
@@ -166,29 +169,29 @@ func (s *InMemorySettlementLedger) CreditSettlement(_ context.Context, orderID, 
 	commission := s.commissionLocked(t.ID)
 	res := store.CreditResult{Transaction: t, Credit: credit, Credited: credited}
 	share := credit.Amount - t.Amount
-	var cumulative int64
+	var refunded, reversed, clawed int64
 	for _, r := range s.refunds.list(t.ID) {
-		if r.Amount <= 0 {
+		if r.Amount <= 0 && !t.Closes(r) {
 			continue
 		}
-		_, deducted, err := s.ledger.appendOnceLocked(store.RefundDeduction(credit.SellerID, r.ID, r.Amount))
+		deducted, err := s.deductLocked(credit.SellerID, r)
 		if err != nil {
 			return store.CreditResult{}, err
 		}
 		res.Deducted = res.Deducted || deducted
-		prev := store.ReversalTarget(commission, cumulative, t.Amount)
-		prevClaw := store.ClawbackTarget(share, cumulative, t.Amount)
-		cumulative += r.Amount
-		if delta := store.ReversalTarget(commission, cumulative, t.Amount) - prev; delta > 0 {
+		refunded += r.Amount
+		reversal, clawback := store.RefundedPart(commission, refunded, t.Amount), store.RefundedPart(share, refunded, t.Amount)
+		if delta := reversal - reversed; delta > 0 {
 			if _, _, err := s.ledger.appendOnceLocked(store.ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
 				return store.CreditResult{}, err
 			}
 		}
-		if delta := store.ClawbackTarget(share, cumulative, t.Amount) - prevClaw; delta > 0 {
+		if delta := clawback - clawed; delta > 0 {
 			if _, _, err := s.ledger.appendOnceLocked(store.ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
 				return store.CreditResult{}, err
 			}
 		}
+		reversed, clawed = reversal, clawback
 	}
 	return res, nil
 }
@@ -225,7 +228,7 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 	}
 	s.refunds.put(r)
 	res := store.RefundResult{Transaction: t, Refund: r, Created: true}
-	if applied == 0 {
+	if applied == 0 && !t.Closes(r) {
 		return res, nil
 	}
 	t.RefundedAmount += applied
@@ -240,7 +243,7 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
 	if credit, ok := s.ledger.byReferenceLocked(store.LedgerTypeOrderSettlement, t.ID); ok {
-		_, deducted, err := s.ledger.appendOnceLocked(store.RefundDeduction(credit.SellerID, r.ID, applied))
+		deducted, err := s.deductLocked(credit.SellerID, r)
 		if err != nil {
 			return store.RefundResult{}, err
 		}
@@ -255,7 +258,7 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 					reversed += e.Amount
 				}
 			}
-			if delta := store.ReversalTarget(commission, t.RefundedAmount, t.Amount) - reversed; delta > 0 {
+			if delta := store.RefundedPart(commission, t.RefundedAmount, t.Amount) - reversed; delta > 0 {
 				if _, _, err := s.ledger.appendOnceLocked(store.ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
 					return store.RefundResult{}, err
 				}
@@ -271,7 +274,7 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 					clawed += -e.Amount
 				}
 			}
-			if delta := store.ClawbackTarget(share, t.RefundedAmount, t.Amount) - clawed; delta > 0 {
+			if delta := store.RefundedPart(share, t.RefundedAmount, t.Amount) - clawed; delta > 0 {
 				if _, _, err := s.ledger.appendOnceLocked(store.ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
 					return store.RefundResult{}, err
 				}
@@ -279,6 +282,14 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 		}
 	}
 	return res, nil
+}
+
+func (s *InMemorySettlementLedger) deductLocked(sellerID string, r store.Refund) (bool, error) {
+	if r.Amount == 0 {
+		return false, nil
+	}
+	_, deducted, err := s.ledger.appendOnceLocked(store.RefundDeduction(sellerID, r.ID, r.Amount))
+	return deducted, err
 }
 
 func (s *InMemorySettlementLedger) commissionLocked(paymentID string) int64 {

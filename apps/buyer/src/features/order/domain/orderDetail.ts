@@ -3,9 +3,8 @@ import {
   CancelReason,
   OrderStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
-import { canPayAgain, canReturn } from "./lifecycle";
+import { awaitsPayment, canPayAgain, canReturn } from "./lifecycle";
 
 /** Cancel on the detail is offered while the order is pending or paid. */
 export function canCancelFromDetail(status: OrderStatus): boolean {
@@ -81,10 +80,7 @@ export function orderDetailState(
   now: Date,
 ): OrderDetailState {
   const cancelled = order.status === OrderStatus.CANCELLED;
-  const isOnlinePending =
-    order.status === OrderStatus.PENDING &&
-    order.paymentMethod !== PaymentMethod.COD &&
-    order.paymentMethod !== PaymentMethod.UNSPECIFIED;
+  const isOnlinePending = awaitsPayment(order);
   return {
     cancelled,
     shipped: order.status === OrderStatus.SHIPPED,

@@ -3154,3 +3154,18 @@ features:
     unit:
       - "contexts/growth/referral/internal/app/shutdown_test.go::TestShutdownLeavesTheWholeGraceToRunningCalls"
   notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+- id: referral.xu-settlement.xus-11-a-first-order-bought-with-xu-holds-the-referral-reward
+  title: "XUS-11 A first order bought with xu holds the referral reward"
+  persona: admin
+  priority: P1
+  entry_route: "/admin/referrals"
+  services: [referral]
+  acceptance:
+    - "When the first order of an invited user completes with 0 dong and 100000 xu"
+    - "Then the reward waits for the review"
+  tags: [xu-settlement]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/consumer/xu_order_test.go::TestAFirstOrderBoughtWithXuHoldsTheReward"
+  notes: "VERIFIED BY the test above; no e2e scenario."

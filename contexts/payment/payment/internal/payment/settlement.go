@@ -3,17 +3,36 @@ package payment
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 // CreditSettlement credits sellerID for the order's payment, driven by the order service's
 // OrderPaidEvent (design D1/D2): one ORDER_SETTLEMENT of the payment transaction's
-// amount, referencing it, idempotent across redelivery. The transaction amount wins over
+// money and xu, referencing it, idempotent across redelivery. The transaction amount wins over
 // the event's total (a mismatch is logged). ErrNotSettled when the order has no
-// PAID/REFUNDED transaction; store.ErrInvalidAmount for a non-positive amount.
+// PAID/REFUNDED transaction; store.ErrInvalidAmount for a negative amount.
 func (s *Service) CreditSettlement(ctx context.Context, orderID, sellerID string, eventTotal int64) error {
 	return s.credit(ctx, orderID, sellerID, eventTotal, store.Commissionable{})
+}
+
+type FreeOrder struct {
+	OrderID  string
+	BuyerID  string
+	Currency string
+	XuAmount int64
+}
+
+func (s *Service) SettleFreeOrder(ctx context.Context, o FreeOrder) error {
+	settled, err := s.txWriter.CreatePaidTx(ctx, store.PaymentTransaction{
+		OrderID: o.OrderID, BuyerID: o.BuyerID, Currency: o.Currency, XuAmount: o.XuAmount, Method: store.PaymentMethodNotNeeded,
+	}, s.settledEvent())
+	if err != nil {
+		return fmt.Errorf("settle free order: %w", err)
+	}
+	s.logger.InfoContext(ctx, "free order settled", "order_id", o.OrderID, "created", settled)
+	return nil
 }
 
 // Breakdown is the price breakdown of an OrderPaidEvent, in integer VND.

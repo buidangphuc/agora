@@ -6578,6 +6578,163 @@ features:
     status: not-testable
     notes: "VERIFIED BY payment `internal/payment` `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`. Service-level only, no e2e scenario."
 
+  - id: payment.xu-settlement.xus-13-orders-paid-with-xu-money-and-both-credit-their-sellers-end-to-end
+    title: "XUS-13 Orders paid with xu, money and both credit their sellers end to end"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When buyers pay three orders of 100000 dong with 100000 xu, with 60000 dong and 40000 xu, and with money, and the xu order is then cancelled"
+      - "Then the xu order becomes `Paid` without a payment, the three sellers have the same balance, and after the cancel the first seller has 0"
+    tags: [xu-settlement]
+    status: automated
+    covered_by: "payment/xu_settlement.feature::XUS-13 Orders paid with xu, money and both credit their sellers end to end"
+
+  - id: payment.xu-settlement.only-a-cancel-may-store-a-refund-of-0
+    title: "Only a cancel may store a refund of 0"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a refund with a requested amount of 0 and another source than `ORDER_CANCEL` is inserted directly into the database"
+      - "Then the insert fails with a check violation"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/zero_refund_pg_test.go::TestOnlyACancelMayStoreARefundOfZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.cancelling-a-free-paid-order-takes-the-whole-credit-back
+    title: "Cancelling a free paid order takes the whole credit back"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a paid order of 0 dong with a platform voucher of 60000 and 40000 xu is cancelled, once before and once after its credit, and the cancellation is delivered twice"
+      - "Then in both cases the payment reads `REFUNDED` with one refund of 0, and the seller has one credit of +100000, one clawback of -100000, the whole commission back and a net of 0"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestCancellingAFreePaidOrderTakesTheCreditBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-9-the-seller-reads-the-xu-part-of-a-settlement
+    title: "XUS-9 The seller reads the xu part of a settlement"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the seller of an order of 60000 dong and 40000 xu reads its settlement"
+      - "Then `credited` is 100000 and `xu_credited` is 40000"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuPart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-8-the-provider-is-asked-only-for-the-money
+    title: "XUS-8 The provider is asked only for the money"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment for an order of 60000 dong and 40000 xu"
+      - "Then the attempt is over 60000 dong and the payment stores 40000 xu"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnAttemptAsksOnlyForTheMoney"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-7-a-voucher-that-covers-the-order-is-credited
+    title: "XUS-7 A voucher that covers the order is credited"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a platform voucher of 100000 covers an order, and a shop voucher covers another one"
+      - "Then the first seller is credited 100000 and pays the commission, the second has no entry, and nothing is parked"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAnOrderCoveredByAVoucherIsCredited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-6-the-same-order-with-and-without-xu-gives-the-seller-the-same
+    title: "XUS-6 The same order with and without xu gives the seller the same"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When orders of 100000 dong are paid with money, with 60000 dong and 40000 xu, and with 100000 xu"
+      - "Then each seller has the same credit, the same commission and the same net"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestTheSellerGetsTheSameWithAndWithoutXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-5-a-buyer-cannot-open-a-payment-for-a-free-order
+    title: "XUS-5 A buyer cannot open a payment for a free order"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the buyer calls `StartPayment` or `CreatePayment` for an order of 0 dong, alone or with another order"
+      - "Then the calls fail and no payment is stored"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAFreeOrderOpensNoPayment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-4-an-order-cancelled-before-the-settle-ends-refunded
+    title: "XUS-4 An order cancelled before the settle ends refunded"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When an order of 0 dong is placed and cancelled while it is pending"
+      - "Then its payment reads `REFUNDED`, its seller has no entry and nothing is parked"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAFreeOrderCancelledWhilePendingCreditsNobody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-3-a-redelivered-placement-settles-once
+    title: "XUS-3 A redelivered placement settles once"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the `OrderPlaced` of an order of 0 dong with 100000 xu is delivered twice, and one of a cash-on-delivery order once"
+      - "Then the first order has one PAID payment of 0 with 100000 xu and one `PaymentSettled` row, and the other has none"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAFreeOrderIsSettledOnceByItsPlacement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.resolve-payout-anonymous-refused
     title: "An anonymous caller is refused"
     persona: guest
@@ -6819,20 +6976,20 @@ features:
         - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnAttemptEndsAtTheFirstPaymentDeadline"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.provider.an-order-of-zero-is-paid-without-the-provider
-    title: "Provider payment: an order of zero is paid without the provider"
+  - id: payment.provider.an-order-of-zero-opens-no-payment
+    title: "Provider payment: an order of zero opens no payment"
     persona: buyer
     priority: P1
     entry_route: "/checkout"
     services: [payment]
     acceptance:
-      - "When a buyer starts a payment twice for an order with a total of 0"
-      - "Then the order is paid, one `PaymentSettled` row exists and there is no attempt; together with another order only the other one is in the attempt"
+      - "When a buyer starts a payment for an order with a total of 0, alone or with another order"
+      - "Then the call fails and no payment is stored; the order is settled by its placement"
     tags: [payment-provider-flow]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnOrderOfZeroIsPaidWithoutTheProvider"
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAFreeOrderOpensNoPayment"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider.a-refused-payment-can-be-tried-again

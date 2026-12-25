@@ -135,5 +135,6 @@ func (h *Handler) GetOrderSettlement(ctx context.Context, req *paymentv1.GetOrde
 		CommissionRateBps:  v.CommissionRateBps,
 
 		PlatformVoucherClawback: v.PlatformVoucherClawback,
+		XuCredited:              v.XuCredited,
 	}, nil
 }

@@ -16,10 +16,12 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 const (
 	OrderPaidEventType      = "platform.order.v1.OrderPaidEvent"
+	OrderPlacedEventType    = "platform.order.v1.OrderPlaced"
 	OrderCancelledEventType = "platform.order.v1.OrderCancelled"
 	ReturnRefundedEventType = "platform.order.v1.ReturnRefunded"
 )
@@ -44,6 +46,10 @@ type BreakdownApplier interface {
 
 type Voider interface {
 	VoidCancelledOrder(ctx context.Context, orderID string) error
+}
+
+type FreeOrderSettler interface {
+	SettleFreeOrder(ctx context.Context, o payment.FreeOrder) error
 }
 
 type Handler struct {
@@ -78,7 +84,7 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return permanent("unmarshal envelope: %v", err)
 	}
 	switch env.GetType() {
-	case OrderPaidEventType, OrderCancelledEventType, ReturnRefundedEventType:
+	case OrderPaidEventType, OrderPlacedEventType, OrderCancelledEventType, ReturnRefundedEventType:
 	default:
 		return nil
 	}
@@ -86,12 +92,35 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return permanent("envelope missing event_id")
 	}
 	switch env.GetType() {
+	case OrderPlacedEventType:
+		return h.handlePlaced(ctx, &env)
 	case OrderCancelledEventType:
 		return h.handleCancelled(ctx, &env)
 	case ReturnRefundedEventType:
 		return h.handleReturnRefunded(ctx, &env)
 	}
 	return h.handlePaid(ctx, &env)
+}
+
+func (h *Handler) handlePlaced(ctx context.Context, env *eventsv1.EventEnvelope) error {
+	var placed orderv1.OrderPlaced
+	if err := proto.Unmarshal(env.GetPayload(), &placed); err != nil {
+		return permanent("unmarshal OrderPlaced: %v", err)
+	}
+	settler, ok := h.apply.(FreeOrderSettler)
+	if !ok || placed.GetPaymentMethod() != paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED {
+		return nil
+	}
+	switch {
+	case placed.GetOrderId() == "":
+		return permanent("OrderPlaced missing order_id")
+	case placed.GetTotalAmount() != 0:
+		return permanent("OrderPlaced %s needs no payment but has a total of %d", placed.GetOrderId(), placed.GetTotalAmount())
+	}
+	err := settler.SettleFreeOrder(ctx, payment.FreeOrder{
+		OrderID: placed.GetOrderId(), BuyerID: placed.GetBuyerId(), Currency: placed.GetCurrency(), XuAmount: placed.GetXuAmount(),
+	})
+	return classify(err, "settle free order "+placed.GetOrderId())
 }
 
 func (h *Handler) handleReturnRefunded(ctx context.Context, env *eventsv1.EventEnvelope) error {

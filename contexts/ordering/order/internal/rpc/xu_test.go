@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
@@ -44,5 +45,18 @@ func TestXuRefusalsCarryTheirReason(t *testing.T) {
 	h, _, _, _ := addressCheckout(t, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}})
 	if _, err := h.PreviewCheckout(buyer, &orderv1.PreviewCheckoutRequest{XuAmount: -1}); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("a preview of a negative amount = %v, want InvalidArgument", err)
+	}
+}
+
+func TestCreateOrderRefusesTheMethodOfAFreeOrder(t *testing.T) {
+	h, _, _, _ := addressCheckout(t, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}})
+	buyer := incomingPrincipalCtx("buyer_1", "buyer")
+	_, err := h.CreateOrder(buyer, &orderv1.CreateOrderRequest{PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED})
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("err = %v, want InvalidArgument", err)
+	}
+	got, err := h.ListBuyerOrders(buyer, &orderv1.ListBuyerOrdersRequest{})
+	if err != nil || len(got.GetOrders()) != 0 {
+		t.Errorf("orders = %v, %v, want none", got.GetOrders(), err)
 	}
 }

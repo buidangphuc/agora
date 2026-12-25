@@ -104,11 +104,31 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
                 },
               ]
             : []),
-          {
-            key: "total",
-            label: "Tổng thanh toán",
-            children: <PriceTag price={order.totalAmount} size="md" />,
-          },
+          ...(order.xuAmount > 0
+            ? [
+                {
+                  key: "value",
+                  label: "Giá trị đơn hàng",
+                  children: <PriceTag price={order.orderValue} size="md" />,
+                },
+                {
+                  key: "buyer",
+                  label: "Người mua trả",
+                  children: <PriceTag price={order.totalAmount} size="sm" />,
+                },
+                {
+                  key: "xu",
+                  label: "Agora trả bằng xu",
+                  children: <PriceTag price={order.xuAmount} size="sm" />,
+                },
+              ]
+            : [
+                {
+                  key: "total",
+                  label: "Tổng thanh toán",
+                  children: <PriceTag price={order.totalAmount} size="md" />,
+                },
+              ]),
           ...(order.directRefundedAmount
             ? [
                 {

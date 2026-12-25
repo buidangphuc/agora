@@ -41,6 +41,7 @@ func TestMonetization_OrderPaidBreakdownShape(t *testing.T) {
 	want := map[string]string{
 		"items_subtotal": "9 optional int64", "shipping_fee": "10 optional int64",
 		"shop_discount_amount": "11 optional int64", "platform_discount_amount": "12 optional int64",
+		"xu_amount": "13 int64",
 	}
 	for k, v := range monOrderPaidBaseline {
 		want[k] = v

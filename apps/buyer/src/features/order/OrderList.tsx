@@ -2,7 +2,6 @@ import { formatDateTime } from "@/domain/dateTime";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -14,7 +13,7 @@ import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ordersHref } from "./OrderStatusTabs";
-import { canPayAgain } from "./domain/lifecycle";
+import { awaitsPayment, canPayAgain } from "./domain/lifecycle";
 import type { OrderStatusKey } from "./domain/paginateOrders";
 
 /** Cancel is offered on the list only while the order is still pending. */
@@ -33,10 +32,7 @@ function OrderRow({
   first: boolean;
   sharedCheckout: boolean;
 }) {
-  const isOnlinePending =
-    order.status === OrderStatus.PENDING &&
-    order.paymentMethod !== PaymentMethod.COD &&
-    order.paymentMethod !== PaymentMethod.UNSPECIFIED;
+  const isOnlinePending = awaitsPayment(order);
 
   const now = new Date();
   const payable = isOnlinePending && canPayAgain(order, now);

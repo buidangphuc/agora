@@ -50,6 +50,8 @@ function shippedOrder(over: Record<string, unknown> = {}) {
     status: OrderStatus.SHIPPED,
     statusText: "Đang giao",
     totalAmount: 250000,
+    xuAmount: 0,
+    orderValue: 250000,
     itemsSubtotal: 250000,
     shippingFee: 0,
     paymentMethod: 0,

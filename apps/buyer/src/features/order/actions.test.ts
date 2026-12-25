@@ -97,6 +97,22 @@ describe("checkoutAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("an online checkout goes to the first order that has something to pay", async () => {
+    const free = { id: "o1", paymentMethod: PaymentMethod.NOT_NEEDED };
+    const money = { id: "o2", paymentMethod: PaymentMethod.MOCK_MOMO };
+    const place = async (orders: unknown[]) => {
+      vi.mocked(createOrder).mockResolvedValue(orders as never);
+      return checkoutAction({ paymentMethod: PaymentMethod.MOCK_MOMO });
+    };
+    expect(await place([free, money])).toMatchObject({
+      data: { paymentUrl: "/checkout/pay/o2" },
+    });
+    expect(await place([free])).toEqual({
+      ok: true,
+      data: { orderIds: ["o1"], paymentUrl: undefined },
+    });
+  });
+
   it("Checkout coherence: placing an online order goes to the first pay page - an online order never starts a payment even when it would fail", async () => {
     vi.mocked(createOrder).mockResolvedValue([{ id: "o9" }] as never);
     vi.mocked(startPayment).mockRejectedValue(new Error("pay down"));

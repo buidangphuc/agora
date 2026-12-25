@@ -26,6 +26,8 @@ function order(
     status,
     statusText: "x",
     totalAmount: 1000,
+    xuAmount: 0,
+    orderValue: 1000,
     itemsSubtotal: 1000,
     shippingFee: 0,
     paymentMethod,
@@ -71,5 +73,22 @@ describe("SellerOrdersTable selection", () => {
       .filter((n) => n?.startsWith("Chọn đơn #"))
       .sort();
     expect(names).toEqual(["Chọn đơn #cod00001", "Chọn đơn #paid0001"]);
+  });
+});
+
+describe("SellerOrdersTable amounts", () => {
+  it("shows the value of an order that was bought with xu", () => {
+    const free = {
+      ...order("xu000001", OrderStatus.PAID, PaymentMethod.NOT_NEEDED),
+      totalAmount: 0,
+      xuAmount: 100000,
+      orderValue: 100000,
+    };
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable orders={[free]} />
+      </BulkShipSelectionProvider>,
+    );
+    expect(screen.getAllByText(/100\.000/).length).toBeGreaterThan(0);
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { canPayAgain, canReturn } from "./lifecycle";
+import { orderDetailState } from "./orderDetail";
 import { makeOrder } from "./orderFixtures";
 
 const DUE = "2026-10-17T10:00:00.000Z";
@@ -48,6 +49,15 @@ describe("lifecycle rules (pure, explicit now)", () => {
         now,
       ),
     ).toBe(false);
+  });
+
+  it("no pay action for an order of 0 dong", () => {
+    const order = pending({ paymentMethod: PaymentMethod.NOT_NEEDED });
+    expect(canPayAgain(order, new Date(dueMs - 1))).toBe(false);
+    expect(orderDetailState(order, new Date(dueMs - 1))).toMatchObject({
+      isOnlinePending: false,
+      payable: false,
+    });
   });
 
   // Scenario: Order lifecycle: a return is offered for shipped orders and inside the window

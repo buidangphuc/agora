@@ -59,7 +59,7 @@ const columns: TableColumn<ViewOrder>[] = [
   {
     key: "total",
     title: "Tổng tiền",
-    render: (o) => <PriceTag price={o.totalAmount} size="md" />,
+    render: (o) => <PriceTag price={o.orderValue} size="md" />,
   },
   {
     key: "status",

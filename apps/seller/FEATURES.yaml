@@ -7200,6 +7200,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `duplicate tracking number is explained per row`. Asserts the per-row result of a refused call."
 
+  - id: seller.xu-settlement.xus-12-the-seller-sees-the-order-value-and-both-parts
+    title: "XUS-12 The seller sees the order value and both parts"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders"
+    services: [seller]
+    acceptance:
+      - "When a seller opens the order list and the page of an order of 0 dong and 100000 xu"
+      - "Then the list shows 100.000 and the page shows what the buyer paid and what Agora pays with xu"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-local-time.local-time-an-order-placed-late-in-the-utc-day-shows-the-vietnam-day-to-the-seller
     title: "Local time: An order placed late in the UTC day shows the Vietnam day to the seller"
     persona: seller

@@ -411,7 +411,7 @@ func (r *InMemoryOrderRepository) FindReminderDue(_ context.Context, now time.Ti
 	var res []store.Order
 	for _, o := range r.orders {
 		if o.Status != store.OrderStatusPending || o.PaymentMethod == store.CodPaymentMethod || o.PaymentDueAt == nil ||
-			o.PaymentReminderSentAt != nil || r.bans[o.SellerID].banned {
+			o.TotalAmount <= 0 || o.PaymentReminderSentAt != nil || r.bans[o.SellerID].banned {
 			continue
 		}
 		due := *o.PaymentDueAt

@@ -33,6 +33,8 @@ const mixed: ViewOrder = {
   status: OrderStatus.PAID,
   statusText: "Đã thanh toán",
   totalAmount: 315000,
+  xuAmount: 0,
+  orderValue: 315000,
   itemsSubtotal: 310000,
   shippingFee: 25000,
   paymentMethod: PaymentMethod.MOCK_MOMO,
@@ -132,5 +134,22 @@ describe("Direct refund on the seller order", () => {
     view(mixed);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText("Đã hoàn trực tiếp")).toBeNull();
+  });
+});
+
+describe("The seller sees who pays an order", () => {
+  it("names the part of the buyer and the part that Agora pays with xu", () => {
+    view({ ...mixed, totalAmount: 215000, xuAmount: 100000 });
+    const paid = (label: string) =>
+      dong(screen.getByText(label).parentElement?.textContent);
+    expect(paid("Giá trị đơn hàng")).toBe(315000);
+    expect(paid("Người mua trả")).toBe(215000);
+    expect(paid("Agora trả bằng xu")).toBe(100000);
+  });
+
+  it("shows one total for an order without xu", () => {
+    view(mixed);
+    expect(screen.queryByText("Agora trả bằng xu")).toBeNull();
+    expect(screen.getByText("Tổng thanh toán")).toBeInTheDocument();
   });
 });

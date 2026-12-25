@@ -45,6 +45,8 @@ export function getPaymentMethodText(method: PaymentMethod): string {
       return "Chuyển khoản Ngân hàng (Demo)";
     case PaymentMethod.MOCK_CARD:
       return "Thẻ Tín dụng / Ghi nợ (Demo)";
+    case PaymentMethod.NOT_NEEDED:
+      return "Không cần thanh toán";
     default:
       return "Chưa xác định";
   }

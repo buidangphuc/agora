@@ -26,6 +26,8 @@ export function makeOrder(
     status,
     statusText: STATUS_TEXT[status] ?? "Không xác định",
     totalAmount: 120000,
+    xuAmount: 0,
+    orderValue: 120000,
     itemsSubtotal: 100000,
     shippingFee: 20000,
     paymentMethod: PaymentMethod.COD,

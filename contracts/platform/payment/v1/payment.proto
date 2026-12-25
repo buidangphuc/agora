@@ -13,6 +13,8 @@ enum PaymentMethod {
   PAYMENT_METHOD_MOCK_MOMO = 2;   // Mock MoMo QR
   PAYMENT_METHOD_MOCK_BANK = 3;   // Mock Bank Transfer
   PAYMENT_METHOD_MOCK_CARD = 4;   // Mock Credit/Debit Card
+  // Set by the order service on an order whose total_amount is 0. A client that sends it is refused.
+  PAYMENT_METHOD_NOT_NEEDED = 5;
 }
 
 enum PaymentStatus {
@@ -272,6 +274,8 @@ message GetOrderSettlementResponse {
   // Total platform voucher share clawed back from the seller over all refunds of the order.
   // Positive integer VND or 0.
   int64 platform_voucher_clawback = 8;
+  // The part of credited that the buyer paid with xu and the platform pays.
+  int64 xu_credited = 9;
 }
 
 message ChargeSellerFeeRequest {
