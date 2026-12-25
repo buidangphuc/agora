@@ -23,4 +23,19 @@ describe("ProductsView", () => {
     rerender(<ProductsView query="" products={[product("Desk lamp")]} />);
     expect(screen.queryByText("Desk lamp")).not.toBeNull();
   });
+
+  it("shows the picture of a product that has one", () => {
+    const { container } = render(
+      <ProductsView
+        query=""
+        products={[
+          { ...product(""), imageUrl: "https://media.test/a.png" },
+          { ...product(""), id: "p2" },
+        ]}
+      />,
+    );
+    const pictures = container.querySelectorAll("li img");
+    expect(pictures).toHaveLength(1);
+    expect(pictures[0]?.getAttribute("src")).toBe("https://media.test/a.png");
+  });
 });

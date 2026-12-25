@@ -2209,6 +2209,23 @@ features:
         - "apps/buyer/src/features/search/SearchBar.test.tsx::hides suggestions silently when the request fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: discovery.failed-suggestion-call-is-visible-to-operators
+    title: "A failed suggestion call is visible to operators"
+    persona: guest
+    priority: P2
+    summary: "A failed suggestion call is visible to operators"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the gateway call behind `/api/suggest?q=ao` fails"
+      - "Then the route answers 502 with an empty list and logs the kind of the error without the query"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/api/suggest/route.test.ts::answers 502 and logs the kind of the error without the query"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: discovery.keyboard-selects-a-suggestion
     title: "Keyboard selects a suggestion"
     persona: buyer
@@ -15919,6 +15936,23 @@ features:
     status: not-testable
     notes: "frontend-legal-pages: unit-verified. VERIFIED BY apps/buyer/src/features/legal/content.test.ts \"[Terms and privacy page versions equal the configured versions] terms\", \"[Terms and privacy page versions equal the configured versions] privacy\". Not producible end to end: reads content files and build-time env, not observable through the running app."
 
+  - id: legal.pages.unit-seller-terms-version-is-one-value
+    title: "The four places hold the same seller terms version"
+    persona: guest
+    priority: P2
+    summary: "The four places hold the same seller terms version"
+    entry_route: /dieu-khoan-nguoi-ban
+    services: [buyer]
+    acceptance:
+      - "When the unit suite reads the constant, the compose file, the GitOps values of `identity` and the legal page"
+      - "Then all four hold the same version"
+    tags: [legal]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/onboardingTerms.test.ts::the constant equals the version of compose, GitOps and the legal page"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: legal.signup.unit-boundary-version-length
     title: "Boundary version length"
     persona: buyer
@@ -17026,66 +17060,6 @@ features:
         - "apps/buyer/src/features/chat/Chat.test.tsx::buyer quick replies emit nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: buyer-ai-surfaces-ui.a-resolved-variant-is-returned-and-the-id-is-hashed
-    title: "A resolved variant is returned and the id is hashed"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "A resolved variant is returned and the id is hashed"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `hashes the entity id` in `apps/buyer/src/lib/flags/variant.test.ts`"
-
-  - id: buyer-ai-surfaces-ui.a-slow-or-failing-flipt-yields-no-variant
-    title: "A slow or failing Flipt yields no variant"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "A slow or failing Flipt yields no variant"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `times out to null` in `apps/buyer/src/lib/flags/variant.test.ts`"
-
-  - id: buyer-ai-surfaces-ui.disabled-flags-or-an-empty-entity-yield-no-variant
-    title: "Disabled flags or an empty entity yield no variant"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "Disabled flags or an empty entity yield no variant"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `returns null when disabled or without entity` in `apps/buyer/src/lib/flags/variant.test.ts`"
-
-  - id: buyer-ai-surfaces-ui.exposure-is-sent-once-per-mount-with-only-flag-and-variant
-    title: "Exposure is sent once per mount with only flag and variant"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "Exposure is sent once per mount with only flag and variant"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `sends one exposure per mount` in `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx`"
-
-  - id: buyer-ai-surfaces-ui.no-variant-sends-no-exposure
-    title: "No variant sends no exposure"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "No variant sends no exposure"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `sends nothing without a variant` in `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx`"
-
   - id: buyer-ai-surfaces-ui.a-browser-bundle-never-contains-the-flag-client
     title: "A browser bundle never contains the flag client"
     persona: buyer
@@ -17096,7 +17070,7 @@ features:
       - "A browser bundle never contains the flag client"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `is server-only` in `apps/buyer/src/lib/flags/variant.test.ts`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `no client component reaches the flag module or SDK, and the address is not public` in `apps/buyer/src/lib/flags/index.test.ts`"
 
   # ---- eval-buyer-feedback (buyer thumbs on the assistant reply)
 
@@ -17704,6 +17678,57 @@ features:
         - "apps/buyer/src/lib/gateway/promotion.test.ts::a failed check says that the voucher could not be checked, never err.message"
         - "apps/buyer/src/features/voucher/actions.test.ts::refuses a blank code with CODE_REQUIRED and makes no call"
     notes: "Unit level; no e2e scenario."
+
+  - id: frontend-quality.settings-in-the-readme-match-the-dockerfile
+    title: "Settings in the README match the Dockerfile"
+    persona: guest
+    priority: P2
+    summary: "Settings in the README match the Dockerfile"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the unit suite compares the build arguments of each Dockerfile with the settings table of the README"
+      - "Then every build argument is listed as `build` and every other `NEXT_PUBLIC_` setting as `runtime`"
+    tags: [frontend-quality]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/app-settings.test.mjs::lists every build argument as build and every other public setting as runtime"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: frontend-quality.compose-passes-build-settings-as-build-arguments
+    title: "Compose passes build settings as build arguments"
+    persona: guest
+    priority: P2
+    summary: "Compose passes build settings as build arguments"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the unit suite reads the web services of the compose file"
+      - "Then no build setting is in a container environment, and the public URL of the buyer app is a build argument of the buyer and the seller image"
+    tags: [frontend-quality]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/app-settings.test.mjs::passes build settings as build arguments only"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: frontend-session-continuity.a-vietnamese-display-name-is-read-unchanged
+    title: "A Vietnamese display name is read unchanged"
+    persona: guest
+    priority: P2
+    summary: "A Vietnamese display name is read unchanged"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a token carries the name Nguyễn Văn Ánh"
+      - "Then the principal has the same name, and a malformed token gives no principal"
+    tags: [frontend-session-continuity]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/token.test.ts::reads a Vietnamese name as UTF-8"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
     title: "Return endings: The buyer sees the refund date and the outside refund"

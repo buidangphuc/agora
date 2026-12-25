@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import {
@@ -39,7 +40,10 @@ function findElement(
 // render, and jsdom has no layout; assert where the buy-bar space is reserved instead.
 describe("buy-bar space", () => {
   const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
-  const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8");
+  const css = readFileSync(
+    createRequire(__filename).resolve("@fe-platform/config/shop.css"),
+    "utf8",
+  );
 
   it("is reserved on body below lg, not inside the footer", () => {
     expect(css).toMatch(
