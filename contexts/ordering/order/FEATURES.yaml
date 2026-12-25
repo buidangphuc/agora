@@ -5066,7 +5066,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHoChiMinhTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-ha-noi-is-delivered-in-2-days
@@ -5082,7 +5082,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHaNoiTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-any-other-city-is-delivered-in-4-days
@@ -5098,8 +5098,42 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAOtherCityFourDays`. Not producible end to end through the gateway (unit level)."
+
+  - id: order.units-address-and-eta-every-province-has-its-fee
+    title: "Address and ETA: Every province has its fee"
+    persona: buyer
+    priority: P1
+    summary: "Address and ETA: Every province has its fee (change address-administrative-units)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the fee of a subtotal of 499999 is calculated for each of the 34 provinces of the data"
+      - "Then Hà Nội and Hồ Chí Minh cost 20000 with 2 days, and the other 32 cost 35000 with 4 days"
+    tags: [buyer, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
+    notes: "address-administrative-units (order-address-eta): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.units-checkout-contract-the-fee-request-has-a-province-and-no-city
+    title: "Checkout contract: The fee request has a province and no city"
+    persona: buyer
+    priority: P1
+    summary: "Checkout contract: The fee request has a province and no city (change address-administrative-units)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `CalculateShippingFeeRequest`"
+      - "Then its fields are `items_subtotal` = 2 and `province` = 3 with the enum `platform.identity.v1.Province`, and number 1 and the name `city` are not usable"
+    tags: [buyer, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/checkout_compat_test.go::TestShippingFeeRequestNamesAProvince"
+    notes: "address-administrative-units (checkout-contract): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.address-eta-the-delivery-date-is-a-calendar-date-in-asia-ho-chi-minh
     title: "Address and ETA: The delivery date is a calendar date in Asia/Ho_Chi_Minh"
@@ -5138,7 +5172,7 @@ features:
       - "Address and ETA: An empty city gets no delivery date"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCalculateShippingFeeEmptyCityNoETA`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/rpc` `TestCalculateShippingFeeWithoutProvinceNoETA`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-fee-amounts-are-unchanged
     title: "Address and ETA: Fee amounts are unchanged"
@@ -5247,7 +5281,7 @@ features:
       - "Address and ETA: An address with an empty city is refused"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCreateOrderEmptyCityAddressRefused`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/rpc` `TestCreateOrderAddressWithoutUnitsRefused`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-another-buyer-s-address-id-is-refused
     title: "Address and ETA: Another buyer's address id is refused"
@@ -5515,7 +5549,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewQuotesOnlyAnAddressWithACity"
+        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewQuotesOnlyAnAddressWithUnits"
     notes: "VERIFIED BY order `internal/rpc` `TestPreviewCheckoutUnknownAddressFailedPrecondition`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-with-addresses-but-no-default-is-refused
     title: "Multishop checkout: Preview with addresses but no default is refused"
@@ -9830,7 +9864,7 @@ features:
     acceptance:
       - "Given buyer U has 3 orders with recipient \"Nguyễn Văn A\", phone \"0901234567\" and a street address, one return with reason \"Hàng bị vỡ\", and 2 cart items"
       - "When a `UserErased` event for U is consumed"
-      - "Then all 3 orders read recipient name, phone, street, ward, district and city \"Đã xóa\", the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before"
+      - "Then all 3 orders read recipient name, phone, street, ward name and province name \"Đã xóa\" and have no unit code, the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before"
     tags: [order, user-erasure]
     status: automated
     covered_by: "order/user_erasure.feature::ORD-1 Buyer contact data is masked and accounting data is kept"

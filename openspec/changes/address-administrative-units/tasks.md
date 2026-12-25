@@ -12,29 +12,29 @@
 
 ## 3. Contract
 
-- [ ] 3.1 End-to-end steps and API helpers send codes; the scenarios still collect
-- [ ] 3.2 Red contract tests and the address and fee messages, `buf.yaml` exception
+- [x] 3.1 End-to-end steps and API helpers send codes; the scenarios still collect
+- [x] 3.2 Red contract tests and the address and fee messages, `buf.yaml` exception
 
 ## 4. identity
 
-- [ ] 4.1 Red tests: unknown province, foreign ward, property over all wards, names, Postgres
-- [ ] 4.2 Migration, store, handlers and data export
+- [x] 4.1 Red tests: unknown province, foreign ward, property over all wards, names, Postgres
+- [x] 4.2 Migration, store, handlers and data export
 
 ## 5. order
 
-- [ ] 5.1 Red tests: fee table over 34 provinces, address without a province, comparison by codes, erasure
-- [ ] 5.2 Fee, checkout, preview, stored address and erasure
+- [x] 5.1 Red tests: fee table over 34 provinces, address without a province, comparison by codes, erasure
+- [x] 5.2 Fee, checkout, preview, stored address and erasure
 
 ## 6. Web and seeds
 
-- [ ] 6.1 Address book, checkout and product page of the buyer app
-- [ ] 6.2 Order views and packing slip; platform template
-- [ ] 6.3 Seeds send codes of the data
+- [x] 6.1 Address book, checkout and product page of the buyer app
+- [x] 6.2 Order views and packing slip; platform template
+- [x] 6.3 Seeds send codes of the data
 
 ## 7. Docs
 
-- [ ] 7.1 READMEs, `FEATURES.yaml` entries, `openspec validate --strict`, `spec_sync.py --strict`
+- [x] 7.1 READMEs, `FEATURES.yaml` entries, `openspec validate --strict`, `spec_sync.py --strict`
 
 ## 8. Common run
 
-- [ ] 8.1 e2e of the scenarios that enter an address
+- [ ] 8.1 e2e: `test_addresses.py`, `test_order_user_erasure.py`, `test_advertised_price_ui.py`, `test_checkout_coherence_ui.py`, `test_order_multishop_checkout.py`, `test_d2_orders_detail.py`

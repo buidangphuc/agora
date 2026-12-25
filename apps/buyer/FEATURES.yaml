@@ -664,6 +664,177 @@ features:
         - "contexts/identity/identity/internal/rpc/address_test.go::TestAddressHandler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.units-a-buyer-chooses-province-and-ward
+    title: "A buyer chooses province and ward"
+    persona: buyer
+    priority: P1
+    summary: "A buyer chooses province and ward (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer types \"ha noi\", chooses \"Hà Nội\", types \"ba dinh\" and chooses \"Phường Ba Đình\""
+      - "Then the form holds province 1 and ward 00004"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::finds province and ward without accents"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-another-province-clears-the-ward
+    title: "Another province clears the ward"
+    persona: buyer
+    priority: P1
+    summary: "Another province clears the ward (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer who chose Hà Nội and Phường Ba Đình chooses \"Đà Nẵng\""
+      - "Then the ward is empty and the list offers only wards of Đà Nẵng"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::clears the ward when the province changes"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-a-typed-name-that-is-not-chosen-is-not-taken
+    title: "A typed name that is not chosen is not taken"
+    persona: buyer
+    priority: P1
+    summary: "A typed name that is not chosen is not taken (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer types \"Sài Gòn\" and leaves the field"
+      - "Then the field is empty again and the form has no province"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::does not take a typed name that is not chosen"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-the-lists-work-with-the-keyboard
+    title: "The lists work with the keyboard"
+    persona: buyer
+    priority: P1
+    summary: "The lists work with the keyboard (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens a list, moves with the arrow keys, presses Enter, opens it again and presses Escape"
+      - "Then the marked entry is chosen, Escape closes only the list, and the dialog stays open"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::works with the keyboard and Escape closes only the list"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-lists-that-cannot-be-loaded-can-be-tried-again
+    title: "Lists that cannot be loaded can be tried again"
+    persona: buyer
+    priority: P1
+    summary: "Lists that cannot be loaded can be tried again (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When the unit data fails to load"
+      - "Then the form shows an error with \"Thử lại\", and the lists appear after a press when the data loads"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::offers a retry when the units cannot be loaded"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-the-form-refuses-an-address-without-a-ward
+    title: "The form refuses an address without a ward"
+    persona: buyer
+    priority: P1
+    summary: "The form refuses an address without a ward (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer submits the form with a province and no ward"
+      - "Then the ward field shows an error and gets the focus, and no request is sent"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/address.test.tsx::asks for the ward and sends nothing without it"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-one-successor-is-filled-in
+    title: "One successor is filled in"
+    persona: buyer
+    priority: P1
+    summary: "One successor is filled in (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer chooses \"Thành phố Hà Nội\", \"Quận Ba Đình\" and \"Phường Phúc Xá\""
+      - "Then the form shows \"Phường Hồng Hà, Hà Nội\" and holds province 1 and ward 00097"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::fills in the only successor of an old ward"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-several-successors-are-offered
+    title: "Several successors are offered"
+    persona: buyer
+    priority: P1
+    summary: "Several successors are offered (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer chooses the old ward \"Phường Điện Biên\" of Quận Ba Đình"
+      - "Then its four wards of today are offered, none is chosen, and the form has no ward until the buyer picks one"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::asks when an old ward has several successors"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-another-old-unit-clears-the-result
+    title: "Another old unit clears the result"
+    persona: buyer
+    priority: P1
+    summary: "Another old unit clears the result (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer changes the old district after a ward of today was filled in"
+      - "Then the form is without a province and a ward, and cannot be sent, until an old ward is chosen again"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::clears the result when an old unit changes"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-an-address-reads-street-ward-province
+    title: "An address reads street, ward, province"
+    persona: buyer
+    priority: P1
+    summary: "An address reads street, ward, province (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When an address \"1 Phan Đình Phùng\" in ward 00004 is shown"
+      - "Then it reads \"1 Phan Đình Phùng, Phường Ba Đình, Hà Nội\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/address.test.tsx::renders cards with a default Tag only on the default address"
+        - "packages/web/contract/src/views/orders.test.ts::joins the address with the names of its units"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.a-failed-mutation-reports-an-error-and-keeps-state
     title: "A failed mutation reports an error and keeps state"
     persona: buyer
@@ -10580,7 +10751,7 @@ features:
       - "Advertised price: PDP shows the buyer's city fee"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/listing/ShippingInfo.test.tsx `shows the city fee for a default address`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY apps/buyer/src/features/listing/ShippingInfo.test.tsx `shows the fee of the province of the default address`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.adv-anonymous-visitor-sees-the-threshold-and-the-range
     title: "Advertised price: anonymous visitor sees the threshold and the range"
