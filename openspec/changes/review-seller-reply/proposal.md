@@ -16,7 +16,7 @@ A seller cannot answer a review. A buyer who reads a complaint does not learn ho
 
 ## Impact
 
-`contracts/platform/engagement/v1`, `contexts/community/engagement` (migration `0003_review_replies`), `edge/gateway`, `apps/buyer`, `apps/seller`, `e2e`.
+`contracts/platform/engagement/v1`, `contexts/community/engagement` (migration `0004_review_replies`), `edge/gateway`, `apps/buyer`, `apps/seller`, `e2e`.
 
 ## Decisions
 

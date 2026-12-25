@@ -41,7 +41,7 @@ func ownersOf(h *rpc.Handler) *fakeOwners {
 func newHandlerWith(t testing.TB, repo *fakeRepo, logger *slog.Logger) *rpc.Handler {
 	t.Helper()
 	owners := newFakeOwners()
-	h, err := rpc.NewHandler(chat.NewService(repo, owners, logger), logger)
+	h, err := rpc.NewHandler(chat.NewService(repo, owners, logger), fakeNames{}, logger)
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}
@@ -872,29 +872,6 @@ func TestChatHandler_GetOrCreateThread(t *testing.T) {
 	}
 	if n := ownersOf(h).callCount(); n != 4 {
 		t.Fatalf("listing calls = %d, want one per GetOrCreateThread", n)
-	}
-}
-
-// Scenario: The sender name is derived from the id; A short id gets the fallback sender name
-func TestSenderNameIsDerivedFromID(t *testing.T) {
-	cases := []struct {
-		id   string
-		want string
-	}{
-		{"abcdef123456", "User abcdef"},
-		{"abcdef", "Người dùng"},
-		{"abcdefg", "User abcdef"},
-	}
-	for _, c := range cases {
-		h, repo := setup(t)
-		threadID := newThread(t, h, c.id, "seller-1", "l-1")
-		if _, err := h.SendMessage(userCtx(c.id), &chatv1.SendMessageRequest{ThreadId: threadID, Content: "hi"}); err != nil {
-			t.Fatal(err)
-		}
-		msgs := repo.storedMessages(threadID)
-		if len(msgs) != 1 || msgs[0].SenderName != c.want {
-			t.Fatalf("id %q: stored %+v, want sender_name %q", c.id, msgs, c.want)
-		}
 	}
 }
 

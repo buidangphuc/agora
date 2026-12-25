@@ -2,16 +2,16 @@
 
 ### Requirement: Principals come from the SDK and every RPC keeps its present gate
 
-The server SHALL resolve the caller from the gateway-forwarded `x-principal-*` metadata with `sdk/auth`. Each of the 36 `EngagementService` RPCs SHALL keep exactly the gate it has today, listed here; no RPC gains or loses a gate in this change:
+The server SHALL resolve the caller from the gateway-forwarded `x-principal-*` metadata with `sdk/auth`. Each of the 34 `EngagementService` RPCs SHALL keep exactly the gate it has today, listed here; no RPC gains or loses a gate in this change:
 
 | Gate | RPCs |
 |---|---|
 | `admin` (authenticated caller holding the `admin` scope; anonymous gets `Unauthenticated`, a caller without the scope `PermissionDenied`, both before request validation and before any upstream call) | `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ResolveDispute`, `ListDisputes`, `ListReports`, `ResolveReport` |
-| `engagement:write` (no principal gets `Unauthenticated`, a principal without the scope `PermissionDenied`, both before any store call) | `AddFavorite`, `RemoveFavorite`, `FollowSeller`, `UnfollowSeller`, `CreateReview`, `MarkReviewHelpful`, `AskQuestion`, `AnswerQuestion`, `CreateDispute`, `CheckIn`, `CreateReport`, `CreateCollection`, `AddToCollection`, `RemoveFromCollection` |
-| `engagement:read` (same answers as above) | `IsFavorite`, `ListFavorites`, `IsFollowing`, `ListFollowedSellers`, `ListFollowedListings`, `GetDispute`, `ListOrderDisputes`, `GetLoyalty`, `ListCollections`, `ListCollectionItems` |
+| `engagement:write` (no principal gets `Unauthenticated`, a principal without the scope `PermissionDenied`, both before any store call) | `AddFavorite`, `RemoveFavorite`, `FollowSeller`, `UnfollowSeller`, `CreateReview`, `MarkReviewHelpful`, `AskQuestion`, `AnswerQuestion`, `CreateDispute`, `CreateReport`, `CreateCollection`, `AddToCollection`, `RemoveFromCollection` |
+| `engagement:read` (same answers as above) | `IsFavorite`, `ListFavorites`, `IsFollowing`, `ListFollowedSellers`, `ListFollowedListings`, `GetDispute`, `ListOrderDisputes`, `ListCollections`, `ListCollectionItems` |
 | none (public: no principal and no scope required, an anonymous caller is served) | `RecordView`, `GetRecentlyViewed`, `GetListingStats`, `ListReviews`, `GetListingRatingSummary`, `GetShopRatingSummary`, `ListQuestionsByListing` |
 
-The 5 + 14 + 10 + 7 rows cover all 36 RPCs. Behaviour of the public RPCs for an anonymous caller stays as today: `RecordView` counts the view with an empty user id, `GetRecentlyViewed` returns an empty list with no error, the others do not look at the caller. The gates are enforced with `auth.RequireScopes` and `auth.RequireAdmin`-equivalent helpers over `sdk/auth`; the client-visible text of an auth refusal MAY differ from today's text (`no principal on context`, `insufficient_scope: missing ...`), the codes SHALL NOT. Dispute reads and creation SHALL stay limited to the parties of the order and to admin; a stranger SHALL get the `NotFound` or `PermissionDenied` answers listed in the error table requirement, never a dispute row. `is_shop_reply` SHALL be honoured only for the listing owner; any other caller gets an ordinary answer (no denial), and an unknown question stays `NotFound`.
+The 5 + 13 + 9 + 7 rows cover all 34 RPCs. Behaviour of the public RPCs for an anonymous caller stays as today: `RecordView` counts the view with an empty user id, `GetRecentlyViewed` returns an empty list with no error, the others do not look at the caller. The gates are enforced with `auth.RequireScopes` and `auth.RequireAdmin`-equivalent helpers over `sdk/auth`; the client-visible text of an auth refusal MAY differ from today's text (`no principal on context`, `insufficient_scope: missing ...`), the codes SHALL NOT. Dispute reads and creation SHALL stay limited to the parties of the order and to admin; a stranger SHALL get the `NotFound` or `PermissionDenied` answers listed in the error table requirement, never a dispute row. `is_shop_reply` SHALL be honoured only for the listing owner; any other caller gets an ordinary answer (no denial), and an unknown question stays `NotFound`.
 
 #### Scenario: Engagement SDK: Anonymous caller is unauthenticated on admin RPCs
 - **WHEN** a call without principal metadata reaches each of the five admin RPCs
@@ -24,12 +24,12 @@ The 5 + 14 + 10 + 7 rows cover all 36 RPCs. Behaviour of the public RPCs for an 
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestAdminRpcsDenyNonAdminBeforeValidation`
 
 #### Scenario: Engagement SDK: Read scope alone cannot write
-- **WHEN** a user principal holding only scope `engagement:read` calls each of the 14 `engagement:write` RPCs, and a user holding only `engagement:write` calls each of the 10 `engagement:read` RPCs, with valid requests
-- **THEN** all 24 calls return `PermissionDenied`, no store call is made and no `FavoriteAdded` row exists
+- **WHEN** a user principal holding only scope `engagement:read` calls each of the 13 `engagement:write` RPCs, and a user holding only `engagement:write` calls each of the 9 `engagement:read` RPCs, with valid requests
+- **THEN** all 22 calls return `PermissionDenied`, no store call is made and no `FavoriteAdded` row exists
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestEngagementScopesAreEnforced`
 
 #### Scenario: Engagement SDK: Anonymous caller is unauthenticated on scoped RPCs
-- **WHEN** a call without principal metadata reaches each of the 14 `engagement:write` and 10 `engagement:read` RPCs
+- **WHEN** a call without principal metadata reaches each of the 13 `engagement:write` and 9 `engagement:read` RPCs
 - **THEN** each returns `Unauthenticated` and no store call is made
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestScopedRpcsRejectAnonymous`
 
@@ -40,7 +40,7 @@ The 5 + 14 + 10 + 7 rows cover all 36 RPCs. Behaviour of the public RPCs for an 
 
 #### Scenario: Engagement SDK: Every RPC has a classified gate
 - **WHEN** the methods of the generated `EngagementService` descriptor are compared with the gate table of this requirement
-- **THEN** the descriptor has 36 methods, each appears in exactly one row (5 admin, 14 write, 10 read, 7 public), and an unclassified method fails the test
+- **THEN** the descriptor has 34 methods, each appears in exactly one row (5 admin, 13 write, 9 read, 7 public), and an unclassified method fails the test
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestEveryRpcHasItsGate`
 
 #### Scenario: Engagement SDK: A stranger cannot open or read a dispute

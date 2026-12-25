@@ -23,7 +23,7 @@ func scalar[T any](t *testing.T, e regEnv, q string, args ...any) T {
 func createLabeler(t *testing.T, e regEnv, id, name string) store.User {
 	t.Helper()
 	u, err := e.users.Create(context.Background(), store.User{
-		ID: id, Username: name, PasswordHash: labelerHash,
+		ID: id, Phone: storetest.Phone(name), PasswordHash: labelerHash,
 		Roles: []string{"labeler"}, MustChangePassword: true,
 	})
 	if err != nil {
@@ -34,7 +34,7 @@ func createLabeler(t *testing.T, e regEnv, id, name string) store.User {
 
 func TestMustChangePasswordIsNotNullAndDefaultsToFalse(t *testing.T) { // scenario: Normal accounts never get the flag / Migration and store
 	pool := latestPool(t)
-	if _, err := pool.Exec(context.Background(), `INSERT INTO users (id, username, password_hash, roles) VALUES ('old1','old1','h','{buyer}')`); err != nil {
+	if _, err := pool.Exec(context.Background(), `INSERT INTO users (id, phone, password_hash, roles) VALUES ('old1','old1','h','{buyer}')`); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
 	var flag bool
@@ -72,7 +72,7 @@ func TestCreateLabelerPersistsRoleStatusFlagAndHash(t *testing.T) { // scenario:
 	if got.PasswordHash != labelerHash {
 		t.Fatalf("PasswordHash = %q, want the stored hash", got.PasswordHash)
 	}
-	byName, err := e.users.GetByUsername(context.Background(), "labeler.one")
+	byName, err := e.users.GetByLogin(context.Background(), storetest.Login("labeler.one"))
 	if err != nil || !byName.MustChangePassword {
 		t.Fatalf("GetByUsername flag = %v err=%v, want true", byName.MustChangePassword, err)
 	}
@@ -83,7 +83,7 @@ func TestCreateLabelerPersistsRoleStatusFlagAndHash(t *testing.T) { // scenario:
 
 func TestNormalAccountNeverGetsFlag(t *testing.T) { // scenario: Normal accounts never get the flag
 	e := newRegEnv(t)
-	if _, err := e.users.Create(context.Background(), store.User{ID: "b1", Username: "buyer1", PasswordHash: "h", Roles: []string{"buyer"}}); err != nil {
+	if _, err := e.users.Create(context.Background(), store.User{ID: "b1", Phone: storetest.Phone("buyer1"), PasswordHash: "h", Roles: []string{"buyer"}}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	u, err := e.users.GetByID(context.Background(), "b1")
@@ -109,11 +109,11 @@ func TestCreateLabelerWritesNoConsentLegalOrOutboxRows(t *testing.T) { // scenar
 func TestCreateLabelerDuplicateUsernameConflictsAndKeepsExisting(t *testing.T) { // scenario: Duplicate username
 	e := newRegEnv(t)
 	createLabeler(t, e, "lab3", "dup.name")
-	_, err := e.users.Create(context.Background(), store.User{ID: "lab4", Username: "dup.name", PasswordHash: "other", Roles: []string{"labeler"}, MustChangePassword: true})
+	_, err := e.users.Create(context.Background(), store.User{ID: "lab4", Phone: storetest.Phone("dup.name"), PasswordHash: "other", Roles: []string{"labeler"}, MustChangePassword: true})
 	if !errors.Is(err, store.ErrConflict) {
 		t.Fatalf("err = %v, want ErrConflict", err)
 	}
-	u, err := e.users.GetByUsername(context.Background(), "dup.name")
+	u, err := e.users.GetByLogin(context.Background(), storetest.Login("dup.name"))
 	if err != nil || u.ID != "lab3" || u.PasswordHash != labelerHash {
 		t.Fatalf("existing account changed: %+v err=%v", u, err)
 	}
@@ -122,7 +122,7 @@ func TestCreateLabelerDuplicateUsernameConflictsAndKeepsExisting(t *testing.T) {
 func TestInMemoryTwinRoundTripsMustChangePassword(t *testing.T) { // scenario: Admin creates a labeler
 	repo := storetest.NewInMemoryUserRepository()
 	ctx := context.Background()
-	if _, err := repo.Create(ctx, store.User{ID: "l1", Username: "twin.lab", PasswordHash: "h", Roles: []string{"labeler"}, MustChangePassword: true}); err != nil {
+	if _, err := repo.Create(ctx, store.User{ID: "l1", Phone: storetest.Phone("twin.lab"), PasswordHash: "h", Roles: []string{"labeler"}, MustChangePassword: true}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	u, err := repo.GetByID(ctx, "l1")

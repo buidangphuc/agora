@@ -3,6 +3,7 @@ package identity_test
 import (
 	"encoding/base64"
 	"encoding/json"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"testing"
 	"time"
@@ -34,7 +35,7 @@ func TestLoginTokenCarriesRestrictedStatus(t *testing.T) {
 	e.fixture(r, store.StatusRestricted, "counterfeit", time.Time{})
 	e.start()
 
-	res, err := e.svc.Login(e.ctx, "restr1", "password123")
+	res, err := e.svc.Login(e.ctx, storetest.Phone("restr1"), "password123")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +51,7 @@ func TestLoginTokenCarriesRestrictedStatus(t *testing.T) {
 		t.Fatalf("restricted refresh status claim = %v, want restricted", got)
 	}
 
-	active, err := e.svc.Login(e.ctx, "active1", "password123")
+	active, err := e.svc.Login(e.ctx, storetest.Phone("active1"), "password123")
 	if err != nil {
 		t.Fatal(err)
 	}

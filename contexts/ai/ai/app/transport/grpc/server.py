@@ -15,7 +15,7 @@ from app.transport.grpc.interceptors.rate_limit import (
     RateLimiter,
     RateLimitInterceptor,
 )
-from app.transport.grpc.interceptors.tracing import TracingInterceptor
+from app.transport.grpc.interceptors.tracing import SpanStarter, TracingInterceptor
 from app.transport.grpc.registry import GrpcServiceRegistration
 
 _KEEPALIVE_OPTIONS = (
@@ -49,6 +49,7 @@ def build_grpc_server(
     *,
     registrations: Iterable[GrpcServiceRegistration],
     rate_limiter: RateLimiter,
+    start_span: SpanStarter | None = None,
 ) -> grpc.aio.Server:
     registrations = tuple(registrations)
     # Order matters: tracing binds the request id first, auth binds the principal,
@@ -56,7 +57,7 @@ def build_grpc_server(
     methods = frozenset().union(*(r.rate_limited_methods for r in registrations))
     server = grpc.aio.server(
         interceptors=(
-            TracingInterceptor(),
+            TracingInterceptor(start_span),
             AuthInterceptor(),
             RateLimitInterceptor(rate_limiter, methods=methods),
         ),

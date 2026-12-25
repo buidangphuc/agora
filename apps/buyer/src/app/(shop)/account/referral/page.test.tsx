@@ -56,6 +56,13 @@ beforeEach(() => {
 });
 
 describe("/account/referral", () => {
+  it("links to the xu account", async () => {
+    render(await ReferralPage());
+    expect(
+      screen.getByRole("link", { name: "Xem số dư và lịch sử xu" }),
+    ).toHaveAttribute("href", "/account/xu");
+  });
+
   it("S19 shows Empty when there are no rewards", async () => {
     render(await ReferralPage());
     expect(screen.getByText("Chưa có phần thưởng nào.")).toBeInTheDocument();
@@ -280,6 +287,26 @@ describe("/account/referral xu totals and statuses", () => {
     expect(screen.queryByText("Đã hủy")).toBeNull();
     expect(container.querySelector("del, s, .line-through")).toBeNull();
     expect(within(pending).getByText(/10\.000 xu/)).toBeInTheDocument();
+  });
+
+  it("S26 shows a held reward as under review without a reason or a date", async () => {
+    vi.mocked(listReferralRewards).mockResolvedValue([
+      {
+        id: "h",
+        amount: 10000,
+        reason: "Thưởng giữ lại",
+        createdAt: "01/11",
+        status: "HELD",
+        releaseAt: "20/11/2026",
+      },
+    ]);
+    render(await ReferralPage());
+    const held = screen
+      .getByText("Thưởng giữ lại")
+      .closest("li") as HTMLElement;
+    expect(within(held).getByText("Đang xem xét")).toBeInTheDocument();
+    expect(within(held).getByText(/10\.000 xu/)).toBeInTheDocument();
+    expect(within(held).queryByText(/Dự kiến nhận|20\/11/)).toBeNull();
   });
 
   it("S19 renders 0 xu twice and the empty text when nothing is earned", async () => {

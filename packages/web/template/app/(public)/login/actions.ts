@@ -12,7 +12,7 @@ function back(page: string, error: string, next: string): never {
 
 export async function login(formData: FormData): Promise<void> {
   const next = safeNext(formData.get("next")?.toString());
-  const username = formData.get("username")?.toString().trim() ?? "";
+  const identifier = formData.get("identifier")?.toString().trim() ?? "";
   const password = formData.get("password")?.toString() ?? "";
   let failure: ReturnType<typeof toApiError> | undefined;
   let result:
@@ -21,7 +21,7 @@ export async function login(formData: FormData): Promise<void> {
       >["result"]
     | undefined;
   try {
-    result = (await createGatewayClients().auth.login({ username, password }))
+    result = (await createGatewayClients().auth.login({ identifier, password }))
       .result;
   } catch (err) {
     failure = toApiError(err);

@@ -5,7 +5,7 @@ Go gRPC service for the **referral program** and the **short share links** of th
 someone else's code (each user can be referred at most once), and an inviter reward ledger in xu.
 Invitees are attributed asynchronously from `identity.events`; the inviter reward is `PENDING` when the
 invitee's first order completes and is released by a sweeper after that order's return window ends with no
-return. Share links: a short code per `(target_type, target_id)` pair with UTM parameters and Open Graph
+return, unless it looks suspicious: then it is `HELD` until an admin decides. Share links: a short code per `(target_type, target_id)` pair with UTM parameters and Open Graph
 preview data, counted on every resolve. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
 accounting intent only: no wallet or money movement happens here. Deployed in the local compose stack
 on gRPC port **50062**; reached from clients through `gateway` (`UPSTREAM_REFERRAL_ADDR`,
@@ -21,15 +21,31 @@ Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTIO
 
 Authorization rule (same for every `ReferralService` RPC): the handler resolves the caller from the `x-principal-id` gRPC
 metadata via the `packages/go` auth interceptor (`auth.RequirePrincipal` in `internal/rpc`) and **never from the request body**.
-A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the gateway's anonymous principal (`x-principal-id` equal to `anonymous` or `x-principal-type` equal to `anonymous`). Every RPC acts only on the caller's own
-data; there is no admin or cross-user path. There are no `RequireScopes` / scope checks (see Known gaps).
+Every RPC acts only on the caller's own data, except the two review RPCs, which need the scope `admin`.
+A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the gateway's anonymous principal (`x-principal-id` equal to `anonymous` or `x-principal-type` equal to `anonymous`).
 
 | RPC | Behavior | Errors |
 |---|---|---|
 | `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID, upper case) if none exists. Idempotent. | `Unauthenticated`; `NotFound` erased caller |
-| `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu`, `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
+| `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu` (rewards that are `PENDING` or `HELD`), `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
 | `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code or erased caller; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
-| `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `reward_reason`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
+| `ListReferralRewards` | Caller's own `PENDING`, `HELD` and `RELEASED` rewards (`VOID` omitted) with `status`, `reward_reason`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
+| `ListHeldRewards` | Scope `admin`. Rewards that the sweeper held, of one status (unspecified means `HELD`), newest first, with ids, order total, signals and the decision. Cursor and page sizes as above; `page.total` is the full count. | `Unauthenticated`; `PermissionDenied`; `InvalidArgument` unknown status |
+| `ResolveHeldReward` | Scope `admin`. `RELEASE` sets a `HELD` reward back to `PENDING`, and the next sweep releases it under both caps without computing the signals; `VOID` ends it, and the referral stays `QUALIFIED`, so a later order earns nothing. Writes the audit event `referral.reward_resolve` first (`internal/referral/review.go`). | `InvalidArgument` no resolution or a note outside 1 to 500 characters; `NotFound`; `FailedPrecondition` not `HELD`; `Unavailable` audit down, nothing changes |
+
+### Review signals
+
+The sweeper computes them for a due `PENDING` reward without a decision, under the lock on the inviter's code row and before the caps
+(`internal/store/hold.go`). One is enough to hold the reward:
+
+| Signal | When |
+|---|---|
+| `self_shop` | The order was bought in the inviter's own shop. |
+| `same_shop` | At least `REFERRAL_HOLD_SAME_SHOP_ORDERS` invited first orders, and more than half of those with a known shop, are in the shop of this order. A reward voided by a return does not count, one voided by an admin does. |
+| `signup_burst` | The invited account registered in a span of 24 hours with at least `REFERRAL_HOLD_SIGNUP_BURST` accounts of the same inviter. |
+| `small_order` | The money paid (`OrderCompleted.total_amount`) is less than the reward. |
+
+A held reward counts for the lifetime cap and publishes no event. The inviter sees `HELD` and never the signals.
 
 ### SharingService
 
@@ -40,7 +56,7 @@ Neither RPC needs a principal or a scope; anonymous callers are accepted.
 | `CreateShareLink(target_kind, target_id, utm)` | Mints a 7-character base62 `short_code` (crypto/rand, up to 5 tries on a collision). The id of an authenticated principal is stored as `created_by`; without a principal, or with the gateway's anonymous one, it is `''`. | `InvalidArgument`: unspecified or unknown `target_kind` (`ShareTargetType`: `LISTING`, `SHOP`, `SELLER`, `REFERRAL`), empty `target_id` or one over 128 runes, `utm` over 10 keys, a key over 32 runes or a value over 128. The message names the field, never the value. `NotFound` erased caller. |
 | `ResolveShareLink(short_code)` | Atomically increments `click_count` and returns the target, `utm`, `og_meta` and the new `click_count`. | `InvalidArgument` empty code; `NotFound` unknown code |
 
-Consumes: no upstream RPCs. Postgres and Kafka. A share link's target is not checked against the service that owns it.
+Consumes: `audit` `AuditService/WriteAuditEvent` as the service principal `service-referral` (scope `audit.write`). Postgres and Kafka. A share link's target is not checked against the service that owns it.
 
 ## Events
 
@@ -51,8 +67,8 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 |---|---|---|
 | `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `referral.identity.dlq`. |
 | `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `referral.order.dlq`. |
-| `identity.events` | `platform.identity.v1.UserErased` | Own group `referral.erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
-| `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
+| `identity.events` | `platform.identity.v1.UserErased` | Own group `referral.erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` and `HELD` rewards (as referrer) to `VOID` and clears the user as `seller_id` and `resolved_by` of any reward, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
+| `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` or `HELD` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
 
 The erasure also remembers the user in `referral_erased_users`, in the same transaction and under a lock per user that
 `UserRegistered` and `OrderCompleted` share. A `UserRegistered` or `OrderCompleted` of a remembered user stores and publishes nothing, so its
@@ -75,13 +91,13 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), four migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`, `0003_reward_reason_check` allows only the known reward reasons, `0004_typed_sets` turns codes into upper case and allows only known share targets. A database migrated by the files before the merge must be recreated.
+Database `referral_db` (role `referral_svc`), five migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`, `0003_reward_reason_check` allows only the known reward reasons, `0004_typed_sets` turns codes into upper case and allows only known share targets, `0005_reward_review` adds the review of held rewards. A database migrated by the files before the merge must be recreated.
 
 | Table | Purpose |
 |---|---|
 | `referral_codes` | One code per user (`user_id` PK, `code` unique, trimmed upper case; every lookup normalises the code). |
 | `referrals` | `referrer_id`, `referee_id` (unique, so a user is referred once), `code`, `status` (`ATTRIBUTED`, `QUALIFIED`, `REWARDED`, `CAPPED`), `attributed_at`; index on `referrer_id`. |
-| `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
+| `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `HELD`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`, `seller_id`, `order_total` (money paid), `signals`, `resolution` (empty, `RELEASE`, `VOID`), `resolved_by`, `resolved_at`, `note`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
 | `referral_accounts` | `user_id` PK, `registered_at` from `UserRegistered`. |
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
@@ -121,6 +137,9 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 | `REFERRAL_REWARD_XU` | `10000` | Reward per qualified invitee, in xu; must be positive. |
 | `REFERRAL_DAILY_CAP` | `5` | Rewards released per inviter per calendar day; must be positive. |
 | `REFERRAL_LIFETIME_CAP` | `50` | Rewards per inviter over a lifetime; must be positive. |
+| `REFERRAL_HOLD_SAME_SHOP_ORDERS` | `3` | Limit of the signal `same_shop`; must be above 1. |
+| `REFERRAL_HOLD_SIGNUP_BURST` | `5` | Limit of the signal `signup_burst`; must be above 1. |
+| `UPSTREAM_AUDIT_ADDR` | none | Required. `audit` gRPC address (`audit:50066` in compose). |
 | `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` | `168h` | Oldest account that may redeem manually. |
 | `REFERRAL_RELEASE_SWEEP_INTERVAL` | `1m` | Sweeper interval. |
 | `REFERRAL_CAP_TIMEZONE` | `Asia/Ho_Chi_Minh` | Timezone of the daily cap day. |
@@ -156,7 +175,7 @@ reachable at `DATABASE_URL` with the migrations applied and a Kafka broker at `K
 
 ## Build, test, lint
 
-Layout follows ADR-0016 on `packages/go`, in the root module (ADR-0023): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (referral logic and sweeper), `internal/sharelink` (share link logic), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
+Layout follows ADR-0016 on `packages/go`, in the root module (ADR-0023): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (referral logic and sweeper), `internal/sharelink` (share link logic), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes), `internal/upstream` (audit client).
 
 | Command | Does |
 |---|---|
@@ -187,7 +206,8 @@ Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with
 - **Trusts `x-principal-id` from any caller that can reach the port.** There is no mTLS or service
   identity (ADR-0010 interim: network isolation only). The service does not verify that the caller is
   the gateway.
-- No scope gates (`RequireScopes`); authorization is "authenticated and own data" only.
+- The review limits are guesses without data. Accounts that share an address, a device or a phone are not seen, and an honest group that buys
+  in one shop can be held.
 - `ListReferralRewards` `page.total` is the page length, not the ledger size.
 - `CreateShareLink` is open to anonymous callers and this service has no rate limit, so anyone can mint links.
 - Share links have no expiry, deletion or list per creator; `created_by` is stored but no RPC returns it, and nothing

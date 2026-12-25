@@ -10,22 +10,24 @@ except ImportError:
     _fake = None
 
 import random
+import secrets
 import uuid
 
 
 def unique_username(prefix: str = "e2e") -> str:
-    """A username that is unique across runs, workers and days.
+    """The login of a new account: a random Vietnamese mobile number.
 
-    The stack keeps every account it was ever seeded with (tens of thousands), and
-    register() falls back to login on AlreadyExists, so a colliding name silently
-    reuses an old account and its data (a "fresh" seller turned up with a listing).
-    The uuid suffix makes a collision practically impossible; the faker part only
-    keeps names readable in logs.
+    An account logs in with a phone number, so every helper that keeps a `username`
+    keeps this number. The prefix is ignored: a number has no room for it. The local
+    stack keeps old accounts and register() falls back to login on AlreadyExists, so
+    a number that is drawn twice reuses an old account; with 5 * 10^8 numbers and
+    50,000 old accounts that is one new account in 10,000.
     """
-    suffix = uuid.uuid4().hex[:12]
-    if _fake:
-        return f"{prefix}_{_fake.user_name()}_{suffix}".lower()
-    return f"{prefix}_user_{suffix}".lower()
+    return f"0{secrets.choice('35789')}{secrets.randbelow(10**8):08d}"
+
+
+def display_name(prefix: str = "E2E") -> str:
+    return f"{prefix} {uuid.uuid4().hex[:12]}"
 
 
 def vietnamese_name() -> str:

@@ -34,6 +34,10 @@ const (
 	serviceName = "notification"
 	closeGrace  = 2 * time.Second
 
+	referralTopic    = "referral.events"
+	referralDLQTopic = "referral.events.notification.dlq"
+	referralGroup    = "notification.referral"
+
 	mockMailRetention = 24 * time.Hour
 	mockMailPurge     = time.Hour
 )
@@ -149,6 +153,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		{n.ListingTopic, n.ListingDLQTopic, n.ListingConsumerGroup, events.NewListingHandler(pool, n.LowStockThreshold, logger)},
 		{n.ChatTopic, n.ChatDLQTopic, n.ChatConsumerGroup, events.NewChatHandler(pool, resolver, logger)},
 		{n.OrderTopic, n.OrderDLQTopic, n.OrderConsumerGroup, events.NewOrderHandler(pool, logger)},
+		{referralTopic, referralDLQTopic, referralGroup, events.NewReferralHandler(pool, logger)},
 		{identityTopic, identityTopic + ".notification.dlq", erasureGroup, events.IdentityEventHandler(store.NewEraser(pool), fp, logger)},
 		{identityTopic, identityTopic + ".notification-mail.dlq", n.MailConsumerGroup, events.NewAccountMailHandler(issuer, mail.SelectSender(mocks, mockMails), n.BuyerAppURL, logger)},
 	}

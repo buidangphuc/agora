@@ -13,7 +13,7 @@ func seedRevokeFixture(t *testing.T) (*store.PostgresSessionRepository, store.Se
 	t.Helper()
 	pool := latestPool(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ('u-ob1','u-ob1','x')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash) VALUES ('u-ob1','u-ob1','x')`); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
 	repo := store.NewPostgresSessionRepository(pool)

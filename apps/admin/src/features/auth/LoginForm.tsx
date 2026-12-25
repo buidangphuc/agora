@@ -43,16 +43,16 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
                 <input type="hidden" name="returnUrl" value={returnUrl} />
               ) : null}
               <Input
-                label="Tên đăng nhập"
-                error={form.errors.username}
-                ref={form.usernameRef}
-                id="username"
-                name="username"
+                label="Số điện thoại hoặc email"
+                error={form.errors.identifier}
+                ref={form.identifierRef}
+                id="identifier"
+                name="identifier"
                 required
                 autoComplete="username"
-                placeholder="Nhập username của bạn"
-                onChange={() => form.onChange("username")}
-                onBlur={() => form.onBlur("username")}
+                placeholder="0912 345 678 hoặc ten@example.com"
+                onChange={() => form.onChange("identifier")}
+                onBlur={() => form.onBlur("identifier")}
               />
 
               <Input

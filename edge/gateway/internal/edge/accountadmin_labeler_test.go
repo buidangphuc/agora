@@ -62,7 +62,7 @@ func callCreateLabeler(t *testing.T, up *labelerUpstream, logs io.Writer, scopes
 	lg := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	srv := httptest.NewServer(edge.NewMux(&upstream.Clients{AccountAdmin: up}, f.edge, nil, edge.CockpitConfig{}, lg))
 	t.Cleanup(srv.Close)
-	req, _ := http.NewRequest(http.MethodPost, srv.URL+createLabelerPath, strings.NewReader(`{"username":"labeler.one"}`))
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+createLabelerPath, strings.NewReader(`{"identifier":"labeler.one@example.com"}`))
 	req.Header.Set("Content-Type", "application/json")
 	if scopes != nil {
 		req.Header.Set("Authorization", "Bearer "+f.token(t, scopes...))
@@ -89,8 +89,8 @@ func TestCreateLabelerForwardsPrincipalAndPassesResponse(t *testing.T) {
 	if !strings.Contains(body, labelerUserID) || !strings.Contains(body, labelerOTP) {
 		t.Fatalf("body = %s, want user_id %s and one_time_password %s passed through", body, labelerUserID, labelerOTP)
 	}
-	if r := up.gotReq.Load(); r == nil || r.GetUsername() != "labeler.one" {
-		t.Fatalf("upstream request = %v, want username labeler.one", r)
+	if r := up.gotReq.Load(); r == nil || r.GetIdentifier() != "labeler.one@example.com" {
+		t.Fatalf("upstream request = %v, want the identifier", r)
 	}
 	if got := up.meta("x-principal-id"); len(got) != 1 || got[0] != "user-1" {
 		t.Fatalf("x-principal-id = %v, want [user-1]", got)

@@ -92,7 +92,7 @@ Database-per-service; there are no SQL migration files.
 
 Times are stored in UTC. A business day is a calendar day in Vietnam (UTC+7 all year): the revenue days, and the days and weeks of the
 retention cohorts. In SQL `vietnamTime` (`internal/query/vietnam_time.go`) shifts the column, in Go `packages/go/pkg/vntime` gives the day and
-the Monday. `forecast`, the check-in of `engagement` and the reward caps of `referral` use Vietnam days too. These days stay UTC:
+the Monday. `forecast`, the check-in and the xu expiry of `promotion` and the reward caps of `referral` use Vietnam days too. These days stay UTC:
 
 | Day | Where | Why it stays UTC |
 |---|---|---|
@@ -201,7 +201,7 @@ Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics
 | `make test UNIT=contexts/analytics/analytics` | `go test -race ./...` |
 | `make docker UNIT=contexts/analytics/analytics` | Image `agora-analytics:dev`: `golang:1.26`, `CGO_ENABLED=1`, runs on `distroless/cc-debian12:nonroot`; `/data` is pre-created and owned by nonroot |
 
-There is no CI workflow in this directory; `make check UNIT=contexts/analytics/analytics` is the gate. Go is 1.26 (root `go.mod`, ADR-0023). The image is built by `contexts/analytics/analytics/Dockerfile` from the repository root.
+The gate is `make check UNIT=contexts/analytics/analytics`. Go is 1.26 (root `go.mod`, ADR-0023). The image is built by `contexts/analytics/analytics/Dockerfile` from the repository root.
 
 ## 7. Spec and verification
 

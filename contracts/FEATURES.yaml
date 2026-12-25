@@ -11657,6 +11657,24 @@ features:
         - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: referral-review-contract.the-catalogue-lists-the-reward-decision
+    title: "Referral review: The catalogue lists the reward decision"
+    persona: admin
+    priority: P1
+    summary: "Referral review: The catalogue lists the reward decision (change referral-review)"
+    entry_route: /admin/audit
+    services: [contracts]
+    acceptance:
+      - "When the catalogue test compares the comment, the shared list and the constants"
+      - "Then all of them hold `referral.reward_resolve` and the target type `referral_reward`, and a catalogue without them is refused"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/referral/v1/review_contract_test.go::TestTheReviewContract"
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: trust-legal-contract.missing-internal-note-is-caught
     title: "Trust legal contract: Missing internal note is caught"
     persona: guest

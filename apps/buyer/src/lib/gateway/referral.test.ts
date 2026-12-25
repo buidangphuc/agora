@@ -97,6 +97,16 @@ describe("listReferralRewards", () => {
     ]);
   });
 
+  it("S26 maps a held reward", async () => {
+    rpc.listReferralRewards.mockResolvedValue({
+      rewards: [
+        { id: "r1", amount: 10000n, status: ReferralRewardStatus.HELD },
+      ],
+    });
+    const [reward] = await listReferralRewards();
+    expect(reward.status).toBe("HELD");
+  });
+
   it("S20 returns an empty list when the read fails", async () => {
     rpc.listReferralRewards.mockRejectedValue(new Error("down"));
     await expect(listReferralRewards()).resolves.toEqual([]);

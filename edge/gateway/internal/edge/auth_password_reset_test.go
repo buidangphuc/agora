@@ -35,7 +35,7 @@ type resetIdentity struct {
 func (f *resetIdentity) RequestPasswordReset(_ context.Context, in *identityv1.RequestPasswordResetRequest, _ ...grpc.CallOption) (*identityv1.RequestPasswordResetResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.calls = append(f.calls, "request "+in.GetUsername())
+	f.calls = append(f.calls, "request "+in.GetIdentifier())
 	return &identityv1.RequestPasswordResetResponse{}, f.err
 }
 
@@ -77,7 +77,7 @@ func newResetEdge(t *testing.T, burst int) (*resetIdentity, func(path, body stri
 func TestPasswordResetIsPublicAtTheEdge(t *testing.T) {
 	id, post := newResetEdge(t, 100)
 	for _, c := range []struct{ path, body, call string }{
-		{requestResetPath, `{"username":"carol"}`, "request carol"},
+		{requestResetPath, `{"identifier":"0912345678"}`, "request 0912345678"},
 		{resetPasswordPath, `{"token":"tok-1","newPassword":"pw-1"}`, "reset tok-1 pw-1"},
 	} {
 		id.err = nil
@@ -103,7 +103,7 @@ func TestPasswordResetIsPublicAtTheEdge(t *testing.T) {
 func TestPasswordResetIsRateLimitedPerAddress(t *testing.T) {
 	id, post := newResetEdge(t, 4)
 	for range 2 {
-		for path, body := range map[string]string{requestResetPath: `{"username":"carol"}`, resetPasswordPath: `{"token":"tok-1","newPassword":"pw-1"}`} {
+		for path, body := range map[string]string{requestResetPath: `{"identifier":"0912345678"}`, resetPasswordPath: `{"token":"tok-1","newPassword":"pw-1"}`} {
 			if code, out := post(path, body); code != http.StatusOK {
 				t.Fatalf("%s within the burst = %d %s", path, code, out)
 			}

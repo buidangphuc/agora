@@ -6,7 +6,7 @@
 ## 2. Services
 
 - [x] 2.1 Contract and stubs
-- [x] 2.2 Migration `0003_review_replies`, store, RPC and erasure
+- [x] 2.2 Migration `0004_review_replies`, store, RPC and erasure
 - [x] 2.3 Gateway forwarder
 
 ## 3. Apps

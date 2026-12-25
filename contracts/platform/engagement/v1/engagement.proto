@@ -118,12 +118,6 @@ service EngagementService {
   rpc IsFollowing(IsFollowingRequest) returns (IsFollowingResponse);
   // Feed of listings from sellers the caller follows (most-recent-first).
   rpc ListFollowedListings(ListFollowedListingsRequest) returns (ListFollowedListingsResponse);
-
-  // ── Loyalty / Daily Check-in ──
-  // Daily check-in that advances the caller's streak and awards coins.
-  rpc CheckIn(CheckInRequest) returns (CheckInResponse);
-  // Current loyalty snapshot (streak, coin balance, last check-in time).
-  rpc GetLoyalty(GetLoyaltyRequest) returns (GetLoyaltyResponse);
 }
 
 message AddFavoriteRequest {
@@ -594,22 +588,3 @@ message ListFollowedListingsResponse {
   repeated string listing_ids = 1;
   platform.common.v1.PageResponse page = 2;
 }
-
-// ── Loyalty / Daily Check-in Messages ──
-
-message CheckInRequest {}
-
-message CheckInResponse {
-  int32 streak = 1;         // consecutive daily check-ins after this one
-  int64 coins_earned = 2;   // coins awarded by this check-in
-  int64 coin_balance = 3;   // resulting total coin balance
-}
-
-message GetLoyaltyRequest {}
-
-message GetLoyaltyResponse {
-  int32 streak = 1;
-  int64 coin_balance = 2;
-  google.protobuf.Timestamp last_checkin = 3;
-}
-

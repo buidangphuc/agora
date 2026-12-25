@@ -28,6 +28,7 @@ from pathlib import Path
 import httpx
 
 from config.settings import get_settings
+from src.utils import data as fake
 
 PASSWORD = "Sup3r-secret-pass!"
 CHAT_STREAM = "/platform.chat.v1.ChatService/StreamChat"
@@ -100,7 +101,7 @@ def wait_healthy(name: str, timeout_s: float = 120.0) -> None:
 
 # ── users ────────────────────────────────────────────────────────────────
 def register(world, role: str) -> str:
-    username = f"e2e_{role}_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     token = world.service_factory.auth.register(username, PASSWORD, role=role)
     assert token, f"could not register a {role}"
     return token

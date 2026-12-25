@@ -138,7 +138,7 @@ func newHsEnv(t *testing.T) hsEnv {
 	users := storetest.NewInMemoryUserRepository()
 	sess := storetest.NewInMemorySessionRepository()
 	svc := newSvcWith(t, users, sess, nopAudit{}, logger).WithHandoff(repo)
-	reg, err := svc.Register(context.Background(), "alice", "password123", "buyer")
+	reg, err := svc.Register(context.Background(), storetest.Phone("alice"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestHandoffPeekAnonymousAllowed(t *testing.T) {
 		if err != nil {
 			t.Fatalf("anonymous peek %d: %v", i, err)
 		}
-		if res.GetUsername() != "alice" || res.GetExpiresAt() == nil {
+		if res.GetAccountLabel() != "••••••"+storetest.Phone("alice")[9:] || res.GetExpiresAt() == nil {
 			t.Fatalf("peek = %+v", res)
 		}
 	}

@@ -93,7 +93,7 @@ func engSettings(port int, url, brokers string) config.Settings {
 			ConsumerGroup: "engagement.feed",
 			EventsTopic:   "engagement.events",
 		},
-		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1"},
+		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1", IdentityAddr: "127.0.0.1:1"},
 		Reports:  config.Reports{RetentionDays: retentionDays, SweepInterval: time.Hour},
 	}
 }
@@ -139,8 +139,8 @@ func embeddedMigrationCount(t *testing.T) int {
 }
 
 var engagementTables = []string{
-	"checkins", "collection_items", "collections", "disputes", "engagement_outbox_events", "favorites", "follows",
-	"listing_stats", "loyalty_accounts", "outbox", "product_answers", "product_questions", "reports",
+	"collection_items", "collections", "disputes", "engagement_outbox_events", "favorites", "follows",
+	"listing_stats", "outbox", "product_answers", "product_questions", "reports",
 	"review_helpful_votes", "reviews", "seller_listings", "view_history",
 }
 

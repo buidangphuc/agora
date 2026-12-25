@@ -302,6 +302,22 @@ features:
         - "edge/gateway/internal/app/cockpit_jaeger_test.go::TestServedRequestAppearsInRecentTraces"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: observability.the-admin-access-log-holds-no-query
+    title: "The admin access log holds no query"
+    persona: admin
+    priority: P2
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an operator opens a page of `/admin` with a query"
+      - "Then the access log line holds the path and not the query"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.test.ts::the access log holds the path without the query"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ops.cockpit-empty-state
     title: Missing data renders as an empty state
     persona: admin
@@ -4179,7 +4195,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab last and links it (KYC queue: Tab appears next to the existing tabs)"
+        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab after the queue and links it (KYC queue: Tab appears next to the existing tabs)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-oldest-first
@@ -5978,7 +5994,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/eval/labelerActions.test.ts::rejects a duplicate username"
+        - "apps/admin/src/features/eval/labelerActions.test.ts::rejects a duplicate identifier"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: labeling-ui.an-anonymous-visitor-is-redirected-to-login
@@ -6177,4 +6193,90 @@ features:
       unit:
         - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.the-tab-lists-held-rewards-with-signals-in-words
+    title: "Admin referral review: The tab lists held rewards with signals in words"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: The tab lists held rewards with signals in words (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the tab with one waiting reward that has two signals"
+      - "Then the row shows both signals in Vietnamese, the ids, the amounts, and links to both users"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::lists a held reward with its signals in words and links to both users"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.a-decision-needs-a-note
+    title: "Admin referral review: A decision needs a note"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: A decision needs a note (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens \"Hủy thưởng\" and confirms without a note, and then with one"
+      - "Then nothing is sent the first time and the decision VOID is sent once with the note the second time"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::sends a decision only with a note"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.decided-rewards-have-no-buttons
+    title: "Admin referral review: Decided rewards have no buttons"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: Decided rewards have no buttons (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the filter of voided rewards"
+      - "Then the rows show the decision and the note and offer no decision button"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::shows the decision of a voided reward and no button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.refusals-read-in-vietnamese
+    title: "Admin referral review: Refusals read in Vietnamese"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: Refusals read in Vietnamese (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the resolve is refused as already decided, or audit is unavailable"
+      - "Then the admin reads a Vietnamese text for each and no backend text"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/referralRewardActions.test.ts::turns each refusal into a Vietnamese text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.the-page-needs-the-admin-scope-and-survives-a-failed-read
+    title: "Admin referral review: The page needs the admin scope and survives a failed read"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: The page needs the admin scope and survives a failed read (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When a signed-in user without `admin` opens the tab, and an admin opens it while the read fails"
+      - "Then the first gets the 403 screen without a call, and the second the tabs with an error text"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::refuses a user without the admin scope"
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the tabs when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."

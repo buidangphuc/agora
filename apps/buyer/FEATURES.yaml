@@ -595,7 +595,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/auth/forms.test.tsx::blocks an empty username, shows help, marks it invalid and focuses it"
+        - "apps/buyer/src/features/auth/forms.test.tsx::blocks an empty identifier, shows help, marks it invalid and focuses it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.pending-submit-is-visible-and-inert
@@ -6672,6 +6672,40 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::selects the tab from ?tab= and lists only that group"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.display-name-the-buyer-edits-the-name-on-the-account-page
+    title: "Display name: The buyer edits the name on the account page"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (ui-account)."
+    entry_route: /account/security
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens `/account/security`, saves a name, and then one that is refused"
+      - "Then the form shows the stored name and the phone number, reports the success, and shows the refusal at the field with the typed value kept"
+    tags: [phone-email-login, buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/ProfileBlock.test.tsx::saves the display name and reports a refusal at the field"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.display-name-sign-up-works-with-and-without-a-name
+    title: "Display name: Sign-up works with and without a name"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (ui-account)."
+    entry_route: /register
+    services: [buyer]
+    acceptance:
+      - "When a visitor signs up with a display name and another one without"
+      - "Then `Register` receives the trimmed name in the first case and an empty one in the second"
+    tags: [phone-email-login, buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::register sends the phone number and the optional display name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.login-inline-error
     title: Login and register use validated FormItems with an inline error Alert
     persona: guest
@@ -6701,7 +6735,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/auth/forms.test.tsx::keeps the typed username and clears the password after a failure"
+        - "apps/buyer/src/features/auth/forms.test.tsx::keeps the typed identifier and clears the password after a failure"
         - "apps/buyer/src/features/auth/actions.test.ts::maps Unauthenticated to an invalid-credentials error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -12125,6 +12159,25 @@ features:
         - "apps/admin/src/app/admin/users/page.test.tsx::non-admin sees 403 (Referrer hygiene: signed-in non-admin still sees the 403 view) (Users UI: Non-admin sees the 403 result)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: auth.users-ui-a-blocked-login-asks-to-wait
+    title: "Users UI: A blocked login asks to wait"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement-ui)."
+    entry_route: /login
+    services: [buyer]
+    acceptance:
+      - "When `Login` answers `ResourceExhausted` in the buyer, the seller and the admin app"
+      - "Then the form error is \"Bạn thử sai nhiều lần, vui lòng đợi vài giây rồi thử lại.\" and no session cookie is set"
+    tags: [phone-email-login, buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::a blocked login asks to wait"
+        - "apps/seller/src/features/auth/actions.test.ts::a blocked login asks to wait"
+        - "apps/admin/src/features/auth/actions.test.ts::a blocked login asks to wait"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   # ---- frontend-checkout-coherence (initiative q11-checkout-coherence).
 
   - id: frontend.cc-two-shops-show-two-groups-with-their-own-shipping
@@ -13386,7 +13439,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/auth/actions.test.ts::S14 a failed register returns the taken-username error and keeps the cookie"
+        - "apps/buyer/src/features/auth/actions.test.ts::S14 a failed register returns the taken-phone error and keeps the cookie"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s15-no-code-no-field
@@ -13595,7 +13648,58 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S25 a guest refusal toasts the gateway message and keeps the field value`. Not producible end to end: a guest never reaches the page that renders the redeem form (redirected to login)."
 
+  - id: frontend.xu-account.xu-13-a-failed-read-is-not-a-zero
+    title: "XU-13 A failed read is not a zero"
+    persona: buyer
+    priority: P1
+    entry_route: /account/xu
+    services: [buyer]
+    acceptance:
+      - "When `GetMyXu` fails while the home page, `/account/xu` or the deletion screen is rendered"
+      - "Then `Chưa tải được số xu` is shown and no amount of 0 xu"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/engagement/LoyaltyWidget.test.tsx::says that the xu could not be read and shows no zero"
+        - "apps/buyer/src/app/(shop)/account/xu/page.test.tsx::says that the xu could not be read and shows no zero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.xu-account.xu-14-the-history-speaks-plain-words
+    title: "XU-14 The history speaks plain words"
+    persona: buyer
+    priority: P1
+    entry_route: /account/xu
+    services: [buyer]
+    acceptance:
+      - "When a user with a check-in, a reward and an expiry opens `/account/xu`"
+      - "Then the entries read `Điểm danh hằng ngày`, `Thưởng giới thiệu bạn bè` and `Xu hết hạn` with `+200 xu`, `+10.000 xu` and `-200 xu`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/xu/page.test.tsx::shows the history in plain words"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   # ---- frontend-welcome-checklist (q7-q37-referral-welcome)
+
+  - id: frontend-referral-invite.s26-a-held-reward-is-under-review
+    title: "S26 A held reward is under review"
+    persona: buyer
+    priority: P1
+    summary: "S26 A held reward is under review (change referral-review)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When `ListReferralRewards` returns a reward with the status HELD and a past release date"
+      - "Then show \"Đang xem xét\" on its row, with no expected date and no reason"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S26 shows a held reward as under review without a reason or a date"
+        - "apps/buyer/src/lib/gateway/referral.test.ts::S26 maps a held reward"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w1-own-vouchers-listed-above-the-platform-list
     title: "W1 Own vouchers listed above the platform list"
@@ -17915,6 +18019,56 @@ features:
       unit:
         - "packages/web/session/src/token.test.ts::reads a Vietnamese name as UTF-8"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: observability.a-browser-cannot-choose-the-request-id
+    title: "A browser cannot choose the request id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a browser sends two requests with its own `x-request-id`"
+      - "Then each is forwarded with its own new id, and neither is the id of the browser"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/middleware.test.ts::replaces a request id of the browser with a new one per request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-log-line-the-page-and-the-refresh-call-hold-the-same-id
+    title: "The log line, the page and the refresh call hold the same id"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a request with an expired session passes the middleware of an app"
+      - "Then its access log line, the forwarded header and the refresh call hold one id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+        - "apps/seller/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+        - "apps/admin/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.two-gateway-calls-of-one-page-carry-the-same-id
+    title: "Two gateway calls of one page carry the same id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a page makes two gateway calls while it serves one request"
+      - "Then both carry the id of the request, and a call outside a request carries a random id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/gateway-server/src/auth.test.ts::two calls of one page carry the request id of the page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
     title: "Return endings: The buyer sees the refund date and the outside refund"

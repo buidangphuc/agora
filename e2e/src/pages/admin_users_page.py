@@ -35,26 +35,26 @@ class AdminUsersPage(BasePage):
     def table(self) -> Locator:
         return self.page.get_by_role("table")
 
-    def row_of(self, username: str) -> Locator:
-        return self.rows.filter(has_text=username)
+    def row_of(self, user_id: str) -> Locator:
+        return self.rows.filter(has_text=user_id)
 
-    def status_form_of(self, username: str) -> Locator:
-        return self.row_of(username).get_by_test_id("users-status-form")
+    def status_form_of(self, user_id: str) -> Locator:
+        return self.row_of(user_id).get_by_test_id("users-status-form")
 
     def search(self, query: str) -> None:
         form = self.search_form
         self.wait_until_interactive(form.get_by_role("button", name="Tìm"))
-        form.get_by_label("Tên đăng nhập hoặc ID").fill(query)
+        form.get_by_label("Số điện thoại, email, tên hiển thị hoặc ID").fill(query)
         form.get_by_role("button", name="Tìm").click()
 
     def submit_status(
         self,
-        username: str,
+        user_id: str,
         status_label: str,
         reason_code: str,
         until_local: str | None = None,
     ) -> None:
-        form = self.status_form_of(username)
+        form = self.status_form_of(user_id)
         submit = form.get_by_role("button", name="Cập nhật trạng thái")
         self.wait_until_interactive(submit)
         form.get_by_label("Trạng thái mới").select_option(label=status_label)
