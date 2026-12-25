@@ -45,6 +45,7 @@ placement, the share of impressions served by the fallback. A window outside 1â€
 - **WHEN** a visitor posts 2 impressions of a recommendation row (one `impressionId`, a placement P, model version M) and 1 click on one of its listings with the same `impressionId`
 - **THEN** the admin's report for the last hour has a row for P and M with at least 1 impression, at least 2
   item impressions and at least 1 click
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`; `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance`; `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestGetRecommendationPerformance`
 
 #### Scenario: A purchase after a recommended click is attributed
 

@@ -1,13 +1,10 @@
-"""Black-box access to the service-only flash-stock hold RPCs (change promotion-flash-stock-hold).
+"""Flash-sale campaigns through the gateway, and what a call to promotion's internal RPCs needs.
 
-`ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` are not routed by the
-gateway and promotion publishes no host port, so they are driven with `grpcurl` from a
-throwaway container on the stack network against `promotion:50061`, with the
-`x-principal-*` headers the interceptor reads.
+Promotion publishes no host port, so its internal RPCs are driven with `grpcurl` from a throwaway
+container on the stack network against `promotion:50061`.
 
 Names come from the environment with the compose defaults (see `plp_stack`):
 
-    STACK_NETWORK                   docker network of the stack (default agora_default)
     FLASH_HOLD_PROMOTION_ADDR       gRPC address on that network (default promotion:50061)
     FLASH_HOLD_GRPCURL_IMAGE        default fullstorydev/grpcurl:latest
     FLASH_HOLD_PROTO_DIR            proto root holding platform/promotion/v1/promotion.proto
@@ -17,7 +14,6 @@ Names come from the environment with the compose defaults (see `plp_stack`):
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from datetime import UTC, datetime, timedelta
@@ -30,18 +26,7 @@ from config.settings import get_settings
 from tests.e2e.support import plp_stack as stack
 
 PROTO_FILE = "platform/promotion/v1/promotion.proto"
-SERVICE = "platform.promotion.v1.FlashSaleService"
 GATEWAY_FLASH = "/platform.promotion.v1.FlashSaleService/"
-ORDER_PRINCIPAL = "service-order"
-RESERVE_SCOPE = "promotion.reserve"
-
-# (id, type, scopes) per principal kind the scenarios use.
-PRINCIPALS: dict[str, tuple[str, str, str]] = {
-    "service": (ORDER_PRINCIPAL, "service", RESERVE_SCOPE),
-    "user": ("flash-hold-buyer", "user", ""),
-    "user-with-scope": ("flash-hold-user-scoped", "user", f"{RESERVE_SCOPE},admin"),
-    "service-no-scope": ("service-other", "service", ""),
-}
 
 
 def promotion_addr() -> str:
@@ -62,65 +47,6 @@ def proto_dir() -> Path:
 def _snake(grpc_code: str) -> str:
     """grpcurl's `PermissionDenied` -> the Connect code `permission_denied`."""
     return re.sub(r"(?<!^)(?=[A-Z])", "_", grpc_code).lower()
-
-
-def call(method: str, body: dict[str, Any], principal: str | None = "service") -> tuple[str, Any]:
-    """One FlashSaleService RPC: (connect-style code, response dict or error text).
-
-    `principal` is a key of PRINCIPALS, or None for a call with no principal headers.
-    The code is `ok` on success.
-    """
-    pdir = proto_dir()
-    assert (
-        pdir / PROTO_FILE
-    ).is_file(), f"promotion proto not found under {pdir} (FLASH_HOLD_PROTO_DIR)"
-    cmd = [
-        "run", "--rm", "--network", stack.stack_network(), "-v", f"{pdir}:/proto:ro",
-        grpcurl_image(), "-plaintext", "-import-path", "/proto", "-proto", PROTO_FILE,
-    ]  # fmt: skip
-    if principal is not None:
-        pid, ptype, scopes = PRINCIPALS[principal]
-        cmd += ["-H", f"x-principal-id: {pid}", "-H", f"x-principal-type: {ptype}"]
-        if scopes:
-            cmd += ["-H", f"x-principal-scopes: {scopes}"]
-    cmd += ["-d", json.dumps(body), promotion_addr(), f"{SERVICE}/{method}"]
-    proc = stack.docker(*cmd, check=False, timeout=120)
-    if proc.returncode == 0:
-        return "ok", json.loads(proc.stdout or "{}")
-    err = (proc.stderr + proc.stdout).strip()
-    m = re.search(r"Code:\s*(\w+)", err)
-    return (_snake(m.group(1)) if m else f"grpcurl_exit_{proc.returncode}"), err
-
-
-def reserve(
-    reservation_id: str,
-    campaign_id: str,
-    listing_id: str,
-    quantity: int,
-    expected_sale_price: int,
-    variant_id: str = "",
-    principal: str | None = "service",
-) -> tuple[str, Any]:
-    return call(
-        "ReserveFlashSaleStock",
-        {
-            "reservationId": reservation_id,
-            "campaignId": campaign_id,
-            "listingId": listing_id,
-            "variantId": variant_id,
-            "quantity": quantity,
-            "expectedSalePrice": expected_sale_price,
-        },
-        principal,
-    )
-
-
-def commit(reservation_id: str, principal: str | None = "service") -> tuple[str, Any]:
-    return call("CommitFlashSaleStock", {"reservationId": reservation_id}, principal)
-
-
-def release(reservation_id: str, principal: str | None = "service") -> tuple[str, Any]:
-    return call("ReleaseFlashSaleStock", {"reservationId": reservation_id}, principal)
 
 
 # ── seeding and the stock meter, through the gateway ─────────────────────

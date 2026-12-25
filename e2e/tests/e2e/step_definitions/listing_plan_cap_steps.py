@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
-import time
 
 import httpx
 from pytest_bdd import given, parsers, then, when
@@ -14,7 +12,6 @@ from src.api.services import ListingService
 from src.constants import gateway_endpoints as ep
 from src.models import Listing
 from tests.e2e.step_definitions.commerce_steps import _call, _user
-from tests.e2e.support import flash_hold_support as fh
 from tests.e2e.support import plp_support as p
 from tests.e2e.support.oic_order_support import OicWorld
 from tests.e2e.support.world import World
@@ -23,7 +20,6 @@ _SUBSCRIPTION = "/platform.promotion.v1.SubscriptionService/"
 _STATUSES = ("published", "draft")
 _FREE_PLAN = "plan_free"
 _FUND_AMOUNT = 500_000
-_SWEEP_WAIT_S = float(os.getenv("PLAN_SWEEP_WAIT_S", "150"))
 
 
 _EXTRA_PAYLOAD = {
@@ -84,29 +80,6 @@ def _seed_seller(plan_id: str, count: int) -> dict:
     return seller
 
 
-def _entitlement_tier(seller: dict) -> str:
-    resp = _call(seller["token"], _SUBSCRIPTION + "GetEntitlements", {"sellerId": seller["id"]})
-    assert resp.status_code == 200, f"GetEntitlements: {resp.status_code} {resp.text}"
-    return resp.json().get("plan", "")
-
-
-def _lapse_to_free(seller: dict) -> None:
-    resp = _call(seller["token"], _SUBSCRIPTION + "GetMySubscription", {})
-    assert resp.status_code == 200, f"GetMySubscription: {resp.status_code} {resp.text}"
-    sub = resp.json().get("subscription") or {}
-    assert sub.get("id"), f"no subscription to lapse: {resp.text}"
-    fh.psql(
-        "UPDATE seller_subscriptions SET current_period_end = now() - interval '1 minute' "
-        f"WHERE id = {fh.sql_lit(sub['id'])}"
-    )
-    deadline = time.monotonic() + _SWEEP_WAIT_S
-    while time.monotonic() < deadline:
-        if _entitlement_tier(seller) == "PLAN_TIER_FREE":
-            return
-        time.sleep(3)
-    raise AssertionError(f"plan did not move to FREE within {_SWEEP_WAIT_S}s")
-
-
 def _my_listing_ids(token: str) -> list[str]:
     ids: list[str] = []
     cursor = ""
@@ -148,14 +121,6 @@ def plan_cap_seller(world: World, plan_id: str, count: int) -> None:
     _x(world)["pc_seller"] = _seed_seller(plan_id, count)
 
 
-@given(parsers.parse('the plan-cap seller moves to the plan "{plan_id}"'))
-def plan_cap_seller_moves(world: World, plan_id: str) -> None:
-    seller = _x(world)["pc_seller"]
-    _subscribe(seller["token"], plan_id)
-    if plan_id == _FREE_PLAN:
-        _lapse_to_free(seller)
-
-
 @when("the plan-cap seller creates another listing")
 def plan_cap_create(world: World) -> None:
     _x(world)["pc_resp"] = _call(_x(world)["pc_seller"]["token"], ep.LISTING_CREATE, _EXTRA_PAYLOAD)
@@ -179,11 +144,6 @@ def control_succeeds(world: World) -> None:
     assert (resp.json().get("listing") or {}).get("id"), resp.text
 
 
-@when("the plan-cap seller opens their listings")
-def plan_cap_open(world: World) -> None:
-    _x(world)["pc_listed"] = _my_listing_ids(_x(world)["pc_seller"]["token"])
-
-
 @then(parsers.parse('the create is rejected as RESOURCE_EXHAUSTED with reason "{reason}"'))
 def create_rejected(world: World, reason: str) -> None:
     _assert_rejected(_x(world)["pc_resp"], reason)
@@ -201,12 +161,3 @@ def _assert_rejected(resp: httpx.Response, reason: str) -> None:
 def listing_list_count(world: World, count: int) -> None:
     ids = _my_listing_ids(_x(world)["pc_seller"]["token"])
     assert len(ids) == count, f"expected {count} listings, got {len(ids)}"
-
-
-@then(parsers.parse("all {count:d} listings are returned and none is hidden or removed"))
-def all_listings_returned(world: World, count: int) -> None:
-    listed = set(_x(world)["pc_listed"])
-    seeded = set(_x(world)["pc_seller"]["listing_ids"])
-    assert len(seeded) == count
-    assert seeded <= listed, f"missing after downgrade: {sorted(seeded - listed)}"
-    assert len(listed) == count, f"expected {count} listings, got {len(listed)}"

@@ -99,7 +99,7 @@ of upstream attempts.
 
 - **WHEN** the `gateway` image is started with `ENV=production` and `GRPC_REFLECTION_ENABLED=true`
 - **THEN** the process exits non-zero and its log names `GRPC_REFLECTION_ENABLED`
-- **VERIFIED BY**: `gateway` `internal/config` `TestStrictEnvRefusesReflection`
+- **VERIFIED BY**: `edge/gateway/internal/config/config_test.go` `TestStrictEnvRefusesReflection`; `edge/gateway/cmd/server/main_test.go` `TestServerExitsNonZeroOnRefusedConfig`
 
 #### Scenario: Reflection is served locally when enabled
 

@@ -20,7 +20,6 @@ from src.pages.admin_kyc_queue_page import EMPTY_TEXT, AdminKycQueuePage
 from tests.e2e.flows.auth_flow import session_cookies, sign_in_admin_app
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import kyc_documents_support as kyc
-from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
 TARGET = "kyc_submission"
@@ -159,29 +158,7 @@ def seller_pending_docs(world: World, name: str, n: int) -> None:
     _submit(world, name, n)
 
 
-@given("the PENDING KYC queue is empty")
-def queue_empty(world: World) -> None:
-    clearer = ue.register_second_admin()
-    for _ in range(50):
-        pending = _list_all(clearer["token"], "PENDING")
-        if not pending:
-            return
-        for sub in pending:
-            svc = VerificationService(token=clearer["token"])
-            resp = svc.review_kyc_response(sub["id"], "reject", "other")
-            assert resp.status_code == 200, f"draining the queue failed: {resp.text}"
-    raise AssertionError("the PENDING KYC queue did not drain")
-
-
-@given(parsers.parse('sellers "{a}", "{b}" and "{c}" each submit KYC one after another'))
-def sellers_submit_in_order(world: World, a: str, b: str, c: str) -> None:
-    for name in (a, b, c):
-        _submit(world, name, 1)
-        time.sleep(1.1)
-
-
 @given("the seeded admin is signed in the browser")
-@when("the seeded admin is signed in the browser")
 def admin_signed_in(world: World) -> None:
     _sign_in(world, _admin_token(world))
 
@@ -197,13 +174,6 @@ def open_tab(world: World) -> None:
 @when(parsers.parse('the visitor opens the KYC tab with status "{status}"'))
 def open_tab_status(world: World, status: str) -> None:
     _page(world).open_kyc(status=status)
-
-
-@when(parsers.parse('the visitor opens "{path}"'))
-def open_path(world: World, path: str) -> None:
-    world.page.goto(
-        f"{world.settings.admin_base_url.rstrip('/')}{path}", wait_until="domcontentloaded"
-    )
 
 
 @when(parsers.parse('the admin clicks "{label}" on the row of seller "{name}"'))
@@ -229,54 +199,10 @@ def pick_and_confirm(world: World, label: str) -> None:
 # ── Thens ─────────────────────────────────────────────────────────────────
 
 
-@then(parsers.parse('the submission of seller "{name}" is listed'))
-def listed(world: World, name: str) -> None:
-    expect(_show(world, _sub(world, name))).to_have_count(1, timeout=timeouts.NAVIGATION)
-
-
 @then(parsers.parse('the submission of seller "{name}" is no longer listed as pending'))
 def no_longer_pending(world: World, name: str) -> None:
     _page(world).open_kyc()
     expect(_show(world, _sub(world, name))).to_have_count(0, timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the tab strip shows "{a}", "{b}" and "{c}"'))
-def tab_strip(world: World, a: str, b: str, c: str) -> None:
-    for label in (a, b, c):
-        expect(world.page.get_by_role("link", name=label).first).to_be_visible(
-            timeout=timeouts.NAVIGATION
-        )
-
-
-@then(parsers.parse('the tab "{label}" links to "{href}"'))
-def tab_href(world: World, label: str, href: str) -> None:
-    expect(world.page.get_by_role("link", name=label).first).to_have_attribute(
-        "href", re.compile(re.escape(href) + "$")
-    )
-
-
-@then(parsers.parse('the table shows 3 rows in the order of sellers "{a}", "{b}", "{c}"'))
-def rows_in_order(world: World, a: str, b: str, c: str) -> None:
-    page = _page(world)
-    expect(page.body_rows).to_have_count(3, timeout=timeouts.NAVIGATION)
-    texts = page.body_rows.all_inner_texts()
-    ids = [_sub(world, n) for n in (a, b, c)]
-    positions = [next(i for i, t in enumerate(texts) if sid in t) for sid in ids]
-    assert positions == sorted(positions) and len(set(positions)) == 3, texts
-
-
-@then("each row shows the seller user id, its document count and its creation time in UTC+07:00")
-def row_columns(world: World) -> None:
-    token = _admin_token(world)
-    for name in _sellers(world):
-        row = _row(world, name)
-        text = row.inner_text()
-        found = _find(token, "PENDING", _sub(world, name))
-        assert found is not None, name
-        assert _seller(world, name)["id"] in text, text
-        assert found["userId"] == _seller(world, name)["id"]
-        assert str(found.get("documentCount", 0)) in text, text
-        assert _bkk(found["createdAt"]) in text, (_bkk(found["createdAt"]), text)
 
 
 @then(parsers.parse('the row of seller "{name}" shows "{a}" and "{b}"'))

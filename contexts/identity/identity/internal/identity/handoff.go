@@ -186,7 +186,8 @@ func (s *AuthService) Redeem(ctx context.Context, code string, target identityv1
 		})
 	})
 	if err != nil {
-		if errors.Is(err, store.ErrHandoffInvalid) || errors.Is(err, errHandoffRejected) {
+		if errors.Is(err, store.ErrHandoffInvalid) || errors.Is(err, errHandoffRejected) ||
+			errors.Is(err, store.ErrPasswordChanged) || errors.Is(err, store.ErrUserErased) {
 			return AuthResult{}, errHandoffUnauthenticated()
 		}
 		return AuthResult{}, err

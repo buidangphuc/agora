@@ -310,7 +310,7 @@ confirm `Modal` that states the charge or the period end. Plans SHALL mark the c
 - **WHEN** a seller with a positive balance activates "Rút tiền", enters the bank details and confirms
 - **THEN** the confirm button is pending then disabled, a success toast appears and the balance and ledger
   refresh
-- **VERIFIED BY**: e2e `frontend/ui_seller_orders_money.feature::Payout confirms, pends and toasts`
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `asks for confirmation first, then pends and toasts`; `contexts/payment/payment/internal/store/payout_tx_test.go` `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`; `apps/seller/src/features/seller/actions.test.ts` `returns ok and revalidates the wallet`
 
 #### Scenario: Payout is disabled without balance
 
@@ -487,13 +487,13 @@ immediately after it is created. A failed list call SHALL affect only the list.
 
 - **WHEN** a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`
 - **THEN** the table shows one row with "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 clicks and "Đang chạy"
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters`; `apps/seller/src/lib/gateway/promotion.contract.test.ts` `listMyAdCampaigns reads a generated ListMyAdCampaignsResponse`; `apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx` `shows every money column and counter`
 
 #### Scenario: Spend and counters come from the service
 
 - **WHEN** a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`
 - **THEN** the row shows "₫1.000" spent, "₫49.000" remaining, 1 click and at least 1 impression
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickChargesBidOnce`; `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters`; `apps/seller/src/lib/gateway/promotion.contract.test.ts` `listMyAdCampaigns reads a generated ListMyAdCampaignsResponse`; `apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx` `shows every money column and counter`
 
 #### Scenario: Seller with no campaign sees an empty state
 
@@ -602,7 +602,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
   shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps)
 - **THEN** the card shows "₫310.000" as credited, "₫14.000" as commission labelled "5%", "₫296.000" as net, and
   commission returned and refunds deducted as "₫0"
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Breakdown of a settled order`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_SellerReadsTheBreakdownOfASettledOrder`; `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher`; `edge/gateway/internal/edge/payment_settlement_test.go` `TestGetOrderSettlementForwardsSellerReadAndBreakdown`; `apps/seller/src/lib/gateway/payment.test.ts` `Breakdown of a settled order: maps amounts and rate bps to percent, 2 s timeout`; `apps/seller/src/features/seller/OrderSettlementCard.test.tsx` `Breakdown of a settled order: renders credited, commission with rate, net and zero refunds`; `apps/seller/src/lib/gateway/payment.contract.test.ts` `getOrderSettlement reads a generated GetOrderSettlementResponse`
 
 #### Scenario: Breakdown after a partial refund
 
@@ -610,7 +610,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
   (commission_reversed 5 600, refund_deducted 124 000)
 - **THEN** the card shows commission returned "₫5.600", refunds deducted "₫124.000" and net "₫177.600", equal to
   the response `net`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Breakdown after a partial refund`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_BreakdownReflectsAPartialRefund`; `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_PartialRefundReturnsProportionOfCommission`; `apps/seller/src/features/seller/OrderSettlementCard.test.tsx` `Breakdown after a partial refund: renders commission returned, refunds deducted and net`
 
 #### Scenario: Zero commission is shown, not hidden
 
@@ -729,3 +729,28 @@ The payout dialog SHALL send one idempotency key per submission and SHALL reuse 
 - **WHEN** `ListPayoutHistory` fails
 - **THEN** the page shows an error for the history and still shows the balance and the ledger
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `a failed payout history leaves the balance and the ledger visible`
+
+### Requirement: A typed dong amount is sent exactly or refused
+
+The listing price, the variant price, the combo price, the ad budget and the bid SHALL be whole numbers of dong that a
+JavaScript number holds exactly. The forms SHALL name the field of any other amount, and `saveListingAction`,
+`createBundleAction` and `createAdCampaignAction` SHALL refuse it with a message before any call. No amount SHALL be cut or
+rounded. A variant without its own price SHALL be sent with 0, which means the price of the listing.
+
+#### Scenario: A fraction is refused before any call
+
+- **WHEN** a seller submits 500.4, 500.5, 29990.9 or 9007199254740993 as any of these amounts
+- **THEN** the action returns `ok: false` with a message and the service gets no request
+- **VERIFIED BY**: `apps/seller/src/features/seller/amounts.property.test.ts` `%s is refused with a message and nothing is sent`, `apps/seller/src/features/seller/amounts.property.test.ts` `any typed amount is sent exactly or refused`
+
+#### Scenario: A whole amount is sent unchanged
+
+- **WHEN** a seller submits 500, 501, 29999, 29990001 or 9007199254740991 as any of these amounts
+- **THEN** the request holds exactly that amount
+- **VERIFIED BY**: `apps/seller/src/features/seller/amounts.property.test.ts` `%s is sent unchanged`
+
+#### Scenario: The form names the field with the fraction
+
+- **WHEN** a seller submits a listing whose second variant costs 1000.5, a combo of 100.5, or an ad with a budget of 5000.5 and a bid of 500.5
+- **THEN** the message is linked to that field, the other variant has no error, and no request is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `names a fraction at the variant that has it and sends no request`, `apps/seller/src/features/seller/SellerForms.test.tsx` `names a fraction in the combo price and sends nothing`, `apps/seller/src/features/seller/SellerForms.test.tsx` `names a fraction in the ad budget and in the bid and sends nothing`

@@ -458,6 +458,7 @@ header, and the shop or buyer icon when there is no picture. Only the two partic
 #### Scenario: A new thread shows the product's title and picture
 - **WHEN** a buyer opens a thread with a seller on a listing that has a title and a picture, then opens the inbox of the buyer app
 - **THEN** the inbox shows that title and that picture
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `shows the product picture in the thread list and the header`; `contexts/messaging/chat/internal/app/run_test.go` `TestNewThreadStoresTheListingTitleAndFirstImage`; `contexts/messaging/chat/internal/upstream/domain_test.go` `TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal`; `apps/buyer/src/lib/gateway/chat.test.ts` `resolves the stored image key to a picture URL and keeps no image empty`
 
 #### Scenario: The title and the first image key are stored
 - **WHEN** a thread is created on a listing with two images, and another on a listing without images
@@ -535,7 +536,7 @@ message with the loaded ones, it SHALL replace them, so that no gap is hidden. A
 #### Scenario: A long conversation shows its newest messages and loads older ones on request
 - **WHEN** a buyer opens a conversation of 60 messages in the buyer app, then presses "Xem tin nhắn cũ hơn", and the seller then sends message 61
 - **THEN** message 59 is shown and message 10 is not; after the button message 1 is shown; message 61 appears without a reload and message 1 stays
-- **VERIFIED BY**: `e2e/tests/e2e/features/chat/chat_latest_page.feature` `A long conversation shows its newest messages and loads older ones on request`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `adds the older page above the loaded messages and drops the button on the last page`, `keeps loaded older messages when a refresh brings a new message`; `apps/buyer/src/lib/gateway/chat.test.ts` `getThreadMessages maps the newest page and its cursor`, `getOlderMessages asks for the page of the cursor and lets errors through`; `contexts/messaging/chat/internal/store/chat_pg_test.go` `TestThreadPagesStartAtTheNewestMessage`; `contexts/messaging/chat/internal/app/run_test.go` `TestThreadCursorWalksBackInTime`
 
 #### Scenario: The older page is added above the loaded messages
 - **WHEN** the reader presses the button on a thread with one more page, and the older page repeats a message that is already loaded

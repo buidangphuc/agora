@@ -37,7 +37,7 @@ The frontend tells suspended or banned users why login failed and shows restrict
 #### Scenario: Users UI: Suspended buyer cannot log in
 - **WHEN** an admin has suspended a fresh buyer and that buyer submits the correct password on `/login`
 - **THEN** the page shows the fixed refusal text and the browser stays on `/login`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Suspended buyer cannot log in`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `Users UI: Suspended user sees the fixed refusal - maps permission denied to the fixed refusal`, `apps/buyer/src/features/auth/forms.test.tsx` `shows wrong credentials in an alert and keeps the form on the page`, `contexts/identity/identity/internal/identity/enforcement_test.go` `TestLoginSuspendedPermissionDenied`, `contexts/identity/identity/internal/rpc/sdk_test.go` `TestLoginBannedKeepsLockedMessage`; `contexts/identity/identity/internal/rpc/auth_enforcement_test.go` `TestLoginRefusalLeaksNothing`
 
 #### Scenario: Users UI: Reinstated user can log in again
 - **WHEN** an admin has set a banned buyer back to "Hoạt động" and the buyer logs in with the correct password

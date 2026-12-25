@@ -27,7 +27,7 @@ Admin-only frontend pages for the listing moderation queue, the reports cases in
 #### Scenario: Moderation UI: A buyer opening the pages in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/listings` in the browser
 - **THEN** the page shows "Cần tài khoản Quản trị" and no queue table
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: A buyer opening the pages in the browser is refused`
+- **VERIFIED BY**: `apps/admin/src/app/admin/listings/page.test.tsx` `renders 403 for a non-admin without calling the gateway (Moderation UI: Non-admin sees the 403 result)`; `edge/gateway/internal/edge/policy_edge_test.go` `TestPolicyEdgeModerationAdminOnly`; `contexts/catalog/listing/internal/rpc/moderation_test.go` `TestListModerationQueueNonAdminDenied`
 
 #### Scenario: Moderation UI: Gateway refusal is shown as the same 403
 - **WHEN** the principal carries the `admin` scope but the gateway answers `PermissionDenied`
@@ -140,7 +140,7 @@ Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL
 #### Scenario: Moderation UI: Admin rejects a flagged listing and the seller sees the reason
 - **WHEN** an admin rejects a flagged listing with reason `counterfeit` and a note
 - **THEN** the row disappears, the listing is NOT_FOUND for an anonymous visitor, and the seller center shows the status "Bị từ chối" with the reason label and the note
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin rejects a flagged listing and the seller sees the reason`
+- **VERIFIED BY**: `apps/admin/src/features/admin/ModerateDialog.test.tsx` `sends reason and note then toasts and closes (Moderation UI: Reject sends reason and note)`; `contexts/catalog/listing/internal/rpc/moderation_test.go` `TestModerateListingRejectResponse`; `contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesReasonNotFlags`; `contexts/catalog/listing/internal/rpc/moderation_test.go` `TestModerateListingRejectPublishedHidesFromAnonymous`; `apps/seller/src/features/listing/ModerationBanner.test.tsx` `shows the rejected reason and note`; `apps/seller/src/lib/gateway/listings.contract.test.ts` `getListing reads a generated Listing with moderation`; `contexts/catalog/listing/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
 
 #### Scenario: Moderation UI: Moderation fails closed when audit is down
 - **WHEN** `audit` is stopped and an admin approves a flagged listing in the browser
@@ -243,7 +243,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 #### Scenario: Moderation UI: Closing a report fails closed when audit is down
 - **WHEN** `audit` is stopped and an admin closes a report in the browser
 - **THEN** the dialog shows the audit message and the report is still OPEN after `audit` restarts
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Closing a report fails closed when audit is down`
+- **VERIFIED BY**: `contexts/community/engagement/internal/engagement/report_test.go` `TestResolveReportAuditFailureFailsClosed`; `contexts/community/engagement/internal/upstream/audit_test.go` `TestAuditWriterTimeoutIsBounded`; `apps/admin/src/features/admin/reportActions.test.ts` `maps unavailable to the audit message`; `apps/admin/src/features/admin/CloseReportDialog.test.tsx` `shows a failure and stays open (Moderation UI: Close fails closed when audit is down)`
 
 ### Requirement: Admin entry links
 
@@ -353,7 +353,7 @@ shows review items only.
 #### Scenario: Moderation UI: A moderator resolves an assistant reply in the browser
 - **WHEN** an admin opens `/admin/listings` with a pending assistant reply, approves it, and rejects a second one with a reason
 - **THEN** both items disappear from the queue and the page text never contained eval wording
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Moderation UI: A moderator resolves an assistant reply in the browser`
+- **VERIFIED BY**: `apps/admin/src/features/admin/ModerationQueueView.test.tsx` `renders assistant replies as an ordinary item type (Moderation UI: A reply appears as an item next to listings)`; `apps/admin/src/features/admin/ModerationQueueView.test.tsx` `matches forbidden words as whole words in visible text (Moderation UI: Forbidden words match whole words only)`; `apps/admin/src/features/admin/ModerationQueueView.test.tsx` `approves a reply and the row leaves the queue (Moderation UI: Approve resolves the reply as a pass)`; `apps/admin/src/features/admin/ModerationQueueView.test.tsx` `rejects a reply with a reason (Moderation UI: Reject with a reason resolves the reply as a fail)`; `contexts/ai/eval/internal/rpc/review_test.go` `TestResolveApproveAndRejectMapToPassAndFail_ER03`; `contexts/ai/eval/internal/rpc/review_test.go` `TestReviewRPCsNeedAdminScope_ER06`; `apps/admin/src/lib/gateway/eval.contract.test.ts` `listReviewItems reads a generated response`
 
 ### Requirement: Admins read the reviews of a listing on /admin/reviews
 

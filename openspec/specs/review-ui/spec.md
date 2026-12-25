@@ -68,7 +68,7 @@ The frontend routes review writing through completed orders, and labels verified
 #### Scenario: Duplicate review shown end to end
 - **WHEN** a buyer submits a second review for the same item of the same completed order from `/account/orders`
 - **THEN** the modal shows "Bạn đã đánh giá sản phẩm này cho đơn hàng này." and stays open
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Duplicate review shown end to end`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewModal.test.tsx` `keeps the modal open and the comment on error`, `apps/buyer/src/features/review/actions.test.ts` `maps AlreadyExists`, `contexts/community/engagement/internal/rpc/engagement_test.go` `TestCreateReviewDuplicateAlreadyExists`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGCreateReviewDuplicateOrderListing`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGCreateReviewConcurrentDuplicates`
 
 ### Requirement: Verified and legacy reviews are labelled honestly
 
@@ -96,17 +96,17 @@ The frontend routes review writing through completed orders, and labels verified
 
 ### Requirement: Existing UI e2e features seed reviews through completed orders
 
-UI e2e features under `e2e/tests/e2e/features/frontend/` SHALL create reviews only through the shared completed-order fixture (a verified review tied to a completed order), and SHALL NOT call CreateReview without an `order_id`. The scenario "Submitting a review shows pending then success" SHALL submit from `/account/orders` instead of from the PDP. The fixture file is owned by engagement-review-integrity and SHALL NOT be edited by this slice.
+UI e2e features under `e2e/tests/e2e/features/frontend/` SHALL create reviews only through the shared completed-order fixture (a verified review tied to a completed order), and SHALL NOT call CreateReview without an `order_id`. The scenario "Review from a completed order still works" SHALL submit from `/account/orders` instead of from the PDP. The fixture file is owned by engagement-review-integrity and SHALL NOT be edited by this slice.
 
 #### Scenario: Seeded reviews are verified
-- **WHEN** the scenarios of `product_detail_ui.feature`, `rvp_reviews_pagination_ui.feature` and `uif_product_detail.feature` and `uif_foundation.feature` seed reviews
-- **THEN** every seeded review is created with a completed order and the PDP shows "✓ Đã mua hàng" on it; the suites pass with the 23, 105, 1 and 2 review seeds unchanged in count
-- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`; `e2e/tests/e2e/features/frontend/rvp_reviews_pagination_ui.feature` `A listing with 105 reviews shows 11 pages`
+- **WHEN** a UI scenario under `e2e/tests/e2e/features/frontend/` seeds reviews
+- **THEN** every seeded review is created with a completed order and the PDP shows "✓ Đã mua hàng" on it
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsPagesNewestFirst`
 
 #### Scenario: Submit-review scenario runs from the orders page
 - **WHEN** a buyer with a completed order opens `/account/orders` with the form submission slowed, clicks "Đánh giá", picks 5 stars, types a comment and submits
 - **THEN** the submit button is pending (`aria-busy="true"`) and the modal controls are disabled, then a success toast shows, the modal closes and the PDP lists the review
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/product_detail_ui.feature` `Submitting a review shows pending then success`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewModal.test.tsx` `goes pending -> success: loading submit, disabled controls, then toast, onSuccess and close`; `apps/buyer/src/features/review/ReviewList.test.tsx` `badges verified and unverified reviews`; `contexts/community/engagement/internal/rpc/engagement_test.go` `TestCreateReviewVerifiedStored`; `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Review from a completed order still works`
 
 #### Scenario: A foreign or ineligible order is shown as a clear error
 - **WHEN** the gateway answers `FailedPrecondition` to a review submitted from the modal (the UI only offers the buyer's own completed orders; foreign orders are covered at API level by engagement-review-integrity)

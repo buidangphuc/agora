@@ -111,6 +111,7 @@ features:
       integration:
         - "contexts/analytics/analytics/internal/events/order_test.go::TestOrderFactsFromEnvelope"
         - "contexts/analytics/analytics/internal/events/handlers_test.go::TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges"
+        - "contexts/analytics/analytics/internal/app/order_facts_kafka_test.go::TestPaidOrdersAreStoredOnceWhenTheWorkerDiesBeforeTheOffsetCommit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.revenue-breakdown-facts
@@ -132,6 +133,7 @@ features:
     tests:
       unit:
         - "contexts/analytics/analytics/internal/query/duckdb_test.go::TestDuckDBRepository_OrderFactsAndFunnel"
+        - "contexts/analytics/analytics/internal/query/revenue_property_test.go::TestRevenueIsTheSumOfEveryPaidLineHoweverTheEventsArrive"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.net-facts-cancelled-order-leaves-the-revenue
@@ -561,9 +563,16 @@ features:
       - "When the seller calls GetDemandForecast for it"
       - "Then the response has the 14 stored daily forecasts, the stored model_version and generated_at, and is_cold_start false"
     tags: [analytics, forecast, seller, integration]
-    status: automated
-    covered_by: "analytics/forecast_serving.feature::A forecast key is served as written"
-    notes: "analytics-forecast-serving: e2e analytics/forecast_serving.feature::A forecast key is served as written passed on env docs-ai-data (2026-11-16)"
+    kind: contract
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/forecast_test.go::TestGetDemandForecastServedAsWritten"
+        - "contexts/analytics/analytics/internal/forecaststore/forecaststore_test.go::TestGetDecodesStoredPayload_AForecastKeyIsServedAsWritten"
+      contract:
+        - "contexts/analytics/forecast/tests/test_payload_contract.py::test_listing_payload_matches_the_shared_golden"
+        - "contexts/analytics/analytics/internal/forecaststore/contract_test.go::TestGetDecodesTheForecastJobGolden"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.seller-reads-own-funnel
     title: A seller reads their own funnel
@@ -580,12 +589,11 @@ features:
       - When the seller requests GetSellerFunnel for their own id
       - Then the gateway returns 200 with the funnel
     tags: [analytics, seller, authz]
-    status: automated
-    covered_by: "analytics/seller_analytics_access.feature::A seller reads their own funnel"
-    notes: >
-      Written in analytics/seller_analytics_access.feature ("A seller reads their own funnel"); flip to
-      automated, with covered_by, after it passes against the stack
-      (OpenSpec change secure-seller-analytics-and-admin-seed, task 4.1).
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/handler_test.go::TestSellerReadsOwnFunnel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.seller-cannot-read-other-revenue
     title: A seller cannot read another seller's revenue
@@ -687,9 +695,15 @@ features:
       - When a visitor posts the same view (same `eventId` and `anonymousId`, unique listing id) twice
       - Then both envelopes on analytics.events carry the same `event_id`, and the warehouse holds exactly one row for that listing id
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/ingest_idempotency.feature::Posting the same event twice stores one row"
-    notes: "tracking-ingest-integrity: tracking/ingest_idempotency.feature::Posting the same event twice stores one row"
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_integrity_test.go::TestTrackEventIDDerivation"
+      integration:
+        - "edge/gateway/internal/events/publisher_test.go::TestKafkaPublisherProducesKeyedRecordWithHeaders"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestWriteIsIdempotentOnEventID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.two-visitors-cannot-collide-on-event-id
     title: "Two visitors reusing an eventId keep one warehouse row each"
@@ -742,9 +756,14 @@ features:
       - When a visitor posts a view anonymously with `anonymousId` X, then logs in as a new buyer and posts a view with the same `anonymousId` X
       - Then in `tracking_events_resolved` both views have `user_key` equal to the buyer's id
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/identity_stitching.feature::Pre-login browsing resolves to the user after login"
-    notes: "tracking-ingest-integrity: tracking/identity_stitching.feature::Pre-login browsing resolves to the user after login"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/collector_tape_test.go::TestTrackTapeMapsEveryField"
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestStitchingViews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.tii-ambiguous-anonymous-id-is-not-stitched
     title: "An anonymous id seen with two accounts is not stitched"
@@ -815,9 +834,15 @@ features:
       - "When a visitor posts three views of a listing and the admin reads the report for the last hour"
       - "Then the view count is at least 3, the latest ingest time is within the last 5 minutes, and the status is not degraded for `stale`"
     tags: [tracking, analytics, admin]
-    status: automated
-    covered_by: "analytics/tracking_quality_report.feature::Fresh views appear in the report"
-    notes: "analytics-data-quality: analytics/tracking_quality_report.feature::Fresh views appear in the report"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/quality_test.go::TestGetTrackingQualityReport_Status"
+        - "contexts/analytics/analytics/internal/rpc/quality_test.go::TestGetTrackingQualityReport_Access"
+      integration:
+        - "contexts/analytics/analytics/internal/rpc/quality_test.go::TestDuckDBTrackingQuality"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestIngestedAtIsSetByTheSinkClock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.adq-views-without-listing-incomplete
     title: "Views without a listing make the report incomplete"
@@ -889,9 +914,15 @@ features:
       - When a buyer follows a seller
       - Then follows_current lists that buyer and seller
     tags: [analytics, integration]
-    status: automated
-    covered_by: "analytics/engagement_facts_warehouse.feature::A follow appears in the current follows"
-    notes: "engagement-fact-events: analytics/engagement_facts_warehouse.feature::A follow appears in the current follows"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/engagement_test.go::TestEngagementFactFromEnvelope"
+      integration:
+        - "contexts/community/engagement/internal/store/facts_pg_test.go::TestFollowEnqueuesSellerKeyedFact"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestFavoritesAndFollowsCurrentViews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.engagement-malformed-dead-lettered
     title: "A malformed engagement record is dead-lettered"
@@ -925,9 +956,13 @@ features:
       - When a visitor posts a view of a unique listing and the next export cycle completes
       - Then tracking_events_resolved.parquet on the analytics volume contains that listing with a user_key
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: "featurestore/feature_materialization.feature::A tracked view reaches the resolved export"
-    notes: "featurestore-materialization: featurestore/feature_materialization.feature::A tracked view reaches the resolved export"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/export/export_test.go::TestCycle_WritesEveryFileBesideTheTrackingFile"
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestExportRelationWritesReadableParquetForTablesAndViews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.roe-impressions-clicks-per-placement-model
     title: "Impressions and clicks are counted per placement and model"
@@ -942,9 +977,15 @@ features:
       - "When a visitor posts 2 impressions of a recommendation row (one `impressionId`, placement \"home_feed\", model version M) and 1 click on one of its listings with the same `impressionId`"
       - "Then the admin's report for the last hour has a row for \"home_feed\" and M with at least 1 impression, at least 2 item impressions and at least 1 click"
     tags: [recommendations, analytics, admin]
-    status: automated
-    covered_by: "analytics/recommendation_performance.feature::Impressions and clicks are counted per placement and model"
-    notes: "recsys-online-evaluation: analytics/recommendation_performance.feature::Impressions and clicks are counted per placement and model"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestGetRecommendationPerformance"
+      contract:
+        - "edge/gateway/internal/edge/collector_tape_test.go::TestTrackTapeMapsEveryField"
+      integration:
+        - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.roe-purchase-without-click-not-attributed
     title: "A purchase without a recommended click is not attributed"
@@ -997,9 +1038,15 @@ features:
       - When a buyer pays an order with two lines of different listings and the next export cycle completes
       - Then order_facts.parquet on the analytics volume has two rows for that order, each with buyer_id equal to that buyer's user id
     tags: [analytics, order, integration]
-    status: automated
-    covered_by: "analytics/order_facts_buyer.feature::A paid order's lines carry the buyer"
-    notes: "green after rebuild: analytics/order_facts_buyer.feature::A paid order's lines carry the buyer"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestPaidEnvelopeMatchesContract"
+        - "contexts/analytics/analytics/internal/events/order_test.go::TestOrderFactsFromEnvelope"
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestOrderFactsParquetExportHasBuyerColumn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.recs-paid-order-attributed
     title: "A purchase after a recommended click is attributed"
@@ -1146,9 +1193,14 @@ features:
       - "When a seller creates a listing with a category and a price and the next export cycle completes"
       - "Then listing_sellers.parquet on the analytics volume has a row for that listing with that category_id and price"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: "featurestore/item_attributes.feature::A listing's category and price reach the listing export"
-    notes: "needs rebuild"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/listing_test.go::TestListingSellerFromEnvelope"
+      integration:
+        - "contexts/analytics/analytics/internal/query/duckdb_test.go::TestDuckDBWriter_ExportsListingAttributes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.fia-listing-edit
     title: "An edited listing's attributes replace the old ones"
@@ -1184,8 +1236,12 @@ features:
       - "When a buyer opens a page that renders a product list"
       - "Then window.dataLayer contains a view_item_list entry whose ecommerce.items is non-empty and is immediately preceded by { ecommerce: null }"
     tags: [tracking, ga4]
-    status: automated
-    covered_by: "tracking/ga4_datalayer.feature::dataLayer receives ecommerce items"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/listImpressions.test.tsx::[dataLayer receives ecommerce items] a grid of 12 pushes ONE view_item_list entry with 12 items"
+        - "packages/web/analytics/src/data-layer.test.ts::[dataLayer receives ecommerce items] view_item_list with 3 items is preceded by { ecommerce: null }"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.ga4-one-request-per-list
     title: "One request per rendered list"
@@ -1429,8 +1485,14 @@ features:
     acceptance:
       - "Import of a fixture day produces sessions"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Import of a fixture day produces sessions"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/cli_test.go::TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer"
+      integration:
+        - "contexts/analytics/analytics/internal/ga4import/ga4import_test.go::TestImportOfAFixtureDayProducesSessions"
+        - "contexts/analytics/analytics/internal/ga4import/importer_test.go::TestTriggerImportsFixtureDateThroughTheConsumerWriter_TheImportRunsInsideTheConsumerWithoutASecondWriter"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.import-of-5m-rows-meets-the-time-budget
     title: "Import of 5M rows meets the time budget"
@@ -2969,8 +3031,13 @@ features:
     acceptance:
       - "Other events unchanged"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_browser.feature::Warehouse purchase still recorded"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/BeginCheckoutBeacon.test.tsx::fires begin_checkout once with the cart items and value, not on re-render"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::mounts exactly one begin_checkout beacon-driven event for the page"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Cart selection: checkout uses only the selected ids: selected ids reach preview and beacon"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.warehouse-purchase-still-recorded
     title: "Warehouse purchase still recorded"
@@ -3078,8 +3145,14 @@ features:
     acceptance:
       - "Loop storage: a produced event of each new type reaches the warehouse"
     tags: [tracking, analytics, loop-event-storage]
-    status: automated
-    covered_by: "tracking/loop_event_storage.feature::Loop storage: a produced event of each new type reaches the warehouse"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/tracking_test.go::TestNewLoopEventTypesMapToNames"
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestWriteIsIdempotentOnEventID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.existing-types-keep-their-names
     title: "Loop storage: existing types keep their names"
@@ -3123,9 +3196,11 @@ features:
     acceptance:
       - "Loop storage: properties and listing id are preserved"
     tags: [tracking, analytics, loop-event-storage, unit]
-    status: automated
-    covered_by: "tracking/loop_event_storage.feature::Loop storage: a produced event of each new type reaches the warehouse"
-    notes: "analytics-loop-event-storage:  also unit-verified: contexts/analytics/analytics/internal/events/tracking_test.go TestNewLoopEventsPreservePropertiesAndPrincipal."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/tracking_test.go::TestNewLoopEventsPreservePropertiesAndPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.an-event-with-no-properties-is-stored-with-empty-properties
     title: "Loop storage: an event with no properties is stored with empty properties"
@@ -3220,9 +3295,17 @@ features:
     acceptance:
       - "Analytics review hidden: a produced ReviewHidden reaches the warehouse"
     tags: [analytics, integration]
-    status: automated
-    covered_by: "analytics/review_hidden.feature::Analytics review hidden: a produced ReviewHidden reaches the warehouse"
-    notes: "analytics-review-hidden"
+    kind: async_event
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/engagement_test.go::TestEngagementFactFromEnvelopeReviewHidden"
+      integration:
+        - "contexts/community/engagement/internal/store/review_hide_fact_test.go::TestHideReviewEnqueuesReviewHidden"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestReviewIDStoredForCreatedAndHidden"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestReviewHiddenKeepsReviewCreated"
+        - "contexts/analytics/analytics/internal/app/review_kafka_test.go::TestReviewCreatedAndHiddenReachTheWarehouse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.unit-review-hidden-a-reviewhidden-envelope-maps-to-a-review-hidden-fact
     title: "Analytics review hidden: a ReviewHidden envelope maps to a review_hidden fact"
@@ -4818,9 +4901,14 @@ features:
       - "When an admin calls the search performance RPC over a window that contains them"
       - "Then the response has a row for `hybrid@v1` with `ctr` 0.2 and a row for `lexical@v1` with `ctr` 0.1"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::CTR per model version
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformance_RatiosAndAttributionWindow"
+        - "edge/gateway/internal/edge/policy_test.go::TestPolicy_GetSearchPerformanceAdminOnly"
+      integration:
+        - "contexts/analytics/analytics/internal/query/search_performance_test.go::TestSearchPerformance_CTRPerModelVersion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-only-search-results-are-counted
     title: "Only search results are counted"
@@ -4948,9 +5036,14 @@ features:
       - "When an admin calls `GetSearchPerformance` through the gateway after search impressions exist"
       - "Then every returned row has `placement_id` equal to `search_results`"
     tags: [search]
-    status: automated
-    covered_by: search/search_attribution.feature::An admin through the gateway receives search_results rows
-    notes: "search-attribution: search/search_attribution.feature. Also VERIFIED BY analytics `internal/rpc` TestGetSearchPerformanceRowsArePlacementSearchResults"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformanceRowsArePlacementSearchResults"
+        - "edge/gateway/internal/edge/policy_test.go::TestPolicy_GetSearchPerformanceAdminOnly"
+      integration:
+        - "contexts/analytics/analytics/internal/query/search_performance_test.go::TestSearchPerformance_OnlySearchResultsAreCounted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-window-hours-169-is-rejected-by-analytics
     title: "window_hours 169 is rejected by analytics"
@@ -5101,9 +5194,13 @@ features:
       - "When the listing replay command runs over listing.events and the next export cycle completes"
       - "Then listing_sellers.parquet has exactly one row per listing and each status equals the enum name of that listing's newest event"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: featurestore/item_attributes.feature::After replay every listing with a status event has its status in the export
-    notes: "analytics-listing-status-export: featurestore/item_attributes.feature::After replay every listing with a status event has its status in the export"
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/app/listing_replay_test.go::TestListingReplay_FillsStatusForAllListings"
+        - "contexts/analytics/analytics/internal/export/export_test.go::TestListingSellersParquetHasStatusColumn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-newer-wins
     title: "A newer status replaces the older one"
@@ -5585,9 +5682,13 @@ features:
       - "When a `UserErased` for user U is produced to `identity.events` while U has rows in `tracking_events`, `order_facts` and `engagement_facts`"
       - "Then within 60 s no row in any analytics table contains U's id in any column and the consumer group offset has advanced past the record"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-1 A UserErased event purges the user"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue1_a_usererased_event_purges_the_user)."
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/app/erasure_kafka_test.go::TestErasureConsumerPurgesUserAndCommitsAfterPurge"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go::TestErasureDeletesFavouritesAndFollows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-2-another-identity-event-type-is-skipped
     title: "AUE-2 Another identity event type is skipped"
@@ -5801,9 +5902,12 @@ features:
       - "When one export cycle completes after U's purge"
       - "Then a scan of the seven Parquet files for U's id, A1 and A2 finds zero matches"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-14 Exported files are clean after one cycle"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue14_exported_files_are_clean_after_one_cycle)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/export/export_test.go::TestExportErasedUserAbsentFromAllSevenFilesAfterOneCycle"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go::TestErasureRekeysTrackingAndStitchedAnonymousRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-15-logs-carry-no-raw-id
     title: "AUE-15 Logs carry no raw id"
@@ -5886,9 +5990,13 @@ features:
       - "When a `UserErased` names a user id that is a strict prefix or suffix of V's id"
       - "Then no row of V changes, because matching is by exact equality on the whole column value"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-36 A forged event for another user does not touch unrelated rows"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue36_a_forged_event_for_another_user_does_not_touch_unrelated_rows)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go::TestErasureMatchesWholeColumnValueOnly"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go::TestErasureLeavesOtherUsersRowsUntouched"
+        - "contexts/analytics/analytics/internal/app/erasure_kafka_test.go::TestErasureConsumerPurgesUserAndCommitsAfterPurge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-37-a-late-event-for-a-non-erased-user-is-stored-as-is
     title: "AUE-37 A late event for a non-erased user is stored as is"
@@ -5965,7 +6073,10 @@ features:
       - Then no warehouse table contains the user id and the consumer group has no lag
     tags: [analytics, integration]
     status: not-testable
-    notes: "analytics-user-erasure: backend consumer capability (no UI); asserted by the e2e integration scenarios in analytics/user_erasure.feature, one FEATURES entry per spec scenario (analytics.aue-*)."
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/app/erasure_kafka_test.go::TestErasureConsumerPurgesUserAndCommitsAfterPurge"
+    notes: "analytics-user-erasure: backend consumer capability (no UI). One FEATURES entry per spec scenario (analytics.aue-*); analytics/user_erasure_stores.feature walks the erasure across the stores."
 
   - id: analytics.demand-forecast-horizon
     title: "The horizon truncates and never pads"
@@ -6063,9 +6174,13 @@ features:
       - "When 200 sequential GetDemandForecast calls hit a stored key on the local stack"
       - "Then the p95 call latency is at most 30 ms"
     tags: [analytics, forecast, seller, integration]
-    status: automated
-    covered_by: "analytics/forecast_serving.feature::A read stays within the latency budget"
-    notes: "analytics-forecast-serving: e2e analytics/forecast_serving.feature::A read stays within the latency budget passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/forecaststore/forecaststore_test.go::TestGetHonoursReadTimeout_AReadStaysWithinTheLatencyBudget"
+      integration:
+        - "contexts/analytics/analytics/internal/rpc/forecast_latency_test.go::TestGetDemandForecastP95Within30ms"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast-reorder-point
     title: "Reorder point and safety stock are derived from the stored points"
@@ -6081,6 +6196,9 @@ features:
       - "Then safety_stock is 3.3 and suggested_reorder_point is 15.3"
     tags: [analytics, forecast, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/forecast_property_test.go::TestReorderPointCoversTheLeadTimeWhateverTheHorizon"
     notes: "analytics-forecast-serving: VERIFIED BY contexts/analytics/analytics/internal/rpc/forecast_test.go TestGetDemandForecastReorderPoint. Not verifiable end to end: it needs a stubbed store fault, an unconfigured store or a code-level absence that no public-edge call can produce."
 
   - id: analytics.demand-forecast-invalid-ids

@@ -167,6 +167,15 @@ def test_l1_pass_rate_is_one_point_per_feature_and_day(postgres):
     assert [(r["passed"], r["total"]) for r in rows] == [(9, 10), (10, 10)]
 
 
+@pytest.mark.parametrize("days_ago", [None, 60])
+def test_an_empty_window_returns_no_row(postgres, days_ago):
+    run = {"feature": "price", "scenario": "one_match", "passed": 4, "total": 5}
+    postgres.seed("l1_pass_rate", [] if days_ago is None else [{"ts": day(days_ago), **run}])
+    titles = [p["title"] for p in panels(json.loads((DASH_DIR / "l1-pass-rate.json").read_text())) if p.get("targets")]
+    assert titles
+    assert {title: query(postgres, "l1-pass-rate", title) for title in titles} == {title: [] for title in titles}
+
+
 def test_judge_pass_rate_is_a_series_per_criterion(postgres):
     row = {"ts": day(2), "judge": "groundedness", "criterion": "grounding"}
     postgres.seed("judge_pass_rate", [{**row, "passed": 1, "total": 2}, {**row, "passed": 2, "total": 2}])
@@ -185,6 +194,14 @@ def test_judge_alignment_panels_show_precision_recall_and_trace_count(postgres):
     assert series(precision, "fail_precision") == {"groundedness": [0.8]}
     assert series(recall, "fail_recall") == {"groundedness": [0.6]}
     assert (table["judge"], table["n_traces"]) == ("groundedness", 50)
+
+
+def test_a_judge_with_few_traces_is_marked_low_sample(postgres):
+    row = {"ts": day(1), "fail_precision": 0.8, "fail_recall": 0.6}
+    traces = {"groundedness": 5, "relevance": 50, "tone": 20}
+    postgres.seed("judge_human_agreement", [{**row, "judge": judge, "n_traces": n} for judge, n in traces.items()])
+    rows = query(postgres, "judge-human-alignment", "Compared traces per judge")
+    assert {r["judge"]: r["sample"] for r in rows} == {"groundedness": "low sample", "relevance": "", "tone": ""}
 
 
 def test_labeler_reliability_table_has_the_latest_row_per_pseudonym(postgres):
@@ -236,6 +253,12 @@ def test_an_unmeasured_figure_is_no_data_and_not_zero(postgres, title, column):
     seed_arms(postgres, control={}, candidate={column: None})
     rows = query(postgres, "ab-arms", title)
     assert {row["metric"] for row in rows} == {"control"}
+
+
+def test_an_arm_with_zero_replies_has_no_rate(postgres):
+    seed_arms(postgres, control={}, candidate={"replies": 0})
+    rows = query(postgres, "ab-arms", "Card click rate")
+    assert series(rows, "card_click_rate") == {"control": [0.2]}
 
 
 def test_card_click_gain_is_shown_beside_a_latency_breach(postgres):
@@ -305,6 +328,36 @@ FLAG_GENERAL = guard_series("general", "flag", fail=5, guard_error=1, **{"pass":
 )
 def test_guard_outcome_panels_rate_each_feature_in_every_mode(tmp_path, title, expected):
     assert_promql(tmp_path, title, HOLD_PRICE + FLAG_GENERAL, expected)
+
+
+GUARD_PANELS = [
+    panel["title"] for panel in panels(json.loads((DASH_DIR / "inline-guard.json").read_text())) if panel.get("targets")
+]
+IDLE_PRICE = [{**item, "values": "6x20"} for item in HOLD_PRICE]
+
+
+@pytest.mark.parametrize(
+    "title, input_series", [*((title, []) for title in GUARD_PANELS), ("Fail rate", IDLE_PRICE)]
+)
+def test_guard_panels_are_empty_without_decisions(tmp_path, title, input_series):
+    assert_promql(tmp_path, title, input_series, {})
+
+
+def guard_buckets(feature, mode, **cumulative):
+    return [
+        {
+            "series": f'eval_guard_duration_seconds_bucket{{feature="{feature}",mode="{mode}",le="{bound}"}}',
+            "values": f"0+{count}x20",
+        }
+        for bound, count in cumulative.items()
+    ]
+
+
+def test_guard_p95_panel_rates_hold_features_only(tmp_path):
+    slow_hold = guard_buckets("price", "hold", **{"0.25": 0, "0.5": 0, "1.0": 100, "+Inf": 100})
+    fast_flag = guard_buckets("general", "flag", **{"0.25": 0, "0.5": 100, "1.0": 100, "+Inf": 100})
+    title = "Guard p95 latency (hold features, budget 0.8 s)"
+    assert_promql(tmp_path, title, slow_hold + fast_flag, {"price": 0.975})
 
 
 def datasource_health(postgres, password):

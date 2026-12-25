@@ -1,0 +1,351 @@
+{
+  "complete": {
+    "timestamp": "2026-10-05T08:31:00Z",
+    "prometheus_available": true,
+    "total_rps": 50,
+    "avg_latency_ms": 27,
+    "total_orders_24h": 1234,
+    "total_revenue_24h": 98765000,
+    "services": [
+      {
+        "error_rate": null,
+        "name": "gateway",
+        "p95_latency_ms": 27,
+        "p99_latency_ms": null,
+        "port": 8080,
+        "rps": 50,
+        "status": "HEALTHY"
+      },
+      {
+        "error_rate": 0.25,
+        "name": "listing",
+        "p95_latency_ms": 40.5,
+        "p99_latency_ms": 95.5,
+        "port": 50051,
+        "rps": 7.5,
+        "status": "DEGRADED"
+      },
+      {
+        "error_rate": 0.01,
+        "name": "search",
+        "p95_latency_ms": 13.5,
+        "p99_latency_ms": 27.5,
+        "port": 50052,
+        "rps": 42.5,
+        "status": "HEALTHY"
+      },
+      {
+        "error_rate": null,
+        "name": "identity",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50053,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "engagement",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50054,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "order",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50055,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "payment",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50056,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "chat",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50057,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "notification",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50058,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "ai",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 8000,
+        "rps": 0,
+        "status": "IDLE"
+      },
+      {
+        "error_rate": null,
+        "name": "promotion",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50061,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "referral",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50062,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "verification",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50064,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "analytics",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50059,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "audit",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50066,
+        "rps": 0,
+        "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "eval",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50067,
+        "rps": 0,
+        "status": "NO_DATA"
+      }
+    ],
+    "recent_orders": [
+      {
+        "order_id": "order-1",
+        "paid_at": "2026-10-05T08:30:00Z",
+        "seller_id": "seller-1",
+        "total": 345000
+      }
+    ],
+    "recent_traces": [
+      {
+        "duration_ms": 512.5,
+        "jaeger_url": "http://localhost:16686/trace/aaa111",
+        "operation": "POST /api/orders",
+        "span_count": 1,
+        "started_at": "2025-10-05T07:40:00Z",
+        "trace_id": "aaa111"
+      }
+    ],
+    "tracking_quality": {
+      "decode_failures": 31,
+      "duplicates_skipped": 92,
+      "lag_p50_seconds": 1.5,
+      "lag_p95_seconds": 400.5,
+      "last_ingested_at": "2026-10-05T08:30:00Z",
+      "reasons": [
+        "lagging"
+      ],
+      "status": "DEGRADED",
+      "types": [
+        {
+          "event_type": "view",
+          "events": 1201,
+          "listing_scoped": true,
+          "missing_listing_ratio": 0.125,
+          "visitors": 407
+        }
+      ]
+    }
+  },
+  "degraded": {
+    "timestamp": "2026-10-05T08:31:00Z",
+    "prometheus_available": false,
+    "total_rps": 0,
+    "avg_latency_ms": null,
+    "total_orders_24h": null,
+    "total_revenue_24h": null,
+    "services": [
+      {
+        "error_rate": null,
+        "name": "gateway",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 8080,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "listing",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50051,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "search",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50052,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "identity",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50053,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "engagement",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50054,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "order",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50055,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "payment",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50056,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "chat",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50057,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "notification",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50058,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "ai",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 8000,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "promotion",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50061,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "referral",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50062,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "verification",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50064,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "analytics",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50059,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "audit",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50066,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "eval",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50067,
+        "rps": 0,
+        "status": "UNKNOWN"
+      }
+    ],
+    "recent_orders": [],
+    "recent_traces": [],
+    "tracking_quality": null
+  }
+}

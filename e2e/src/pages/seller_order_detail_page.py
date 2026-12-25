@@ -49,9 +49,5 @@ class SellerOrderDetailPage(BasePage):
     def not_found(self) -> Locator:
         return self.page.get_by_text("Không tìm thấy nội dung", exact=True)
 
-    @property
-    def back_to_seller_link(self) -> Locator:
-        return self.page.get_by_role("link", name="Về Kênh người bán")
-
     def is_displayed(self) -> bool:
         return "/seller/orders/" in self.page.url

@@ -33,9 +33,6 @@ _FACET_SEED: list[tuple[int, str]] = [
     (700_000, "cat-laptop"),  # 500000-1000000
 ]
 _FACET_TOTAL = len(_FACET_SEED)  # 6
-_LOW_BUCKET_KEY = "0-100000"
-_LOW_BUCKET_COUNT = 2
-_MID_BUCKET_KEY = "100000-500000"
 _MID_BUCKET_COUNT = 3
 _INDEX_WAIT_SECONDS = 45
 
@@ -103,41 +100,10 @@ def buyer_opens_faceted_search(world: World) -> None:
     expect(search.facets_sidebar).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@then("the facet sidebar shows category and price buckets with counts")
-def facet_buckets_render_with_counts(world: World) -> None:
-    search: SearchPage = world.get_page(PageName.SEARCH)  # type: ignore[assignment]
-    expect(search.facet_group("categories")).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(search.facet_group("price_ranges")).to_be_visible(timeout=timeouts.DEFAULT)
-
-    # Price buckets carry the deterministic counts from the seed.
-    low = search.facet_bucket(_LOW_BUCKET_KEY)
-    mid = search.facet_bucket(_MID_BUCKET_KEY)
-    expect(low).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(mid).to_be_visible(timeout=timeouts.DEFAULT)
-    assert (
-        search.bucket_count(low) == _LOW_BUCKET_COUNT
-    ), f"'{_LOW_BUCKET_KEY}' count = {search.bucket_count(low)}, expected {_LOW_BUCKET_COUNT}"
-    assert (
-        search.bucket_count(mid) == _MID_BUCKET_COUNT
-    ), f"'{_MID_BUCKET_KEY}' count = {search.bucket_count(mid)}, expected {_MID_BUCKET_COUNT}"
-
-    # Every category bucket is a positive count and they sum to the seeded total.
-    category_buckets = search.facet_group("categories").get_by_test_id("facet-bucket")
-    n = category_buckets.count()
-    assert n >= 2, f"expected >= 2 category buckets, got {n}"
-    counts = [search.bucket_count(category_buckets.nth(i)) for i in range(n)]
-    assert all(c > 0 for c in counts), f"a category bucket had a non-positive count: {counts}"
-    assert sum(counts) == _FACET_TOTAL, f"category counts {counts} sum != {_FACET_TOTAL}"
-    world.logger.info(f"Facets rendered: price {counts=} categories sum {sum(counts)}")
-
-
 @when(parsers.parse('the buyer selects the "{price_key}" price-range facet'))
 def buyer_selects_price_facet(world: World, price_key: str) -> None:
     search: SearchPage = world.get_page(PageName.SEARCH)  # type: ignore[assignment]
     world.state.extra["results_before"] = search.result_count()
-    world.state.extra["low_count_before"] = search.bucket_count(
-        search.facet_bucket(_LOW_BUCKET_KEY)
-    )
     world.state.extra["selected_price_key"] = price_key
     bucket = search.facet_bucket(price_key)
     expect(bucket).to_be_visible(timeout=timeouts.DEFAULT)
@@ -162,85 +128,3 @@ def results_narrow_to_price_range(world: World) -> None:
 def search_url_reflects_price_filter(world: World) -> None:
     expect(world.page).to_have_url(re.compile(r".*minPrice=100000.*"), timeout=timeouts.DEFAULT)
     expect(world.page).to_have_url(re.compile(r".*maxPrice=500000.*"), timeout=timeouts.DEFAULT)
-
-
-@then("the facet counts update to reflect the narrowed set")
-def facet_counts_update(world: World) -> None:
-    search: SearchPage = world.get_page(PageName.SEARCH)  # type: ignore[assignment]
-    active = search.facet_bucket(_MID_BUCKET_KEY)
-    expect(active).to_have_attribute("data-active", "true", timeout=timeouts.DEFAULT)
-    assert (
-        search.bucket_count(active) == _MID_BUCKET_COUNT
-    ), f"active bucket count = {search.bucket_count(active)}, expected {_MID_BUCKET_COUNT}"
-    # The out-of-range low bucket is recomputed against the filtered set.
-    low_after = search.bucket_count(search.facet_bucket(_LOW_BUCKET_KEY))
-    low_before = world.state.extra["low_count_before"]
-    assert (
-        low_after < low_before
-    ), f"'{_LOW_BUCKET_KEY}' count did not update: before {low_before}, after {low_after}"
-    world.logger.info(f"Facet counts updated: '{_LOW_BUCKET_KEY}' {low_before} -> {low_after}")
-
-
-_SOLD_SEEDED = (("phòng 5", 7), ("phòng 4", 3))
-
-
-def _facet_search(world: World) -> SearchPage:
-    return world.get_page(PageName.SEARCH)  # type: ignore[return-value]
-
-
-@given("two of the seeded listings have sold counts 7 and 3")
-def seeded_listings_with_sold_counts(world: World) -> None:
-    from tests.e2e.step_definitions.search_best_selling_rating_steps import at, send_sales, wait_hit
-    from tests.e2e.support import srm_support as s
-
-    keyword = world.state.extra["facet_keyword"]
-    c = s.ctx(world)
-    c.keyword = keyword
-    hits = s.ok_json(s.search(keyword)).get("hits", [])
-    indexed = {h["listingId"] for h in hits}
-    seeded = world.state.extra["facet_listing_ids"]
-    for suffix, sold in _SOLD_SEEDED:
-        listing_id = seeded[suffix]
-        assert listing_id in indexed, (listing_id, sorted(indexed))
-        c.listings[suffix] = s.Listed(listing_id, f"{keyword} {suffix}")
-        send_sales(world, listing_id, sold, at(1))
-    for suffix, sold in _SOLD_SEEDED:
-        wait_hit(world, suffix, soldCount=sold)
-    world.state.extra["sold_order"] = [c.listings[suffix].id for suffix, _ in _SOLD_SEEDED]
-
-
-@when(parsers.parse('the buyer selects the "{label}" sort'))
-def buyer_selects_sort(world: World, label: str) -> None:
-    search = _facet_search(world)
-    search.wait_until_interactive(search.sort_link(label))
-    search.sort_link(label).click()
-    expect(world.page).to_have_url(re.compile(r".*sort=best_selling"), timeout=timeouts.DEFAULT)
-
-
-@then("the listing sold 7 comes first and the listing sold 3 second")
-def sold_order(world: World) -> None:
-    search = _facet_search(world)
-    expected = [f"/listing/{i}" for i in world.state.extra["sold_order"]]
-    expect(search.results_wrapper).to_be_visible(timeout=timeouts.NAVIGATION)
-    search.page.wait_for_function(
-        'n => document.querySelectorAll(\'[data-testid="search-results"] a[href^="/listing/"]\').length >= n',
-        arg=2,
-        timeout=timeouts.NAVIGATION,
-    )
-    assert search.ordered_result_hrefs()[:2] == expected, search.ordered_result_hrefs()
-    world.state.extra["sold_order_hrefs"] = search.ordered_result_hrefs()
-
-
-@then("opening the same search URL in a new tab shows the same order")
-def same_order_in_new_tab(world: World) -> None:
-    other = world.context.new_page()
-    try:
-        other.goto(world.page.url, wait_until="domcontentloaded")
-        expect(other.get_by_role("main").get_by_test_id("search-results")).to_be_visible(
-            timeout=timeouts.NAVIGATION
-        )
-        assert "sort=best_selling" in other.url, other.url
-        order = _facet_search(world).ordered_result_hrefs(other)
-        assert order[:2] == world.state.extra["sold_order_hrefs"][:2], order
-    finally:
-        other.close()

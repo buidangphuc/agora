@@ -90,14 +90,6 @@ def has_shipped_cod(cod_world, buyer, label, qty, listing):
     w.data["shipped_t"] = time.time()
 
 
-@given(parsers.parse('"{buyer}" has paid an order "{label}" of {qty:d} of "{listing}"'))
-def has_paid(cod_world, buyer, label, qty, listing):
-    w = cod_world
-    order_id, _ = p.place_and_pay(w, w.actors[buyer], listing, qty)
-    w.orders[label] = order_id
-    w.data.setdefault("order_listing", {})[label] = listing
-
-
 @when(parsers.parse('"{buyer}" completes the order "{label}" by confirming receipt'))
 def buyer_completes(cod_world, buyer, label):
     w = cod_world

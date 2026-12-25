@@ -76,7 +76,7 @@ backfilled. The consumer-side behaviour is specified and tested in `recsys-cart-
 
 - **WHEN** a generation is published with a published listing `P` and a banned listing `B`, both similar to the cart context listing, and `Recommend` for `cart_cross_sell` is called through the gateway
 - **THEN** the response contains `P` and does not contain `B`
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/candidate_attributes.feature` `Contract is visible end to end`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_published_generation_golden.py` `test_the_published_generation_equals_the_golden_that_ai_reads`; `contexts/ai/ai/tests/unit/modules/recommendation/test_published_generation.py` `test_published_payload_fixture_is_read_as_written`; `contexts/ai/recsys/tests/test_candidate_attributes.py` `test_point_payload_carries_attributes`; `contexts/ai/recsys/tests/test_candidate_attributes.py` `test_non_published_status_is_not_visible`; `contexts/ai/ai/tests/unit/test_candidate_attributes.py` `test_adapters_read_the_attribute_keys_from_qdrant`; `contexts/ai/ai/tests/unit/test_filter.py` `test_hidden_listings_never_appear_on_any_shipped_placement`
 
 #### Scenario: Payload without visible is not eligible
 

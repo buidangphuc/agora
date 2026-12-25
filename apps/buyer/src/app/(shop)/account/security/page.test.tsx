@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -180,6 +180,25 @@ describe("/account/security", () => {
     expect(toast.success).toHaveBeenCalledWith("Đã thu hồi phiên đăng nhập.");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getAllByText("Đã thu hồi")).toHaveLength(2);
+  });
+
+  it("the confirm button is busy while revoking", async () => {
+    const user = setupUser();
+    let finish: (result: { ok: true }) => void = () => {};
+    vi.mocked(revokeSessionAction).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(await SecurityPage({}));
+    await user.click(screen.getByRole("button", { name: "Thu hồi" }));
+    const confirm = screen.getByRole("button", { name: "Thu hồi phiên" });
+    expect(confirm).not.toHaveAttribute("aria-busy", "true");
+    await user.click(confirm);
+    expect(confirm).toHaveAttribute("aria-busy", "true");
+    expect(confirm).toBeDisabled();
+    finish({ ok: true });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("Escape dismisses the revoke confirm and the session stays revocable", async () => {

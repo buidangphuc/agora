@@ -7,7 +7,6 @@ from playwright.sync_api import Locator
 from src.core.base_page import BasePage
 
 EMPTY_QUEUE = "Hết việc cần gán nhãn"
-FORBIDDEN_TITLE = "Không có quyền"
 FORBIDDEN_WORDS = ("eval", "judge", "guard", "synthetic", "arm", "model", "gold", "control")
 
 
@@ -38,10 +37,6 @@ class AdminLabelPage(BasePage):
     @property
     def submit(self) -> Locator:
         return self.page.get_by_role("button", name=re.compile(r"^(Gửi|Gửi nhãn|Nộp)$"))
-
-    @property
-    def forbidden(self) -> Locator:
-        return self.page.get_by_text(FORBIDDEN_TITLE)
 
     @property
     def empty_queue(self) -> Locator:

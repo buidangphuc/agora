@@ -1,6 +1,7 @@
 package queue_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
@@ -74,5 +75,45 @@ func TestGoldPoolOneVerdictPerItem_EC27(t *testing.T) {
 	pool := queue.GoldPool("groundedness", items, labels)
 	if len(pool) != 1 {
 		t.Fatalf("gold pool holds %d entries for one item, want 1", len(pool))
+	}
+}
+
+func TestConsensusNeedsTwoDifferentLabelers(t *testing.T) {
+	for name, tc := range map[string]struct {
+		item   queue.PoolItem
+		labels []queue.Label
+		want   []queue.GoldItem
+	}{
+		"one labeler who answers twice is no consensus": {
+			queue.PoolItem{ItemID: "A", Synthetic: true},
+			[]queue.Label{lab("A", "l1", 1, "fail"), lab("A", "l1", 1, "fail")},
+			nil,
+		},
+		"a second labeler who agrees makes it gold": {
+			queue.PoolItem{ItemID: "B", Synthetic: true},
+			[]queue.Label{lab("B", "l1", 1, "fail"), lab("B", "l1", 1, "fail"), lab("B", "l2", 1, "fail")},
+			[]queue.GoldItem{{ItemID: "B", Expected: "fail"}},
+		},
+		"a labeler who contradicts their own answer breaks it": {
+			queue.PoolItem{ItemID: "C", Synthetic: true},
+			[]queue.Label{lab("C", "l1", 1, "pass"), lab("C", "l1", 1, "fail"), lab("C", "l2", 1, "pass")},
+			nil,
+		},
+		"a hand verdict for another criterion leaves the consensus": {
+			queue.PoolItem{ItemID: "D", Synthetic: true, HandVerdict: "pass", HandCriterion: "relevance"},
+			[]queue.Label{lab("D", "l1", 1, "fail"), lab("D", "l2", 1, "fail")},
+			[]queue.GoldItem{{ItemID: "D", Expected: "fail"}},
+		},
+		"a hand verdict wins over the consensus": {
+			queue.PoolItem{ItemID: "E", Synthetic: true, HandVerdict: "fail", HandCriterion: "groundedness"},
+			[]queue.Label{lab("E", "l1", 1, "pass"), lab("E", "l2", 1, "pass")},
+			[]queue.GoldItem{{ItemID: "E", Expected: "fail"}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := queue.GoldPool("groundedness", []queue.PoolItem{tc.item}, tc.labels); !slices.Equal(got, tc.want) {
+				t.Errorf("gold pool = %+v, want %+v", got, tc.want)
+			}
+		})
 	}
 }

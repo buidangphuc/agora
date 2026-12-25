@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,5 +116,16 @@ describe("Payout history", () => {
     expect(within(history()).getAllByRole("row")).toHaveLength(3);
     expect(screen.getByText("₫1.011")).toBeInTheDocument();
     expect(screen.getByText("Thanh toán đơn hàng")).toBeInTheDocument();
+  });
+});
+
+describe("wallet accessibility", () => {
+  it("the balance, the ledger and a rejected payout have no axe violations", async () => {
+    vi.mocked(listPayoutHistory).mockResolvedValue([
+      payout({ status: "REJECTED", reason: "Sai số tài khoản" }),
+    ]);
+    await open();
+    expect(history()).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

@@ -84,7 +84,7 @@ For every listing with a net total above 0 units in the window, the job SHALL wr
 
 - **WHEN** the job runs over an export where listing L of seller S has 30 days of paid lines
 - **THEN** Redis holds `fc:v1:seller:S:L` with 14 `daily_forecasts` dated `date(AS_OF)` to `date(AS_OF)+13`, each with `0 <= p10 <= p50 <= p90`
-- **VERIFIED BY**: `e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A listing with history gets a 14-day key`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`; `contexts/analytics/forecast/tests/test_payload_contract.py` `test_listing_payload_matches_the_shared_golden`
 
 #### Scenario: FNJ-7 Keys expire after 48 hours
 

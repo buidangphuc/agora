@@ -31,11 +31,31 @@ import (
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
+type callFault struct {
+	mode string
+	from int
+}
+
 type callTape struct {
 	failAt int
 	mode   string
+	faults map[string]callFault
 	calls  []string
 	cancel context.CancelFunc
+}
+
+func (t *callTape) plannedFault(name string) (string, bool) {
+	f, ok := t.faults[name]
+	if !ok {
+		return "", false
+	}
+	seen := 0
+	for _, line := range t.calls {
+		if verb, _, _ := strings.Cut(line, " "); verb == name {
+			seen++
+		}
+	}
+	return f.mode, seen >= f.from
 }
 
 func taped[R any](ctx context.Context, t *callTape, name, arg string, do func() (R, error)) (R, error) {
@@ -44,11 +64,15 @@ func taped[R any](ctx context.Context, t *callTape, name, arg string, do func() 
 		line += " ctx=" + err.Error()
 	}
 	t.calls = append(t.calls, line)
-	if len(t.calls) != t.failAt {
-		return do()
+	mode, planned := t.plannedFault(name)
+	if !planned {
+		if len(t.calls) != t.failAt {
+			return do()
+		}
+		mode = t.mode
 	}
 	var zero R
-	switch t.mode {
+	switch mode {
 	case "before":
 		return zero, status.Error(codes.Unavailable, "boom")
 	case "after":

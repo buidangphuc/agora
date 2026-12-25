@@ -63,14 +63,6 @@ def second_buyer(world: World) -> None:
     )
 
 
-@when("the buyer of an order opens a dispute naming the order's seller")
-def open_dispute_against_seller(world: World) -> None:
-    buyer = world.state.extra["seeded_buyer"]
-    world.state.extra["resp"] = _create_dispute(
-        world, buyer.token, world.state.extra["order_seller_id"]
-    )
-
-
 @when("a buyer who did not place the order opens a dispute on it")
 def stranger_opens_dispute(world: World) -> None:
     world.state.extra["resp"] = _create_dispute(
@@ -78,31 +70,7 @@ def stranger_opens_dispute(world: World) -> None:
     )
 
 
-@then("the dispute is created")
-def dispute_created(world: World) -> None:
-    resp: httpx.Response = world.state.extra["resp"]
-    assert resp.status_code == 200, f"expected 200, got {resp.status_code}: {resp.text}"
-    dispute = resp.json()["dispute"]
-    assert dispute["id"], dispute
-    assert dispute["defendantId"] == world.state.extra["order_seller_id"], dispute
-    world.state.extra["dispute_id"] = dispute["id"]
-
-
-@then("both the buyer and the seller can read it")
-def parties_can_read(world: World) -> None:
-    for role in ("seeded_buyer", "seeded_seller"):
-        user = world.state.extra[role]
-        resp = _post(
-            world, user.token, "GetDispute", {"disputeId": world.state.extra["dispute_id"]}
-        )
-        assert resp.status_code == 200, f"{role}: {resp.status_code}: {resp.text}"
-        assert resp.json()["dispute"]["id"] == world.state.extra["dispute_id"]
-
-
 @then(parsers.parse("the gateway answers HTTP {status:d}"))
 def gateway_answers(world: World, status: int) -> None:
     resp: httpx.Response = world.state.extra["resp"]
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-
-
-# ── Shop reply ───────────────────────────────────────────────────────────

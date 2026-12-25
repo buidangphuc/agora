@@ -10,18 +10,12 @@ import httpx
 from config.settings import get_settings
 from src.constants import legal_versions as legal
 from tests.e2e.support import oic_order_support as s
-from tests.e2e.support import plp_stack as stack
 
 VOUCHER = "/platform.promotion.v1.VoucherService"
-PROMOTION_SERVICE = "promotion"
-REFERRAL_SERVICE = "referral"
-OVERLAY = "e2e/compose/standing.yaml"
 KIND_NEW_USER = "VOUCHER_KIND_NEW_USER"
 POLL_INTERVAL_S = 0.5
 ISSUE_DEADLINE_S = 10.0
 QUIET_S = 4.0
-WELCOME_AMOUNT = 20000
-INVITED_AMOUNT = 30000
 MIN_SPEND = 100000
 TTL_S = 336 * 3600
 
@@ -64,17 +58,6 @@ def wait_for_vouchers(
     return found
 
 
-def wait_until_gone(
-    oic: s.OicWorld, actor: s.Actor, code: str, deadline_s: float = ISSUE_DEADLINE_S
-) -> list[dict[str, Any]]:
-    deadline = time.monotonic() + deadline_s
-    found = my_vouchers(oic, actor)
-    while any(v.get("code") == code for v in found) and time.monotonic() < deadline:
-        time.sleep(POLL_INTERVAL_S)
-        found = my_vouchers(oic, actor)
-    return found
-
-
 def num(voucher: dict[str, Any], key: str) -> int:
     return int(voucher.get(key) or 0)
 
@@ -92,21 +75,3 @@ def assert_new_user_voucher(voucher: dict[str, Any], amount: int) -> None:
     assert num(voucher, "perUserLimit") == 1, voucher
     lifetime = ts(voucher.get("endsAt")) - ts(voucher.get("startsAt"))
     assert abs(lifetime - TTL_S) <= 1.0, (lifetime, voucher)
-
-
-def stopped_referral_guard(oic: s.OicWorld) -> None:
-    if oic.data.get("nuv_referral_stopped"):
-        stack.docker("start", stack.container_name(REFERRAL_SERVICE), check=False)
-        oic.data["nuv_referral_stopped"] = False
-
-
-def require_fast_verdict() -> tuple[float, float]:
-    env = stack.container_env(PROMOTION_SERVICE)
-    timeout = stack.parse_go_duration(env.get("NEW_USER_VERDICT_TIMEOUT", "").strip() or "30m")
-    sweep = stack.parse_go_duration(env.get("NEW_USER_VERDICT_SWEEP_INTERVAL", "").strip() or "1m")
-    assert timeout is not None and sweep is not None
-    assert timeout <= 2.0 and sweep <= 1.0, (
-        f"the new-user overlay is not active (verdict timeout {timeout}s, sweep {sweep}s); "
-        f"start the stack with `-f {OVERLAY}`"
-    )
-    return timeout, sweep

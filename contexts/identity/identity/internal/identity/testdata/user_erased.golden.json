@@ -1,0 +1,15 @@
+{
+  "envelope": {
+    "eventId": "event-1",
+    "type": "platform.identity.v1.UserErased",
+    "occurredAt": "2026-11-20T12:00:00Z"
+  },
+  "payload": {
+    "userId": "user-1",
+    "roles": [
+      "buyer",
+      "seller"
+    ],
+    "erasedAt": "2026-11-20T12:00:00Z"
+  }
+}

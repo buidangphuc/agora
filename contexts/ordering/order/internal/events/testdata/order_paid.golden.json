@@ -1,0 +1,37 @@
+{
+  "envelope": {
+    "eventId": "7ab93f4a-d7b3-5b81-992f-eff6308d5f19",
+    "type": "platform.order.v1.OrderPaidEvent",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "orderId": "order-1",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "items": [
+      {
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "sellerId": "seller-1",
+        "quantity": 2,
+        "unitPrice": "100000",
+        "currency": "VND"
+      },
+      {
+        "listingId": "listing-2",
+        "sellerId": "seller-1",
+        "quantity": 1,
+        "unitPrice": "100000",
+        "currency": "VND"
+      }
+    ],
+    "totalAmount": "300000",
+    "currency": "VND",
+    "paidAt": "2026-12-01T09:30:00Z",
+    "shipBy": "2026-12-03T09:30:00Z",
+    "itemsSubtotal": "300000",
+    "shippingFee": "30000",
+    "shopDiscountAmount": "20000",
+    "platformDiscountAmount": "10000"
+  }
+}

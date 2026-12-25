@@ -24,7 +24,6 @@ SERVICE = "platform.promotion.v1.VoucherService"
 GATEWAY_VOUCHER = "/platform.promotion.v1.VoucherService/"
 ORDER_PRINCIPAL = "service-order"
 RESERVE_SCOPE = "promotion.reserve"
-UNSPECIFIED = "VOUCHER_SCOPE_UNSPECIFIED"
 
 
 def fresh_code(prefix: str) -> str:
@@ -78,14 +77,6 @@ def validate_and_reserve(
     err = (proc.stderr + proc.stdout).strip()
     m = re.search(r"Code:\s*(\w+)", err)
     return (fh._snake(m.group(1)) if m else f"grpcurl_exit_{proc.returncode}"), err
-
-
-def scope_of(body: dict[str, Any]) -> str:
-    return str(body.get("scope") or UNSPECIFIED)
-
-
-def seller_of(body: dict[str, Any]) -> str:
-    return str(body.get("sellerId") or body.get("seller_id") or "")
 
 
 def _post(token: str, path: str, body: dict[str, Any]) -> httpx.Response:

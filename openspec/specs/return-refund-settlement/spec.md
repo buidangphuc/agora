@@ -286,7 +286,7 @@ SHALL give a caller the system actor.
 - **WHEN** a buyer returns part of a paid order, the seller approves and does nothing, and the refund deadline passes
 - **THEN** within the settle window the payment lists one `RETURN` refund of the return amount
 - **AND** the seller has one `REFUND_DEDUCTION` for the return and the buyer has one refund notification
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/return_refund_settlement.feature` `Return endings: A silent seller's approved return reaches the buyer's payment`
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop`; `contexts/messaging/notification/internal/events/order_test.go` `TestReturnRefundedNotifiesBuyer`; `contexts/messaging/notification/internal/events/scenarios_test.go` `TestRedeliveredEventNotifiesOnce_Postgres`
 
 ### Requirement: A cash-on-delivery return is closed as refunded outside the system
 

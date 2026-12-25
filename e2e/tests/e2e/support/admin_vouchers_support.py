@@ -164,10 +164,6 @@ def get_voucher(token: str, code: str) -> dict[str, Any] | None:
     return resp.json().get("voucher") or None
 
 
-def deactivate(token: str | None, voucher_id: str) -> httpx.Response:
-    return gw(token, "DeactivateVoucher", {"voucherId": voucher_id})
-
-
 def update(
     token: str | None, voucher_id: str, *, quota: int | None = None, ends_at: str | None = None
 ) -> httpx.Response:
@@ -206,33 +202,12 @@ def commit(reservation_id: str) -> tuple[str, Any]:
     return grpc_voucher("CommitReservation", {"reservationId": reservation_id})
 
 
-def release(reservation_id: str) -> tuple[str, Any]:
-    return grpc_voucher("ReleaseReservation", {"reservationId": reservation_id})
-
-
 def redeem(code: str, times: int) -> None:
     for _ in range(times):
         rid, status, body = reserve(code)
         assert status == "ok" and body.get("valid"), f"seed reservation refused: {status} {body}"
         cstatus, cbody = commit(rid)
         assert cstatus == "ok" and cbody.get("committed"), f"seed commit failed: {cstatus} {cbody}"
-
-
-def backdate_end(code: str) -> None:
-    fh.psql(
-        "UPDATE vouchers SET starts_at = now() - interval '3 days', ends_at = now() - interval '1 hour' "
-        f"WHERE code = {fh.sql_lit(code)}"
-    )
-
-
-def audit_count(world: World, code: str, action: str) -> int:
-    return len(
-        [
-            e
-            for e in aud.events_for(world, "voucher", code, action=action)
-            if e.get("action") == action
-        ]
-    )
 
 
 def promotion_container() -> str:

@@ -147,12 +147,12 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: The service is in the jobs profile only
 - **WHEN** `docker compose config --services` is run without profiles, and then with `--profile jobs`
 - **THEN** `finetune` is absent in the first output and present in the second, with `MLFLOW_TRACKING_URI` equal to `http://mlflow:5050`
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_compose_service_in_jobs_profile`
+- **VERIFIED BY**: `tools/asdlc/tests/test_finetune_job.py` `test_finetune_runs_only_in_the_jobs_profile`
 
 #### Scenario: The image builds without a GPU
 - **WHEN** `docker build contexts/ai/finetune` runs on a host with no GPU
 - **THEN** the build exits 0 and the image entrypoint runs `python main.py run`
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_image_builds_cpu_host`
+- **VERIFIED BY**: `e2e/tests/e2e/static/test_pft_deploy.py` `test_image_builds_cpu_host`; `contexts/ai/finetune/tests/test_import_history.py` `test_image_starts_the_pipeline`
 
 ### Requirement: The weekly CronJob trains unattended on the GPU pool
 
@@ -161,7 +161,7 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: The manifest is weekly, non-overlapping and bounded
 - **WHEN** the CronJob manifest is rendered
 - **THEN** `schedule` is `0 4 * * 0`, `concurrencyPolicy` is `Forbid`, `backoffLimit` is 1, `restartPolicy` is `Never`, and `MLFLOW_TRACKING_URI` targets the in-cluster `mlflow` Service
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_cronjob_weekly_forbid`
+- **VERIFIED BY**: `infra/gitops/tests/test_finetune_manifests.py` `test_cronjob_is_weekly_non_overlapping_and_bounded`; `infra/gitops/tests/test_finetune_manifests.py` `test_job_reads_the_tracking_server_from_its_config_map`; `infra/gitops/tests/test_finetune_manifests.py` `test_argo_application_deploys_the_manifests`
 
 #### Scenario: The schedule is suspended
 - **WHEN** the CronJob manifest is rendered
@@ -171,12 +171,12 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: The job lands on a GPU node
 - **WHEN** the CronJob pod template is rendered
 - **THEN** it has the ADR-0011 GPU `nodeSelector` and `toleration`, and the container limit `nvidia.com/gpu` is `1`
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_cronjob_gpu_pool`
+- **VERIFIED BY**: `infra/gitops/tests/test_finetune_manifests.py` `test_job_lands_on_a_gpu_node`
 
 #### Scenario: The pod is isolated and unreachable
 - **WHEN** the NetworkPolicy and kustomization are rendered
 - **THEN** the policy has no ingress rule, egress allows only DNS, `mlflow`, MinIO and TCP 443 to `0.0.0.0/0` with the cluster CIDRs in `except`, and no Service or Ingress exists for the job
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_networkpolicy_egress_and_no_service`
+- **VERIFIED BY**: `infra/gitops/tests/test_finetune_manifests.py` `test_pod_is_isolated_and_unreachable`
 
 #### Scenario: A rejected run completes and an outage run fails by exit code
 - **WHEN** `main.py run` is executed in a subprocess with a rejected candidate, then with an unreachable registry
@@ -190,7 +190,7 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: The CI job exists and is bounded
 - **WHEN** the `finetune` check of `ci_local.sh` is read
 - **THEN** it installs the locked `dev` and `cpu` extras on Python 3.11, runs `pytest` on `tests`, and does nothing else
-- **VERIFIED BY**: `e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline`
+- **VERIFIED BY**: `tools/asdlc/tests/test_finetune_job.py` `test_the_finetune_check_installs_the_lock_and_swallows_no_failure`
 
 #### Scenario: The suite passes with the network blocked
 - **WHEN** `pytest tests/` runs in `contexts/ai/finetune` with network access disabled and no `artifacts/` dataset
@@ -200,7 +200,7 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: A missing dependency fails the job
 - **WHEN** a test imports a module that the CPU dev extras do not install
 - **THEN** the job fails with a non-zero status instead of skipping the test
-- **VERIFIED BY**: `e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline`
+- **VERIFIED BY**: `tools/asdlc/tests/test_finetune_job.py` `test_the_finetune_check_installs_the_lock_and_swallows_no_failure`
 
 ### Requirement: The finetune pipeline is imported with history and without its serving half
 
@@ -209,12 +209,12 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 #### Scenario: History is kept and the local stack is dropped
 - **WHEN** `git rev-list --count` runs on the imported parent of the `git subtree add` commit
 - **THEN** it counts more than one commit of the MLOps history, and `contexts/ai/finetune/ops/docker-compose.yml` does not exist
-- **VERIFIED BY**: `e2e` `test_pft_import.py::test_history_kept_and_local_stack_dropped`
+- **VERIFIED BY**: `contexts/ai/finetune/tests/test_import_history.py` `test_history_kept_and_local_stack_dropped`
 
 #### Scenario: The serving half is gone
 - **WHEN** the tree of `contexts/ai/finetune` and the compose and gitops manifests are inspected
 - **THEN** `serve/`, `package.py`, `optimize.py`, `serve_analyzer.py`, `config/serving.yaml` and `ops/serve-cpu/` do not exist, and no compose service or gitops manifest references any of them
-- **VERIFIED BY**: `e2e` `test_pft_import.py::test_serving_half_is_gone`; `contexts/ai/finetune/tests/test_import_hygiene.py::test_removed_modules_are_gone`
+- **VERIFIED BY**: `contexts/ai/finetune/tests/test_import_history.py` `test_no_serving_file_or_manifest_reference_remains`; `contexts/ai/finetune/tests/test_import_hygiene.py` `test_removed_modules_are_gone`
 
 #### Scenario: The serving commands are gone
 - **WHEN** `optimize`, `package`, `serve`, `deploy` or `analyze` is passed to the finetune command line
@@ -224,9 +224,9 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 #### Scenario: Artifacts are not committed
 - **WHEN** `git ls-files contexts/ai/finetune/artifacts` is run
 - **THEN** it prints nothing
-- **VERIFIED BY**: `e2e` `test_pft_import.py::test_artifacts_untracked`
+- **VERIFIED BY**: `contexts/ai/finetune/tests/test_import_history.py` `test_artifacts_untracked`
 
 #### Scenario: The imported history has no secrets
 - **WHEN** detect-secrets scans `finetune` (tree and subtree history)
 - **THEN** it reports zero findings
-- **VERIFIED BY**: `e2e` `test_pft_import.py::test_detect_secrets_zero_findings`
+- **VERIFIED BY**: `tools/asdlc/tests/test_finetune_import_secrets.py` `test_detect_secrets_zero_findings`; `tools/asdlc/tests/test_finetune_import_secrets.py` `test_detect_secrets_zero_findings_in_the_imported_history`

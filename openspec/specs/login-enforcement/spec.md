@@ -7,7 +7,7 @@
 
 ### Requirement: Suspended and banned users cannot log in
 
-`AuthService.Login` SHALL, after the password verifies, refuse a user whose stored status is `suspended` (with `status_until` after now) or `banned` with `PermissionDenied` and the one generic message `tài khoản bị khóa` for both statuses, with no error details, SHALL create no session and SHALL record the attempt in login history as a failure. The session insert SHALL run in one transaction that re-reads the user's status under a row lock (`FOR SHARE`) and SHALL refuse the same way, inserting no row, when that status is `suspended` or `banned`; the token scopes SHALL be derived from the status read in that transaction. A wrong password SHALL return the same invalid-credentials error for every status.
+`AuthService.Login` SHALL, after the password verifies, refuse a user whose stored status is `suspended` (with `status_until` after now) or `banned` with `PermissionDenied` and the one generic message `tài khoản bị khóa` for both statuses, with no error details, SHALL create no session and SHALL record the attempt in login history as a failure. The session insert SHALL run in one transaction that re-reads the user's status under a row lock (`FOR SHARE`) and SHALL refuse the same way, inserting no row, when that status is `suspended` or `banned`; the token scopes and the `status` claim SHALL be derived from the status read in that transaction. A wrong password SHALL return the same invalid-credentials error for every status.
 
 #### Scenario: Login enforcement: Banned user is refused after a correct password
 - **WHEN** a banned user logs in with the correct password
@@ -38,6 +38,11 @@
 - **WHEN** a restricted user and an active user log in with the correct password
 - **THEN** both calls succeed and each creates one session
 - **VERIFIED BY**: `identity` `internal/identity` `TestLoginRestrictedAndActiveSucceed`
+
+#### Scenario: Login enforcement: Restriction committed during login limits the token
+- **WHEN** an admin's restriction of a seller commits after that seller's Login checked the password and before the session insert
+- **THEN** the login succeeds, the token has the seller scopes without `listing.write` and its `status` claim is `restricted`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/login_restricted_race_test.go` `TestLoginOfASellerRestrictedMeanwhileGetsNoListingWrite`
 
 ### Requirement: An expired suspension is lifted at login
 

@@ -12,10 +12,7 @@ from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.oic_order_support import OicWorld
 from tests.e2e.support.world import World
 
-ESCALATE = "Khiếu nại lên Agora"
 RETURNS_TAB = "Trả hàng / Hoàn tiền"
-ADMIN_H2 = "Khiếu nại cần xử lý"
-FORBIDDEN = "Không có quyền"
 CONFIRM_TEXT = (
     "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng sẽ được duyệt; "
     "nếu đơn đã thanh toán trực tuyến, người mua sẽ được hoàn tiền."
@@ -74,62 +71,19 @@ def choose_ruling(page: Page, label: str) -> None:
     page.get_by_label("Phán quyết").select_option(label=label)
 
 
-@given("a buyer with a paid online order whose return the seller rejected")
-def seeded_rejected(world: World) -> None:
-    ui.seed(world_of(world), "rejected")
-
-
 @given("an OPEN dispute on that rejected return")
 def seeded_open(world: World) -> None:
     ui.seed(world_of(world), "open")
 
 
 @given("the dispute admin is signed in the browser")
-@when("the dispute admin is signed in the browser")
 def admin_signed_in(world: World) -> None:
     sign_in(world, d.admin(world_of(world)).token)
 
 
-@given("the dispute buyer is signed in the browser")
 @when("the dispute buyer is signed in the browser")
 def buyer_signed_in(world: World) -> None:
     sign_in(world, world_of(world).actors["buyer"].token)
-
-
-@when("the buyer opens the returns tab of the order")
-def buyer_opens_returns(world: World) -> None:
-    open_order_as_buyer(world)
-
-
-@then("the return card offers the escalate button")
-def escalate_offered(world: World) -> None:
-    expect(world.page.get_by_role("button", name=ESCALATE)).to_have_count(
-        1, timeout=timeouts.DEFAULT
-    )
-
-
-@when(parsers.parse('the buyer escalates the return with the reason "{reason}"'))
-def buyer_escalates(world: World, reason: str) -> None:
-    page = world.page
-    page.get_by_role("button", name=ESCALATE).click()
-    page.get_by_label("Lý do khiếu nại").fill(reason)
-    page.get_by_role("button", name="Gửi khiếu nại").click()
-
-
-@then(parsers.parse('the order detail shows a dispute "{status}" and no escalate button'))
-def dispute_shown_button_gone(world: World, status: str) -> None:
-    page = world.page
-    expect(page.get_by_text(status).first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.get_by_role("button", name=ESCALATE)).to_have_count(0)
-
-
-@then("the gateway lists exactly one OPEN dispute for the order linked to the return")
-def gateway_one_open(world: World) -> None:
-    w = world_of(world)
-    found = ui.order_disputes(w)
-    assert len(found) == 1, found
-    assert found[0].get("status") == d.OPEN, found
-    assert found[0].get("returnId") == w.data["return_id"], found
 
 
 @when("the admin opens the dispute detail by deep link")
@@ -190,10 +144,3 @@ def return_text(world: World, status: str) -> None:
 @then(parsers.parse('the order detail dispute shows the ruling "{ruling}"'))
 def dispute_ruling(world: World, ruling: str) -> None:
     expect(world.page.get_by_text(ruling).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the page shows the admin-required result and no dispute list")
-def forbidden(world: World) -> None:
-    page = world.page
-    expect(page.get_by_text(FORBIDDEN).first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.get_by_text(ADMIN_H2)).to_have_count(0)

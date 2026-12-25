@@ -18,7 +18,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 - **THEN** the block `featured-listings` contains exactly the cards B, A, C in that order, and the main grid
   contains none of them
 
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_storefront_ui.feature` `Featured listings appear first in the chosen order`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopStorefrontView.test.tsx` `[Featured listings appear first in the chosen order] block lists 3,1 in stored order and the grid excludes them`, `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing`, `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertSixFeaturedSavedInOrder`, `apps/buyer/src/lib/gateway/listings.contract.test.ts` `getStorefront maps featured ids in order`, `contexts/catalog/listing/internal/store/storefront_content_pg_test.go` `TestPostgresStorefrontKeepsBannerAndFeaturedOrder`
 
 #### Scenario: A listing unpublished after being featured is skipped
 

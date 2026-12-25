@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -102,6 +103,10 @@ func (r *PostgresQARepository) CreateAnswer(ctx context.Context, a ProductAnswer
 	const query = `INSERT INTO product_answers (id, question_id, listing_id, user_id, answer_text, is_shop_reply, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`
 	if _, err := r.pool.Exec(ctx, query, a.ID, a.QuestionID, a.ListingID, a.UserID, a.AnswerText, a.IsShopReply, a.CreatedAt); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return ProductAnswer{}, ErrQuestionNotFound
+		}
 		return ProductAnswer{}, fmt.Errorf("insert product answer: %w", err)
 	}
 	return a, nil

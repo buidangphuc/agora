@@ -10,20 +10,34 @@ Defines how a bundle becomes buyable in `order` and gateway: `CartService.AddBun
 `CartService.AddBundleToCart` SHALL read the bundle with `ListingService.GetBundle`, check every listing, and add
 one cart line per listing tagged with the `bundle_id`, each with quantity `quantity`, the listing price as
 `unit_price`, and a `bundle_discount` allocated pro rata to the line prices so that the line discounts sum exactly to
-`(sum of unit prices - bundle price) * quantity`. The caller SHALL be authenticated and the cart SHALL be the
+`(sum of unit prices - bundle price) * quantity`. Each share SHALL be floored without integer overflow for every price the
+listing service accepts, and the rest SHALL go to the last line. A `bundle_discount` SHALL be neither negative nor above
+`unit_price * quantity` of its line; a rest that does not fit on a line SHALL move to the line before it. The caller SHALL be authenticated and the cart SHALL be the
 caller's own. The request SHALL carry only `bundle_id` and `quantity` (1..99).
 
 #### Scenario: Adding a bundle creates one tagged line per listing
 
 - **WHEN** a buyer calls `AddBundleToCart` for a published bundle of listings priced 100000 and 50000 with bundle price 120000 and quantity 1
 - **THEN** the returned cart holds two lines tagged with the bundle id whose `bundle_discount` values are 20000 and 10000 respectively
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `Adding a bundle creates one tagged line per listing`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartWireCart`; `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddCreatesOneTaggedLinePerListing`
 
 #### Scenario: The discount is allocated exactly with the remainder on the last line
 
 - **WHEN** a buyer calls `AddBundleToCart` with quantity 3 for a bundle whose discount per combo is 10000 over three listings priced 10000, 10000 and 10000
 - **THEN** the three `bundle_discount` values sum to exactly 30000 and `Cart.bundle_discount_total` equals 30000
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddAllocatesRemainderOnLastLine`
+
+#### Scenario: Discount shares: A bundle discount never exceeds the value of its line
+
+- **WHEN** a bundle of listings priced 100000, 100000 and 1 with bundle price 1 is added with quantity 1
+- **THEN** the `bundle_discount` values are 99999, 100000 and 1, and they sum to 200000
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/discount_split_test.go` `TestBundleDiscountKeepsEveryLineAtOrAboveZero`, `contexts/ordering/order/internal/order/bundle_property_test.go` `TestBundleDiscountShareNeverExceedsItsLineValue`
+
+#### Scenario: Discount shares: A bundle discount is exact for every accepted price
+
+- **WHEN** a bundle of 2 to 10 listings with prices up to 1000000000000 is added with a quantity from 1 to 99
+- **THEN** no `bundle_discount` is negative, each differs from its exact pro-rata share by less than the number of lines, and they sum to the bundle discount
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_property_test.go` `TestBundleDiscountSharesFollowThePricesForEveryListingPrice`
 
 #### Scenario: Adding the same bundle again increases every line
 
@@ -135,7 +149,7 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 - **WHEN** a listing of the bundle is unpublished after the buyer added it and the buyer calls `PreviewCheckout`
 - **THEN** the call fails with the price-changed error, the cart lines of the bundle are plain at regular prices, and no stock or voucher reservation exists
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `A bundle that became invalid is untagged before payment`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleInvalidAtPreviewIsUntaggedBeforePayment`; `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleUnpublishedListingHiddenByDomainIsUntaggedAtPreview`; `contexts/ordering/order/internal/order/bundle_regular_price_test.go` `TestBundleUntaggedLinesKeepRegularPrices`; `contexts/ordering/order/internal/rpc/flashprice_test.go` `TestCreateOrderPriceChangedFailedPrecondition`
 
 #### Scenario: A changed bundle price is untagged at checkout
 

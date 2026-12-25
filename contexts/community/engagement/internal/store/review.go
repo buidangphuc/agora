@@ -272,23 +272,27 @@ func (r *PostgresReviewRepository) MarkHelpful(ctx context.Context, reviewID, us
 		return 0, fmt.Errorf("load review: %w", err)
 	}
 
-	tag, err := r.pool.Exec(ctx,
-		`INSERT INTO review_helpful_votes (review_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-		reviewID, userID)
+	err = postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx,
+			`INSERT INTO review_helpful_votes (review_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+			reviewID, userID)
+		if err != nil {
+			return fmt.Errorf("record helpful vote: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return nil // already voted — idempotent
+		}
+		if err := tx.QueryRow(ctx,
+			`UPDATE reviews SET helpful_count = helpful_count + 1 WHERE id = $1 RETURNING helpful_count`,
+			reviewID).Scan(&current); err != nil {
+			return fmt.Errorf("bump helpful_count: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return 0, fmt.Errorf("record helpful vote: %w", err)
+		return 0, err
 	}
-	if tag.RowsAffected() == 0 {
-		return current, nil // already voted — idempotent
-	}
-
-	var updated int64
-	if err := r.pool.QueryRow(ctx,
-		`UPDATE reviews SET helpful_count = helpful_count + 1 WHERE id = $1 RETURNING helpful_count`,
-		reviewID).Scan(&updated); err != nil {
-		return 0, fmt.Errorf("bump helpful_count: %w", err)
-	}
-	return updated, nil
+	return current, nil
 }
 
 func (r *PostgresReviewRepository) GetReview(ctx context.Context, id string) (Review, error) {

@@ -41,8 +41,10 @@ number beyond the last page SHALL show the last page.
 
 - **WHEN** a buyer opens a listing with 105 reviews
 - **THEN** the reviews list shows 10 reviews and the `Pagination` offers 11 pages
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `offers 11 pages for 105 reviews and does not slice the served page`, `apps/buyer/src/features/review/ReviewList.test.tsx` `shows 10 on page 1 and keeps the rating filter and variant in page links`, `apps/buyer/src/lib/gateway/reviews.test.ts` `listReviewsPage asks the server for page N as an offset cursor`, `contexts/community/engagement/internal/rpc/reviews_page_test.go` `TestListReviewsWalksEveryReviewOnceNewestFirst`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsPagesNewestFirst`
 
 #### Scenario: The last page shows the oldest reviews
 
 - **WHEN** the buyer opens `?rpage=11` of that listing
 - **THEN** 5 reviews are listed, they are the 5 oldest, and the `Pagination` marks page 11 as current
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `offers 11 pages for 105 reviews and does not slice the served page`, `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `asks the server for the ?rpage page and ?rating filter instead of all reviews`, `apps/buyer/src/lib/gateway/reviews.test.ts` `listReviewsPage asks the server for page N as an offset cursor`, `contexts/community/engagement/internal/rpc/reviews_page_test.go` `TestListReviewsWalksEveryReviewOnceNewestFirst`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsPagesNewestFirst`

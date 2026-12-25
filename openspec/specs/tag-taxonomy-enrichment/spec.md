@@ -51,6 +51,7 @@ The search indexer SHALL classify every created or updated listing through ai's 
 - **GIVEN** a seller publishes a listing titled "Tai nghe Bluetooth 5.3 chống ồn ANC sạc nhanh 65W GaN"
 - **WHEN** the listing event has been indexed
 - **THEN** `SearchListings` with the filter `tag.connectivity` = `bluetooth-5-3` returns the listing, and the same search with `tag.connectivity` = `wifi-6` does not.
+- **VERIFIED BY**: `contexts/catalog/search/internal/taxonomy/classifier_test.go` `TestClassify_SendsServicePrincipalAndMapsVariants`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_IndexesClassifiedTagsAndSkus`; `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_TagFilterAndCombinedWithSku`; `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_classify_tags_without_variants_returns_spu_tags`
 
 #### Scenario: Classifier Outage Does Not Block Indexing
 
@@ -103,6 +104,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 - **GIVEN** published listings with different variant colors indexed for a keyword
 - **WHEN** a buyer opens `/search` for that keyword and selects the `xanh-navy` bucket of the color facet
 - **THEN** the URL contains `sku.color=xanh-navy`, only listings with an in-stock navy variant remain, and the selected value is shown as an active filter chip.
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `toggles a value in the URL: a second value is added, a selected one removed`, `apps/buyer/src/features/search/data.test.ts` `sku.color and tag.* from the URL reach the gateway request`, `apps/buyer/src/lib/gateway/search.test.ts` `sends tag.* / sku.* selections as comma-joined request filters`, `apps/buyer/src/lib/gateway/search.test.ts` `maps facets.tags and facets.skus (bigint counts) and an empty response`, `apps/buyer/src/features/search/ActiveFilters.test.tsx` `shows one removable chip per selected tag value and a clear-all link`, `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_IndexesClassifiedTagsAndSkus`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_FacetsCountListingsAndOnlyInStockVariants`
 
 ### Requirement: Tag Classification Is Internal
 
@@ -112,6 +114,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 
 - **WHEN** an anonymous caller and a signed-in buyer call `/platform.ai.v1.AIService/ClassifyTags` through the gateway
 - **THEN** both calls fail with `unimplemented` (HTTP 501) and no classification is returned.
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 ### Requirement: Tag routes require an authenticated principal
 
@@ -139,6 +142,7 @@ Every tag route of ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hierarchy
 
 - **WHEN** an admin principal explores a batch and promotes the discovered candidate
 - **THEN** both answer 200 and the tag is promoted and canonical
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_explore_then_promote_then_list`; `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_admin_key_gets_all_routes`; `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_service_key_gets_only_the_read_routes`
 
 #### Scenario: Admin access needs an admin key, and placeholder keys are refused in production
 

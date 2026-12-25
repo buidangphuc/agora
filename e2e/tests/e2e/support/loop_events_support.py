@@ -73,10 +73,6 @@ def start_beacon_recording(world) -> list[dict]:  # noqa: ANN001
     return beacons
 
 
-def recorded_session_ids(world) -> set[str]:  # noqa: ANN001
-    return {b["sessionId"] for b in world.state.extra.get("loop_beacons", []) if b.get("sessionId")}
-
-
 def datalayer_entries(page, name: str) -> list[dict]:  # noqa: ANN001
     """Entries of window.dataLayer whose `event` equals `name`."""
     entries = page.evaluate(

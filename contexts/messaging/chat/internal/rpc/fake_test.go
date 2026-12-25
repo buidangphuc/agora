@@ -82,6 +82,10 @@ type fakeRepo struct {
 	failList    error
 	failSave    error
 	failThread  error
+	failCreate  error
+	failMsgs    error
+	failSearch  error
+	failRead    error
 }
 
 func newFakeRepo() *fakeRepo {
@@ -147,6 +151,9 @@ func (r *fakeRepo) lastSearchCall() pageCall { return r.lastCall(&r.searchCalls)
 func (r *fakeRepo) GetOrCreateThread(_ context.Context, buyerID, sellerID, listingID, listingTitle, listingImage string) (store.ChatThread, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failCreate != nil {
+		return store.ChatThread{}, r.failCreate
+	}
 	for _, t := range r.threads {
 		if t.BuyerID == buyerID && t.SellerID == sellerID && t.ListingID == listingID {
 			return t, nil
@@ -237,6 +244,9 @@ func (r *fakeRepo) SaveMessage(ctx context.Context, msg store.ChatMessage) (stor
 func (r *fakeRepo) GetThreadMessages(_ context.Context, threadID string, offset, limit int) ([]store.ChatMessage, int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failMsgs != nil {
+		return nil, 0, r.failMsgs
+	}
 	r.msgCalls = append(r.msgCalls, pageCall{offset, limit})
 	msgs := r.messages[threadID]
 	return window(msgs, offset, limit), int64(len(msgs)), nil
@@ -245,6 +255,9 @@ func (r *fakeRepo) GetThreadMessages(_ context.Context, threadID string, offset,
 func (r *fakeRepo) SearchMessages(_ context.Context, userID, query string, offset, limit int) ([]store.ChatMessage, int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failSearch != nil {
+		return nil, 0, r.failSearch
+	}
 	r.searchCalls = append(r.searchCalls, pageCall{offset, limit})
 	q := strings.ToLower(query)
 	var out []store.ChatMessage
@@ -264,6 +277,9 @@ func (r *fakeRepo) SearchMessages(_ context.Context, userID, query string, offse
 func (r *fakeRepo) MarkThreadRead(_ context.Context, threadID, userID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.failRead != nil {
+		return r.failRead
+	}
 	for i, t := range r.threads {
 		if t.ID != threadID {
 			continue

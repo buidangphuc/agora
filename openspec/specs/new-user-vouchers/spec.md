@@ -12,7 +12,7 @@ Gives each new account exactly one welcome voucher, whose value depends on the r
 #### Scenario: Registration without a referral code issues the welcome voucher
 - **WHEN** `UserRegistered{user_id: U, referral_code: ""}` is consumed
 - **THEN** within 10 s (the e2e polls every 500 ms and fails at 10 s) `ListMyVouchers` for U returns exactly one voucher with kind VOUCHER_KIND_NEW_USER, discount_value 20000, min_spend 100000, quota 1, per_user_limit 1, `ends_at - starts_at` = 336h
-- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/new_user_vouchers.feature` `Registration without a referral code issues the welcome voucher`; unit `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestEmptyCodeIssuesWelcome`
+- **VERIFIED BY**: `contexts/identity/identity/internal/events/userregistered_test.go` `TestBuildUserRegisteredEnvelopeEmptyCode`; `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestEmptyCodeIssuesWelcome`, `TestRedeliveryIdempotent`
 
 #### Scenario: Non-empty code waits for the verdict, then an attributed verdict issues the invited voucher
 - **WHEN** `UserRegistered{user_id: U, referral_code: "C"}` is consumed and no voucher exists, then 5 s later `ReferralAttributed{referee_id: U}` is consumed
@@ -22,7 +22,7 @@ Gives each new account exactly one welcome voucher, whose value depends on the r
 #### Scenario: A rejected referral falls back to the welcome voucher
 - **WHEN** `UserRegistered{user_id: U, referral_code: "C"}` and then `ReferralRejected{referee_id: U, reason: UNKNOWN_CODE}` are consumed
 - **THEN** U owns exactly one VOUCHER_KIND_NEW_USER voucher with discount_value 20000
-- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/new_user_vouchers.feature` `A rejected referral falls back to the welcome voucher`; unit `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestRejectedGetsWelcome`
+- **VERIFIED BY**: `contexts/growth/referral/internal/consumer/identity_test.go` `TestUserRegisteredUnknownCode`; `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestRejectedGetsWelcome`, `TestRejectedBeforeRegistration`; `contexts/growth/referral/internal/events/relayer_test.go` `TestRelayerPublishesReferralEvents`
 
 #### Scenario: A verdict that arrives before the registration event is used
 - **WHEN** `ReferralAttributed{referee_id: U}` is consumed first and `UserRegistered{user_id: U, referral_code: "C"}` second
@@ -35,9 +35,9 @@ Gives each new account exactly one welcome voucher, whose value depends on the r
 - **VERIFIED BY**: unit `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestRedeliveryIdempotent`, `TestLateVerdictIgnored`; Postgres `contexts/growth/promotion/internal/store/migration_test.go` `TestNewUserUniqueIndex`
 
 #### Scenario: Missing verdict falls back to the welcome voucher after the timeout
-- **WHEN** `UserRegistered{user_id: U, referral_code: "C"}` is consumed, no verdict arrives, and `NEW_USER_VERDICT_TIMEOUT` (30m; 2s in the e2e override) elapses, then `ReferralAttributed{referee_id: U}` arrives
+- **WHEN** `UserRegistered{user_id: U, referral_code: "C"}` is consumed, no verdict arrives, and `NEW_USER_VERDICT_TIMEOUT` (30m) elapses, then `ReferralAttributed{referee_id: U}` arrives
 - **THEN** U owns exactly one voucher with discount_value 20000 issued no later than timeout + 2 x sweep interval after the registration, and the late verdict changes nothing (still one voucher, 20000)
-- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/new_user_vouchers.feature` `Missing verdict falls back to the welcome voucher after the timeout`; unit `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestVerdictTimeoutFallback`, `TestLateAttributedDoesNotUpgrade`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/newuser_test.go` `TestVerdictTimeoutFallback`, `TestSweeperTimeoutBoundary`, `TestLateAttributedDoesNotUpgrade`; `contexts/growth/promotion/internal/app/verdict_timeout_test.go` `TestRunIssuesTheWelcomeVoucherAfterTheVerdictTimeout`
 
 #### Scenario: One tick before the timeout nothing is issued
 - **WHEN** the sweeper runs while a pending row is 1 s younger than `NEW_USER_VERDICT_TIMEOUT`

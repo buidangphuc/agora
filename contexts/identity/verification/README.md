@@ -21,7 +21,7 @@ Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-t
 
 | RPC | Request -> response | Authorization | Errors |
 |---|---|---|---|
-| `SubmitKyc` | `doc_type`, `doc_ref`, `additional_doc_refs` (1..3 keys from `CreateKycUploadUrl`) -> `id`, `status` (`PENDING`) | USER principal. Owner is the principal id, never the body. Each key must be the caller's unused grant with an uploaded object matching its type and size; earlier submissions get `superseded_at`. | `Unauthenticated` (none/anonymous), `PermissionDenied` (service principal), `InvalidArgument` (blank `doc_type`/`doc_ref`, more than 3 docs, unknown/foreign/used key), `FailedPrecondition` (expired grant, object missing or mismatching) |
+| `SubmitKyc` | `doc_type`, `doc_ref`, `additional_doc_refs` (1..3 keys from `CreateKycUploadUrl`) -> `id`, `status` (`PENDING`) | USER principal. Owner is the principal id, never the body. Each key must be the caller's unused grant with an uploaded object matching its type and size; earlier submissions get `superseded_at`; submissions of one user commit one after another. | `Unauthenticated` (none/anonymous), `PermissionDenied` (service principal), `InvalidArgument` (blank `doc_type`/`doc_ref`, more than 3 docs, unknown/foreign/used key), `FailedPrecondition` (expired grant, object missing or mismatching) |
 | `GetVerificationStatus` | `user_id` -> `status`, `badge`, `reject_reason_code` | Empty or own `user_id`: USER principal only. Any other `user_id`: `admin` scope, or a service principal with `verification.read` (no `reject_reason_code`). | `Unauthenticated`, `PermissionDenied` |
 | `CreateKycUploadUrl` | `content_type`, `size_bytes` -> presigned PUT `upload_url`, `doc_ref`, `expires_at` | USER principal; at most 10 open grants (`maxOpenGrants`) | `Unauthenticated`, `PermissionDenied`, `InvalidArgument`, `ResourceExhausted` |
 | `ListKycSubmissions` | `status`, cursor, page size -> submissions (oldest first) | `admin` scope | `Unauthenticated`, `PermissionDenied`, `InvalidArgument` |
@@ -52,7 +52,9 @@ before it issues the URL. Submit and status do not depend on `audit`.
 ## Events
 
 Consumes `identity.events` (group `verification.identity`): `UserErased` deletes the user's
-KYC objects first, then their submissions, documents and upload grants in one transaction. A
+KYC objects first, then their submissions and documents in one transaction. The upload grants lose their
+owner and count as unused, so the abandoned-grant sweep below also deletes an object uploaded later through
+a URL that was still valid. A
 storage outage returns a retryable error; a malformed event is permanent. Dead letters go to
 `identity.events.verification.dlq`. Other event types are ignored. Publishes nothing.
 
@@ -135,10 +137,9 @@ Lint config comes from `packages/go/.golangci.yml`.
 
 ## Spec and verification
 
-- `FEATURES.yaml` (in this directory) has 128 features: 15 `automated` (self-approval, approval, rejection, KYC documents and audit
-  scenarios) and 113 `not-testable` unit-level entries.
-- E2E coverage: `verification_access.feature` and `verification_kyc_audit.feature` in
-  `e2e/tests/e2e/features/services/`, and `e2e/tests/e2e/features/verification/kyc_documents.feature`.
+- `FEATURES.yaml` (in this directory) has 132 features: 7 `automated` (a refused review, the public badge, the audited document and
+  erasure) and 125 `not-testable` entries.
+- E2E coverage: `e2e/tests/e2e/features/services/verification_kyc_audit.feature` and `e2e/tests/e2e/features/verification/kyc_documents.feature`.
   Verify with `make -C e2e features-check`, and for a change
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.

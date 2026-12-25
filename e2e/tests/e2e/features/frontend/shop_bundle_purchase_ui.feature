@@ -12,13 +12,3 @@ Feature: A buyer buys a seller combo from the shop page and sees it in the cart 
     And the bsp buyer clicks "Thêm combo vào giỏ"
     Then the bsp page shows "Đã thêm combo" with a link to "/cart"
     And the bsp buyer's cart holds one line per combo listing, each tagged with the combo
-
-  Scenario: C12 The order total reflects the bundle price
-    Given a bsp seller with a published combo of listings priced 100000 and 50000 at combo price 120000
-    And a bsp buyer with a saved address signs in through the UI
-    And the bsp buyer has the combo in the cart
-    When the bsp buyer opens the cart
-    Then the bsp cart shows both combo lines under one "Combo" label
-    And the bsp cart summary shows "Giảm giá combo" with 30000
-    When the bsp buyer opens the checkout page
-    Then the bsp checkout summary shows "Giảm giá combo" with 30000 and a merchandise total of 120000

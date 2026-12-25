@@ -1,0 +1,21 @@
+{
+  "envelope": {
+    "eventId": "85f99e20-3b74-54c8-9c54-69b06a64f9bd",
+    "type": "platform.chat.v1.ChatMessage",
+    "occurredAt": "2023-11-14T22:13:20Z",
+    "requestId": "r1",
+    "principal": { "id": "seller-1", "type": "PRINCIPAL_TYPE_USER" }
+  },
+  "payload": {
+    "id": "m1",
+    "threadId": "t1",
+    "senderId": "seller-1",
+    "senderName": "Shop One",
+    "recipientId": "buyer-1",
+    "sellerId": "seller-1",
+    "content": "Dạ còn hàng bạn nhé",
+    "createdAt": "2023-11-14T22:13:20Z",
+    "messageType": "MESSAGE_TYPE_LISTING_CARD",
+    "listingId": "l1"
+  }
+}

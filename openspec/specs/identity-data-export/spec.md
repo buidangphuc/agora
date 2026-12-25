@@ -16,7 +16,7 @@ from data `identity` holds for that user, with `content_type` `application/json;
 - **WHEN** a buyer who has 2 addresses, 3 sessions, 5 login events and 4 consent records calls `ExportMyData`
 - **THEN** the response is OK and the JSON holds 2 `addresses`, 3 `sessions`, 5 `login_history` events, 4 `consents` and `account.user_id` equal to the caller's id
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/export_test.go` `TestExportMyDataListsAllRecords`
-- **VERIFIED BY**: `e2e/tests/e2e/features/identity/data_export.feature` `Export lists every identity-held record of the caller`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/export_pg_test.go` `TestExportStoreE1ListsAllRecordsNewestFirst`; `edge/gateway/internal/edge/privacy_export_test.go` `TestExportMyDataSetsNoStore`
 
 #### Scenario: E2 Export never contains credentials
 - **WHEN** a user with a password, a live refresh token and an unused handoff code calls `ExportMyData`

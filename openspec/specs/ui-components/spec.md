@@ -22,6 +22,7 @@ visible only for keyboard focus); disabled (native `disabled` where the element 
 - **WHEN** a `Button` labelled "Thêm vào giỏ" is rendered with `isLoading` after being rendered without it
 - **THEN** its rendered width is unchanged, it shows a spinner, `aria-busy` is `true`, and a click does not
   call `onClick`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Button.test.tsx` `a loading button shows a spinner, keeps its label and blocks clicks`, `packages/web/ui/src/adapters/Button.test.tsx` `a loading submit button does not submit its form`, `packages/web/ui/src/ui.test.tsx` `keeps the label in layout under the spinner so the width does not change`
 
 #### Scenario: Disabled is announced and inert
 
@@ -53,6 +54,7 @@ retry action when given an error.
 
 - **WHEN** a `Statistic` switches from `loading` to a value
 - **THEN** the element's bounding box height is unchanged
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Statistic.test.tsx` `a loading statistic keeps the same fixed-height rows as the loaded one`
 
 ### Requirement: The existing primitives meet the contract
 

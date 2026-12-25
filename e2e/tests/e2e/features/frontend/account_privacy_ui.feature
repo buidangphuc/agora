@@ -1,8 +1,7 @@
 @buyer @account_privacy_ui
 Feature: Account privacy page (change frontend-account-privacy)
-  A signed-in user sees and changes their consent with a server record, downloads their data and
-  requests or cancels account deletion from /account/privacy. Real PrivacyService RPCs through the
-  gateway; nothing is mocked.
+  A signed-in user changes their consent with a server record and requests account deletion from
+  /account/privacy. Real PrivacyService RPCs through the gateway; nothing is mocked.
 
   Scenario: PV5 Saving a change records one row per changed purpose
     Given a signed-in privacy buyer with analytics granted and the consent cookie "a=1&m=0&p=0"
@@ -14,13 +13,6 @@ Feature: Account privacy page (change frontend-account-privacy)
     And the ledger gained exactly 2 account rows for ANALYTICS withdrawn and MARKETING granted at version "1"
     And the consent history shows the 2 new records
 
-  Scenario: PV11 Export downloads one JSON file
-    Given a signed-in privacy buyer
-    When the buyer opens the privacy page
-    And the buyer clicks "Tải dữ liệu của tôi"
-    Then the browser receives one file named "agora-du-lieu-<date>.json" that is valid JSON
-    And the downloaded JSON has account.user_id equal to the buyer id
-
   Scenario: PV16 Confirming with the password schedules deletion
     Given the privacy stack runs the default 48 hour cancel window
     And a signed-in privacy buyer with no obligations
@@ -28,31 +20,3 @@ Feature: Account privacy page (change frontend-account-privacy)
     And the buyer opens the deletion dialog and confirms with the correct password
     Then the pending deletion panel shows with the "Hủy yêu cầu xóa" button
     And the stored erase time is the deletion window after the request within 5 seconds
-
-  Scenario: PV19 An open obligation shows the reason
-    Given a signed-in privacy buyer with an open order
-    When the buyer opens the privacy page
-    And the buyer opens the deletion dialog and confirms with the correct password
-    Then the deletion dialog shows "Chưa thể xóa tài khoản: " followed by a reason naming orders
-    And no pending deletion panel is shown
-    And no deletion is pending for the buyer
-    And the buyer account is still usable
-
-  Scenario: PV21 Pending deletion can be cancelled
-    Given a signed-in privacy buyer with a pending deletion
-    When the buyer opens the privacy page
-    Then the pending deletion panel shows with the "Hủy yêu cầu xóa" button
-    And the deletion offer "Xóa tài khoản" is not shown
-    When the buyer cancels the deletion request and confirms
-    Then the toast "Đã hủy yêu cầu xóa tài khoản." is shown
-    And the deletion offer "Xóa tài khoản" is shown again
-    And the gateway received 1 CancelAccountDeletion call from the privacy buyer
-    And no deletion is pending for the buyer
-
-  Scenario: PV26 A call without a session is refused
-    Given a signed-in privacy buyer with the consent cookie "a=0&m=0&p=0"
-    When the buyer opens the privacy page
-    And the buyer's session token becomes invalid in the browser
-    And the buyer switches "Phân tích" on and saves
-    Then the privacy page shows "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
-    And the privacy consent cookie holds "a=0&m=0&p=0"

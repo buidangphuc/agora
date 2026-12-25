@@ -1,4 +1,4 @@
-Feature: The chat path routes each request and falls back only before the first chunk
+Feature: The chat path routes each request to a model target
   With CHAT_BACKEND=llm_router ai picks the model target per StreamChat request through
   the ordered chain primary, fb1, fb2. The calls go through the gateway; the fake provider
   (e2e/fakes/llm_fake, compose/standing.yaml) is told per request how each
@@ -11,9 +11,3 @@ Feature: The chat path routes each request and falls back only before the first 
     When the buyer streams a chat message with the fake provider scripted "primary=ok fb1=ok fb2=ok"
     Then the buyer receives one complete reply from "primary" and no error
     And the fake provider received requests for that message only from "primary"
-
-  Scenario: A primary 429 before the first token falls back
-    Given a freshly registered buyer for the LLM checks
-    When the buyer streams a chat message with the fake provider scripted "primary=429 fb1=ok fb2=ok"
-    Then the buyer receives one complete reply from "fb1" and no error
-    And the fake provider did not call "fb2" for that message

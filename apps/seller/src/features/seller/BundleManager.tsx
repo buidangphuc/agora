@@ -32,6 +32,9 @@ export function validateBundle(
   if (!title.trim()) errors.title = "Nhập tên combo.";
   if (selected < 2) errors.items = "Chọn ít nhất 2 sản phẩm cho combo.";
   if (!(price > 0)) errors.price = "Giá combo phải lớn hơn 0.";
+  else if (!Number.isSafeInteger(price)) {
+    errors.price = "Giá combo phải là số nguyên.";
+  }
   return errors;
 }
 

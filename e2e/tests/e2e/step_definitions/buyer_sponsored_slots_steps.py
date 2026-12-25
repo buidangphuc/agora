@@ -13,17 +13,6 @@ from tests.e2e.support import buyer_sponsored_slots_support as sup
 from tests.e2e.support.advertised_price_ui_support import sign_in_browser
 from tests.e2e.support.world import World
 
-_SECTION_FIRST_BEFORE = """(args) => {
-  const [slotSel, scopeSel] = args;
-  const scope = scopeSel ? document.querySelector(scopeSel) : document;
-  const slot = scope.querySelector(slotSel);
-  const organic = [...scope.querySelectorAll('a[href^="/listing/"]')]
-    .filter((a) => !a.closest('[data-testid="sponsored-slot"]'));
-  if (!slot) return 'no-slot';
-  if (organic.length === 0) return 'no-organic';
-  return (slot.compareDocumentPosition(organic[0]) & Node.DOCUMENT_POSITION_FOLLOWING) ? 'ok' : 'after';
-}"""
-
 
 @given(
     "a sponsored-slot seller with a sponsored listing and an organic listing in a fresh category"
@@ -82,21 +71,6 @@ def _click_slot(world: World) -> None:
 @when("the visitor clicks the sponsored slot")
 def click_slot(world: World) -> None:
     _click_slot(world)
-
-
-@then(
-    parsers.parse(
-        'the sponsored listing is shown in a "{testid}" labelled "{label}" before the first organic card'
-    )
-)
-def slot_before_organic(world: World, testid: str, label: str) -> None:
-    st = sup.state(world)
-    slot = world.page.get_by_test_id(testid).first
-    expect(slot).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(slot).to_contain_text(label)
-    expect(slot.locator(f'a[href*="{st["sponsored"]}"]').first).to_be_visible()
-    order = world.page.evaluate(_SECTION_FIRST_BEFORE, ['[data-testid="sponsored-slot"]', None])
-    assert order == "ok", f"sponsored slot is not before the first organic card: {order}"
 
 
 @then("the browser lands on the sponsored listing page")

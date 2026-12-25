@@ -23,16 +23,11 @@ from tests.e2e.support.world import World
 PREVIEW_PATH = "/platform.order.v1.OrderService/PreviewCheckout"
 PAYMENT_PATH = "/platform.payment.v1.PaymentService/"
 MOMO = "PAYMENT_METHOD_MOCK_MOMO"
-COD = "PAYMENT_METHOD_COD"
 HCM = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 def ctx(world: World) -> dict[str, Any]:
     return world.state.extra.setdefault("cc", {})
-
-
-def vnd(amount: int) -> str:
-    return f"{amount:,}".replace(",", ".")
 
 
 def fresh_code(prefix: str) -> str:

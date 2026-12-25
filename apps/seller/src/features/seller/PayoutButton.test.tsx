@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   fireEvent,
   render,
@@ -335,5 +336,26 @@ describe("validatePayoutAmount", () => {
     expect(validatePayoutAmount("0", 1000)).not.toBeNull();
     expect(validatePayoutAmount("1.5", 1000)).not.toBeNull();
     expect(validatePayoutAmount("1001", 1000)).not.toBeNull();
+  });
+});
+
+describe("PayoutButton accessibility", () => {
+  it("the dialog with refused fields and a failed request has no axe violations", async () => {
+    vi.mocked(requestPayoutAction).mockResolvedValue({
+      ok: false,
+      error: "Từ chối",
+    });
+    render(<PayoutButton sellerId="s1" balance={1000} />);
+    openAndFill();
+    confirm();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Từ chối");
+    fireEvent.change(screen.getByLabelText(/Số tiền/), {
+      target: { value: "2000" },
+    });
+    fireEvent.change(screen.getByLabelText(/Số tài khoản/), {
+      target: { value: "12" },
+    });
+    expect(document.querySelectorAll("[aria-invalid=true]")).toHaveLength(2);
+    expect(await violations(document.body)).toEqual([]);
   });
 });

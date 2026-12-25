@@ -9,7 +9,6 @@ add-ga4-export-import serves the RPC. Login steps live in common_steps.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -38,13 +37,7 @@ def _payload_fields(raw: bytes) -> list[tuple[int, int, Any]]:
 
 # ── old producer path ────────────────────────────────────────────────────
 # ── GetChannelFunnel ─────────────────────────────────────────────────────
-def _ts(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _call(world: World, body: dict) -> httpx.Response:
     return world.service_factory.analytics.send("POST", _FUNNEL, json_body=body)
-
-
-def _total(resp: httpx.Response, field: str) -> int:
-    return sum(int(r.get(field, 0)) for r in resp.json().get("rows", []))

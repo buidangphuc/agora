@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   fireEvent,
   render,
@@ -130,6 +131,39 @@ describe("BundleManager", () => {
   });
 });
 
+describe("whole dong amounts", () => {
+  const type = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it("names a fraction in the combo price and sends nothing", async () => {
+    render(<BundleManager bundles={[]} />);
+    type(/Tên combo/, "X");
+    type(/Giá combo/, "100.5");
+    await pick("Áo");
+    await pick("Quần");
+    fireEvent.click(screen.getByRole("button", { name: "Tạo combo" }));
+    expect(screen.getByLabelText(/Giá combo/)).toHaveAccessibleDescription(
+      "Giá combo phải là số nguyên.",
+    );
+    expect(createBundleAction).not.toHaveBeenCalled();
+  });
+
+  it("names a fraction in the ad budget and in the bid and sends nothing", async () => {
+    render(<AdCampaignForm />);
+    await pick("Áo");
+    type(/Ngân sách/, "5000.5");
+    type(/Giá thầu/, "500.5");
+    fireEvent.click(screen.getByRole("button", { name: "Chạy quảng cáo" }));
+    expect(screen.getByLabelText(/Ngân sách/)).toHaveAccessibleDescription(
+      "Ngân sách phải là số nguyên.",
+    );
+    expect(screen.getByLabelText(/Giá thầu/)).toHaveAccessibleDescription(
+      "Giá thầu phải là số nguyên.",
+    );
+    expect(createAdCampaignAction).not.toHaveBeenCalled();
+  });
+});
+
 describe("AdCampaignForm", () => {
   it("validates budget and bid inline", () => {
     render(<AdCampaignForm />);
@@ -215,5 +249,21 @@ describe("AdCampaignForm", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("Hết ngân sách"),
     );
     expect(toastError).toHaveBeenCalledWith("Hết ngân sách");
+  });
+});
+
+describe("combo and ad form accessibility", () => {
+  it("a refused combo has no axe violations", async () => {
+    render(<BundleManager bundles={[]} />);
+    await screen.findByLabelText("Áo");
+    fireEvent.click(screen.getByRole("button", { name: "Tạo combo" }));
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("a refused ad campaign has no axe violations", async () => {
+    render(<AdCampaignForm />);
+    await screen.findByLabelText("Áo");
+    fireEvent.click(screen.getByRole("button", { name: "Chạy quảng cáo" }));
+    expect(await violations(document.body)).toEqual([]);
   });
 });

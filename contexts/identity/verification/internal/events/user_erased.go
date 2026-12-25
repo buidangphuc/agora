@@ -63,7 +63,7 @@ func (c *UserErasedConsumer) erase(ctx context.Context, user string) error {
 			return fmt.Errorf("delete object: %w", err)
 		}
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM kyc_upload_grants WHERE user_id = $1`, user); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE kyc_upload_grants SET user_id = '', used_at = NULL WHERE user_id = $1`, user); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM kyc_submissions WHERE user_id = $1`, user); err != nil {

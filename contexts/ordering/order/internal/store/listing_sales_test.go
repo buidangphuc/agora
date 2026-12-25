@@ -260,6 +260,14 @@ func TestListingSales_CancelFromPaidSubtractsOrderQuantity(t *testing.T) {
 	}
 }
 
+func TestListingSales_ReturningToTheValueOfTheSameOrderIsPublishedAgain(t *testing.T) {
+	r := newSalesRig(t)
+	first := r.paidOrder(line{"L", 3})
+	r.paidOrder(line{"L", 3})
+	r.mustCancel(first.ID)
+	r.wantSold("L", 3, 3, 6, 3)
+}
+
 func TestListingSales_CancelFromPendingChangesNothing(t *testing.T) {
 	r := newSalesRig(t)
 	r.paidOrder(line{"L", 5})

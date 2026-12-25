@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/chat"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -568,6 +570,56 @@ func TestNextCursorIsNextPageNumber(t *testing.T) {
 	}
 }
 
+func TestAPageThatEndsAtTheTotalHasNoNextCursor(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		total  int
+		cursor string
+		size   int32
+		rows   int
+		next   string
+	}{
+		{"second page ends at the total", 100, "2", 50, 50, ""},
+		{"first page ends at the total", 50, "", 50, 50, ""},
+		{"one row is left", 51, "", 50, 50, "2"},
+		{"no rows", 0, "", 50, 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, repo := setup(t)
+			seedMessageThread(repo, tc.total)
+			req := &commonv1.PageRequest{Cursor: tc.cursor, PageSize: tc.size}
+			search, err := h.SearchMessages(userCtx("buyer-1"), &chatv1.SearchMessagesRequest{Query: "m-", Page: req})
+			if err != nil {
+				t.Fatal(err)
+			}
+			read := getMsgs(t, h, tc.cursor, tc.size)
+			for rpcName, got := range map[string]interface {
+				GetMessages() []*chatv1.ChatMessage
+				GetPage() *commonv1.PageResponse
+			}{"GetThreadMessages": read, "SearchMessages": search} {
+				if len(got.GetMessages()) != tc.rows || got.GetPage().GetNextCursor() != tc.next || got.GetPage().GetTotal() != int64(tc.total) {
+					t.Errorf("%s: rows=%d next=%q total=%d, want %d, %q and %d", rpcName, len(got.GetMessages()),
+						got.GetPage().GetNextCursor(), got.GetPage().GetTotal(), tc.rows, tc.next, tc.total)
+				}
+			}
+		})
+	}
+}
+
+func TestADefaultThreadPageThatEndsAtTheTotalHasNoNextCursor(t *testing.T) {
+	h, repo := setup(t)
+	for i := 0; i < 20; i++ {
+		repo.seedThread(fmt.Sprintf("th-%03d", i), "u-1", fmt.Sprintf("s-%03d", i))
+	}
+	res, err := h.ListThreads(userCtx("u-1"), &chatv1.ListThreadsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.GetThreads()) != 20 || res.GetPage().GetNextCursor() != "" {
+		t.Fatalf("rows=%d next=%q, want 20 and no cursor", len(res.GetThreads()), res.GetPage().GetNextCursor())
+	}
+}
+
 // Scenario: Bad cursor and negative page size fall back
 func TestBadCursorAndNegativePageSizeFallBack(t *testing.T) {
 	h, repo := setup(t)
@@ -756,6 +808,44 @@ func TestChatHandler_ListThreads(t *testing.T) {
 	buyer, err := h.ListThreads(userCtx("buyer-1"), &chatv1.ListThreadsRequest{})
 	if err != nil || len(buyer.GetThreads()) != 2 || buyer.GetPage().GetTotal() != 2 {
 		t.Fatalf("buyer res=%v err=%v", buyer, err)
+	}
+}
+
+func TestAThreadWithoutMessagesHasNoLastMessage(t *testing.T) {
+	h, _ := setup(t)
+	res, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: "l-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th := res.GetThread(); th.GetLastMessageAt() != nil || th.GetLastMessageText() != "" {
+		t.Fatalf("last message = %v %q, want none", th.GetLastMessageAt(), th.GetLastMessageText())
+	}
+}
+
+func TestEveryThreadTimeAndUnreadCountHasItsOwnField(t *testing.T) {
+	h, repo := setup(t)
+	created := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
+	last, updated := created.Add(30*time.Minute), created.Add(time.Hour)
+	repo.threads = []store.ChatThread{{
+		ID: "t-1", BuyerID: "buyer-1", SellerID: "seller-1", LastMessageAt: &last,
+		UnreadCountBuyer: 3, UnreadCountSeller: 5, CreatedAt: created, UpdatedAt: updated,
+	}}
+	res, err := h.ListThreads(userCtx("buyer-1"), &chatv1.ListThreadsRequest{})
+	if err != nil || len(res.GetThreads()) != 1 {
+		t.Fatalf("threads = %v, error = %v, want one thread", res.GetThreads(), err)
+	}
+	th := res.GetThreads()[0]
+	for field, got := range map[string][2]time.Time{
+		"created_at":      {th.GetCreatedAt().AsTime(), created},
+		"updated_at":      {th.GetUpdatedAt().AsTime(), updated},
+		"last_message_at": {th.GetLastMessageAt().AsTime(), last},
+	} {
+		if !got[0].Equal(got[1]) {
+			t.Errorf("%s = %v, want %v", field, got[0], got[1])
+		}
+	}
+	if th.GetUnreadCountBuyer() != 3 || th.GetUnreadCountSeller() != 5 {
+		t.Errorf("unread buyer = %d seller = %d, want 3 and 5", th.GetUnreadCountBuyer(), th.GetUnreadCountSeller())
 	}
 }
 

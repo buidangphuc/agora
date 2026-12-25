@@ -12,7 +12,7 @@ A long-running `python -m recsys.erasure` process SHALL consume `identity.events
 #### Scenario: AUE-19 Recommendation and nearline keys are removed
 - **WHEN** a `UserErased` for U arrives while Redis holds U's keys under two generations, the legacy key and both nearline keys, and Qdrant holds U's vector in the serving user collection
 - **THEN** within 60 s zero Redis keys and zero Qdrant points contain U's id, and V's keys and points are unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-19 Recommendation and nearline keys are removed`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure.py` `test_aue19_user_keys_and_points_removed_and_other_user_untouched`; `contexts/ai/recsys/tests/test_erasure.py` `test_aue19_prefix_sharing_id_is_not_deleted`; `contexts/ai/recsys/tests/test_erasure_stores.py` `test_erasing_a_user_leaves_every_other_user_in_the_real_stores`
 
 #### Scenario: AUE-20 Redis or Qdrant failure exits without commit
 - **WHEN** Redis or Qdrant is unreachable while handling the event
@@ -123,5 +123,5 @@ The local stack SHALL create the topics `identity.events.analytics.dlq`, `identi
 
 #### Scenario: AUE-34 A missing DLQ topic stops the consumer
 - **WHEN** a consumer starts and its DLQ topic is absent
-- **THEN** the topic-init job has created it before the consumer service becomes healthy, otherwise the service exits non-zero rather than running without a DLQ
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-34 A missing DLQ topic stops the consumer`
+- **THEN** the topic-init job has created it before the consumer service becomes healthy, otherwise the service exits non-zero or commits no offset until the topic exists, so no record is lost without a DLQ
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure_compose.py` `test_aue33_topic_init_creates_the_three_dlq_topics`; `contexts/ai/recsys/tests/test_erasure_compose.py` `test_aue34_consumers_wait_for_topic_init`; `contexts/ai/recsys/tests/test_erasure_compose.py` `test_aue34_recsys_erasure_waits_for_topic_init_and_is_non_root`; `contexts/ai/recsys/tests/test_erasure_stores.py` `test_aue34_a_poison_record_without_a_dlq_topic_stops_the_process_and_is_replayed`; `contexts/ai/ai/tests/integration/test_erasure_missing_dlq.py` `test_aue34_a_poison_record_without_a_dlq_topic_is_never_committed`; `contexts/analytics/analytics/internal/app/erasure_missing_dlq_test.go` `TestErasureConsumerPassesNoRecordWhileItsDLQTopicIsMissing`

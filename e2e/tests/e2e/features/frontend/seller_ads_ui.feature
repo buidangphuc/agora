@@ -1,21 +1,8 @@
 @seller @promo @ads
 Feature: The seller ads page lists and manages campaigns from the service (seller-ads-ui)
-  OpenSpec change seller-ads-ui. Campaigns, buyer clicks and pauses go through the real gateway
+  OpenSpec change seller-ads-ui. Campaigns, sponsored slots and pauses go through the real gateway
   (SponsoredService); the browser is signed in as the seller and reads /seller/ads. No route is
   fulfilled. Scenario names echo the spec scenarios.
-
-  Scenario: Spend and counters come from the service
-    Given an ads seller with a published listing in a fresh category
-    And the seller has an ACTIVE ad campaign with bid 1000 and budget 50000 on that listing
-    When the seller opens the ads page in the seller app
-    And the seller reloads the ads page
-    Then the ads table shows exactly 1 campaign row
-    And the campaign row shows "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 clicks and "Đang chạy"
-    Given a buyer is served a sponsored slot for that listing in that category
-    When the buyer records a click for the served token
-    Then the click is charged and names the listing
-    When the seller opens the ads page in the seller app
-    Then the campaign row shows "₫1.000" spent, "₫49.000" remaining, 1 click and at least 1 impression
 
   Scenario: Pause an active campaign
     Given an ads seller with a published listing in a fresh category

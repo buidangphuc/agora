@@ -12,7 +12,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Two shops are quoted per group, not as one total
 - **WHEN** a buyer with an address in Đà Nẵng previews a selection of one 300000 line from shop A and one 300000 line from shop B
 - **THEN** the response holds two groups, each with items_subtotal 300000, shipping_fee 35000 and is_free_shipping false, and total_amount 670000
-- **VERIFIED BY**: e2e `features/order/multishop_checkout.feature` "Multishop checkout: Two shops are quoted per group, not as one total"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/checkoutquote_test.go` `TestQuoteCheckoutFreeShippingPerGroup`; `contexts/ordering/order/internal/order/checkoutquote_test.go` `TestQuoteCheckoutTableTotalsInvariant`; `contexts/ordering/order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
 
 #### Scenario: Multishop checkout: Free shipping is decided per group
 - **WHEN** a buyer previews a selection of 600000 from shop A and 100000 from shop B
@@ -22,7 +22,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview totals equal the placed orders
 - **WHEN** a buyer previews a two-shop selection and then places the same selection with the same addresses and vouchers
 - **THEN** the preview total_amount equals the sum of the two placed orders' total_amount
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Each shop voucher discounts its own group`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_matches_orders_test.go` `TestPreviewTotalEqualsPlacedOrders_MultishopCheckout`
 
 #### Scenario: Multishop checkout: Preview reserves nothing
 - **WHEN** a buyer previews a two-shop selection that carries a shop voucher
@@ -87,11 +87,11 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview is reachable through the gateway for a signed-in buyer
 - **WHEN** a signed-in buyer calls PreviewCheckout through the gateway, and an anonymous visitor makes the same call
 - **THEN** the buyer receives the quote and the anonymous call is rejected as unauthenticated
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Two shops are quoted per group, not as one total`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/multishop_checkout_test.go` `TestPreviewCheckoutRequiresUserPrincipal`; `edge/gateway/internal/edge/order_test.go` `TestOrderForwarderPreviewCheckout`
 
 ### Requirement: Platform discount is prorated by group subtotal
 
-The quote function SHALL split a platform voucher discount `D` computed once on the selection subtotal across the groups: each group's `platform_discount_amount` SHALL be `D * group.items_subtotal / selection_subtotal` by int64 integer division, and the remainder `D - sum(shares)` SHALL go to the group with the largest `items_subtotal`, ties to the lowest `seller_id`. A group `total_amount` SHALL be `items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount`, clamped at 0. The shares SHALL sum to `D` and the response `total_amount` SHALL equal the sum of the group totals.
+The quote function SHALL split a platform voucher discount `D` computed once on the selection subtotal across the groups: each group's `platform_discount_amount` SHALL be `D * group.items_subtotal / selection_subtotal` by integer division without overflow, and the remainder `D - sum(shares)` SHALL go to the group with the largest `items_subtotal`, ties to the lowest `seller_id`. A share SHALL be neither negative nor, while `D` is at most the selection subtotal, above the `items_subtotal` of its group; a remainder that does not fit SHALL move to the next largest group in the same order. A group `total_amount` SHALL be `items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount`, clamped at 0. The shares SHALL sum to `D` and the response `total_amount` SHALL equal the sum of the group totals.
 
 #### Scenario: Multishop checkout: Platform discount splits across groups and sums back
 - **WHEN** a platform voucher discount of 10001 is split over groups of items_subtotal 200000, 100000 and 100000
@@ -118,6 +118,16 @@ The quote function SHALL split a platform voucher discount `D` computed once on 
 - **THEN** for every row the sum of group totals equals the response total_amount and the platform shares equal D
 - **VERIFIED BY**: `order` `internal/order` `TestQuoteCheckoutTableTotalsInvariant`
 
+#### Scenario: Discount shares: A platform share never exceeds the items of its group
+- **WHEN** a platform discount of 1799999 is split over three groups of items_subtotal 600000
+- **THEN** the shares are 600000, 600000 and 599999 by ascending seller id and the response total_amount is 1
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/discount_split_test.go` `TestPlatformDiscountRestMovesToTheNextShopWithRoom`, `contexts/ordering/order/internal/order/checkoutquote_property_test.go` `TestPlatformDiscountNearTheCartTotalStaysWithinEveryShop`
+
+#### Scenario: Discount shares: A platform discount on a large cart follows the subtotals
+- **WHEN** a platform discount of 5000000000 is split over groups of items_subtotal 4000000000 and 6000000000
+- **THEN** the shares are 2000000000 and 3000000000
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/discount_split_test.go` `TestPlatformDiscountOfBillionDongShopsIsSplitBySubtotal`, `contexts/ordering/order/internal/order/checkoutquote_property_test.go` `TestPlatformDiscountFollowsTheSubtotalsForEveryCart`
+
 ### Requirement: A shop voucher discounts only its own group
 
 For each entry of `shop_vouchers`, the system SHALL call `ValidateAndReserve` once with that entry's `seller_id` and the group's `items_subtotal` and SHALL apply the returned discount to that group only (`shop_voucher_code`, `shop_discount_amount`). At `CreateOrder` the reservation id SHALL be that group's order id. A shop voucher refused by promotion (including a voucher of another shop), a code whose echoed `scope` is not SHOP or whose echoed `seller_id` differs from the slot's, and a `seller_id` naming no group of the selection SHALL be refused: `PreviewCheckout` SHALL report the voucher with `valid=false` and the reason and quote the totals without it; `CreateOrder` SHALL abort the whole checkout with `FAILED_PRECONDITION` and the reason, place no order and leave no hold. A second `shop_vouchers` entry for one `seller_id` is a malformed request, not a refused voucher: both `PreviewCheckout` and `CreateOrder` SHALL fail `INVALID_ARGUMENT` before any promotion call.
@@ -125,7 +135,7 @@ For each entry of `shop_vouchers`, the system SHALL call `ValidateAndReserve` on
 #### Scenario: Multishop checkout: Each shop voucher discounts its own group
 - **WHEN** a buyer applies shop A's voucher (10% off) and shop B's voucher (50000 off) to a two-shop selection of 300000 each
 - **THEN** group A has shop_discount_amount 30000, group B has 50000, and each placed order stores its own voucher_code and discount
-- **VERIFIED BY**: e2e `features/order/multishop_checkout.feature` "Multishop checkout: Each shop voucher discounts its own group"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_matches_orders_test.go` `TestPreviewTotalEqualsPlacedOrders_MultishopCheckout`; `contexts/ordering/order/internal/order/multishop_checkout_test.go` `TestRunCheckoutPlacesQuotedFigures_MultishopCheckout`; `contexts/ordering/order/internal/order/checkoutquote_test.go` `TestQuoteCheckoutStacksShopAndPlatform`
 
 #### Scenario: Multishop checkout: A shop voucher on another shop's group is refused
 - **WHEN** a buyer sends shop A's voucher code in a shop_vouchers entry for shop B's seller_id
@@ -159,7 +169,7 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 #### Scenario: Multishop checkout: Platform voucher is split and stored per order
 - **WHEN** a buyer places a two-shop checkout of 300000 per shop with a platform voucher worth 60000
 - **THEN** each order has platform_discount_amount 30000, the same platform_voucher_code, the same checkout_id, and total_amount 305000
-- **VERIFIED BY**: e2e `features/order/multishop_checkout.feature` "Multishop checkout: Platform voucher is split and stored per order"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/multishop_checkout_test.go` `TestRunCheckoutPlacesQuotedFigures_MultishopCheckout`; `contexts/ordering/order/internal/order/checkoutquote_test.go` `TestQuoteCheckoutProratesPlatformDiscount`; `contexts/ordering/order/internal/rpc/voucher_code_test.go` `TestCreateOrderVoucherCodeIsThePlatformVoucher`; `contexts/ordering/order/internal/store/order_checkout_test.go` `TestOrderCheckoutFieldsRoundTrip`
 
 #### Scenario: Multishop checkout: Platform min spend is checked on the whole selection
 - **WHEN** a buyer applies a platform voucher with min_spend 500000 to two groups of 300000
@@ -222,7 +232,7 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 #### Scenario: Multishop checkout: Orders of one checkout share a checkout_id
 - **WHEN** a buyer places a three-shop checkout
 - **THEN** the three returned orders carry the same non-empty checkout_id and GetOrder returns it for each
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Platform voucher is split and stored per order`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/multishop_checkout_test.go` `TestRunCheckoutPlacesQuotedFigures_MultishopCheckout`; `contexts/ordering/order/internal/store/order_checkout_test.go` `TestOrderCheckoutFieldsRoundTrip`
 
 #### Scenario: Multishop checkout: Placed totals equal the quote function
 - **WHEN** runCheckout places a two-shop checkout with a shop voucher and a platform voucher

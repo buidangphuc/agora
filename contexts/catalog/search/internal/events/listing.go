@@ -160,7 +160,7 @@ func (p *listingProjector) stockChanged(ctx context.Context, env *eventsv1.Event
 		return consume.Permanent(fmt.Errorf("ListingStockChanged %q: missing occurred_at", sc.GetListingId()))
 	}
 	// Variant stock keeps the nested skus' is_in_stock current (a sold-out
-	// variant must stop matching sku.* filters); same stock_version guard.
+	// variant must stop matching sku.* filters), each under its own stock_version.
 	if vu, ok := p.idx.(index.VariantStockUpdater); ok && len(sc.GetVariants()) > 0 {
 		vs := make([]index.VariantStock, 0, len(sc.GetVariants()))
 		for _, v := range sc.GetVariants() {

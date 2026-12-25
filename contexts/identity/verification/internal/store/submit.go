@@ -30,6 +30,7 @@ var submitSteps = []submitStep{
 	{"lock_grants", (*submitTx).lockGrants},
 	{"check_grants", (*submitTx).checkGrants},
 	{"verify_objects", (*submitTx).verifyObjects},
+	{"lock_user", (*submitTx).lockUser},
 	{"insert_submission", (*submitTx).insertSubmission},
 	{"supersede_previous", (*submitTx).supersedePrevious},
 	{"insert_documents", (*submitTx).insertDocuments},
@@ -106,11 +107,16 @@ func (t *submitTx) verifyObjects(context.Context) error {
 	return t.verify(t.grants)
 }
 
+func (t *submitTx) lockUser(ctx context.Context) error {
+	_, err := t.tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "kyc_submit:"+t.sub.UserID)
+	return err
+}
+
 func (t *submitTx) insertSubmission(ctx context.Context) error {
 	t.sub.DocRef = t.keys[0]
 	return t.tx.QueryRow(ctx, `
 		INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at)
-		VALUES ($1, $2, $3, $4, $5, NOW())
+		VALUES ($1, $2, $3, $4, $5, clock_timestamp())
 		RETURNING created_at`, t.sub.ID, t.sub.UserID, t.sub.DocType, t.sub.DocRef, string(t.sub.Status)).Scan(&t.sub.CreatedAt)
 }
 

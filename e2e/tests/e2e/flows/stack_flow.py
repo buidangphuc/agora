@@ -54,11 +54,6 @@ def wait_for_search(gateway_url: str, timeout_s: float = 60.0) -> None:
     raise TimeoutError(f"search did not recover through the gateway within {timeout_s}s ({last})")
 
 
-def restart_container(name: str) -> None:
-    """`docker restart <name>` (the process comes back with empty in-memory state)."""
-    _docker("restart", name)
-
-
 def wait_for_gateway(gateway_url: str, timeout_s: float = 60.0) -> None:
     """Block until the gateway answers /healthz again."""
     url = f"{gateway_url.rstrip('/')}/healthz"

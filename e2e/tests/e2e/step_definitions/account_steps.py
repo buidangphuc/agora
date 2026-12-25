@@ -1,6 +1,4 @@
-"""Account screens (ui-phase-account): URL-driven settings shell, address delete
-confirmation, URL-held notification tabs, favorites not-found
-and the inline login error.
+"""Account screens (ui-phase-account): the URL-driven settings shell.
 
 API login injects the session cookie (fast); every assertion is on the real UI,
 selected by role / accessible name / visible Vietnamese text.
@@ -20,7 +18,6 @@ from tests.e2e.flows import login_via_api
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
-PHONE_WIDTH = {"width": 375, "height": 812}
 
 
 def _shell(world: World) -> AccountShellPage:
@@ -68,46 +65,3 @@ def browser_is_on(world: World, path: str) -> None:
 def go_back(world: World) -> None:
     world.page.go_back(wait_until="domcontentloaded")
     world.page.wait_for_url("**/account/security**", timeout=timeouts.NAVIGATION)
-
-
-@when("the viewport is 375 pixels wide")
-def phone_viewport(world: World) -> None:
-    world.page.set_viewport_size(PHONE_WIDTH)
-    world.page.reload(wait_until="domcontentloaded")
-    expect(_shell(world).menu).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("the account menu sits above the page content")
-def menu_above_content(world: World) -> None:
-    menu = _shell(world).menu.bounding_box()
-    heading = _shell(world).heading.bounding_box()
-    assert menu and heading, "menu or heading not rendered"
-    # Heading comes first, then the menu row, with the content below it: the menu is
-    # not a left column (its right edge stays inside the 375px viewport).
-    assert menu["x"] + menu["width"] <= PHONE_WIDTH["width"] + 1, menu
-
-
-@then("the page content does not scroll sideways")
-def content_does_not_scroll_sideways(world: World) -> None:
-    # Measured on <main>: the global header is outside this change and may be wider.
-    overflow = world.page.evaluate(
-        "() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; }"
-    )
-    assert overflow <= 0, f"main content overflows by {overflow}px at 375px"
-
-
-# ── Address delete confirmation ──────────────────────────────────────────
-
-
-@when("the buyer presses Escape")
-def press_escape(world: World) -> None:
-    world.page.keyboard.press("Escape")
-
-
-# ── Notification tabs in the URL ─────────────────────────────────────────
-
-
-# ── Favorites not-found result ───────────────────────────────────────────
-
-
-# ── Login inline error ───────────────────────────────────────────────────

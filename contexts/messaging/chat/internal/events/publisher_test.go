@@ -3,6 +3,7 @@ package events_test
 import (
 	"bytes"
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -103,6 +104,69 @@ func TestEnvelopeCarriesPrincipalAndRequestID(t *testing.T) {
 	}
 	if env.GetEventId() != row.EventID {
 		t.Fatalf("envelope event id %q != row %q", env.GetEventId(), row.EventID)
+	}
+}
+
+func TestEnvelopeNamesTheKindAndScopesOfItsCaller(t *testing.T) {
+	scopes := []string{"chat:read", "chat:write"}
+	for caller, want := range map[auth.PrincipalType]commonv1.PrincipalType{
+		auth.TypeUser:      commonv1.PrincipalType_PRINCIPAL_TYPE_USER,
+		auth.TypeService:   commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE,
+		auth.TypeAnonymous: commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS,
+		"robot":            commonv1.PrincipalType_PRINCIPAL_TYPE_UNSPECIFIED,
+	} {
+		t.Run(string(caller), func(t *testing.T) {
+			ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "c1", Type: caller, Scopes: scopes})
+			row, err := events.BuildMessageOutboxRow(ctx, sampleMessage())
+			if err != nil {
+				t.Fatal(err)
+			}
+			env, _ := decode(t, row.Payload)
+			if got := env.GetPrincipal(); got.GetType() != want || !slices.Equal(got.GetScopes(), scopes) {
+				t.Fatalf("principal = %v, want type %v with scopes %v", got, want, scopes)
+			}
+		})
+	}
+}
+
+func TestMessageRowIsGroupedAsAChatThread(t *testing.T) {
+	row, err := events.BuildMessageOutboxRow(context.Background(), sampleMessage())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.AggregateType != "ChatThread" || row.AggregateID != "t1" {
+		t.Fatalf("aggregate = %s %s, want ChatThread t1", row.AggregateType, row.AggregateID)
+	}
+}
+
+func TestEventCarriesTheTimeOfItsMessage(t *testing.T) {
+	msg := sampleMessage()
+	row, err := events.BuildMessageOutboxRow(context.Background(), msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env, sent := decode(t, row.Payload)
+	if !env.GetOccurredAt().AsTime().Equal(msg.CreatedAt) || !sent.GetCreatedAt().AsTime().Equal(msg.CreatedAt) {
+		t.Fatalf("occurred_at = %v, created_at = %v, want both %v", env.GetOccurredAt().AsTime(), sent.GetCreatedAt().AsTime(), msg.CreatedAt)
+	}
+}
+
+func TestEventOfAMessageWithoutATimeCarriesTheCurrentTime(t *testing.T) {
+	msg := sampleMessage()
+	msg.CreatedAt = time.Time{}
+	before := time.Now()
+	row, err := events.BuildMessageOutboxRow(context.Background(), msg)
+	after := time.Now()
+	if err != nil {
+		t.Fatal(err)
+	}
+	env, sent := decode(t, row.Payload)
+	occurred := env.GetOccurredAt().AsTime()
+	if occurred.Before(before) || occurred.After(after) {
+		t.Fatalf("occurred_at = %v, want between %v and %v", occurred, before, after)
+	}
+	if !sent.GetCreatedAt().AsTime().Equal(occurred) {
+		t.Fatalf("created_at = %v, want occurred_at %v", sent.GetCreatedAt().AsTime(), occurred)
 	}
 }
 

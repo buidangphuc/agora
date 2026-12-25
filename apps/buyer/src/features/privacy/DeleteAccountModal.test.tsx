@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,5 +116,17 @@ describe("DeleteAccountModal", () => {
       release({ ok: true });
     });
     expect(h.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DeleteAccountModal accessibility", () => {
+  it("the dialog with a refused password has no axe violations", async () => {
+    const user = userEvent.setup();
+    h.request.mockResolvedValue({ ok: false, error: "Mật khẩu không đúng." });
+    mount();
+    await user.type(field(), "sai-mat-khau");
+    await user.click(confirm());
+    expect(await screen.findByText("Mật khẩu không đúng.")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

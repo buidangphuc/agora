@@ -75,8 +75,3 @@ services:
   payment:
     environment:
       PAYOUT_HOLD_WINDOW: 20s
-
-  promotion:
-    environment:
-      NEW_USER_VERDICT_TIMEOUT: 2s
-      NEW_USER_VERDICT_SWEEP_INTERVAL: 1s

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -154,6 +154,23 @@ describe("/favorites", () => {
     ).toHaveAttribute("href", "/favorites");
   });
 
+  it("an opened collection hands its own listings to the grid", async () => {
+    render(
+      await FavoritesPage({
+        searchParams: Promise.resolve({ collection: "c1" }),
+      }),
+    );
+    expect(gridProps).toHaveBeenCalledWith({
+      listings: [{ id: "l1", title: "SP l1" }],
+      placementId: "favorites",
+    });
+    expect(screen.getByRole("link", { name: "SP l1" })).toHaveAttribute(
+      "href",
+      "/listing/l1",
+    );
+    expect(screen.queryByRole("link", { name: "SP l2" })).toBeNull();
+  });
+
   it("an unknown collection renders a 404 Result with a way back", async () => {
     render(
       await FavoritesPage({
@@ -234,6 +251,25 @@ describe("CollectionsManager", () => {
     const rows = screen.getAllByTestId("collection-row");
     expect(rows[0]).toHaveAttribute("data-name", "Quà tặng");
     expect(screen.getByLabelText("Tên bộ sưu tập")).toHaveValue("");
+  });
+
+  it("create is busy while the action runs", async () => {
+    const user = setupUser();
+    let finish: (result: { ok: false; error: string }) => void = () => {};
+    vi.mocked(createCollectionResultAction).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(await FavoritesPage({}));
+    await user.type(screen.getByLabelText("Tên bộ sưu tập"), "Quà tặng");
+    const submit = screen.getByRole("button", { name: "Tạo mới" });
+    expect(submit).not.toHaveAttribute("aria-busy", "true");
+    await user.click(submit);
+    expect(submit).toHaveAttribute("aria-busy", "true");
+    expect(submit).toBeDisabled();
+    finish({ ok: false, error: "x" });
+    await waitFor(() => expect(submit).toBeEnabled());
   });
 
   it("a failed create toasts the error and keeps the typed name", async () => {

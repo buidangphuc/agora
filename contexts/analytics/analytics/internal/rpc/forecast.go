@@ -78,10 +78,10 @@ func (s *Handler) GetDemandForecast(ctx context.Context, req *analyticsv1.GetDem
 
 	var leadDemandP50 float64
 	var sumSpread float64
-	nDays := len(res.DailyForecast)
+	nDays := len(stored.Points)
 	for i := 0; i < leadTime && i < nDays; i++ {
-		leadDemandP50 += res.DailyForecast[i].P50
-		sumSpread += (res.DailyForecast[i].P90 - res.DailyForecast[i].P50)
+		leadDemandP50 += stored.Points[i].P50
+		sumSpread += (stored.Points[i].P90 - stored.Points[i].P50)
 	}
 	avgSpread := 1.0
 	if leadTime > 0 && nDays > 0 {

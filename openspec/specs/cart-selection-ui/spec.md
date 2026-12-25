@@ -125,7 +125,7 @@ The checkout page SHALL, when `parseItemsParam(items)` yields at least one id, r
 #### Scenario: Cart selection: another buyer's line id places nothing
 - **WHEN** buyer X opens `/checkout?items=<a line id of buyer Y>`
 - **THEN** the page redirects to `/cart` and buyer Y's cart is unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: another buyer's line id places nothing`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Cart selection: a selection naming no cart line returns to the cart: dead selection redirects to cart (%s)`; `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Cart selection: the back link keeps the selection: back link carries the selection`; `apps/buyer/src/features/cart/domain/selection.test.ts` `foreign line id resolves to nothing`; `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutIgnoresAnotherBuyersCart_MultishopCheckout`; `contexts/ordering/order/internal/rpc/checkout_ownership_replay_test.go` `TestCreateOrderForeignItemIDsPlacesNothing`
 
 #### Scenario: Cart selection: an anonymous visitor is sent to login
 - **WHEN** an anonymous visitor opens `/checkout?items=l1`
@@ -189,7 +189,7 @@ After a successful `AddToCart` from the PDP the "Mua ngay" action SHALL open `/c
 #### Scenario: Cart selection: Mua ngay checks out only that line end to end
 - **WHEN** a buyer with 2 other lines in the cart presses "Mua ngay" on a PDP and places the order
 - **THEN** one order with only the new line is created and `/cart` still lists the 2 earlier lines
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: Mua ngay checks out only that line`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `Cart selection: Mua ngay opens checkout with the new line only - buy now navigates with the added line id`; `apps/buyer/src/features/cart/actions.test.ts` `Cart selection: the action returns the matching line id - returns the id of the added line`; `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Cart selection: placing the order sends the selected ids: confirm step submits only the selected lines`
 
 ### Requirement: Cart line ids never reach analytics
 

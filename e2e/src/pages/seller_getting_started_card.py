@@ -7,7 +7,6 @@ from playwright.sync_api import Locator
 from src.core.base_page import BasePage
 
 CARD_TITLE = "Bắt đầu bán hàng"
-ONBOARD_BUTTON = "Đồng ý và trở thành Người Bán"
 STEPS = (
     ("Đặt tên gian hàng", "/seller/shop"),
     ("Thêm ảnh bìa gian hàng", "/seller/shop"),
@@ -40,10 +39,6 @@ class SellerGettingStartedPage(BasePage):
     @property
     def kpi_heading(self) -> Locator:
         return self.page.get_by_text("Tổng quan gian hàng").first
-
-    @property
-    def onboarding_button(self) -> Locator:
-        return self.page.get_by_role("button", name=ONBOARD_BUTTON)
 
     def step(self, label: str) -> Locator:
         return self.card.get_by_role("listitem").filter(has_text=label)

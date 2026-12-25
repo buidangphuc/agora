@@ -283,3 +283,37 @@ func TestSingleLabellerReportsDoubleShortfall_EC19(t *testing.T) {
 		t.Fatalf("shortfall_double with no queue = %d, want 10", got)
 	}
 }
+
+func TestARepeatIsPlacedAsSoonAsTheGapFits(t *testing.T) {
+	for seed := uint64(1); seed <= 20; seed++ {
+		nine := queue.Build(queue.Params{Ordinary: ids("o", 9), RepeatRatio: 0.1}, rng(seed)).Tasks
+		if len(nine) != 9 || countKind(nine, queue.KindRepeat) != 0 {
+			t.Fatalf("seed %d: 9 tasks became %+v, want no repeat", seed, nine)
+		}
+		ten := queue.Build(queue.Params{Ordinary: ids("o", 10), RepeatRatio: 0.1}, rng(seed)).Tasks
+		if want := (queue.Task{ItemID: ten[0].ItemID, Kind: queue.KindRepeat}); len(ten) != 11 || ten[10] != want {
+			t.Fatalf("seed %d: 10 tasks became %+v, want the first item repeated at the end", seed, ten)
+		}
+	}
+}
+
+func TestOnlyAnOrdinaryTaskIsRepeatedInAShortQueue(t *testing.T) {
+	var with, without int
+	for seed := uint64(1); seed <= 20; seed++ {
+		tasks := queue.Build(queue.Params{Ordinary: ids("o", 5), GoldPool: ids("g", 5), GoldRatio: 1, RepeatRatio: 0.2}, rng(seed)).Tasks
+		if tasks[0].Kind != queue.KindOrdinary {
+			without++
+			if len(tasks) != 10 {
+				t.Fatalf("seed %d: a control was repeated in %+v", seed, tasks)
+			}
+			continue
+		}
+		with++
+		if want := (queue.Task{ItemID: tasks[0].ItemID, Kind: queue.KindRepeat}); len(tasks) != 11 || tasks[10] != want {
+			t.Fatalf("seed %d: queue = %+v, want the first item repeated at the end", seed, tasks)
+		}
+	}
+	if with == 0 || without == 0 {
+		t.Fatalf("%d queues start with an ordinary task and %d with a control, want both", with, without)
+	}
+}

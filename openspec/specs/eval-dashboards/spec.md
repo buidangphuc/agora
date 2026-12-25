@@ -25,6 +25,7 @@ datasources only by the uids `prometheus` and `eval-db`.
 #### Scenario: A dashboard cannot be saved from the UI
 - **WHEN** an admin calls `POST /api/dashboards/db` with `overwrite=true` for uid `inline-guard`
 - **THEN** Grafana SHALL answer 400 with a message that the dashboard is provisioned
+- **VERIFIED BY**: `infra/observability/tests/test_llm_eval_dashboards_files.py` `test_provider_blocks_ui_updates__scenario_dashboard_cannot_be_saved_from_ui`; `infra/observability/tests/test_grafana_container.py` `test_a_provisioned_dashboard_cannot_be_saved`
 
 #### Scenario: A dashboard referring to an unknown datasource fails the gate
 - **WHEN** `check_dashboards.py` runs on a dashboard JSON whose panel uses datasource uid `unknown`
@@ -49,6 +50,7 @@ query only views of schema `eval_dash`. The role SHALL have no write privilege a
 #### Scenario: The datasource passes its health check
 - **WHEN** `GET /api/datasources/uid/eval-db/health` is called on a stack where `eval` has migrated `eval_db`
 - **THEN** Grafana SHALL answer 200 with status OK
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_evaldb_health_check_reports_a_wrong_password`; `e2e/tests/e2e/features/ops/eval_dashboards.feature` `A fresh stack loads every dashboard`
 
 #### Scenario: A write through the datasource is rejected
 - **WHEN** a SQL query `INSERT INTO eval_dash.l1_pass_rate DEFAULT VALUES` is run through `POST /api/ds/query` on `eval-db`
@@ -68,10 +70,12 @@ query only views of schema `eval_dash`. The role SHALL have no write privilege a
 #### Scenario: A missing eval_db affects only its panels
 - **WHEN** Grafana starts while `eval_db` does not exist
 - **THEN** Grafana SHALL answer 200 on `/api/health`
+- **VERIFIED BY**: `infra/observability/tests/test_grafana_compose_env.py` `test_scenario_missing_eval_db_affects_only_its_panels_no_new_depends_on`; `infra/observability/tests/test_grafana_container.py` `test_grafana_is_healthy_without_eval_db`
 
 #### Scenario: Prometheus dashboards load without eval_db
 - **WHEN** `eval_db` does not exist and `GET /api/dashboards/uid/inline-guard` is called
 - **THEN** Grafana SHALL answer 200
+- **VERIFIED BY**: `infra/observability/tests/test_inline_guard_file.py` `test_reads_prometheus_only__scenario_outcome_rates`; `infra/observability/tests/test_grafana_container.py` `test_inline_guard_loads_without_eval_db`
 
 ### Requirement: Dashboards respect the time-range and refresh limits
 
@@ -122,6 +126,7 @@ Time filters use `$__timeFilter(ts)`.
 #### Scenario: An empty window shows no data
 - **WHEN** the selected range contains no L1 run
 - **THEN** every panel on `l1-pass-rate` SHALL render "No data"
+- **VERIFIED BY**: `infra/observability/tests/test_llm_eval_dashboards_files.py` `test_empty_window_is_not_filled_with_zero__scenario_empty_window_shows_no_data`; `infra/observability/tests/test_dashboard_queries.py` `test_an_empty_window_returns_no_row`
 
 ### Requirement: Judge-human alignment is shown as precision and recall of fail
 
@@ -143,10 +148,12 @@ low-sample threshold is the dashboard constant 20 compared traces.
 #### Scenario: A judge without human labels is not drawn as zero
 - **WHEN** a judge has no row in `eval_dash.judge_human_agreement` in the window
 - **THEN** its precision and recall series SHALL be absent, not 0
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_judge_alignment_panels_show_precision_recall_and_trace_count`; `infra/observability/tests/test_judge_human_alignment_file.py` `test_no_series_is_filled_with_zero__scenario_judge_without_human_labels_is_not_drawn_as_zero`
 
 #### Scenario: A judge with too few traces is marked
 - **WHEN** a judge has n_traces below the dashboard constant 20 in the window
 - **THEN** the table SHALL mark that row "low sample"
+- **VERIFIED BY**: `infra/observability/tests/test_judge_human_alignment_file.py` `test_low_sample_mark_uses_constant_twenty__scenario_judge_with_too_few_traces_is_marked`; `infra/observability/tests/test_dashboard_queries.py` `test_a_judge_with_few_traces_is_marked_low_sample`
 
 ### Requirement: Labeller reliability is shown by pseudonym only
 
@@ -162,6 +169,7 @@ account name, an email, a label, a critique or a trace id.
 #### Scenario: A labeller below threshold is highlighted
 - **WHEN** a labeller has weight 0
 - **THEN** its table row SHALL be coloured red
+- **VERIFIED BY**: `infra/observability/tests/test_labeler_reliability_file.py` `test_weight_zero_row_is_red__scenario_labeller_below_threshold_is_highlighted`; `infra/observability/tests/test_labeler_reliability_file.py` `test_weight_zero_row_is_solid_red__scenario_labeller_below_threshold_is_highlighted`; `infra/observability/tests/test_dashboard_queries.py` `test_labeler_reliability_table_has_the_latest_row_per_pseudonym`
 
 #### Scenario: Identity columns are absent from every query
 - **WHEN** `check_dashboards.py` scans `labeler-reliability`
@@ -171,6 +179,7 @@ account name, an email, a label, a critique or a trace id.
 #### Scenario: An unauthenticated query is refused
 - **WHEN** `POST /api/ds/query` on `eval-db` for `eval_dash.labeler_reliability` is called without credentials
 - **THEN** Grafana SHALL answer 401
+- **VERIFIED BY**: `infra/observability/tests/test_grafana_compose_env.py` `test_scenario_anonymous_request_is_refused_anonymous_disabled`; `infra/observability/tests/test_grafana_container.py` `test_anonymous_requests_and_sign_up_are_refused`
 
 #### Scenario: The datasource cannot reveal the internal id
 - **WHEN** a SQL query `SELECT labeler_id FROM eval_dash.labeler_reliability` is run through `POST /api/ds/query` on `eval-db`
@@ -191,10 +200,12 @@ The dashboard `inline-guard` SHALL show, per feature, the rates of outcomes `fai
 #### Scenario: Guard p95 over budget turns red
 - **WHEN** the p95 of `eval_guard_duration_seconds` for a `hold` feature is 0.9 s
 - **THEN** the panel SHALL draw the 0.8 s threshold line and colour that series red
+- **VERIFIED BY**: `infra/observability/tests/test_inline_guard_file.py` `test_budget_panel_p95_hold_only_with_red_threshold__scenario_guard_p95_over_budget_turns_red`; `infra/observability/tests/test_dashboard_queries.py` `test_guard_p95_panel_rates_hold_features_only`
 
 #### Scenario: A flag feature is not compared with the budget
 - **WHEN** a feature has mode `flag`
 - **THEN** it SHALL NOT appear in the budget panel
+- **VERIFIED BY**: `infra/observability/tests/test_inline_guard_file.py` `test_flag_feature_is_not_in_budget_panel__scenario_flag_feature_is_not_compared_with_the_budget`; `infra/observability/tests/test_dashboard_queries.py` `test_guard_p95_panel_rates_hold_features_only`
 
 #### Scenario: A flag feature appears in the outcome panels
 - **WHEN** `eval_guard_decisions_total{feature="general",mode="flag"}` rose by 50 in 5 minutes, of which 5 with outcome `fail` and 1 with outcome `guard_error`
@@ -209,6 +220,7 @@ The dashboard `inline-guard` SHALL show, per feature, the rates of outcomes `fai
 #### Scenario: No guarded replies in the window
 - **WHEN** no decision was recorded in the window
 - **THEN** the rate panels SHALL render "No data" and not divide by zero
+- **VERIFIED BY**: `infra/observability/tests/test_inline_guard_file.py` `test_empty_window_is_no_data__scenario_no_guarded_replies_in_the_window`; `infra/observability/tests/test_dashboard_queries.py` `test_guard_panels_are_empty_without_decisions`
 
 ### Requirement: A/B arms show business metrics beside guardrails
 
@@ -236,6 +248,7 @@ arm-day whose p95_latency_ms or token_cost is NULL SHALL have no point in that p
 #### Scenario: Arm colours are shared
 - **WHEN** `eval_dash.ab_arm_metrics` holds arms `control` and `candidate` in the window
 - **THEN** each arm SHALL have the same colour in every panel on `ab-arms`
+- **VERIFIED BY**: `infra/observability/tests/test_ab_arms_file.py` `test_arm_colours_are_shared_by_name__scenario_arm_colours_are_shared`; `infra/observability/tests/test_ab_arms_file.py` `test_p95_series_is_named_by_the_arm_alone__scenario_arm_colours_are_shared`; `infra/observability/tests/test_dashboard_queries.py` `test_ab_panels_show_exactly_the_arms_in_the_data`
 
 #### Scenario: An arm missing from the data is not invented
 - **WHEN** `eval_dash.ab_arm_metrics` holds no row for arm `candidate` in the window
@@ -245,6 +258,7 @@ arm-day whose p95_latency_ms or token_cost is NULL SHALL have no point in that p
 #### Scenario: A guardrail breach is visible next to a business gain
 - **WHEN** arm `candidate` has a higher card_click_rate and a p95 latency of 130 ms against 100 ms for `control` on the same day
 - **THEN** the "P95 latency" panel SHALL show a red breach point for `candidate` on that day
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control`; `infra/observability/tests/test_ab_arms_file.py` `test_breach_override_colours_red__scenario_guardrail_breach_is_visible_next_to_business_gain`; `infra/observability/tests/test_dashboard_queries.py` `test_card_click_gain_is_shown_beside_a_latency_breach`; `infra/observability/tests/test_ab_arms_file.py` `test_only_latency_has_breach_rule__scenario_breach_column_is_computed_in_sql`
 
 #### Scenario: The breach column is computed in SQL
 - **WHEN** arm `candidate` has a p95 latency of 130 ms against 100 ms for `control` on the same day and the "P95 latency" query is run through `POST /api/ds/query`
@@ -264,6 +278,7 @@ arm-day whose p95_latency_ms or token_cost is NULL SHALL have no point in that p
 #### Scenario: An arm with 0 replies
 - **WHEN** an arm has 0 replies in the window
 - **THEN** its rate panels SHALL show "No data" for that arm
+- **VERIFIED BY**: `infra/observability/tests/test_ab_arms_file.py` `test_rate_panels_skip_arms_with_zero_replies__scenario_an_arm_with_0_replies`; `infra/observability/tests/test_dashboard_queries.py` `test_an_arm_with_zero_replies_has_no_rate`
 
 #### Scenario: An unmeasured figure is no data
 - **WHEN** arm `candidate` has NULL p95_latency_ms or NULL token_cost for a day and `control` has both
@@ -283,6 +298,7 @@ provided by `eval-labeling-service`.
 #### Scenario: A wrong password fails only the datasource
 - **WHEN** the stack starts with `GRAFANA_EVAL_DB_PASSWORD=wrong`
 - **THEN** `/api/health` SHALL answer 200
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_evaldb_health_check_reports_a_wrong_password`; `infra/observability/tests/test_grafana_compose_env.py` `test_scenario_wrong_password_fails_only_the_datasource_value_is_forwarded_verbatim`
 
 #### Scenario: A wrong password is reported by the datasource health check
 - **WHEN** the stack runs with `GRAFANA_EVAL_DB_PASSWORD=wrong` and `GET /api/datasources/uid/eval-db/health` is called
@@ -308,7 +324,9 @@ only with a Grafana account.
 - **GIVEN** the grafana service environment sets `GF_AUTH_ANONYMOUS_ENABLED=false` and `GF_USERS_ALLOW_SIGN_UP=false`
 - **WHEN** `GET /api/search` is called without credentials
 - **THEN** Grafana SHALL answer 401
+- **VERIFIED BY**: `infra/observability/tests/test_grafana_compose_env.py` `test_scenario_anonymous_request_is_refused_anonymous_disabled`; `infra/observability/tests/test_grafana_container.py` `test_anonymous_requests_and_sign_up_are_refused`
 
 #### Scenario: Sign-up is disabled
 - **WHEN** `POST /api/user/signup` is called with a new email
 - **THEN** Grafana SHALL answer 401 or 403 and create no user
+- **VERIFIED BY**: `infra/observability/tests/test_grafana_compose_env.py` `test_scenario_sign_up_is_disabled`; `infra/observability/tests/test_grafana_container.py` `test_anonymous_requests_and_sign_up_are_refused`

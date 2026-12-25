@@ -1,6 +1,7 @@
 import asyncio
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Final, Protocol
 
 from loguru import logger
@@ -17,7 +18,7 @@ MAX_CARDS: Final = 5
 
 _PRICE_PHRASE = re.compile(
     r"(?:duoi|khong qua|toi da|under|below|max)\s*(\d+(?:[.,]\d+)*)\s*"
-    r"(k|nghin|ngan|trieu|tr|m)?(?![a-z0-9])"
+    r"(k|nghin|ngan|trieu|tr|m)?\s*(?:d|dong|vnd|₫)?(?![a-z0-9]|[.,]\d)"
 )
 _UNIT_FACTOR: Final = {
     "k": 1_000,
@@ -29,21 +30,21 @@ _UNIT_FACTOR: Final = {
 }
 
 
+def amount_in_dong(digits: str, unit: str | None) -> int | None:
+    if not unit:
+        return int(re.sub(r"[.,]", "", digits))
+    try:
+        return int(Decimal(digits.replace(",", ".")) * _UNIT_FACTOR[unit])
+    except InvalidOperation:
+        return None
+
+
 def parse_max_price(message: str) -> int | None:
     norm = strip_accents(message).replace("đ", "d")
     match = _PRICE_PHRASE.search(norm)
     if match is None:
         return None
-    digits, unit = match.groups()
-    try:
-        if unit:
-            value = float(digits.replace(",", ".")) * _UNIT_FACTOR[unit]
-        else:
-            value = float(re.sub(r"[.,]", "", digits))
-    except ValueError:
-        return None
-    price = int(value)
-    return price if price > 0 else None
+    return amount_in_dong(*match.groups()) or None
 
 
 class SearchPort(Protocol):
