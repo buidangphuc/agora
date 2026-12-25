@@ -40,6 +40,8 @@ var (
 	ErrAccountLocked = store.ErrAccountLocked
 )
 
+const maxPasswordBytes = 72
+
 // AuthResult is the domain outcome of register/login: a signed token + the
 // resolved identity the handler turns into a Principal.
 type AuthResult struct {
@@ -400,7 +402,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 // ResetPassword checks the reset token before it hashes, then claims it and updates the user's password.
 func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
 	rawToken = strings.TrimSpace(rawToken)
-	if rawToken == "" || len(newPassword) < 4 {
+	if rawToken == "" || len(newPassword) < 4 || len(newPassword) > maxPasswordBytes {
 		return ErrInvalidInput
 	}
 	now, tokenHash := s.clock(), hashToken(rawToken)

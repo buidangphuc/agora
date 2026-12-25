@@ -31,8 +31,8 @@ service AuthService {
   // the token is the credential. It lives 15 minutes from the request. Single
   // use. Success revokes every session of the user and ends the other reset
   // links; it does not sign the user in. Errors: INVALID_ARGUMENT for an
-  // unknown, used or expired token and for a password that is too short. The
-  // token is never logged.
+  // unknown, used or expired token and for a password that is too short or
+  // longer than 72 bytes. The token is never logged.
   rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
   // RefreshSession exchanges a refresh_token for a new access token and a
   // rotated refresh_token. It is a public RPC (no Principal or Authorization is

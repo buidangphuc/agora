@@ -1,6 +1,9 @@
 "use client";
 
-import { MIN_PASSWORD } from "@fe-platform/session/credentials";
+import {
+  MAX_PASSWORD_BYTES,
+  MIN_PASSWORD,
+} from "@fe-platform/session/credentials";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -39,6 +42,11 @@ export function ResetPasswordForm() {
     const password = passwordRef.current?.value ?? "";
     if (password.length < MIN_PASSWORD) {
       setFieldError(`Mật khẩu tối thiểu ${MIN_PASSWORD} ký tự.`);
+      passwordRef.current?.focus();
+      return;
+    }
+    if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+      setFieldError("Mật khẩu quá dài. Hãy chọn mật khẩu ngắn hơn.");
       passwordRef.current?.focus();
       return;
     }
