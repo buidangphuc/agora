@@ -111,7 +111,7 @@ func (e *feeEnv) feeEntries(ctx context.Context, t *testing.T) []*paymentv1.Wall
 	}
 	var out []*paymentv1.WalletEntry
 	for _, en := range res.GetEntries() {
-		if en.GetType() == "SUBSCRIPTION_FEE" {
+		if en.GetEntryType() == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE {
 			out = append(out, en)
 		}
 	}

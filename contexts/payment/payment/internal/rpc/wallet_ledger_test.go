@@ -64,7 +64,7 @@ func TestPaymentHandler_WalletLedger(t *testing.T) {
 	if len(listResp.GetEntries()) != 2 {
 		t.Fatalf("want 2 entries, got %d", len(listResp.GetEntries()))
 	}
-	if e := listResp.GetEntries()[0]; e.GetType() != store.LedgerTypePayout || e.GetStatus() != store.LedgerStatusPending || e.GetAmount() != -250000 {
+	if e := listResp.GetEntries()[0]; e.GetEntryType() != paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PAYOUT || e.GetEntryStatus() != paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_PENDING || e.GetAmount() != -250000 {
 		t.Errorf("newest entry = %v, want a PENDING PAYOUT of -250000", e)
 	}
 }
@@ -114,6 +114,55 @@ func TestPaymentHandler_WalletLedger_CrossSellerIsolation(t *testing.T) {
 	}
 }
 
+func TestEveryStoredLedgerTextHasItsContractValue(t *testing.T) {
+	h, ledger := setupLedgerHandler(t)
+	types := map[string]paymentv1.WalletTransactionType{
+		store.LedgerTypeOrderSettlement:         paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
+		store.LedgerTypePayout:                  paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PAYOUT,
+		store.LedgerTypeRefundDeduction:         paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+		store.LedgerTypeSubscriptionFee:         paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE,
+		store.LedgerTypeCommission:              paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_COMMISSION,
+		store.LedgerTypeCommissionReversal:      paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_COMMISSION_REVERSAL,
+		store.LedgerTypePlatformVoucherClawback: paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK,
+	}
+	statuses := map[string]paymentv1.WalletEntryStatus{
+		store.LedgerStatusPending:   paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_PENDING,
+		store.LedgerStatusCompleted: paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_COMPLETED,
+		store.LedgerStatusRejected:  paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_REJECTED,
+	}
+	for typ, wantType := range types {
+		for st, wantStatus := range statuses {
+			seller := "seller-" + typ + st
+			if _, err := ledger.AppendEntry(t.Context(), store.LedgerEntry{SellerID: seller, Type: typ, Amount: 1, Status: st}); err != nil {
+				t.Fatal(err)
+			}
+			res, err := h.ListLedgerEntries(authCtx(seller), &paymentv1.ListLedgerEntriesRequest{})
+			if err != nil || len(res.GetEntries()) != 1 {
+				t.Fatalf("%s %s: %v, %v", typ, st, res, err)
+			}
+			if e := res.GetEntries()[0]; e.GetEntryType() != wantType || e.GetEntryStatus() != wantStatus {
+				t.Errorf("%s %s is sent as %s %s", typ, st, e.GetEntryType(), e.GetEntryStatus())
+			}
+		}
+	}
+}
+
+func TestAnUnknownLedgerTextIsAnErrorNotAnEntry(t *testing.T) {
+	for _, bad := range []store.LedgerEntry{
+		{Type: "BONUS", Status: store.LedgerStatusCompleted},
+		{Type: store.LedgerTypePayout, Status: "DONE"},
+	} {
+		h, ledger := setupLedgerHandler(t)
+		bad.SellerID, bad.Amount = "seller-1", -1
+		if _, err := ledger.AppendEntry(t.Context(), bad); err != nil {
+			t.Fatal(err)
+		}
+		if res, err := h.ListLedgerEntries(authCtx("seller-1"), &paymentv1.ListLedgerEntriesRequest{}); status.Code(err) != codes.Internal {
+			t.Errorf("%s %s: %v, %v, want Internal", bad.Type, bad.Status, res, err)
+		}
+	}
+}
+
 func TestListLedgerEntriesReportsClawbackType(t *testing.T) {
 	f := newSettlementFixture(t)
 	tx := f.voucherSale(t, "order-V")
@@ -124,7 +173,7 @@ func TestListLedgerEntriesReportsClawbackType(t *testing.T) {
 	}
 	var claws []*paymentv1.WalletEntry
 	for _, e := range resp.GetEntries() {
-		if e.GetType() == "PLATFORM_VOUCHER_CLAWBACK" {
+		if e.GetEntryType() == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK {
 			claws = append(claws, e)
 		}
 	}
