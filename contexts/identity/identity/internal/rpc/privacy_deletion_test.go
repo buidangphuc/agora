@@ -16,12 +16,13 @@ package rpc_test
 import (
 	"context"
 	"errors"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"regexp"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"

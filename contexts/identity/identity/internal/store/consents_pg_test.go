@@ -17,11 +17,12 @@ package store_test
 import (
 	"context"
 	"fmt"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )

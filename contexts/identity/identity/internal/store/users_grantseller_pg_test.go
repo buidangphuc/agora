@@ -3,11 +3,12 @@ package store_test
 import (
 	"context"
 	"errors"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"slices"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"

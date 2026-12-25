@@ -3,9 +3,10 @@ package identity_test
 import (
 	"context"
 	"errors"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"

@@ -2,9 +2,10 @@ package rpc_test
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"slices"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
