@@ -27,7 +27,7 @@ var managedKeys = []string{
 	"OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
 	"KAFKA_BROKERS", "KAFKA_CHAT_TOPIC",
 	"OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK",
-	"OUTBOX_CLAIM_LOCK_SECONDS", "OUTBOX_MAX_ATTEMPTS", "UPSTREAM_LISTING_ADDR",
+	"OUTBOX_CLAIM_LOCK_SECONDS", "OUTBOX_MAX_ATTEMPTS", "UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR",
 }
 
 func cleanEnv(t *testing.T) {
@@ -47,6 +47,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("GRPC_PORT", "50057")
 	t.Setenv("DATABASE_URL", "postgres://x/y")
 	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
+	t.Setenv("UPSTREAM_IDENTITY_ADDR", "identity:50053")
 }
 
 func TestRequiresUpstreamDomainAddr(t *testing.T) {
@@ -57,6 +58,16 @@ func TestRequiresUpstreamDomainAddr(t *testing.T) {
 	}
 	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "UPSTREAM_LISTING_ADDR") {
 		t.Fatalf("err = %v, want an error naming UPSTREAM_LISTING_ADDR", err)
+	}
+}
+
+func TestLoadRefusesMissingIdentityAddr(t *testing.T) {
+	localEnv(t)
+	if err := os.Unsetenv("UPSTREAM_IDENTITY_ADDR"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "UPSTREAM_IDENTITY_ADDR") {
+		t.Fatalf("err = %v, want an error naming UPSTREAM_IDENTITY_ADDR", err)
 	}
 }
 
@@ -230,6 +241,7 @@ func TestRemovedEnableFlagsAreIgnored(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50057")
 	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
+	t.Setenv("UPSTREAM_IDENTITY_ADDR", "identity:50053")
 	t.Setenv("DATABASE_ENABLED", "false")
 	t.Setenv("KAFKA_ENABLED", "false")
 	t.Setenv("OUTBOX_ENABLED", "false")
@@ -239,6 +251,7 @@ func TestRemovedEnableFlagsAreIgnored(t *testing.T) {
 	}
 	t.Setenv("DATABASE_URL", "postgres://x/y")
 	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
+	t.Setenv("UPSTREAM_IDENTITY_ADDR", "identity:50053")
 	s, err := config.Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
