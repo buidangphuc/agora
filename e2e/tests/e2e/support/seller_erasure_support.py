@@ -24,6 +24,7 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
+from src.api.services import variant_options
 from tests.e2e.flows.tracking_flow import _fields
 from tests.e2e.support import srm_support as s
 from tests.e2e.support import user_enforcement_support as ue
@@ -87,7 +88,12 @@ def create_listing(seller: dict, title: str | None = None, variants: int = 0) ->
     }
     if variants:
         listing["variants"] = [
-            {"name": f"V{i}", "sku": f"SKU-{uuid.uuid4().hex[:8]}", "price": 100000, "stock": 2}
+            {
+                "options": variant_options(other_size=f"V{i}"),
+                "sku": f"SKU-{uuid.uuid4().hex[:8]}",
+                "price": 100000,
+                "stock": 2,
+            }
             for i in range(variants)
         ]
     resp = s.post(LISTING + "CreateListing", {"listing": listing}, seller["token"])

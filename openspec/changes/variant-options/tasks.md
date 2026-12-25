@@ -1,6 +1,6 @@
 ## 1. End to end steps
 
-- [ ] 1.1 Steps and API helpers send options instead of names; the scenarios still collect
+- [x] 1.1 Steps and API helpers send options instead of names; the scenarios still collect
 
 ## 2. Contract
 
