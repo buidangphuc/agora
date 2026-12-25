@@ -70,7 +70,7 @@ Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHand
 authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
 (`UNAUTHENTICATED` for anonymous, `PERMISSION_DENIED` otherwise); `AuthService.GetMyAccount` needs any authenticated principal (no scope) and is forwarded with the verified principal only; `Register` stays public and forwards `referral_code` unchanged; `PeekHandoffCode` (read) and
 `RedeemHandoffCode` (write) are open, the code is the credential. `SetMyEmail` and `ResendEmailVerification` need a
-signed-in principal and carry `x-principal-sid`; `ConfirmEmail` (write) is open, the link token is the credential.
+signed-in principal and carry `x-principal-sid`; `UpdateMyProfile` (write) needs a signed-in principal; `ConfirmEmail` (write) is open, the link token is the credential.
 `RequestPasswordReset` and `ResetPassword` (writes, one attempt) are open too, behind the rate limit of the caller address.
 `AccountMailService` is not routed (`404`).
 
@@ -93,8 +93,8 @@ rate limit (`internal/edge/interceptors.go`).
 
 The gateway checks only the token against the procedure policy, not per-RPC scopes. **Scope gates live in the services**; the
 gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-principal-sid` (the
-token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
-`x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`). Inbound `x-client-*` headers are
+token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards
+`x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`): for audit, and a known address skips the login back-off of `identity`. Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
 listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
 `UNAUTHENTICATED`, otherwise `PERMISSION_DENIED`). The owning services enforce the rule again.
