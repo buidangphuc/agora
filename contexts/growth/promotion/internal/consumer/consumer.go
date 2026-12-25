@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
@@ -55,6 +56,10 @@ func (c Config) logger() *slog.Logger {
 		return c.Logger
 	}
 	return slog.Default()
+}
+
+func (c Config) logSkipped(ctx context.Context, env *eventsv1.EventEnvelope) {
+	c.logger().InfoContext(ctx, "event of an erased user skipped", "type", env.GetType())
 }
 
 func decode(r consume.Record) (*eventsv1.EventEnvelope, error) {
@@ -136,6 +141,9 @@ func NewIdentityHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 		now := cfg.now()
 		hasCode := ev.GetReferralCode() != ""
 		err = postgres.WithTx(ctx, pool, func(tx pgx.Tx) error {
+			if err := store.LockUserForEvent(ctx, tx, cfg.TombstoneSecret, ev.GetUserId()); err != nil {
+				return err
+			}
 			fresh, err := markProcessed(ctx, tx, env.GetEventId(), now)
 			if err != nil || !fresh {
 				return err
@@ -153,6 +161,10 @@ func NewIdentityHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 			}
 			return issue(ctx, tx, cfg, ev.GetUserId(), cfg.amountFor(st.verdict), now)
 		})
+		if errors.Is(err, store.ErrUserErased) {
+			cfg.logSkipped(ctx, env)
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -189,6 +201,9 @@ func NewReferralHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 		}
 		now := cfg.now()
 		err = postgres.WithTx(ctx, pool, func(tx pgx.Tx) error {
+			if err := store.LockUserForEvent(ctx, tx, cfg.TombstoneSecret, referee); err != nil {
+				return err
+			}
 			fresh, err := markProcessed(ctx, tx, env.GetEventId(), now)
 			if err != nil || !fresh {
 				return err
@@ -205,6 +220,10 @@ func NewReferralHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 			}
 			return issue(ctx, tx, cfg, referee, cfg.amountFor(verdict), now)
 		})
+		if errors.Is(err, store.ErrUserErased) {
+			cfg.logSkipped(ctx, env)
+			return nil
+		}
 		if err != nil {
 			return err
 		}
