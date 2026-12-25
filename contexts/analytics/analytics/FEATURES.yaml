@@ -357,6 +357,58 @@ features:
         - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestAnySplitOfRefundsSumsToTheLineValue"
     notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
 
+  - id: analytics.direct-refund-returns-and-direct-refunds-together-sum-to-the-line-value
+    title: "Direct refund: Returns and direct refunds together sum to the line value"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: Returns and direct refunds together sum to the line value (change direct-refund-event)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the goods value of an order is refunded in any mix of returns and direct refunds whose events arrive in any order"
+      - "Then the `REFUNDED` rows of each line sum to exactly the negative line value and the negative quantity"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestAnySplitOfRefundsSumsToTheLineValue"
+    notes: "direct-refund-event (order-facts): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.direct-refund-a-cancel-after-a-direct-refund-reverses-only-the-rest
+    title: "Direct refund: A cancel after a direct refund reverses only the rest"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A cancel after a direct refund reverses only the rest (change direct-refund-event)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an order with any part of its goods value refunded directly is cancelled"
+      - "Then the rows of the refund and of the cancel together sum to exactly the negative line value and the negative quantity"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/direct_refund_test.go::TestACancelAfterADirectRefundReversesOnlyTheRest"
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestTheCancelNamesWhatWasRefundedBefore"
+    notes: "direct-refund-event (order-facts): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.direct-refund-a-refund-without-a-sale-corrects-nothing
+    title: "Direct refund: A refund without a sale corrects nothing"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund without a sale corrects nothing (change direct-refund-event)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `analytics` reads an `OrderRefundRecorded` with `no_sale`"
+      - "Then no row is written and no decode failure is counted"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/direct_refund_test.go::TestARefundWithoutASaleCorrectsNothing"
+    notes: "direct-refund-event (order-facts): VERIFIED BY the tests above; no e2e scenario."
+
   - id: analytics.net-facts-redelivered-correction-adds-nothing
     title: "Net order facts: A redelivered correction adds nothing"
     persona: seller

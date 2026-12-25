@@ -291,6 +291,162 @@ features:
         - "contexts/ordering/order/internal/events/net_facts_test.go::TestConcurrentRefundsCarryDifferentSums"
     notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
 
+  - id: order.direct-refund-a-redelivered-refund-is-recorded-once
+    title: "Direct refund: A redelivered refund is recorded once"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A redelivered refund is recorded once (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a refund of 200000 of a paid order is delivered twice, the second time under another event id"
+      - "Then the order has a direct refund of 200000 and one `OrderRefundRecorded` exists"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestARedeliveredDirectRefundIsRecordedOnce"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-refunds-of-returns-and-cancels-are-ignored
+    title: "Direct refund: Refunds of returns and cancels are ignored"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: Refunds of returns and cancels are ignored (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `PaymentRefunded` events with the sources `RETURN`, `ORDER_CANCEL` and unspecified arrive"
+      - "Then each is acknowledged and the order is unchanged"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestRefundsThatTheOrderStartedAreIgnored"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-a-refund-that-names-no-order-or-no-money-is-parked
+    title: "Direct refund: A refund that names no order or no money is parked"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund that names no order or no money is parked (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `PaymentRefunded` of a seller has no order id, no refund key, an amount of 0 or an unknown order"
+      - "Then it is parked without a retry and nothing is written"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestAnUnusableDirectRefundIsParked"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-the-refund-that-payment-produces-is-the-one-that-order-reads
+    title: "Direct refund: The refund that payment produces is the one that order reads"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The refund that payment produces is the one that order reads (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the golden `PaymentRefunded` of `payment` is delivered to `order`"
+      - "Then the order has the direct refund of that event"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestTheRefundThatPaymentProducesIsRecorded"
+        - "contexts/payment/payment/internal/events/refunded_contract_test.go::TestTheRefundedEventMatchesTheGoldenFileThatOrderReads"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-direct-refunds-and-returns-carry-one-running-sum
+    title: "Direct refund: Direct refunds and returns carry one running sum"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: Direct refunds and returns carry one running sum (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a paid order of 535000 with 35000 shipping"
+      - "When 100000 is refunded directly, a return of 200000 is refunded, and 235000 is refunded directly"
+      - "Then the events carry the sums 100000, 300000 and 535000 with goods 500000, the lines and the paid time of the order"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestDirectRefundsAndReturnsCarryOneRunningSum"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-a-refund-after-the-cancel-corrects-no-sale
+    title: "Direct refund: A refund after the cancel corrects no sale"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund after the cancel corrects no sale (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a direct refund arrives for an order that is cancelled"
+      - "Then it is recorded, its event has `no_sale`, and the order does not leave its status"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestADirectRefundAfterTheCancelCorrectsNoSale"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-goods-refunded-directly-leave-the-sold-count
+    title: "Direct refund: Goods refunded directly leave the sold count"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: Goods refunded directly leave the sold count (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the goods amount of a paid order is refunded, part by a return and the rest directly"
+      - "Then the sold count of its listings falls once, with the refund that completes the goods amount"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/direct_refund_test.go::TestGoodsRefundedDirectlyLeaveTheSoldCountOnce"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.direct-refund-the-refund-reaches-the-seller-the-buyer-and-the-figures
+    title: "Direct refund: The refund reaches the seller, the buyer and the figures"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The refund reaches the seller, the buyer and the figures (change direct-refund-event)"
+    entry_route: /seller/orders
+    services: [payment, order, analytics, notification, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Given a paid order of 2 units of 300000"
+      - "When the seller refunds 300000 through the API"
+      - "Then the seller's revenue reads 300000 with 2 units and 1 order, the order carries the refund, and the buyer has one \"Đơn hàng đã được hoàn tiền\" notification"
+      - "And a return above what is left is refused"
+    tags: [direct-refund-event]
+    status: automated
+    covered_by: "order/direct_refund.feature::Direct refund: The refund reaches the seller, the buyer and the figures"
+
+  - id: order.direct-refund-a-return-can-ask-only-for-what-a-direct-refund-left
+    title: "Direct refund: A return can ask only for what a direct refund left"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A return can ask only for what a direct refund left (change direct-refund-event)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 100000 of a paid order of 500000 was refunded directly and the buyer requests a return"
+      - "Then a return of 500000 is refused, one without an amount asks for 400000, and a rejected return of 500000 cannot be approved again"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/direct_refund_test.go::TestAReturnCanAskOnlyForWhatADirectRefundLeft"
+    notes: "direct-refund-event (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.rrs-refunding-a-pending-return-is-refused-and-emits-nothing
     title: Refunding a pending return is refused and emits nothing
     persona: seller
