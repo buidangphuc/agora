@@ -136,8 +136,12 @@ func TestASkippedEventIsLoggedWithoutTheUser(t *testing.T) {
 	if !strings.Contains(logs.String(), "event of an erased user skipped") || !strings.Contains(logs.String(), typeUserRegistered) {
 		t.Errorf("logs = %s, want the skipped event with its type", logs.String())
 	}
-	if strings.Contains(logs.String(), "user-7f3a91") {
-		t.Errorf("logs hold the raw user id: %s", logs.String())
+	m := hmac.New(sha256.New, []byte(tombstoneSecret))
+	m.Write([]byte("user-7f3a91"))
+	for _, private := range []string{"user-7f3a91", hex.EncodeToString(m.Sum(nil))} {
+		if strings.Contains(logs.String(), private) {
+			t.Errorf("logs hold %s: %s", private, logs.String())
+		}
 	}
 }
 
