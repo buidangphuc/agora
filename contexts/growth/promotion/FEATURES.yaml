@@ -6712,6 +6712,86 @@ features:
     status: not-testable
     notes: "promotion-ads-serving: VERIFIED BY promotion `internal/store` TestConcurrentClicksSameTokenChargeOnce. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
+  - id: promotion.acb-clicks-of-logged-out-visitors-cost-nothing
+    title: "Clicks of logged-out visitors cost nothing"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 anonymous clicks on 20 fresh tokens hit a campaign"
+      - "Then none is charged, all are counted as free and every token is consumed"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestAnonymousClicksCostNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-one-buyer-costs-one-bid-per-campaign-and-day
+    title: "One buyer costs one bid per campaign and day"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer clicks 5 fresh tokens at the same time, and one more after midnight in Vietnam"
+      - "Then the first day costs one bid and the click after midnight a second one"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestOneBuyerCostsOneBidPerDay"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-two-buyers-cost-two-bids
+    title: "Two buyers cost two bids"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When two buyers each click one fresh token of a campaign on one day"
+      - "Then both clicks are charged"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestTwoBuyersCostTwoBids"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-the-stored-key-names-no-user
+    title: "The stored key names no user"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the click days are read after a charged click"
+      - "Then they hold a hash that differs per campaign and no user id"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestClickKeyNamesNoUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-click-days-older-than-two-days-are-deleted
+    title: "Click days older than two days are deleted"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the sweeper runs with click days of 3 days ago, 2 days ago and today"
+      - "Then only the row of 3 days ago is deleted"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/sweeper_ad_impressions_test.go::TestSweeperPurgesOldClickDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.ads-unit-a-failed-charge-rolls-the-token-back
     title: "A failed charge rolls the token back"
     persona: seller
