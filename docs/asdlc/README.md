@@ -68,7 +68,7 @@ flowchart LR
 | 5 | Verify | gate green | every default job | `tools/asdlc/ci_local.sh` |
 | 6 | Review | verdict table per `FEATURES.yaml` entry | Feature gate: every entry passes | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
 | 7 | Integrate | branch merged, one fix = one commit, change archived | features-check + full e2e | human: merge, `openspec archive` |
-| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
+| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate: the readiness questions (SRE PRR) in the skill; rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches the local receiver | `incident-triager` (read-only), [`docs/runbooks/`](../runbooks) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `tools/asdlc/metrics.py` vs `metrics/baseline.json` |
 
