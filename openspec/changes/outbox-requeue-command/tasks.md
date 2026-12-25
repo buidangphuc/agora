@@ -11,4 +11,4 @@
 ## 3. Docs and verification
 
 - [x] 3.1 `packages/go` README and changelog, `identity` and `chat` READMEs
-- [ ] 3.2 Tests of `packages/go/pkg/outbox` and `packages/go/cmd/outbox-requeue`, `openspec validate --strict`
+- [x] 3.2 Tests of `packages/go/pkg/outbox` and `packages/go/cmd/outbox-requeue`, `openspec validate --strict`
