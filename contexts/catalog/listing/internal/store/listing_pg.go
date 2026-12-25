@@ -87,9 +87,22 @@ func (r *PostgresListingRepository) Get(ctx context.Context, id string) (Listing
 	return l, nil
 }
 
+const variantColumns = `id, listing_id, name, sku, price, stock, image_url, options`
+
+func scanVariant(row pgx.Row, v *Variant) error {
+	return row.Scan(&v.ID, &v.ListingID, &v.Name, &v.SKU, &v.Price, &v.Stock, &v.ImageURL, &v.Options)
+}
+
+func storedOptions(options []VariantOption) []VariantOption {
+	if options == nil {
+		return []VariantOption{}
+	}
+	return options
+}
+
 // loadVariants reads a listing's variants over any DBTX (pool or tx).
 func loadVariants(ctx context.Context, q DBTX, listingID string) ([]Variant, error) {
-	const sql = `SELECT id, listing_id, name, sku, price, stock, image_url FROM listing_variants WHERE listing_id = $1 ORDER BY created_at, id`
+	const sql = `SELECT ` + variantColumns + ` FROM listing_variants WHERE listing_id = $1 ORDER BY created_at, id`
 	rows, err := q.Query(ctx, sql, listingID)
 	if err != nil {
 		return nil, fmt.Errorf("load variants for %q: %w", listingID, err)
@@ -99,7 +112,7 @@ func loadVariants(ctx context.Context, q DBTX, listingID string) ([]Variant, err
 	var items []Variant
 	for rows.Next() {
 		var v Variant
-		if err := rows.Scan(&v.ID, &v.ListingID, &v.Name, &v.SKU, &v.Price, &v.Stock, &v.ImageURL); err != nil {
+		if err := scanVariant(rows, &v); err != nil {
 			return nil, fmt.Errorf("scan variant: %w", err)
 		}
 		items = append(items, v)
@@ -243,7 +256,7 @@ func (r *PostgresListingRepository) GetByIDs(ctx context.Context, ids []string) 
 	for id := range out {
 		found = append(found, id)
 	}
-	const vq = `SELECT id, listing_id, name, sku, price, stock, image_url FROM listing_variants WHERE listing_id = ANY($1) ORDER BY created_at, id`
+	const vq = `SELECT ` + variantColumns + ` FROM listing_variants WHERE listing_id = ANY($1) ORDER BY created_at, id`
 	vrows, err := r.pool.Query(ctx, vq, found)
 	if err != nil {
 		return nil, fmt.Errorf("load variants by ids: %w", err)
@@ -251,7 +264,7 @@ func (r *PostgresListingRepository) GetByIDs(ctx context.Context, ids []string) 
 	defer vrows.Close()
 	for vrows.Next() {
 		var v Variant
-		if err := vrows.Scan(&v.ID, &v.ListingID, &v.Name, &v.SKU, &v.Price, &v.Stock, &v.ImageURL); err != nil {
+		if err := scanVariant(vrows, &v); err != nil {
 			return nil, fmt.Errorf("scan variant: %w", err)
 		}
 		l := out[v.ListingID]

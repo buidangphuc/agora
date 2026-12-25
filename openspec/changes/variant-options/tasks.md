@@ -9,9 +9,9 @@
 
 ## 3. listing
 
-- [ ] 3.1 Red tests: name from the options, refusals, scope first
-- [ ] 3.2 Red tests with Postgres: options are stored, replaced and in the stock event; every category of the list exists
-- [ ] 3.3 Rules, migration 0003, store, wire and events
+- [x] 3.1 Red tests: name from the options, refusals, scope first
+- [x] 3.2 Red tests with Postgres: options are stored, replaced and in the stock event; every category of the list exists
+- [x] 3.3 Rules, migration 0003, store, wire and events
 
 ## 4. search
 

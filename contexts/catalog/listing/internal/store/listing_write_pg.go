@@ -41,9 +41,9 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		}
 		// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
 		// so loadVariants can return them in the order the seller listed them.
-		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), clock_timestamp())`
-		if _, err := q.Exec(ctx, vq, vID, l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL); err != nil {
+		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())`
+		if _, err := q.Exec(ctx, vq, vID, l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL, storedOptions(v.Options)); err != nil {
 			return Listing{}, fmt.Errorf("create variant for listing %q: %w", l.ID, err)
 		}
 	}
@@ -223,16 +223,16 @@ func syncVariants(ctx context.Context, q DBTX, l Listing) error {
 		if v.ID == "" {
 			// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
 			// so loadVariants can return them in the order the seller listed them.
-			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), clock_timestamp())`
-			if _, err := q.Exec(ctx, ins, uuid.NewString(), l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL); err != nil {
+			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, options, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())`
+			if _, err := q.Exec(ctx, ins, uuid.NewString(), l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL, storedOptions(v.Options)); err != nil {
 				return fmt.Errorf("insert variant for %q: %w", l.ID, err)
 			}
 			continue
 		}
-		const upd = `UPDATE listing_variants SET name = $3, sku = $4, price = $5, image_url = $6, updated_at = clock_timestamp()
+		const upd = `UPDATE listing_variants SET name = $3, sku = $4, price = $5, image_url = $6, options = $7, updated_at = clock_timestamp()
 			WHERE id = $1 AND listing_id = $2`
-		if _, err := q.Exec(ctx, upd, v.ID, l.ID, v.Name, v.SKU, v.Price, v.ImageURL); err != nil {
+		if _, err := q.Exec(ctx, upd, v.ID, l.ID, v.Name, v.SKU, v.Price, v.ImageURL, storedOptions(v.Options)); err != nil {
 			return fmt.Errorf("update variant %q: %w", v.ID, err)
 		}
 	}

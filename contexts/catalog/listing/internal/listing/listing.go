@@ -263,6 +263,10 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 	if err := validateCreate(l); err != nil {
 		return store.Listing{}, err
 	}
+	l, err := withVariantOptions(l)
+	if err != nil {
+		return store.Listing{}, err
+	}
 	l.ID = uuid.NewString()
 	l.SellerID = ownerID
 	l.Status = createStatus(l.Status)
@@ -290,6 +294,10 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 		return store.Listing{}, ErrForbidden
 	}
 	if err := validateUpdate(l); err != nil {
+		return store.Listing{}, err
+	}
+	l, err = withVariantOptions(l)
+	if err != nil {
 		return store.Listing{}, err
 	}
 	if isAdmin && isLockedStatus(existing.Status) && (l.StockDelta != 0 || len(l.VariantStockDeltas) > 0) {
