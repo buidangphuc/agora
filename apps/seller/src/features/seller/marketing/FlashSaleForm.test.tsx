@@ -90,7 +90,7 @@ describe("FlashSaleForm", () => {
       fireEvent.change(screen.getByLabelText(/Giới hạn mỗi người mua/), {
         target: { value },
       });
-    render(<FlashSaleForm />);
+    const { unmount } = render(<FlashSaleForm />);
     await pick();
     fill();
     limit("0");
@@ -104,6 +104,8 @@ describe("FlashSaleForm", () => {
     expect(createCampaignAction).toHaveBeenLastCalledWith(
       expect.objectContaining({ perBuyerLimit: 2 }),
     );
+    unmount();
+    render(<FlashSaleForm />);
     await pick();
     fill();
     await act(async () => submit());
