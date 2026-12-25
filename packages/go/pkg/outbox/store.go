@@ -214,15 +214,65 @@ func (s *Store) Requeue(ctx context.Context, eventID string) error {
 	return nil
 }
 
-// RequeueFilter selects the parked rows RequeueParked puts back in line. Both
-// fields narrow the selection; the zero filter selects every parked row.
+// RequeueFilter selects the parked rows ListParked and CountParked read and
+// RequeueParked puts back in line. Every field narrows the selection; the zero
+// filter selects every parked row.
 type RequeueFilter struct {
+	// EventID matches the row of one event.
+	EventID string
 	// Topic matches the row's own Row.Topic exactly. Rows that publish to the
 	// relayer's default topic have none, so select them by ErrorContains.
 	Topic string
 	// ErrorContains matches rows whose recorded publish error contains this
 	// text, case-sensitively.
 	ErrorContains string
+}
+
+const parkedWhere = `
+		WHERE status = 'failed'
+		  AND ($1 = '' OR event_id = $1)
+		  AND ($2 = '' OR topic = $2)
+		  AND ($3 = '' OR strpos(COALESCE(error, ''), $3) > 0)`
+
+func (f RequeueFilter) args() []any { return []any{f.EventID, f.Topic, f.ErrorContains} }
+
+// ParkedRow describes a parked row to an operator. It leaves out the payload
+// and the aggregate id, which can name a person.
+type ParkedRow struct {
+	EventID string `json:"event_id"`
+	// Topic is empty for a row that publishes to the relayer's default topic.
+	Topic     string    `json:"topic"`
+	EventType string    `json:"event_type"`
+	Attempts  int       `json:"attempts"`
+	Error     string    `json:"error"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// ListParked returns at most limit parked rows that match the filter, oldest
+// first. It changes nothing. Limit must be positive.
+func (s *Store) ListParked(ctx context.Context, f RequeueFilter, limit int) ([]ParkedRow, error) {
+	if limit < 1 {
+		return nil, fmt.Errorf("outbox: limit must be positive, got %d", limit)
+	}
+	rows, err := s.pool.Query(ctx, `SELECT event_id, COALESCE(topic, ''), event_type, attempts, COALESCE(error, ''), created_at
+		FROM `+s.table+parkedWhere+` ORDER BY seq LIMIT $4`, append(f.args(), limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("list parked outbox rows: %w", err)
+	}
+	parked, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ParkedRow])
+	if err != nil {
+		return nil, fmt.Errorf("list parked outbox rows: %w", err)
+	}
+	return parked, nil
+}
+
+// CountParked returns the number of parked rows that match the filter.
+func (s *Store) CountParked(ctx context.Context, f RequeueFilter) (int64, error) {
+	var n int64
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM `+s.table+parkedWhere, f.args()...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count parked outbox rows: %w", err)
+	}
+	return n, nil
 }
 
 // RequeueParked requeues every parked (failed) row that matches the filter, as
@@ -233,10 +283,7 @@ type RequeueFilter struct {
 // limit rejected.
 func (s *Store) RequeueParked(ctx context.Context, f RequeueFilter) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `UPDATE `+s.table+`
-		SET status = 'pending', attempts = 0, available_at = now(), locked_until = NULL, error = NULL
-		WHERE status = 'failed'
-		  AND ($1 = '' OR topic = $1)
-		  AND ($2 = '' OR strpos(COALESCE(error, ''), $2) > 0)`, f.Topic, f.ErrorContains)
+		SET status = 'pending', attempts = 0, available_at = now(), locked_until = NULL, error = NULL`+parkedWhere, f.args()...)
 	if err != nil {
 		return 0, fmt.Errorf("requeue parked outbox rows: %w", err)
 	}
