@@ -42,7 +42,7 @@ func decisionNotice(l *listingv1.Listing) (title, body string, ok bool) {
 func notifyDecision(ctx context.Context, tx pgx.Tx, l *listingv1.Listing) error {
 	title, body, ok := decisionNotice(l)
 	decidedAt := l.GetModeration().GetDecidedAt()
-	if !ok || decidedAt == nil {
+	if !ok || decidedAt == nil || l.GetSellerId() == "" {
 		return nil
 	}
 	newer, err := store.NewListingDecisions(tx).SeeNewer(ctx, l.GetId(), decidedAt.AsTime())
