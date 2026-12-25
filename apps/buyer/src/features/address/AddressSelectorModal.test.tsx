@@ -55,7 +55,7 @@ describe("AddressSelectorModal", () => {
     expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(screen.getByText("Mặc định")).toBeInTheDocument();
     expect(
-      screen.getByText("1 Đường A, P1, Q1, Hồ Chí Minh"),
+      screen.getByText("1 Đường A, P1, Hồ Chí Minh"),
     ).toBeInTheDocument();
   });
 
