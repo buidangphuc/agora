@@ -13,7 +13,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -34,11 +33,7 @@ func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Post
 	for name, replacePassword := range replace {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
-			dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-			if err := migrate.Up(ctx, dsn, store.Migrations()); err != nil {
-				t.Fatalf("migrate: %v", err)
-			}
-			pool, err := pgxpool.New(ctx, dsn)
+			pool, err := pgxpool.New(ctx, testkit.MigratedDB(t).App)
 			if err != nil {
 				t.Fatalf("open pool: %v", err)
 			}

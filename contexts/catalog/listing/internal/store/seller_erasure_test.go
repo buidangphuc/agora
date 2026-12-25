@@ -14,6 +14,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func erase(t *testing.T, w *store.PgTxWriter, user, ev string, seen *[]store.Listing) int {
@@ -258,11 +259,13 @@ func TestEraseSellerListingsOtherSellersShopDataSurvives(t *testing.T) {
 
 // Scenario: Failed shop-data delete rolls back the listings too
 func TestEraseSellerListingsShopDataFailureRollsBackListings(t *testing.T) {
-	repo, pool := newPGRepo(t.Context(), t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t.Context(), t, db.App)
+	repo := store.NewPostgresListingRepository(pool)
 	w := modWriter(t, pool)
 	seedSixStatuses(t, repo, pool, "S1")
 	seedShop(t, pool, "S1", 2)
-	if _, err := pool.Exec(t.Context(), `
+	if _, err := openPool(t.Context(), t, db.Owner).Exec(t.Context(), `
 		CREATE FUNCTION fail_bundle_delete() RETURNS trigger AS $$
 		BEGIN RAISE EXCEPTION 'bundle delete blocked'; END $$ LANGUAGE plpgsql;
 		CREATE TRIGGER bundles_block BEFORE DELETE ON bundles

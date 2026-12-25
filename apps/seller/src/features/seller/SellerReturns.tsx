@@ -23,6 +23,7 @@ import {
 import {
   type ReturnAction,
   formatVnd,
+  refundParts,
   refundState,
   refundStateText,
   returnActions,
@@ -56,6 +57,10 @@ const CONFIRM = {
  * `UpdateReturnStatus` only; the page is re-rendered from server data (the
  * actions revalidate it), so there is no local copy of a return to go stale.
  */
+function amountToPay(ret: ViewOrderReturn): number {
+  return ret.cashPart > 0 ? ret.cashPart : ret.refundAmount;
+}
+
 export function SellerReturns({
   orderId,
   paidOnline,
@@ -124,7 +129,7 @@ export function SellerReturns({
               {
                 key: "refunded",
                 label: "Đã hoàn",
-                children: `${formatVnd(payment.refundedAmount)} / ${formatVnd(payment.amount)}`,
+                children: `${refundParts(payment.refundedAmount, payment.refundedXu)} / ${refundParts(payment.amount, payment.xuAmount)}`,
               },
             ]}
           />
@@ -142,7 +147,15 @@ export function SellerReturns({
         <Empty description="Chưa có yêu cầu trả hàng" />
       ) : (
         returns.map((ret) => {
-          const actions = returnActions(ret.status, paidOnline);
+          const actions = returnActions(
+            ret.status,
+            paidOnline,
+            ret.valuedAt !== "",
+          );
+          const platformShare =
+            paidOnline || ret.status === ReturnStatus.REJECTED
+              ? 0
+              : ret.xuPart + ret.voucherPart;
           const state = refundState(ret, payment);
           const busy = busyId === ret.id && pending;
           return (
@@ -170,8 +183,32 @@ export function SellerReturns({
                     label: "Số tiền hoàn",
                     children: formatVnd(ret.refundAmount),
                   },
+                  ...(platformShare > 0
+                    ? [
+                        {
+                          key: "cash",
+                          label: "Tiền mặt bạn trả lại",
+                          children: formatVnd(ret.cashPart),
+                        },
+                      ]
+                    : []),
+                  ...(platformShare > 0 && ret.xuPart > 0
+                    ? [
+                        {
+                          key: "xu",
+                          label: "Agora trả lại bằng xu",
+                          children: refundParts(0, ret.xuPart),
+                        },
+                      ]
+                    : []),
                 ]}
               />
+              {platformShare > 0 && (
+                <p className="text-sm text-text-secondary">
+                  Agora thu lại {formatVnd(platformShare)} phần đã hoặc sẽ trả
+                  cho bạn khi đơn hoàn tất.
+                </p>
+              )}
               {state.kind !== "none" && (
                 <p
                   data-testid="return-refund-state"
@@ -245,7 +282,7 @@ export function SellerReturns({
         title={confirm.title}
         description={
           confirming
-            ? confirm.describe(formatVnd(confirming.refundAmount))
+            ? confirm.describe(formatVnd(amountToPay(confirming)))
             : undefined
         }
         footer={

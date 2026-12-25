@@ -65,6 +65,7 @@ function jwt(tag: string): string {
 const OLD = jwt("old");
 const NEW = jwt("new");
 const VERSION = "2026-11-02";
+const SHOP = "Shop An";
 
 async function setCookies() {
   const jar = await cookies();
@@ -99,7 +100,7 @@ function fail(code: Code, msg = "boom") {
 
 describe("acceptSellerTerms consent ledger", () => {
   it("[Accepting seller terms records a ledger row] RecordConsent carries one SELLER_TERMS record after BecomeSeller", async () => {
-    await acceptSellerTerms(VERSION);
+    await acceptSellerTerms(VERSION, SHOP);
     const consent = seen.calls.filter((c) => c.method === "RecordConsent");
     expect(consent).toHaveLength(1);
     expect(seen.calls[0].method).toBe("BecomeSeller");
@@ -116,7 +117,7 @@ describe("acceptSellerTerms consent ledger", () => {
   });
 
   it("[Accepting seller terms records a ledger row] the displayed version is the recorded version", async () => {
-    await acceptSellerTerms("2027-01-01");
+    await acceptSellerTerms("2027-01-01", SHOP);
     const consent = seen.calls.find((c) => c.method === "RecordConsent");
     expect(
       (consent?.message as { records: { version: string }[] }).records[0]
@@ -126,14 +127,14 @@ describe("acceptSellerTerms consent ledger", () => {
 
   it("[Denied BecomeSeller writes no consent row] permission denied never calls RecordConsent", async () => {
     fail(Code.PermissionDenied, "account restricted");
-    const result = await acceptSellerTerms(VERSION);
+    const result = await acceptSellerTerms(VERSION, SHOP);
     expect(result).toEqual({ error: "denied" });
     expect(seen.calls.map((c) => c.method)).toEqual(["BecomeSeller"]);
   });
 
   it("[Denied BecomeSeller writes no consent row] an empty token never calls RecordConsent", async () => {
     seen.reply = () => ({ result: { token: "" } });
-    await acceptSellerTerms(VERSION);
+    await acceptSellerTerms(VERSION, SHOP);
     expect(seen.calls.some((c) => c.method === "RecordConsent")).toBe(false);
   });
 
@@ -143,7 +144,7 @@ describe("acceptSellerTerms consent ledger", () => {
         throw new ConnectError("ledger down", Code.Unavailable);
       return { result: { token: NEW } };
     };
-    const result = await acceptSellerTerms(VERSION);
+    const result = await acceptSellerTerms(VERSION, SHOP);
     expect(seen.calls.some((c) => c.method === "RecordConsent")).toBe(true);
     const sets = await setCookies();
     expect(sets.map((c) => c[0])).toEqual(["seller_session"]);
@@ -158,7 +159,7 @@ describe("acceptSellerTerms consent ledger", () => {
       if (m === "RecordConsent") throw new Error("dns");
       return { result: { token: NEW } };
     };
-    await acceptSellerTerms(VERSION);
+    await acceptSellerTerms(VERSION, SHOP);
     expect(redirect).toHaveBeenCalledWith("/seller/new");
     expect((await setCookies()).map((c) => c[0])).toEqual(["seller_session"]);
   });
@@ -166,13 +167,15 @@ describe("acceptSellerTerms consent ledger", () => {
 
 describe("acceptSellerTerms", () => {
   it("[Seller onboarding UI: accepting sends the displayed version and updates the session cookie] accept sets only the session cookie and redirects", async () => {
-    await acceptSellerTerms(VERSION);
+    await acceptSellerTerms(VERSION, SHOP);
 
     const rpcs = seen.calls.filter((c) => c.method === "BecomeSeller");
     expect(rpcs).toHaveLength(1);
     expect(seen.calls.map((c) => c.method)).toEqual([
       "BecomeSeller",
       "RecordConsent",
+      "GetStorefront",
+      "UpsertStorefront",
     ]);
     expect(rpcs[0].message).toMatchObject({ termsVersion: VERSION });
     expect(rpcs[0].headers.get("authorization")).toBe(`Bearer ${OLD}`);
@@ -188,12 +191,12 @@ describe("acceptSellerTerms", () => {
   });
 
   it("[Seller onboarding UI: accepting sends the displayed version and updates the session cookie] a different displayed version is the one sent", async () => {
-    await acceptSellerTerms("2027-01-01");
+    await acceptSellerTerms("2027-01-01", SHOP);
     expect(seen.calls[0].message).toMatchObject({ termsVersion: "2027-01-01" });
   });
 
   it("[Seller onboarding UI: the access token never reaches the client] token is not exposed to the client", async () => {
-    const result = await acceptSellerTerms(VERSION);
+    const result = await acceptSellerTerms(VERSION, SHOP);
     const body = JSON.stringify(result ?? null);
     expect(body).not.toContain(NEW);
     expect(body).not.toContain("signew");
@@ -207,7 +210,7 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: the accept action refuses to run without a session] accept without session sets no cookie", async () => {
     await withSession(null);
-    const result = await acceptSellerTerms(VERSION);
+    const result = await acceptSellerTerms(VERSION, SHOP);
 
     expect(seen.calls).toHaveLength(0);
     expect(await setCookies()).toHaveLength(0);
@@ -219,7 +222,9 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: an unknown terms version shows an error] invalid terms version shows error and keeps cookies", async () => {
     fail(Code.InvalidArgument, "unknown terms version");
-    const result = (await acceptSellerTerms("bogus")) as { error: string };
+    const result = (await acceptSellerTerms("bogus", SHOP)) as {
+      error: string;
+    };
 
     expect(seen.calls).toHaveLength(1);
     expect(result.error).toBeTruthy();
@@ -231,7 +236,9 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: an unavailable gateway shows an error] unavailable shows error and keeps cookies", async () => {
     fail(Code.Unavailable, "upstream down");
-    const result = (await acceptSellerTerms(VERSION)) as { error: string };
+    const result = (await acceptSellerTerms(VERSION, SHOP)) as {
+      error: string;
+    };
 
     expect(result.error).toBeTruthy();
     expect(result.error).not.toBe("denied");
@@ -244,7 +251,9 @@ describe("acceptSellerTerms", () => {
     seen.reply = () => {
       throw new Error("dns");
     };
-    const result = (await acceptSellerTerms(VERSION)) as { error: string };
+    const result = (await acceptSellerTerms(VERSION, SHOP)) as {
+      error: string;
+    };
 
     expect(result.error).toBeTruthy();
     expect(result.error).not.toBe("denied");
@@ -254,7 +263,7 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: an expired session on accept goes to login] unauthenticated redirects to login", async () => {
     fail(Code.Unauthenticated, "session revoked");
-    await acceptSellerTerms(VERSION);
+    await acceptSellerTerms(VERSION, SHOP);
 
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(redirect).toHaveBeenCalledWith(
@@ -265,7 +274,7 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: a denied acceptance shows the denied notice] permission denied shows fixed denied notice", async () => {
     fail(Code.PermissionDenied, "account restricted");
-    const result = await acceptSellerTerms(VERSION);
+    const result = await acceptSellerTerms(VERSION, SHOP);
 
     expect(result).toEqual({ error: "denied" });
     expect(JSON.stringify(result)).not.toContain("account restricted");
@@ -275,7 +284,9 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: an empty token is an error] empty token shows error and keeps cookies", async () => {
     seen.reply = () => ({ result: { token: "" } });
-    const result = (await acceptSellerTerms(VERSION)) as { error: string };
+    const result = (await acceptSellerTerms(VERSION, SHOP)) as {
+      error: string;
+    };
 
     expect(result.error).toBeTruthy();
     expect(result.error).not.toBe("denied");
@@ -287,10 +298,92 @@ describe("acceptSellerTerms", () => {
 
   it("[Seller onboarding UI: an empty token is an error] a response without a result is an error", async () => {
     seen.reply = () => ({});
-    const result = (await acceptSellerTerms(VERSION)) as { error: string };
+    const result = (await acceptSellerTerms(VERSION, SHOP)) as {
+      error: string;
+    };
 
     expect(result.error).toBeTruthy();
     expect(await setCookies()).toHaveLength(0);
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("acceptSellerTerms shop name", () => {
+  type Stored = Record<string, unknown>;
+  const saved = () =>
+    seen.calls.find((c) => c.method === "UpsertStorefront") as
+      | { headers: Headers; message: { storefront: Stored } }
+      | undefined;
+
+  it("saves the shop name with the new token before the redirect", async () => {
+    seen.reply = (m) => {
+      if (m === "GetStorefront") throw new ConnectError("none", Code.NotFound);
+      return { result: { token: NEW } };
+    };
+    vi.mocked(redirect).mockImplementationOnce(() => {
+      expect(saved()).toBeDefined();
+      return undefined as never;
+    });
+    await acceptSellerTerms(VERSION, "  Shop An ");
+    expect(saved()?.headers.get("authorization")).toBe(`Bearer ${NEW}`);
+    expect(saved()?.message.storefront).toMatchObject({
+      sellerId: "u1",
+      slug: "shop-u1",
+      displayName: "Shop An",
+    });
+    expect(redirect).toHaveBeenCalledWith("/seller/new");
+  });
+
+  it("an invalid shop name asks for no seller role", async () => {
+    for (const name of ["", "   ", "a".repeat(81), "Shop\u0007An"]) {
+      const result = await acceptSellerTerms(VERSION, name);
+      expect(result.error).toMatch(/gian hàng/);
+    }
+    expect(seen.calls).toHaveLength(0);
+    expect(await setCookies()).toHaveLength(0);
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("a failed shop name still lets the seller in", async () => {
+    for (const down of ["GetStorefront", "UpsertStorefront"]) {
+      vi.mocked(redirect).mockClear();
+      await withSession(OLD);
+      seen.reply = (m) => {
+        if (m === down)
+          throw new ConnectError("listing down", Code.Unavailable);
+        return { result: { token: NEW } };
+      };
+      const result = await acceptSellerTerms(VERSION, SHOP);
+      expect((await setCookies())[0][1]).toBe(NEW);
+      expect(redirect).toHaveBeenCalledWith("/seller/new");
+      expect(JSON.stringify(result ?? null)).not.toContain("listing down");
+    }
+  });
+
+  it("keeps the other fields of a stored shop", async () => {
+    seen.reply = (m) =>
+      m === "GetStorefront"
+        ? {
+            storefront: {
+              sellerId: "u1",
+              slug: "gom",
+              bannerUrl: "https://img/b.png",
+              tagline: "Gốm",
+              featuredListingIds: ["l1"],
+              theme: "teal",
+              displayName: "Old",
+            },
+          }
+        : { result: { token: NEW } };
+    await acceptSellerTerms(VERSION, SHOP);
+    expect(saved()?.message.storefront).toMatchObject({
+      sellerId: "u1",
+      slug: "gom",
+      bannerUrl: "https://img/b.png",
+      tagline: "Gốm",
+      featuredListingIds: ["l1"],
+      theme: "teal",
+      displayName: SHOP,
+    });
   });
 });

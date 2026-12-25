@@ -43,14 +43,15 @@ func (h *FlashSaleHandler) CreateCampaign(ctx context.Context, req *promotionv1.
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key must be 8-64 characters of letters, digits, '_' or '-'")
 	}
 	c, err := h.svc.CreateCampaign(ctx, flashsale.CreateCampaignParams{
-		ListingID: req.GetListingId(),
-		VariantID: req.GetVariantId(),
-		SalePrice: req.GetSalePrice(),
-		StockCap:  req.GetStockCap(),
-		StartsAt:  timeFromProto(req.GetStartsAt()),
-		EndsAt:    timeFromProto(req.GetEndsAt()),
-		CallerID:  principal.ID,
-		IsAdmin:   isAdmin,
+		ListingID:     req.GetListingId(),
+		VariantID:     req.GetVariantId(),
+		SalePrice:     req.GetSalePrice(),
+		StockCap:      req.GetStockCap(),
+		PerBuyerLimit: req.GetPerBuyerLimit(),
+		StartsAt:      timeFromProto(req.GetStartsAt()),
+		EndsAt:        timeFromProto(req.GetEndsAt()),
+		CallerID:      principal.ID,
+		IsAdmin:       isAdmin,
 
 		IdempotencyKey: req.GetIdempotencyKey(),
 	})
@@ -161,12 +162,13 @@ func (h *FlashSaleHandler) UpdateCampaign(ctx context.Context, req *promotionv1.
 		return nil, status.Error(codes.InvalidArgument, "campaign_id is required")
 	}
 	c, err := h.svc.UpdateCampaign(ctx, flashsale.UpdateCampaignParams{
-		CampaignID: req.GetCampaignId(),
-		SalePrice:  req.GetSalePrice(),
-		StockCap:   req.GetStockCap(),
-		StartsAt:   timeFromProto(req.GetStartsAt()),
-		EndsAt:     timeFromProto(req.GetEndsAt()),
-		ActorID:    principal.ID,
+		CampaignID:    req.GetCampaignId(),
+		SalePrice:     req.GetSalePrice(),
+		StockCap:      req.GetStockCap(),
+		PerBuyerLimit: req.GetPerBuyerLimit(),
+		StartsAt:      timeFromProto(req.GetStartsAt()),
+		EndsAt:        timeFromProto(req.GetEndsAt()),
+		ActorID:       principal.ID,
 	})
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
@@ -180,13 +182,18 @@ func (h *FlashSaleHandler) GetActiveFlashSale(ctx context.Context, req *promotio
 	if req.GetListingId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
-	c, active, err := h.svc.GetActiveFlashSale(ctx, req.GetListingId())
+	var buyerID string
+	if p, ok := auth.FromContext(ctx); ok && p.Type == auth.TypeUser {
+		buyerID = p.ID
+	}
+	sale, active, err := h.svc.GetActiveFlashSale(ctx, req.GetListingId(), buyerID)
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
 	resp := &promotionv1.GetActiveFlashSaleResponse{Active: active}
 	if active {
-		resp.Campaign = campaignToProto(c)
+		resp.Campaign = campaignToProto(sale.Campaign)
+		resp.BuyerRemaining = sale.BuyerRemaining
 	}
 	return resp, nil
 }
@@ -230,8 +237,11 @@ func (h *FlashSaleHandler) ReserveFlashSaleStock(ctx context.Context, req *promo
 	if req.GetQuantity() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "quantity must be positive")
 	}
-	reserved, reason, err := h.svc.ReserveFlashSaleStock(ctx, req.GetReservationId(), req.GetCampaignId(),
-		req.GetListingId(), req.GetVariantId(), req.GetQuantity(), req.GetExpectedSalePrice())
+	reserved, reason, err := h.svc.ReserveFlashSaleStock(ctx, flashsale.ReserveParams{
+		ReservationID: req.GetReservationId(), CampaignID: req.GetCampaignId(),
+		ListingID: req.GetListingId(), VariantID: req.GetVariantId(), BuyerID: req.GetBuyerId(),
+		Quantity: req.GetQuantity(), ExpectedSalePrice: req.GetExpectedSalePrice(),
+	})
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}

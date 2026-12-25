@@ -2,7 +2,8 @@ package store_test
 
 import (
 	"context"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,16 +15,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 )
 
 const outboxTable = "chat_outbox_events"
-
-func freshSchema(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
 
 func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
@@ -42,7 +36,7 @@ var (
 
 func TestOutboxSchemaMatchesSDK(t *testing.T) {
 	ctx := context.Background()
-	pool := chatDB(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 
 	sdk, err := outbox.SchemaSQL(outboxTable)
 	if err != nil {
@@ -105,8 +99,12 @@ func TestOutboxSchemaMatchesSDK(t *testing.T) {
 	}
 }
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 func TestEveryUpHasDown(t *testing.T) {
-	entries, err := fs.ReadDir(store.Migrations(), ".")
+	entries, err := os.ReadDir(testkit.UnitMigrations(t))
 	if err != nil {
 		t.Fatalf("read migrations: %v", err)
 	}
@@ -114,23 +112,13 @@ func TestEveryUpHasDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_drop_quick_replies.down.sql", "0002_drop_quick_replies.up.sql"}
+	want := []string{"0001_init.down.sql", "0001_init.up.sql"}
 	if !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	ctx := context.Background()
-	pool := chatDB(t)
-	down := func(name string) {
-		t.Helper()
-		sql, err := fs.ReadFile(store.Migrations(), name)
-		if err != nil {
-			t.Fatalf("read %s: %v", name, err)
-		}
-		if _, err := pool.Exec(ctx, string(sql)); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-	}
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	relations := func(where string) int {
 		t.Helper()
 		var n int
@@ -140,16 +128,17 @@ func TestEveryUpHasDown(t *testing.T) {
 		}
 		return n
 	}
-	const quickReplies = `c.relname IN ('quick_replies', 'idx_quick_replies_seller')`
-	if n := relations(quickReplies); n != 0 {
-		t.Errorf("%d quick reply relations after all up migrations, want 0", n)
+	if n := relations(`c.relname IN ('quick_replies', 'idx_quick_replies_seller')`); n != 0 {
+		t.Errorf("%d quick reply relations after the up migration, want 0", n)
 	}
-	down("0002_drop_quick_replies.down.sql")
-	if n := relations(quickReplies); n != 2 {
-		t.Errorf("%d quick reply relations after the second down migration, want the table and its index", n)
+	down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.down.sql"))
+	if err != nil {
+		t.Fatalf("read the down migration: %v", err)
 	}
-	down("0001_init.down.sql")
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatalf("down migration: %v", err)
+	}
 	if n := relations(`c.relname NOT LIKE 'schema_migrations%'`); n != 0 {
-		t.Errorf("%d relations remain after the down migrations, want 0", n)
+		t.Errorf("%d relations remain after the down migration, want 0", n)
 	}
 }

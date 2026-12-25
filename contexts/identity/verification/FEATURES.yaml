@@ -633,7 +633,7 @@ features:
       - "migrate up applies the schema and boot never migrates (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: verification `internal/app` `TestMigrateUpSubcommandAppliesSchema` and `TestRunDoesNotMigrate`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked. Boot never migrates: verification `internal/app` `TestRunDoesNotMigrate`."
 
   - id: verification.unit-submit-and-review-round-trip-on-a-real-database
     title: "Submit and review round trip on a real database"
@@ -1817,18 +1817,17 @@ features:
     title: "Each document keeps its own ETag"
     persona: seller
     priority: P1
-    summary: "kyc-documents: each document row holds the ETag that was read for its object, and a document stored before this change holds an empty one that matches no object"
+    summary: "kyc-documents: each document row holds the ETag that was read for its object"
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
       - "When a submission with two documents is stored"
-      - "Then each document row holds the ETag that was read for its object, and a document stored before this change holds an empty one that matches no object"
+      - "Then each document row holds the ETag that was read for its object"
     tags: [verification, kyc-documents]
     status: not-testable
     tests:
       integration:
         - "contexts/identity/verification/internal/store/document_etag_pg_test.go::TestSubmitStoresTheETagOfEachDocument"
-        - "contexts/identity/verification/internal/store/document_etag_pg_test.go::TestDocumentETagMigrationGoesDownAndUpWithStoredDocuments"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.document-audit.non-admin-cannot-obtain-a-document-url

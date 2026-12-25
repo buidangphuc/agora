@@ -56,6 +56,9 @@ func (s *Service) CreatePayment(
 	if order.GetStatus() != orderv1.OrderStatus_ORDER_STATUS_PENDING {
 		return store.PaymentTransaction{}, "", ErrInvalidOrderState
 	}
+	if order.GetTotalAmount() == 0 {
+		return store.PaymentTransaction{}, "", ErrOrderNotAwaitingPayment
+	}
 
 	// 2. Check if a transaction already exists for this order
 	paymentURL := fmt.Sprintf("/checkout/pay/%s", orderID)
@@ -79,6 +82,7 @@ func (s *Service) CreatePayment(
 		Currency: order.GetCurrency(),
 		Method:   method,
 		Status:   store.PaymentStatusPending,
+		XuAmount: order.GetXuAmount(),
 	}
 
 	saved, err := s.paymentRepo.CreateTransaction(ctx, tx)
@@ -145,13 +149,6 @@ func (s *Service) ProcessMockPayment(
 				}
 			}
 			return refuse(err)
-		}
-		if tx.Amount == 0 {
-			settled, err := s.SettleZeroTotal(ctx, ZeroTotalOrder{OrderID: tx.OrderID, BuyerID: tx.BuyerID, Currency: tx.Currency, Method: tx.Method})
-			if err != nil {
-				return refuse(err)
-			}
-			return settled, true, mockPaidMessage, nil
 		}
 	}
 	a, err := s.openAttempt(ctx, []string{tx.ID}, s.now().Add(attemptLifetime))

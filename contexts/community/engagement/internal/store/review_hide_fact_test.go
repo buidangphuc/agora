@@ -98,10 +98,10 @@ func TestReviewHiddenFactOmitsAdminAndReason(t *testing.T) {
 
 // Scenario: Review hidden event: fact and hide are atomic
 func TestHideReviewRollsBackWhenEnqueueFails(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	repo := seedHideReview(t, pool, "r1", "L1")
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `
+	if _, err := owner.Exec(ctx, `
 CREATE FUNCTION fail_review_hidden() RETURNS trigger AS $$ BEGIN
   IF NEW.event_type = 'platform.engagement.v1.ReviewHidden' THEN RAISE EXCEPTION 'outbox down'; END IF;
   RETURN NEW; END $$ LANGUAGE plpgsql;

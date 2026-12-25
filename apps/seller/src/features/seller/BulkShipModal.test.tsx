@@ -27,6 +27,8 @@ function order(id: string): ViewOrder {
     status: OrderStatus.PAID,
     statusText: "x",
     totalAmount: 1000,
+    xuAmount: 0,
+    orderValue: 1000,
     itemsSubtotal: 1000,
     shippingFee: 0,
     paymentMethod: PaymentMethod.COD,

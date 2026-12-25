@@ -3,22 +3,16 @@ package consent_test
 import (
 	"context"
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"net/url"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/app"
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/config"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/consent"
 )
 
@@ -58,49 +52,12 @@ func (f *fakeConsent) asked(user string) bool {
 
 func newDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	adminURL := testkit.Postgres(t)
-	var raw [6]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		t.Fatal(err)
-	}
-	name := "evalconsent_" + hex.EncodeToString(raw[:])
-	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatalf("create database: %v", err)
-	}
-	u, _ := url.Parse(adminURL)
-	u.Path = "/" + name
-	s := config.Settings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres: sdkconfig.Postgres{URL: u.String()},
-	}
-	if err := app.Migrate(ctx, s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	pool, err := pgxpool.New(ctx, u.String())
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	allowBehaviourSource(t, pool)
 	return pool
-}
-
-func allowBehaviourSource(t *testing.T, pool *pgxpool.Pool) {
-	t.Helper()
-	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `ALTER TABLE eval_labels DROP CONSTRAINT IF EXISTS eval_labels_source_check`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `ALTER TABLE eval_labels ADD CONSTRAINT eval_labels_source_check CHECK (source IN ('labeler', 'batch', 'moderator_review', 'buyer_thumb', 'behaviour'))`); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func addLabel(t *testing.T, pool *pgxpool.Pool, labeler, trace, source, criterion string) {

@@ -175,3 +175,57 @@ func (f *VoucherForwarder) DeactivateMyShopVoucher(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *VoucherForwarder) DeleteVoucher(
+	ctx context.Context,
+	req *connect.Request[promotionv1.DeleteVoucherRequest],
+) (*connect.Response[promotionv1.DeleteVoucherResponse], error) {
+	var out *promotionv1.DeleteVoucherResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.DeleteVoucher(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, promotionErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *VoucherForwarder) SaveVoucher(
+	ctx context.Context,
+	req *connect.Request[promotionv1.SaveVoucherRequest],
+) (*connect.Response[promotionv1.SaveVoucherResponse], error) {
+	if err := requireAuthenticated(ctx); err != nil {
+		return nil, err
+	}
+	var out *promotionv1.SaveVoucherResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.SaveVoucher(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, promotionErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *VoucherForwarder) UnsaveVoucher(
+	ctx context.Context,
+	req *connect.Request[promotionv1.UnsaveVoucherRequest],
+) (*connect.Response[promotionv1.UnsaveVoucherResponse], error) {
+	if err := requireAuthenticated(ctx); err != nil {
+		return nil, err
+	}
+	var out *promotionv1.UnsaveVoucherResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.UnsaveVoucher(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, promotionErr(err)
+	}
+	return connect.NewResponse(out), nil
+}

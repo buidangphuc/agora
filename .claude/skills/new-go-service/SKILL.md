@@ -27,7 +27,7 @@ GitOps settings file; run `proto-change` /
   collide).
 - **proto package** — `platform/<name>/v1` (must already exist or be added in
   `contracts` via the `proto-change` skill first).
-- Does it **own a DB**? (→ `internal/store` with its `migrations/`) and does it
+- Does it **own a DB**? (→ `internal/store`, and its SQL in `contexts/<context>/migrations/<name>/`) and does it
   **emit Kafka events** or **consume** any? (ADR-0002 / §5).
 
 ## Steps → verify
@@ -57,14 +57,17 @@ GitOps settings file; run `proto-change` /
    here (only the gateway does, `AGENTS.md` §4).
    → verify: `auth-scope-reviewer` subagent reports CLEAN.
 
-4. **Own your DB (if any).** Replace `internal/store/migrations/` with one initial migration
-   (`golang-migrate`); without a database drop `internal/store` and the `migrate up` branch. Reach other
+4. **Own your DB (if any).** Put one initial migration (`golang-migrate`, an `.up.sql` and a `.down.sql`) in
+   `contexts/<context>/migrations/<name>/`; the service never applies it. Keep `TestMigrationFolder` in `internal/store`.
+   Without a database drop `internal/store`. Reach other
    services' data over gRPC via `internal/upstream/` clients — never their DB
    (§3 rule 3).
    → verify: migrations apply; no other service's connection string appears.
 
 5. **Register in the stack.** Add the service to `infra/compose/services.yaml`
-   (its port + env, its DB if it owns one, and a build of `infra/docker/go.Dockerfile` with `UNIT`; no `container_name`) and to the port table in `AGENTS.md` §2.
+   (its port + env, and a build of `infra/docker/go.Dockerfile` with `UNIT`; no `container_name`). If it owns a DB, add the job
+   `<name>-migrate` (copy `audit-migrate`: login `<name>_migrator`) and give the service the login `<name>_app`. Add the
+   service to the port table in `AGENTS.md` §2.
    In `units.yaml`, add the unit: path under its context, runtime name, kind, port, db,
    cluster, risk tags, specs, and under `calls` every synchronous call it makes (and, in its
    callers, every call it receives) with the setting that carries the address. Add its database
@@ -98,7 +101,7 @@ GitOps settings file; run `proto-change` /
      limits: {cpu: 250m, memory: 256Mi}
    env: {GRPC_PORT: "<port>"}
    probes: {livenessService: liveness}
-   migrate: {enabled: true}
+   migrate: {enabled: true, image: agora-<context>-migrations}
    secrets: {enabled: true, keys: [DATABASE_URL]}
    networkPolicy: {allowFrom: [<caller>]}
    ```
@@ -108,10 +111,11 @@ GitOps settings file; run `proto-change` /
    - HTTP only: `healthPath: /healthz` in place of `grpcPort` and `probes`; `ingress: {enabled: true, host: <host>, path: /}` only
      when it is reached from outside. A worker has no `service`, `grpcPort`, `healthPath` or `ingress`.
    - Autoscaling: `autoscaling: {enabled: true, minReplicas: 1, maxReplicas: 4, targetCPUUtilizationPercentage: 50}`; it needs a CPU request.
-   - `secrets.keys` names every key the service reads from the Secret `<name>-env`. With a database, append `<name>` to `SERVICES` in
+   - `secrets.keys` names every key the service reads from the Secret `<name>-env`. The migrate Job reads only `<name>-migrate`; `infra/cluster/env-secrets.sh`
+     creates both. With a database, append `<name>` to `SERVICES` in
      `infra/gitops/platform/postgres/postgres.yaml`.
    - To run it in `dev`: `infra/gitops/envs/dev/services/<name>.yaml` with `secrets: {enabled: true}`; a key other than `DATABASE_URL` also
-     goes into `infra/cluster/dev-secrets.sh`. A new context needs a `ci.yaml` and an entry in both forms (`infra/cluster/README.md`).
+     goes into `infra/cluster/env-secrets.sh`. A new context needs a `ci.yaml` and an entry in both forms (`infra/cluster/README.md`).
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
    → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;

@@ -113,11 +113,9 @@ func TestAnErasedUserIsRememberedByKeyedHashWithoutExpiry(t *testing.T) {
 func TestAFailedErasureRemembersNobody(t *testing.T) {
 	e, erase := newErasureEnv(t)
 	e.mustRegister(t, "user-1", "CODE1")
-	if _, err := e.pool.Exec(context.Background(), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	execAsOwner(t, e.db, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql;
-CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW EXECUTE FUNCTION erasure_fail();`); err != nil {
-		t.Fatalf("install failure: %v", err)
-	}
+CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW EXECUTE FUNCTION erasure_fail();`)
 	if err := erase(context.Background(), erasedRecord(t, "er-1", "user-1")); err == nil || isPermanent(err) {
 		t.Fatalf("UserErased = %v, want the store error for a retry", err)
 	}

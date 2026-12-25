@@ -32,7 +32,7 @@ func TestReadmeDropsEnableFlags(t *testing.T) {
 			t.Errorf("README still mentions %s", flag)
 		}
 	}
-	for _, want := range []string{"migrate up", "audit trail unavailable", "missing scope"} {
+	for _, want := range []string{"agora-catalog-migrations", "audit trail unavailable", "missing scope"} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README does not mention %q", want)
 		}

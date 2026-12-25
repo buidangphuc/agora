@@ -103,3 +103,10 @@ func newFlags(t *testing.T, p openfeature.FeatureProvider) flags.Evaluator {
 	}
 	return c
 }
+
+func reserveUnits(ctx context.Context, svc *Service, reservationID, campaignID, listingID, variantID string, quantity, price int64) (bool, string, error) {
+	return svc.ReserveFlashSaleStock(ctx, ReserveParams{
+		ReservationID: reservationID, CampaignID: campaignID, ListingID: listingID, VariantID: variantID,
+		Quantity: quantity, ExpectedSalePrice: price,
+	})
+}

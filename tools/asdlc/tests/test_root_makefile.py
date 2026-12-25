@@ -52,6 +52,17 @@ def test_the_default_binary_of_every_go_unit_exists() -> None:
         assert (ROOT / unit / "cmd" / binary / "main.go").is_file(), f"{unit}: {binary}"
 
 
+def test_migrate_runs_the_runner_on_the_folder_of_the_unit() -> None:
+    for unit in units.load(ROOT).of_kind("go"):
+        plan = make("-n", "migrate", f"UNIT={unit.path}")
+        assert plan.returncode == 0, plan.stderr
+        if unit.migrations:
+            assert plan.stdout.splitlines()[-1] == f"go run ./packages/go/cmd/migrate {unit.migrations}"
+    refused = make("migrate", "UNIT=edge/gateway")
+    assert refused.returncode != 0
+    assert "edge/migrations/gateway" in refused.stderr
+
+
 def test_no_go_unit_holds_its_own_make_or_lint_file() -> None:
     copies = [
         str(path.relative_to(ROOT))

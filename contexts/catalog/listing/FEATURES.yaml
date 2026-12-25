@@ -3196,7 +3196,7 @@ features:
       - "Domain SDK: Migrations build the v1 outbox on an empty database"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/store` `TestMigrateUpBuildsV1Outbox`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY listing `internal/store` `TestMigrationsBuildV1Outbox`. Not producible end to end through the gateway (unit level)."
 
   - id: domain-go-sdk.pending-rows-are-relayed-in-seq-order
     title: "Domain SDK: Pending rows are relayed in seq order"
@@ -3235,7 +3235,7 @@ features:
       - "Domain SDK: The migrate subcommand applies the schema"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/app` `TestMigrateUpSubcommandAppliesSchema`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: domain-go-sdk.a-second-migrate-up-changes-nothing
     title: "Domain SDK: A second migrate up changes nothing"
@@ -3248,7 +3248,7 @@ features:
       - "Domain SDK: A second migrate up changes nothing"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/store` `TestMigrateUpIsIdempotent`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: domain-go-sdk.migrate-without-a-database-fails
     title: "Domain SDK: Migrate without a database fails"
@@ -3261,7 +3261,7 @@ features:
       - "Domain SDK: Migrate without a database fails"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/app` `TestMigrateFailsWithoutDatabase`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: domain-go-sdk.screening-calls-present-the-service-principal
     title: "Domain SDK: Screening calls present the service principal"
@@ -5017,6 +5017,126 @@ features:
         - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsNoListings"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: domain.dse-a-token-that-outlives-the-account-creates-nothing
+    title: "A token that outlives the account creates nothing"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A token that outlives the account creates nothing"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When an erased seller creates a listing or a bundle or saves a shop page with a token that is still valid"
+      - "Then each write is refused and stores nothing"
+    tags: [user-erasure, seller]
+    status: automated
+    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAnErasedSellerStoresNoNewShopData"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; the e2e scenario covers CreateListing."
+
+  - id: domain.dse-the-refusal-is-a-permission-error
+    title: "The refusal is a permission error"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: The refusal is a permission error"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When an erased seller calls CreateListing, CreateBundle or UpsertStorefront"
+      - "Then the call returns PERMISSION_DENIED with a fixed text"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/erased_seller_test.go::TestWritesOfAnErasedSellerArePermissionDenied"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-write-and-the-erasure-of-its-seller-overlap
+    title: "A write and the erasure of its seller overlap"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A write and the erasure of its seller overlap"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When shop data is written while the erasure of the same seller runs"
+      - "Then 0 rows of the seller remain"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestWritesDuringTheErasureLeaveNoShopData"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-the-mark-holds-no-raw-id-and-rolls-back
+    title: "The mark holds no raw id and rolls back with the erasure"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: The mark holds no raw id and rolls back with the erasure"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When an erasure fails and is delivered again"
+      - "Then only the second delivery leaves a mark, with the SHA-256 of the user id"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestTheMarkIsAHashAndRollsBackWithTheErasure"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-mark-is-deleted-after-14-days
+    title: "A mark is deleted after 14 days"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A mark is deleted after 14 days"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the sweeper runs with a mark of 15 days and one of 13 days"
+      - "Then only the mark of 13 days stays"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAMarkIsDeletedAfter14Days"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-status-event-after-the-erasure-stores-no-user-id
+    title: "A status event after the erasure stores no user id"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A status event after the erasure stores no user id"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a suspension and a reinstatement of an erased seller are delivered after the erasure"
+      - "Then both are recorded as processed and seller_status_applied has no row of the seller"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAStatusEventAfterTheErasureStoresNoUserID"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-status-event-and-the-erasure-overlap
+    title: "A status event and the erasure overlap"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A status event and the erasure overlap"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a suspension is handled while the erasure of the same seller runs"
+      - "Then no row with the user id is left in seller_status_applied"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAStatusEventDuringTheErasureLeavesNoUserID"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
   - id: domain.dse-malformed-event-goes-to-the-dlq
     title: "Malformed event goes to the DLQ"
     persona: seller
@@ -6088,6 +6208,40 @@ features:
       integration:
         - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockDuringAReserveCountsTheReservedUnits_Postgres"
     notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-reconciliation-reservations-are-read-by-id
+    title: "Stock reconciliation: Reservations are read by id"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: Reservations are read by id (change stock-reconciliation)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When `order` asks for an active, a committed, a released and an unknown reservation"
+      - "Then it gets the first three with their status and quantity"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/batch_get_reservations_test.go::TestReservationsAreReadByID"
+    notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-reconciliation-everybody-else-is-refused
+    title: "Stock reconciliation: Everybody else is refused"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: Everybody else is refused (change stock-reconciliation)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a visitor, a seller and a service without the scope ask, and a service with it asks for no id and for 201 ids"
+      - "Then they get `UNAUTHENTICATED`, `PERMISSION_DENIED`, `PERMISSION_DENIED` and twice `INVALID_ARGUMENT`"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/batch_get_reservations_test.go::TestOnlyAServiceReadsReservations"
+    notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"

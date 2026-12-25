@@ -1,0 +1,17 @@
+DROP TABLE IF EXISTS reconciliation_runs;
+DROP TABLE IF EXISTS reconciliation_items;
+DROP TABLE IF EXISTS seller_enforcement;
+DROP TABLE IF EXISTS seller_cod_flags;
+DROP TABLE IF EXISTS order_direct_refunds;
+DROP TABLE IF EXISTS order_outbox_events;
+DROP TABLE IF EXISTS processed_events;
+DROP TABLE IF EXISTS listing_sales_orders;
+DROP TABLE IF EXISTS listing_sales;
+DROP TABLE IF EXISTS order_reservations;
+DROP TABLE IF EXISTS order_sagas;
+DROP TABLE IF EXISTS shipment_checkpoints;
+DROP TABLE IF EXISTS shipments;
+DROP TABLE IF EXISTS order_returns;
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS cart_items;

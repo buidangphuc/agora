@@ -14,7 +14,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -30,10 +29,15 @@ func (r *countsTogether) CountOpenByReporter(ctx context.Context, reporterID str
 	return n, err
 }
 
-func holdReportCommits(t *testing.T, pool *pgxpool.Pool) pgx.Tx {
+func holdReportCommits(t *testing.T, ownerURL string) pgx.Tx {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `
+	owner, err := pgx.Connect(ctx, ownerURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = owner.Close(ctx) })
+	if _, err := owner.Exec(ctx, `
 		CREATE TABLE commit_gate ();
 		CREATE FUNCTION pass_commit_gate() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN
@@ -44,7 +48,7 @@ func holdReportCommits(t *testing.T, pool *pgxpool.Pool) pgx.Tx {
 			DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION pass_commit_gate()`); err != nil {
 		t.Fatal(err)
 	}
-	gate, err := pool.Begin(ctx)
+	gate, err := owner.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +61,8 @@ func holdReportCommits(t *testing.T, pool *pgxpool.Pool) pgx.Tx {
 
 func TestParallelReportsNeverPassTheOpenReportCap(t *testing.T) {
 	ctx := context.Background()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := pgxpool.ParseConfig(url)
+	db := testkit.MigratedDB(t)
+	cfg, err := pgxpool.ParseConfig(db.App)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,7 @@ func TestParallelReportsNeverPassTheOpenReportCap(t *testing.T) {
 		}
 	}
 
-	commits := holdReportCommits(t, pool)
+	commits := holdReportCommits(t, db.Owner)
 
 	together := &countsTogether{PostgresReportRepository: repo}
 	together.arrived.Add(len(errs))

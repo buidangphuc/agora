@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -25,10 +24,11 @@ var (
 
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func openPool(t *testing.T, url string) *pgxpool.Pool {
+	t.Helper()
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
 	if err != nil {
 		t.Fatalf("open pool: %v", err)

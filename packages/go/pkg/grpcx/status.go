@@ -19,13 +19,14 @@ import (
 // wrapped chain, so driver or upstream detail does not reach the caller.
 // A Reason (UPPER_SNAKE_CASE, stable, for clients to branch on) with its Domain
 // (the service name) adds a google.rpc.ErrorInfo detail to the status and logs
-// the matched error; set both or neither.
+// the matched error; set both or neither. Metadata goes into that detail.
 type Rule struct {
-	Target  error
-	Code    codes.Code
-	Message string
-	Reason  string
-	Domain  string
+	Target   error
+	Code     codes.Code
+	Message  string
+	Reason   string
+	Domain   string
+	Metadata map[string]string
 }
 
 // ErrorTable is an ordered list of Rules; the first rule whose Target matches
@@ -144,7 +145,7 @@ func ruleStatus(ctx context.Context, logger *slog.Logger, err error, rule Rule) 
 	}
 	logger.InfoContext(ctx, "error rule matched",
 		"method", grpcMethod(ctx), "code", rule.Code.String(), "reason", rule.Reason, "err", err)
-	if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: rule.Reason, Domain: rule.Domain}); derr == nil {
+	if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: rule.Reason, Domain: rule.Domain, Metadata: rule.Metadata}); derr == nil {
 		st = withInfo
 	}
 	return st.Err()

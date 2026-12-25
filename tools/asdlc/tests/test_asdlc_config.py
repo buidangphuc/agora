@@ -67,7 +67,7 @@ def test_route_hits():
 
 def test_route_release_and_case_insensitive():
     assert "release" in c.route(["infra/gitops/envs/dev/values.yaml"])
-    assert "release" in c.route(["infra/gitops/dev/appset-dev.yaml"])
+    assert "release" in c.route(["infra/gitops/environments/appsets.yaml"])
     assert "auth" in c.route(["team-x/JWT_Verify.go"])
     assert "auth" in c.route(["team-x/ScopeGate.go"])
     assert "release" in c.route(["./Infra/Gitops/Envs/x.yaml"])

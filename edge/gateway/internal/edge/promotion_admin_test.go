@@ -23,12 +23,14 @@ import (
 const (
 	deactivateVoucherPath = "/platform.promotion.v1.VoucherService/DeactivateVoucher"
 	updateVoucherPath     = "/platform.promotion.v1.VoucherService/UpdateVoucher"
+	deleteVoucherPath     = "/platform.promotion.v1.VoucherService/DeleteVoucher"
 )
 
 type voucherAdminUpstream struct {
 	promotionv1.VoucherServiceClient
 	deactivateCalls atomic.Int64
 	updateCalls     atomic.Int64
+	deleteCalls     atomic.Int64
 	err             error
 	gotDeactivate   atomic.Pointer[promotionv1.DeactivateVoucherRequest]
 	gotUpdate       atomic.Pointer[promotionv1.UpdateVoucherRequest]
@@ -63,7 +65,15 @@ func (v *voucherAdminUpstream) UpdateVoucher(ctx context.Context, in *promotionv
 	return &promotionv1.UpdateVoucherResponse{}, nil
 }
 
-func (v *voucherAdminUpstream) total() int64 { return v.deactivateCalls.Load() + v.updateCalls.Load() }
+func (v *voucherAdminUpstream) DeleteVoucher(ctx context.Context, _ *promotionv1.DeleteVoucherRequest, _ ...grpc.CallOption) (*promotionv1.DeleteVoucherResponse, error) {
+	v.deleteCalls.Add(1)
+	v.record(ctx)
+	return &promotionv1.DeleteVoucherResponse{}, v.err
+}
+
+func (v *voucherAdminUpstream) total() int64 {
+	return v.deactivateCalls.Load() + v.updateCalls.Load() + v.deleteCalls.Load()
+}
 
 func callVoucherAdmin(t *testing.T, up *voucherAdminUpstream, path, body string, scopes []string) (int, string) {
 	t.Helper()

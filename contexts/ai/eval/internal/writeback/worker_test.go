@@ -2,22 +2,15 @@ package writeback_test
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
-	"net/url"
 	"strconv"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/app"
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/config"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/writeback"
 )
@@ -63,32 +56,7 @@ func (s *sink) all() []langfuse.Score {
 
 func newDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	adminURL := testkit.Postgres(t)
-	var raw [6]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		t.Fatal(err)
-	}
-	name := "evalwb_" + hex.EncodeToString(raw[:])
-	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatalf("create database: %v", err)
-	}
-	u, _ := url.Parse(adminURL)
-	u.Path = "/" + name
-	s := config.Settings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres: sdkconfig.Postgres{URL: u.String()},
-	}
-	if err := app.Migrate(ctx, s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	pool, err := pgxpool.New(ctx, u.String())
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,13 +77,6 @@ type labelSpec struct {
 type seeded struct {
 	itemID  string
 	labelID int64
-}
-
-func dropSourceCheck(t *testing.T, pool *pgxpool.Pool) {
-	t.Helper()
-	if _, err := pool.Exec(context.Background(), `ALTER TABLE eval_labels DROP CONSTRAINT IF EXISTS eval_labels_source_check`); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func seedLabel(t *testing.T, pool *pgxpool.Pool, l labelSpec) seeded {
@@ -280,7 +241,6 @@ func TestFailedDeliveryIsRecordedAndKept_EJ08(t *testing.T) {
 
 func TestCovertLabelsNotWritten_EJ12(t *testing.T) {
 	pool := newDB(t)
-	dropSourceCheck(t, pool)
 	sk := &sink{}
 	seedLabel(t, pool, labelSpec{trace: "t-thumb", synthetic: false, labeler: "buyer-1", criterion: "relevance", verdict: "fail", source: "buyer_thumb"})
 	seedLabel(t, pool, labelSpec{trace: "t-review", synthetic: false, labeler: "admin-1", criterion: "relevance", verdict: "fail", source: "moderator_review"})
@@ -294,7 +254,6 @@ func TestCovertLabelsNotWritten_EJ12(t *testing.T) {
 
 func TestOnlyBatchLabelsAmongMixed_EJ12(t *testing.T) {
 	pool := newDB(t)
-	dropSourceCheck(t, pool)
 	sk := &sink{}
 	seedLabel(t, pool, labelSpec{trace: "t-batch", synthetic: true, labeler: "u", criterion: "relevance", verdict: "pass"})
 	seedLabel(t, pool, labelSpec{trace: "t-review", synthetic: false, labeler: "admin-1", criterion: "relevance", verdict: "fail", source: "moderator_review"})

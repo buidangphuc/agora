@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 )
 
@@ -56,13 +58,18 @@ func seedReferralUser(t *testing.T, pool *pgxpool.Pool, user string) {
 func seedErasureWorld(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := schemaPool(t)
+	fillErasureWorld(t, pool)
+	return pool
+}
+
+func fillErasureWorld(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	seedReferralUser(t, pool, "U")
 	seedReferralUser(t, pool, "W")
 	execAll(t, pool,
 		`INSERT INTO referrals (referrer_id, referee_id, code, status) VALUES ('U','r1','ABC-U','REWARDED'), ('U','r2','ABC-U','ATTRIBUTED')`,
 		`INSERT INTO referral_rewards (id, user_id, amount, reason, status, release_at) VALUES
 			('rw1','U',50,'invitee_first_order','RELEASED', now()), ('rw2','U',50,'invitee_first_order','PENDING', now()), ('rw3','U',50,'invitee_first_order','VOID', now())`)
-	return pool
 }
 
 func TestEraseUser(t *testing.T) {
@@ -140,9 +147,11 @@ func TestEraseUserCodeNoLongerResolves(t *testing.T) {
 
 func TestEraseUserRollsBack(t *testing.T) {
 	// REF-7
-	pool := seedErasureWorld(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
+	fillErasureWorld(t, pool)
 	r := store.NewPostgresReferralRepo(pool)
-	execAll(t, pool, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	execAll(t, owner, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		`CREATE TRIGGER erasure_fail BEFORE DELETE ON referral_accounts FOR EACH ROW EXECUTE FUNCTION erasure_fail()`)
 	before := snapshot(t, pool, allRows)
@@ -155,7 +164,7 @@ BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		t.Fatalf("REF-7 partial erasure after failure:\nbefore %s\nafter  %s", before, got)
 	}
 
-	execAll(t, pool, `DROP TRIGGER erasure_fail ON referral_accounts`)
+	execAll(t, owner, `DROP TRIGGER erasure_fail ON referral_accounts`)
 	if err := r.EraseUser(context.Background(), "U"); err != nil {
 		t.Fatalf("retry after recovery: %v", err)
 	}
@@ -193,9 +202,11 @@ func TestEraseUserVoidsPendingRewardsAndKeepsLedger(t *testing.T) {
 
 func TestEraseUserVoidRollsBackWithCodeDelete(t *testing.T) {
 	// REF-9
-	pool := seedErasureWorld(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
+	fillErasureWorld(t, pool)
 	r := store.NewPostgresReferralRepo(pool)
-	execAll(t, pool, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	execAll(t, owner, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		`CREATE TRIGGER erasure_fail BEFORE DELETE ON referral_codes FOR EACH ROW EXECUTE FUNCTION erasure_fail()`)
 	before := snapshot(t, pool, allRows)
@@ -211,7 +222,7 @@ BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		t.Fatalf("REF-9 reward not PENDING after rollback: %s", got)
 	}
 
-	execAll(t, pool, `DROP TRIGGER erasure_fail ON referral_codes`)
+	execAll(t, owner, `DROP TRIGGER erasure_fail ON referral_codes`)
 	if err := r.EraseUser(context.Background(), "U"); err != nil {
 		t.Fatalf("retry after recovery: %v", err)
 	}

@@ -27,6 +27,7 @@ type checkoutRig struct {
 func twoSellerRig(t *testing.T, stockB int32, opts ...order.OrderServiceOption) *checkoutRig {
 	t.Helper()
 	orders := fake.NewInMemoryOrderRepository()
+	orders.SetMoneyPurchase("buyer_1", true)
 	r := &checkoutRig{
 		domain: upstreamtest.NewDomain(map[string]int32{"lst_a": 10, "lst_b": stockB}),
 		orders: orders,

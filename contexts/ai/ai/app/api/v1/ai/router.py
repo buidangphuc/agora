@@ -45,12 +45,15 @@ async def shopping_assistant(
 @router.post(
     "/magic-listing",
     response_model=MagicListingResponse,
-    dependencies=[Depends(require_scopes(LISTING_WRITE_SCOPE))],
 )
 async def magic_listing(
-    payload: MagicListingRequest, request: Request
+    payload: MagicListingRequest,
+    request: Request,
+    principal: Annotated[Principal, Depends(require_scopes(LISTING_WRITE_SCOPE))],
 ) -> MagicListingResponse:
-    return get_app_resources(request.app).ai_assistant.listing.generate(payload)
+    return await get_app_resources(request.app).ai_assistant.listing.generate(
+        payload, seller_id=principal.id
+    )
 
 
 @router.post("/chat-copilot", response_model=ChatCopilotResponse)

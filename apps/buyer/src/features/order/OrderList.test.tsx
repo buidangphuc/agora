@@ -48,6 +48,22 @@ describe("OrderList", () => {
     expect(screen.getAllByRole("button", { name: "Hủy đơn" })).toHaveLength(1);
   });
 
+  it("names the xu used on an order", () => {
+    render(
+      <OrderList
+        orders={[
+          makeOrder("order-aaaa-1111", OrderStatus.PAID, { xuAmount: 35200 }),
+          makeOrder("order-bbbb-2222", OrderStatus.PAID),
+        ]}
+        status="all"
+        shopNames={new Map()}
+      />,
+    );
+    const [withXu, without] = screen.getAllByTestId("order-card");
+    expect(withXu).toHaveTextContent("Đã dùng 35.200 xu");
+    expect(without).not.toHaveTextContent("Đã dùng");
+  });
+
   it("lets long addresses and tracking numbers wrap at 375px", () => {
     render(
       <OrderList

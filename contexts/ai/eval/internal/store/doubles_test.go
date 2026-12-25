@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -15,15 +16,29 @@ import (
 
 func poolDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	unsetROPassword(t)
-	db := withDB(t, testkit.Postgres(t))
-	migrateWith(t, db)
-	p, err := pgxpool.New(context.Background(), db)
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func openPool(t *testing.T, url string) *pgxpool.Pool {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(p.Close)
-	return p
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+func readOnly(t *testing.T, pool *pgxpool.Pool) *pgx.Conn {
+	t.Helper()
+	cfg := pool.Config().ConnConfig
+	cfg.User, cfg.Password = "eval_ro", "eval_ro_local"
+	c, err := pgx.ConnectConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatalf("connect as eval_ro: %v", err)
+	}
+	t.Cleanup(func() { _ = c.Close(context.Background()) })
+	return c
 }
 
 func mkItems(n int, kind, prefix string, synthetic bool, expected string) []store.NewItem {

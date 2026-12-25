@@ -153,3 +153,25 @@ def then_get_not_found(world: World, label: str) -> None:
         timeout=EFFECT_S,
     )
     assert se.get_listing(lid).json().get("code") == "not_found"
+
+
+@then(
+    parsers.parse(
+        'the erasure seller "{name}" cannot create a listing with a token that is still valid'
+    )
+)
+def then_cannot_create(world: World, name: str) -> None:
+    seller = _seller(world, name)
+    resp = se.post_listing(
+        seller,
+        {
+            "title": "Created after the erasure",
+            "categoryId": "cat-laptop",
+            "price": 100000,
+            "stock": 1,
+            "currency": "VND",
+        },
+    )
+    assert resp.status_code == 403, f"CreateListing {resp.status_code}: {resp.text}"
+    assert resp.json().get("code") == "permission_denied"
+    assert se.count_listings(seller["id"]) == 0

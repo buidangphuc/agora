@@ -4,9 +4,14 @@ import { ClearCartButton } from "@/features/cart/ClearCartButton";
 import { groupByShop } from "@/features/cart/domain/groupByShop";
 import { CartCrossSellRow } from "@/features/recommendations/CartCrossSellRow";
 import { VoucherModal } from "@/features/voucher/VoucherModal";
+import { fitsShop } from "@/features/voucher/domain/offers";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { getCartWithShopNames } from "@/lib/gateway/cart";
-import { listVouchers, previewVoucher } from "@/lib/gateway/promotion";
+import {
+  listMyVouchers,
+  listVouchers,
+  previewVoucher,
+} from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
@@ -53,9 +58,10 @@ export default async function CartPage(props: {
   const sellerId = cart.items[0]?.sellerId ?? "";
   const rawVoucher = searchParams.voucher;
   const code = (Array.isArray(rawVoucher) ? rawVoucher[0] : rawVoucher)?.trim();
-  const [preview, vouchers] = await Promise.all([
+  const [preview, vouchers, mine] = await Promise.all([
     code ? previewVoucher(code, cart.subtotal, sellerId) : null,
     listVouchers(sellerId),
+    listMyVouchers(),
   ]);
   const rawItems = searchParams.items;
   const initialItems = Array.isArray(rawItems) ? rawItems[0] : rawItems;
@@ -91,6 +97,9 @@ export default async function CartPage(props: {
         <CartGroups groups={groups} />
         <VoucherModal
           vouchers={vouchers}
+          myVouchers={
+            mine.ok ? mine.vouchers.filter((v) => fitsShop(v, sellerId)) : []
+          }
           subtotal={cart.subtotal}
           sellerId={sellerId}
           appliedCode={applied}

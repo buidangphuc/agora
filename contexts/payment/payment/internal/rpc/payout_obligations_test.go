@@ -11,7 +11,6 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -35,15 +34,11 @@ type obligationsRig struct {
 
 func newObligationsRig(t *testing.T) *obligationsRig {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	pool, err := pgxpool.New(context.Background(), dsn)
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(context.Background(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	ob, err := outbox.NewStore(pool, store.OutboxTable)
 	if err != nil {
 		t.Fatal(err)

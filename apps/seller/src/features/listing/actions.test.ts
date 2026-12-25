@@ -216,6 +216,7 @@ describe("magicListingAction", () => {
       suggestedPriceMin: 1,
       suggestedPriceMax: 2,
       highlightTags: [],
+      comparableCount: 6,
     };
     vi.mocked(magicListing).mockResolvedValue(result);
     const res = await magicListingAction("hint");

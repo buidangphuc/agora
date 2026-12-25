@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
@@ -88,21 +87,5 @@ func TestAFreshSettlementIsAnObligationOfTheSeller(t *testing.T) {
 				t.Errorf("day %d: %s has %+v, want only %d open returns", days, user, got, want)
 			}
 		}
-	}
-}
-
-func TestOldReturnsKeepTheTimeOfTheirLastUpdate(t *testing.T) {
-	r := newEndingRig(t)
-	ret := r.pending(r.order(false), 200000)
-	mustExec(t, r.pool, `ALTER TABLE order_returns DROP COLUMN status_changed_at`)
-	mustExec(t, r.pool, `UPDATE order_returns SET updated_at = now() - interval '9 days'`)
-	mustExec(t, r.pool, `DROP TABLE seller_cod_flags`)
-	mustExec(t, r.pool, readMigration(t, "0005_cod_refund_claims.up.sql"))
-	got, err := r.returns.GetReturn(t.Context(), ret.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if age := time.Since(got.StatusChangedAt); age < 8*24*time.Hour {
-		t.Fatalf("status_changed_at is %v old, want that of updated_at", age)
 	}
 }

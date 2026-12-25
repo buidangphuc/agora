@@ -50,6 +50,8 @@ No database, no migrations.
 
 `build` settings are build args of the `Dockerfile` and are fixed in the image: a value in the container environment has no effect. `packages/web/scripts/app-settings.test.mjs` compares this table, the `Dockerfile` and compose.
 
+The onboarding screen asks for the shop name ("Tên shop", filled with "Shop " and the display name of the account). `acceptSellerTerms` checks it before `BecomeSeller` and saves it with the new token (`UpsertStorefront`); when only that fails, the seller still enters and the getting-started card shows the step.
+
 The terms version sent to `BecomeSeller` is the constant in `src/features/seller/domain/onboardingTerms.ts`; a test compares it with the first `SELLER_TERMS_VERSIONS` entry of `identity` and with the legal page of the buyer app.
 
 ## 5. Run locally
@@ -84,7 +86,7 @@ Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `bui
 
 - OpenSpec change `openspec/changes/archive/2026-11-02-team-frontend-seller-app`.
 - E2E: `e2e` drives this app at `SELLER_BASE_URL` (default `http://localhost:3001`); seller page objects set `app = "seller"` and `e2e/tests/e2e/support/apps.py` routes `/seller*` and `/sell` here.
-- Feature manifest: `FEATURES.yaml` in this directory (407 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (426 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
 
 ## 8. Shared platform packages
 
@@ -96,4 +98,4 @@ Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `bui
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`tools/devenv/agora_env.py` sets it for feature environments).
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=buyer,seller,admin` (service `gateway` in `infra/compose/services.yaml`). The gitops gateway config still trusts only `buyer` (`TRUSTED_PROXIES` in `infra/gitops/services/gateway.yaml`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.
-- Nothing deploys this app: `infra/gitops/services/seller.yaml` exists, but no environment has settings for it (`infra/gitops/envs/dev/services/`), and none sets `COOKIE_SECURE` for it (`infra/gitops/README.md` known gaps).
+- Nothing deploys this app: `infra/gitops/services/seller.yaml` exists, but no environment has settings for it (`infra/gitops/envs/<env>/services/`), and none sets `COOKIE_SECURE` for it (`infra/gitops/README.md` known gaps).

@@ -3,7 +3,6 @@ package events_test
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"reflect"
 	"testing"
 
@@ -12,7 +11,6 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -28,16 +26,8 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER fail_notification_insert BEFORE INSERT ON notifications
 FOR EACH ROW EXECUTE FUNCTION fail_notification_insert();`
 
-func newDB(t *testing.T) *pgxpool.Pool {
+func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("sub migrations: %v", err)
-	}
-	if err := migrate.Up(context.Background(), url, sub); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
@@ -46,16 +36,27 @@ func newDB(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func failInserts(t *testing.T, pool *pgxpool.Pool) {
+func newDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), injectFailureSQL); err != nil {
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func newDBWithOwner(t *testing.T) (app, owner *pgxpool.Pool) {
+	t.Helper()
+	db := testkit.MigratedDB(t)
+	return openPool(t, db.App), openPool(t, db.Owner)
+}
+
+func failInserts(t *testing.T, owner *pgxpool.Pool) {
+	t.Helper()
+	if _, err := owner.Exec(context.Background(), injectFailureSQL); err != nil {
 		t.Fatalf("inject failure: %v", err)
 	}
 }
 
-func healInserts(t *testing.T, pool *pgxpool.Pool) {
+func healInserts(t *testing.T, owner *pgxpool.Pool) {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), `DROP TRIGGER fail_notification_insert ON notifications`); err != nil {
+	if _, err := owner.Exec(context.Background(), `DROP TRIGGER fail_notification_insert ON notifications`); err != nil {
 		t.Fatalf("heal inserts: %v", err)
 	}
 }

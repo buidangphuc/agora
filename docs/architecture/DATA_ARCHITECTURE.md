@@ -42,7 +42,7 @@ the cluster. The value of every record is an `EventEnvelope`.
 |---|---|---|
 | `listing.events` | `listing` | `search.indexer` (`search-indexer.listing.events.dlq`), `engagement.feed` and `notification.listing` (both `listing.events.dlq`), `analytics.listing-attrs` (`listing.events.analytics.dlq`) |
 | `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`order.events.referral.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
-| `payment.events` | `payment` | `order.payment` (`payment.events.dlq`) |
+| `payment.events` | `payment` | `order.payment` (`payment.events.dlq`), `promotion.payment` (`payment.events.promotion.dlq`) |
 | `engagement.events` | `engagement` | `order.dispute` (`engagement.events.order.dlq`), `search.indexer` (`search-indexer.engagement.events.dlq`), `analytics.engagement` (`engagement.events.analytics.dlq`) |
 | `referral.events` | `referral` | `promotion.referral` (`referral.events.promotion.dlq`), `notification.referral` (`referral.events.notification.dlq`) |
 | `chat.events` | `chat` | `notification.chat` (`chat.events.dlq`) |

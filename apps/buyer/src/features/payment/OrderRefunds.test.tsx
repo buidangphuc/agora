@@ -6,8 +6,12 @@ import { ProviderRefundStatus as Status } from "@fe-platform/contract/platform/p
 
 import { OrderRefunds } from "./OrderRefunds";
 
-const refund = (id: string, providerStatus: Status, amount = 120000) =>
-  ({ id, amount, providerStatus }) as ViewPaymentRefund;
+const refund = (
+  id: string,
+  providerStatus: Status,
+  amount = 120000,
+  xuAmount = 0,
+) => ({ id, amount, xuAmount, providerStatus }) as ViewPaymentRefund;
 
 describe("OrderRefunds", () => {
   it("says whether the money is on its way or was sent", () => {
@@ -33,6 +37,23 @@ describe("OrderRefunds", () => {
       expect(document.body.textContent).not.toMatch(/lỗi|thất bại/i);
     },
   );
+
+  it("shows the money and the xu of each refund", () => {
+    render(
+      <OrderRefunds
+        refunds={[
+          refund("a", Status.SENT, 30000, 20000),
+          refund("b", Status.UNSPECIFIED, 0, 10000),
+        ]}
+      />,
+    );
+    expect(screen.getByText("Đang chuyển tiền về")).toBeInTheDocument();
+    expect(screen.getByText("₫30.000")).toBeInTheDocument();
+    expect(screen.getAllByText("Đã hoàn xu")).toHaveLength(2);
+    expect(screen.getByText("20.000 xu")).toBeInTheDocument();
+    expect(screen.getByText("10.000 xu")).toBeInTheDocument();
+    expect(screen.queryByText("₫0")).not.toBeInTheDocument();
+  });
 
   it("shows nothing for a refund without a provider or without money", () => {
     const { container } = render(

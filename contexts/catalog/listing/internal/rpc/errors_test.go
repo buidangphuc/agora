@@ -122,12 +122,12 @@ func TestContextErrorsKeepTheirCodes(t *testing.T) {
 
 // Scenario: Domain SDK: An unknown error hides driver text.
 func TestInternalErrorHidesDriverText(t *testing.T) {
-	err := getListingErr(t, errors.New("pq: password authentication failed for user listing_svc"))
+	err := getListingErr(t, errors.New("pq: password authentication failed for user listing_app"))
 	st := status.Convert(err)
 	if st.Code() != codes.Internal || st.Message() != "internal error" {
 		t.Fatalf("got %v %q, want Internal %q", st.Code(), st.Message(), "internal error")
 	}
-	if strings.Contains(err.Error(), "pq:") || strings.Contains(err.Error(), "listing_svc") {
+	if strings.Contains(err.Error(), "pq:") || strings.Contains(err.Error(), "listing_app") {
 		t.Fatalf("error text leaks driver detail: %q", err.Error())
 	}
 }

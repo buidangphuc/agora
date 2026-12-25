@@ -2,13 +2,11 @@ package order_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -23,15 +21,11 @@ type pgOutbox struct {
 
 func newPGOutbox(ctx context.Context, t testing.TB) *pgOutbox {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := pgxpool.New(ctx, testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(ctx, dsn, os.DirFS("../store/migrations")); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
 	st, err := outbox.NewStore(pool, outboxTable)
 	if err != nil {
 		t.Fatalf("outbox store: %v", err)

@@ -53,6 +53,7 @@ beforeEach(() => {
                 variantId: "v2",
                 salePrice: 499000n,
                 stockCap: 50n,
+                perBuyerLimit: 2n,
                 stockSold: 3n,
               },
             })
@@ -111,6 +112,7 @@ describe("flash sale over the generated contract", () => {
         variantId: "v2",
         salePrice: 499000,
         stockCap: 50,
+        perBuyerLimit: 2,
         stockSold: 3,
         remaining: 47,
       },
@@ -167,6 +169,8 @@ describe("vouchers over the generated contract", () => {
         endsAt: "31/10/2026",
         kind: VoucherKind.STANDARD,
         ownerUserId: "",
+        savable: false,
+        saved: false,
       },
     ]);
     expect(voucherSellers).toEqual(["s1"]);

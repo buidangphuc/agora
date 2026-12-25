@@ -64,7 +64,8 @@ func scanStorefront(row pgx.Row, s *Storefront) error {
 const storefrontColumns = `seller_id, slug, config, updated_at`
 
 // Upsert inserts or replaces the seller's storefront. A slug already owned by a
-// different seller trips the unique index and maps to ErrSlugTaken.
+// different seller trips the unique index and maps to ErrSlugTaken; an erased
+// seller gets ErrSellerErased.
 func (r *PostgresStorefrontRepository) Upsert(ctx context.Context, s Storefront) (Storefront, error) {
 	cfg, err := encodeConfig(s)
 	if err != nil {
@@ -75,13 +76,24 @@ func (r *PostgresStorefrontRepository) Upsert(ctx context.Context, s Storefront)
 		ON CONFLICT (seller_id) DO UPDATE
 		SET slug = EXCLUDED.slug, config = EXCLUDED.config, updated_at = now()
 		RETURNING ` + storefrontColumns
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Storefront{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockLiveSeller(ctx, tx, s.SellerID); err != nil {
+		return Storefront{}, err
+	}
 	var out Storefront
-	if err := scanStorefront(r.pool.QueryRow(ctx, q, s.SellerID, s.Slug, cfg), &out); err != nil {
+	if err := scanStorefront(tx.QueryRow(ctx, q, s.SellerID, s.Slug, cfg), &out); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return Storefront{}, ErrSlugTaken
 		}
 		return Storefront{}, fmt.Errorf("upsert storefront %q: %w", s.SellerID, err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Storefront{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return out, nil
 }

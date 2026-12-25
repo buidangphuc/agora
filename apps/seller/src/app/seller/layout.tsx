@@ -5,6 +5,7 @@ import { SellerAccessDenied } from "@/features/seller/SellerAccessDenied";
 import { SellerNavDrawer } from "@/features/seller/SellerNavDrawer";
 import { SellerOnboarding } from "@/features/seller/SellerOnboarding";
 import { SellerSidebar } from "@/features/seller/SellerSidebar";
+import { getAccountName } from "@/lib/gateway/account";
 import { getPrincipal, hasSellerAccess } from "@/lib/gateway/session";
 import { batchGetShopNames, shopLabel } from "@/lib/gateway/shops";
 import { redirectGuestToLoginFromHeader } from "@fe-platform/session/guest-guard";
@@ -18,11 +19,11 @@ export default async function SellerLayout({
   }
 
   if (!hasSellerAccess(principal)) {
-    return principal.status === "restricted" ? (
-      <SellerAccessDenied restricted />
-    ) : (
-      <SellerOnboarding />
-    );
+    if (principal.status === "restricted") {
+      return <SellerAccessDenied restricted />;
+    }
+    const name = await getAccountName();
+    return <SellerOnboarding suggestedName={name ? `Shop ${name}` : ""} />;
   }
 
   const names = await batchGetShopNames([principal.id]);

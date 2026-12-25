@@ -85,7 +85,7 @@ func TestReadmeMarksRequiredSettings_EveryCitedTestNameExists(t *testing.T) {
 // Scenario: Removed packages are gone (README operations).
 func TestReadmeDocumentsMigrateHealthAndCheck_RemovedPackagesAreGone(t *testing.T) {
 	r := readmeText(t)
-	for _, s := range []string{"migrate up", "0001_initial", "`liveness`", "`postgres`", "make check", "voucher.admin_create"} {
+	for _, s := range []string{"agora-growth-migrations", "0001_initial", "`liveness`", "`postgres`", "make check", "voucher.admin_create"} {
 		if !strings.Contains(r, s) {
 			t.Errorf("README must mention %q", s)
 		}

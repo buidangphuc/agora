@@ -17,7 +17,7 @@ func TestXuBelongToPromotionAndNotToEngagement(t *testing.T) {
 	for i := range methods.Len() {
 		got[string(methods.Get(i).Name())] = true
 	}
-	want := map[string]bool{"CheckIn": true, "GetMyXu": true, "ListMyXuEntries": true, "GetXuLiability": true, "GetXuBalance": true, "HoldXu": true, "BindXu": true, "ReleaseXu": true}
+	want := map[string]bool{"CheckIn": true, "GetMyXu": true, "ListMyXuEntries": true, "GetXuLiability": true, "GetXuBalance": true, "HoldXu": true, "BindXu": true, "ReleaseXu": true, "ReturnXu": true}
 	if !maps.Equal(got, want) {
 		t.Errorf("XuService has %v, want %v", got, want)
 	}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -25,6 +26,7 @@ func (keepTB) Cleanup(func()) {}
 type sharedPostgres struct {
 	once sync.Once
 	url  string
+	ctr  *tcpostgres.PostgresContainer
 }
 
 var shared sharedPostgres
@@ -39,7 +41,10 @@ var shared sharedPostgres
 // reaper is disabled (TESTCONTAINERS_RYUK_DISABLED=true).
 func SharedPostgres(t testing.TB) string {
 	t.Helper()
-	return shared.get(t, Postgres)
+	return shared.get(t, func(tb testing.TB) (url string) {
+		shared.ctr, url = startPostgres(tb)
+		return url
+	})
 }
 
 func (s *sharedPostgres) get(t testing.TB, start func(testing.TB) string) string {

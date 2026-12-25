@@ -19,7 +19,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -33,11 +32,7 @@ type mailEnv struct {
 
 func newMailEnv(t *testing.T) *mailEnv {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}

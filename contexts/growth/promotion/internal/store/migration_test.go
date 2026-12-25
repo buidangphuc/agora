@@ -3,6 +3,7 @@ package store_test
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -13,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func schemaObjects(t *testing.T, pool *pgxpool.Pool, table string) []string {
@@ -49,11 +50,14 @@ func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) []string {
 	return out
 }
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 // Scenario: Migration applies and rolls back.
 func TestPostgresFlashHoldMigrationRoundTrip(t *testing.T) {
-	dsn := schemaDSN(t)
-	pool := openPool(t, dsn)
-	files := migrationsFS(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
+	files := os.DirFS(testkit.UnitMigrations(t))
 	ups, err := fs.Glob(files, "*.up.sql")
 	if err != nil || len(ups) == 0 {
 		t.Fatalf("up migrations = %v err=%v, want at least one", ups, err)
@@ -78,9 +82,6 @@ func TestPostgresFlashHoldMigrationRoundTrip(t *testing.T) {
 		return n
 	}
 
-	if err := migrate.Up(t.Context(), dsn, files); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
 	created := relations()
 	if created == 0 || len(columnsOf(t, pool, "flash_sale_holds")) == 0 {
 		t.Fatalf("relations after up = %d, want the tables of the service with flash_sale_holds", created)

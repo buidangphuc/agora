@@ -4,11 +4,34 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CLUSTER=marketplace
+NODE="${CLUSTER}-control-plane"
 REG_NAME=kind-registry
 REG_PORT=5001
 INGRESS_VERSION=controller-v1.11.2
 
 log() { printf '\n\033[1;36m== %s\033[0m\n' "$*"; }
+
+kubectl() { command kubectl --context "kind-${CLUSTER}" "$@"; }
+
+node_ready() {
+  local status="" heartbeat=""
+  read -r status heartbeat < <(kubectl get node "${NODE}" --request-timeout=5s \
+    -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status} {.lastHeartbeatTime}{end}' 2>/dev/null) || true
+  [[ "${status}" == True && "${heartbeat}" > "$1" ]]
+}
+
+wait_for_node() {
+  local started
+  started="$(docker inspect -f '{{.State.StartedAt}}' "${NODE}")"
+  for _ in {1..90}; do
+    if node_ready "${started%%.*}"; then
+      return
+    fi
+    sleep 2
+  done
+  echo "bootstrap.sh: ${NODE} runs, but the node did not get ready (docker logs ${NODE})" >&2
+  exit 1
+}
 
 log "1/4 local registry (ECR stand-in) on localhost:${REG_PORT}"
 if [ "$(docker inspect -f '{{.State.Running}}' ${REG_NAME} 2>/dev/null || true)" != "true" ]; then
@@ -16,8 +39,14 @@ if [ "$(docker inspect -f '{{.State.Running}}' ${REG_NAME} 2>/dev/null || true)"
 fi
 
 log "2/4 kind cluster (EKS stand-in): ${CLUSTER}"
-if ! kind get clusters | grep -qx "${CLUSTER}"; then
+CLUSTERS="$(kind get clusters)"
+if ! grep -qx "${CLUSTER}" <<<"${CLUSTERS}"; then
   kind create cluster --name "${CLUSTER}" --config "${HERE}/kind-config.yaml"
+else
+  if [ "$(docker inspect -f '{{.State.Running}}' "${NODE}")" != "true" ]; then
+    docker start "${NODE}"
+  fi
+  wait_for_node
 fi
 # Join the registry to the kind network so nodes can pull from it.
 docker network connect kind "${REG_NAME}" 2>/dev/null || true

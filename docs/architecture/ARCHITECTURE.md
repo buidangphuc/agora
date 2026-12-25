@@ -71,7 +71,7 @@ order/listing/payment seam:
 - **Payment↔order event integration** (`docs/adr/0009`): settle is event-carried —
   `payment` emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no
-  fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
+  fire-and-forget RPC dual-write). `PaymentRefunded` follows the same path for refunds. Consumers commit offsets only after the handler
   succeeds, retrying then routing poison records to a dead-letter topic of the consumer
   (`payment.events.dlq` here; all of them in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md)); read-model docs
   carry a monotonic `version` guard.

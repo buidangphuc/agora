@@ -13,7 +13,7 @@ import (
 func TestDatabaseTestsFailWithoutDockerWhenRequired(t *testing.T) {
 	for _, gone := range []string{"../repository", "../../migrations"} {
 		if _, err := os.Stat(gone); err == nil {
-			t.Errorf("%s still exists: the package moved to internal/store and migrations are embedded from internal/store/migrations", gone)
+			t.Errorf("%s still exists: the package moved to internal/store and migrations are in contexts/growth/migrations/promotion", gone)
 		}
 	}
 
@@ -42,7 +42,8 @@ func TestDatabaseTestsFailWithoutDockerWhenRequired(t *testing.T) {
 	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestPostgresFlashHoldMigrationRoundTrip$", "-test.v", "-test.count=1")
 	cmd.Env = append(os.Environ(),
 		"GO_SDK_REQUIRE_DOCKER=1",
-		"PROMOTION_TEST_DATABASE_URL=postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=2",
+		"DOCKER_HOST=tcp://127.0.0.1:1",
+		"DOCKER_CERT_PATH="+t.TempDir(),
 	)
 	var out bytes.Buffer
 	cmd.Stdout = &out
@@ -50,12 +51,12 @@ func TestDatabaseTestsFailWithoutDockerWhenRequired(t *testing.T) {
 	runErr := cmd.Run()
 	text := out.String()
 	if runErr == nil {
-		t.Fatalf("TestPostgresFlashHoldMigrationRoundTrip passed without a reachable database:\n%s", text)
+		t.Fatalf("TestPostgresFlashHoldMigrationRoundTrip passed without a reachable Docker:\n%s", text)
 	}
 	if strings.Contains(text, "--- SKIP") {
 		t.Fatalf("TestPostgresFlashHoldMigrationRoundTrip was skipped instead of failing:\n%s", text)
 	}
-	if !strings.Contains(text, "--- FAIL: TestPostgresFlashHoldMigrationRoundTrip") {
+	if !strings.Contains(text, "--- FAIL: TestPostgresFlashHoldMigrationRoundTrip") || !strings.Contains(text, "docker unavailable") {
 		t.Fatalf("TestPostgresFlashHoldMigrationRoundTrip did not report FAIL:\n%s", text)
 	}
 }

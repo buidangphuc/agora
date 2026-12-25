@@ -33,8 +33,11 @@ func TestDisputeRunRetriesTransientWithoutDLQ(t *testing.T) {
 	dlq := testkit.NewRecorder()
 
 	run, _ := newDisputeLoop(t, e, d, dlq)
-	testkit.Eventually(t, loopWait, func() bool { return d.status("r-1") == store.ReturnStatusRefunded })
+	testkit.Eventually(t, loopWait, func() bool { return d.processed("evt-1") })
 
+	if st := d.status("r-1"); st != store.ReturnStatusRefunded {
+		t.Fatalf("return status = %d, want REFUNDED", st)
+	}
 	if got := len(dlq.Records()); got != 0 {
 		t.Fatalf("DLQ received %d records, want 0", got)
 	}

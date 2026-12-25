@@ -15,6 +15,8 @@ import {
   payoutsHref,
 } from "./domain/payoutParams";
 
+const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+
 function formatBalance(balance: number): string {
   return balance < 0 ? `-${formatPrice(-balance)}` : formatPrice(balance);
 }
@@ -75,6 +77,27 @@ const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
     render: (p) => (
       <span className="whitespace-nowrap tabular-nums">
         {formatBalance(p.sellerBalance)}
+      </span>
+    ),
+  },
+  {
+    key: "xu",
+    title: "Thu từ xu (30 ngày)",
+    align: "right",
+    render: (p) => (
+      <span className="flex flex-col items-end gap-1 whitespace-nowrap tabular-nums">
+        <span>
+          {formatPrice(p.xuIncome)} ({percent.format(p.xuSharePercent)}%)
+        </span>
+        {p.needsReview ? (
+          <Link
+            href={`/admin/users?query=${encodeURIComponent(p.sellerId)}`}
+            variant="secondary"
+            size="xs"
+          >
+            Cần kiểm tra
+          </Link>
+        ) : null}
       </span>
     ),
   },

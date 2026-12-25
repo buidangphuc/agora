@@ -22,7 +22,7 @@ import (
 const requireDockerEnv = "GO_SDK_REQUIRE_DOCKER"
 
 const (
-	postgresImage = "postgres:17-alpine"
+	postgresImage = "postgres:16-alpine"
 	redpandaImage = "docker.redpanda.com/redpandadata/redpanda:v24.3.1"
 	kafkaPort     = "9092/tcp"
 )
@@ -33,6 +33,12 @@ const (
 // (TESTCONTAINERS_RYUK_DISABLED) on a shared machine.
 // Without Docker the test is skipped, unless GO_SDK_REQUIRE_DOCKER is set, which makes it fail.
 func Postgres(t testing.TB) string {
+	t.Helper()
+	_, url := startPostgres(t)
+	return url
+}
+
+func startPostgres(t testing.TB) (*tcpostgres.PostgresContainer, string) {
 	t.Helper()
 	ctx := context.Background()
 
@@ -66,7 +72,7 @@ func Postgres(t testing.TB) string {
 		t.Fatalf("postgres connection string: %v", err)
 	}
 	waitPingable(t, url)
-	return url
+	return ctr, url
 }
 
 // Redpanda starts a dedicated single-node Redpanda container for the test and

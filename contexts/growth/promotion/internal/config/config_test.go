@@ -275,14 +275,13 @@ func TestRetiredCallTimeoutKeyNotRead(t *testing.T) {
 	mustErrNaming(t, err, "DATABASE_URL")
 }
 
-func TestLoadMigrateNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
-	// Scenario: Migrate settings need only ENV and the database URL
+func TestLoadBackfillNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
 	cleanEnv(t)
 	t.Setenv("ENV", "local")
 	t.Setenv("DATABASE_URL", "postgres://x/y")
-	s, err := config.LoadMigrate()
+	s, err := config.LoadBackfill()
 	if err != nil {
-		t.Fatalf("LoadMigrate with only ENV and DATABASE_URL: %v", err)
+		t.Fatalf("LoadBackfill with only ENV and DATABASE_URL: %v", err)
 	}
 	if got := settingByEnvKey(t, s, "DATABASE_URL"); got != "postgres://x/y" {
 		t.Errorf("DATABASE_URL = %v", got)
@@ -290,12 +289,12 @@ func TestLoadMigrateNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
 	declared := sdkconfig.DeclaredEnvKeys(s)
 	for _, k := range []string{"UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR", "KAFKA_BROKERS", "GRPC_PORT"} {
 		if slices.Contains(declared, k) {
-			t.Errorf("MigrateSettings must not declare %s", k)
+			t.Errorf("BackfillSettings must not declare %s", k)
 		}
 	}
 
 	t.Setenv("DATABASE_URL", "")
-	_, err = config.LoadMigrate()
+	_, err = config.LoadBackfill()
 	mustErrNaming(t, err, "DATABASE_URL")
 }
 

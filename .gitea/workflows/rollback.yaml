@@ -1,17 +1,21 @@
 name: rollback
-run-name: "rollback ${{ inputs.context }} in ${{ inputs.environment }}"
+run-name: "rollback ${{ inputs.context }} ${{ inputs.further }} in ${{ inputs.environment }}"
 on:
   workflow_dispatch:
     inputs:
       context:
         type: choice
         required: true
-        options: [audit, growth, identity, edge, platform]
+        options: [audit, growth, identity, edge, admin, platform]
+      further:
+        type: string
+        required: false
+        description: more contexts for the same call, with spaces between them
       environment:
         type: choice
         required: true
         default: dev
-        options: [dev]
+        options: [dev, staging]
 
 env:
   CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}
@@ -32,6 +36,7 @@ jobs:
     timeout-minutes: 180
     env:
       CONTEXT: ${{ inputs.context }}
+      FURTHER: ${{ inputs.further }}
       ENVIRONMENT: ${{ inputs.environment }}
     steps:
       - name: check out main
@@ -46,7 +51,7 @@ jobs:
       - name: rollback
         run: |
           cd ~/"$CHECKOUT"
-          uv run --no-project --with pyyaml python tools/devenv/deploy.py "$ENVIRONMENT" "$CONTEXT" --rollback
+          uv run --no-project --with pyyaml python tools/devenv/deploy.py "$ENVIRONMENT" "$CONTEXT" --further="$FURTHER" --rollback
 
   automatic:
     needs: release

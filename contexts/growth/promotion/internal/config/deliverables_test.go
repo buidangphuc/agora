@@ -104,7 +104,7 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 	}
 
 	fields := strings.Fields(repoFile(t, "infra", "compose", "topics.txt"))
-	for _, topic := range []string{"identity.events", "referral.events", "identity.events.promotion.dlq", "referral.events.promotion.dlq"} {
+	for _, topic := range []string{"identity.events", "referral.events", "payment.events", "identity.events.promotion.dlq", "referral.events.promotion.dlq", "payment.events.promotion.dlq"} {
 		found := false
 		for _, f := range fields {
 			if f == topic {

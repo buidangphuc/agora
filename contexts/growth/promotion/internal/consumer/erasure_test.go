@@ -87,11 +87,9 @@ func TestErasureConsumerErasesAndRetries(t *testing.T) {
 	e.mustRegister(t, "U", "")
 	h := consumer.NewErasureHandler(e.pool, e.cfg)
 
-	if _, err := e.pool.Exec(context.Background(), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	execAsOwner(t, e.db, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql;
-CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW EXECUTE FUNCTION erasure_fail();`); err != nil {
-		t.Fatal(err)
-	}
+CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW EXECUTE FUNCTION erasure_fail();`)
 	err := h(context.Background(), erasedRecord(t, "ev-1", "U"))
 	if err == nil || isPermanent(err) {
 		t.Fatalf("PRO-6 err = %v, want a retryable error", err)
@@ -99,9 +97,7 @@ CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW
 	if !voucherActive(t, e, "v-u") || stateRows(t, e, "U") != 1 {
 		t.Fatal("PRO-6 partial erasure after a store error")
 	}
-	if _, err := e.pool.Exec(context.Background(), `DROP TRIGGER erasure_fail ON new_user_voucher_state`); err != nil {
-		t.Fatal(err)
-	}
+	execAsOwner(t, e.db, `DROP TRIGGER erasure_fail ON new_user_voucher_state`)
 
 	e.at(t0.Add(time.Hour))
 	if err := h(context.Background(), erasedRecord(t, "ev-1", "U")); err != nil {

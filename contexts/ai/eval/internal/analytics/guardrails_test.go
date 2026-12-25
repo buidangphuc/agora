@@ -33,7 +33,7 @@ func TestArmGuardrails(t *testing.T) {
 		t.Errorf("token_cost = %v, want 0.002", cost)
 	}
 	var columns string
-	if err := pool.QueryRow(t.Context(), `SELECT string_agg(column_name::text, ',' ORDER BY ordinal_position) FROM information_schema.columns
+	if err := readOnly(t, pool).QueryRow(t.Context(), `SELECT string_agg(column_name::text, ',' ORDER BY ordinal_position) FROM information_schema.columns
 WHERE table_schema = 'eval_dash' AND table_name = 'ab_arm_metrics'`).Scan(&columns); err != nil {
 		t.Fatal(err)
 	}

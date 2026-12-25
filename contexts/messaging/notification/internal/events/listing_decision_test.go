@@ -165,15 +165,15 @@ func TestADeletedListingDropsItsSeenDecision(t *testing.T) {
 }
 
 func TestAFailedNoticeIsSentOnRedelivery(t *testing.T) {
-	pool := newDB(t)
+	pool, owner := newDBWithOwner(t)
 	h := newListing(pool)
 	ban := moderated(t, "evt_1", banned, "counterfeit", decidedAt, 100)
-	failInserts(t, pool)
+	failInserts(t, owner)
 	requireTransient(t, deliver(h, ban))
 	if n := seenDecisions(t, pool); n != 0 {
 		t.Fatalf("seen decisions after the failure = %d, want 0", n)
 	}
-	healInserts(t, pool)
+	healInserts(t, owner)
 	mustDeliver(t, h, ban)
 	one(t, pool, "seller_a")
 }

@@ -18,6 +18,7 @@ const suggestion = {
   suggestedPriceMin: 4000000,
   suggestedPriceMax: 5000000,
   highlightTags: ["Chính Hãng"],
+  comparableCount: 6,
 };
 
 function events(action?: string) {
@@ -265,5 +266,49 @@ describe("MagicListingAssist provenance", () => {
     await screen.findByTestId("magic-suggestion");
     await waitFor(() => expect(events("shown")).toHaveLength(1));
     expect(onApply).not.toHaveBeenCalled();
+  });
+});
+
+describe("MagicListingAssist price", () => {
+  async function show(data: Partial<typeof suggestion>, onApply = vi.fn()) {
+    vi.mocked(magicListingAction).mockResolvedValue({
+      ok: true,
+      data: { ...suggestion, ...data },
+    });
+    render(
+      <MagicListingAssist title="Phone" categoryId="" onApply={onApply} />,
+    );
+    generate();
+    return screen.findByTestId("magic-suggestion");
+  }
+
+  it("names the similar products behind the price", async () => {
+    const card = await show({});
+    expect(card).toHaveTextContent("Dựa trên 6 sản phẩm tương tự");
+    expect(screen.getByTestId("magic-price-range")).toHaveTextContent(
+      /4\.000\.000.* - .*5\.000\.000/,
+    );
+    expect(card).not.toHaveTextContent("Chưa đủ sản phẩm tương tự");
+  });
+
+  it("says so when there are too few similar products", async () => {
+    const onApply = vi.fn();
+    const card = await show(
+      { suggestedPriceMin: 0, suggestedPriceMax: 0, comparableCount: 3 },
+      onApply,
+    );
+    expect(card).toHaveTextContent("Chưa đủ sản phẩm tương tự để gợi ý giá");
+    expect(card).not.toHaveTextContent("Dựa trên");
+    expect(screen.queryByTestId("magic-price-range")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Áp dụng giá/ }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng tất cả" }));
+    expect(onApply).toHaveBeenCalledWith({
+      title: suggestion.generatedTitle,
+      description: suggestion.generatedDescription,
+      price: undefined,
+    });
   });
 });

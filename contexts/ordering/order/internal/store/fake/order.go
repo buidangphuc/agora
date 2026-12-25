@@ -20,6 +20,7 @@ type sellerBan struct {
 
 // InMemoryOrderRepository for unit tests
 type InMemoryOrderRepository struct {
+	moneyBuyers  map[string]bool
 	mu           sync.RWMutex
 	orders       map[string]store.Order
 	flashOwed    map[string]bool
@@ -93,6 +94,29 @@ func (r *InMemoryOrderRepository) ListBuyerOrders(_ context.Context, buyerID str
 		}
 	}
 	return res, nil
+}
+
+func (r *InMemoryOrderRepository) SetMoneyPurchase(buyerID string, bought bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.moneyBuyers == nil {
+		r.moneyBuyers = map[string]bool{}
+	}
+	r.moneyBuyers[buyerID] = bought
+}
+
+func (r *InMemoryOrderRepository) HasMoneyPurchase(_ context.Context, buyerID string) (bool, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.moneyBuyers[buyerID] {
+		return true, nil
+	}
+	for _, o := range r.orders {
+		if o.BuyerID == buyerID && o.Status == store.OrderStatusCompleted && o.TotalAmount > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (r *InMemoryOrderRepository) HasCompletedOrder(_ context.Context, buyerID string) (bool, error) {
@@ -411,7 +435,7 @@ func (r *InMemoryOrderRepository) FindReminderDue(_ context.Context, now time.Ti
 	var res []store.Order
 	for _, o := range r.orders {
 		if o.Status != store.OrderStatusPending || o.PaymentMethod == store.CodPaymentMethod || o.PaymentDueAt == nil ||
-			o.PaymentReminderSentAt != nil || r.bans[o.SellerID].banned {
+			o.TotalAmount <= 0 || o.PaymentReminderSentAt != nil || r.bans[o.SellerID].banned {
 			continue
 		}
 		due := *o.PaymentDueAt

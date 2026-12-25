@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CampaignView } from "@/lib/gateway/campaigns";
 
 import { CampaignRow } from "./CampaignRow";
-import { cancelCampaignAction } from "./actions";
+import { cancelCampaignAction, updateCampaignAction } from "./actions";
 
 vi.mock("./actions", () => ({
   cancelCampaignAction: vi.fn(),
@@ -18,6 +18,7 @@ const base: CampaignView = {
   variantId: "",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 0,
   stockSold: 7,
   startsAt: "2099-11-01T01:00:00.000Z",
   endsAt: "2099-11-01T05:00:00.000Z",
@@ -68,6 +69,25 @@ describe("CampaignRow", () => {
       }
     },
   );
+
+  it("keeps the purchase limit when another field is edited", async () => {
+    vi.mocked(updateCampaignAction).mockResolvedValue({
+      ok: true,
+      campaign: base,
+    });
+    renderRow({ ...base, perBuyerLimit: 2 });
+    fireEvent.click(screen.getByTestId("campaign-edit"));
+    fireEvent.change(screen.getByLabelText(/Số lượng tối đa/), {
+      target: { value: "40" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() =>
+      expect(updateCampaignAction).toHaveBeenCalledWith(
+        "fs-1",
+        expect.objectContaining({ stockCap: "40", perBuyerLimit: "2" }),
+      ),
+    );
+  });
 
   it("shows the derived status of the row", () => {
     renderRow(withStatus("ended"));

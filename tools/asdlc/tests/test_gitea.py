@@ -117,13 +117,6 @@ def test_the_cluster_address_of_gitea_stays():
     assert len(sources) > 5 and set(sources) == {"http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git"}
 
 
-def test_deleting_the_cluster_keeps_gitea_and_the_registry():
-    plan = subprocess.run(["make", "-n", "-C", str(CLUSTER), "cluster-down"], check=True, capture_output=True, text=True).stdout
-    assert "kind delete cluster --name marketplace" in plan
-    assert "docker" not in plan
-    assert "gitea" not in plan
-
-
 def test_the_password_is_generated_once_and_never_shown(hosted, monkeypatch, capfd):
     first = gitea.password()
     assert len(first) >= 32 and gitea.password() == first
@@ -161,6 +154,14 @@ def test_a_write_without_a_change_makes_no_commit(hosted):
     before = git(hosted / "gitops.git", "rev-parse", "main")
     gitea.write("nothing", lambda tree: None)
     assert git(hosted / "gitops.git", "rev-parse", "main") == before
+
+
+def test_no_git_process_outlives_the_scratch_copy(hosted, monkeypatch):
+    trace = hosted / "trace"
+    git(hosted / "gitops.git", "config", "receive.autogc", "false")
+    monkeypatch.setenv("GIT_TRACE", str(trace))
+    gitea.write("new", lambda tree: (tree / "new.yaml").write_text("new"))
+    assert "git push" in trace.read_text() and "maintenance run" not in trace.read_text()
 
 
 @pytest.mark.parametrize("host", ["github.com", "10.0.0.5:3030", "127.0.0.1.example.com:3030", "localhost@example.com"])
@@ -250,3 +251,23 @@ def test_a_missing_program_is_named(calls, tools, missing):
         gitea.runner_install()
     assert not [c for c, _ in calls if "register" in c]
     assert not gitea.AGENTS.exists()
+
+
+def test_publishing_keeps_the_state_of_an_environment(hosted):
+    root, bare = hosted / "agora", hosted / "gitops.git"
+    envs = root / "infra/gitops/envs"
+    for env in ("dev", "gone"):
+        (envs / env).mkdir(parents=True)
+        (envs / env / "state.yaml").write_text("running: true\n")
+        (envs / env / "values.yaml").write_text("a: 1\n")
+    gitea.publish(root)
+    gitea.write("off", lambda tree: [(tree / f"envs/{env}/state.yaml").write_text("running: false\n") for env in ("dev", "gone")])
+    (envs / "dev/values.yaml").write_text("a: 2\n")
+    (envs / "staging").mkdir()
+    (envs / "staging/state.yaml").write_text("running: false\n")
+    for name in ("state.yaml", "values.yaml"):
+        (envs / "gone" / name).unlink()
+    gitea.publish(root)
+    assert git(bare, "show", "main:envs/dev/state.yaml") == "running: false"
+    assert git(bare, "show", "main:envs/dev/values.yaml") == "a: 2"
+    assert files(bare) == {"envs/dev/state.yaml", "envs/dev/values.yaml", "envs/staging/state.yaml"}

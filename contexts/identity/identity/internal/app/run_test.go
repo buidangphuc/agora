@@ -369,11 +369,12 @@ func TestSweeperRunsAtStart(t *testing.T) {
 
 func TestShutdownStopsSweeperBeforePoolCloses(t *testing.T) {
 	// scenario: Session retention: shutdown drains the sweeper
-	url := migratedURL(t)
+	db := testkit.MigratedDB(t)
+	url := db.App
 	execSQL(t, url, `INSERT INTO users (id, phone, password_hash) VALUES ('u-old', 'old', 'h')`)
 	execSQL(t, url, `INSERT INTO sessions (id, user_id, revoked, revoked_at, last_seen) VALUES ('s-old', 'u-old', true, now() - interval '90 days', now() - interval '90 days')`)
-	execSQL(t, url, `CREATE FUNCTION slow_session_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(30); RETURN OLD; END $$`)
-	execSQL(t, url, `CREATE TRIGGER slow_session_delete BEFORE DELETE ON sessions FOR EACH ROW EXECUTE FUNCTION slow_session_delete()`)
+	execSQL(t, db.Owner, `CREATE FUNCTION slow_session_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(30); RETURN OLD; END $$`)
+	execSQL(t, db.Owner, `CREATE TRIGGER slow_session_delete BEFORE DELETE ON sessions FOR EACH ROW EXECUTE FUNCTION slow_session_delete()`)
 
 	logs := captureLogs(t)
 	s := newSettings(t, url, deadBroker)

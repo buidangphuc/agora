@@ -64,7 +64,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
 `OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
-`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came), `OrderRefundRecorded` (a refund outside a return, to the buyer). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
@@ -80,9 +80,10 @@ The consumers always start with the service. Brokers are shared by all six; topi
 
 ## Data
 
-Database `notification_db` on the shared Postgres (user `notification_svc`). Migrations
-`0001_init`, `0002_mock_mails` and `0003_listing_decision_seen` in `internal/store/migrations` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
-`notification-migrate` job in `infra/compose/services.yaml` applies it (`server migrate up`) before the service starts.
+Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). The migration
+`0001_init` in `contexts/messaging/migrations/notification` (golang-migrate format) creates the schema. The service holds no migration and never migrates at boot; the
+image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `notification_owner`, and exits non-zero on failure or a dirty state.
+The `notification-migrate` job in `infra/compose/services.yaml` runs before the service starts.
 
 | Table | Notes |
 |---|---|
@@ -151,8 +152,8 @@ Standalone, from the repository root (needs a reachable Postgres; `ENV`, `GRPC_P
 ```bash
 make proto                                        # see Gotchas
 export ENV=local GRPC_PORT=50058 UPSTREAM_LISTING_ADDR=localhost:50051 UPSTREAM_IDENTITY_ADDR=localhost:50053
-export DATABASE_URL='postgres://notification_svc:notification_pass@localhost:5432/notification_db?sslmode=disable'
-make migrate UNIT=contexts/messaging/notification
+export DATABASE_URL='postgres://notification_app:notification_app_pass@localhost:5432/notification_db?sslmode=disable'
+DATABASE_URL='postgres://notification_migrator:notification_migrator_pass@localhost:5432/notification_db?sslmode=disable' make migrate UNIT=contexts/messaging/notification
 make run UNIT=contexts/messaging/notification     # go run ./cmd/server
 ```
 

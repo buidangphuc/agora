@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 )
 
@@ -170,13 +172,14 @@ func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
-			pool := migratedPool(t)
+			db := testkit.MigratedDB(t)
+			pool := openPool(t, db.App)
 			plain := store.NewPostgresKycRepo(pool)
 			seed(ctx, t, plain, "u-1", "kyc/u-1/a", "kyc/u-1/b")
 			if _, err := plain.Create(ctx, pending("kyc_0", "u-1")); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := pool.Exec(ctx, tc.setup); err != nil {
+			if _, err := openPool(t, db.Owner).Exec(ctx, tc.setup); err != nil {
 				t.Fatal(err)
 			}
 			repo, tape := tapedRepo(ctx, t, pool)

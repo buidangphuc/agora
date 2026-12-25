@@ -28,7 +28,7 @@ features:
     title: "Seller generates a listing description"
     persona: seller
     priority: P2
-    summary: The seller form fills the description from ai, and a price when the title gives one.
+    summary: The seller form fills the description from ai, and a price when similar listings give one.
     entry_route: /seller/new
     services: [ai, buyer]
     preconditions:
@@ -42,7 +42,7 @@ features:
       - Given the new-listing form is open with a title
       - When the seller clicks the AI generate button
       - Then the description is filled in
-      - "When the seller calls MagicListing, Then the response carries a 32-hex request id and model version rules-v1"
+      - "When the seller calls MagicListing, Then the response carries a 32-hex request id and model version rules-v2"
     tags: [seller, ai]
     status: automated
     covered_by: "ai/magic_listing.feature::AI fills the listing description"
@@ -1318,10 +1318,10 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Reads `docker inspect` of the running ai container."
+      data: "Reads the ai service of the compose file."
     acceptance:
-      - "When the running `ai` container's environment is inspected"
-      - "Then none of its variables starts with `POSTGRES_`, `DATABASE_` or `DB_`, and none holds `listing_svc` or `listing_pass`"
+      - "When the environment of the `ai` container is read from the compose file"
+      - "Then none of its variables starts with `POSTGRES`, `DATABASE`, `DB_` or `PG`, and none holds a `postgres://` or `postgresql://` address"
     tags: [recsys, recommendations]
     status: not-testable
     tests:
@@ -4145,7 +4145,7 @@ features:
       exercised: [ai.v1.MagicListing]
     acceptance:
       - "When a seller calls `MagicListing` with a title and category"
-      - "Then the response has a 32-character hex `request_id` and `model_version` equal to `rules-v1`, and the generated fields are unchanged"
+      - "Then the response has a 32-character hex `request_id` and `model_version` equal to `rules-v2`"
     tags: [ai, grounding]
     status: not-testable
     tests:
@@ -6281,7 +6281,7 @@ features:
     services: [ai]
     acceptance:
       - "When a seller without a category types \"Tai nghe cao cấp\", \"Kem chống nắng Anessa\" or \"Máy hút bụi cao cấp\""
-      - "Then the category is `cat-electronics`, `cat-beauty` or empty, and the last one has no suggested price"
+      - "Then the category is `cat-electronics`, `cat-beauty` or empty"
     tags: [ai, fixed-sets]
     status: not-testable
     tests:
@@ -6315,12 +6315,113 @@ features:
     services: [ai]
     acceptance:
       - "When a seller chooses `cat-appliances` for \"Áo phủ máy giặt\""
-      - "Then both suggested prices are 0"
+      - "Then similar listings are looked up only in `cat-appliances`, and without any both suggested prices are 0"
     tags: [ai, fixed-sets]
     status: not-testable
     tests:
       unit:
         - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_price_of_another_category_is_not_suggested"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.mlp-the-price-comes-from-similar-listings-of-other-sellers
+    title: "The price comes from similar listings of other sellers"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [ai, search, listing]
+    acceptance:
+      - "Given three sellers have two published listings each with the same words in the title"
+      - "When a fourth seller asks for a suggestion with those words"
+      - "Then the price range lies inside the prices of those listings and `comparable_count` is 6"
+    tags: [seller, ai]
+    status: automated
+    covered_by: "ai/magic_listing.feature::The price comes from similar listings of other sellers"
+
+  - id: ai.mlp-too-few-similar-listings-give-no-price
+    title: "Too few similar listings give no price"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [ai, search, listing]
+    acceptance:
+      - "When a seller asks for a suggestion and 4 prices of similar listings are found"
+      - "Then both prices are 0, and with a fifth price a range is returned"
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_a_price_needs_five_comparable_listings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.mlp-one-extreme-price-does-not-move-the-range
+    title: "One extreme price does not move the range"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [ai, search, listing]
+    acceptance:
+      - "When one of the similar listings costs a thousand times more than the others"
+      - "Then the range stays inside the prices of the others"
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_one_extreme_price_does_not_move_the_range"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.mlp-one-seller-cannot-set-the-price-alone
+    title: "One seller cannot set the price alone"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [ai, search, listing]
+    acceptance:
+      - "When 20 similar listings belong to one seller, or all of them to the caller"
+      - "Then no price is returned"
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_one_seller_cannot_set_the_price"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_the_listings_of_the_caller_do_not_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.mlp-a-listing-that-shares-one-word-is-not-similar
+    title: "A listing that shares one word is not similar"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [ai, search, listing]
+    acceptance:
+      - "When a seller asks for \"Máy ảnh Canon\" and the results are vacuum cleaners named \"Máy hút bụi\""
+      - "Then no price is returned"
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_a_listing_that_shares_one_word_does_not_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.mlp-an-outage-gives-a-draft-without-a-price
+    title: "An outage gives a draft without a price"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [ai, search, listing]
+    acceptance:
+      - "When the search or the listing read fails or does not answer in time"
+      - "Then the title and the description are returned and both prices are 0"
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_an_outage_gives_a_draft_without_a_price"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.fixed-sets-ai-and-listing-have-the-same-categories

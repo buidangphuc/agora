@@ -2,6 +2,7 @@ package voucher
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -26,9 +27,10 @@ const (
 const (
 	defaultPageSize = 50
 
-	maxPerUserLimit = 1000
-	myVouchersLimit = 50
-	defaultHoldTTL  = 15 * time.Minute
+	maxPerUserLimit  = 1000
+	myVouchersLimit  = 50
+	maxSavedVouchers = 100
+	defaultHoldTTL   = 15 * time.Minute
 )
 
 const grpcCodeUnavailable int32 = 14
@@ -94,11 +96,40 @@ func normalizeCode(code string) string {
 
 // GetVoucher looks a voucher up by code.
 func (s *Service) GetVoucher(ctx context.Context, code string) (store.Voucher, error) {
-	return s.vouchers.GetByCode(ctx, normalizeCode(code))
+	v, err := s.vouchers.GetByCode(ctx, normalizeCode(code))
+	if err == nil && !v.ArchivedAt.IsZero() {
+		return store.Voucher{}, store.ErrVoucherNotFound
+	}
+	return v, err
 }
 
 func (s *Service) ListMyVouchers(ctx context.Context, userID string) ([]store.Voucher, error) {
-	return s.vouchers.ListByOwner(ctx, userID, s.nowFn(), myVouchersLimit)
+	return s.vouchers.ListForUser(ctx, userID, s.nowFn(), myVouchersLimit)
+}
+
+var ErrNotSavable = errors.New("voucher cannot be saved")
+
+func (s *Service) SaveVoucher(ctx context.Context, userID, voucherID string) (store.Voucher, error) {
+	v, err := s.vouchers.GetByID(ctx, voucherID)
+	if err != nil {
+		return store.Voucher{}, err
+	}
+	now := s.nowFn()
+	switch {
+	case !v.ArchivedAt.IsZero() || (v.OwnerUserID != "" && v.OwnerUserID != userID):
+		return store.Voucher{}, store.ErrVoucherNotFound
+	case v.OwnerUserID != "" || !v.Runs(now):
+		return store.Voucher{}, ErrNotSavable
+	}
+	if err := s.vouchers.Save(ctx, userID, v.ID, now, maxSavedVouchers); err != nil {
+		return store.Voucher{}, err
+	}
+	v.Saved = true
+	return v, nil
+}
+
+func (s *Service) UnsaveVoucher(ctx context.Context, userID, voucherID string) error {
+	return s.vouchers.Unsave(ctx, userID, voucherID)
 }
 
 // ListVouchers returns a page of vouchers for a seller (empty = platform-scoped).

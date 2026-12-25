@@ -1,4 +1,20 @@
-{{- if .Values.migrate.enabled }}
+{{- if and .Values.running .Values.migrate.enabled }}
+{{- if not .Values.secrets.enabled }}
+{{- fail "migrate.enabled needs secrets.enabled: the Job reads the Secret <name>-migrate and the pod <name>-env" }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.name }}-migrate
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.name }}-migrate
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+automountServiceAccountToken: false
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -17,26 +33,27 @@ spec:
       labels:
         app: {{ .Values.name }}-migrate
     spec:
+      serviceAccountName: {{ .Values.name }}-migrate
+      automountServiceAccountToken: false
       restartPolicy: Never
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do sleep 2; done"]
+          securityContext: { runAsNonRoot: true, runAsUser: 70, allowPrivilegeEscalation: false }
       containers:
         - name: migrate
           image: "{{ include "service.migrateImage" . }}"
           imagePullPolicy: {{ include "service.pullPolicy" . }}
           args:
-            {{- toYaml .Values.migrate.args | nindent 12 }}
-          {{- if .Values.secrets.enabled }}
+            - {{ .Values.name }}
           envFrom:
             - secretRef:
-                name: {{ .Values.name }}-env
-          {{- end }}
+                name: {{ .Values.name }}-migrate
           env:
             {{- $env := include "service.env" . | fromYaml }}
             {{- range $k := concat (list "ENV") (keys (.Values.global.env | default dict)) | uniq | sortAlpha }}
             - name: {{ $k }}
               value: {{ get $env $k | quote }}
-            {{- end }}
-            {{- if not .Values.secrets.enabled }}
-            - name: DATABASE_URL
-              value: {{ .Values.env.DATABASE_URL | quote }}
             {{- end }}
 {{- end }}

@@ -1,1 +1,0 @@
-ALTER TABLE kyc_documents ADD COLUMN etag TEXT NOT NULL DEFAULT '';

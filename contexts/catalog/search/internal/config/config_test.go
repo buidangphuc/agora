@@ -113,7 +113,6 @@ func TestEnvExampleInSync(t *testing.T) {
 	all := struct {
 		S config.Settings
 		I config.IndexerSettings
-		M config.MigrateSettings
 	}{}
 	if err := sdkconfig.CheckEnvExample("../../.env.example", all); err != nil {
 		t.Fatal(err)
@@ -256,6 +255,25 @@ func TestVectorSweepIntervalDefaultsAndRefusesInvalid(t *testing.T) {
 	}
 }
 
+func TestTagSweepIntervalDefaultsAndRefusesInvalid(t *testing.T) {
+	indexerEnv(t)
+	s, err := config.LoadIndexer()
+	if err != nil {
+		t.Fatalf("LoadIndexer: %v", err)
+	}
+	if s.TagSweep.Interval != time.Minute {
+		t.Errorf("Interval = %s, want 1m", s.TagSweep.Interval)
+	}
+	for _, bad := range []string{"soon", "0s", "-1m"} {
+		t.Run(bad, func(t *testing.T) {
+			indexerEnv(t)
+			t.Setenv("TAG_SWEEP_INTERVAL", bad)
+			_, err := config.LoadIndexer()
+			mustErrNaming(t, err, "TAG_SWEEP_INTERVAL")
+		})
+	}
+}
+
 func TestValidateRequiresOpenSearchURL(t *testing.T) {
 	serverEnv(t)
 	t.Setenv("OPENSEARCH_URL", "")
@@ -314,25 +332,6 @@ func TestOTelServiceNameEnvOverrides(t *testing.T) {
 	if s.OTel.ServiceName != "custom" {
 		t.Errorf("service name = %q, want custom", s.OTel.ServiceName)
 	}
-}
-
-func TestLoadMigrateNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
-	cleanEnv(t)
-	t.Setenv("ENV", "production")
-	t.Setenv("DATABASE_URL", "postgres://x/y")
-	s, err := config.LoadMigrate()
-	if err != nil {
-		t.Fatalf("LoadMigrate: %v", err)
-	}
-	if s.Postgres.URL != "postgres://x/y" {
-		t.Errorf("Postgres.URL = %q", s.Postgres.URL)
-	}
-
-	if err := os.Unsetenv("DATABASE_URL"); err != nil {
-		t.Fatal(err)
-	}
-	_, err = config.LoadMigrate()
-	mustErrNaming(t, err, "DATABASE_URL")
 }
 
 func TestNoRuntimeInMemoryFallback(t *testing.T) {

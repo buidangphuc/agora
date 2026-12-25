@@ -522,7 +522,7 @@ func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings
 	t.Helper()
 	return config.IndexerSettings{
 		GRPC:       sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres:   sdkconfig.Postgres{URL: testkit.Schema(t, testkit.SharedPostgres(t)), MaxConns: 2},
+		Postgres:   sdkconfig.Postgres{URL: testkit.MigratedDB(t).App, MaxConns: 2},
 		Runtime:    sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true},
 		OpenSearch: config.OpenSearch{URL: osURL, Index: "listings"},
 		Retrieval:  config.Retrieval{ModelServerURL: "http://127.0.0.1:1"},
@@ -533,6 +533,7 @@ func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings
 		Tombstone:  config.Tombstone{TTL: time.Hour, PurgeInterval: time.Hour},
 
 		VectorSweep: config.VectorSweep{Interval: time.Hour},
+		TagSweep:    config.TagSweep{Interval: time.Hour},
 	}
 }
 
@@ -817,6 +818,18 @@ func TestRunIndexerSweepsPendingVectorsOnItsInterval(t *testing.T) {
 	defer stub.mu.Unlock()
 	if !strings.Contains(stub.sweeps[0], `"vector_pending":true`) {
 		t.Errorf("sweep query does not select pending vectors: %s", stub.sweeps[0])
+	}
+}
+
+func TestRunIndexerSweepsPendingTagsOnItsInterval(t *testing.T) {
+	stub, _ := startIndexerWithStub(t, func(s *config.IndexerSettings) {
+		s.TagSweep = config.TagSweep{Interval: 100 * time.Millisecond}
+	})
+	testkit.Eventually(t, idxWait, func() bool { return stub.sweepCount() >= 2 })
+	stub.mu.Lock()
+	defer stub.mu.Unlock()
+	if !strings.Contains(stub.sweeps[0], `"tags_pending":true`) {
+		t.Errorf("sweep query does not select pending tags: %s", stub.sweeps[0])
 	}
 }
 

@@ -9,7 +9,7 @@ resulting status and verified-badge flag.
 Status: deployed in the root compose stack. The database holds only object
 keys (`doc_ref`); the document bytes are in the MinIO bucket `STORAGE_BUCKET`. The service always uses Postgres; there is no memory mode.
 
-Layout: `cmd/server` (config load, `migrate up` subcommand) -> `internal/app` (wiring: logx, otelx, healthx, mockdata, postgres, auditx, kafkax, consume, grpcx, lifecycle) -> `internal/rpc` -> `internal/verification` -> `internal/store`; `internal/upstream` adapts `audit` to `auditx.Writer`, `internal/objects` is the MinIO client, `internal/events` the `UserErased` consumer and `internal/retention` the sweeper.
+Layout: `cmd/server` (config load) -> `internal/app` (wiring: logx, otelx, healthx, mockdata, postgres, auditx, kafkax, consume, grpcx, lifecycle) -> `internal/rpc` -> `internal/verification` -> `internal/store`; `internal/upstream` adapts `audit` to `auditx.Writer`, `internal/objects` is the MinIO client, `internal/events` the `UserErased` consumer and `internal/retention` the sweeper.
 
 ## Contract
 
@@ -67,15 +67,15 @@ a superseded submission 90 days after `superseded_at`, are deleted from storage 
 
 ## Data
 
-Database `verification_db` (role `verification_svc`), table `kyc_submissions`:
+Database `verification_db` (role `verification_app`, which reads and writes rows only), table `kyc_submissions`:
 `id`, `user_id`, `doc_type` (CHECK), `doc_ref`, `status` (`PENDING|VERIFIED|REJECTED`, CHECK),
 `reviewed_at`, `created_at`, `reason_code` (CHECK), `superseded_at`; plus `kyc_upload_grants` and
 `kyc_documents` (one row per document with its object key, type, size and `etag`). A user may have many submissions. Index
 `idx_kyc_submissions_user_id (user_id, created_at DESC)` serves the latest-submission lookup.
 
-Migrations in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_document_etag` (`kyc_documents.etag`) and `0003_typed_sets` (the CHECKs of `doc_type` and `reason_code`). In compose
-they run via the one-shot `verification-migrate` job, which the service depends on.
-The binary embeds them: `server migrate up` (reads `DATABASE_URL`) applies them and exits. `app.Run` never migrates.
+The service holds no migration. The migration `0001_init` in `contexts/identity/migrations/verification` (golang-migrate) creates the schema;
+the image `agora-identity-migrations` (`infra/docker/migrations.Dockerfile`, argument `verification`) applies it as the role `verification_owner`, and exits
+non-zero on failure or a dirty state. In compose the one-shot `verification-migrate` job does this before the service starts. `app.Run` never migrates.
 
 ## Configuration
 
@@ -122,7 +122,7 @@ Standalone (needs a migrated Postgres, e.g. the compose one):
 
 ```bash
 make proto   # writes packages/go/gen; once, and after a proto change
-make migrate UNIT=contexts/identity/verification   # needs DATABASE_URL
+make migrate UNIT=contexts/identity/verification   # with DATABASE_URL of the login verification_migrator
 make run UNIT=contexts/identity/verification     # go run ./cmd/server
 ```
 

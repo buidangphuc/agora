@@ -59,3 +59,11 @@ def entries(w: s.OicWorld, actor: s.Actor) -> list[dict]:
 
 def number(body: dict, key: str) -> int:
     return int(body.get(key) or 0)
+
+
+def first_purchase(w: s.OicWorld, buyer: s.Actor) -> None:
+    name = f"first-{uuid.uuid4().hex[:8]}"
+    seller = s.register(w, name, "seller")
+    s.create_listing(w, name, seller, 1, price=50000)
+    order_id = s.place_order(w, buyer, name, 1)
+    s.put_in_status(w, order_id, buyer, seller, s.COMPLETED)

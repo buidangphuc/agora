@@ -24,6 +24,8 @@ function order(id: string, over: Partial<ViewOrder>): ViewOrder {
     status: OrderStatus.PAID,
     statusText: "Đã thanh toán",
     totalAmount: 100000,
+    xuAmount: 0,
+    orderValue: 100000,
     itemsSubtotal: 100000,
     shippingFee: 0,
     paymentMethod: PaymentMethod.MOCK_MOMO,

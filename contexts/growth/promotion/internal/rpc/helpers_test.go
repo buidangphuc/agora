@@ -2,7 +2,6 @@ package rpc_test
 
 import (
 	"context"
-	"io/fs"
 	"log/slog"
 	"net"
 	"strings"
@@ -34,7 +33,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -245,15 +243,7 @@ func platformVoucher(code string, scope promotionv1.VoucherScope) *promotionv1.C
 
 func newPostgres(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("sub migrations: %v", err)
-	}
-	if err := migrate.Up(t.Context(), dsn, sub); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := pgxpool.New(t.Context(), dsn)
+	pool, err := pgxpool.New(t.Context(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}

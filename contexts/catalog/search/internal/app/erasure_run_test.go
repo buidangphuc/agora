@@ -13,7 +13,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -50,9 +49,6 @@ func TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord(
 	_, brokers := startIndexerWithStub(t, func(s *config.IndexerSettings) {
 		if _, err := adminClient(t, s.Kafka.Brokers).CreateTopic(t.Context(), 1, 1, nil, parkedTopic); err != nil {
 			t.Fatalf("create %s: %v", parkedTopic, err)
-		}
-		if err := migrate.Up(t.Context(), s.Postgres.URL, store.Migrations()); err != nil {
-			t.Fatalf("migrate: %v", err)
 		}
 		var err error
 		if pool, err = pgxpool.New(t.Context(), s.Postgres.URL); err != nil {

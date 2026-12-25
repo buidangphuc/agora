@@ -12,17 +12,11 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 )
 
 func TestServiceOutlivesABrokerThatStopsBeforeTheCommit(t *testing.T) {
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	url := testkit.MigratedDB(t).App
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	connect := func() *pgx.Conn {

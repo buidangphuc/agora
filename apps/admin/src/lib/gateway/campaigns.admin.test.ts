@@ -14,9 +14,15 @@ import {
   type CreateCampaignRequest,
   FlashSaleCampaign,
   type ListCampaignsRequest,
+  type UpdateCampaignRequest,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
-import { cancelCampaign, createCampaign, listCampaigns } from "./campaigns.js";
+import {
+  cancelCampaign,
+  createCampaign,
+  listCampaigns,
+  updateCampaign,
+} from "./campaigns.js";
 import { makeClients } from "./client.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -49,6 +55,7 @@ const stored = new FlashSaleCampaign({
   listingId: "l-1",
   salePrice: 99000n,
   stockCap: 50n,
+  perBuyerLimit: 2n,
   stockSold: 7n,
   startsAt: Timestamp.fromDate(START),
   endsAt: Timestamp.fromDate(END),
@@ -61,6 +68,7 @@ const input = {
   variantId: "",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 2,
   startsAt: START,
   endsAt: END,
 };
@@ -155,6 +163,28 @@ describe("createCampaign", () => {
       expect(JSON.stringify(res)).not.toContain("10.0.0.7");
     },
   );
+});
+
+describe("updateCampaign", () => {
+  it("sends every field of the edit, the purchase limit included", async () => {
+    let seen: UpdateCampaignRequest | undefined;
+    fakeGateway({
+      updateCampaign(req: UpdateCampaignRequest) {
+        seen = req;
+        return { campaign: stored };
+      },
+    });
+    const res = await updateCampaign("fs-1", input);
+    expect(seen).toMatchObject({
+      campaignId: "fs-1",
+      salePrice: 99000n,
+      stockCap: 50n,
+      perBuyerLimit: 2n,
+    });
+    expect(seen?.startsAt?.toDate()).toEqual(START);
+    expect(seen?.endsAt?.toDate()).toEqual(END);
+    expect(res).toMatchObject({ status: "ok", campaign: { perBuyerLimit: 2 } });
+  });
 });
 
 describe("cancelCampaign", () => {

@@ -37,6 +37,7 @@ export type VoucherErrorStatus =
   | "forbidden"
   | "invalid"
   | "not_found"
+  | "not_deletable"
   | "duplicate"
   | "audit_unavailable"
   | "promotion_unavailable"
@@ -58,6 +59,9 @@ export type CreateVoucherResult =
 
 export type DeactivateVoucherResult = CreateVoucherResult;
 export type UpdateVoucherResult = CreateVoucherResult;
+export type DeleteVoucherResult =
+  | { status: "ok" }
+  | { status: VoucherErrorStatus };
 
 export interface UpdateVoucherInput {
   quota?: number;
@@ -131,6 +135,10 @@ function errorStatus(err: unknown): VoucherErrorStatus {
       return "invalid";
     case Code.NotFound:
       return "not_found";
+    case Code.FailedPrecondition:
+      return errorReason(err) === "VOUCHER_NOT_DELETABLE"
+        ? "not_deletable"
+        : "failed";
     case Code.AlreadyExists:
       return "duplicate";
     case Code.Unavailable:
@@ -216,6 +224,18 @@ export async function deactivateVoucher(
     );
     if (!res.voucher) return { status: "failed" };
     return { status: "ok", voucher: toVoucherView(res.voucher) };
+  } catch (err) {
+    return { status: errorStatus(err) };
+  }
+}
+
+export async function deleteVoucher(
+  voucherId: string,
+): Promise<DeleteVoucherResult> {
+  try {
+    const { voucher } = makeClients(getToken());
+    await voucher.deleteVoucher({ voucherId }, { timeoutMs: WRITE_TIMEOUT_MS });
+    return { status: "ok" };
   } catch (err) {
     return { status: errorStatus(err) };
   }

@@ -2,10 +2,8 @@ package store
 
 import (
 	"context"
-	"embed"
 	"errors"
 	"fmt"
-	"io/fs"
 	"slices"
 	"strings"
 	"time"
@@ -18,17 +16,6 @@ import (
 )
 
 const OutboxTable = "chat_outbox_events"
-
-//go:embed migrations/*.sql
-var migrationFiles embed.FS
-
-func Migrations() fs.FS {
-	sub, err := fs.Sub(migrationFiles, "migrations")
-	if err != nil {
-		panic(err)
-	}
-	return sub
-}
 
 var ErrThreadNotFound = errors.New("chat thread not found")
 

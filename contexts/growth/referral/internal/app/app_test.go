@@ -22,12 +22,10 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/app"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/config"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
@@ -163,10 +161,7 @@ func TestBootFailsWhenDatabaseUnreachableOutsideLocal(t *testing.T) {
 
 func TestServesFromPostgresAcrossRestart(t *testing.T) {
 	// scenario: A reachable database serves from Postgres
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	url := testkit.MigratedDB(t).App
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	ctx = principal(ctx, "alice")
@@ -203,9 +198,18 @@ func healthStatus(r *running, service string) grpc_health_v1.HealthCheckResponse
 	return resp.GetStatus()
 }
 
-func adminConn(t *testing.T, url string) *pgx.Conn {
+func databaseName(t *testing.T, url string) string {
 	t.Helper()
-	admin, err := pgx.Connect(context.Background(), strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("database address: %v", err)
+	}
+	return target.Database
+}
+
+func adminConn(t *testing.T) *pgx.Conn {
+	t.Helper()
+	admin, err := pgx.Connect(context.Background(), testkit.SharedPostgres(t))
 	if err != nil {
 		t.Fatalf("admin connect: %v", err)
 	}
@@ -215,14 +219,15 @@ func adminConn(t *testing.T, url string) *pgx.Conn {
 
 func TestHealthReportsDatabaseDown(t *testing.T) {
 	// scenario: Health turns NOT_SERVING when the database is lost
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	r := startApp(t, withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), testkit.Redpanda(t)))
 	waitServing(t, r)
 
-	admin := adminConn(t, url)
+	admin := adminConn(t)
+	name := databaseName(t, url)
 	for _, q := range []string{
-		"ALTER DATABASE test ALLOW_CONNECTIONS false",
-		"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'",
+		"ALTER DATABASE " + name + " ALLOW_CONNECTIONS false",
+		"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + name + "'",
 	} {
 		if _, err := admin.Exec(context.Background(), q); err != nil {
 			t.Fatalf("%s: %v", q, err)
@@ -239,7 +244,7 @@ func TestHealthReportsDatabaseDown(t *testing.T) {
 
 func TestEarlyFailureClosesPool(t *testing.T) {
 	// scenario: A failed start releases what was opened
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	port := testkit.FreePort(t)
 	blocker, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
 	if err != nil {
@@ -260,10 +265,10 @@ func TestEarlyFailureClosesPool(t *testing.T) {
 		t.Fatal("Run did not fail with the gRPC port already bound")
 	}
 
-	admin := adminConn(t, url)
+	admin := adminConn(t)
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		var n int
-		if err := admin.QueryRow(context.Background(), "SELECT count(*) FROM pg_stat_activity WHERE datname = 'test'").Scan(&n); err != nil {
+		if err := admin.QueryRow(context.Background(), "SELECT count(*) FROM pg_stat_activity WHERE datname = $1", databaseName(t, url)).Scan(&n); err != nil {
 			return false
 		}
 		return n == 0
@@ -276,7 +281,7 @@ func TestEarlyFailureClosesPool(t *testing.T) {
 
 func TestShutdownWithinGrace(t *testing.T) {
 	// scenario: Context cancellation stops the server within the grace period
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	s := withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), testkit.Redpanda(t))
 	s.ShutdownGrace = 2 * time.Second
 	r := startApp(t, s)

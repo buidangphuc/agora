@@ -307,7 +307,7 @@ type brokenDisputes struct {
 	*storetest.FakeDisputeRepository
 }
 
-var errLeaky = errors.New(`pq: password authentication failed for user "engagement_svc" at db.internal:5432`)
+var errLeaky = errors.New(`pq: password authentication failed for user "engagement_app" at db.internal:5432`)
 
 func (brokenDisputes) CreateDispute(context.Context, store.Dispute) (store.Dispute, error) {
 	return store.Dispute{}, errLeaky

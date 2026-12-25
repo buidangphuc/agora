@@ -82,7 +82,7 @@ func BackfillCampaignSellers(ctx context.Context, repo campaignBackfillRepo, lis
 }
 
 func runBackfillCampaignSellers(ctx context.Context) error {
-	ms, err := config.LoadMigrate()
+	bs, err := config.LoadBackfill()
 	if err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func runBackfillCampaignSellers(ctx context.Context) error {
 	if addr == "" {
 		return fmt.Errorf("UPSTREAM_LISTING_ADDR is required")
 	}
-	pool, err := postgres.Open(ctx, ms.Postgres)
+	pool, err := postgres.Open(ctx, bs.Postgres)
 	if err != nil {
 		return fmt.Errorf("postgres: %w", err)
 	}

@@ -29,13 +29,14 @@ const evUserRegistered = "t.UserRegistered"
 
 type regEnv struct {
 	pool  *pgxpool.Pool
+	owner *pgxpool.Pool
 	users *store.PostgresUserRepository
 }
 
 func newRegEnv(t *testing.T) regEnv {
 	t.Helper()
-	pool := latestPool(t)
-	return regEnv{pool: pool, users: store.NewPostgresUserRepository(pool)}
+	pool, owner := latestPools(t)
+	return regEnv{pool: pool, owner: owner, users: store.NewPostgresUserRepository(pool)}
 }
 
 func (e regEnv) count(t *testing.T, query string, args ...any) int {

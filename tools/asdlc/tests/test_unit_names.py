@@ -54,7 +54,8 @@ def test_the_map_compose_and_the_cluster_use_the_id(uid):
     unit = REAL.unit(uid)
     assert (unit.name, unit.images, Path(unit.path).name) == (uid, [f"agora-{uid}"], uid)
     own = {name: s for name, s in SERVICES.items() if s.get("image") == f"agora-{uid}:local"}
-    assert set(own) == {uid, *BESIDE.get(uid, ()), *([f"{uid}-migrate"] if unit.db else [])}
+    assert set(own) == {uid, *BESIDE.get(uid, ())}
+    assert (SERVICES[f"{uid}-migrate"]["command"] if unit.db else None) == ([uid] if unit.db else None)
     assert [name for name, s in own.items() if "container_name" in s] == []
 
 

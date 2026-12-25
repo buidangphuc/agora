@@ -18,7 +18,7 @@ import (
 )
 
 func TestMalformedErasureIsParkedAndTheNextIsApplied_EO14(t *testing.T) {
-	url := ownDatabase(t)
+	url := testkit.MigratedDB(t).App
 	brokers := testkit.Redpanda(t)
 	s := settings(testkit.FreePort(t), url)
 	s.Metrics.Port = testkit.FreePort(t)
@@ -26,9 +26,6 @@ func TestMalformedErasureIsParkedAndTheNextIsApplied_EO14(t *testing.T) {
 	s.Events.ErasureGroup = "eval.malformed-test"
 	s.Eval.UserHMACKey = "malformed-hmac"
 
-	if err := app.Migrate(t.Context(), s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
 	pool, err := pgxpool.New(t.Context(), url)
 	if err != nil {
 		t.Fatal(err)

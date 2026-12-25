@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -42,11 +41,7 @@ var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
 
 func migratedURL(t *testing.T) string {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func schemaPool(t *testing.T) *pgxpool.Pool {
@@ -80,18 +75,13 @@ func releaseIn(at time.Time, daily, lifetime int) store.ReleaseInput {
 	return store.ReleaseInput{At: at, DailyCap: daily, LifetimeCap: lifetime, Location: loc}
 }
 
-func migratedPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := testkit.Postgres(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return openPool(t, url)
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
 }
 
 func TestMigrationsApplyAndPostgresRoundtrip(t *testing.T) {
 	ctx := context.Background()
-	pool := migratedPool(t)
+	pool := schemaPool(t)
 	r := store.NewPostgresReferralRepo(pool)
 
 	if _, err := r.GetCodeByUser(ctx, "alice"); !errors.Is(err, store.ErrCodeNotFound) {

@@ -28,7 +28,7 @@ Served by the contract (`contracts`), always started once the app opens its reso
 
 | Service | RPCs served |
 | --- | --- |
-| `platform.ai.v1.AIService` | `ShoppingAssistant`, `MagicListing`, `ChatCopilot`, `SummarizeReviews`, `ClassifyTags` and `ScreenListing` (internal: service principals with `ai.classify`). `MagicListing` and `ChatCopilot` need `listing.write`, `SummarizeReviews` needs `listing.read`. The first four responses carry a random 32-hex `request_id` and a `model_version`: `rules-v1` for `MagicListing`, `SummarizeReviews` and rule-based copilot drafts, `llm_router:copilot-v1` for LLM copilot drafts, and `<backend>:assistant-v1` for `ShoppingAssistant`, followed by `\|<search model version>` when `search` returned one |
+| `platform.ai.v1.AIService` | `ShoppingAssistant`, `MagicListing`, `ChatCopilot`, `SummarizeReviews`, `ClassifyTags` and `ScreenListing` (internal: service principals with `ai.classify`). `MagicListing` and `ChatCopilot` need `listing.write`, `SummarizeReviews` needs `listing.read`. The first four responses carry a random 32-hex `request_id` and a `model_version`: `rules-v2` for `MagicListing`, `rules-v1` for `SummarizeReviews` and rule-based copilot drafts, `llm_router:copilot-v1` for LLM copilot drafts, and `<backend>:assistant-v1` for `ShoppingAssistant`, followed by `\|<search model version>` when `search` returned one |
 | `platform.chat.v1.ChatService` | `StreamChat` (server stream) |
 | `platform.recommendation.v1.RecommendationService` | `Recommend` (`model_version` is `<model_version>/<tier>/<ranker>/<arm>`, see the [README](../README.md)) |
 

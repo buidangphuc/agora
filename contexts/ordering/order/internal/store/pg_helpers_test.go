@@ -1,37 +1,30 @@
 package store_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 const outboxTable = "order_outbox_events"
 
-func newDatabase(t *testing.T) (string, *pgxpool.Pool) {
+func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	pool, err := pgxpool.New(t.Context(), dsn)
+	pool, err := pgxpool.New(t.Context(), url)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return dsn, pool
+	return pool
 }
 
 func pgPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn, pool := newDatabase(t)
-	if err := migrate.Up(t.Context(), dsn, os.DirFS(migrationsDir)); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return pool
+	return openPool(t, testkit.MigratedDB(t).App)
 }
 
 func newOutbox(t *testing.T, pool *pgxpool.Pool) *outbox.Store {

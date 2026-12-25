@@ -198,7 +198,7 @@ func TestEraseUserCampaignsNotServed(t *testing.T) {
 
 func TestEraseUserMonetizationRollsBack(t *testing.T) {
 	s := seedErasure(t)
-	_, err := s.pool.Exec(t.Context(), `CREATE FUNCTION erasure_ads_fail() RETURNS trigger AS $$
+	_, err := s.owner.Exec(t.Context(), `CREATE FUNCTION erasure_ads_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER erasure_ads_fail BEFORE UPDATE ON ad_campaigns FOR EACH ROW EXECUTE FUNCTION erasure_ads_fail();`)
 	if err != nil {
@@ -217,7 +217,7 @@ CREATE TRIGGER erasure_ads_fail BEFORE UPDATE ON ad_campaigns FOR EACH ROW EXECU
 		t.Errorf("subscription changed although the transaction failed: %+v", sub)
 	}
 
-	if _, err := s.pool.Exec(t.Context(), `DROP TRIGGER erasure_ads_fail ON ad_campaigns`); err != nil {
+	if _, err := s.owner.Exec(t.Context(), `DROP TRIGGER erasure_ads_fail ON ad_campaigns`); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.repo.EraseUser(t.Context(), "U", erasedAt); err != nil {

@@ -20,6 +20,7 @@ probes:
   livenessService: liveness
 migrate:
   enabled: true
+  image: agora-identity-migrations
 secrets:
   enabled: true
   keys: [DATABASE_URL, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY]

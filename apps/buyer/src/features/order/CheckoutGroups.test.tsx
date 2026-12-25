@@ -19,6 +19,7 @@ function group(
     shopVoucherCode: "",
     shopDiscountAmount: 0,
     platformDiscountAmount: 0,
+    xuAmount: 0,
     totalAmount: 335000,
     estimatedDeliveryAt: null,
     ...extra,
@@ -123,6 +124,32 @@ describe("CheckoutGroups", () => {
     expect(a).toHaveTextContent("-₫10.000");
     expect(a).toHaveTextContent("-₫5.000");
     expect(a).not.toHaveTextContent("320.000");
+  });
+
+  it("shows the xu of each order", () => {
+    render(
+      <CheckoutGroups
+        groups={[
+          group("sA", {
+            itemIds: ["i1"],
+            shopDiscountAmount: 5000,
+            xuAmount: 30000,
+            totalAmount: 300000,
+          }),
+          group("sB", { itemIds: ["i2"] }),
+        ]}
+        items={items}
+        shippingQuoted
+      />,
+    );
+    const rows = within(screen.getByTestId("checkout-group-sA"));
+    expect(rows.getByText("Xu").parentElement).toHaveTextContent("-₫30.000");
+    expect(rows.getByText("Còn phải trả").parentElement).toHaveTextContent(
+      "300.000",
+    );
+    const plain = within(screen.getByTestId("checkout-group-sB"));
+    expect(plain.queryByText("Xu")).toBeNull();
+    expect(plain.getByText("Thành tiền")).toBeInTheDocument();
   });
 
   it("Checkout coherence: each checkout group shows its own date: dd/mm per group in Ho Chi Minh time, none when not quoted or unset", () => {

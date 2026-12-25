@@ -145,6 +145,7 @@ func (h *OrderHandler) ListOrderReturns(ctx context.Context, req *orderv1.ListOr
 	for _, r := range returns {
 		w := toWireOrderReturn(r)
 		w.CanEscalate = h.svc.CanEscalate(r, o)
+		setReturnParts(w, order.PartsOfReturn(r, o, returns))
 		out = append(out, w)
 	}
 	return &orderv1.ListOrderReturnsResponse{Returns: out}, nil
@@ -156,8 +157,17 @@ func (h *OrderHandler) wireReturn(ctx context.Context, r store.OrderReturn) *ord
 	w := toWireOrderReturn(r)
 	if o, err := h.svc.GetOrder(ctx, r.OrderID); err == nil {
 		w.CanEscalate = h.svc.CanEscalate(r, o)
+		if o.PaidAt == nil {
+			if all, err := h.svc.ListOrderReturns(ctx, o.ID); err == nil {
+				setReturnParts(w, order.PartsOfReturn(r, o, all))
+			}
+		}
 	}
 	return w
+}
+
+func setReturnParts(w *orderv1.OrderReturn, p store.ReturnParts) {
+	w.CashPart, w.XuPart, w.VoucherPart = p.Cash, p.Xu, p.Voucher
 }
 
 func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
@@ -174,6 +184,9 @@ func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
 	}
 	if r.Status == store.ReturnStatusApproved && r.AutoRefundAt != nil {
 		w.AutoRefundAt = timestamppb.New(*r.AutoRefundAt)
+	}
+	if r.ValuedAt != nil {
+		w.ValuedAt = timestamppb.New(*r.ValuedAt)
 	}
 	return w
 }

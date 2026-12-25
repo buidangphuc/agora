@@ -91,6 +91,10 @@ describe("/account/orders/[id] page", () => {
         statusText: "Đã hoàn tiền",
         canEscalate: false,
         autoRefundAt: "",
+        cashPart: 0,
+        xuPart: 0,
+        voucherPart: 0,
+        valuedAt: "",
       },
     ]);
     await renderPage("o1", "returns");

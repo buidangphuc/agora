@@ -1,2 +1,3 @@
 secrets:
   enabled: true
+  extraKeys: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]

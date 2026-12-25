@@ -49,6 +49,7 @@ class MagicListingResponse(BaseModel):
     suggested_category_id: str
     suggested_price_min: int
     suggested_price_max: int
+    comparable_count: int = 0
     highlight_tags: list[str] = Field(default_factory=list)
 
 

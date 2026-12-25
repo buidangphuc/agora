@@ -1,9 +1,0 @@
-DROP TABLE IF EXISTS identity_outbox_events;
-DROP TABLE IF EXISTS consents;
-DROP TABLE IF EXISTS handoff_codes;
-DROP TABLE IF EXISTS login_history;
-DROP TABLE IF EXISTS session_used_refresh_tokens;
-DROP TABLE IF EXISTS sessions;
-DROP TABLE IF EXISTS password_reset_tokens;
-DROP TABLE IF EXISTS user_addresses;
-DROP TABLE IF EXISTS users;

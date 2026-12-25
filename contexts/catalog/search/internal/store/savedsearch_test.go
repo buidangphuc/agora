@@ -9,17 +9,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func migratedDSN(t *testing.T) string {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return dsn
+	return testkit.MigratedDB(t).App
+}
+
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
 }
 
 func openStore(ctx context.Context, t *testing.T, dsn string) (*store.PostgresSavedSearchRepository, *pgxpool.Pool) {

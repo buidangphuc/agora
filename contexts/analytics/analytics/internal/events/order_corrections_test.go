@@ -23,6 +23,7 @@ import (
 const (
 	cCancelledType = "platform.order.v1.OrderCancelled"
 	cRefundedType  = "platform.order.v1.ReturnRefunded"
+	cDirectType    = "platform.order.v1.OrderRefundRecorded"
 )
 
 var cSaleAt = hAt.Add(-72 * time.Hour)
@@ -58,6 +59,22 @@ func cRefundFacts(t *testing.T, ev *orderv1.ReturnRefunded) []*warehouse.OrderFa
 	rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt-"+ev.GetReturnId(), cRefundedType, hMarshal(t, ev)))
 	require.NoError(t, err)
 	require.True(t, ok, "ReturnRefunded is an order fact")
+	return rows
+}
+
+func cDirect(ev *orderv1.ReturnRefunded) *orderv1.OrderRefundRecorded {
+	return &orderv1.OrderRefundRecorded{
+		RefundKey: ev.GetReturnId(), OrderId: ev.GetOrderId(), BuyerId: ev.GetBuyerId(), SellerId: ev.GetSellerId(),
+		RefundAmount: ev.GetRefundAmount(), Currency: ev.GetCurrency(), RefundedAt: ev.GetRefundedAt(), Items: ev.GetItems(),
+		PaidAt: ev.GetPaidAt(), GoodsAmount: ev.GetGoodsAmount(), CumulativeRefundedAmount: ev.GetCumulativeRefundedAmount(),
+	}
+}
+
+func cDirectFacts(t *testing.T, ev *orderv1.ReturnRefunded) []*warehouse.OrderFactRecord {
+	t.Helper()
+	rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt-"+ev.GetReturnId(), cDirectType, hMarshal(t, cDirect(ev))))
+	require.NoError(t, err)
+	require.True(t, ok, "OrderRefundRecorded is an order fact")
 	return rows
 }
 
@@ -142,7 +159,11 @@ func TestAnySplitOfRefundsSumsToTheLineValue(t *testing.T) {
 
 		amounts, units := make([]int64, len(lines)), make([]int32, len(lines))
 		for _, ev := range refunds {
-			for i, row := range cRefundFacts(t, ev) {
+			facts := cRefundFacts
+			if rng.IntN(2) == 0 {
+				facts = cDirectFacts
+			}
+			for i, row := range facts(t, ev) {
 				require.LessOrEqual(t, row.LineAmount, int64(0))
 				amounts[i] += row.LineAmount
 				units[i] += row.Quantity

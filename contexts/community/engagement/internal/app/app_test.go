@@ -6,11 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"io/fs"
 	"net"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,7 +35,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -50,34 +46,9 @@ const (
 	retentionDays     = 730
 )
 
-func serviceRoot(t *testing.T) string {
-	t.Helper()
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return filepath.Clean(filepath.Join(wd, "..", ".."))
-}
-
-func freshURL(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
-
 func migratedURL(t *testing.T) string {
 	t.Helper()
-	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
-}
-
-func migrateSettings(url string) config.MigrateSettings {
-	return config.MigrateSettings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		Postgres: sdkconfig.Postgres{URL: url, MaxConns: 2},
-	}
+	return testkit.MigratedDB(t).App
 }
 
 func engSettings(port int, url, brokers string) config.Settings {
@@ -108,40 +79,13 @@ func dial(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
-func tableExists(t *testing.T, url, table string) bool {
+func countRows(t *testing.T, url, from string) int {
 	t.Helper()
-	var ok bool
-	err := dial(t, url).QueryRow(context.Background(),
-		`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok)
-	if err != nil {
-		t.Fatalf("query table %s: %v", table, err)
+	var n int
+	if err := dial(t, url).QueryRow(context.Background(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatalf("count %s: %v", from, err)
 	}
-	return ok
-}
-
-func schemaVersion(t *testing.T, url string) (int, bool) {
-	t.Helper()
-	var v int
-	var dirty bool
-	if err := dial(t, url).QueryRow(context.Background(), `SELECT version, dirty FROM schema_migrations`).Scan(&v, &dirty); err != nil {
-		t.Fatalf("read schema_migrations: %v", err)
-	}
-	return v, dirty
-}
-
-func embeddedMigrationCount(t *testing.T) int {
-	t.Helper()
-	files, err := fs.Glob(store.Migrations(), "*.up.sql")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("embedded migrations: %v (n=%d)", err, len(files))
-	}
-	return len(files)
-}
-
-var engagementTables = []string{
-	"collection_items", "collections", "disputes", "engagement_outbox_events", "favorites", "follows",
-	"listing_stats", "outbox", "product_answers", "product_questions", "reports",
-	"review_helpful_votes", "reviews", "seller_listings", "view_history",
+	return n
 }
 
 type running struct {
@@ -229,14 +173,18 @@ func asBuyer(ctx context.Context, id string) context.Context {
 
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
 	t.Helper()
-	admin, err := pgx.Connect(context.Background(), strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("parse url: %v", err)
+	}
+	admin, err := pgx.Connect(context.Background(), testkit.SharedPostgres(t))
 	if err != nil {
 		t.Fatalf("admin connect: %v", err)
 	}
 	defer func() { _ = admin.Close(context.Background()) }()
-	qs := []string{"ALTER DATABASE test ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
+	qs := []string{"ALTER DATABASE " + target.Database + " ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
 	if !available {
-		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'")
+		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"+target.Database+"'")
 	}
 	for _, q := range qs {
 		if _, err := admin.Exec(context.Background(), q); err != nil {
@@ -252,17 +200,6 @@ func assertPortFree(t *testing.T, port int) {
 		t.Fatalf("port %d was bound by the failed boot: %v", port, err)
 	}
 	_ = l.Close()
-}
-
-func buildServer(t *testing.T) string {
-	t.Helper()
-	bin := filepath.Join(t.TempDir(), "server")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
-	build.Dir = serviceRoot(t)
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build ./cmd/server: %v\n%s", err, out)
-	}
-	return bin
 }
 
 type failingPublisher struct {
@@ -290,83 +227,20 @@ func (p *failingPublisher) PublishRecord(_ context.Context, r *kgo.Record) error
 
 func downPublisher(sdkconfig.Kafka) (outbox.Publisher, error) { return &failingPublisher{}, nil }
 
-func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
-	// scenario: Engagement SDK: migrate up applies the embedded migrations
-	url := freshURL(t)
-	if err := app.Migrate(context.Background(), migrateSettings(url)); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	for _, table := range engagementTables {
-		if !tableExists(t, url, table) {
-			t.Errorf("table %s missing after migrate", table)
-		}
-	}
-	v, dirty := schemaVersion(t, url)
-	if want := embeddedMigrationCount(t); dirty || v != want {
-		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, want)
-	}
-}
-
-func TestMigrateUpTwiceIsNoOp(t *testing.T) {
-	// scenario: Engagement SDK: migrate up with nothing pending succeeds
-	url := freshURL(t)
-	ms := migrateSettings(url)
-	if err := app.Migrate(context.Background(), ms); err != nil {
-		t.Fatalf("first Migrate: %v", err)
-	}
-	if err := app.Migrate(context.Background(), ms); err != nil {
-		t.Fatalf("second Migrate: %v", err)
-	}
-	if v, dirty := schemaVersion(t, url); dirty || v != embeddedMigrationCount(t) {
-		t.Fatalf("version after rerun = %d dirty=%v, want %d clean", v, dirty, embeddedMigrationCount(t))
-	}
-}
-
-func TestMigrateUpUnreachableDatabaseFails(t *testing.T) {
-	// scenario: Engagement SDK: migrate up fails loudly
-	done := make(chan error, 1)
-	go func() { done <- app.Migrate(context.Background(), migrateSettings(closedDatabaseURL)) }()
-	select {
-	case err := <-done:
-		if err == nil {
-			t.Fatal("Migrate on an unreachable database returned nil")
-		}
-	case <-time.After(30 * time.Second):
-		t.Fatal("Migrate did not fail fast on an unreachable database")
-	}
-
-	bin := buildServer(t)
-	url := freshURL(t)
-	good := exec.Command(bin, "migrate", "up")
-	good.Env = append(os.Environ(), "ENV=local", "DATABASE_URL="+url)
-	if out, err := good.CombinedOutput(); err != nil {
-		t.Fatalf("migrate up: %v\n%s", err, out)
-	}
-	if !tableExists(t, url, "engagement_outbox_events") {
-		t.Error("engagement_outbox_events missing after `server migrate up`")
-	}
-	bad := exec.Command(bin, "migrate", "up")
-	bad.Env = append(os.Environ(), "ENV=local", "DATABASE_URL="+closedDatabaseURL)
-	err := bad.Run()
-	var ee *exec.ExitError
-	if !errors.As(err, &ee) || ee.ExitCode() == 0 {
-		t.Fatalf("migrate up on an unreachable database: %v, want a non-zero exit", err)
-	}
-}
-
 func TestRunDoesNotMigrate(t *testing.T) {
 	// scenario: Engagement SDK: The service never migrates at boot
-	url := freshURL(t)
+	url := testkit.EmptyDB(t).Owner
 	r := start(t, engSettings(testkit.FreePort(t), url, deadBroker), app.Options{})
 	waitLiveness(t, r)
 	r.stop(t)
 	if r.err != nil {
 		t.Errorf("Run = %v, want nil on shutdown", r.err)
 	}
-	for _, table := range append([]string{"schema_migrations"}, engagementTables...) {
-		if tableExists(t, url, table) {
-			t.Errorf("table %s exists after Run returned; the service must not migrate", table)
-		}
+	if n := countRows(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("tables after Run returned = %d, want 0; the service must not migrate", n)
+	}
+	if n := countRows(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations rows after Run returned = %d, want 0; the service must not migrate", n)
 	}
 }
 
@@ -548,8 +422,9 @@ func TestFactsQueuedWhileKafkaIsDownArePublishedOnce(t *testing.T) {
 }
 
 func TestListingConsumerFingerprintsKeysWithTheConfiguredSecret(t *testing.T) {
-	url := migratedURL(t)
-	if _, err := dial(t, url).Exec(context.Background(), `ALTER TABLE seller_listings RENAME TO seller_listings_broken`); err != nil {
+	db := testkit.MigratedDB(t)
+	url := db.App
+	if _, err := dial(t, db.Owner).Exec(context.Background(), `ALTER TABLE seller_listings RENAME TO seller_listings_broken`); err != nil {
 		t.Fatal(err)
 	}
 	brokers := testkit.Redpanda(t)
@@ -662,7 +537,8 @@ func TestErasureIsReachableOnlyThroughTheIdentityTopic(t *testing.T) {
 
 func TestShutdownOrder(t *testing.T) {
 	// scenario: Engagement SDK: Shutdown drains before workers stop
-	url := migratedURL(t)
+	db := testkit.MigratedDB(t)
+	url := db.App
 	s := engSettings(testkit.FreePort(t), url, deadBroker)
 	s.DrainDelay = 1500 * time.Millisecond
 	r := start(t, s, app.Options{NewPublisher: downPublisher})
@@ -678,7 +554,7 @@ func TestShutdownOrder(t *testing.T) {
 		t.Fatalf("first watch = %v, %v, want SERVING", first.GetStatus(), err)
 	}
 
-	lockConn := dial(t, url)
+	lockConn := dial(t, db.Owner)
 	tx, err := lockConn.Begin(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -766,8 +642,9 @@ func listingPublished(t *testing.T) []byte {
 
 func TestConsumerFailureStopsService(t *testing.T) {
 	// scenario: Engagement SDK: Unparkable record stops the service
-	url := migratedURL(t)
-	if _, err := dial(t, url).Exec(context.Background(), `ALTER TABLE seller_listings RENAME TO seller_listings_broken`); err != nil {
+	db := testkit.MigratedDB(t)
+	url := db.App
+	if _, err := dial(t, db.Owner).Exec(context.Background(), `ALTER TABLE seller_listings RENAME TO seller_listings_broken`); err != nil {
 		t.Fatal(err)
 	}
 	brokers := testkit.Redpanda(t)

@@ -32,7 +32,10 @@ export interface ViewOrder {
   sellerId: string;
   status: OrderStatus;
   statusText: string;
+  /** The money the buyer pays; `orderValue` adds the xu. */
   totalAmount: number;
+  xuAmount: number;
+  orderValue: number;
   itemsSubtotal: number;
   shippingFee: number;
   paymentMethod: PaymentMethod;
@@ -43,6 +46,7 @@ export interface ViewOrder {
   checkoutId: string;
   platformVoucherCode: string;
   platformDiscountAmount: number;
+  directRefundedAmount?: number;
   recipientName: string;
   phone: string;
   addressFull: string;
@@ -114,6 +118,7 @@ export function mapOrder(o: Order): ViewOrder {
 
   const itemsSubtotal = Number(o.itemsSubtotal) || Number(o.totalAmount);
   const shippingFee = Number(o.shippingFee) || 0;
+  const xuAmount = Number(o.xuAmount) || 0;
 
   return {
     id: o.id,
@@ -122,6 +127,8 @@ export function mapOrder(o: Order): ViewOrder {
     status: o.status,
     statusText: getStatusText(o.status),
     totalAmount: Number(o.totalAmount),
+    xuAmount,
+    orderValue: Number(o.totalAmount) + xuAmount,
     itemsSubtotal,
     shippingFee,
     paymentMethod: o.paymentMethod,
@@ -132,6 +139,7 @@ export function mapOrder(o: Order): ViewOrder {
     checkoutId: o.checkoutId || "",
     platformVoucherCode: o.platformVoucherCode || "",
     platformDiscountAmount: Number(o.platformDiscountAmount) || 0,
+    directRefundedAmount: Number(o.directRefundedAmount) || 0,
     recipientName: addr?.recipientName ?? "",
     phone: addr?.phone ?? "",
     addressFull,
@@ -214,6 +222,12 @@ export interface ViewOrderReturn {
   statusText: string;
   canEscalate: boolean;
   autoRefundAt: string;
+  /** The parts of a return of an order never paid online; 0 for one paid online. */
+  cashPart: number;
+  xuPart: number;
+  voucherPart: number;
+  /** Empty until the parts are final. */
+  valuedAt: string;
 }
 
 export function getReturnStatusText(s: ReturnStatus): string {
@@ -243,5 +257,9 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     statusText: getReturnStatusText(r.status),
     canEscalate: r.canEscalate,
     autoRefundAt: isoTs(r.autoRefundAt),
+    cashPart: Number(r.cashPart) || 0,
+    xuPart: Number(r.xuPart) || 0,
+    voucherPart: Number(r.voucherPart) || 0,
+    valuedAt: isoTs(r.valuedAt),
   };
 }

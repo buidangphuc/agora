@@ -16,20 +16,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if len(os.Args) > 1 && os.Args[1] == "migrate" {
-		if len(os.Args) != 3 || os.Args[2] != "up" {
-			fmt.Fprintln(os.Stderr, "usage: server migrate up")
-			stop()
-			os.Exit(2)
-		}
-		s, err := config.LoadMigrate()
-		if err != nil {
-			log.Fatal(err)
-		}
-		if err := app.Migrate(ctx, s); err != nil {
-			log.Fatal(err)
-		}
-		return
+	if len(os.Args) > 1 {
+		fmt.Fprintln(os.Stderr, "usage: server (takes no argument)")
+		stop()
+		os.Exit(2)
 	}
 	s, err := config.Load()
 	if err != nil {

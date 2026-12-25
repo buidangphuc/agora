@@ -53,19 +53,22 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "go.mod"
     - "go.sum"
     - "{go-image}/go.Dockerfile*"
+    - "{go-image}/migrations.Dockerfile*"
   pii:                   # personal data (PDPA / GDPR)
     - "**/address*"
     - "**/profile*"
     - "go.mod"
     - "go.sum"
     - "{go-image}/go.Dockerfile*"
+    - "{go-image}/migrations.Dockerfile*"
   payment:
     - "go.mod"
     - "go.sum"
     - "{go-image}/go.Dockerfile*"
+    - "{go-image}/migrations.Dockerfile*"
   release:
     - "{gitops}/envs/**"
-    - "{gitops}/dev/**"
+    - "{gitops}/environments/**"
 
 # --- per-profile strictness (both profiles must define exactly the same keys) ---
 profiles:

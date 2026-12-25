@@ -6,7 +6,7 @@ f="$d/README.md"; rc=0
 need() { grep -qF -- "$1" "$f" || { echo "FAIL: README missing: $1"; rc=1; }; }
 gone() { grep -qF -- "$1" "$f" && { echo "FAIL: README still mentions: $1"; rc=1; }; return 0; }
 for k in AUTO_COMPLETE_AFTER OrderCompleted; do need "$k"; done
-for k in "migrate up" "liveness" "0001_initial" "PreSync" "7 days" \
+for k in "contexts/ordering/migrations/order" "agora-ordering-migrations" "liveness" "0001_initial" "PreSync" "7 days" \
   "audit trail unavailable" "internal/rpc" "internal/order" "internal/store" "internal/events" \
   "GRPC_REFLECTION_ENABLED" "UPSTREAM_PROMOTION_ADDR" "UPSTREAM_AUDIT_ADDR"; do need "$k"; done
 for k in DATABASE_ENABLED KAFKA_ENABLED OUTBOX_ENABLED FEATURE_FLAGS_ENABLED "in-memory" "internal/handler" \

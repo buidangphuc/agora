@@ -26,7 +26,7 @@ def claims_of(pod):
 class ClusterRun(unittest.TestCase):
     def test_an_application_source_has_no_empty_option(self):
         sources = {}
-        for path in [*(WORKSPACE / "infra/cluster/argocd").glob("*.yaml"), *(ROOT / "dev").glob("*.yaml"), *(ROOT / "preview").glob("*.yaml")]:
+        for path in [*(WORKSPACE / "infra/cluster/argocd").glob("*.yaml"), *(ROOT / "environments").glob("*.yaml"), *(ROOT / "preview").glob("*.yaml")]:
             for d in docs_of(path):
                 spec = d["spec"]["template"]["spec"] if d["kind"] == "ApplicationSet" else d["spec"]
                 for n, source in enumerate(spec.get("sources") or [spec["source"]]):

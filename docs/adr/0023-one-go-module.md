@@ -78,4 +78,5 @@ mounts empty, and so did one other edit of `audit` (30.2 s, not in the table): B
 - An image build needs `packages/go/gen`, so codegen runs before it.
 - `buf breaking` against an older commit looks for the directory that holds `buf.yaml` there, so the move of the contract does not
   switch the check off.
-- The images set no `GRPC_PORT`; compose and the chart values set it, and `migrate up` does not need it.
+- The images set no `GRPC_PORT`; compose and the chart values set it. (Amended 2026-12-25: migrations run from their own image,
+  `infra/docker/migrations.Dockerfile`, one per context; see the note in ADR-0016.)

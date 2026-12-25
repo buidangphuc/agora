@@ -1243,6 +1243,184 @@ features:
       internal/index/attributes_integration_test.go TestIT_Attr_TagsPendingKeepsStoredTags. Not verifiable end to end: it needs
       ai stopped, which no scenario may do to the shared stack. Reason also recorded in the change's design.md (D6).
 
+  - id: search.trs-a-listing-indexed-during-an-ai-outage-gets-its-tags-without-a-new-event
+    title: "A listing indexed during an AI outage gets its tags without a new event"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a published listing with two variants was indexed with `tags_pending = true` because the tag classifier failed"
+      - "When the classifier answers again and the next sweep runs"
+      - "Then a tag filter and a classified variant filter find it, `tags_pending` is false, its colours and sizes are kept, and its version, `created_at`, stock, text and variant prices are unchanged"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/tag_sweep_integration_test.go::TestIT_TagSweep_ListingIndexedDuringAnOutageGetsItsTags"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-a-listing-event-that-lands-between-the-read-and-the-write-of-a-tag-sweep-wins
+    title: "A listing event that lands between the read and the write of a tag sweep wins"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a tag sweep has read a listing with pending tags"
+      - "When an event changes its title before the sweep writes the tags"
+      - "Then the sweep writes nothing, the listing stays pending with the new title, and the next sweep stores the tags of the new text"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/tag_sweep_integration_test.go::TestIT_TagSweep_EventBetweenReadAndWriteWins"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-a-stock-change-survives-a-tag-sweep
+    title: "A stock change survives a tag sweep"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a listing with pending tags"
+      - "When a variant sells out between the read and the write of a tag sweep, and an older stock event arrives after the next one"
+      - "Then the variant gets its tags and stays sold out"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/tag_sweep_integration_test.go::TestIT_TagSweep_StockChangeWins"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-a-tag-sweep-never-touches-a-deleted-listing
+    title: "A tag sweep never touches a deleted listing"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a tag sweep has read a listing with pending tags"
+      - "When the listing is deleted, or its document is removed, before the sweep writes the tags"
+      - "Then the tombstone keeps its version and gets no tags, and no removed document is created again"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/tag_sweep_integration_test.go::TestIT_TagSweep_TombstoneStaysATombstone"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-a-tag-sweep-during-an-outage-writes-nothing-and-logs-one-line
+    title: "A tag sweep during an outage writes nothing and logs one line"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given 50 listings have pending tags and the classifier is down"
+      - "When three tag sweeps run"
+      - "Then each stops after 5 failures in a row, writes no document and logs one line without listing text, and one sweep after the recovery heals all 50"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/tagsweep/sweep_test.go::TestSweep_ClassifierDownStopsEarlyWithOneLine"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-listings-that-cannot-be-classified-do-not-block-the-others
+    title: "Listings that cannot be classified do not block the others"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given more listings with pending tags than one batch, of which more than 5 in a row always fail"
+      - "When the tag sweep runs three times"
+      - "Then every other listing is healed"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/tagsweep/sweep_test.go::TestSweep_FailingDocumentsDoNotBlockTheOthers"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-a-tag-sweep-ends-when-the-index-still-shows-healed-listings-as-pending
+    title: "A tag sweep ends when the index still shows healed listings as pending"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability tag-taxonomy-enrichment."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given the index keeps returning listings that the tag sweep has already written"
+      - "When one tag sweep runs"
+      - "Then it classifies each listing once and returns"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/tagsweep/sweep_test.go::TestSweep_StaleReadsDoNotLoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
+  - id: search.trs-the-indexer-sweeps-pending-tags-on-its-interval
+    title: "The indexer sweeps pending tags on its interval"
+    persona: buyer
+    priority: P2
+    summary: "Change tag-repair-sweep, capability search-service-runtime."
+    entry_route: /search
+    services: [search, ai]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given `TAG_SWEEP_INTERVAL` is unset, valid, or one of `soon`, `0s` and `-1m`"
+      - "When the indexer starts"
+      - "Then it sweeps every interval, 1 minute by default, and refuses an invalid value with an error that names the key"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerSweepsPendingTagsOnItsInterval"
+      unit:
+        - "contexts/catalog/search/internal/config/config_test.go::TestTagSweepIntervalDefaultsAndRefusesInvalid"
+    notes: "VERIFIED BY the tests above; no e2e scenario, because no scenario may stop ai on the shared stack."
+
   # change add-hybrid-retrieval-platform (spec search-retrieval): one entry per spec scenario, titles equal the spec's.
 
   - id: search.hrp-lexical-strategy-returns-matching-keyword-candidates
@@ -2174,7 +2352,7 @@ features:
       - "migrate up applies the embedded migrations"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/app` `TestMigrateUpAppliesEmbeddedMigrations` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: runtime.sdk-migrate-up-with-an-unreachable-database-fails
     title: "migrate up with an unreachable database fails"
@@ -2187,7 +2365,7 @@ features:
       - "migrate up with an unreachable database fails"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/app` `TestMigrateUpFailsOnUnreachableDatabase` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: runtime.sdk-migrate-up-needs-only-env-and-database-url
     title: "migrate up needs only ENV and DATABASE_URL"
@@ -2200,7 +2378,7 @@ features:
       - "migrate up needs only ENV and DATABASE_URL"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestLoadMigrateNeedsOnlyEnvAndDatabaseURL` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: runtime.sdk-the-server-does-not-migrate-at-boot
     title: "The server does not migrate at boot"

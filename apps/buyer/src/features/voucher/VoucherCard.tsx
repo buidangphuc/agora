@@ -5,6 +5,8 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Progress } from "@fe-platform/ui/adapters/Progress";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
+import { SaveVoucherButton } from "./SaveVoucherButton";
+
 function title(v: ViewVoucher): string {
   if (v.discountType === DiscountType.PERCENT) {
     const cap =
@@ -17,9 +19,15 @@ function title(v: ViewVoucher): string {
 /**
  * One voucher from promotion. Only real figures are shown: the discount,
  * minimum spend, expiry and a usage bar from the real used / quota (no bar for
- * an unlimited quota). There is no "save" control: no backend can claim a code.
+ * an unlimited quota).
  */
-export function VoucherCard({ voucher: v }: { voucher: ViewVoucher }) {
+export function VoucherCard({
+  voucher: v,
+  loginHref,
+}: {
+  voucher: ViewVoucher;
+  loginHref?: string;
+}) {
   const limited = v.quota > 0;
   return (
     <div className="grid h-full">
@@ -45,6 +53,11 @@ export function VoucherCard({ voucher: v }: { voucher: ViewVoucher }) {
                 HSD: {v.endsAt}
               </p>
             )}
+            {v.saved && (
+              <p className="mt-0.5 text-xs text-text-secondary">
+                Lưu mã không giữ lượt dùng; mã có thể hết trước khi bạn dùng.
+              </p>
+            )}
           </div>
 
           <div className="mt-auto flex items-center justify-between gap-4 border-t border-border-subtle pt-3">
@@ -63,7 +76,15 @@ export function VoucherCard({ voucher: v }: { voucher: ViewVoucher }) {
                 </>
               )}
             </div>
-            <span className="shrink-0">
+            <span className="flex shrink-0 items-start gap-2">
+              {(v.savable || v.saved) &&
+                (loginHref ? (
+                  <Link href={loginHref} variant="outline" size="sm">
+                    Lưu
+                  </Link>
+                ) : (
+                  <SaveVoucherButton voucherId={v.id} saved={v.saved} />
+                ))}
               <Link href="/search" variant="primary" size="sm">
                 Dùng ngay
               </Link>

@@ -5,9 +5,15 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     app: {{ .Values.name }}
+  {{- if .Values.migrate.enabled }}
+  annotations:
+    agora/migrations: {{ include "service.migrateTag" . | quote }}
+  {{- end }}
 spec:
-  {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicas | default 1 }}
+  {{- if not .Values.running }}
+  replicas: 0
+  {{- else if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicas }}
   {{- end }}
   {{- with .Values.strategy }}
   strategy:

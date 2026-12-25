@@ -1,2 +1,0 @@
-ALTER TABLE share_links DROP CONSTRAINT share_links_target_type_check;
-ALTER TABLE referral_codes DROP CONSTRAINT referral_codes_code_upper_check;

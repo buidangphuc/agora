@@ -1,28 +1,16 @@
 package store_test
 
 import (
-	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
-
-func newDatabase(t *testing.T) (string, *pgxpool.Pool) {
-	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	return dsn, pool
-}
 
 type schemaVersion struct {
 	version int
@@ -38,15 +26,16 @@ func readVersion(t *testing.T, pool *pgxpool.Pool) schemaVersion {
 	return v
 }
 
-func TestMigrateUpBuildsV1Outbox(t *testing.T) {
-	dsn, pool := newDatabase(t)
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	ctx := t.Context()
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
 
-	if v := readVersion(t, pool); v.version != 4 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 4 and clean", v)
+func TestMigrationsBuildV1Outbox(t *testing.T) {
+	ctx := t.Context()
+	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
+
+	if v := readVersion(t, pool); v.version != 1 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 1 and clean", v)
 	}
 
 	type column struct {
@@ -100,39 +89,6 @@ func TestMigrateUpBuildsV1Outbox(t *testing.T) {
 	}
 }
 
-func TestMigrateUpIsIdempotent(t *testing.T) {
-	dsn, pool := newDatabase(t)
-	fsys := store.Migrations()
-	if err := migrate.Up(t.Context(), dsn, fsys); err != nil {
-		t.Fatalf("first migrate up: %v", err)
-	}
-	if _, err := pool.Exec(t.Context(), `INSERT INTO outbox_events
-		(event_id, aggregate_type, aggregate_id, event_type, payload, request_id, status)
-		VALUES ('keep-1', 'Listing', 'L1', 'T', '\x01', '', 'pending')`); err != nil {
-		t.Fatalf("insert: %v", err)
-	}
-	var seqBefore int64
-	if err := pool.QueryRow(t.Context(), `SELECT seq FROM outbox_events WHERE event_id = 'keep-1'`).Scan(&seqBefore); err != nil {
-		t.Fatalf("seq: %v", err)
-	}
-	before := readVersion(t, pool)
-
-	if err := migrate.Up(t.Context(), dsn, fsys); err != nil {
-		t.Fatalf("second migrate up: %v", err)
-	}
-	if after := readVersion(t, pool); after != before || after.version != 4 {
-		t.Errorf("schema_migrations %+v -> %+v, want unchanged at 2", before, after)
-	}
-	var n int
-	var seqAfter int64
-	if err := pool.QueryRow(t.Context(), `SELECT count(*), max(seq) FROM outbox_events`).Scan(&n, &seqAfter); err != nil {
-		t.Fatalf("recount: %v", err)
-	}
-	if n != 1 || seqAfter != seqBefore {
-		t.Errorf("outbox contents changed: rows=%d seq %d -> %d", n, seqBefore, seqAfter)
-	}
-}
-
 func listingIndexDef(t *testing.T, pool *pgxpool.Pool, name string) (string, bool) {
 	t.Helper()
 	var def string
@@ -145,13 +101,10 @@ func listingIndexDef(t *testing.T, pool *pgxpool.Pool, name string) (string, boo
 }
 
 func TestOwnerStatusIndexExists(t *testing.T) {
-	dsn, pool := newDatabase(t)
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
+	pool := newPool(t.Context(), t)
 	def, ok := listingIndexDef(t, pool, "listings_owner_status_idx")
 	if !ok {
-		t.Fatalf("index listings_owner_status_idx missing after migrate up")
+		t.Fatalf("index listings_owner_status_idx missing after the migrations")
 	}
 	if !strings.Contains(def, "(seller_id, status, id)") {
 		t.Errorf("index definition = %q, want columns (seller_id, status, id)", def)
@@ -159,21 +112,18 @@ func TestOwnerStatusIndexExists(t *testing.T) {
 }
 
 func TestNewestFirstIndexExists(t *testing.T) {
-	dsn, pool := newDatabase(t)
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
+	pool := newPool(t.Context(), t)
 	def, ok := listingIndexDef(t, pool, "listings_status_newest_idx")
 	if !ok {
-		t.Fatalf("index listings_status_newest_idx missing after migrate up")
+		t.Fatalf("index listings_status_newest_idx missing after the migrations")
 	}
 	if !strings.Contains(def, "(status, created_at DESC, id DESC)") {
 		t.Errorf("index definition = %q, want columns (status, created_at DESC, id DESC)", def)
 	}
 }
 
-func TestMigrationFilesAndDown(t *testing.T) {
-	entries, err := fs.ReadDir(store.Migrations(), ".")
+func TestDownMigrationsRemoveTheSchema(t *testing.T) {
+	entries, err := os.ReadDir(testkit.UnitMigrations(t))
 	if err != nil {
 		t.Fatalf("read migrations: %v", err)
 	}
@@ -181,36 +131,18 @@ func TestMigrationFilesAndDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{
-		"0001_init.down.sql", "0001_init.up.sql",
-		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
-		"0003_variant_options.down.sql", "0003_variant_options.up.sql",
-		"0004_offer_update_results.down.sql", "0004_offer_update_results.up.sql",
-	}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
-	pool := newPool(t.Context(), t)
-	runDown := func(name string) {
-		t.Helper()
-		down, err := fs.ReadFile(store.Migrations(), name)
-		if err != nil {
-			t.Fatalf("read %s: %v", name, err)
-		}
-		if _, err := pool.Exec(t.Context(), string(down)); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
+	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
+	down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.down.sql"))
+	if err != nil {
+		t.Fatalf("read the down migration: %v", err)
 	}
-	runDown("0004_offer_update_results.down.sql")
-	runDown("0003_variant_options.down.sql")
-	if _, err := pool.Exec(t.Context(), `SELECT options FROM listing_variants`); err == nil {
-		t.Error("the column options remains after its down migration")
+	if _, err := pool.Exec(t.Context(), string(down)); err != nil {
+		t.Fatalf("down migration: %v", err)
 	}
-	runDown("0002_newest_first_index.down.sql")
-	if _, ok := listingIndexDef(t, pool, "listings_status_newest_idx"); ok {
-		t.Errorf("index listings_status_newest_idx remains after its down migration")
-	}
-	runDown("0001_init.down.sql")
 	var left int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = current_schema() AND c.relname NOT LIKE 'schema_migrations%'`).Scan(&left); err != nil {

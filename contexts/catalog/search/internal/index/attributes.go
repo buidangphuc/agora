@@ -64,6 +64,8 @@ type SkuDoc struct {
 	Stock     int32    `json:"stock"`
 	InStock   bool     `json:"is_in_stock"`
 	Attrs     []string `json:"attrs"`
+
+	StockVersion int64 `json:"stock_version,omitempty"`
 }
 
 // AttrKey renders the keyword stored for one tag of a facet group.

@@ -29,6 +29,7 @@ probes:
   livenessService: liveness
 migrate:
   enabled: true
+  image: agora-identity-migrations
 secrets:
   enabled: true
   keys: [DATABASE_URL, LOG_KEY_FP_SECRET, JWT_KID, JWT_PRIVATE_KEY, REFRESH_TOKEN_HMAC_SECRET]

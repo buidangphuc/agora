@@ -14,7 +14,7 @@ func TestPayoutQueueMessages(t *testing.T) {
 		"rows": "1 repeated message:" + monPkg + "PayoutQueueRow", "page": "2 message:platform.common.v1.PageResponse",
 	})
 	monShape(t, fd, "PayoutQueueRow", map[string]string{
-		"payout": "1 message:" + monPkg + "PayoutRequest", "seller_balance": "2 int64", "can_complete": "3 bool",
+		"payout": "1 message:" + monPkg + "PayoutRequest", "seller_balance": "2 int64", "can_complete": "3 bool", "xu_income": "4 int64", "xu_share_bps": "5 int32", "needs_review": "6 bool",
 	})
 	monShape(t, fd, "ResolvePayoutResponse", map[string]string{
 		"payout": "1 message:" + monPkg + "PayoutRequest", "already_resolved": "2 bool",

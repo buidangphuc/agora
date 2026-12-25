@@ -292,8 +292,8 @@ func countSeller(ctx context.Context, q DBTX, sellerID string) (int64, error) {
 }
 
 func createListingCapped(ctx context.Context, tx pgx.Tx, l Listing, limit int64) (Listing, error) {
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "listing-cap:"+l.SellerID); err != nil {
-		return Listing{}, fmt.Errorf("lock seller: %w", err)
+	if err := lockLiveSeller(ctx, tx, l.SellerID); err != nil {
+		return Listing{}, err
 	}
 	if limit >= 0 {
 		n, err := countSeller(ctx, tx, l.SellerID)

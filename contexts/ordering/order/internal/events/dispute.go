@@ -27,6 +27,7 @@ type DisputeReturnStore interface {
 	GetReturn(ctx context.Context, id string) (store.OrderReturn, error)
 	TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error)
 	ReapproveReturn(ctx context.Context, id string, orderTotal int64) (store.OrderReturn, error)
+	ValueReturn(ctx context.Context, id string) (store.OrderReturn, error)
 }
 
 type DisputeOrderStore interface {
@@ -115,7 +116,7 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 		return fmt.Errorf("get order %q: %w", ret.OrderID, err)
 	}
 	online := o.PaidAt != nil
-	if ret.Status == store.ReturnStatusApproved && !online {
+	if ret.Status == store.ReturnStatusApproved && !online && (ret.ValuedAt != nil || !o.HasPlatformShare()) {
 		return nil
 	}
 
@@ -131,11 +132,11 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 			"from_status": orderv1.ReturnStatus(ret.Status).String(),
 		},
 	}, func(ctx context.Context) error {
-		return h.change(ctx, id, ret.Status, o.TotalAmount, online)
+		return h.change(ctx, id, ret.Status, o)
 	})
 }
 
-func (h *DisputeHandler) change(ctx context.Context, id string, status store.ReturnStatus, orderTotal int64, online bool) error {
+func (h *DisputeHandler) change(ctx context.Context, id string, status store.ReturnStatus, o store.Order) error {
 	switch status {
 	case store.ReturnStatusPending:
 		_, err := h.returns.TransitionReturn(ctx, id, store.ReturnStatusPending, store.ReturnStatusApproved)
@@ -143,7 +144,7 @@ func (h *DisputeHandler) change(ctx context.Context, id string, status store.Ret
 			return fmt.Errorf("approve return %q: %w", id, err)
 		}
 	case store.ReturnStatusRejected:
-		_, err := h.returns.ReapproveReturn(ctx, id, orderTotal)
+		_, err := h.returns.ReapproveReturn(ctx, id, o.Value())
 		switch {
 		case err == nil, errors.Is(err, store.ErrReturnStatusConflict):
 		case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder):
@@ -154,7 +155,13 @@ func (h *DisputeHandler) change(ctx context.Context, id string, status store.Ret
 			return fmt.Errorf("reapprove return %q: %w", id, err)
 		}
 	}
-	if !online {
+	if o.PaidAt == nil {
+		if !o.HasPlatformShare() {
+			return nil
+		}
+		if _, err := h.returns.ValueReturn(ctx, id); err != nil {
+			return fmt.Errorf("value return %q: %w", id, err)
+		}
 		return nil
 	}
 	_, err := h.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRefunded)

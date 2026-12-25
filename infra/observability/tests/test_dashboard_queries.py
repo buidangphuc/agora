@@ -1,3 +1,4 @@
+import contextlib
 import json
 import re
 import subprocess
@@ -13,7 +14,8 @@ import pytest
 from test_llm_eval_dashboards_files import DASH_DIR, panels
 
 REPO = Path(__file__).resolve().parents[3]
-MIGRATIONS = REPO / "contexts/ai/eval" / "internal" / "store" / "migrations"
+MIGRATIONS = REPO / "contexts/ai/migrations/eval"
+BOOTSTRAP = REPO / "infra/compose/postgres-init"
 DATASOURCES = DASH_DIR.parents[1] / "datasources"
 POSTGRES_IMAGE = "postgres:16-alpine"
 PROMETHEUS_IMAGE = "prom/prometheus:v2.55.1"
@@ -61,6 +63,17 @@ class Postgres:
         )
         return out.stdout.strip()
 
+    def bootstrap(self, **env):
+        settings = [x for k, v in {"POSTGRES_USER": "postgres", **env}.items() for x in ("-e", f"{k}={v}")]
+        for script in sorted(BOOTSTRAP.glob("*.sh")):
+            docker("exec", *settings, self.container, "sh", f"/docker-entrypoint-initdb.d/{script.name}")
+
+    def logs_in(self, user, password):
+        command = ["psql", "-h", "postgres", "-U", user, "-d", "eval_db", "-qAtc", "SELECT current_user"]
+        result = docker("exec", "-e", f"PGPASSWORD={password}", self.container, *command, check=False)
+        assert result.returncode == 0 or "password authentication failed" in result.stderr, result.stderr
+        return result.stdout.strip() == user
+
     def seed(self, view, rows):
         columns = [c.split(":") for c in VIEW_TYPES[view].split()]
         if rows:
@@ -86,8 +99,8 @@ def day(ago=0):
     return datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=ago)
 
 
-@pytest.fixture(scope="module")
-def postgres():
+@contextlib.contextmanager
+def bootstrapped_postgres():
     name = f"dashq-pg-{uuid.uuid4().hex[:8]}"
     docker("network", "create", name)
     try:
@@ -103,20 +116,43 @@ def postgres():
             "postgres",
             "-e",
             "POSTGRES_PASSWORD=postgres",
+            "-v",
+            f"{BOOTSTRAP}:/docker-entrypoint-initdb.d:ro",
             POSTGRES_IMAGE,
         )
         deadline = time.monotonic() + 90
         while docker("exec", name, "pg_isready", "-h", "127.0.0.1", check=False).returncode != 0:
             assert time.monotonic() < deadline, "postgres never became ready"
             time.sleep(1)
-        pg = Postgres(name, name)
-        pg.psql("CREATE DATABASE eval_db", db="postgres")
-        for migration in sorted(MIGRATIONS.glob("*.up.sql")):
-            pg.psql(migration.read_text().replace("__EVAL_RO_PASSWORD__", EVAL_RO_PASSWORD))
-        yield pg
+        yield Postgres(name, name)
     finally:
         docker("rm", "-fv", name, check=False)
         docker("network", "rm", name, check=False)
+
+
+@pytest.fixture(scope="module")
+def postgres():
+    with bootstrapped_postgres() as pg:
+        migrations = sorted(MIGRATIONS.glob("*.up.sql"))
+        assert migrations
+        for migration in migrations:
+            pg.psql(migration.read_text(), user="eval_migrator")
+        yield pg
+
+
+def test_the_read_only_role_logs_in_with_the_configured_password():
+    with bootstrapped_postgres() as pg:
+        assert pg.logs_in("eval_ro", EVAL_RO_PASSWORD)
+        assert not pg.logs_in("eval_ro", "s3cret")
+        previous = EVAL_RO_PASSWORD
+        for password in ("s3cret", """it's "quoted" $HOME \\ :'app' ; --""", "''", "end'"):
+            pg.bootstrap(EVAL_RO_PASSWORD=password)
+            assert pg.logs_in("eval_ro", password)
+            assert not pg.logs_in("eval_ro", previous)
+            previous = password
+        pg.bootstrap(EVAL_RO_PASSWORD="")
+        assert pg.logs_in("eval_ro", EVAL_RO_PASSWORD)
+        assert not pg.logs_in("eval_ro", previous)
 
 
 def dashboard_panel(uid, title):

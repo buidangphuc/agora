@@ -9,20 +9,23 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 const erasedMask = "Đã xóa"
 
 type erasureRig struct {
-	t    *testing.T
-	pool *pgxpool.Pool
-	repo *store.PostgresOrderRepository
+	t     *testing.T
+	pool  *pgxpool.Pool
+	owner string
+	repo  *store.PostgresOrderRepository
 }
 
 func newErasureRig(t *testing.T) *erasureRig {
 	t.Helper()
-	pool := pgPool(t)
-	return &erasureRig{t: t, pool: pool, repo: store.NewPostgresOrderRepository(pool, newOutbox(t, pool))}
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
+	return &erasureRig{t: t, pool: pool, owner: db.Owner, repo: store.NewPostgresOrderRepository(pool, newOutbox(t, pool))}
 }
 
 func (r *erasureRig) exec(q string, args ...any) {
@@ -236,8 +239,9 @@ func TestEraseUserRollsBack(t *testing.T) {
 	r.addReturn("ret-1", "o-1", "u-1", "s-1", store.ReturnStatusPending)
 	r.addCart("c-1", "u-1", "l-1")
 
-	r.exec(`CREATE FUNCTION fail_cart_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected commit failure'; END $$`)
-	r.exec(`CREATE CONSTRAINT TRIGGER fail_cart_erase AFTER DELETE ON cart_items DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_cart_erase()`)
+	owner := openPool(t, r.owner)
+	mustExec(t, owner, `CREATE FUNCTION fail_cart_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected commit failure'; END $$`)
+	mustExec(t, owner, `CREATE CONSTRAINT TRIGGER fail_cart_erase AFTER DELETE ON cart_items DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_cart_erase()`)
 
 	if err := r.repo.EraseUser(t.Context(), "u-1"); err == nil {
 		t.Fatal("ORD-7 EraseUser succeeded despite the injected failure")
@@ -250,7 +254,7 @@ func TestEraseUserRollsBack(t *testing.T) {
 		t.Fatalf("ORD-7 cart items = %d after rollback, want 1", n)
 	}
 
-	r.exec(`DROP TRIGGER fail_cart_erase ON cart_items`)
+	mustExec(t, owner, `DROP TRIGGER fail_cart_erase ON cart_items`)
 	if err := r.repo.EraseUser(t.Context(), "u-1"); err != nil {
 		t.Fatalf("ORD-7 retry after recovery: %v", err)
 	}

@@ -4,6 +4,7 @@ PYTHON ?= python3
 
 BIN_analytics := consumer
 BIN ?= $(or $(BIN_$(notdir $(UNIT))),server)
+MIGRATIONS = $(dir $(UNIT))migrations/$(notdir $(UNIT))
 
 .DEFAULT_GOAL := help
 
@@ -51,7 +52,8 @@ check: go-unit ## Gate of UNIT: vet, lint, test and check-env (Docker tests must
 
 .PHONY: migrate
 migrate: go-unit ## Apply the migrations of UNIT to DATABASE_URL
-	cd $(UNIT) && go run ./cmd/$(BIN) migrate up
+	@test -d "$(MIGRATIONS)" || { echo "UNIT=$(UNIT): no $(MIGRATIONS)" >&2; exit 2; }
+	go run ./packages/go/cmd/migrate $(MIGRATIONS)
 
 .PHONY: tidy
 tidy: ## Run go mod tidy in the root module

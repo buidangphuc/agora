@@ -5,7 +5,7 @@
 When `SEED_ADMIN_ENABLED=true`, `app.Run` SHALL ensure the admin account on the already migrated database before serving, using `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, and SHALL log a seeding error as a warning without the password. When it is unset or false it SHALL create no account.
 
 #### Scenario: Default configuration creates no admin
-- **WHEN** `app.Migrate` has run and `app.Run` starts without `SEED_ADMIN_ENABLED`
+- **WHEN** the migrations have run and `app.Run` starts without `SEED_ADMIN_ENABLED`
 - **THEN** the `users` table has 0 rows with role `admin`
 - **VERIFIED BY**: `identity` `internal/app` `TestRunSeedsNoAdminByDefault`
 

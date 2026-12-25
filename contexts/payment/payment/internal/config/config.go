@@ -68,6 +68,21 @@ func (p *Payout) ResolveFor(sdkconfig.Runtime) error {
 	return nil
 }
 
+type XuReview struct {
+	Percent int   `env:"PAYOUT_XU_REVIEW_PERCENT" default:"30"`
+	Min     int64 `env:"PAYOUT_XU_REVIEW_MIN" default:"1000000"`
+}
+
+func (x XuReview) ResolveFor(sdkconfig.Runtime) error {
+	if x.Percent < 1 || x.Percent > 100 {
+		return fmt.Errorf("PAYOUT_XU_REVIEW_PERCENT must be between 1 and 100, got %d", x.Percent)
+	}
+	if x.Min < 0 {
+		return fmt.Errorf("PAYOUT_XU_REVIEW_MIN must not be negative, got %d", x.Min)
+	}
+	return nil
+}
+
 const maxCommissionRateBps = 3000
 
 type Commission struct {
@@ -113,6 +128,7 @@ type Settings struct {
 	Events     Events
 	Upstream   Upstream
 	Payout     Payout
+	XuReview   XuReview
 	Commission Commission
 	Provider   Provider
 }

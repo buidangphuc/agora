@@ -924,6 +924,41 @@ features:
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY notification internal/events TestReturnRefundedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+
+  - id: notification.direct-refund-the-buyer-hears-of-the-refund-once
+    title: "Direct refund: The buyer hears of the refund once"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The buyer hears of the refund once (change direct-refund-event)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When an `OrderRefundRecorded` of 200000 VND for buyer \"B1\" and order \"O1\" is delivered twice"
+      - "Then buyer \"B1\" has exactly one notification, whose body names the order and 200000 VND"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestDirectRefundNotifiesTheBuyerOnce"
+    notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.direct-refund-a-refund-without-a-buyer-notifies-nobody
+    title: "Direct refund: A refund without a buyer notifies nobody"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund without a buyer notifies nobody (change direct-refund-event)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When an `OrderRefundRecorded` without a buyer id is consumed"
+      - "Then it is acknowledged and no notification is created"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestDirectRefundWithoutABuyerNotifiesNobody"
+    notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.ow-a-redelivered-return-request-does-not-notify-twice
     title: "Order work: A redelivered return request does not notify twice"
     persona: seller
@@ -1439,10 +1474,7 @@ features:
       - "A failed migration fails the migrate subcommand"
     tags: [notification, unit]
     status: not-testable
-    tests:
-      unit:
-        - "contexts/messaging/notification/internal/app/migrate_secret_test.go::TestAFailedMigrationNeverShowsTheDatabasePassword"
-    notes: "VERIFIED BY `contexts/messaging/notification/internal/app` `TestMigrateUpFailsOnDirtyMigration`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
   - id: notification-runtime.boot-never-migrates
     title: "Boot never migrates"
     persona: buyer
@@ -2708,6 +2740,38 @@ features:
     tags: [notification-order-work, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesDoNotFollowTheHostZone`. Unit level; no e2e scenario."
+
+  - id: notification.notification-order-work.order-work-a-new-order-names-its-value-with-xu
+    title: "Order work: A new order names its value with xu"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders"
+    services: [notification]
+    acceptance:
+      - "When a COD `OrderPlaced` with 60000 dong and 40000 xu, and an `OrderPaidEvent` with 0 dong and 100000 xu are consumed"
+      - "Then the body of each notification names 100000 VND"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsValueWithXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.xu-refunds.xur-13-the-messages-name-money-and-xu
+    title: "XUR-13 The messages name money and xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/notifications"
+    services: [notification]
+    acceptance:
+      - "When refunds of orders paid with money, with both and with xu alone are announced"
+      - "Then each message names only the parts that were used"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/xu_refund_text_test.go::TestTheRefundMessagesNameMoneyAndXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: referral-reward-notification.the-inviter-hears-about-a-reward-once
     title: "Referral reward: The inviter hears about a reward once"

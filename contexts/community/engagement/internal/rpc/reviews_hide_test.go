@@ -21,7 +21,6 @@ import (
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -419,16 +418,11 @@ func TestMarkHelpfulHiddenReviewNotFound(t *testing.T) {
 	}
 }
 
-// pgSchemaPool returns a pool on a private, freshly migrated schema of the
+// pgSchemaPool returns a pool on a private, freshly migrated database of the
 // shared testkit Postgres container.
 func pgSchemaPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	ctx := context.Background()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatal(err)
 	}

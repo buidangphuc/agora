@@ -2,7 +2,7 @@ import { formatPrice } from "@/components/ui/format";
 import type { CampaignView } from "@/lib/gateway/campaigns";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
-import { formatCampaignTime } from "./domain/campaignForm";
+import { formatCampaignTime, perBuyerLimitText } from "./domain/campaignForm";
 
 export function CampaignDetails({
   campaign,
@@ -35,6 +35,11 @@ export function CampaignDetails({
           key: "stock",
           label: "Đã bán / tối đa",
           children: `${campaign.stockSold} / ${campaign.stockCap}`,
+        },
+        {
+          key: "perBuyer",
+          label: "Giới hạn mỗi người mua",
+          children: perBuyerLimitText(campaign.perBuyerLimit),
         },
         {
           key: "starts",

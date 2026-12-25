@@ -186,30 +186,6 @@ func TestLoadRefusesEmptyAuditAddr(t *testing.T) {
 	mustErrNaming(t, err, "UPSTREAM_AUDIT_ADDR")
 }
 
-func TestMigrateSettingsNeedOnlyDatabase(t *testing.T) {
-	// Scenario: Engagement SDK: The migrate job needs only the database url
-	cleanEnv(t)
-	t.Setenv("ENV", "local")
-	t.Setenv("DATABASE_URL", "postgres://x/y")
-	s, err := config.LoadMigrate()
-	if err != nil {
-		t.Fatalf("LoadMigrate with only ENV and DATABASE_URL: %v", err)
-	}
-	if got := settingByEnvKey(t, s, "DATABASE_URL"); got != "postgres://x/y" {
-		t.Errorf("DATABASE_URL = %v", got)
-	}
-	declared := sdkconfig.DeclaredEnvKeys(s)
-	for _, k := range []string{"UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "KAFKA_BROKERS", "GRPC_PORT"} {
-		if slices.Contains(declared, k) {
-			t.Errorf("MigrateSettings must not declare %s", k)
-		}
-	}
-
-	t.Setenv("DATABASE_URL", "")
-	_, err = config.LoadMigrate()
-	mustErrNaming(t, err, "DATABASE_URL")
-}
-
 func TestRemovedSwitchesAreNotDeclared(t *testing.T) {
 	// Scenario: Engagement SDK: Removed switches are not declared and have no effect
 	removed := []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "ENGAGEMENT_OUTBOX_RELAY_INTERVAL", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS"}

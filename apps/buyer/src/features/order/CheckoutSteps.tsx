@@ -3,7 +3,11 @@ import { AddressSelectorModal } from "@/features/address/AddressSelectorModal";
 import { formatAddress } from "@/features/address/domain/formatAddress";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import type { ViewCartItem } from "@/lib/gateway/cart";
-import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
+import type {
+  ViewCheckoutGroup,
+  ViewCheckoutXu,
+  ViewVoucherQuote,
+} from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import type { EcommerceItem } from "@fe-platform/analytics";
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -23,9 +27,12 @@ import { CheckoutGroups } from "./CheckoutGroups";
 import { PaymentOptionsGrid } from "./PaymentOptionsGrid";
 import { PlaceOrderForm } from "./PlaceOrderForm";
 import { VoucherModal } from "./VoucherModal";
+import { XuSwitch } from "./XuSwitch";
 import { type CheckoutState, checkoutHref } from "./domain/checkoutParams";
 import { paymentOptionFor } from "./domain/paymentOptions";
 import type { ShippingFee } from "./domain/shippingCopy";
+
+const NOTHING_TO_PAY = "Đơn này không cần thanh toán";
 
 function StepActions({
   backHref,
@@ -124,6 +131,8 @@ export function PaymentStep({
   enabledMethods,
   available,
   myVouchers,
+  xu,
+  total,
 }: {
   state: CheckoutState;
   groups: ViewCheckoutGroup[];
@@ -132,6 +141,8 @@ export function PaymentStep({
   enabledMethods: PaymentMethod[] | null;
   available?: Record<string, ViewVoucher[]>;
   myVouchers?: ViewVoucher[];
+  xu: ViewCheckoutXu;
+  total: number;
 }) {
   return (
     <div className="space-y-4">
@@ -141,13 +152,22 @@ export function PaymentStep({
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {enabledMethods === null && (
-              <Alert
-                type="warning"
-                description="Thanh toán trực tuyến hiện không khả dụng. Bạn vẫn có thể thanh toán khi nhận hàng."
-              />
+            {total === 0 ? (
+              <p className="text-sm text-text-primary">{NOTHING_TO_PAY}</p>
+            ) : (
+              <>
+                {enabledMethods === null && (
+                  <Alert
+                    type="warning"
+                    description="Thanh toán trực tuyến hiện không khả dụng. Bạn vẫn có thể thanh toán khi nhận hàng."
+                  />
+                )}
+                <PaymentOptionsGrid
+                  methods={enabledMethods}
+                  selected={state.pay}
+                />
+              </>
             )}
-            <PaymentOptionsGrid methods={enabledMethods} selected={state.pay} />
           </div>
         </CardContent>
       </Card>
@@ -158,6 +178,14 @@ export function PaymentStep({
         available={available}
         myVouchers={myVouchers}
       />
+      <Card>
+        <CardHeader>
+          <CardTitle>Xu</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <XuSwitch xu={xu} on={state.xu} />
+        </CardContent>
+      </Card>
       <StepActions
         backHref={checkoutHref({ ...state, step: "shipping" })}
         nextHref={checkoutHref({ ...state, step: "confirm" })}
@@ -174,6 +202,7 @@ export function ConfirmStep({
   shippingQuoted,
   shipping,
   total,
+  xuAmount,
   trackItems,
   vouchers,
   payUnavailable,
@@ -195,6 +224,7 @@ export function ConfirmStep({
   shippingQuoted: boolean;
   shipping: ShippingFee;
   total: number;
+  xuAmount: number;
   trackItems: EcommerceItem[];
   vouchers: ViewVoucherQuote[];
   payUnavailable: boolean;
@@ -208,7 +238,7 @@ export function ConfirmStep({
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {payUnavailable && (
+            {payUnavailable && total > 0 && (
               <Alert
                 type="warning"
                 description="Phương thức thanh toán đã chọn hiện không khả dụng. Đơn hàng sẽ được thanh toán khi nhận hàng."
@@ -244,7 +274,7 @@ export function ConfirmStep({
                 {
                   key: "payment",
                   label: "Thanh toán",
-                  children: payment.title,
+                  children: total === 0 ? NOTHING_TO_PAY : payment.title,
                 },
                 {
                   key: "voucher",
@@ -274,6 +304,7 @@ export function ConfirmStep({
           wardCode: address.wardCode,
         }}
         total={total}
+        xuAmount={xuAmount}
         shippingTier={shipping.isFree ? "FREE" : "STANDARD"}
         items={trackItems}
         backHref={checkoutHref({ ...state, step: "payment" })}

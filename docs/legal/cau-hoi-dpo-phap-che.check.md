@@ -2,7 +2,7 @@
 
 Internal. Do not send this file. It proves each statement about today's behaviour in the Vietnamese document.
 
-- Code read: branch `next/backlog` at `93321a05c`, 2026-12-25. K7, K8a, K19 and T3 are merged there, and their claims were read again. A line number is the line at that commit.
+- Code read: branch `next/backlog` at `93321a05c`, 2026-12-25. K7, K8a, K19 and T3 are merged there, and their claims were read again. A line number is the line at that commit, so read a cited file there (`git show 93321a05c:<path>`). Since then the SQL files moved from `internal/store/migrations` of a service to `contexts/<context>/migrations/<unit>`. Only the row about backups in DL-5 was read again after that, in the tree that holds the move.
 - "Test" names the test that proves the claim. It was found by reading, not run for this document. "none" means that no test was found; the case is in section 4.
 - "Reread" names the packages in progress that will change the claim. Read those rows again after the packages are merged, and all rows on the day of sending.
 - The proposals in the document are product proposals written with it. The owner has not approved them.
@@ -25,7 +25,7 @@ This document is the only list of questions for the DPO and legal. A later packa
 | DL-2 | P2-TL-LAW.3 | True. Added: buyer votes on the assistant are deleted, the cookies of Google are not. | |
 | DL-3 | P1-09.4 | The row was wrong and incomplete: `session` lives 1 hour, not 30 days; `agora_auth_evt` is also set at login; 12 cookies and 4 storage keys exist, not 4 cookies. | |
 | DL-4 | P1-09.10 | True. | K16 |
-| DL-5 | P2-TL-LAW.4 | True. Added: the admin's text of a dispute, the reason of a refund and an empty account row stay; database backups. | M4, M8, K8b to K8f, K16 |
+| DL-5 | P2-TL-LAW.4 | True. Added: the admin's text of a dispute, the reason of a refund and an empty account row stay. | M4, M8, K8b to K8f, K16 |
 | DL-6 | P2-TL-IMAGES | True. Added: the address of an image stays public. | |
 | DL-7 | X-46 | True. | |
 | DL-8 | P2-TL-LAW.8 | Half wrong: training files keep the original id, model artifacts do not hold any user id. | |
@@ -104,11 +104,15 @@ This document is the only list of questions for the DPO and legal. A later packa
 | DL-5 | Reviews, questions and answers get `erased`; text, rating and image links stay | `contexts/community/engagement/internal/store/erase_pg.go:31`, `contexts/community/engagement/internal/store/erase_pg.go:32` | `TestEraseReviewKeepsRatingAndTextUnderAnonymisedAuthor` `contexts/community/engagement/internal/store/erase_pg_test.go:136`; e2e `e2e/tests/e2e/features/engagement/user_erasure.feature:8`; image links: none |
 | DL-5 | Disputes: reason and evidence of the claimant go, the admin's `resolution` stays | `contexts/community/engagement/internal/store/erase_pg.go:34` | `TestEraseAnonymisesClaimantDisputeAndBlanksFreeText` `contexts/community/engagement/internal/store/erase_pg_test.go:413`; resolution: none |
 | DL-5 | Chat: text and name are replaced, the ids stay | `contexts/messaging/chat/internal/store/erase_pg.go:24` | `TestEraseReplacesUserMessagesAndKeepsThread` `contexts/messaging/chat/internal/store/erase_pg_test.go:124`; e2e `e2e/tests/e2e/features/chat/user_erasure.feature:9` |
-| DL-5 | Vouchers, plans and campaigns are ended and keep the id | `contexts/growth/promotion/internal/store/erasure.go:39`, `contexts/growth/promotion/internal/store/erasure.go:43` | `TestEraseUser` `contexts/growth/promotion/internal/store/erasure_test.go:106`; e2e `e2e/tests/e2e/features/promotion/user_erasure.feature:7` |
+| DL-5 | Vouchers, plans and campaigns are ended and keep the id | `contexts/growth/promotion/internal/store/erasure.go:45`, `contexts/growth/promotion/internal/store/erasure.go:53`, `contexts/growth/promotion/internal/store/erasure.go:59` | `TestEraseUser` `contexts/growth/promotion/internal/store/erasure_test.go:108`; e2e `e2e/tests/e2e/features/promotion/user_erasure.feature:7` |
+| DL-5 | Saved vouchers are deleted | `contexts/growth/promotion/internal/store/erasure.go:42` | `TestTheErasureDeletesTheSaves` `contexts/growth/promotion/internal/store/voucher_save_pg_test.go:110` |
+| DL-5 | The shop vouchers and flash sales of an erased seller are ended; the rows keep the seller id, and a look-up by code returns it | `contexts/growth/promotion/internal/store/erasure.go:45`, `contexts/growth/promotion/internal/store/erasure.go:49`, `contexts/growth/promotion/internal/rpc/common.go:154` | `TestEraseUserEndsTheShopVouchersAndFlashSales` `contexts/growth/promotion/internal/store/erasure_shop_test.go:11`; the look-up read only |
+| DL-5 | A click on an ad keeps a SHA-256 of campaign and user without a key, at most 3 days | `contexts/growth/promotion/internal/store/sponsored.go:291`, `contexts/growth/promotion/internal/consumer/sweeper.go:59` | read only |
 | DL-5 | Referral: code and account rows go, `referrals` and `referral_rewards` stay, with the note of the admin; the shop and the admin of a reward are cleared when they are erased | `contexts/growth/referral/internal/store/postgres.go:207` | `TestEraseUserVoidsPendingRewardsAndKeepsLedger` `contexts/growth/referral/internal/store/erasure_test.go:171`; e2e `e2e/tests/e2e/features/referral/user_erasure.feature:7` |
 | DL-5 | Recommendations and the assistant's temporary chat are deleted | `contexts/ai/recsys/recsys/erasure/consumer.py:143`, `contexts/ai/ai/app/modules/messaging/erasure/consumer.py:110` | `contexts/ai/recsys/tests/test_erasure.py:244`, `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py:220` |
 | DL-5 | Six stores keep a keyed hash without a limit: promotion, referral, warehouse, GA4 relay, recommendations, assistant quality | `contexts/growth/promotion/internal/store/erased.go:29`, `contexts/growth/referral/internal/store/erased.go:25`, `contexts/analytics/analytics/internal/warehouse/duckdb/erase.go:30`, `contexts/analytics/analytics/internal/ga4relay/store_sql.go:80`, `contexts/ai/recsys/recsys/erased.py:25`, `contexts/ai/eval/internal/erasure/steps.go:102` | `TestAnErasedUserIsRememberedByKeyedHashWithoutExpiry` `contexts/growth/promotion/internal/consumer/late_events_pg_test.go:88`, `contexts/ai/recsys/tests/test_late_events.py:106` |
-| DL-5 | The cluster manifests dump the databases each day and keep 7 days. No environment runs them; backlog point N-35 says PR 171 removes the job | `infra/gitops/platform/backup/configmap.yaml:18`, `infra/gitops/platform/backup/cronjob.yaml:12` | none; reread after PR 171 |
+| DL-5 | `listing` keeps a SHA-256 without a key for 14 days and refuses new shop data of that seller | `contexts/catalog/listing/internal/store/erased_seller.go:16`, `contexts/catalog/listing/internal/listing/sweeper.go:66` | `TestAnErasedSellerStoresNoNewShopData` `contexts/catalog/listing/internal/store/erased_seller_pg_test.go:58`, `TestAMarkIsDeletedAfter14Days` `contexts/catalog/listing/internal/store/erased_seller_pg_test.go:145` |
+| DL-5 | No database backup exists. The old cluster stack that had a daily backup job was removed | `docs/architecture/SECURITY_AND_RELIABILITY.md`, section 4 | none |
 | DL-6 | The erasure deletes rows only; the storage client of the listing service has no delete call | `contexts/catalog/listing/internal/store/seller_erasure.go:11`, `contexts/catalog/listing/internal/objects/storage.go:68` | public read: `TestUploadedImageIsPubliclyReadable` `contexts/catalog/listing/internal/objects/storage_integration_test.go:130`; image after an erasure: none |
 | DL-6 | An order line stores the address of the image | `contexts/ordering/order/internal/store/migrations/0001_initial.up.sql:65` | read only |
 | DL-7 | A refused run writes nothing; online rows end after 48 hours; an accepted run removes erased users | `contexts/ai/featurestore/featurestore/job.py:104`, `contexts/ai/featurestore/featurestore/settings.py:48`, `contexts/ai/featurestore/featurestore/online.py:34` | `contexts/ai/featurestore/tests/test_erasure_reconcile.py:28`, `contexts/ai/featurestore/tests/test_refused_run_visibility.py:68` |
@@ -132,6 +136,7 @@ This document is the only list of questions for the DPO and legal. A later packa
 | DL-12 | The code is part of the sign-up event; a personal voucher names its owner | `contracts/platform/identity/v1/identity.proto:675`, `contexts/growth/promotion/internal/store/migrations/0001_initial.up.sql:18` | read only |
 | DL-12 | The inviter sees a count and the rewards, no name | `contracts/platform/referral/v1/referral.proto:133`, `contracts/platform/referral/v1/referral.proto:79` | read only |
 | DL-12 | A held reward shows both account ids, order, shop, amount, signals and a note to an admin | `contexts/growth/referral/internal/rpc/review.go:21`, `apps/admin/src/features/admin/ReferralRewardsView.tsx:53` | `TestAFirstOrderInTheInvitersShopIsHeld` `contexts/growth/referral/internal/store/held_rewards_test.go:100` |
+| DL-12 | The invite link of an erased user stays with the code; only its owner is cleared | `contexts/growth/referral/internal/store/postgres.go:211` | read only |
 | DL-13 | Four signals: own shop, 3 orders in one shop, 5 sign-ups in 24 hours, order below the reward | `contexts/growth/referral/internal/store/hold.go:27`, `contexts/growth/referral/internal/config/config.go:17`, `contexts/growth/referral/internal/config/config.go:18` | `TestEachSignalIsFoundAtItsLimitAndNotBelow` `contexts/growth/referral/internal/store/hold_signals_test.go:21` |
 | DL-13 | Referral stores no address, device or IP | `contexts/growth/referral/internal/store/migrations/0001_init.up.sql:38` | read only |
 | DL-14 | Login by phone or by a confirmed email; no code checks that the phone belongs to the person | `contexts/identity/identity/internal/identity/login_id.go:41`, `contexts/identity/identity/internal/store/migrations/0005_phone_login.up.sql:6` | `apps/buyer/src/features/auth/actions.test.ts:236`; the missing check: read only |
@@ -181,7 +186,6 @@ This document is the only list of questions for the DPO and legal. A later packa
 | M8, claims on cash-on-delivery returns | PL-2 (last two rows of the time table), PL-1 (a settled return refuses the seller's deletion for 7 days), PL-4 and DL-5 (seller flags), DL-19 (new audit action), DL-20 |
 | K8b to K8f, xu at checkout | PL-5 to PL-8: move each "Dự định" into "Hiện nay". PL-2 (returns with xu), PL-4, DL-5 and DL-10 (new tables), table 4.2 |
 | K16, addresses by codes | DL-4 (city becomes a code), PL-4 and DL-5 (what is masked in an order), DL-15, DL-23 |
-| PR 171, old cluster stack | DL-5 (backups) |
 
 ## 4. Cases without a proving test, for the common run
 
@@ -207,9 +211,6 @@ The design of these packages already names a question. Add it when the package i
 
 | Package | Question |
 |---|---|
-| F5 | Hashed mark of an erased seller in the listing service, 14 days |
-| F6 | Findings of the privacy review of referral and vouchers |
-| K9 | Hashed key of a click on an ad, 2 days |
 | K2, K5 | Data sent to a real payment provider |
 | K14 | Sending identity documents to a vendor |
 | P6 | Sending product photos to a model provider |

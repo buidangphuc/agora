@@ -98,11 +98,11 @@ func TestAnEventWithoutATimeYields(t *testing.T) {
 
 func TestParallelEventsEndWithTheLaterOne(t *testing.T) {
 	ctx := context.Background()
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	r := store.NewPostgresRepository(pool, testOutbox(t, pool))
 	follow(t, r)
 	for range 25 {
-		if _, err := pool.Exec(ctx, `TRUNCATE seller_listing_events, seller_listings`); err != nil {
+		if _, err := owner.Exec(ctx, `TRUNCATE seller_listing_events, seller_listings`); err != nil {
 			t.Fatal(err)
 		}
 		start, errs := make(chan struct{}), make(chan error, 2)
@@ -117,10 +117,10 @@ func TestParallelEventsEndWithTheLaterOne(t *testing.T) {
 
 func TestAFailedChangeStoresNoTime(t *testing.T) {
 	ctx := context.Background()
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	r := store.NewPostgresRepository(pool, testOutbox(t, pool))
 	follow(t, r)
-	if _, err := pool.Exec(ctx, `
+	if _, err := owner.Exec(ctx, `
 CREATE FUNCTION fail_feed() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER fail_feed BEFORE INSERT ON seller_listings FOR EACH ROW EXECUTE FUNCTION fail_feed();`); err != nil {
 		t.Fatal(err)
@@ -131,7 +131,7 @@ CREATE TRIGGER fail_feed BEFORE INSERT ON seller_listings FOR EACH ROW EXECUTE F
 	if n := storedTimes(t, pool); n != 0 {
 		t.Fatalf("stored times = %d, want 0", n)
 	}
-	if _, err := pool.Exec(ctx, `DROP TRIGGER fail_feed ON seller_listings`); err != nil {
+	if _, err := owner.Exec(ctx, `DROP TRIGGER fail_feed ON seller_listings`); err != nil {
 		t.Fatal(err)
 	}
 	must(t, r.UpsertSellerListing(ctx, "s", "l", feedT1))

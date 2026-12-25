@@ -149,10 +149,10 @@ func TestConsentListIsolatedPerUser(t *testing.T) {
 func TestConsentInsertFailureRollsBackAccount(t *testing.T) {
 	e := newRegEnv(t)
 	ctx := context.Background()
-	if _, err := e.pool.Exec(ctx, `CREATE FUNCTION consents_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'consent write refused'; END $$`); err != nil {
+	if _, err := e.owner.Exec(ctx, `CREATE FUNCTION consents_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'consent write refused'; END $$`); err != nil {
 		t.Fatalf("create fn: %v", err)
 	}
-	if _, err := e.pool.Exec(ctx, `CREATE TRIGGER consents_fail BEFORE INSERT ON consents FOR EACH ROW EXECUTE FUNCTION consents_fail()`); err != nil {
+	if _, err := e.owner.Exec(ctx, `CREATE TRIGGER consents_fail BEFORE INSERT ON consents FOR EACH ROW EXECUTE FUNCTION consents_fail()`); err != nil {
 		t.Fatalf("create trigger: %v", err)
 	}
 	var seen []store.Registration
@@ -170,7 +170,7 @@ func TestConsentInsertFailureRollsBackAccount(t *testing.T) {
 	if n := e.registeredRows(t, "u-cr-1"); n != 0 {
 		t.Fatalf("outbox rows left behind: %d", n)
 	}
-	if _, err := e.pool.Exec(ctx, `DROP TRIGGER consents_fail ON consents`); err != nil {
+	if _, err := e.owner.Exec(ctx, `DROP TRIGGER consents_fail ON consents`); err != nil {
 		t.Fatalf("drop trigger: %v", err)
 	}
 	if _, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-cr-2", Phone: storetest.Phone("crname"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",

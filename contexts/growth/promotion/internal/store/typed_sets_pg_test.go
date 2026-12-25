@@ -1,7 +1,6 @@
 package store_test
 
 import (
-	"io/fs"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
@@ -34,47 +33,15 @@ func TestThePlanTableKeepsOnlyTypedLimits(t *testing.T) {
 	}
 }
 
-func TestMigrationTypesTheStoredCodesAndLimits(t *testing.T) {
-	pool := openPool(t, schemaDSN(t))
-	files := migrationsFS(t)
-	apply := func(name string) {
-		t.Helper()
-		body, err := fs.ReadFile(files, name)
-		if err != nil {
-			t.Fatal(err)
+func TestTheSeededPlansHaveTypedLimits(t *testing.T) {
+	plans := store.NewPostgresSubscriptionRepository(newTestPool(t))
+	for id, want := range map[string]store.PlanLimits{
+		"plan_free":    {MaxListings: store.PlanAllowance{Count: 10}, Analytics: store.PlanAnalyticsBasic},
+		"plan_pro":     {MaxListings: store.PlanAllowance{Count: 100}, FeaturedListings: store.PlanAllowance{Count: 5}, Analytics: store.PlanAnalyticsAdvanced},
+		"plan_premium": {MaxListings: store.PlanAllowance{Unlimited: true}, FeaturedListings: store.PlanAllowance{Count: 50}, Analytics: store.PlanAnalyticsAdvanced, PrioritySupport: true},
+	} {
+		if plan, err := plans.GetPlanByID(t.Context(), id); err != nil || plan.Limits != want {
+			t.Errorf("limits of %s = %+v, %v, want %+v", id, plan.Limits, err, want)
 		}
-		if _, err := pool.Exec(t.Context(), string(body)); err != nil {
-			t.Fatalf("apply %s: %v", name, err)
-		}
-	}
-	apply("0001_initial.up.sql")
-	if _, err := pool.Exec(t.Context(), `INSERT INTO vouchers (id, code) VALUES ('v1', ' Sale10 ')`); err != nil {
-		t.Fatal(err)
-	}
-	premium := func() string {
-		t.Helper()
-		var limits string
-		if err := pool.QueryRow(t.Context(), `SELECT limits::text FROM subscription_plans WHERE id = 'plan_premium'`).Scan(&limits); err != nil {
-			t.Fatal(err)
-		}
-		return limits
-	}
-	before := premium()
-	apply("0003_typed_sets.up.sql")
-	var code string
-	if err := pool.QueryRow(t.Context(), `SELECT code FROM vouchers WHERE id = 'v1'`).Scan(&code); err != nil || code != "SALE10" {
-		t.Errorf("code = %q, %v, want SALE10", code, err)
-	}
-	plan, err := store.NewPostgresSubscriptionRepository(pool).GetPlanByID(t.Context(), "plan_premium")
-	want := store.PlanLimits{
-		MaxListings: store.PlanAllowance{Unlimited: true}, FeaturedListings: store.PlanAllowance{Count: 50},
-		Analytics: store.PlanAnalyticsAdvanced, PrioritySupport: true,
-	}
-	if err != nil || plan.Limits != want {
-		t.Errorf("premium limits = %+v, %v, want %+v", plan.Limits, err, want)
-	}
-	apply("0003_typed_sets.down.sql")
-	if after := premium(); after != before {
-		t.Errorf("limits after down = %s, want %s", after, before)
 	}
 }

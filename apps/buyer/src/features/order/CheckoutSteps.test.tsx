@@ -22,12 +22,21 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
+const NO_XU = {
+  available: true,
+  balance: 0,
+  usable: 0,
+  amount: 0,
+  firstPurchaseNeeded: false,
+};
+
 const state: CheckoutState = {
   step: "payment",
   addr: "a1",
   pay: 0,
   items: [],
   sv: { s2: "SHOPA10" },
+  xu: false,
   pv: "PLAT5",
 };
 
@@ -41,6 +50,7 @@ function group(sellerId: string): ViewCheckoutGroup {
     shopVoucherCode: "",
     shopDiscountAmount: 0,
     platformDiscountAmount: 0,
+    xuAmount: 0,
     totalAmount: 335000,
     estimatedDeliveryAt: null,
   };
@@ -74,6 +84,8 @@ describe("PaymentStep payment methods", () => {
   it("offers COD only and says so when the methods cannot be read", () => {
     render(
       <PaymentStep
+        xu={NO_XU}
+        total={100000}
         state={state}
         groups={[]}
         quotes={[]}
@@ -89,6 +101,8 @@ describe("PaymentStep payment methods", () => {
   it("keeps COD and leaves out a method the app does not know", () => {
     render(
       <PaymentStep
+        xu={NO_XU}
+        total={100000}
         state={state}
         groups={[]}
         quotes={[]}
@@ -107,6 +121,8 @@ describe("PaymentStep scoped voucher entry", () => {
   it("Checkout coherence: shop and platform vouchers go to their own slots: the payment step has one field per group and one platform field", () => {
     render(
       <PaymentStep
+        xu={NO_XU}
+        total={100000}
         state={state}
         groups={[group("s1"), group("s2")]}
         quotes={quotes}
@@ -121,6 +137,8 @@ describe("PaymentStep scoped voucher entry", () => {
   it("Checkout coherence: an invalid voucher shows its reason and no discount: each reason sits next to its own field", () => {
     render(
       <PaymentStep
+        xu={NO_XU}
+        total={100000}
         state={state}
         groups={[group("s1"), group("s2")]}
         quotes={quotes}

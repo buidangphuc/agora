@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"errors"
-	"os"
 	"sort"
 	"sync"
 	"testing"
@@ -12,7 +11,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -343,15 +341,11 @@ func TestCodSales_SettlementRacingCompletionEndsAtZero(t *testing.T) {
 
 func codBenchRepo(tb testing.TB, withSales bool) (*store.PostgresOrderRepository, *pgxpool.Pool) {
 	tb.Helper()
-	dsn := testkit.Schema(tb, testkit.SharedPostgres(tb))
-	pool, err := pgxpool.New(tb.Context(), dsn)
+	pool, err := pgxpool.New(tb.Context(), testkit.MigratedDB(tb).App)
 	if err != nil {
 		tb.Fatal(err)
 	}
 	tb.Cleanup(pool.Close)
-	if err := migrate.Up(tb.Context(), dsn, os.DirFS(migrationsDir)); err != nil {
-		tb.Fatalf("migrate up: %v", err)
-	}
 	ob, err := outbox.NewStore(pool, outboxTable)
 	if err != nil {
 		tb.Fatal(err)

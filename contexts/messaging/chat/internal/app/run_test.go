@@ -35,7 +35,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/app"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/config"
-	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -130,11 +129,7 @@ func (o *ownerStub) ReadListing(_ context.Context, listingID string) (upstream.L
 
 func migratedURL(t *testing.T) string {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func startWith(t *testing.T, s config.Settings, o app.Options) *running {
@@ -607,7 +602,7 @@ func setDatabaseAvailable(t *testing.T, url string, available bool) {
 func TestPostgresOutageFlipsReadinessNotLiveness(t *testing.T) {
 	// scenario: A Postgres outage flips readiness but not liveness
 	url := testkit.Postgres(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
+	if err := migrate.Up(context.Background(), url, os.DirFS(testkit.UnitMigrations(t))); err != nil {
 		t.Fatal(err)
 	}
 	r := startWith(t, chatSettings(testkit.FreePort(t), url), app.Options{NewPublisher: (&switchPublisher{}).factory()})
@@ -807,8 +802,9 @@ func TestPublishedRowsOlderThanSevenDaysArePurged(t *testing.T) {
 
 func TestPurgeFailureDoesNotStopService(t *testing.T) {
 	// scenario: A purge failure does not stop the service
-	url := migratedURL(t)
-	c := dial(t, url)
+	db := testkit.MigratedDB(t)
+	url := db.App
+	c := dial(t, db.Owner)
 	for _, q := range []string{
 		`CREATE FUNCTION block_purge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'purge blocked by test'; END $$`,
 		`CREATE TRIGGER block_purge BEFORE DELETE ON chat_outbox_events FOR EACH ROW EXECUTE FUNCTION block_purge()`,

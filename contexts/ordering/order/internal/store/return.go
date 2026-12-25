@@ -57,6 +57,12 @@ type OrderReturn struct {
 	// nil when no auto-approve window is configured (or the return predates it).
 	AutoApproveAt *time.Time
 	AutoRefundAt  *time.Time
+
+	CashPart     int64
+	XuPart       int64
+	VoucherPart  int64
+	ValuedAt     *time.Time
+	XuReturnOwed bool
 }
 
 type ReturnRepository interface {
@@ -64,12 +70,12 @@ type ReturnRepository interface {
 	// service uses CreateReturnCapped).
 	CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error)
 	// CreateReturnCapped inserts ret only if its RefundAmount fits the order's
-	// returnable remainder: orderTotal minus the refund amounts of the order's
-	// returns that are not REJECTED. A RefundAmount <= 0 means "the remainder".
+	// returnable remainder: orderTotal minus the order's direct refunds and the refund
+	// amounts of its returns that are not REJECTED. A RefundAmount <= 0 means "the remainder".
 	// The check and the insert are serialised per order (the order row is locked
 	// FOR UPDATE in Postgres, the repository mutex in memory). It returns
 	// ErrReturnExceedsRemainder, ErrNoReturnableRemainder or ErrOrderNotFound.
-	// orderTotal is the order's total_amount, which never changes after placement.
+	// orderTotal is the order's value, money plus xu, which never changes after placement.
 	CreateReturnCapped(ctx context.Context, ret OrderReturn, orderTotal int64) (OrderReturn, error)
 	GetReturn(ctx context.Context, id string) (OrderReturn, error)
 	GetReturnByOrderID(ctx context.Context, orderID string) (OrderReturn, error)
@@ -85,13 +91,14 @@ type ReturnRepository interface {
 	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus) (OrderReturn, error)
 	ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 	ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
+	CodReturnRepository
 }
 
 // ReturnRefund is a return that has just won APPROVED -> REFUNDED, with the sale it
 // refunds. Return is the row the compare-and-set returned (its RefundAmount is the
 // stored amount and its UpdatedAt the transition time). GoodsAmount is what the buyer
-// paid without shipping; CumulativeRefunded sums the order's refunded returns, this
-// one included.
+// paid in money and xu without shipping; CumulativeRefunded sums the order's refunded returns, this
+// one included, and its direct refunds.
 type ReturnRefund struct {
 	Return             OrderReturn
 	Currency           string
@@ -99,6 +106,8 @@ type ReturnRefund struct {
 	Items              []OrderItem
 	GoodsAmount        int64
 	CumulativeRefunded int64
+	OrderTotal         int64
+	OrderXu            int64
 }
 
 // RefundOutboxBuilder turns a won refund into the outbox row to persist alongside
@@ -117,6 +126,7 @@ type returnRepoConfig struct {
 	refundedOutbox     RefundOutboxBuilder
 	requestedOutbox    ReturnOutboxBuilder
 	settledOutbox      ReturnOutboxBuilder
+	reversedOutbox     ReturnOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	autoApproveAfter   time.Duration
 	autoRefundAfter    time.Duration
@@ -193,11 +203,15 @@ func NewPostgresReturnRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...R
 	return &PostgresReturnRepository{pool: pool, outbox: ob, returnRepoConfig: newReturnRepoConfig(opts)}
 }
 
-const returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at`
+const (
+	newReturnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at`
+	returnColumns    = newReturnColumns + `, cash_part, xu_part, voucher_part, valued_at, xu_return_owed`
+)
 
 func scanReturn(row pgx.Row, r *OrderReturn) error {
 	var statusInt int32
-	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt); err != nil {
+	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt,
+		&r.CashPart, &r.XuPart, &r.VoucherPart, &r.ValuedAt, &r.XuReturnOwed); err != nil {
 		return err
 	}
 	r.Status = ReturnStatus(statusInt)
@@ -217,7 +231,7 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 	ret.AutoApproveAt = stampAfter(ret.CreatedAt, autoApproveAfter)
 }
 
-const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
+const insertReturnSQL = `INSERT INTO order_returns (` + newReturnColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`
 
 func (r *PostgresReturnRepository) CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error) {
@@ -245,10 +259,9 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 		}
 		return OrderReturn{}, fmt.Errorf("lock order %q: %w", ret.OrderID, err)
 	}
-	var taken int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status <> $2`,
-		ret.OrderID, int32(ReturnStatusRejected)).Scan(&taken); err != nil {
-		return OrderReturn{}, fmt.Errorf("sum returns of order %q: %w", ret.OrderID, err)
+	taken, err := takenAmount(ctx, tx, ret.OrderID)
+	if err != nil {
+		return OrderReturn{}, err
 	}
 	amount, err := ReturnRemainder(ret.RefundAmount, orderTotal, taken)
 	if err != nil {
@@ -363,7 +376,7 @@ const moveReturnSQL = `UPDATE order_returns SET status = $3, updated_at = now(),
 		auto_refund_at = CASE WHEN $3 = 2 THEN (
 			SELECT now() + make_interval(secs => $4::float8) FROM orders o
 			WHERE o.id = order_returns.order_id AND o.paid_at IS NOT NULL) END
-	WHERE id = $1 AND status = $2 RETURNING ` + returnColumns
+	WHERE id = $1 AND status = $2 AND ($3 <> 3 OR valued_at IS NULL) RETURNING ` + returnColumns
 
 func (r *PostgresReturnRepository) moveReturn(ctx context.Context, tx pgx.Tx, id string, from, to ReturnStatus) (OrderReturn, error) {
 	var ret OrderReturn
@@ -413,12 +426,19 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		return OrderReturn{}, fmt.Errorf("transition return %q: %w", id, err)
 	}
 
+	if to == ReturnStatusSettledOutside {
+		if ret, err = r.valueReturn(ctx, tx, ret, sale); err != nil {
+			return OrderReturn{}, err
+		}
+	}
+
 	var refunded int64
 	if ending {
-		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = ANY($2)`,
-			ret.OrderID, []int32{int32(ReturnStatusRefunded), int32(ReturnStatusSettledOutside)}).Scan(&refunded); err != nil {
-			return OrderReturn{}, fmt.Errorf("sum refunds of order %q: %w", ret.OrderID, err)
+		returned, err := settledReturns(ctx, tx, ret.OrderID)
+		if err != nil {
+			return OrderReturn{}, err
 		}
+		refunded = returned + sale.directRefunded
 	}
 
 	// Domain fact (ADR-0013): ReturnRefunded commits or rolls back with the won
@@ -482,6 +502,8 @@ func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.T
 		Items:              items,
 		GoodsAmount:        sale.goods,
 		CumulativeRefunded: refunded,
+		OrderTotal:         sale.total,
+		OrderXu:            sale.xu,
 	})
 	if err != nil {
 		return fmt.Errorf("build return refunded outbox row: %w", err)
@@ -490,25 +512,25 @@ func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.T
 }
 
 type returnedSale struct {
-	goods    int64
-	currency string
-	paidAt   *time.Time
+	total, xu      int64
+	platform       int64
+	goods          int64
+	directRefunded int64
+	currency       string
+	paidAt         *time.Time
 }
 
 func lockReturnOrder(ctx context.Context, tx pgx.Tx, returnID string) (sale returnedSale, found bool, err error) {
-	var total, shipping int64
-	err = tx.QueryRow(ctx, `SELECT total_amount, shipping_fee, currency, paid_at FROM orders
-		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping, &sale.currency, &sale.paidAt)
+	var shipping int64
+	err = tx.QueryRow(ctx, `SELECT total_amount, xu_amount, platform_discount_amount, shipping_fee, direct_refunded_amount, currency, paid_at FROM orders
+		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&sale.total, &sale.xu, &sale.platform, &shipping, &sale.directRefunded, &sale.currency, &sale.paidAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return returnedSale{}, false, nil
 	}
 	if err != nil {
 		return returnedSale{}, false, fmt.Errorf("lock order of return %q: %w", returnID, err)
 	}
-	sale.goods = total
-	if total > shipping {
-		sale.goods = total - shipping
-	}
+	sale.goods = goodsAmount(sale.total+sale.xu, shipping)
 	return sale, true, nil
 }
 
@@ -541,10 +563,9 @@ func (r *PostgresReturnRepository) ReapproveReturn(ctx context.Context, id strin
 	if ReturnStatus(status) != ReturnStatusRejected {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
-	var taken int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status <> $2`,
-		orderID, int32(ReturnStatusRejected)).Scan(&taken); err != nil {
-		return OrderReturn{}, fmt.Errorf("sum returns of order %q: %w", orderID, err)
+	taken, err := takenAmount(ctx, tx, orderID)
+	if err != nil {
+		return OrderReturn{}, err
 	}
 	if _, err := ReturnRemainder(amount, orderTotal, taken); err != nil {
 		return OrderReturn{}, err

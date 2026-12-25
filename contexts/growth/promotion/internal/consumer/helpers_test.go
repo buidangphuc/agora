@@ -3,7 +3,6 @@ package consumer_test
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"testing"
 	"time"
 
@@ -12,12 +11,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -35,22 +32,26 @@ const (
 	verdictTimeout = 30 * time.Minute
 )
 
-func newPool(t *testing.T) *pgxpool.Pool {
+func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("sub migrations: %v", err)
-	}
-	if err := migrate.Up(t.Context(), dsn, sub); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := pgxpool.New(t.Context(), dsn)
+	pool, err := pgxpool.New(t.Context(), url)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+func newPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func execAsOwner(t *testing.T, db testkit.DB, sql string) {
+	t.Helper()
+	if _, err := openPool(t, db.Owner).Exec(t.Context(), sql); err != nil {
+		t.Fatalf("as the owner: %v", err)
+	}
 }
 
 func testConfig(now func() time.Time) consumer.Config {
@@ -65,6 +66,7 @@ func testConfig(now func() time.Time) consumer.Config {
 }
 
 type env struct {
+	db       testkit.DB
 	pool     *pgxpool.Pool
 	identity consume.Handler
 	referral consume.Handler
@@ -76,10 +78,12 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	pool := newPool(t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
 	clock := t0
 	cfg := testConfig(func() time.Time { return clock })
 	return &env{
+		db:       db,
 		pool:     pool,
 		identity: consumer.NewIdentityHandler(pool, cfg),
 		referral: consumer.NewReferralHandler(pool, cfg),

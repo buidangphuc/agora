@@ -309,12 +309,12 @@ func TestResolveWithEventStalePreviousStatusWritesNothing(t *testing.T) {
 
 // Scenario: Dispute escalation: A failed update leaves no event
 func TestResolveDisputeUpdateFailureWritesNoFact(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	ctx := context.Background()
 	d := seedInvestigating(t, repo)
 
-	if _, err := pool.Exec(ctx, `
+	if _, err := owner.Exec(ctx, `
 CREATE FUNCTION fail_dispute_update() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'injected update failure'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER fail_dispute_update BEFORE UPDATE ON disputes FOR EACH ROW EXECUTE FUNCTION fail_dispute_update()`); err != nil {
 		t.Fatal(err)
@@ -329,7 +329,7 @@ CREATE TRIGGER fail_dispute_update BEFORE UPDATE ON disputes FOR EACH ROW EXECUT
 		t.Fatalf("status after failed update = %s, want INVESTIGATING", got.Status)
 	}
 
-	if _, err := pool.Exec(ctx, `DROP TRIGGER fail_dispute_update ON disputes`); err != nil {
+	if _, err := owner.Exec(ctx, `DROP TRIGGER fail_dispute_update ON disputes`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {

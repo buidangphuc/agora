@@ -3760,6 +3760,43 @@ features:
         - "edge/gateway/internal/edge/xu_test.go::TestXuCallsNeedNoScopeExceptTheReport"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: edge-route-policy.saved-vouchers-edge-saving-needs-a-session-and-no-scope
+    title: "Saved vouchers edge: Saving needs a session and no scope"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers edge: Saving needs a session and no scope (change saved-vouchers)"
+    entry_route: /
+    services: [gateway, promotion]
+    acceptance:
+      - "When a visitor and a signed-in buyer without a scope call `SaveVoucher` and `UnsaveVoucher` through the gateway"
+      - "Then the visitor gets HTTP 401 and `promotion` receives no call, and each call of the buyer reaches `promotion` once with the principal of the buyer"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/voucher_save_test.go::TestSavingAVoucherNeedsASessionAndNoScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge-route-policy.voucher-delete-edge-the-call-needs-promotion-admin
+    title: "Voucher delete edge: The call needs promotion.admin"
+    persona: buyer
+    priority: P1
+    summary: "Voucher delete edge: The call needs promotion.admin (change platform-voucher-delete)"
+    entry_route: /
+    services: [gateway, promotion]
+    acceptance:
+      - "When a visitor, a token with `admin` only and a token with `promotion.admin` call `DeleteVoucher` through the gateway"
+      - "Then the answers are HTTP 401, 403 and 200, and `promotion` receives one call"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresAnonymousUnauthenticated"
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: edge.xu-account.xu-5-a-visitor-cannot-check-in
     title: "XU-5 A visitor cannot check in"
     persona: buyer
@@ -4930,6 +4967,40 @@ features:
       unit:
         - "edge/gateway/internal/edge/error_info_forward_test.go::TestEveryReasonOfAnUpstreamReachesTheClient"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.flash-buyer-limit-the-allowed-number-reaches-the-browser
+    title: "Flash buyer limit: The allowed number reaches the browser"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The allowed number reaches the browser (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [gateway]
+    acceptance:
+      - "When `order` refuses a checkout with `FAILED_PRECONDITION`, reason `FLASH_BUYER_LIMIT` and the metadata `allowed` = `2`"
+      - "Then the client gets domain, reason and `allowed` = `2`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestTheAllowedNumberOfTheFlashLimitReachesTheClient"
+    notes: "flash-sale-buyer-limit (gateway-service-runtime): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.flash-buyer-limit-unlisted-metadata-is-dropped
+    title: "Flash buyer limit: Unlisted metadata is dropped"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Unlisted metadata is dropped (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [gateway]
+    acceptance:
+      - "When an upstream sends another key with that reason, the key `allowed` with another reason or another domain, or the listed one with another code such as `UNAVAILABLE`"
+      - "Then the client gets domain and reason without that metadata"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestUnlistedMetadataOfARefusalIsDropped"
+    notes: "flash-sale-buyer-limit (gateway-service-runtime): VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.a-checkout-value-outside-the-contract-is-left-empty
     title: "A checkout value outside the contract is left empty"

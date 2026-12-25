@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
@@ -44,10 +47,14 @@ func countSubmissions(ctx context.Context, t *testing.T, pool *pgxpool.Pool, use
 	return n
 }
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 func TestInitialMigrationCreatesAndDropsKycTables(t *testing.T) {
 	const sc = "scenario Concurrent submits cannot share a key: initial migration up and down"
 	ctx := context.Background()
-	pool := migratedPool(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 
 	exists := func(table string) bool {
 		var ok bool
@@ -68,7 +75,7 @@ func TestInitialMigrationCreatesAndDropsKycTables(t *testing.T) {
 		t.Fatalf("%s: up did not create the objects", sc)
 	}
 
-	down, err := fs.ReadFile(store.Migrations(), "0001_init.down.sql")
+	down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.down.sql"))
 	if err != nil {
 		t.Fatalf("%s: read down: %v", sc, err)
 	}
@@ -78,7 +85,7 @@ func TestInitialMigrationCreatesAndDropsKycTables(t *testing.T) {
 	if exists("kyc_submissions") || exists("kyc_upload_grants") || exists("kyc_documents") {
 		t.Errorf("%s: down left objects behind", sc)
 	}
-	up, err := fs.ReadFile(store.Migrations(), "0001_init.up.sql")
+	up, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.up.sql"))
 	if err != nil {
 		t.Fatal(err)
 	}

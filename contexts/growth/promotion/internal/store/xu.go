@@ -51,6 +51,7 @@ type XuEntry struct {
 	Kind      XuKind
 	Amount    int64
 	CreatedAt time.Time
+	OrderID   string
 }
 
 type XuCursor struct {
@@ -67,6 +68,10 @@ type XuLiability struct {
 	Open     int64
 	Expiring int64
 	Earned   []XuEarned
+	Held     int64
+	Spent    int64
+	Returned int64
+	Expired  int64
 }
 
 func XuExpiry(earned time.Time) time.Time {
@@ -134,6 +139,7 @@ func addXuEntry(ctx context.Context, tx pgx.Tx, userID string, kind XuKind, amou
 		NewID(), userID, kind, amount, ref, now); err != nil {
 		return fmt.Errorf("insert xu entry: %w", err)
 	}
+	countXu(ctx, kind, amount)
 	return nil
 }
 
@@ -217,7 +223,9 @@ func (r *PostgresXuRepository) ListEntries(ctx context.Context, userID string, a
 	if after != nil {
 		at, id = &after.CreatedAt, after.ID
 	}
-	rows, err := r.pool.Query(ctx, `SELECT id, kind, amount, created_at FROM xu_entries
+	rows, err := r.pool.Query(ctx, `SELECT id, kind, amount, created_at,
+			CASE kind WHEN 'SPEND' THEN ref WHEN 'RETURN' THEN regexp_replace(ref, ':[0-9]+$', '') ELSE '' END
+		FROM xu_entries
 		WHERE user_id = $1 AND ($2::timestamptz IS NULL OR (created_at, id) < ($2, $3))
 		ORDER BY created_at DESC, id DESC LIMIT $4`, userID, at, id, limit)
 	if err != nil {
@@ -243,6 +251,15 @@ func (r *PostgresXuRepository) Liability(ctx context.Context, now time.Time) (Xu
 	}
 	if l.Earned, err = pgx.CollectRows(rows, pgx.RowToStructByPos[XuEarned]); err != nil {
 		return XuLiability{}, fmt.Errorf("read earned xu: %w", err)
+	}
+	if err := r.pool.QueryRow(ctx, `SELECT
+			(SELECT COALESCE(sum(amount - returned), 0)::bigint FROM xu_holds WHERE state = $5),
+			COALESCE(-sum(amount) FILTER (WHERE kind = $2), 0)::bigint,
+			COALESCE(sum(amount) FILTER (WHERE kind = $3), 0)::bigint,
+			COALESCE(-sum(amount) FILTER (WHERE kind = $4), 0)::bigint
+		FROM xu_entries WHERE created_at > $1 AND kind IN ($2, $3, $4)`,
+		now.Add(-xuReportWindow), XuSpend, XuReturn, XuExpire, xuHeld).Scan(&l.Held, &l.Spent, &l.Returned, &l.Expired); err != nil {
+		return XuLiability{}, fmt.Errorf("sum moved xu: %w", err)
 	}
 	return l, nil
 }

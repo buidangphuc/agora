@@ -209,8 +209,8 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 1. Edit the `.proto` in `contracts`. Keep it **non-breaking**
    (add fields/RPCs; never renumber/remove). `buf lint` + `buf breaking` must pass.
 2. Regenerate (`make proto` at the root for all Go units; `npm run proto` in any one app for all three; `make proto` in `ai`).
-3. Implement handler/service/repository in that one repo. Add a DB migration if a
-   new column/table is needed.
+3. Implement handler/service/repository in that one repo. Add a DB migration in
+   `contexts/<context>/migrations/<unit>` if a new column/table is needed.
 4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the
    route: `apps/buyer`, `apps/seller` (`/seller`, `/sell`) or
    `apps/admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
@@ -220,7 +220,7 @@ context, with its own tables if it needs them. No new service.
 
 **c) New service** (only when the decision rule below says so) → a new
 directory `contexts/<context>/<name>` in the root Go module. Copy the shape of `contexts/audit/audit` (config, wiring, gRPC
-transport, domain package, store with migrations), add its proto to `contracts`, add a gateway
+transport, domain package, store), put its SQL in `contexts/<context>/migrations/<name>`, add its proto to `contracts`, add a gateway
 forwarder, and add the unit and its calls to `units.yaml`.
 
 **Decision rule — new service or not (ADR-0020):** split only for a named reason

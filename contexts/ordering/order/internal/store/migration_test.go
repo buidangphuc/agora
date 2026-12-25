@@ -2,20 +2,18 @@ package store_test
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
-
-const migrationsDir = "migrations"
 
 func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 	t.Helper()
@@ -48,32 +46,30 @@ func indexDef(t *testing.T, pool *pgxpool.Pool, name string) string {
 	return def
 }
 
-// Scenario: All migrations apply and reverse
-func TestEmbeddedFSHoldsEverySQLFile(t *testing.T) {
-	onDisk, err := filepath.Glob(migrationsDir + "/*.sql")
-	if err != nil || len(onDisk) == 0 {
-		t.Fatalf("glob: %v (n=%d)", err, len(onDisk))
-	}
-	embedded, err := fs.Glob(store.Migrations, migrationsDir+"/*.sql")
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
+func latestMigration(t *testing.T, ups []string) int {
+	t.Helper()
+	number, _, _ := strings.Cut(filepath.Base(ups[len(ups)-1]), "_")
+	latest, err := strconv.Atoi(number)
 	if err != nil {
-		t.Fatalf("read embedded FS: %v", err)
+		t.Fatal(err)
 	}
-	sort.Strings(onDisk)
-	sort.Strings(embedded)
-	if strings.Join(embedded, ",") != strings.Join(onDisk, ",") {
-		t.Fatalf("embedded files %v, want every *.sql on disk %v", embedded, onDisk)
-	}
+	return latest
 }
 
 // Scenario: All migrations apply and reverse
 func TestMigrationsApplyAndReverse(t *testing.T) {
-	dsn, pool := newDatabase(t)
+	migrationsDir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
 	ups, err := filepath.Glob(migrationsDir + "/*.up.sql")
 	if err != nil || len(ups) == 0 {
 		t.Fatalf("up migrations: %v (n=%d)", err, len(ups))
 	}
 	sort.Strings(ups)
-	if err := migrate.Up(t.Context(), dsn, os.DirFS(migrationsDir)); err != nil {
+	if err := migrate.Up(t.Context(), url, os.DirFS(migrationsDir)); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	var version int
@@ -81,8 +77,8 @@ func TestMigrationsApplyAndReverse(t *testing.T) {
 	if err := pool.QueryRow(t.Context(), `SELECT version, dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
 		t.Fatalf("read schema_migrations: %v", err)
 	}
-	if version != len(ups) || dirty {
-		t.Fatalf("schema version = %d dirty=%v, want %d clean", version, dirty, len(ups))
+	if latest := latestMigration(t, ups); version != latest || dirty {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", version, dirty, latest)
 	}
 
 	for i := len(ups) - 1; i >= 0; i-- {

@@ -86,15 +86,15 @@ func TestGetActiveFlashSaleWindow(t *testing.T) {
 		StartsAt: now.Add(-2 * time.Hour), EndsAt: now.Add(-time.Hour),
 	})
 
-	got, ok, err := svc.GetActiveFlashSale(ctx, "live")
+	got, ok, err := svc.GetActiveFlashSale(ctx, "live", "")
 	if err != nil {
 		t.Fatalf("GetActiveFlashSale live: %v", err)
 	}
-	if !ok || got.ID != active.ID {
-		t.Fatalf("expected active campaign %s, got ok=%v id=%s", active.ID, ok, got.ID)
+	if !ok || got.Campaign.ID != active.ID {
+		t.Fatalf("expected active campaign %s, got ok=%v id=%s", active.ID, ok, got.Campaign.ID)
 	}
 
-	_, ok, err = svc.GetActiveFlashSale(ctx, "dead")
+	_, ok, err = svc.GetActiveFlashSale(ctx, "dead", "")
 	if err != nil {
 		t.Fatalf("GetActiveFlashSale dead: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestFlashSaleKillSwitchSuppresses(t *testing.T) {
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
 	})
 
-	_, ok, err := svc.GetActiveFlashSale(ctx, "live")
+	_, ok, err := svc.GetActiveFlashSale(ctx, "live", "")
 	if err != nil {
 		t.Fatalf("GetActiveFlashSale: %v", err)
 	}

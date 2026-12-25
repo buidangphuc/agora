@@ -199,13 +199,14 @@ func TestMonetization_WalletTypesShape(t *testing.T) {
 	want := map[string]int{
 		"WALLET_TRANSACTION_TYPE_COMMISSION": 4, "WALLET_TRANSACTION_TYPE_COMMISSION_REVERSAL": 5,
 		"WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE": 6, "WALLET_TRANSACTION_TYPE_AD_SPEND": 7,
-		"WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK": 8,
+		"WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK": 8, "WALLET_TRANSACTION_TYPE_XU_CLAWBACK": 9,
+		"WALLET_TRANSACTION_TYPE_COD_PLATFORM_SHARE": 10, "WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL": 11,
 	}
 	for k, v := range monBaselineWalletTypes {
 		want[k] = v
 	}
-	if e.Values().Len() != 9 {
-		t.Errorf("WalletTransactionType has %d values, want 9", e.Values().Len())
+	if e.Values().Len() != 12 {
+		t.Errorf("WalletTransactionType has %d values, want 12", e.Values().Len())
 	}
 	for n, num := range want {
 		v := e.Values().ByName(protoreflect.Name(n))
@@ -281,7 +282,7 @@ func TestMonetization_GetOrderSettlementShape(t *testing.T) {
 	monShape(t, fd, "GetOrderSettlementResponse", map[string]string{
 		"order_id": "1 string", "credited": "2 int64", "commission": "3 int64", "commission_reversed": "4 int64",
 		"refund_deducted": "5 int64", "net": "6 int64", "commission_rate_bps": "7 int32",
-		"platform_voucher_clawback": "8 int64",
+		"platform_voucher_clawback": "8 int64", "xu_credited": "9 int64", "xu_clawback": "10 int64",
 	})
 }
 

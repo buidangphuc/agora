@@ -1,3 +1,5 @@
+env:
+  TRUSTED_PROXIES: "admin"
 ingress:
   enabled: true
   host: api.dev.localtest.me

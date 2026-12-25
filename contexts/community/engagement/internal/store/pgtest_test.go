@@ -8,10 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -21,11 +19,6 @@ const (
 	factsTable  = "engagement_outbox_events"
 	legacyTable = "outbox"
 )
-
-func schemaURL(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
 
 func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
@@ -39,11 +32,13 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := schemaURL(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return openPool(t, url)
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func testPools(t *testing.T) (app, owner *pgxpool.Pool) {
+	t.Helper()
+	db := testkit.MigratedDB(t)
+	return openPool(t, db.App), openPool(t, db.Owner)
 }
 
 func testOutbox(t *testing.T, pool *pgxpool.Pool) *outbox.Store {

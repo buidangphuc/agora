@@ -99,7 +99,7 @@ func TestAgreementViewUsesWeightedConsensus(t *testing.T) {
 	var ts time.Time
 	var precision, recall *float64
 	var n int64
-	if err := p.QueryRow(ctx, `SELECT ts, fail_precision, fail_recall, n_traces FROM eval_dash.judge_human_agreement WHERE judge = 'relevance'`).Scan(&ts, &precision, &recall, &n); err != nil {
+	if err := readOnly(t, p).QueryRow(ctx, `SELECT ts, fail_precision, fail_recall, n_traces FROM eval_dash.judge_human_agreement WHERE judge = 'relevance'`).Scan(&ts, &precision, &recall, &n); err != nil {
 		t.Fatalf("view row: %v", err)
 	}
 	switch {
@@ -149,7 +149,7 @@ func TestAgreementViewMatchesAPIWithoutReliabilityStats(t *testing.T) {
 	}
 	var precision, recall float64
 	var n int64
-	if err := p.QueryRow(ctx, `SELECT fail_precision, fail_recall, n_traces FROM eval_dash.judge_human_agreement WHERE judge = 'relevance'`).Scan(&precision, &recall, &n); err != nil {
+	if err := readOnly(t, p).QueryRow(ctx, `SELECT fail_precision, fail_recall, n_traces FROM eval_dash.judge_human_agreement WHERE judge = 'relevance'`).Scan(&precision, &recall, &n); err != nil {
 		t.Fatal(err)
 	}
 	if precision != *api[0].PrecisionFail || recall != *api[0].RecallFail || n != int64(api[0].Compared) {

@@ -103,7 +103,8 @@ func TestOutboxPurgeKeepsRecentAndUnpublished(t *testing.T) {
 
 func TestOutboxPurgeSurvivesError(t *testing.T) {
 	// scenario: A failed purge is retried and logs counts only
-	url := migratedURL(t)
+	db := testkit.MigratedDB(t)
+	url := db.App
 	logs := captureLogs(t)
 	s := newSettings(t, url, deadBroker)
 	s.LogLevel = "info"
@@ -117,7 +118,7 @@ func TestOutboxPurgeSurvivesError(t *testing.T) {
 	enqueue(t, b.pool, "old-2", "u-1")
 	execSQL(t, url, `UPDATE identity_outbox_events SET status = 'published', published_at = now() - interval '8 days'`)
 
-	execSQL(t, url, `ALTER TABLE identity_outbox_events RENAME TO identity_outbox_events_away`)
+	execSQL(t, db.Owner, `ALTER TABLE identity_outbox_events RENAME TO identity_outbox_events_away`)
 	before := len(logs.Lines())
 	if err := b.purgeTick(ctx); err != nil {
 		t.Fatalf("failing purge tick = %v, want nil so the next tick retries", err)
@@ -146,7 +147,7 @@ func TestOutboxPurgeSurvivesError(t *testing.T) {
 		t.Errorf("warnings logged by the failed tick = %d, want 1", warns)
 	}
 
-	execSQL(t, url, `ALTER TABLE identity_outbox_events_away RENAME TO identity_outbox_events`)
+	execSQL(t, db.Owner, `ALTER TABLE identity_outbox_events_away RENAME TO identity_outbox_events`)
 	if err := b.purgeTick(ctx); err != nil {
 		t.Fatalf("second purge tick = %v, want nil", err)
 	}

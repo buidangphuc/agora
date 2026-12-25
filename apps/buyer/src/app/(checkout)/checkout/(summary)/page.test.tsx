@@ -25,6 +25,8 @@ import { getPrincipal } from "@/lib/gateway/session";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
+import { ErrorInfo as LimitInfo } from "@fe-platform/contract/errors";
+
 import CheckoutPage from "./page";
 
 const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
@@ -123,6 +125,7 @@ function group(
     shopVoucherCode: "",
     shopDiscountAmount: 0,
     platformDiscountAmount: 0,
+    xuAmount: 0,
     totalAmount: 220000,
     estimatedDeliveryAt: null,
     ...extra,
@@ -141,6 +144,13 @@ function preview(
     totalAmount: 220000,
     shippingQuoted: true,
     shippingAddress: null,
+    xu: {
+      available: true,
+      balance: 0,
+      usable: 0,
+      amount: 0,
+      firstPurchaseNeeded: false,
+    },
     ...extra,
   };
 }
@@ -243,6 +253,32 @@ describe("/checkout page redirects and gates", () => {
     expect(nav.redirect).not.toHaveBeenCalledWith("/cart");
   });
 
+  it("a preview over the flash sale limit asks for a lower quantity", async () => {
+    vi.mocked(previewCheckout).mockRejectedValue(
+      new ConnectError("limit", Code.FailedPrecondition, undefined, [
+        new LimitInfo({
+          reason: "FLASH_BUYER_LIMIT",
+          domain: "order",
+          metadata: { allowed: "2" },
+        }),
+      ]),
+    );
+    render(
+      await CheckoutPage({
+        searchParams: Promise.resolve({ step: "shipping", addr: "a2" }),
+      }),
+    );
+    expect(
+      screen.getByText(
+        "Bạn chỉ còn mua được 2 sản phẩm với giá flash sale. Vui lòng giảm số lượng trong giỏ hàng.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Quay lại giỏ hàng" }),
+    ).toHaveAttribute("href", "/cart");
+    expect(screen.queryByTestId("order-total")).toBeNull();
+  });
+
   it("redirects a skip-ahead with no address to step=address", async () => {
     const url = await redirectOf({ step: "confirm" });
     expect(url).toMatch(/^\/checkout\?step=address&addr=a2/);
@@ -283,6 +319,49 @@ describe("/checkout guest with a cart selection", () => {
       "/login?returnUrl=%2Fcheckout%3Fitems%3Dci1",
     );
     expect(getCart).not.toHaveBeenCalled();
+  });
+});
+
+describe("/checkout with xu", () => {
+  const rich = {
+    available: true,
+    balance: 500000,
+    usable: 220000,
+    amount: 0,
+    firstPurchaseNeeded: false,
+  };
+
+  it("asks the preview for xu only when the buyer chose them", async () => {
+    setPreview(preview({ xu: rich }));
+    await go({ step: "payment", addr: "a1" });
+    expect(previewCheckout).toHaveBeenLastCalledWith(
+      expect.objectContaining({ useXu: false }),
+    );
+    expect(screen.getByRole("checkbox", { name: /Dùng xu/ })).not.toBeChecked();
+    await go({ step: "payment", addr: "a1", xu: "1" });
+    expect(previewCheckout).toHaveBeenLastCalledWith(
+      expect.objectContaining({ useXu: true }),
+    );
+  });
+
+  it("hides the payment methods of a checkout of 0 dong", async () => {
+    const NOTHING = "Đơn này không cần thanh toán";
+    setPreview(
+      preview({
+        groups: [group("s1", { xuAmount: 220000, totalAmount: 0 })],
+        totalAmount: 0,
+        xu: { ...rich, amount: 220000 },
+      }),
+    );
+    await go({ step: "payment", addr: "a1", xu: "1" });
+    expect(screen.getByText(NOTHING)).toBeInTheDocument();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.getByRole("checkbox", { name: /Dùng xu/ })).toBeChecked();
+    expect(
+      screen.getAllByRole("link", { name: "Tiếp tục" })[0],
+    ).toHaveAttribute("href", expect.stringContaining("xu=1"));
+    await go({ step: "confirm", addr: "a1", xu: "1" });
+    expect(screen.getAllByText(NOTHING)).toHaveLength(2);
   });
 });
 

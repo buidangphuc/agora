@@ -8,17 +8,23 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 func commissionPostgres(t *testing.T) (stores, *pgxpool.Pool) {
 	t.Helper()
 	pool := migratedPool(t)
+	return commissionStores(pool), pool
+}
+
+func commissionStores(pool *pgxpool.Pool) stores {
 	return stores{
 		settle:   store.NewPostgresSettlementLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
-	}, pool
+	}
 }
 
 func eachCommissionBackend(t *testing.T, fn func(t *testing.T, s stores, pool *pgxpool.Pool)) {
@@ -254,34 +260,34 @@ func TestCommissionSettlement_ConcurrentSettlementsBookOneCommission(t *testing.
 
 func TestCommissionSettlement_FailedCommissionInsertRollsBackTheCredit(t *testing.T) {
 	// scenario: A failed commission insert rolls back the credit
-	postgresOnly(t, func(t *testing.T, s stores, pool *pgxpool.Pool) {
-		ctx := context.Background()
-		tx := paidTx(t, s, "o-fail", 310000)
-		mustExec(t, pool, `CREATE FUNCTION fail_commission() RETURNS trigger LANGUAGE plpgsql AS
-			$$ BEGIN RAISE EXCEPTION 'commission insert blocked'; END $$`)
-		mustExec(t, pool, `CREATE TRIGGER fail_commission BEFORE INSERT ON wallet_ledger
-			FOR EACH ROW WHEN (NEW.type = 'COMMISSION') EXECUTE FUNCTION fail_commission()`)
-		if _, err := s.settle.CreditSettlement(ctx, "o-fail", "seller", withBreakdown(280000, 0, 500)); err == nil {
-			t.Fatal("credit succeeded although the commission insert failed")
-		}
-		got, bal := ledgerOf(t, s, "seller")
-		wantNone(t, got[store.LedgerTypeOrderSettlement], "ORDER_SETTLEMENT")
-		wantNone(t, got[store.LedgerTypeCommission], "COMMISSION")
-		if bal != 0 {
-			t.Fatalf("balance %d after a failed settlement, want 0", bal)
-		}
-		mustExec(t, pool, `DROP TRIGGER fail_commission ON wallet_ledger`)
-		res, err := s.settle.CreditSettlement(ctx, "o-fail", "seller", withBreakdown(280000, 0, 500))
-		if err != nil || !res.Credited {
-			t.Fatalf("retry: %+v %v", res, err)
-		}
-		got, bal = ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.ID)
-		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
-		if bal != 296000 {
-			t.Fatalf("balance %d, want 296000", bal)
-		}
-	})
+	db := testkit.MigratedDB(t)
+	s, owner := commissionStores(openPool(t, db.App)), openPool(t, db.Owner)
+	ctx := context.Background()
+	tx := paidTx(t, s, "o-fail", 310000)
+	mustExec(t, owner, `CREATE FUNCTION fail_commission() RETURNS trigger LANGUAGE plpgsql AS
+		$$ BEGIN RAISE EXCEPTION 'commission insert blocked'; END $$`)
+	mustExec(t, owner, `CREATE TRIGGER fail_commission BEFORE INSERT ON wallet_ledger
+		FOR EACH ROW WHEN (NEW.type = 'COMMISSION') EXECUTE FUNCTION fail_commission()`)
+	if _, err := s.settle.CreditSettlement(ctx, "o-fail", "seller", withBreakdown(280000, 0, 500)); err == nil {
+		t.Fatal("credit succeeded although the commission insert failed")
+	}
+	got, bal := ledgerOf(t, s, "seller")
+	wantNone(t, got[store.LedgerTypeOrderSettlement], "ORDER_SETTLEMENT")
+	wantNone(t, got[store.LedgerTypeCommission], "COMMISSION")
+	if bal != 0 {
+		t.Fatalf("balance %d after a failed settlement, want 0", bal)
+	}
+	mustExec(t, owner, `DROP TRIGGER fail_commission ON wallet_ledger`)
+	res, err := s.settle.CreditSettlement(ctx, "o-fail", "seller", withBreakdown(280000, 0, 500))
+	if err != nil || !res.Credited {
+		t.Fatalf("retry: %+v %v", res, err)
+	}
+	got, bal = ledgerOf(t, s, "seller")
+	wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.ID)
+	wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
+	if bal != 296000 {
+		t.Fatalf("balance %d, want 296000", bal)
+	}
 }
 
 func commissioned(t *testing.T, s stores, order string) store.PaymentTransaction {

@@ -61,7 +61,8 @@ flowchart TD
 - `ClassifyTags` accepts only a service principal with the scope `ai.classify`. The indexer calls it as `service-search` with a
   timeout of 2 s.
 - If the call fails, the listing is still indexed, with the variants, colors and sizes of the event. The document gets
-  `tags_pending: true` and keeps the tags it already had in the other groups.
+  `tags_pending: true` and keeps the tags it already had in the other groups. The indexer classifies it again every
+  `TAG_SWEEP_INTERVAL` (1 minute) until the call succeeds.
 - The taxonomy starts from 17 seed tags in `seed.py`. Promoted and explored tags are kept in Redis (`TAXONOMY_REDIS_DATABASE`,
   default 5; keys `tagtax:v1:canonical` and `tagtax:v1:candidates`).
 

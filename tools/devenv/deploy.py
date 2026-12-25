@@ -1,40 +1,97 @@
 #!/usr/bin/env python3
-"""Release contexts to an environment (plans/context-deploy): test and build what changed, write release files, wait for ArgoCD."""
+"""Release contexts to an environment (plans/context-deploy): test and build what changed, write release files, wait for ArgoCD. Staging gets what is healthy in dev. Or switch an environment on and off."""
 import argparse
+import itertools
 import json
 import os
 import re
 import shlex
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
+from pathlib import Path
 
 import yaml
 
 import agora_env as ae
+import compat
 import gitea
+import required_settings
 
 PLATFORM = "platform"
+PROMOTED_FROM = {"staging": "dev"}
+MIGRATION_SECONDS = 600
+LAST_LOOK_SECONDS = 10
+REFUSED_AS_DIRTY = "Dirty database version"
+MIGRATION_QUERY = "SELECT version, dirty FROM public.schema_migrations"
+OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbooks/failed-migration.md"
+RELEASED = ("go", "web")
+SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
+ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)")
 NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
-ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**"]
+ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**", ":(exclude,glob)envs/*/state.yaml"]
+
+
+class EnvironmentOff(SystemExit):
+    def __init__(self, env):
+        super().__init__(f"deploy: {env} is off, somebody switched it during this run; nothing was released")
 
 
 def releases(root):
     units, found = ae.unit_map(root), {}
-    for unit in units.of_kind("go", "ai", "frontend"):
+    for unit in units.of_kind("go", "python", "web"):
         found.setdefault(units.context(unit) or ("edge" if unit.id == "gateway" else unit.id), []).append(unit.name or unit.id)
     return found
 
 
-def services_of(root, env, name):
-    known = releases(root)
-    if name not in known:
-        sys.exit(f"deploy: unknown context {name} (known: {', '.join(sorted(known))})")
-    settings = root / "infra/gitops/envs" / env / "services"
-    found = sorted(s for s in known[name] if (settings / f"{s}.yaml").exists())
+def settings_file(env, service):
+    return f"infra/gitops/envs/{env}/services/{service}.yaml"
+
+
+def known_environment(root, env):
+    if not (root / "infra/gitops/envs" / env / "stores.yaml").exists():
+        sys.exit(f"deploy: unknown environment {env}")
+
+
+def known_contexts(root, names):
+    known = {PLATFORM, *releases(root)}
+    if unknown := [name for name in names if name not in known]:
+        sys.exit(f"deploy: unknown context {', '.join(unknown)} (known: {', '.join(sorted(known))})")
+
+
+def services_of(root, env, name, hint=""):
+    found = sorted(s for s in releases(root).get(name, []) if (root / settings_file(env, s)).exists())
     if not found:
-        sys.exit(f"deploy: {name} has no settings in envs/{env}/services")
+        sys.exit(f"deploy: {name} has no settings in envs/{env}/services{hint}")
     return found
+
+
+def check_settings(root, env, services, hint=""):
+    units, found = ae.unit_map(root), []
+    for service in services:
+        unit = units.by_name(service)
+        if unit.kind == "go" and (keys := required_settings.missing(root, unit.path, env, service)):
+            found.append(f"{service} needs {', '.join(keys)}")
+    if found:
+        sys.exit(f"deploy: settings are missing in {env}: {'; '.join(found)}; set a value under env in {settings_file(env, '<service>')}, "
+                 f"or name a secret in secrets.keys of the service and set secrets.enabled{hint}")
+
+
+def is_on(tree, env):
+    file = tree / "envs" / env / "state.yaml"
+    return not file.exists() or yaml.safe_load(file.read_text())["running"]
+
+
+def turn(tree, env, on):
+    file = tree / "envs" / env / "state.yaml"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"running: {str(on).lower()}\n")
+
+
+def newest_releases(tree, env):
+    return {file.stem: yaml.safe_load(file.read_text()) for file in sorted((tree / "envs" / env / "releases").glob("*.yaml"))}
 
 
 def config_revision(tree):
@@ -58,56 +115,104 @@ def content(doc):
     return doc["configRevision"], doc.get("stores"), {s["name"]: s["tag"] for s in doc.get("services", [])}
 
 
-def write_docs(env, docs, message):
+def migrations(doc):
+    return {s["name"]: s["migrateTag"] for s in doc.get("services", [])}
+
+
+def before_current(name, docs):
+    newer = docs[0]
+    for doc in healthy(docs[1:]):
+        if content(doc) != content(docs[0]):
+            return doc
+        if migrations(doc) != migrations(newer) and doc["commit"] != newer["commit"]:
+            sys.exit(f"deploy: only the SQL of {name} differs from the release before it, and a rollback does not undo SQL; release a fix")
+        newer = doc
+    sys.exit(f"deploy: {name} has no earlier healthy release")
+
+
+def write_docs(env, docs, message, gone=()):
     def change(tree):
+        if any(doc["status"] == "pending" for doc in docs.values()) and not is_on(tree, env):
+            raise EnvironmentOff(env)
         folder = tree / "envs" / env / "releases"
         folder.mkdir(parents=True, exist_ok=True)
         for name, doc in docs.items():
             (folder / f"{name}.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, width=1000))
+        for name in gone:
+            (folder / f"{name}.yaml").unlink(missing_ok=True)
 
     gitea.write(f"{env}: {message}", change)
 
 
-def changed_services(root, services, base):
+def changed_services(root, env, services, base):
     if not base or not base.get("commit"):
         return list(services)
     diff = gitea.run(["git", "diff", "--name-only", base["commit"], "HEAD"], check=False, cwd=root)
     if diff.returncode != 0:
         return list(services)
-    units = ae.unit_map(root)
-    touched = {u.name or u.id for u in units.affected([f for f in diff.stdout.splitlines() if not NOT_CODE.search(f)])}
+    units, files = ae.unit_map(root), diff.stdout.splitlines()
+    touched = {u.name or u.id for u in units.affected([f for f in files if not NOT_CODE.search(f)])}
+    touched |= {s for s in services if units.by_name(s).kind == "web" and settings_file(env, s) in files}
     released = {s["name"] for s in base.get("services", [])}
     return [s for s in services if s in touched or s not in released]
 
 
 def test_units(root, services):
     kinds = {ae.unit_map(root).by_name(s).kind for s in services}
-    if kinds != {"go"}:
-        sys.exit(f"deploy: only Go services can be released so far, not {', '.join(sorted(kinds - {'go'}))}")
+    if other := sorted(kinds - set(RELEASED)):
+        sys.exit(f"deploy: only Go services and web apps can be released so far, not {', '.join(other)}")
     names = " ".join(services)
-    if subprocess.call(["tools/asdlc/ci_local.sh", "go"], cwd=root, env={**os.environ, "UNITS": names}) != 0:
+    if subprocess.call(["tools/asdlc/ci_local.sh", *sorted(kinds)], cwd=root, env={**os.environ, "UNITS": names}) != 0:
         sys.exit(f"deploy: tests failed: {names}")
 
 
-def build(root, services, commit):
+def add_secrets(root, env):
+    if subprocess.call(["bash", str(root / "infra/cluster/env-secrets.sh"), env]) != 0:
+        sys.exit(f"deploy: the secrets of {env} are not complete")
+
+
+def addresses_of(root, env, services):
+    found = {}
+    for service in services:
+        unit = ae.unit_map(root).by_name(service)
+        if unit.kind != "web":
+            continue
+        given = (yaml.safe_load((root / settings_file(env, service)).read_text()) or {}).get("build") or {}
+        wanted = ADDRESS.findall((root / unit.path / "Dockerfile").read_text())
+        if missing := [name for name in wanted if not given.get(name)]:
+            sys.exit(f"deploy: {service} needs {', '.join(missing)} under build in {settings_file(env, service)}")
+        found[service] = {name: given[name] for name in wanted}
+    return found
+
+
+def recipe(dockerfile, args):
+    return ["-f", dockerfile, *(part for name, value in args.items() for part in ("--build-arg", f"{name}={value}"))]
+
+
+def build(root, services, commit, addresses):
     units = {service: ae.unit_map(root).by_name(service) for service in services}
-    refs = {service: f"agora-{service}:{commit[:12]}" for service in services}
-    ae.gen_stubs(root, next(iter(units.values())).path)
-    print(f"deploy: building {' '.join(services)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[service], "-f", "infra/docker/go.Dockerfile",
-                                     "--build-arg", f"UNIT={unit.path}", "."]) for service, unit in units.items())
+    for path in {unit.kind: unit.path for unit in units.values()}.values():
+        ae.gen_stubs(root, path)
+    recipes = {f"agora-{service}": recipe(f"{unit.path}/Dockerfile", addresses[service]) if unit.kind == "web"
+               else recipe("infra/docker/go.Dockerfile", {"UNIT": unit.path}) for service, unit in units.items()}
+    migrations = {service: f"agora-{ae.unit_map(root).context(unit)}-migrations" for service, unit in units.items() if unit.migrations}
+    recipes.update({image: recipe("infra/docker/migrations.Dockerfile", {"UNIT": os.path.dirname(units[service].migrations)})
+                    for service, image in migrations.items()})
+    refs = {image: f"{image}:{commit[:12]}" for image in recipes}
+    print(f"deploy: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
+    script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", refs[image], *how, "."]) for image, how in recipes.items())
     ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
-    tags = {service: ae.push_image(ref, f"agora-{service}") for service, ref in refs.items()}
+    tags = {image: ae.push_image(ref, image) for image, ref in refs.items()}
     ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
-    return tags
+    return {s: {"tag": tags[f"agora-{s}"], "migrateTag": tags[migrations.get(s, f"agora-{s}")]} for s in services}
 
 
-def running(env):
-    return ae.kube("-n", "argocd", "get", "applicationset", f"{env}-services", check=False).returncode == 0
+def running():
+    return ae.kube("-n", "argocd", "get", "applicationset", "environment-services", check=False).returncode == 0
 
 
-def refresh(env):
-    for name in (f"{env}-platform", f"{env}-services"):
+def refresh():
+    for name in ("environment-platform", "environment-services"):
         ae.kube("-n", "argocd", "annotate", "applicationset", name, "argocd.argoproj.io/application-set-refresh=true", "--overwrite")
 
 
@@ -130,14 +235,70 @@ def stop_sync(env, name):
     ae.kube("-n", "argocd", "patch", "application", f"{env}-{name}", "--type", "merge", "-p", patch, check=False)
 
 
-def problem(app, revision, tag):
+def migrating(env, service):
+    res = ae.kube("-n", f"agora-{env}", "get", "job", f"{service}-migrate", "-o", "json", check=False)
+    if res.returncode != 0 or not json.loads(res.stdout).get("status", {}).get("active"):
+        return False
+    return REFUSED_AS_DIRTY not in ae.kube("-n", f"agora-{env}", "logs", f"job/{service}-migrate", "--all-pods", "--tail=5", check=False).stdout
+
+
+def migration_state(env, database):
+    res = ae.kube("-n", f"agora-{env}", "exec", "deploy/postgres", "--pod-running-timeout=10s", "--",
+                  "psql", "-U", "postgres", "-d", database, "-Atc", MIGRATION_QUERY, check=False)
+    row = re.fullmatch(r"(?:(-?\d+)\|([tf]))?", res.stdout.strip())
+    return (row[1] or "", row[2] == "t") if res.returncode == 0 and row else ("", None)
+
+
+def migration_states(root, env, services):
+    units = {service: ae.unit_map(root).by_name(service) for service in services}
+    return {service: (unit.db, *migration_state(env, unit.db)) for service, unit in units.items() if unit and unit.db}
+
+
+def failed_migration(service, database, version):
+    return f"migration of {service} failed: database {database} is dirty at version {version}"
+
+
+def look_at_databases(root, env, services):
+    dirty, busy, unknown = {}, [], []
+    states = migration_states(root, env, services)
+    for service, (db, version, is_dirty) in states.items():
+        if is_dirty and migrating(env, service):
+            busy.append(f"the migration of {service} to version {version} still runs in {db}, wait for it")
+            continue
+        if is_dirty:
+            version, is_dirty = migration_state(env, db)
+        if is_dirty is None:
+            unknown.append(db)
+        elif is_dirty:
+            dirty[service] = f"{failed_migration(service, db, version)}; {OWNER_DECIDES}"
+    return dirty, busy, unknown, len(unknown) < len(states)
+
+
+def findings(dirty, busy, unknown):
+    return [*busy, *dirty.values(), *(f"the version of {db} is not known, because Postgres gave no answer" for db in unknown)]
+
+
+def need_clean(root, env, services, new_stores):
+    dirty, busy, unknown, _ = look_at_databases(root, env, services)
+    if found := [*busy, *dirty.values()]:
+        sys.exit(f"deploy: nothing was released to {env}: {'; '.join(found)}")
+    if unknown and not new_stores:
+        sys.exit(f"deploy: nothing was released to {env}: the version of {', '.join(unknown)} is not known, because Postgres gave no answer")
+
+
+def problem(app, revision, tag, migrate_tag, on=True):
     if app is None:
         return "no Application yet"
     sources, status = sources_of(app["spec"]), app.get("status", {})
     if any(s["targetRevision"] != revision for s in sources):
         return "waits for the new settings"
-    if tag and not any(p["value"] == tag for s in sources for p in s.get("helm", {}).get("parameters", [])):
+    parameters = {p["name"]: p["value"] for s in sources for p in s.get("helm", {}).get("parameters", [])}
+    if tag and tag not in parameters.values():
         return "waits for the new image"
+    if migrate_tag and parameters.get("migrate.tag") != migrate_tag:
+        return "waits for the new migration image"
+    if parameters.get("running") != str(on).lower():
+        return "waits for the switch"
     operation, synced = status.get("operationState", {}), status.get("sync", {})
     if synced.get("status") != "Synced" or sources_of(synced.get("comparedTo", {})) != sources:
         return f"{synced.get('status', 'Unknown')}: {operation.get('message', '')[:200]}"
@@ -148,16 +309,17 @@ def problem(app, revision, tag):
     return "" if health == "Healthy" else f"health {health}"
 
 
-def wait(env, written, timeout):
+def wait(env, written, timeout, on=True):
     waiting = {}
     for doc in written.values():
-        for service in doc.get("services") or [{"name": PLATFORM, "tag": None}]:
-            waiting[service["name"]] = (doc["configRevision"], service["tag"])
+        for service in doc.get("services") or [{"name": PLATFORM, "tag": None, "migrateTag": None}]:
+            waiting[service["name"]] = (doc["configRevision"], service["tag"], service["migrateTag"])
     reasons, end = {}, time.time() + timeout
+    last = end + MIGRATION_SECONDS
     while waiting and time.time() < end:
-        for name, (revision, tag) in list(waiting.items()):
+        for name, (revision, tag, migrate_tag) in list(waiting.items()):
             app = application(env, name)
-            reasons[name] = problem(app, revision, tag)
+            reasons[name] = problem(app, revision, tag, migrate_tag, on)
             if not reasons[name]:
                 del waiting[name]
                 print(f"deploy: {env}-{name} is Healthy{f' with {tag}' if tag else ''}", flush=True)
@@ -169,19 +331,120 @@ def wait(env, written, timeout):
                 stop_sync(env, name)
         if waiting:
             time.sleep(2)
+        if end <= time.time() < last and (busy := [name for name in waiting if migrating(env, name)]):
+            print(f"deploy: the migration of {', '.join(busy)} still runs, waiting longer", flush=True)
+            end = time.time() + timeout
     for name in waiting:
         if running_sync(application(env, name)) is not None:
             stop_sync(env, name)
     return {name: reasons.get(name) or "not checked in time" for name in waiting}
 
 
-def settle(env, docs, timeout):
-    refresh(env)
-    return wait(env, docs, timeout)
+def settle(env, docs, timeout, on=True):
+    refresh()
+    return wait(env, docs, timeout, on)
 
 
 def report(env, failed):
     return "; ".join(f"{env}-{name}: {why}" for name, why in failed.items())
+
+
+def stores_problem(env, doc):
+    return problem(application(env, PLATFORM), doc["configRevision"], None, None)
+
+
+def need_stores(env, names, timeout):
+    doc, on = gitea.read(lambda tree: (newest_releases(tree, env).get(PLATFORM), is_on(tree, env)))
+    if PLATFORM in names:
+        why = ""
+    elif doc is None:
+        why = "it was never released"
+    elif doc["status"] == "healthy":
+        why = stores_problem(env, doc) if on else ""
+    elif not on:
+        why = f"its release is {doc['status']}"
+    elif not stores_problem(env, doc) or not (failed := settle(env, {PLATFORM: doc}, timeout)):
+        why = ""
+    else:
+        why = f"its release is {doc['status']}, {failed[PLATFORM]}"
+    if why:
+        sys.exit(f"deploy: {PLATFORM} is not healthy in {env}: {why}; release it first: deploy.py {env} {PLATFORM}")
+    return on
+
+
+def prepare(env, names, timeout, may_switch=True):
+    stores = {}
+
+    def change(tree):
+        if not is_on(tree, env):
+            if not may_switch:
+                raise EnvironmentOff(env)
+            turn(tree, env, True)
+        stores.update({name: doc for name, doc in newest_releases(tree, env).items() if name == PLATFORM})
+
+    switched = gitea.write(f"{env}: on", change)
+    if switched:
+        print(f"deploy: {env} was off and is switched on", flush=True)
+    if PLATFORM in names or not switched and not stores_problem(env, stores[PLATFORM]):
+        return
+    if failed := settle(env, stores, timeout):
+        sys.exit(f"deploy: {env} is on, but its stores are not Healthy: {report(env, failed)}; nothing was released")
+
+
+def running_pods(env):
+    pods = json.loads(ae.kube("-n", f"agora-{env}", "get", "pods", "-o", "json").stdout)["items"]
+    return sorted(p["metadata"]["name"] for p in pods if p["status"].get("phase") not in ("Succeeded", "Failed"))
+
+
+def warn_before_off(root, env, services):
+    dirty, busy, unknown, _ = look_at_databases(root, env, services)
+    found = findings(dirty, busy, unknown)
+    if dirty:
+        found.append(f"after --running on {', '.join(dirty)} will not come back until that is decided")
+    if found:
+        print(f"deploy: warning: {'; '.join(found)}", flush=True)
+
+
+def dirty_after_on(root, env, services, end):
+    seen = False
+    while True:
+        dirty, busy, unknown, answered = look_at_databases(root, env, services)
+        if not busy and (not unknown or seen) or time.time() >= end:
+            return dirty
+        seen = answered
+        time.sleep(2)
+
+
+def switch(env, on, root=ae.REPO, timeout=240):
+    known_environment(root, env)
+    docs, word = {}, "on" if on else "off"
+    was_on, released = gitea.read(lambda tree: (is_on(tree, env), newest_releases(tree, env)))
+    services = [s["name"] for doc in released.values() for s in doc.get("services", [])]
+    if was_on and not on:
+        warn_before_off(root, env, services)
+
+    def change(tree):
+        docs.clear()
+        docs.update(newest_releases(tree, env))
+        if not on and (pending := [name for name, doc in docs.items() if doc["status"] == "pending"]):
+            sys.exit(f"deploy: {env} stays on: the release of {', '.join(pending)} is pending; release it again first")
+        turn(tree, env, on)
+
+    gitea.write(f"{env}: {word}", change)
+    end = time.time() + timeout
+    if on:
+        refresh()
+        if dirty := dirty_after_on(root, env, services, end):
+            sys.exit(f"deploy: {env} is set to on, but {', '.join(dirty)} do{'es' if len(dirty) == 1 else ''} not come back: {'; '.join(dirty.values())}; "
+                     "ArgoCD starts the others, look with: make -C infra/cluster status")
+    if failed := settle(env, docs, max(end - time.time(), LAST_LOOK_SECONDS), on):
+        found = findings(*look_at_databases(root, env, failed)[:3]) if on else []
+        sys.exit(f"deploy: {env} is set to {word}, but not done: {'; '.join([report(env, failed), *found])}")
+    while not on and (left := running_pods(env)):
+        if time.time() >= end:
+            sys.exit(f"deploy: {env} is set to off, but these pods still run: {', '.join(left)}")
+        time.sleep(2)
+    print(f"deploy: {env} is {word}", flush=True)
 
 
 def with_migrations(doc, newest):
@@ -189,87 +452,208 @@ def with_migrations(doc, newest):
     return {**doc, **({"services": services} if services else {})}
 
 
-def restore(env, docs, bases, failed, timeout):
+def restore(env, docs, bases, failed, dirty, why, timeout):
     missing = [name for name in docs if not bases[name]]
-    if missing:
-        sys.exit(f"deploy: not Healthy: {report(env, failed)}; no healthy release to restore for {', '.join(missing)}")
+    if PLATFORM in missing or len(missing) == len(docs):
+        sys.exit(f"deploy: not Healthy: {why}; no healthy release to restore for {', '.join(missing)}")
     ran = {s["name"]: s["migrateTag"] for d in docs.values() for s in d.get("services", [])
-           if not failed.get(s["name"], "").startswith(("OutOfSync", "Unknown"))}
-    old = {name: with_migrations(bases[name], ran) for name in docs}
-    write_docs(env, old, f"restore {' '.join(old)}")
+           if s["name"] not in dirty and not failed.get(s["name"], "").startswith(("OutOfSync", "Unknown"))}
+    old = {name: with_migrations(bases[name], ran) for name in docs if name not in missing}
+    write_docs(env, {name: {**doc, "status": "pending"} for name, doc in old.items()}, f"restore {' '.join(old)}", missing)
     still = settle(env, old, timeout)
+    if not still:
+        write_docs(env, old, f"{' '.join(old)} restored")
     end = f"NOT restored: {report(env, still)}" if still else f"{', '.join(old)} restored"
-    sys.exit(f"deploy: not Healthy: {report(env, failed)}; {end}")
+    if missing:
+        end += f"; {', '.join(missing)} removed, because it was never healthy in {env}"
+    sys.exit(f"deploy: not Healthy: {why}; {end}")
 
 
-def deploy(env, names, root=ae.REPO, timeout=240):
-    if not (root / "infra/gitops/envs" / env / "stores.yaml").exists():
-        sys.exit(f"deploy: unknown environment {env}")
+def finish(root, env, docs, message, timeout, bases=None):
+    write_docs(env, docs, message)
+    if not (failed := settle(env, docs, timeout)):
+        write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
+        return
+    states = migration_states(root, env, failed)
+    dirty = [service for service, (_, _, is_dirty) in states.items() if is_dirty]
+    found = [failed_migration(s, *states[s][:2]) for s in dirty] + ([OWNER_DECIDES] if dirty else [])
+    found += [f"the version of {db} is not known" for db, _, is_dirty in states.values() if is_dirty is None]
+    why = "; ".join([report(env, failed), *found])
+    if bases is None:
+        sys.exit(f"deploy: rollback is not Healthy: {why}")
+    restore(env, docs, bases, failed, dirty, why, timeout)
+
+
+def need_contracts(root, env, docs, option=""):
+    moved = {name: doc["commit"] for name, doc in docs.items() if name != PLATFORM}
+    if env not in PROMOTED_FROM or not moved:
+        return
+    there = gitea.read(lambda tree: newest_releases(tree, env))
+    if pending := [name for name, doc in there.items() if doc["status"] == "pending" and name not in moved and name != PLATFORM]:
+        sys.exit(f"deploy: nothing was released to {env}: the release of {', '.join(pending)} is pending in {env}, so nobody knows which contracts stay; "
+                 f"name it in the same call: deploy.py {env} {' '.join([*moved, *pending])}{option}")
+    after = {**there, **docs}
+    running = {name: doc["commit"] for name, doc in after.items() if name != PLATFORM and name not in moved}
+    services = {s["name"] for doc in after.values() for s in doc.get("services", [])}
+    found = compat.refusals(root, ae.unit_map(root), services, moved, running)
+    if not found:
+        return
+    if more := sorted({r.add for r in found if r.add}):
+        advice = f"name them in one call: deploy.py {env} {' '.join([*moved, *more])}{option}"
+    else:
+        source = PROMOTED_FROM[env]
+        advice = f"release them in {source} in one call first: deploy.py {source} {' '.join(moved)}"
+    sys.exit(f"deploy: nothing was released to {env}, the contracts do not fit: {'; '.join(map(str, found))}; {advice}")
+
+
+def tree_of(root, commit, folder):
+    packed, tree = folder / f"{commit}.tar", folder / commit
+    if gitea.run(["git", "archive", "-o", packed, commit], check=False, cwd=root).returncode != 0:
+        sys.exit(f"deploy: commit {commit[:12]} is not in this checkout; fetch it first")
+    with tarfile.open(packed) as archive:
+        archive.extractall(tree, filter="data")
+    return tree
+
+
+def newest_healthy(tree, env, name):
+    docs = list(history(tree, env, name))
+    found = next(healthy(docs), None)
+    newer = itertools.takewhile(lambda doc: doc["status"] != "healthy", docs)
+    return found, bool(found) and any(doc.get("rolledBackAt") and content(doc) != content(found) for doc in newer)
+
+
+def next_step(env, name, doc):
+    source = PROMOTED_FROM[env]
+    return f"; this was read at {doc['commit'][:12]}, the commit that runs in {source}: after the change is on main run deploy.py {source} {name}, then promote again"
+
+
+def copy_of(tree, env, name, doc):
+    services, released = services_of(tree, env, name, next_step(env, name, doc)), {s["name"]: s for s in doc["services"]}
+    if web := [s for s in services if ae.unit_map(tree).by_name(s).kind == "web"]:
+        sys.exit(f"deploy: {', '.join(web)} cannot be promoted: a web app is built for the addresses of one environment")
+    if missing := [s for s in services if s not in released]:
+        sys.exit(f"deploy: {', '.join(missing)} of {name} has settings in {env}, but does not run in {PROMOTED_FROM[env]}")
+    return {"context": name, "commit": doc["commit"], "configRevision": doc["configRevision"], "status": "pending", "services": [released[s] for s in services]}
+
+
+def promote(env, names, root=ae.REPO, timeout=240):
+    source = PROMOTED_FROM[env]
+    if PLATFORM in names:
+        sys.exit(f"deploy: {PLATFORM} of {env} is released from main and alone: deploy.py {env} {PLATFORM}")
+    newest, bases = gitea.read(lambda tree: ({name: newest_healthy(tree, source, name) for name in names},
+                                             {name: next(healthy(history(tree, env, name)), None) for name in names}))
+    if left := [name for name, (_, rolled_away) in newest.items() if rolled_away]:
+        sys.exit(f"deploy: nothing was promoted: the rollback of {', '.join(left)} in {source} did not get healthy, and the newest healthy release is the one "
+                 f"it left; release a good version there first: deploy.py {source} {' '.join(left)}")
+    found = {name: doc for name, (doc, _) in newest.items()}
+    if missing := [name for name, doc in found.items() if not doc]:
+        sys.exit(f"deploy: no healthy release of {', '.join(missing)} in {source}; nothing was promoted")
+    with tempfile.TemporaryDirectory() as folder:
+        trees = {commit: tree_of(root, commit, Path(folder)) for commit in dict.fromkeys(doc["commit"] for doc in found.values())}
+        docs = {name: copy_of(trees[doc["commit"]], env, name, doc) for name, doc in found.items()}
+        for name, doc in docs.items():
+            check_settings(trees[doc["commit"]], env, [s["name"] for s in doc["services"]], next_step(env, name, doc))
+        need_contracts(root, env, docs)
+        services = [s["name"] for doc in docs.values() for s in doc["services"]]
+        on = need_stores(env, names, timeout)
+        if on:
+            need_clean(root, env, services, False)
+        for tree in trees.values():
+            add_secrets(tree, env)
+    for name, doc in docs.items():
+        print(f"deploy: promoting {name} of {source} at {doc['commit'][:12]}", flush=True)
+    prepare(env, names, timeout)
+    if not on:
+        need_clean(root, env, services, False)
+    finish(root, env, docs, f"promote {' '.join(docs)}", timeout, bases)
+
+
+def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True):
+    known_environment(root, env)
+    known_contexts(root, names)
+    if env in PROMOTED_FROM and names != [PLATFORM]:
+        promote(env, names, root, timeout)
+        return
     plan = {name: [] if name == PLATFORM else services_of(root, env, name) for name in names}
+    services = [s for found in plan.values() for s in found]
     if gitea.run(["git", "status", "--porcelain"], cwd=root).stdout:
         sys.exit("deploy: uncommitted changes; a release names the commit it was built from")
+    check_settings(root, env, services)
+    on = need_stores(env, names, timeout)
+    if on:
+        need_clean(root, env, services, PLATFORM in names)
     commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
     bases = gitea.read(lambda tree: {name: next(healthy(history(tree, env, name)), None) for name in names})
-    changed = [s for name, services in plan.items() for s in changed_services(root, services, bases[name])]
+    changed = [s for name, found in plan.items() for s in changed_services(root, env, found, bases[name])]
     print(f"deploy: changed services: {' '.join(changed) or 'none'}", flush=True)
-    built = {}
+    addresses, built = addresses_of(root, env, changed), {}
+    add_secrets(root, env)
     if changed:
         test_units(root, changed)
-        built = build(root, changed, commit)
+        built = build(root, changed, commit, addresses)
     gitea.publish(root)
+    prepare(env, names, timeout, may_switch)
+    if not on:
+        need_clean(root, env, services, PLATFORM in names)
     docs = {}
 
     def compose(tree):
         revision = config_revision(tree)
-        for name, services in plan.items():
+        for name, found in plan.items():
             doc = {"context": name, "commit": commit, "configRevision": revision, "status": "pending"}
             if name == PLATFORM:
                 doc.update(yaml.safe_load((tree / "envs" / env / "stores.yaml").read_text()))
             else:
                 old = {s["name"]: s for s in (bases[name] or {}).get("services", [])}
-                doc["services"] = [{"name": s, "tag": built[s], "migrateTag": built[s]} if s in built else old[s] for s in services]
+                doc["services"] = [{"name": s, **built[s]} if s in built else old[s] for s in found]
             docs[name] = doc
 
     gitea.read(compose)
-    write_docs(env, docs, f"release {' '.join(docs)}")
-    failed = settle(env, docs, timeout)
-    if failed:
-        restore(env, docs, bases, failed, timeout)
-    write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
+    finish(root, env, docs, f"release {' '.join(docs)}", timeout, bases)
 
 
 def rollback(env, names, root=ae.REPO, timeout=240):
+    known_contexts(root, names)
+    on = need_stores(env, names, timeout)
     head = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
 
     def find(tree):
         found = {}
         for name in names:
             docs = list(history(tree, env, name))
-            older = [d for d in healthy(docs[1:]) if content(d) != content(docs[0])]
-            if not older:
-                sys.exit(f"deploy: {name} has no earlier healthy release")
-            newest = {s["name"]: s["migrateTag"] for s in docs[0].get("services", [])}
-            found[name] = {**with_migrations(older[0], newest), "status": "pending", "rolledBackAt": head}
+            found[name] = {**with_migrations(before_current(name, docs), migrations(docs[0])), "status": "pending", "rolledBackAt": head}
         return found
 
     docs = gitea.read(find)
-    write_docs(env, docs, f"rollback {' '.join(docs)}")
-    failed = settle(env, docs, timeout)
-    if failed:
-        sys.exit(f"deploy: rollback is not Healthy: {report(env, failed)}")
-    write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
+    services = [s["name"] for doc in docs.values() for s in doc.get("services", [])]
+    need_contracts(root, env, docs, " --rollback")
+    if on:
+        need_clean(root, env, services, PLATFORM in names)
+    prepare(env, names, timeout)
+    if not on:
+        need_clean(root, env, services, PLATFORM in names)
+    finish(root, env, docs, f"rollback {' '.join(docs)}", timeout)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("env")
-    parser.add_argument("context", nargs="+", help=f"a context of units.yaml, edge, an app, or {PLATFORM}")
+    parser.add_argument("context", nargs="*", help=f"a context of units.yaml, edge, an app, or {PLATFORM}")
+    parser.add_argument("--further", default="", help="more contexts for the same call, in one text with spaces or commas between them")
     parser.add_argument("--rollback", action="store_true", help="return to the healthy release before the current one")
+    parser.add_argument("--running", choices=("on", "off"), help="switch the environment on or off instead of releasing")
     parser.add_argument("--timeout", type=int, default=240)
     args = parser.parse_args(argv)
-    if not running(args.env):
-        sys.exit(f"deploy: {args.env} does not run on this machine (make -C infra/cluster {args.env}-cluster-up)")
-    (rollback if args.rollback else deploy)(args.env, args.context, timeout=args.timeout)
+    names = list(dict.fromkeys([*args.context, *re.split(r"[\s,]+", args.further.strip(" ,"))])) if args.further.strip(" ,") else args.context
+    if bool(args.running) == bool(names) or args.running and args.rollback:
+        parser.error("name the contexts to release, or use --running alone")
+    known_contexts(ae.REPO, names)
+    if not running():
+        sys.exit(f"deploy: {args.env} does not run on this machine (make -C infra/cluster cluster-up)")
+    if args.running:
+        switch(args.env, args.running == "on", timeout=args.timeout)
+        return
+    (rollback if args.rollback else deploy)(args.env, names, timeout=args.timeout)
 
 
 if __name__ == "__main__":

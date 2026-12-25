@@ -5,15 +5,17 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func pgCode(err error) string {
@@ -41,15 +43,21 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 	return v
 }
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 func TestMigrationsApplyUpDownUp(t *testing.T) {
-	names, err := fs.Glob(store.Migrations(), "*.sql")
-	if err != nil {
-		t.Fatal(err)
+	files := func(pattern string) []string {
+		names, err := fs.Glob(os.DirFS(testkit.UnitMigrations(t)), pattern)
+		if err != nil || len(names) == 0 {
+			t.Fatalf("migrations %s = %v, %v", pattern, names, err)
+		}
+		return names
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql,0003_ledger_status.down.sql,0003_ledger_status.up.sql,0004_payment_attempts.down.sql,0004_payment_attempts.up.sql,0005_provider_refunds.down.sql,0005_provider_refunds.up.sql" {
-		t.Fatalf("migrations = %s", got)
-	}
-	pool := migratedPool(t)
+	ups, downs := files("*.up.sql"), files("*.down.sql")
+	slices.Reverse(downs)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	tables := func() int {
 		return scalar[int](t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
 	}
@@ -58,28 +66,18 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 14 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 14 and 1", want, queueIndexes())
+	if want != 18 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 18 and 1", want, queueIndexes())
 	}
-	mustExec(t, pool, migrationSQL(t, "0005_provider_refunds.down.sql"))
-	mustExec(t, pool, migrationSQL(t, "0004_payment_attempts.down.sql"))
-	if got := tables(); got != 7 {
-		t.Fatalf("after down of 0004: tables = %d, want 7", got)
+	for _, name := range downs {
+		mustExec(t, pool, migrationSQL(t, name))
 	}
-	mustExec(t, pool, migrationSQL(t, "0003_ledger_status.down.sql"))
-	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.down.sql"))
-	if queueIndexes() != 0 || tables() != 7 {
-		t.Fatalf("after down of 0002: queue indexes = %d tables = %d, want 0 and 7", queueIndexes(), tables())
-	}
-	mustExec(t, pool, migrationSQL(t, "0001_init.down.sql"))
 	if got := tables(); got != 0 {
 		t.Fatalf("tables after down = %d, want 0", got)
 	}
-	mustExec(t, pool, migrationSQL(t, "0001_init.up.sql"))
-	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.up.sql"))
-	mustExec(t, pool, migrationSQL(t, "0003_ledger_status.up.sql"))
-	mustExec(t, pool, migrationSQL(t, "0004_payment_attempts.up.sql"))
-	mustExec(t, pool, migrationSQL(t, "0005_provider_refunds.up.sql"))
+	for _, name := range ups {
+		mustExec(t, pool, migrationSQL(t, name))
+	}
 	if got := tables(); got != want || queueIndexes() != 1 {
 		t.Fatalf("after the second up: tables = %d queue indexes = %d, want %d and 1", got, queueIndexes(), want)
 	}
@@ -110,7 +108,7 @@ func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) string {
 
 func TestOutboxTableMatchesSDKSchema(t *testing.T) {
 	const reference = "sdk_reference_events"
-	pool := migratedPool(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	ddl, err := outbox.SchemaSQL(reference)
 	if err != nil {
 		t.Fatal(err)

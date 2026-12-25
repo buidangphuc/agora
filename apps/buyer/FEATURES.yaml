@@ -62,14 +62,14 @@ features:
         voucher_card: "testid:voucher-card"
     acceptance:
       - Given the vouchers page is open
-      - Then the vouchers hub lists the vouchers returned by promotion and offers no "Lưu mã" button
+      - Then the vouchers hub lists the vouchers returned by promotion, each usable one with a "Lưu" control
     tags: [buyer]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/app/(shop)/vouchers/page.test.tsx::renders the real vouchers filtered by ?type="
         - "apps/buyer/src/features/voucher/VouchersView.test.tsx::shows real figures: code, discount, min spend, expiry, usage, and Dùng ngay"
-        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::never touches localStorage"
       contract:
         - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListVouchersHidesOwnedAndOwnerIDs"
         - "apps/buyer/src/lib/gateway/promotion.contract.test.ts::listVouchers maps every card field"
@@ -2177,6 +2177,25 @@ features:
         - "apps/buyer/src/features/listing/ListingCard.test.tsx::shows only the real price and never a MALL badge"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: discovery.no-fabricated-markers-on-the-home-page
+    title: "No fabricated markers on the home page"
+    persona: guest
+    priority: P2
+    summary: "No fabricated markers on the home page"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `/` is rendered with listings that have no review, discount or campaign data"
+      - "Then the document contains no strike-through price, discount badge, countdown, MALL badge or star rating"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/blocks.test.tsx::shows the grid and no fabricated markers on real data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.unsupported-features-are-hidden
     title: "Unsupported features are hidden"
     persona: buyer
@@ -2188,12 +2207,12 @@ features:
       login: buyer
     acceptance:
       - "When `/search` and `/vouchers` are rendered"
-      - "Then the sort options include \"Bán chạy\" and no voucher card has a \"Lưu mã\" button"
+      - "Then the sort options include \"Bán chạy\" and the voucher cards read nothing from `localStorage`"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::never touches localStorage"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.token-lint-passes-on-discovery-files
@@ -2367,6 +2386,26 @@ features:
         - "apps/buyer/src/features/search/SavedSearches.test.tsx::disables saving without a keyword"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: discovery.tab-state-survives-reload
+    title: "Tab state survives reload"
+    persona: guest
+    priority: P2
+    summary: "Tab state survives reload"
+    entry_route: /vouchers
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor selects Freeship on `/vouchers` and reloads the page"
+      - "Then the URL is `/vouchers?type=shipping` and the Freeship tab is still selected"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::builds tab URLs"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::filters cards by the selected tab and shows counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.no-voucher-save-without-a-backend
     title: "No voucher save without a backend"
     persona: guest
@@ -2378,12 +2417,83 @@ features:
       login: guest
     acceptance:
       - "When `/vouchers` renders vouchers"
-      - "Then no card has a \"Lưu mã\" or \"Đã lưu\" control and nothing is read from or written to `localStorage`"
+      - "Then the save state comes from `ListMyVouchers` and nothing is read from or written to `localStorage`"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::never touches localStorage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-vouchers-a-buyer-saves-and-removes-a-voucher
+    title: "Saved vouchers: A buyer saves and removes a voucher"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A buyer saves and removes a voucher (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When a signed-in buyer presses \"Lưu\" on a card and then \"Đã lưu\""
+      - "Then `SaveVoucher` and then `UnsaveVoucher` run with the voucher id, the button follows each answer, and the saved card says \"Lưu mã không giữ lượt dùng\""
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/SaveVoucherButton.test.tsx::saves and removes the voucher and follows each answer"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::a saved card says that saving holds no use"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-vouchers-a-refused-save-keeps-the-button
+    title: "Saved vouchers: A refused save keeps the button"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A refused save keeps the button (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When the save is refused because the voucher just stopped, or because the buyer has 100 saves"
+      - "Then a Vietnamese text says why and the button still reads \"Lưu\""
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/SaveVoucherButton.test.tsx::a refused save shows the reason and keeps the button"
+        - "apps/buyer/src/features/voucher/actions.test.ts::each refusal has its own text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-vouchers-a-visitor-goes-to-login-and-back
+    title: "Saved vouchers: A visitor goes to login and back"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A visitor goes to login and back (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When a visitor presses \"Lưu\" on `/vouchers?type=fixed`"
+      - "Then the link leads to `/login` with `returnUrl` `/vouchers?type=fixed`"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/vouchers/page.test.tsx::a visitor gets a login link that comes back to the tab"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.saved-vouchers-a-voucher-that-cannot-be-used-has-no-save-control
+    title: "Saved vouchers: A voucher that cannot be used has no save control"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A voucher that cannot be used has no save control (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When the list has a voucher that is stopped, ended, used up or not started"
+      - "Then its card has neither \"Lưu\" nor \"Đã lưu\""
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::a voucher that cannot be used has no save control"
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::a voucher is savable only while it can be used"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.seller-tools-are-scope-gated
@@ -4277,8 +4387,6 @@ features:
       - Then the document has no strike-through price, no "-NN%" badge, no "ĐÃ BÁN" text, no countdown, no MALL badge and no star rating
       - Given a listing costs more than 5,000,000 or its title contains a brand keyword
       - Then its card shows no MALL badge and exactly one price
-      - Given /search and /vouchers are rendered
-      - Then no voucher card has a "Lưu mã" button
       - Given the gateway provides no flash-sale campaign
       - Then no flash-sale heading, countdown, "% sold" bar or discount badge is present
     tags: [buyer]
@@ -4434,7 +4542,7 @@ features:
     title: Vouchers hub shows real vouchers with URL tabs
     persona: guest
     priority: P2
-    summary: /vouchers renders the vouchers returned by promotion under ?type= tabs; no "Lưu mã", no browser wallet.
+    summary: /vouchers renders the vouchers returned by promotion under ?type= tabs; saved vouchers come from promotion, no browser wallet.
     entry_route: /vouchers
     services: [buyer, gateway, promotion]
     preconditions:
@@ -4453,7 +4561,7 @@ features:
       - Given a tab has no vouchers
       - Then Empty is shown with a "Xem sản phẩm" action linking to /search
       - Given /vouchers renders vouchers
-      - Then no card has a "Lưu mã" or "Đã lưu" control and nothing is read from or written to localStorage
+      - Then the save state comes from ListMyVouchers and nothing is read from or written to localStorage
       - When a principal without listing.write opens /vouchers
       - Then VoucherManager is not rendered
       - Given /vouchers is rendered at 375px
@@ -5542,6 +5650,58 @@ features:
       unit:
         - "apps/buyer/src/app/(shop)/cart/states.test.tsx::loading reserves a shop card, three item rows and the summary"
     notes: "CLS measured 0 on an unthrottled run (soft navigation and hard load). tasks.md 4.4 records 0.0021 to 0.0279 on the throttled production build, so this can be flaky on slower machines."
+
+  - id: uicc.saved-vouchers-the-cart-dialog-lists-the-buyer-s-vouchers-first
+    title: "Saved vouchers: The cart dialog lists the buyer's vouchers first"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: The cart dialog lists the buyer's vouchers first (change saved-vouchers)"
+    entry_route: /cart
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When a buyer with a new-user voucher, a saved platform voucher, a saved voucher of the cart's shop and one of another shop opens the dialog"
+      - "Then \"Voucher của bạn\" lists the first three, \"Voucher khả dụng\" lists the other vouchers of the shop, and picking one fills the code"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::lists the buyer's vouchers before those of the shop and repeats no code"
+        - "apps/buyer/src/app/(shop)/cart/page.test.tsx::offers the buyer's vouchers that fit the shop of the cart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.saved-vouchers-the-cart-works-without-the-buyer-s-list
+    title: "Saved vouchers: The cart works without the buyer's list"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: The cart works without the buyer's list (change saved-vouchers)"
+    entry_route: /cart
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When `ListMyVouchers` fails while the cart renders"
+      - "Then the dialog lists the vouchers of the shop and shows no \"Voucher của bạn\""
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/cart/page.test.tsx::keeps the shop vouchers when the buyer's list fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.saved-vouchers-a-saved-shop-voucher-is-offered-in-the-slot-of-its-shop
+    title: "Saved vouchers: A saved shop voucher is offered in the slot of its shop"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A saved shop voucher is offered in the slot of its shop (change saved-vouchers)"
+    entry_route: /cart
+    services: [buyer, gateway, promotion]
+    acceptance:
+      - "When a buyer with a saved voucher of shop A opens the payment step with items of the shops A and B"
+      - "Then its code is offered in the slot of shop A once, and neither in the slot of shop B nor in the platform slot"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::a saved shop voucher is offered in the slot of its shop only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uicc.applying-a-voucher-does-not-shift-the-layout
     title: "Applying a voucher does not shift the layout"
@@ -13391,6 +13551,23 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Cart selection: placing the order sends the selected ids: confirm step submits only the selected lines"
     notes: "VERIFIED BY the tests above. A one-line selection is ordered on the stack in frontend/cart_selection_ui.feature::Cart selection: checking out some lines leaves the others in the cart."
 
+  - id: frontend.pdp-flash-buyer-limit-the-banner-shows-the-limit
+    title: "Flash buyer limit: The banner shows the limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The banner shows the limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a visitor opens a listing on a sale with limit 2, and one on a sale without a limit"
+      - "Then only the first page shows \"Tối đa 2 sản phẩm mỗi người\""
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/LiveFlashSaleStock.limit.test.tsx::names the limit per buyer only when the campaign has one"
+    notes: "flash-sale-buyer-limit (ui-product-detail): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.cs-page-location-has-no-items-parameter
     title: "Cart selection: page_location has no items parameter"
     persona: buyer
@@ -18799,6 +18976,40 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers cash on delivery only when the methods cannot be read"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: checkout.flash-buyer-limit-a-refused-preview-asks-for-a-lower-quantity
+    title: "Flash buyer limit: A refused preview asks for a lower quantity"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A refused preview asks for a lower quantity (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [buyer]
+    acceptance:
+      - "When the preview is refused with `FLASH_BUYER_LIMIT` and `allowed` 2"
+      - "Then the page shows that 2 units are allowed at the flash sale price, a link to the cart, and no order button"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::a preview over the flash sale limit asks for a lower quantity"
+    notes: "flash-sale-buyer-limit (ui-cart-checkout): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.flash-buyer-limit-a-refused-order-asks-for-a-lower-quantity
+    title: "Flash buyer limit: A refused order asks for a lower quantity"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A refused order asks for a lower quantity (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [buyer]
+    acceptance:
+      - "When the order is refused with `FLASH_BUYER_LIMIT` without `allowed`"
+      - "Then the buyer reads that the quantity is above the limit of the flash sale and is asked to lower it"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a refusal of the flash sale limit asks for a lower quantity"
+    notes: "flash-sale-buyer-limit (ui-cart-checkout): VERIFIED BY the tests above; no e2e scenario."
+
   - id: cc.the-buyer-goes-to-the-page-that-payment-names
     title: "Checkout coherence: the buyer goes to the page that payment names"
     persona: buyer
@@ -18848,3 +19059,186 @@ features:
       unit:
         - "apps/buyer/src/features/payment/actions.test.ts::names a refused method and hides every other cause"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.xu-refunds.xur-14-the-order-page-shows-both-parts-of-a-refund
+    title: "XUR-14 The order page shows both parts of a refund"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders/[id]"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens an order with a refund of 30000 dong and 20000 xu and one of xu alone"
+      - "Then the first shows both parts and the second its xu without an amount of money"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::shows the money and the xu of each refund"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the money and the xu of a refund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.cod-platform-share.cps-15-the-buyer-reads-that-the-xu-came-back
+    title: "CPS-15 The buyer reads that the xu came back"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders/[id]"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens a valued return with 20000 xu and one that is not valued yet, and the seller settles the first"
+      - "Then the first says that 20000 xu are back, the second does not, and the notification names 20000 xu"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::says which xu came back"
+        - "contexts/messaging/notification/internal/events/cod_return_text_test.go::TestASettledReturnNamesItsXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-3-the-switch-shows-what-it-takes-off
+    title: "CXU-3 The switch shows what it takes off"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens the payment step with xu for a part of the total, with xu for all of it, without xu, without a first purchase, and while promotion is down"
+      - "Then the first two show the balance and the amount, and the others show their reason without a switch"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/XuSwitch.test.tsx::shows the balance and what the switch takes off"
+        - "apps/buyer/src/features/order/XuSwitch.test.tsx::says why xu cannot be used"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-4-the-choice-stays-in-the-url-and-reaches-the-preview
+    title: "CXU-4 The choice stays in the URL and reaches the preview"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer turns the switch on, goes to the next step and back, and turns it off"
+      - "Then the URL carries `xu=1` until it is off, and the preview is asked with xu only while it is there"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/XuSwitch.test.tsx::keeps the choice in the URL"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::asks the preview for xu only when the buyer chose them"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-5-the-rows-add-up-to-the-rest-to-pay
+    title: "CXU-5 The rows add up to the rest to pay"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When a checkout has a bundle discount, a voucher, a shipping fee and xu, and another one has no xu"
+      - "Then the rows of the first add up to the rest to pay, in the summary and in each group, and the second shows no xu row"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderSummary.test.tsx::lists xu before the rest to pay and the rows add up"
+        - "apps/buyer/src/features/order/CheckoutGroups.test.tsx::shows the xu of each order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-6-a-free-checkout-skips-the-payment
+    title: "CXU-6 A free checkout skips the payment"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When xu pay a checkout in full, once for one shop, once for two, and once for one of two shops with an online method"
+      - "Then the methods are hidden for the first two, which lead to the order and to the list, and the third leads to the payment of the order that costs money"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::hides the payment methods of a checkout of 0 dong"
+        - "apps/buyer/src/features/order/actions.test.ts::leads a free checkout to its orders and a mixed one to the payment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-7-a-free-order-is-being-confirmed-until-it-is-paid
+    title: "CXU-7 A free order is being confirmed until it is paid"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens a pending order of 0 dong and later the paid one"
+      - "Then the first says \"Đang xác nhận đơn\" without a payment action, and the second does not"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::says that a free order is being confirmed until it is paid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-8-another-balance-or-price-is-not-booked-silently
+    title: "CXU-8 Another balance or price is not booked silently"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the placement fails with each of the three reasons"
+      - "Then the buyer reads the reason in Vietnamese, the preview is loaded again and no order page opens"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::asks for a new preview when the xu or the total changed"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::sends the xu and the total of the preview"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-9-the-order-names-its-xu-and-what-comes-back
+    title: "CXU-9 The order names its xu and what comes back"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the list, the page, the cancel dialog and the return form of orders with money and xu, with xu alone and without xu"
+      - "Then each names only the parts that the order has, an unpaid order promises no money back, and an order of 0 dong can be returned up to its value"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::names the xu used on an order"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::names the money and the xu that a cancel gives back"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits a return by the order value and names both parts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-10-the-history-leads-to-the-order
+    title: "CXU-10 The history leads to the order"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the xu page after spending xu, getting a part back and losing expired xu"
+      - "Then the first two entries link the order, the third does not, and the five rules are there"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/xu/page.test.tsx::links spent and returned xu to the order and gives the rules"
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestAnXuEntryNamesItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-17-a-buyer-pays-with-xu-in-the-browser-and-cancels
+    title: "CXU-17 A buyer pays with xu in the browser and cancels"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When a buyer with xu and a first purchase turns on \"Dùng xu\", places an order of 0 dong and cancels it"
+      - "Then no payment page opens, the order becomes paid, and after the cancel the buyer has the same xu again"
+    tags: [checkout-xu-ui]
+    status: automated
+    covered_by: "frontend/checkout_xu_ui.feature::CXU-17 A buyer pays with xu in the browser and cancels"

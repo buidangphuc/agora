@@ -13,6 +13,7 @@ import (
 	adminunits "github.com/buidangphuc/agora/contracts/admin-units"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
@@ -34,6 +35,9 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	}
 	if req.GetXuAmount() < 0 {
 		return nil, h.fail(ctx, errXuAmountNegative)
+	}
+	if req.GetPaymentMethod() == paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED {
+		return nil, h.fail(ctx, errMethodNotForClients)
 	}
 
 	// Emergency kill-switch (authoritative enforcement point). Evaluate the

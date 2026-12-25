@@ -30,9 +30,9 @@ func TestListByOwnerLimit(t *testing.T) {
 			t.Fatalf("create %d: %v", i, err)
 		}
 	}
-	got, err := vrepo.ListByOwner(ctx, "owner-1", myNow, 50)
+	got, err := vrepo.ListForUser(ctx, "owner-1", myNow, 50)
 	if err != nil {
-		t.Fatalf("ListByOwner: %v", err)
+		t.Fatalf("ListForUser: %v", err)
 	}
 	if len(got) != 50 {
 		t.Fatalf("len = %d, want 50", len(got))
@@ -65,7 +65,7 @@ func TestListByOwnerOrdersByEndsAtThenCode(t *testing.T) {
 			t.Fatalf("create %s: %v", c.code, err)
 		}
 	}
-	got, err := vrepo.ListByOwner(ctx, "owner-1", myNow, 50)
+	got, err := vrepo.ListForUser(ctx, "owner-1", myNow, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestListByOwnerFilters(t *testing.T) {
 	mk("LIVE", func(v *store.Voucher) { v.EndsAt = myNow.Add(time.Second) })
 	mk("UNLIMITED", func(v *store.Voucher) { v.Quota = 0 })
 
-	got, err := vrepo.ListByOwner(ctx, "owner-1", myNow, 50)
+	got, err := vrepo.ListForUser(ctx, "owner-1", myNow, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestListByOwnerFilters(t *testing.T) {
 	if fmt.Sprint(codes) != "[LIVE UNLIMITED]" {
 		t.Fatalf("visible = %v, want [LIVE UNLIMITED]", codes)
 	}
-	empty, err := vrepo.ListByOwner(ctx, "nobody", myNow, 50)
+	empty, err := vrepo.ListForUser(ctx, "nobody", myNow, 50)
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("owner without vouchers = %v err=%v, want empty", empty, err)
 	}

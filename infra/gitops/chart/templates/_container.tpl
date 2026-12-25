@@ -12,12 +12,12 @@ Shared parts of the Deployment and the migrate Job.
 {{- end -}}
 
 {{- define "service.migrateImage" -}}
-{{- $image := include "service.image" . -}}
-{{- if .Values.migrate.tag -}}
-{{ regexReplaceAll ":[^:/]*$" $image "" }}:{{ .Values.migrate.tag }}
-{{- else -}}
-{{ $image }}
+{{- $image := required "migrate.enabled needs migrate.image, the migration image of the context" .Values.migrate.image -}}
+{{ .Values.global.registry }}/{{ $image }}:{{ include "service.migrateTag" . }}
 {{- end -}}
+
+{{- define "service.migrateTag" -}}
+{{ .Values.migrate.tag | default (index .Values.images .Values.migrate.image) | default .Values.defaultTag }}
 {{- end -}}
 
 {{- define "service.pullPolicy" -}}
@@ -106,6 +106,7 @@ Shared parts of the Deployment and the migrate Job.
 {{- end -}}
 
 {{- define "service.podSpec" -}}
+automountServiceAccountToken: false
 containers:
   {{- include "service.container" . | nindent 2 }}
 {{- end -}}

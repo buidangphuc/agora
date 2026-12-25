@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
@@ -28,10 +27,6 @@ type built struct {
 	health   *healthx.Health
 	srv      *grpc.Server
 	closeAll func(context.Context) error
-}
-
-func Migrate(ctx context.Context, s config.Settings) error {
-	return migrate.Up(ctx, s.Postgres.URL, store.Migrations())
 }
 
 func build(ctx context.Context, s config.Settings) (b *built, err error) {

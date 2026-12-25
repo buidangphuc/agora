@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 var erasedAt = time.Date(2026, 11, 14, 3, 0, 0, 0, time.UTC)
@@ -70,17 +71,20 @@ func everything(t *testing.T, pool *pgxpool.Pool) string {
 		UNION ALL SELECT row_to_json(s)::text FROM new_user_voucher_state s
 		UNION ALL SELECT row_to_json(r)::text FROM voucher_reservations r
 		UNION ALL SELECT row_to_json(b)::text FROM seller_subscriptions b
-		UNION ALL SELECT row_to_json(c)::text FROM ad_campaigns c`)
+		UNION ALL SELECT row_to_json(c)::text FROM ad_campaigns c
+		UNION ALL SELECT row_to_json(f)::text FROM flash_sale_campaigns f`)
 }
 
 type seeded struct {
-	pool *pgxpool.Pool
-	repo *store.PostgresErasureRepository
+	owner *pgxpool.Pool
+	pool  *pgxpool.Pool
+	repo  *store.PostgresErasureRepository
 }
 
 func seedErasure(t *testing.T) seeded {
 	t.Helper()
-	pool := newTestPool(t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
 	seedErasureVoucher(t, pool, "v-u", "NU-U", store.VoucherKindNewUser, "U", "")
 	seedErasureState(t, pool, "U")
 	seedErasureReservation(t, pool, "r-1", "v-u", "U", 20000)
@@ -88,9 +92,10 @@ func seedErasure(t *testing.T) seeded {
 	seedErasureVoucher(t, pool, "v-w", "NU-W", store.VoucherKindNewUser, "W", "")
 	seedErasureState(t, pool, "W")
 	seedErasureVoucher(t, pool, "v-shop", "SHOP-U", store.VoucherKindStandard, "", "U")
+	seedErasureVoucher(t, pool, "v-shop-w", "SHOP-W", store.VoucherKindStandard, "", "W")
 	seedErasureSubscription(t, pool, "sub-u", "U", "plan_pro", store.SubscriptionStatusActive, true, "")
 	seedErasureCampaign(t, pool, "c-u", "U", store.AdCampaignStatusActive, 0, 0)
-	return seeded{pool: pool, repo: store.NewPostgresErasureRepository(pool)}
+	return seeded{pool: pool, owner: openPool(t, db.Owner), repo: store.NewPostgresErasureRepository(pool)}
 }
 
 func (s seeded) deactivated(t *testing.T, id string) (bool, *time.Time) {
@@ -107,7 +112,7 @@ func TestEraseUser(t *testing.T) {
 	// PRO-1, PRO-2, PRO-4
 	s := seedErasure(t)
 	reservationsBefore := reservationRows(t, s.pool)
-	othersBefore := voucherRows(t, s.pool, "v-w", "v-shop") + stateRows(t, s.pool, "W")
+	othersBefore := voucherRows(t, s.pool, "v-w", "v-shop-w") + stateRows(t, s.pool, "W")
 
 	if err := s.repo.EraseUser(t.Context(), "U", erasedAt); err != nil {
 		t.Fatalf("EraseUser: %v", err)
@@ -126,7 +131,7 @@ func TestEraseUser(t *testing.T) {
 	if n := erasureCount(t, s.pool, `SELECT count(*) FROM voucher_reservations WHERE buyer_id = 'U' AND status = 'committed' AND discount_amount IN (20000, 30000)`); n != 2 {
 		t.Errorf("PRO-1 committed reservations with buyer and amount = %d, want 2", n)
 	}
-	if got := voucherRows(t, s.pool, "v-w", "v-shop") + stateRows(t, s.pool, "W"); got != othersBefore {
+	if got := voucherRows(t, s.pool, "v-w", "v-shop-w") + stateRows(t, s.pool, "W"); got != othersBefore {
 		t.Errorf("PRO-2 other vouchers or state changed:\nbefore %s\nafter  %s", othersBefore, got)
 	}
 
@@ -162,7 +167,7 @@ func TestEraseUserIdempotent(t *testing.T) {
 func TestEraseUserRollsBack(t *testing.T) {
 	// PRO-6
 	s := seedErasure(t)
-	_, err := s.pool.Exec(t.Context(), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	_, err := s.owner.Exec(t.Context(), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW EXECUTE FUNCTION erasure_fail();`)
 	if err != nil {
@@ -181,7 +186,7 @@ CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW
 		t.Error("PRO-6 voucher deactivated although the transaction failed")
 	}
 
-	if _, err := s.pool.Exec(t.Context(), `DROP TRIGGER erasure_fail ON new_user_voucher_state`); err != nil {
+	if _, err := s.owner.Exec(t.Context(), `DROP TRIGGER erasure_fail ON new_user_voucher_state`); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.repo.EraseUser(t.Context(), "U", erasedAt); err != nil {

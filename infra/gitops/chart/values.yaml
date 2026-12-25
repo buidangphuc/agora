@@ -13,6 +13,7 @@ image:
   repo: ""
   pullPolicy: ""
 
+running: true
 replicas: 1
 containerPort: 8080
 service:
@@ -22,8 +23,8 @@ env: {}
 
 migrate:
   enabled: false
-  args: [migrate, up]
-  tag: ""               # tag of the image that migrates; empty = the tag of the service
+  image: ""
+  tag: ""
   backoffLimit: 2
   activeDeadlineSeconds: 600
 
@@ -87,7 +88,7 @@ autoscaling:
     triggers: []        # e.g. a Prometheus RPS trigger:
     #   - type: prometheus
     #     metadata:
-    #       serverAddress: http://prometheus.marketplace.svc:9090
+    #       serverAddress: "http://prometheus.{{ .Release.Namespace }}.svc:9090"
     #       query: sum(rate(ai_grpc_requests_total[30s]))
     #       threshold: "5"
 
@@ -105,3 +106,4 @@ networkPolicy:
 secrets:
   enabled: false
   keys: []
+  extraKeys: []

@@ -89,6 +89,7 @@ message MagicListingResponse {
   string generated_title = 1;
   string generated_description = 2;
   string suggested_category_id = 3;
+  // The 25th to 75th percentile of the prices of comparable listings, in VND. Both 0 = no suggestion.
   int64 suggested_price_min = 4;
   int64 suggested_price_max = 5;
   repeated string highlight_tags = 6;
@@ -96,6 +97,8 @@ message MagicListingResponse {
   string request_id = 7;
   // Which model produced this, as "<backend>:<prompt_version>", e.g. "mock:v1" or "rules-v1". Empty when unset.
   string model_version = 8;
+  // How many published listings of other sellers the price was looked up from; below 5 there is no price.
+  int32 comparable_count = 9;
 }
 
 message ChatCopilotRequest {

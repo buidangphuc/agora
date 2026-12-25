@@ -115,12 +115,12 @@ func TestEraseDeletesTheRepliesOfTheSeller(t *testing.T) {
 }
 
 func TestFailedEraseKeepsTheReplies(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	repo := seedReplies(t, pool)
 	if _, err := pool.Exec(context.Background(), `INSERT INTO favorites (user_id, listing_id) VALUES ($1, 'L9');`, victim); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(context.Background(), `
+	if _, err := owner.Exec(context.Background(), `
 CREATE FUNCTION fail_erase() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER fail_erase BEFORE DELETE ON favorites FOR EACH ROW EXECUTE FUNCTION fail_erase();`); err != nil {
 		t.Fatal(err)

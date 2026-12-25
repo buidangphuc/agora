@@ -71,8 +71,8 @@ which tells the open live room of the thread.
 
 ## 3. Data
 
-Database `chat_db`, user `chat_svc` (the shared `postgres` instance in compose). The schema is
-`internal/store/migrations`: `0001_init`, and `0002_drop_quick_replies`, which drops a table nothing wrote. Each has a down file.
+Database `chat_db`, role `chat_app`, which reads and writes rows only (the shared `postgres` instance in compose). The schema is
+`contexts/messaging/migrations/chat/0001_init`, with a down file.
 
 | Table | Purpose |
 |---|---|
@@ -82,8 +82,8 @@ Database `chat_db`, user `chat_svc` (the shared `postgres` instance in compose).
 
 ## Deploying the go-sdk v1 outbox
 
-The binary embeds the migrations: `server migrate up` (reads `ENV` and `DATABASE_URL`) applies them and
-exits non-zero on failure or a dirty state. Deploy order: run `server migrate up` (compose
+The service holds no migration. The image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`, argument `chat`)
+applies the SQL as the role `chat_owner`, and exits non-zero on failure or a dirty state. Deploy order: run it (compose
 `chat-migrate`) first, then start the new `server`. `app.Run` never migrates and fails
 boot when Postgres is unreachable.
 
@@ -122,7 +122,7 @@ docker compose up -d --build chat
 
 Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `ENV`.
 
-Standalone: run `server migrate up` against a reachable `chat_db`, copy `.env.example` to `.env` and
+Standalone: run `make migrate UNIT=contexts/messaging/chat` against a reachable `chat_db` with a `DATABASE_URL` of the login `chat_migrator`, copy `.env.example` to `.env` and
 export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go (1.26) and `buf`
 run on the host, per the root `AGENTS.md`.
 

@@ -22,6 +22,7 @@ GO_UNITS = [u.path for u in REAL.of_kind("go")]
 OWN_IMAGE = [REAL.path("analytics")]
 SHARED_IMAGE = [path for path in GO_UNITS if path not in OWN_IMAGE]
 RECIPE = f"{REAL.path('go-image')}/go.Dockerfile"
+MIGRATIONS = f"{REAL.path('go-image')}/migrations.Dockerfile"
 SERVICES = yaml.safe_load((ROOT / units.COMPOSE).read_text(encoding="utf-8"))["services"]
 
 
@@ -90,6 +91,31 @@ def test_a_go_image_runs_as_non_root_on_an_allow_list_context(dockerfile, folder
     assert [a for a in allowed if not (ROOT / a).exists()] == []
     assert all(any(p == a or p.startswith(f"{a}/") for a in allowed) for p in ("go.mod", "go.sum", SHARED, *folders))
     assert {"**/.*", "**/node_modules"} <= set(ignore)
+
+
+def test_a_migration_image_holds_the_runner_and_the_sql_of_one_context():
+    build, final = (ROOT / MIGRATIONS).read_text(encoding="utf-8").split("\nFROM ")
+    assert f"-o /out/migrate ./{SHARED}/cmd/migrate" in build
+    assert 'cp -R "./${UNIT:?}" /out/migrations ' in build
+    lines = final.splitlines()
+    assert [line for line in lines if line.startswith("COPY ")] == ["COPY --from=build /out/ /"]
+    assert "USER nonroot:nonroot" in lines
+    assert lines[-1] == 'ENTRYPOINT ["/migrate"]'
+    ignore = (ROOT / f"{MIGRATIONS}.dockerignore").read_text(encoding="utf-8").splitlines()
+    assert ignore[0] == "*"
+    assert [line[1:] for line in ignore if line.startswith("!")] == ["go.mod", "go.sum", SHARED, "contexts/*/migrations"]
+
+
+def test_a_migration_image_leaves_the_down_files_out():
+    ignore = (ROOT / f"{MIGRATIONS}.dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "**/*.down.sql" in ignore[ignore.index("!contexts/*/migrations"):]
+
+
+def test_every_migration_image_is_built_from_the_folder_of_its_context():
+    folders = {str(Path(u.migrations).parent) for u in REAL.of_kind("go") if u.migrations}
+    built = {s["build"]["args"]["UNIT"]: s["image"] for s in SERVICES.values()
+             if s.get("build") and s["build"].get("dockerfile") == MIGRATIONS}
+    assert built == {f: f"agora-{f.split('/')[1]}-migrations:local" for f in folders}
 
 
 def test_a_build_without_a_unit_fails(tmp_path):

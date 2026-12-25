@@ -1,0 +1,8 @@
+env:
+  TRUSTED_PROXIES: ""
+secrets:
+  enabled: true
+ingress:
+  enabled: true
+  host: api.staging.localtest.me
+  path: /

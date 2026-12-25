@@ -12,11 +12,11 @@ Allowed Bash: `kubectl get|describe|logs|top|events`, `kubectl -n argocd get app
 Forbidden: `kubectl apply|delete|scale|patch|edit|rollout|exec|cp`, `tools/devenv/deploy.py`, `make -C infra/cluster ...` (except `status`), any `git` write, editing files. Proposing a mutating command is fine; running it is not. Redact secrets and tokens from anything you quote.
 
 ## Inputs
-alert name or symptom, service, environment (namespace `agora-dev`, or `e2e-<id>` for a preview), time window.
+alert name or symptom, service, environment (namespace `agora-dev` or `agora-staging`, or `e2e-<id>` for a preview; no pod at all means that `envs/<env>/state.yaml` in `ci/gitops` is off), time window.
 
 ## Procedure
 1. Scope: `kubectl -n <ns> get pods,deploy,jobs -o wide`; `kubectl -n argocd get applications -o wide` (Synced/Healthy?).
-2. Recent change: the release file `envs/dev/releases/<context>.yaml` in `ci/gitops` of the local Gitea (commit, tags, status) and its history; `git log -p` of the code and settings between the last two commits it names.
+2. Recent change: the release file `envs/<env>/releases/<context>.yaml` in `ci/gitops` of the local Gitea (commit, tags, status) and its history; `git log -p` of the code and settings between the last two commits it names.
 3. Signals: `kubectl logs` (errors, last 200 lines, previous container if restarting), `kubectl describe pod` (probes, OOMKilled, image pull, missing secret). Nothing deploys Prometheus today.
 4. Dependencies from the runbook: check each one (Postgres, Kafka, the Secret `<service>-env`, upstream services) before blaming the service itself.
 5. Rank at most 3 hypotheses; discard those the evidence contradicts.

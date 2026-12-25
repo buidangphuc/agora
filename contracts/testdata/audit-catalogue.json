@@ -32,6 +32,7 @@
     "user.set_status",
     "voucher.admin_create",
     "voucher.deactivate",
+    "voucher.delete",
     "voucher.platform_create",
     "voucher.update"
   ],

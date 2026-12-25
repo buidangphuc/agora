@@ -45,6 +45,7 @@ const draft = {
   variantId: "",
   salePrice: "99000",
   stockCap: "50",
+  perBuyerLimit: "",
   startsAt: "2099-11-01T08:00",
   endsAt: "2099-11-01T12:00",
 };
@@ -55,6 +56,7 @@ const campaign: CampaignView = {
   variantId: "",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 0,
   stockSold: 0,
   startsAt: "2099-11-01T01:00:00.000Z",
   endsAt: "2099-11-01T05:00:00.000Z",
@@ -82,6 +84,7 @@ describe("createCampaignAction", () => {
         variantId: "",
         salePrice: 99000,
         stockCap: 50,
+        perBuyerLimit: 0,
         startsAt: new Date("2099-11-01T01:00:00.000Z"),
         endsAt: new Date("2099-11-01T05:00:00.000Z"),
       },
@@ -206,6 +209,7 @@ describe("updateCampaignAction", () => {
   const edit = {
     salePrice: "90000",
     stockCap: "40",
+    perBuyerLimit: "",
     startsAt: "2099-12-01T08:00",
     endsAt: "2099-12-01T12:00",
   };
@@ -215,6 +219,7 @@ describe("updateCampaignAction", () => {
     expect(updateCampaign).toHaveBeenCalledWith("fs-1", {
       salePrice: 90000,
       stockCap: 40,
+      perBuyerLimit: 0,
       startsAt: new Date("2099-12-01T01:00:00.000Z"),
       endsAt: new Date("2099-12-01T05:00:00.000Z"),
     });

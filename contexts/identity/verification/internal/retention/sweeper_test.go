@@ -10,13 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/retention"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 )
 
 var now = time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
@@ -25,11 +23,7 @@ const day = 24 * time.Hour
 
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
+	pool, err := postgres.Open(context.Background(), config.Postgres{URL: testkit.MigratedDB(t).App, MaxConns: 5})
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}

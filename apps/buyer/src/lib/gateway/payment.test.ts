@@ -55,6 +55,7 @@ describe("payment gateway wrapper", () => {
           ...protoTx,
           status: PaymentStatus.PARTIALLY_REFUNDED,
           refundedAmount: 100000n,
+          refundedXu: 20000n,
           refunds: [
             {
               id: "f1",
@@ -62,6 +63,7 @@ describe("payment gateway wrapper", () => {
               sourceId: "r1",
               requestedAmount: 300000n,
               amount: 100000n,
+              xuAmount: 20000n,
               reason: "return_refunded",
             },
           ],
@@ -71,6 +73,7 @@ describe("payment gateway wrapper", () => {
     const tx = await getPayment(undefined, "o1");
     expect(tx).toMatchObject({
       refundedAmount: 100000,
+      refundedXu: 20000,
       statusText: "Đã hoàn một phần",
     });
     expect(tx?.refunds).toEqual([
@@ -80,6 +83,7 @@ describe("payment gateway wrapper", () => {
         sourceId: "r1",
         requestedAmount: 300000,
         amount: 100000,
+        xuAmount: 20000,
         reason: "return_refunded",
       },
     ]);

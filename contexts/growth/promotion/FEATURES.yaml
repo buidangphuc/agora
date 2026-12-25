@@ -1434,6 +1434,159 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPurgeKeepsCommittedHolds` and `internal/flashsale` `TestReleaseOldCommittedHoldAfterPurge`. Not producible end to end through the gateway (unit level)."
 
+  - id: promotion.flash-buyer-limit-a-read-cannot-name-another-buyer
+    title: "Flash buyer limit: A read cannot name another buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A read cannot name another buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the descriptor test reads `GetActiveFlashSaleRequest`"
+      - "Then it has only `listing_id`, so a caller cannot ask what another buyer bought"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go::TestTheBuyerLimitFieldsAreFixed"
+    notes: "flash-sale-buyer-limit (flash-stock-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-the-fields-have-fixed-names-and-numbers
+    title: "Flash buyer limit: The fields have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The fields have fixed names and numbers (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the descriptor test reads the messages above"
+      - "Then the fields have these numbers and types, and `buyer_remaining` has presence"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go::TestTheBuyerLimitFieldsAreFixed"
+    notes: "flash-sale-buyer-limit (flash-stock-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-parallel-reserves-of-one-buyer-stay-within-the-limit
+    title: "Flash buyer limit: Parallel reserves of one buyer stay within the limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Parallel reserves of one buyer stay within the limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer sends ten parallel reserves of 1 unit on a campaign with limit 2 and stock 10"
+      - "Then exactly 2 are reserved and 8 are refused with `buyer_limit`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestParallelReservesOfOneBuyerStayWithinTheLimit"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-released-and-expired-units-come-back-to-the-buyer
+    title: "Flash buyer limit: Released and expired units come back to the buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Released and expired units come back to the buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer with limit 2 has 2 committed units and releases them, or has 2 held units that expire"
+      - "Then the buyer can reserve 2 units again"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestReleasedAndExpiredUnitsComeBackToTheBuyer"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-replay-is-answered-before-the-limit
+    title: "Flash buyer limit: A replay is answered before the limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A replay is answered before the limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer who reached the limit sends the reserve of a live hold again"
+      - "Then the stored outcome `reserved=true` is returned and no unit is added"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestAReplayIsAnsweredBeforeTheLimit"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-another-buyer-is-not-affected
+    title: "Flash buyer limit: Another buyer is not affected"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Another buyer is not affected (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer reached the limit and another buyer reserves"
+      - "Then the other buyer gets the units"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestAnotherBuyerIsNotAffected"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-limited-campaign-refuses-an-unnamed-buyer
+    title: "Flash buyer limit: A limited campaign refuses an unnamed buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A limited campaign refuses an unnamed buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the order service reserves with an empty `buyer_id` on a campaign with a limit, and on one without"
+      - "Then the first call returns `INVALID_ARGUMENT` without a hold and the second is reserved"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestALimitedCampaignRefusesAnUnnamedBuyer"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-visitor-sees-the-public-limit
+    title: "Flash buyer limit: A visitor sees the public limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A visitor sees the public limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a visitor asks for the active sale of a listing with limit 2"
+      - "Then the sale is active with `per_buyer_limit` 2 and `buyer_remaining` is unset"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheActiveSaleIsAnsweredForTheUserWhoAsks"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-buyer-sees-what-is-left-and-then-the-regular-price
+    title: "Flash buyer limit: A buyer sees what is left and then the regular price"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A buyer sees what is left and then the regular price (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer with limit 2 asks after holding 1 unit, and again after holding 2"
+      - "Then the first answer has `buyer_remaining` 1 and the second is `active=false` without a campaign"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheActiveSaleIsAnsweredForTheUserWhoAsks"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.shop-voucher-audit-admin-creates-a-shop-voucher
     title: "Shop voucher audit: admin creates a shop voucher"
     persona: admin
@@ -2066,7 +2219,7 @@ features:
       - "Migrate settings need only ENV and the database URL"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/config` `TestLoadMigrateNeedsOnlyEnvAndDatabaseURL`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: promotion.runtime-unreachable-database-fails-boot
     title: "Unreachable database fails boot"
@@ -2105,7 +2258,7 @@ features:
       - "migrate up applies migrations to an empty database"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestMigrateUpMigratesEmptyDatabase`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: promotion.runtime-migrate-up-twice-is-a-no-op
     title: "migrate up twice is a no-op"
@@ -2118,7 +2271,7 @@ features:
       - "migrate up twice is a no-op"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestMigrateUpTwiceIsNoop`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: promotion.runtime-an-unknown-subcommand-is-refused
     title: "An unknown subcommand is refused"
@@ -4414,6 +4567,59 @@ features:
       contract:
         - "edge/gateway/internal/edge/promotion_admin_test.go::TestV6_V7b_V17_NonAdminDeniedAtEdge_NoUpstreamCall"
         - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherNonAdminDeniedLeavesNoTrace_V6_V6a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-the-control-shows-on-finished-vouchers-only
+    title: "Voucher delete: The control shows on finished vouchers only"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The control shows on finished vouchers only (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [admin, gateway, promotion]
+    acceptance:
+      - "When the list has a running, an upcoming, a used-up, a stopped and an ended voucher"
+      - "Then only the last two rows have \"Xoá voucher\""
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::shows on stopped and ended vouchers only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-the-admin-confirms-the-deletion
+    title: "Voucher delete: The admin confirms the deletion"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The admin confirms the deletion (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [admin, gateway, promotion]
+    acceptance:
+      - "When the admin presses \"Xoá voucher\", reads the dialog and confirms"
+      - "Then `DeleteVoucher` runs once with the voucher id, the dialog closes, and the voucher page leads to the list"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::deletes once after the confirmation"
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::returns to the list from the voucher page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-a-refusal-stays-in-the-dialog
+    title: "Voucher delete: A refusal stays in the dialog"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A refusal stays in the dialog (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [admin, gateway, promotion]
+    acceptance:
+      - "When the call fails because audit is down, because the voucher runs again or because it is gone"
+      - "Then the dialog stays open with a Vietnamese text for that case"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::keeps the dialog open with the reason of a refusal"
+        - "apps/admin/src/features/vouchers/actions.test.ts::a refused deletion has a text for each reason"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v33-create-dialog-no-longer-claims-immutability
@@ -8431,9 +8637,9 @@ features:
     entry_route: /
     services: [promotion]
     acceptance:
-      - "Given user W owns an active voucher and has a state row, and a shop voucher with `seller_id` U's id and no `owner_user_id` exists"
+      - "Given user W owns an active voucher and has a state row, and W's shop has a voucher"
       - "When a `UserErased` event for U is consumed"
-      - "Then W's voucher and state row are unchanged and the shop voucher is unchanged"
+      - "Then W's voucher, state row and shop voucher are unchanged"
     tags: [promotion, user-erasure, unit]
     status: not-testable
     notes: "VERIFIED BY contexts/growth/promotion/internal/store TestEraseUser. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
@@ -9340,6 +9546,74 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestCancelRacesReserve`. Service-level only, no e2e scenario."
 
+  - id: promotion.flash-sale-admin.flash-buyer-limit-the-limit-is-stored-and-edited
+    title: "Flash buyer limit: The limit is stored and edited"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: The limit is stored and edited (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When an admin creates a scheduled campaign with limit 2 and edits it to 3"
+      - "Then both answers and the list carry the limit that was sent last"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheLimitIsStoredAndEdited"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-sale-admin.flash-buyer-limit-a-negative-limit-is-refused
+    title: "Flash buyer limit: A negative limit is refused"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: A negative limit is refused (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When a campaign is created or edited with `per_buyer_limit` -1"
+      - "Then the call returns `INVALID_ARGUMENT` naming `per_buyer_limit` and nothing changes"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestANegativeLimitIsRefused"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-sale-admin.flash-buyer-limit-the-same-key-with-another-limit-is-a-mismatch
+    title: "Flash buyer limit: The same key with another limit is a mismatch"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: The same key with another limit is a mismatch (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When an admin repeats a create with the same idempotency key and another limit"
+      - "Then the call returns `ALREADY_EXISTS`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheSameKeyWithAnotherLimitIsAMismatch"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-sale-admin.flash-buyer-limit-the-admin-form-sends-the-limit
+    title: "Flash buyer limit: The admin form sends the limit"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: The admin form sends the limit (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [admin]
+    acceptance:
+      - "When an admin leaves the limit empty, types 2, or types 0"
+      - "Then the form sends 0, sends 2, or shows an inline error and sends nothing"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/domain/campaignLimit.test.ts::an empty limit means none, a whole number above 0 is sent, anything else is refused"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.promotion-access-control.a-user-or-admin-token-cannot-bind-a-reservation
     title: "A user or admin token cannot bind a reservation"
     persona: seller
@@ -9524,6 +9798,190 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestConcurrentCommitIncrementsOnce`; unit `contexts/growth/promotion/internal/voucher` `TestCommitIdempotentAndRelease`. Service-level only, no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-follow-the-owned-ones
+    title: "Saved vouchers follow the owned ones"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers follow the owned ones (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer owns 2 vouchers and saved 60 public ones that end earlier, one more that is stopped, one that ended, one that is used up and one that starts later"
+      - "Then the response has 50 vouchers: the 2 owned ones first with `saved` false, then 48 saved ones by end date with `saved` true, and none of the last four"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestSavedVouchersFollowTheOwnedOnes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-a-saved-voucher-is-listed-until-it-is-removed
+    title: "Saved vouchers: A saved voucher is listed until it is removed"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A saved voucher is listed until it is removed (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer saves a public voucher twice, lists their vouchers, removes it twice and lists again"
+      - "Then every call succeeds, the first list has the voucher once with `saved` true, the second list is empty, and `used` of the voucher is unchanged"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestASavedVoucherIsListedUntilItIsRemoved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-only-a-public-running-voucher-can-be-saved
+    title: "Saved vouchers: Only a public running voucher can be saved"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: Only a public running voucher can be saved (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a visitor, a service and a buyer try to save, and the buyer picks a voucher of another buyer, an own bound voucher, an unknown id, a stopped voucher and one that has ended"
+      - "Then the visitor gets `UNAUTHENTICATED`, the service `PERMISSION_DENIED`, the first and third voucher `NOT_FOUND`, the others `FAILED_PRECONDITION` with `VOUCHER_NOT_SAVABLE`, and nothing is saved"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestOnlyAPublicRunningVoucherCanBeSaved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-a-user-keeps-at-most-100
+    title: "Saved vouchers: A user keeps at most 100"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A user keeps at most 100 (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer with 100 saves saves another voucher and one of the 100 again"
+      - "Then the first call gets `FAILED_PRECONDITION` with `VOUCHER_SAVE_LIMIT` and the second succeeds"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestAUserKeepsAtMost100Saves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-dead-saves-do-not-fill-the-limit
+    title: "Saved vouchers: Dead saves do not fill the limit"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: Dead saves do not fill the limit (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer has 100 saves, one of those vouchers is stopped and another one ends, and the buyer saves two more"
+      - "Then both are saved and the two dead saves are gone"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestDeadSavesDoNotFillTheLimit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-a-buyer-saves-and-uses-a-voucher-in-the-browser
+    title: "Saved vouchers: A buyer saves and uses a voucher in the browser"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A buyer saves and uses a voucher in the browser (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a signed-in buyer presses \"Lưu\" on a voucher of `/vouchers` and reloads the page"
+      - "Then the voucher is in \"Voucher của bạn\" with \"Đã lưu\", and an order placed with it gets the discount"
+    tags: [saved-vouchers]
+    status: automated
+    covered_by: "frontend/saved_vouchers.feature::A buyer saves a voucher, uses it, and an admin deletes it"
+
+  - id: promotion.promotion-user-erasure.pro-23-the-saves-of-an-erased-user-are-gone
+    title: "PRO-23 The saves of an erased user are gone"
+    persona: buyer
+    priority: P1
+    summary: "PRO-23 The saves of an erased user are gone (change saved-vouchers)"
+    entry_route: /
+    services: [promotion, identity]
+    acceptance:
+      - "When two users save the same voucher, one of them is erased, and that user saves the voucher again"
+      - "Then the late save is refused, only the save of the other user exists, and the voucher is unchanged"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestTheErasureDeletesTheSaves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-24-a-failed-look-up-names-no-user
+    title: "PRO-24 A failed look-up names no user and no voucher code"
+    persona: seller
+    priority: P2
+    summary: "PRO-24 A failed look-up names no user and no voucher code (change promotion-privacy-fixes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the look-up of a subscription by seller id or of a voucher by code fails"
+      - "Then the error text contains neither the seller id nor the code"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/error_text_test.go::TestAFailedLookUpNamesNoUserAndNoVoucherCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-25-the-shop-vouchers-and-flash-sales-end
+    title: "PRO-25 The shop vouchers and flash sales of an erased seller end"
+    persona: buyer
+    priority: P1
+    summary: "PRO-25 The shop vouchers and flash sales of an erased seller end (change promotion-privacy-fixes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a seller with a shop voucher that a buyer saved, a running and a planned flash sale is erased"
+      - "Then the voucher is not active and not in the list of the buyer, both flash sales are cancelled, and those of another seller are unchanged"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/erasure_shop_test.go::TestEraseUserEndsTheShopVouchersAndFlashSales"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-24-flash-holds-lose-the-erased-buyer
+    title: "PRO-24 Flash holds lose the erased buyer"
+    persona: buyer
+    priority: P2
+    summary: "PRO-24 Flash holds lose the erased buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with a committed and a live flash hold is erased"
+      - "Then both holds have an empty `buyer_id` and the same units and status, and the holds of another user are unchanged"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestErasureEmptiesTheBuyerOfFlashHolds"
+    notes: "flash-sale-buyer-limit (promotion-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-25-a-late-reserve-for-an-erased-user-stores-nothing
+    title: "PRO-25 A late reserve for an erased user stores nothing"
+    persona: buyer
+    priority: P2
+    summary: "PRO-25 A late reserve for an erased user stores nothing (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a reserve for an erased user arrives after the erasure"
+      - "Then it is refused as an erased user and no hold exists"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestALateReserveForAnErasedUserStoresNothing"
+    notes: "flash-sale-buyer-limit (promotion-user-erasure): VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-reservation-integrity.commit-racing-release-has-one-winner
     title: "Commit racing release has one winner"
@@ -10051,6 +10509,74 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/app` `TestVoucherReservationPurgeRemovesOldReleasedAndExpired`. Service-level only, no e2e scenario."
 
+  - id: promotion.voucher-reservation-integrity.voucher-delete-a-used-voucher-cannot-be-removed-from-the-table
+    title: "Voucher delete: A used voucher cannot be removed from the table"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A used voucher cannot be removed from the table (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a statement deletes a voucher row that a reservation points to"
+      - "Then the database refuses it and the reservation stays"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAReservationKeepsItsVoucherRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.voucher-delete-the-archive-keeps-the-reservations-and-drops-the-saves
+    title: "Voucher delete: The archive keeps the reservations and drops the saves"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The archive keeps the reservations and drops the saves (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a voucher with a committed and a released reservation and two saves is deleted through the store"
+      - "Then it has `archived_at`, both reservations are unchanged, and the saves are gone"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestTheArchiveKeepsReservationsAndDropsSaves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.voucher-delete-a-reservation-and-a-deletion-at-the-same-time
+    title: "Voucher delete: A reservation and a deletion at the same time"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A reservation and a deletion at the same time (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a reservation and a deletion of the same voucher run at the same time, many times, for a voucher with and without a quota"
+      - "Then each time either the reservation is stored and the voucher is archived, or the voucher is gone and the reservation is refused"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAReservationAndADeletionNeverMissEachOther"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.voucher-delete-a-late-reservation-is-a-refusal-not-an-error
+    title: "Voucher delete: A late reservation is a refusal, not an error"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A late reservation is a refusal, not an error (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When the voucher is archived or removed between the check of a reservation and its insert"
+      - "Then the caller gets `valid` false with `INACTIVE` or `CODE_NOT_FOUND`"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_delete_test.go::TestAReservationThatLosesTheRaceIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.promotion-admin-vouchers.a-failed-update-of-several-fields-changes-none
     title: "A failed update of several fields changes none"
     persona: seller
@@ -10078,6 +10604,126 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-an-unused-voucher-is-removed-and-its-code-is-free
+    title: "Voucher delete: An unused voucher is removed and its code is free"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: An unused voucher is removed and its code is free (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a stopped platform voucher that nobody used, and creates a voucher with the same code"
+      - "Then the response has `archived` false, one `voucher.delete` event names the code, the list no longer has the old voucher, and the new one is created"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestDeletingAnUnusedVoucherFreesItsCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-a-used-voucher-is-archived
+    title: "Voucher delete: A used voucher is archived"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A used voucher is archived (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a voucher that ended after one redemption, and the same reservation is replayed, a new one is tried, and the code is created again"
+      - "Then the response has `archived` true, the replay gets the stored discount, the new reservation is refused as inactive, the lists and `GetVoucher` no longer show the voucher, and the code is `ALREADY_EXISTS`"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestDeletingAUsedVoucherArchivesIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-the-audit-event-agrees-with-the-decision
+    title: "Voucher delete: The audit event agrees with the decision"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The audit event agrees with the decision (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a voucher without a reservation, one with a reservation that is not committed yet, and one that gets its first reservation just before the row is locked"
+      - "Then the event of the first has `used` false and the response `archived` false, and the other two have `used` true and `archived` true"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_delete_test.go::TestTheDeletionAuditFollowsTheReservations"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAReservationAndADeletionNeverMissEachOther"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-only-a-finished-platform-voucher-can-be-deleted
+    title: "Voucher delete: Only a finished platform voucher can be deleted"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Only a finished platform voucher can be deleted (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin tries to delete a running voucher, one that has not started, a stopped shop voucher, a stopped voucher of a buyer, an unknown id and an archived voucher"
+      - "Then the first four get `FAILED_PRECONDITION` with `VOUCHER_NOT_DELETABLE`, the others `NOT_FOUND`, no audit event is written and nothing changes"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestOnlyAFinishedPlatformVoucherCanBeDeleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-only-promotion-admin-may-delete
+    title: "Voucher delete: Only promotion.admin may delete"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Only promotion.admin may delete (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When a visitor, a seller and an admin without `promotion.admin` delete a stopped voucher"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and no audit event is written"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestOnlyAPromotionAdminDeletesAVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-audit-down-changes-nothing
+    title: "Voucher delete: Audit down changes nothing"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Audit down changes nothing (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a stopped voucher while audit is down"
+      - "Then the call answers `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and the voucher is still listed"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestNoVoucherIsDeletedWhileAuditIsDown"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAnUnconfirmedDeletionChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-a-deleted-voucher-leaves-the-lists-in-the-browser
+    title: "Voucher delete: A deleted voucher leaves the lists in the browser"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A deleted voucher leaves the lists in the browser (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin stops and deletes a voucher that a buyer saved and used"
+      - "Then it is neither in the admin list nor on `/vouchers` of the buyer, and the old order still shows its discount"
+    tags: [platform-voucher-delete]
+    status: automated
+    covered_by: "frontend/saved_vouchers.feature::A buyer saves a voucher, uses it, and an admin deletes it"
 
   - id: promotion.typed-voucher-code-any-spelling
     title: "Typed values: A voucher is found in any spelling"
@@ -10124,11 +10770,109 @@ features:
     services: [promotion]
     acceptance:
       - "When a plan row is written with a text number, a missing allowance, a negative count or an unknown analytics level"
-      - "Then the table refuses it, and the migration turns the seeded texts into typed limits"
+      - "Then the table refuses it, and the seeded plans have typed limits"
     tags: [typed-values]
     status: not-testable
     tests:
       unit:
         - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestThePlanTableKeepsOnlyTypedLimits"
-        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestMigrationTypesTheStoredCodesAndLimits"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestTheSeededPlansHaveTypedLimits"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-refunds.xur-8-a-redelivered-refund-returns-the-xu-once
+    title: "XUR-8 A redelivered refund returns the xu once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When refunds of 20000 and 20000 xu of an order that holds 40000 xu are delivered, each twice"
+      - "Then the buyer has 40000 xu back and one return entry per refund"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundReturnsItsXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-refunds.xur-9-a-release-and-a-refund-of-one-order-do-not-both-pay
+    title: "XUR-9 A release and a refund of one order do not both pay"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When an order is released and its late payment refunded, in either order and at the same time"
+      - "Then the buyer has the xu of the order back once"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_return_test.go::TestAReleaseAndARefundPayOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-refunds.xur-10-an-erased-buyer-gets-no-xu-and-stops-nothing
+    title: "XUR-10 An erased buyer gets no xu and stops nothing"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When the refund of an order arrives whose buyer was erased, and one of an order that never held xu"
+      - "Then the first is acknowledged and books nothing, and the second is parked"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundOfAnErasedBuyerBooksNothing"
+        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestAnUnusableXuRefundIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.cod-platform-share.cps-12-only-a-service-may-return-xu
+    title: "CPS-12 Only a service may return xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When a user, an admin and a service without the scope call `ReturnXu`, and a service with it calls twice and for an unknown order"
+      - "Then the first three are refused, the repeat returns 0 and the unknown order is `NOT_FOUND`"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_return_test.go::TestOnlyAServiceReturnsXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-ui.cxu-14-the-report-matches-the-entries
+    title: "CXU-14 The report matches the entries"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/vouchers"
+    services: [promotion]
+    acceptance:
+      - "When xu are earned, spent on a placed order, held by an open checkout, returned and expired, and one spend is older than 30 days"
+      - "Then each sum equals the entries of its kind in the window, and the open checkout is held"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_report_test.go::TestTheXuReportMatchesTheEntries"
+        - "apps/admin/src/app/admin/vouchers/page.test.tsx::shows the xu held, spent, returned and expired"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-ui.cxu-16-booked-xu-are-counted-without-an-id
+    title: "CXU-16 Booked xu are counted without an id"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/vouchers"
+    services: [promotion]
+    acceptance:
+      - "When xu are earned, spent and returned, and a hold of an open checkout is 40 minutes old"
+      - "Then the counters rise by the amounts per kind, one old hold is reported, and the only attribute is the kind"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_metrics_test.go::TestXuMetricsCarryOnlyTheKind"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

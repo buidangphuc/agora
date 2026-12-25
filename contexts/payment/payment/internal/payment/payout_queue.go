@@ -3,6 +3,7 @@ package payment
 import (
 	"context"
 	"encoding/base64"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +16,32 @@ type QueuedPayout struct {
 	Payout        store.PayoutRequest
 	SellerBalance int64
 	CanComplete   bool
+	XuIncome      int64
+	XuShareBps    int32
+	NeedsReview   bool
+}
+
+const (
+	xuIncomeWindow = 30 * 24 * time.Hour
+	fullShareBps   = 10000
+)
+
+type xuReview struct {
+	percent int
+	min     int64
+}
+
+func WithXuReview(percent int, minimum int64) Option {
+	return func(s *Service) { s.xuReview = xuReview{percent: percent, min: minimum} }
+}
+
+func (x xuReview) judge(income store.XuIncome) (shareBps int32, review bool) {
+	if income.Xu <= 0 || income.Sales <= 0 {
+		return 0, false
+	}
+	share := new(big.Int).Mul(big.NewInt(income.Xu), big.NewInt(fullShareBps))
+	bps := min(share.Div(share, big.NewInt(income.Sales)).Int64(), fullShareBps)
+	return int32(bps), x.percent > 0 && bps >= int64(x.percent)*100 && income.Xu >= x.min
 }
 
 func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cursor string, pageSize int) ([]QueuedPayout, string, int64, error) {
@@ -39,17 +66,26 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 		sellers = append(sellers, p.SellerID)
 	}
 	slices.Sort(sellers)
-	funds, err := s.ledgerRepo.SellerFunds(ctx, slices.Compact(sellers), store.Holdback{Window: s.holdWindow, Now: s.now()})
+	sellers = slices.Compact(sellers)
+	funds, err := s.ledgerRepo.SellerFunds(ctx, sellers, store.Holdback{Window: s.holdWindow, Now: s.now()})
+	if err != nil {
+		return nil, "", 0, err
+	}
+	incomes, err := s.ledgerRepo.XuIncome(ctx, sellers, s.now().Add(-xuIncomeWindow))
 	if err != nil {
 		return nil, "", 0, err
 	}
 	rows := make([]QueuedPayout, 0, len(payouts))
 	for _, p := range payouts {
-		f := funds[p.SellerID]
+		f, income := funds[p.SellerID], incomes[p.SellerID]
+		share, review := s.xuReview.judge(income)
 		rows = append(rows, QueuedPayout{
 			Payout:        p,
 			SellerBalance: f.Balance,
 			CanComplete:   p.Status == store.PayoutStatusPending && !f.Short(),
+			XuIncome:      income.Xu,
+			XuShareBps:    share,
+			NeedsReview:   review,
 		})
 	}
 	return rows, next, total, nil

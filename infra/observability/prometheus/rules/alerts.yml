@@ -46,3 +46,28 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} has {{ $value }} parked outbox row(s); later events of the same items wait"
           runbook: docs/runbooks/alerts.md
+  - name: marketplace-reconciliation
+    rules:
+      - alert: ReconciliationOpenItems
+        expr: max by (exported_job, rule) (marketplace_reconciliation_open_items) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has {{ $value }} open difference(s) under {{ $labels.rule }}"
+          runbook: docs/runbooks/reconciliation.md
+      - alert: ReconciliationNotRunning
+        expr: time() - max by (exported_job) (marketplace_reconciliation_last_success_seconds) > 26 * 3600
+        for: 15m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has had no successful reconciliation for 26 hours"
+          runbook: docs/runbooks/reconciliation.md
+  - name: marketplace-xu
+    rules:
+      - alert: XuReturnOwed
+        expr: max by (exported_job, kind) (marketplace_order_xu_owed) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} owes the xu of {{ $value }} {{ $labels.kind }}(s) for more than an hour"
+          runbook: docs/runbooks/alerts.md

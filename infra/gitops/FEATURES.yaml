@@ -24,6 +24,7 @@ features:
       unit:
         - "infra/gitops/tests/test_audit_wiring_manifests.py::test_ai_renders_exactly_its_ingress_allow_list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.pear-undocumented-in-code-env-var-fails-the-doctor
     title: "An undocumented-in-code env var fails the doctor"
     persona: admin
@@ -43,6 +44,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_readme_env_var_that_no_code_reads_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.pear-real-workspace-passes-the-env-check
     title: "The real workspace passes the env check"
     persona: admin
@@ -62,6 +64,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_real_workspace_documents_only_env_vars_the_code_reads"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-unit
     title: "A unit without a context fails the doctor"
     persona: admin
@@ -81,6 +84,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_unit_without_a_context_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-no-map
     title: "A missing context map fails the doctor"
     persona: admin
@@ -100,6 +104,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_missing_context_map_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-bad-entry
     title: "A map entry that names something unknown fails the doctor"
     persona: admin
@@ -121,6 +126,7 @@ features:
         - "tools/asdlc/tests/test_repo_doctor.py::test_unit_listed_in_two_contexts_fails_the_doctor"
         - "tools/asdlc/tests/test_repo_doctor.py::test_spec_mapping_without_a_spec_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-real
     title: "The real workspace matches the context map"
     persona: admin
@@ -140,6 +146,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_real_workspace_matches_the_context_map"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-no-directory
     title: "A listed unit without a directory fails the doctor"
     persona: admin
@@ -159,6 +166,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_unit_without_a_directory_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-stray-manifest
     title: "A manifest outside the listed units fails the doctor"
     persona: admin
@@ -178,6 +186,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_features_file_outside_the_map_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-deployment
     title: "A map that disagrees with the deployment fails the doctor"
     persona: admin
@@ -197,6 +206,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.floor-count
     title: "A count under the floor fails the check"
     persona: admin
@@ -217,6 +227,7 @@ features:
         - "tools/asdlc/tests/test_units.py::test_a_count_under_the_floor_fails"
         - "tools/asdlc/tests/test_units.py::test_a_feature_count_under_the_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.floor-missing
     title: "A missing floor fails the check"
     persona: admin
@@ -236,6 +247,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_units.py::test_a_missing_floor_file_or_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-call
     title: "An undeclared upstream in compose fails the doctor"
     persona: admin
@@ -255,6 +267,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_compose_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-no-unit
     title: "An upstream that names no unit fails the doctor"
     persona: admin
@@ -274,6 +287,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_upstream_that_names_no_unit_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-ai-call
     title: "An undeclared ai upstream fails the doctor"
     persona: admin
@@ -294,6 +308,7 @@ features:
         - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_compose_upstream_fails_the_doctor"
         - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_code_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-ai-bind
     title: "A ai bind address passes the doctor"
     persona: admin
@@ -313,6 +328,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctx-unused
     title: "A declared call nobody uses is reported"
     persona: admin
@@ -332,6 +348,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_repo_doctor.py::test_declared_call_nobody_uses_is_reported"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-three-steps-in-order
     title: "The three steps run in order"
     persona: admin
@@ -351,6 +368,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_materialize_then_parity_then_dataset_without_overlap"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-scheduled-before-recsys
     title: "The featurestore is scheduled before recsys"
     persona: admin
@@ -370,6 +388,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_featurestore_is_scheduled_before_recsys"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-dataset-volume-shared
     title: "The dataset volume is shared"
     persona: admin
@@ -389,6 +408,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_dataset_claim_is_written_by_featurestore_and_read_only_for_recsys"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-analytics-export-reaches-featurestore
     title: "The analytics export reaches the featurestore"
     persona: admin
@@ -408,6 +428,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_analytics_export_claim_is_the_featurestore_read_only_input"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-absent-dataset-blocks-training
     title: "Absent dataset blocks training"
     persona: admin
@@ -427,6 +448,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_absent_dataset_blocks_training"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-stale-dataset-blocks-training
     title: "Stale dataset blocks training"
     persona: admin
@@ -446,6 +468,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_stale_dataset_blocks_training"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-fresh-dataset-passes-guard
     title: "Fresh dataset passes the guard"
     persona: admin
@@ -465,6 +488,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_fresh_dataset_passes_the_guard"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.fcj-job-hardened-and-isolated
     title: "The job is hardened and isolated"
     persona: admin
@@ -484,6 +508,7 @@ features:
       unit:
         - "infra/gitops/tests/test_featurestore_manifests.py::test_containers_are_locked_down_isolated_and_carry_no_secret"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-qdrant-pinned
     title: "Qdrant is pinned to the compose version"
     persona: admin
@@ -503,6 +528,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_image_tag_equals_compose"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-qdrant-hardened
     title: "Qdrant is persistent and hardened"
     persona: admin
@@ -522,6 +548,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_is_persistent_and_hardened"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-qdrant-isolated
     title: "Qdrant accepts only its recommendation clients"
     persona: admin
@@ -541,6 +568,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_admits_only_its_recommendation_clients"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-ai-cluster-stores
     title: "ai points at the cluster stores"
     persona: admin
@@ -560,6 +588,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_ai_env_points_at_the_cluster_stores_the_jobs_write"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-ai-allow-list-kept
     title: "ai keeps its ingress allow-list"
     persona: admin
@@ -579,6 +608,7 @@ features:
       unit:
         - "infra/gitops/tests/test_audit_wiring_manifests.py::test_ai_renders_exactly_its_ingress_allow_list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-nearline-wired
     title: "The nearline consumer is wired to the cluster brokers"
     persona: admin
@@ -598,6 +628,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_nearline_consumer_is_wired_to_the_cluster_brokers"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-egress-limited
     title: "The recsys job and nearline egress is limited to their stores"
     persona: admin
@@ -617,6 +648,7 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_recsys_and_nearline_reach_only_dns_and_their_stores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.roc-argocd-registered
     title: "Nothing deploys recsys, and a preview can ask for Qdrant"
     persona: admin
@@ -636,6 +668,7 @@ features:
       unit:
         - "infra/gitops/tests/test_service_layout.py::test_nothing_deploys_the_ml_data_and_monitoring_folders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-no-hardcoded-tag
     title: "No recsys manifest hardcodes a local tag"
     persona: admin
@@ -655,6 +688,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_raw_apps_take_every_local_image_tag_from_their_kustomization"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-gitops-push-local-only
     title: "gitops-push does not target origin"
     persona: admin
@@ -667,13 +701,14 @@ features:
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
       - "When `infra/gitops` is published from a checkout whose tree has uncommitted changes"
-      - "Then Gitea has the working tree of `infra/gitops`, files deleted there are gone, and the commits, the index and the remote of the checkout are unchanged"
+      - "Then Gitea has the working tree of `infra/gitops` apart from what publishing keeps, files deleted there are gone, and the commits, the index and the remote of the checkout are unchanged"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_gitops_publish_never_commits_or_pushes_in_the_checkout"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-private
     title: "Gitea is private to the machine and keeps its data"
     persona: admin
@@ -693,6 +728,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_gitea_is_private_to_the_machine_and_keeps_its_data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-cluster-address
     title: "The cluster address of Gitea stays"
     persona: admin
@@ -712,6 +748,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_cluster_address_of_gitea_stays"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-no-answer
     title: "A Gitea that does not answer is an error"
     persona: admin
@@ -731,6 +768,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_gitea_that_does_not_answer_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-cluster-down
     title: "Deleting the cluster keeps Gitea and the registry"
     persona: admin
@@ -742,14 +780,15 @@ features:
       login: admin
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
-      - "When `make cluster-down` runs"
+      - "When `make cluster-delete CONFIRM=marketplace` runs"
       - "Then it deletes the kind cluster and no container or volume of Gitea or the registry"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_gitea.py::test_deleting_the_cluster_keeps_gitea_and_the_registry"
+        - "tools/asdlc/tests/test_cluster.py::test_deleting_the_cluster_keeps_gitea_and_the_registry"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-password
     title: "The password is generated once and never shown"
     persona: admin
@@ -769,6 +808,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_password_is_generated_once_and_never_shown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-two-writers
     title: "Two writers at the same time lose nothing"
     persona: admin
@@ -788,6 +828,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_two_writers_at_the_same_time_lose_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-no-empty-commit
     title: "A write without a change makes no commit"
     persona: admin
@@ -807,6 +848,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_write_without_a_change_makes_no_commit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-foreign-host
     title: "A foreign host is refused"
     persona: admin
@@ -826,6 +868,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_foreign_host_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-mirror-once
     title: "The poller copies a new main once"
     persona: admin
@@ -845,6 +888,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_poller_copies_a_new_main_once"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-mirror-forward-only
     title: "The poller never rewrites the copy"
     persona: admin
@@ -864,6 +908,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_poller_never_rewrites_the_copy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-runner-scope
     title: "The runner is limited to one repository and one job"
     persona: admin
@@ -883,6 +928,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_runner_is_limited_to_one_repository_and_one_job"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-runner-path
     title: "The background programs find the toolchains"
     persona: admin
@@ -902,6 +948,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_background_programs_find_the_toolchains"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcp-runner-missing-program
     title: "A missing runner program is named"
     persona: admin
@@ -921,6 +968,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_missing_program_is_named"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-gitops-push-keeps-gitea-files
     title: "Publishing keeps the files that exist only in Gitea"
     persona: admin
@@ -940,6 +988,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_publishing_keeps_preview_and_release_files"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-release-content
     title: "A release names the services and the settings of one context"
     persona: admin
@@ -959,6 +1008,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_names_the_services_and_the_settings_of_one_context"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-release-together
     title: "Contexts released together are one commit"
     persona: admin
@@ -978,6 +1028,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_contexts_released_together_are_one_commit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-release-unknown
     title: "An unknown target changes nothing"
     persona: admin
@@ -997,6 +1048,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_an_unknown_target_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-settings-pinned
     title: "Changed settings reach only the context that is released"
     persona: admin
@@ -1016,6 +1068,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_changed_settings_reach_only_the_context_that_is_released"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-settings-revision
     title: "A release file does not count as a setting"
     persona: admin
@@ -1035,6 +1088,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_file_does_not_count_as_a_setting"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-settings-read
     title: "Release files are read at the head and settings at their revision"
     persona: admin
@@ -1052,8 +1106,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_release_files_are_read_at_the_head_and_settings_at_their_revision"
+        - "infra/gitops/tests/test_environments.py::test_release_files_are_read_at_the_head_and_settings_at_their_revision"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-namespace
     title: "Dev services run the released image inside their own namespace"
     persona: admin
@@ -1066,13 +1121,14 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When each service with settings for `dev` is rendered"
-      - "Then its containers run the tag of the release, every object is in `agora-dev`, and no address names another environment"
+      - "Then its containers and its migration Job run the tags of the release, every object is in `agora-dev`, and no address names another environment"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_dev_services_run_the_released_image_inside_their_own_namespace"
+        - "infra/gitops/tests/test_environments.py::test_dev_services_run_the_released_image_inside_their_own_namespace"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-stores
     title: "The stores of dev exist"
     persona: admin
@@ -1090,8 +1146,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_the_stores_of_dev_exist"
+        - "infra/gitops/tests/test_environments.py::test_the_stores_of_dev_exist"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-stores-kept
     title: "Removing a release file keeps the stores"
     persona: admin
@@ -1109,8 +1166,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_removing_a_release_file_keeps_the_stores"
+        - "infra/gitops/tests/test_environments.py::test_removing_a_release_file_keeps_the_stores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dev-key
     title: "The secrets of dev are named, not committed"
     persona: admin
@@ -1123,13 +1181,14 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When the services of `dev` that own a database are rendered"
-      - "Then the pod and the migration Job read a Secret of the cluster, and no file of `dev` holds a private key or a database address"
+      - "Then the pod and the migration Job each read their own Secret of the cluster, and no file of `dev` holds a private key or a database address"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_the_secrets_of_dev_are_named_not_committed"
+        - "infra/gitops/tests/test_environments.py::test_the_secrets_of_dev_are_named_not_committed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-exact
     title: "Healthy alone is not enough"
     persona: admin
@@ -1149,6 +1208,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_healthy_alone_is_not_enough"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-old-sync
     title: "A sync of an older release is stopped"
     persona: admin
@@ -1168,6 +1228,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_sync_of_an_older_release_is_stopped"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-own-sync
     title: "A running sync of this release is left alone"
     persona: admin
@@ -1187,6 +1248,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_running_sync_of_this_release_is_left_alone"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-wait-failure
     title: "A release that does not get healthy is stopped and is an error"
     persona: admin
@@ -1206,6 +1268,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-changed-only
     title: "Only changed services are tested and built"
     persona: admin
@@ -1225,6 +1288,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_only_changed_services_are_tested_and_built"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-dirty
     title: "Uncommitted code is refused"
     persona: admin
@@ -1244,6 +1308,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_uncommitted_code_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-red-tests
     title: "A failing test stops the release"
     persona: admin
@@ -1263,6 +1328,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_failing_test_stops_the_release"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-gate
     title: "The gate tests the named services"
     persona: admin
@@ -1282,6 +1348,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_the_gate_tests_the_named_services"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-retry
     title: "After a failed release the same code is tested and built again"
     persona: admin
@@ -1301,6 +1368,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_after_a_failed_release_the_same_code_is_tested_and_built_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-restore
     title: "A failed release returns to the last healthy one"
     persona: admin
@@ -1320,6 +1388,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_failed_release_returns_to_the_last_healthy_one"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-restore-first
     title: "A first release that fails has nothing to restore"
     persona: admin
@@ -1339,6 +1408,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_first_release_that_fails_has_nothing_to_restore"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-restore-migrations
     title: "A restore keeps new migrations only when they ran"
     persona: admin
@@ -1358,6 +1428,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_restore_keeps_new_migrations_only_when_they_ran"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-rollback
     title: "A rollback keeps the newest migrations"
     persona: admin
@@ -1377,6 +1448,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_keeps_the_newest_migrations"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-rollback-none
     title: "A rollback without an earlier release changes nothing"
     persona: admin
@@ -1396,6 +1468,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_without_an_earlier_release_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-wrong-ci-file-refused
     title: "A wrong ci file is refused"
     persona: admin
@@ -1415,6 +1488,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_wrong_ci_file_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-context-uses-another-context-refused
     title: "A context that uses another context is refused"
     persona: admin
@@ -1434,6 +1508,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_context_that_uses_another_context_is_refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-repository-passes-own-check
     title: "The repository passes its own check"
     persona: admin
@@ -1453,6 +1528,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_the_repository_passes_its_own_check"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-only-changed-contexts-are-released
     title: "Only changed contexts are released"
     persona: admin
@@ -1472,6 +1548,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_only_changed_contexts_are_released"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-manual-context-waits-form
     title: "A manual context waits for the form"
     persona: admin
@@ -1491,6 +1568,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_manual_context_waits_for_the_form"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-rolled-back-context-waits-newer-change
     title: "A rolled back context waits for a newer change"
     persona: admin
@@ -1510,6 +1588,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_rolled_back_or_failed_context_waits_for_a_newer_change"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-an-interrupted-release-started-again
     title: "An interrupted release is started again"
     persona: admin
@@ -1529,6 +1608,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_an_interrupted_release_is_started_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-one-failing-context-does-not-stop-others
     title: "One failing context does not stop the others"
     persona: admin
@@ -1548,6 +1628,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_one_failing_context_does_not_stop_the_others"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-without-environment-nothing-released
     title: "Without the environment nothing is released"
     persona: admin
@@ -1567,6 +1648,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_without_the_environment_nothing_is_released"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-merge-starts-one-automatic-run
     title: "A merge starts one automatic run"
     persona: admin
@@ -1586,6 +1668,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_one_automatic_run"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-form-stops-automatic-run-never-lost
     title: "A form stops the automatic run and is never lost"
     persona: admin
@@ -1597,14 +1680,15 @@ features:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the workflows `deploy` and `rollback` are read"
-      - "Then only their first job cancels the automatic run, the release job always runs and belongs to no group, and the last job is an automatic run"
+      - "When the workflows `deploy`, `rollback` and `switch` are read"
+      - "Then only their first job cancels the automatic run, the job that does the work always runs and belongs to no group, and the last job is an automatic run"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_form_stops_the_automatic_run_and_is_never_lost"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-form-offers-exactly-contexts-environment
     title: "A form offers exactly the contexts of the environment"
     persona: admin
@@ -1616,14 +1700,15 @@ features:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the lists of a form are compared with the settings of the environment"
-      - "Then they are equal, and no error can come from a field, because it reaches the command as an environment variable"
+      - "When the lists of a form are compared with the settings of the environments"
+      - "Then they are equal to all environments and to every context that runs in one of them, further contexts are an optional text, and every field reaches the command as an environment variable"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_form_offers_exactly_the_contexts_of_the_environment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-version-not-from-main
     title: "A version that is not from main is replaced"
     persona: admin
@@ -1643,6 +1728,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_version_that_is_not_from_main_is_replaced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-rollback-holds-change
     title: "A rollback also holds a change that was not released yet"
     persona: admin
@@ -1662,6 +1748,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_rollback_also_holds_a_change_that_was_not_released_yet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.ctxci-same-folder
     title: "A job works in the same folder each time"
     persona: admin
@@ -1681,6 +1768,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_job_works_in_the_same_folder_each_time"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-removed-release-file
     title: "A removed release file starts the history again"
     persona: admin
@@ -1700,6 +1788,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_removed_release_file_starts_the_history_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"
     persona: admin
@@ -1719,6 +1808,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_single_replica_deployment_on_a_single_writer_claim_is_recreated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.rdt-broker-data-on-claim
     title: "The broker data dir is on a claim"
     persona: admin
@@ -1738,6 +1828,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_redpanda_data_dir_is_on_a_claim_its_user_can_write"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.moc-modelserve-local-images
     title: "The modelserve images come from the local registry"
     persona: admin
@@ -1757,6 +1848,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_modelserve_runs_only_images_that_compose_builds"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.mci-third-party-images-pinned
     title: "No third-party image floats on latest"
     persona: admin
@@ -1776,6 +1868,7 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_no_third_party_image_floats"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lci-no-sh-dev-tcp
     title: "No healthcheck probes /dev/tcp through sh"
     persona: admin
@@ -1795,6 +1888,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_no_healthcheck_probes_dev_tcp_through_sh"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lci-qdrant-dependency-healthy
     title: "The qdrant dependency waits for health"
     persona: admin
@@ -1814,6 +1908,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_every_map_form_qdrant_dependency_waits_for_health"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.lci-compose-images-pinned
     title: "No compose infra image floats on latest"
     persona: admin
@@ -1833,21 +1928,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_no_infra_image_floats_on_latest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.lci-the-plain-stack-gives-search-the-model-server
-    title: "The plain stack gives search the model server"
-    persona: admin
-    priority: P2
-    entry_route: /
-    services: [search]
-    acceptance:
-      - "When the compose file is read"
-      - "Then `search` and `search-indexer` have the address of `modelserve` and wait until it is healthy, and the e2e overlay repeats neither"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_compose_lint.py::test_search_uses_the_model_server_of_the_plain_stack"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.go-sdk-a-grpc-service-with-the-value-set-probes-liveness-by-name
     title: "A gRPC service with the value set probes liveness by name"
     persona: admin
@@ -1867,6 +1948,7 @@ features:
       unit:
         - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_probes_liveness_by_name"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.go-sdk-the-default-render-matches-the-with-liveness-golden
     title: "The default render matches the with-liveness golden"
     persona: admin
@@ -1886,6 +1968,7 @@ features:
       unit:
         - "infra/gitops/tests/test_chart_render.py::test_default_render_matches_the_with_liveness_golden"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.go-sdk-an-http-service-ignores-the-value
     title: "An HTTP service ignores the value"
     persona: admin
@@ -1905,6 +1988,7 @@ features:
       unit:
         - "infra/gitops/tests/test_chart_render.py::test_http_service_ignores_the_liveness_service_value"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.dgsv1-grpc-service-renders-all-three-probes
     title: "gRPC service renders all three probes"
     persona: admin
@@ -2183,7 +2267,7 @@ features:
       - "A database service renders one PreSync migrate Job"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: covered by the e2e scenario ops/gitops_render.feature \"A database service renders a PreSync migrate job\" (same spec scenario under another title); exempt here."
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`. Not producible end to end."
 
   - id: gitops.dgsv1-every-database-service-renders-a-migrate-job-and-no-other-service-does
     title: "Every database service renders a migrate Job and no other service does"
@@ -2232,7 +2316,22 @@ features:
       - "The secret exists before the migrate Job runs (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_environments.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
+
+  - id: gitops.a3-the-serviceaccount-exists-before-the-migrate-job-runs
+    title: "The ServiceAccount exists before the migrate Job runs"
+    persona: admin
+    priority: P2
+    summary: "The ServiceAccount exists before the migrate Job runs"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The ServiceAccount exists before the migrate Job runs (unit-verified)"
+    tags: [ops, unit]
+    status: not-testable
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`. Not producible end to end."
 
   - id: gitops.dgsv1-a-failing-migrate-job-is-bounded-and-fails-the-sync
     title: "A failing migrate Job is bounded and fails the sync"
@@ -2262,7 +2361,7 @@ features:
       - "The migrate Job renders without an ExternalSecret (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_without_secrets`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by gitops.a3-migrate-job-without-a-secret-is-refused."
 
   - id: gitops.dgsv1-the-deployment-never-migrates-at-boot
     title: "The Deployment never migrates at boot"
@@ -2307,7 +2406,7 @@ features:
       - "A migrate service runs the service image (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by gitops.a3-compose-runs-the-migration-image."
 
   - id: gitops.dgsv1-a-go-service-waits-for-its-migration-and-no-removed-key-remains
     title: "A Go service waits for its migration and no removed key remains"
@@ -2585,7 +2684,7 @@ features:
       - "referral migrate up applies the embedded migrations (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: gitops.dgsv1-migrate-up-fails-on-an-unreachable-database-or-an-empty-database-url
     title: "migrate up fails on an unreachable database or an empty DATABASE_URL"
@@ -2600,7 +2699,7 @@ features:
       - "migrate up fails on an unreachable database or an empty DATABASE_URL (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: gitops.dgsv1-server-boot-never-migrates
     title: "Server boot never migrates"
@@ -2630,7 +2729,7 @@ features:
       - "The migrate Job and compose job run the service image (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by gitops.a3-compose-runs-the-migration-image and gitops.dgsv1-every-database-service-renders-a-migrate-job-and-no-other-service-does."
 
   - id: gitops.cdc-the-applicationset-serves-every-service-file
     title: "The ApplicationSet serves every service file"
@@ -2664,7 +2763,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the Helm sources of the `dev` and preview ApplicationSets are read"
-      - "Then none has `values` or `valuesObject`, the only parameters are the image tag and `migrate.tag` in `dev`, and every listed file that is not written per preview exists"
+      - "Then none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, and every listed file that is not written per preview exists"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2884,7 +2983,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `SERVICES` of `platform/postgres/postgres.yaml` is compared with the Go services that hold SQL migrations"
+      - "When `SERVICES` of `platform/postgres/postgres.yaml` is compared with the Go units that have a database"
       - "Then the two lists are equal"
     tags: [ops, unit]
     status: not-testable
@@ -3345,7 +3444,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When every service with `secrets.enabled` is rendered with secrets on"
-      - "Then the container and the migrate Job read the Secret `<name>-env`, and no ServiceAccount, Secret or resource of a secret operator is rendered"
+      - "Then the container reads the Secret `<name>-env`, the migrate Job reads `<name>-migrate`, and no Secret or resource of a secret operator is rendered"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -3365,12 +3464,12 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the secrets script runs on a cluster without Secrets, and again when they exist"
-      - "Then the first run creates exactly the Secrets that the services of `dev` read, each with the keys that `secrets.keys` names, the second creates none, and no value is printed"
+      - "Then the first run creates `postgres-passwords` and exactly the Secrets that the services of `dev` read, each with the keys it needs, the second creates none, and no value is printed"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_the_secrets_of_dev_are_generated_once"
+        - "infra/gitops/tests/test_environments.py::test_the_secrets_of_dev_are_generated_once"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.kept-manifests-not-deployed
@@ -3431,4 +3530,2404 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_e2e_preview_manifests.py::test_flipt_serves_both_ports_in_any_namespace_and_keeps_its_flags"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-pod-cannot-read-the-migration-credential
+    title: "The pod cannot read the migration credential"
+    persona: admin
+    priority: P1
+    summary: "The pod cannot read the migration credential"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the Deployment and the Job of every database service are compared"
+      - "Then they share no Secret and no ServiceAccount, and the Job mounts no token"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_migrate_job_never_shares_a_credential_with_the_pod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-migrate-job-without-a-secret-is-refused
+    title: "A migrate Job without a Secret is refused"
+    persona: admin
+    priority: P1
+    summary: "A migrate Job without a Secret is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the chart is rendered with `migrate.enabled=true` and `secrets.enabled=false`"
+      - "Then rendering fails and names the setting"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_a_migrate_job_without_a_secret_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-new-sql-restarts-no-pod
+    title: "New SQL starts the Job and restarts no pod"
+    persona: admin
+    priority: P1
+    summary: "New SQL starts the Job and restarts no pod"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When only the tag of the migration image changes"
+      - "Then the annotation of the Deployment object changes and its pod template does not"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_a_new_migration_image_changes_only_the_deployment_object"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-one-bootstrap
+    title: "The two bootstrap scripts are the same"
+    persona: admin
+    priority: P1
+    summary: "The two bootstrap scripts are the same"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the script of compose and the one in the Postgres manifest are compared without their head"
+      - "Then they are equal, and neither misses a unit"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_compose_and_the_cluster_share_one_bootstrap"
+        - "infra/gitops/tests/test_dev_environment.py::test_the_server_and_the_job_run_the_script_with_the_mounted_passwords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-no-database-password-in-git
+    title: "No database password is committed for the cluster"
+    persona: admin
+    priority: P1
+    summary: "No database password is committed for the cluster"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the manifests of the cluster are read"
+      - "Then none holds a database password or an address with one"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_no_manifest_holds_a_database_password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-database-secrets-are-generated
+    title: "Every namespace gets its own database passwords"
+    persona: admin
+    priority: P1
+    summary: "Every namespace gets its own database passwords"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When `infra/cluster/db-secrets.sh` runs for two namespaces, again after a key was lost, and with an unknown service"
+      - "Then each namespace has its own random passwords and addresses, only what is missing is added, no value is printed or passed as an argument, and the wrong call creates nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_a_namespace_gets_its_own_database_passwords"
+        - "infra/gitops/tests/test_dev_environment.py::test_only_missing_secrets_and_keys_are_added"
+        - "infra/gitops/tests/test_dev_environment.py::test_a_wrong_call_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-previews-read-generated-secrets
+    title: "Previews read the generated Secrets"
+    persona: admin
+    priority: P1
+    summary: "Previews read the generated Secrets"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When every service is rendered as a preview"
+      - "Then the pod and the Job of a database service each read their Secret, no other service reads one, and no database address is rendered"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_only_database_services_read_a_secret"
+        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_the_file_of_the_preview_sets_the_images_and_no_policy_is_rendered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-compose-runs-the-migration-image
+    title: "A migrate service runs the migration image of its context"
+    persona: admin
+    priority: P1
+    summary: "A migrate service runs the migration image of its context"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the `<svc>-migrate` blocks of `infra/compose/services.yaml` are read"
+      - "Then each has the image and the build of its context, the name of the unit as its command, only `DATABASE_URL` and no volume"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_go_services.py::test_a_migrate_service_runs_the_migration_image_of_its_context"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-compose-logins-differ
+    title: "A service and its migrate job use different logins"
+    persona: admin
+    priority: P1
+    summary: "A service and its migrate job use different logins"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the `DATABASE_URL` of each service and of its migrate job are compared"
+      - "Then the service logs in as `<svc>_app` and never as the migrator, and both name the same database"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_go_services.py::test_a_service_and_its_migrate_job_use_different_logins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-password-never-in-a-process-list
+    title: "A password never shows in a process list"
+    persona: admin
+    priority: P1
+    summary: "A password never shows in a process list"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the commands of both bootstrap scripts are read"
+      - "Then no password is an argument of `psql`; each one is passed in the environment of the call"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_no_password_is_an_argument_of_a_command"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-password-job-is-not-root
+    title: "The Job that sets the passwords does not run as root"
+    persona: admin
+    priority: P1
+    summary: "The Job that sets the passwords does not run as root"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the Job `postgres-users` is read"
+      - "Then it runs as the user `postgres` without privilege escalation, and neither it nor the server mounts a token"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_the_job_that_sets_the_passwords_does_not_run_as_root"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-rollback-does-not-undo-sql
+    title: "A rollback does not undo SQL"
+    persona: admin
+    priority: P1
+    summary: "A rollback does not undo SQL"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the healthy release before the current one differs only in its migration image"
+      - "Then the command fails, says that only the SQL differs, and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_past_new_sql_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a3-rollback-after-a-restore
+    title: "A rollback after a restore goes to the release before it"
+    persona: admin
+    priority: P1
+    summary: "A rollback after a restore goes to the release before it"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a failed release was replaced by the last healthy one and the context is rolled back"
+      - "Then it runs the images of the release before the restored one, and its migration image stays the newest"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_after_a_restore_goes_to_the_release_before_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-every-environment-folder-is-complete
+    title: "Every environment folder is complete"
+    persona: admin
+    priority: P1
+    summary: "Every environment folder is complete"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the folders of `infra/gitops/envs` are read"
+      - "Then each has the four parts, `running` is true or false, every store is a manifest of `infra/gitops/platform`, and every service has a file in `services/`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_every_environment_folder_is_complete"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-the-template-names-no-environment
+    title: "The template names no environment"
+    persona: admin
+    priority: P1
+    summary: "The template names no environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the ApplicationSets, the root Application and the Makefile of the cluster are read"
+      - "Then none of them names an environment, and the name and the namespace of every Application come from the folder"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_the_template_names_no_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-no-rendered-object-names-another-environment
+    title: "No rendered object names another environment"
+    persona: admin
+    priority: P1
+    summary: "No rendered object names another environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When every service file and every store is rendered for each environment"
+      - "Then every object is in `agora-<env>`, no value names the namespace of another environment, and none names the old stack except the shared default host of the buyer app in `buyer` and `notification` while they run in no environment"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_no_rendered_object_names_another_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-hosts-belong-to-the-environment-and-use-https
+    title: "Hosts belong to the environment and use https"
+    persona: admin
+    priority: P1
+    summary: "Hosts belong to the environment and use https"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the services of an environment are rendered"
+      - "Then every public address ends with `<env>.localtest.me`, and every ingress redirects to https"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_public_hosts_belong_to_the_environment_and_use_https"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-an-unknown-environment-gets-no-secrets
+    title: "An unknown environment gets no secrets"
+    persona: admin
+    priority: P1
+    summary: "An unknown environment gets no secrets"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the secrets script runs without an environment, for the folder of the previews, or for a folder that does not exist"
+      - "Then it fails and creates nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_an_unknown_environment_gets_no_secrets"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-the-state-is-read-at-the-head
+    title: "The state is read at the head"
+    persona: admin
+    priority: P1
+    summary: "The state is read at the head"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the ApplicationSets are read"
+      - "Then the state file is read on `main`, its value reaches every Application as the Helm parameter `running`, and no source names `main`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_the_state_is_read_at_the_head_and_passed_as_a_boolean"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-service-of-an-environment-that-is-off-has-no-pod
+    title: "A service of an environment that is off has no pod"
+    persona: admin
+    priority: P1
+    summary: "A service of an environment that is off has no pod"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When every service is rendered with `running` false"
+      - "Then its Deployment has 0 replicas, with autoscaling too, and no Job or autoscaler is rendered"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_chart_render.py::test_a_service_that_does_not_run_has_no_pod_no_job_and_no_autoscaler"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-stores-of-an-environment-that-is-off-keep-their-data
+    title: "Stores of an environment that is off keep their data"
+    persona: admin
+    priority: P1
+    summary: "Stores of an environment that is off keep their data"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the stores are rendered with `running` false"
+      - "Then every Deployment has 0 replicas, no Job is left, and every other object is unchanged"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_stores_that_do_not_run_keep_everything_but_pods_and_jobs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-running-stores-are-the-raw-manifests
+    title: "Running stores are the raw manifests"
+    persona: admin
+    priority: P1
+    summary: "Running stores are the raw manifests"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the stores are rendered with `running` true"
+      - "Then the objects equal the raw files, which the previews read directly"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_running_stores_are_the_raw_manifests"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-an-unknown-store-is-refused
+    title: "An unknown store is refused"
+    persona: admin
+    priority: P1
+    summary: "An unknown store is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a store without a manifest is listed"
+      - "Then rendering fails and names it"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_an_unknown_store_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-new-sql-releases-a-new-migration-image
+    title: "New SQL releases a new migration image"
+    persona: admin
+    priority: P1
+    summary: "New SQL releases a new migration image"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When only a migration of `promotion` changes"
+      - "Then `promotion` gets a new migration image and keeps its service image, `referral` keeps both, and the image is built once"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_an_sql_change_releases_a_new_migration_image"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-the-same-code-gives-the-same-image
+    title: "The same code gives the same image"
+    persona: admin
+    priority: P1
+    summary: "The same code gives the same image"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a Go service is built again and only SQL, or nothing, has changed, or a migration image is built again from the same runner and SQL"
+      - "Then the image has the same tag as before"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_same_code_gives_the_same_image"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-release-waits-for-its-migration-image
+    title: "A release waits for its migration image"
+    persona: admin
+    priority: P1
+    summary: "A release waits for its migration image"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When only the migration image changes and the old Application is still Synced and Healthy"
+      - "Then the release is not marked `healthy` until the Application names the new migration image"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_waits_for_its_migration_image"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-missing-secret-stops-the-release
+    title: "A missing secret stops the release"
+    persona: admin
+    priority: P1
+    summary: "A missing secret stops the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the secrets script fails"
+      - "Then nothing is tested, built or written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_missing_secret_stops_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-key-that-nobody-can-generate-is-named
+    title: "A key that nobody can generate is named"
+    persona: admin
+    priority: P1
+    summary: "A key that nobody can generate is named"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the settings name two keys that the script cannot generate, and later one of them was added by hand"
+      - "Then the script fails and names both without creating a key of a service, and then names only the other one"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_key_that_nobody_can_generate_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-only-dev-has-a-seeded-admin
+    title: "Only dev has a seeded admin"
+    persona: admin
+    priority: P1
+    summary: "Only dev has a seeded admin"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the settings of all environments are read"
+      - "Then only `identity` in `dev` names the keys of the seed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_only_dev_has_a_seeded_admin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-web-app-is-built-with-the-addresses-of-its-environment
+    title: "A web app is built with the addresses of its environment"
+    persona: admin
+    priority: P1
+    summary: "A web app is built with the addresses of its environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a Go service and a web app are built together"
+      - "Then the web app uses its own Dockerfile and gets every `NEXT_PUBLIC_*` value from the settings of the environment"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_web_app_is_built_with_the_addresses_of_its_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-web-app-without-an-address-is-refused
+    title: "A web app without an address is refused"
+    persona: admin
+    priority: P1
+    summary: "A web app without an address is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the Dockerfile takes an address that the settings do not hold"
+      - "Then the run names it, and nothing is tested, built or written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_web_app_without_an_address_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-changed-address-builds-only-the-web-app-again
+    title: "A changed address builds only the web app again"
+    persona: admin
+    priority: P1
+    summary: "A changed address builds only the web app again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the settings of a web app and of a Go service change"
+      - "Then the web app is built again and the Go service keeps its image"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_changed_address_builds_only_the_web_app_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-a-python-service-is-refused
+    title: "A Python service is refused"
+    persona: admin
+    priority: P1
+    summary: "A Python service is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a release holds a changed Python service"
+      - "Then the run fails and names the kind"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_python_service_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-postgres-data-is-not-lost-with-its-pod
+    title: "Postgres data is not lost with its pod"
+    persona: admin
+    priority: P1
+    summary: "Postgres data is not lost with its pod"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the manifest of Postgres is read"
+      - "Then the data folder is on a claim of the same manifest and not on a volume of the pod, and the strategy is `Recreate`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_postgres_keeps_its_data_on_a_claim"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a6-the-migrate-job-waits-for-the-database
+    title: "The migrate Job waits for the database"
+    persona: admin
+    priority: P1
+    summary: "The migrate Job waits for the database"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the Job of every database service is rendered"
+      - "Then its only init container asks Postgres of the own namespace until it answers, reads no Secret, and does not run as root"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_chart_render.py::test_the_migrate_job_waits_for_the_database"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-caller-before-provider
+    title: "A caller before its provider is refused"
+    persona: admin
+    priority: P1
+    summary: "A caller before its provider is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a context moves to a commit with other contracts of a unit it calls, and the context of that unit stays"
+      - "Then the pair is refused, and the message names caller, provider, package, both commits and the context to add"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_caller_before_its_provider_is_refused_and_the_provider_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-provider-before-caller
+    title: "A provider before its caller is refused"
+    persona: admin
+    priority: P1
+    summary: "A provider before its caller is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a context moves to a commit with other contracts of its own, and its callers stay"
+      - "Then each calling context is named, and the gateway counts as a caller"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_provider_before_its_caller_is_refused_and_the_caller_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-equal-contracts
+    title: "Equal contracts pass"
+    persona: admin
+    priority: P1
+    summary: "Equal contracts pass"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When only code or tests differ between the two commits"
+      - "Then nothing is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_equal_contracts_are_accepted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-unrelated-change
+    title: "A change that the moved context does not use passes"
+    persona: admin
+    priority: P1
+    summary: "A change that the moved context does not use passes"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the contracts of a unit differ that the moved context neither is nor calls"
+      - "Then nothing is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_change_that_no_moved_context_uses_passes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-group
+    title: "A group passes at one commit only"
+    persona: admin
+    priority: P1
+    summary: "A group passes at one commit only"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a caller and its provider move together"
+      - "Then they pass at the same commit, and with different contracts at two commits the message asks for one commit"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_contexts_that_move_together_pass_at_one_commit_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-no-partner
+    title: "What does not run is no partner"
+    persona: admin
+    priority: P1
+    summary: "What does not run is no partner"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a called context, or one service of it, does not run in the environment"
+      - "Then it is not compared"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_what_does_not_run_in_the_environment_is_no_partner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-common-messages
+    title: "A change of the common messages counts for every provider"
+    persona: admin
+    priority: P1
+    summary: "A change of the common messages counts for every provider"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When `platform/common` differs between the two commits"
+      - "Then each pair with a provider of a contract package is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_change_of_the_common_messages_counts_for_every_provider"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-second-package
+    title: "Every package of a provider counts"
+    persona: admin
+    priority: P1
+    summary: "Every package of a provider counts"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a unit serves two packages and only the second one differs"
+      - "Then the pair is refused and the package is named"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_every_package_of_a_provider_counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-missing-commit
+    title: "A missing commit is an error"
+    persona: admin
+    priority: P1
+    summary: "A missing commit is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a commit of a moved or a running context is not in the checkout"
+      - "Then the check fails and names the commit and the context"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_missing_commit_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-unknown-context
+    title: "An unknown context is an error"
+    persona: admin
+    priority: P1
+    summary: "An unknown context is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a name is no context of `units.yaml` at its commit"
+      - "Then the check fails and names it"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_an_unknown_context_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-context-names
+    title: "Contexts have the names of the release files"
+    persona: admin
+    priority: P1
+    summary: "Contexts have the names of the release files"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the names of the check are compared with the releases of `deploy.py`"
+      - "Then they are equal"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_contexts_have_the_names_of_the_release_files"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-every-package
+    title: "Every package has a known provider"
+    persona: admin
+    priority: P1
+    summary: "Every package has a known provider"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the packages of the contracts are compared with the services that the code registers"
+      - "Then each package except `common` and `events` has exactly the providers that serve it, and a new package without one fails the test"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_every_package_has_the_providers_that_serve_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-publishing-keeps-the-state-of-an-environment
+    title: "Publishing keeps the state of an environment"
+    persona: admin
+    priority: P1
+    summary: "Publishing keeps the state of an environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the state in Gitea differs from the one of the repository, and the repository is published"
+      - "Then the state in Gitea stays, a new environment gets the value of the repository, and the state of a folder that the repository no longer has is removed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_publishing_keeps_the_state_of_an_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-switch-does-not-count-as-a-setting
+    title: "A switch does not count as a setting"
+    persona: admin
+    priority: P1
+    summary: "A switch does not count as a setting"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an environment is switched between two releases without a change of the settings"
+      - "Then both releases name the same commit of the settings"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_switch_does_not_count_as_a_setting"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-on-waits-until-everything-is-healthy
+    title: "Switching on waits until everything is healthy"
+    persona: admin
+    priority: P1
+    summary: "Switching on waits until everything is healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an environment is switched on"
+      - "Then one commit changes the state, the command waits for the stores and every released service, and it fails with the name of one that does not get healthy"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_waits_until_everything_is_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-off-waits-until-no-pod-runs
+    title: "Switching off waits until no pod runs"
+    persona: admin
+    priority: P1
+    summary: "Switching off waits until no pod runs"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an environment is switched off"
+      - "Then the command waits until every Application is synced as off and no pod runs, pods of finished Jobs do not count, and it fails with the name of a pod that does not stop"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_waits_until_no_pod_runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-off-is-refused-while-a-release-is-pending
+    title: "Switching off is refused while a release is pending"
+    persona: admin
+    priority: P1
+    summary: "Switching off is refused while a release is pending"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When one release of the environment is `pending`"
+      - "Then switching off fails, names the context, and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_is_refused_while_a_release_is_pending"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-wrong-switch-changes-nothing
+    title: "A wrong switch changes nothing"
+    persona: admin
+    priority: P1
+    summary: "A wrong switch changes nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment is unknown, or the switch is combined with a context or a rollback"
+      - "Then the command fails and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_wrong_switch_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-switches-its-environment-on-first
+    title: "A release switches its environment on first"
+    persona: admin
+    priority: P1
+    summary: "A release switches its environment on first"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a context is deployed or rolled back in an environment that is off"
+      - "Then the state is committed, then the stores get healthy, and only then the release is written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_switches_its_environment_on_and_waits_for_the_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-stores-that-do-not-start-stop-the-release
+    title: "Stores that do not start stop the release"
+    persona: admin
+    priority: P1
+    summary: "Stores that do not start stop the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment was off and its stores do not get healthy"
+      - "Then the run fails with the reason, and no release is written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_stores_that_do_not_start_stop_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-is-not-healthy-while-its-environment-is-off
+    title: "A release is not healthy while its environment is off"
+    persona: admin
+    priority: P1
+    summary: "A release is not healthy while its environment is off"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the Application of a release is Synced and Healthy with `running` false"
+      - "Then the release does not count as done"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_is_not_healthy_while_its_environment_is_off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-into-an-environment-that-was-switched-off-is-not-written
+    title: "A release into an environment that was switched off is not written"
+    persona: admin
+    priority: P1
+    summary: "A release into an environment that was switched off is not written"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When somebody switches the environment off after the run looked at it"
+      - "Then the write of the release fails, and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_is_not_written_into_an_environment_that_is_off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-an-automatic-run-leaves-an-environment-that-is-off-alone
+    title: "An automatic run leaves an environment that is off alone"
+    persona: admin
+    priority: P1
+    summary: "An automatic run leaves an environment that is off alone"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a merge changed a context and the environment is off"
+      - "Then the automatic run says so, ends without an error and releases nothing, and the first run after the switch releases the change"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_leaves_an_environment_that_is_off_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-staging-is-strict
+    title: "Staging is strict"
+    persona: admin
+    priority: P1
+    summary: "Staging is strict"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the services of `staging` are rendered"
+      - "Then they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_seed_and_no_mock_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-the-stores-of-an-environment-keep-their-data-on-claims
+    title: "The stores of an environment keep their data on claims"
+    persona: admin
+    priority: P1
+    summary: "The stores of an environment keep their data on claims"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the stores of each environment are rendered"
+      - "Then each one mounts a claim of its own manifest, and none keeps data in a volume of the pod"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_the_stores_of_an_environment_keep_their_data_on_claims"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-pod-uses-only-secrets-of-its-own-environment
+    title: "A pod uses only Secrets of its own environment"
+    persona: admin
+    priority: P1
+    summary: "A pod uses only Secrets of its own environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the services and stores of every environment are rendered, and the Secrets of every environment are generated"
+      - "Then every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_pod_uses_only_secrets_of_its_own_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-staging-shares-no-secret-with-dev
+    title: "Staging shares no secret with dev"
+    persona: admin
+    priority: P1
+    summary: "Staging shares no secret with dev"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the secrets script runs for `dev` and for `staging`"
+      - "Then no value of `staging` equals a value of `dev`, and `staging` has no key of the seed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_shares_no_secret_with_dev"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-staging-is-never-released-automatically
+    title: "Staging is never released automatically"
+    persona: admin
+    priority: P1
+    summary: "Staging is never released automatically"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a `ci.yaml` says `auto` for `staging`, or an automatic run is started for it"
+      - "Then both are refused, and nothing is released"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_staging_is_never_released_automatically"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-every-environment-has-the-settings-its-services-require
+    title: "Every environment has the settings its services require"
+    persona: admin
+    priority: P1
+    summary: "Every environment has the settings its services require"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the code of every Go service of every environment is compared with its settings"
+      - "Then no key is missing, and the settings that the check reads are those that the chart renders"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_every_environment_has_the_settings_its_services_require"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-missing-setting-is-named
+    title: "A missing setting is named"
+    persona: admin
+    priority: P1
+    summary: "A missing setting is named"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the gateway of `staging` reads no Secret, or an address that `identity` requires is removed or empty"
+      - "Then the check names exactly that key"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_missing_setting_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-key-of-the-strict-mode-counts-only-in-a-strict-environment
+    title: "A key of the strict mode counts only in a strict environment"
+    persona: admin
+    priority: P1
+    summary: "A key of the strict mode counts only in a strict environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the gateway has no `LOG_KEY_FP_SECRET`"
+      - "Then it is missing in `staging` and not in `dev`, which has a local default"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_key_of_the_strict_mode_counts_only_in_a_strict_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-no-settings-file-holds-a-value-of-a-secret-key
+    title: "No settings file holds a value of a secret key"
+    persona: admin
+    priority: P1
+    summary: "No settings file holds a value of a secret key"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When every settings file of services and environments is read"
+      - "Then none sets a secret key, or a key that `secrets.keys` or `secrets.extraKeys` names"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_config_agreement.py::test_no_settings_file_holds_a_value_of_a_secret_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-missing-setting-stops-the-release
+    title: "A missing setting stops the release"
+    persona: admin
+    priority: P1
+    summary: "A missing setting stops the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a context is released and one of its services misses a key"
+      - "Then the run names the service and the key, and no Secret, test, build or commit is made"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_missing_setting_stops_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-context-is-refused-while-the-stores-are-not-healthy
+    title: "A context is refused while the stores are not healthy"
+    persona: admin
+    priority: P1
+    summary: "A context is refused while the stores are not healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the stores were never released, they are not Healthy, or their `pending` release does not get healthy"
+      - "Then a deploy and a rollback of a context fail with the reason, and nothing is tested, built or written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_context_is_refused_while_the_stores_are_not_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-the-switch-form-offers-every-environment
+    title: "The switch form offers every environment"
+    persona: admin
+    priority: P1
+    summary: "The switch form offers every environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the form `switch` is read"
+      - "Then it offers all environments, the values on and off as text, and passes both to `deploy.py` as environment variables"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_the_switch_form_offers_every_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-off-is-refused-until-a-restore-is-done
+    title: "Switching off is refused until a restore is done"
+    persona: admin
+    priority: P1
+    summary: "Switching off is refused until a restore is done"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a release failed and the last healthy one is written back"
+      - "Then the restored release is `pending` and switching off is refused until it runs, and it stays `pending` when it does not get healthy"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_is_refused_until_a_restore_is_done"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-waits-for-stores-that-somebody-else-switched-on
+    title: "A release waits for stores that somebody else switched on"
+    persona: admin
+    priority: P1
+    summary: "A release waits for stores that somebody else switched on"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment was off when a deploy started, and somebody switched it on during the tests"
+      - "Then the deploy waits for the stores before it writes the release, and writes none when they do not get healthy"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_waits_for_stores_that_somebody_else_switched_on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-an-automatic-run-does-not-switch-an-environment-on-again
+    title: "An automatic run does not switch an environment on again"
+    persona: admin
+    priority: P1
+    summary: "An automatic run does not switch an environment on again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When somebody switches the environment off while an automatic run tests a context"
+      - "Then the environment stays off, neither this context nor a later one is released, and the run ends without an error"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_does_not_switch_an_environment_on_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-pending-release-of-the-stores-counts-when-they-are-healthy
+    title: "A pending release of the stores counts when they are healthy"
+    persona: admin
+    priority: P1
+    summary: "A pending release of the stores counts when they are healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a cancelled run left the release `platform` as `pending`, and its stores are Healthy or get so in time"
+      - "Then a rollback of a context is done"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_pending_release_of_the_stores_counts_when_they_are_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-a-changed-comment-is-no-difference
+    title: "A changed comment is no difference"
+    persona: admin
+    priority: P1
+    summary: "A changed comment is no difference"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When two commits differ in the comments, spaces or line breaks of a `.proto` file, and then in a number or a text value of it"
+      - "Then the first pair passes and the second is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_changed_comment_is_no_other_contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-promotion-copies-the-healthy-release-of-dev
+    title: "A promotion copies the healthy release of dev"
+    persona: admin
+    priority: P1
+    summary: "A promotion copies the healthy release of dev"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a context is released to `staging`"
+      - "Then its release file gets the commit, settings revision, image tags and migration tags of `dev`, first `pending` and then `healthy`; nothing is tested or built, and no other release file changes"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_copies_the_healthy_release_of_dev"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-only-a-release-that-got-healthy-in-dev-is-promoted
+    title: "Only a release that got healthy in dev is promoted"
+    persona: admin
+    priority: P1
+    summary: "Only a release that got healthy in dev is promoted"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the newest release in `dev` is `pending`, or a context has no healthy release there"
+      - "Then the newest healthy one is promoted in the first case, and the call is refused with the names of the contexts in the second"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_only_a_release_that_got_healthy_in_dev_is_promoted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-promotion-uses-the-settings-of-the-promoted-release
+    title: "A promotion uses the settings of the promoted release"
+    persona: admin
+    priority: P1
+    summary: "A promotion uses the settings of the promoted release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a setting of `staging` changes on `main` after the release in `dev`"
+      - "Then a promotion does not use it until the context is released in `dev` again, and a context without settings in the promoted commit is refused with that next step"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_uses_the_settings_of_the_promoted_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-promotion-checks-the-settings-and-secrets-of-the-promoted-code
+    title: "A promotion checks the settings and secrets of the promoted code"
+    persona: admin
+    priority: P1
+    summary: "A promotion checks the settings and secrets of the promoted code"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the promoted commit requires a key that `staging` does not give"
+      - "Then the run names the service, the key, the commit and the release in `dev` that is needed, and writes nothing, and the code of the promoted commit is read, not the one of the checkout"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_checks_the_settings_and_secrets_of_the_promoted_code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-promotion-needs-the-commit-in-the-checkout
+    title: "A promotion needs the commit in the checkout"
+    persona: admin
+    priority: P1
+    summary: "A promotion needs the commit in the checkout"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the promoted commit is not in the checkout"
+      - "Then the run fails and names the commit"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_needs_the_commit_in_the_checkout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-web-app-is-not-promoted
+    title: "A web app is not promoted"
+    persona: admin
+    priority: P1
+    summary: "A web app is not promoted"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a web app has settings in `staging`"
+      - "Then its promotion is refused with the reason"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_web_app_is_not_promoted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-the-stores-of-staging-are-released-from-main-and-alone
+    title: "The stores of staging are released from main and alone"
+    persona: admin
+    priority: P1
+    summary: "The stores of staging are released from main and alone"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When `platform` is released to `staging`"
+      - "Then it gets the commit of the checkout, and a call that also names a context is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_stores_of_staging_are_released_from_main_and_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-failed-promotion-restores-the-group
+    title: "A failed promotion restores the group"
+    persona: admin
+    priority: P1
+    summary: "A failed promotion restores the group"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When one service of two promoted contexts does not get healthy"
+      - "Then one commit restores both contexts in `staging`, the run fails with the reason, and `dev` does not change"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_failed_promotion_restores_the_group"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-promotion-switches-staging-on
+    title: "A promotion switches staging on"
+    persona: admin
+    priority: P1
+    summary: "A promotion switches staging on"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When `staging` is off"
+      - "Then the environment is switched on and its stores get healthy before the release is written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_switches_staging_on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-promotion-of-a-caller-before-its-provider-is-refused
+    title: "A promotion of a caller before its provider is refused"
+    persona: admin
+    priority: P1
+    summary: "A promotion of a caller before its provider is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When `edge` is promoted after the contracts of two units it calls changed"
+      - "Then one message names both providers and the call with their contexts, nothing is written, and that call is one commit"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_of_a_caller_before_its_provider_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-contexts-that-run-in-dev-with-other-contracts-need-one-commit
+    title: "Contexts that run in dev with other contracts need one commit"
+    persona: admin
+    priority: P1
+    summary: "Contexts that run in dev with other contracts need one commit"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When two contexts are promoted together, and their releases in `dev` have different contracts"
+      - "Then the call is refused and asks to release them in `dev` in one call first"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_contexts_that_run_in_dev_with_other_contracts_need_one_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-rollback-names-the-contexts-that-must-go-back-too
+    title: "A rollback names the contexts that must go back too"
+    persona: admin
+    priority: P1
+    summary: "A rollback names the contexts that must go back too"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a context of `staging` is rolled back past a change of the contracts"
+      - "Then the rollback is refused and names the contexts, together they go back as one commit, and `dev` does not change"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_names_the_contexts_that_must_go_back_too"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-dev-is-not-compared
+    title: "Dev is not compared"
+    persona: admin
+    priority: P1
+    summary: "Dev is not compared"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a context is released to `dev` after the contracts of a unit it calls changed"
+      - "Then the contracts are not compared"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_dev_is_not_compared"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-failed-migration-names-its-database-and-version
+    title: "A failed migration names its database and version"
+    persona: admin
+    priority: P1
+    summary: "A failed migration names its database and version"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a release or a promotion fails and the database is dirty"
+      - "Then the message names database and version and the runbook, also when the restore fails, the state is read before the restore, and the restored release keeps the old migration image"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_failed_migration_names_its_database_and_version"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-first-release-with-a-failed-migration-names-it-too
+    title: "A first release with a failed migration names it too"
+    persona: admin
+    priority: P1
+    summary: "A first release with a failed migration names it too"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the first release of a context fails in its migration"
+      - "Then the message names database and version beside the missing earlier release"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_first_release_with_a_failed_migration_names_it_too"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-dirty-database-stops-a-release-before-its-tests
+    title: "A dirty database stops a release before its tests"
+    persona: admin
+    priority: P1
+    summary: "A dirty database stops a release before its tests"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When one database of the call is dirty, still in a migration, or gives no answer"
+      - "Then a release, a promotion and a rollback stop with that reason, and nothing is tested, built or written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_dirty_database_stops_a_release_before_its_tests"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-dirty-database-of-an-environment-that-was-off-stops-the-release
+    title: "A dirty database of an environment that was off stops the release"
+    persona: admin
+    priority: P1
+    summary: "A dirty database of an environment that was off stops the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the environment is off, the database is dirty, and a release, a promotion or a rollback is started"
+      - "Then the environment is switched on, the state is read, and nothing is released"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_dirty_database_of_an_environment_that_was_off_stops_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-the-first-release-of-the-stores-has-no-known-database
+    title: "The first release of the stores has no known database"
+    persona: admin
+    priority: P1
+    summary: "The first release of the stores has no known database"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the stores are released in the same call for the first time"
+      - "Then the missing answer does not stop the call"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_first_release_of_the_stores_has_no_known_database"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-the-state-of-a-migration-is-only-read
+    title: "The state of a migration is only read"
+    persona: admin
+    priority: P1
+    summary: "The state of a migration is only read"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the state is asked"
+      - "Then one `SELECT` runs in the Postgres pod of the environment, and an error or an odd answer is not known"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_state_of_a_migration_is_only_read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-running-migration-is-not-cut-off
+    title: "A running migration is not cut off"
+    persona: admin
+    priority: P1
+    summary: "A running migration is not cut off"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the waiting time of `deploy.py` ends while a migration Job still runs"
+      - "Then it waits longer, up to the time limit of the Job, and stops the sync only after that"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_running_migration_is_not_cut_off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-migration-that-is-refused-again-does-not-run
+    title: "A migration that is refused again does not run"
+    persona: admin
+    priority: P1
+    summary: "A migration that is refused again does not run"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the waiting time of `deploy.py` ends while a migration Job is active, and its log says that the database is already dirty"
+      - "Then the Job does not count as running and is not waited for; an active Job whose log is empty or holds anything else still counts"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_migration_that_is_refused_again_does_not_run"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-migration-may-run-as-long-as-its-job
+    title: "A migration may run as long as its Job"
+    persona: admin
+    priority: P1
+    summary: "A migration may run as long as its Job"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the limit of `deploy.py` is compared with the one of the chart"
+      - "Then it is not shorter"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_migration_may_run_as_long_as_its_job"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-further-contexts-are-checked-names
+    title: "Further contexts are checked names"
+    persona: admin
+    priority: P1
+    summary: "Further contexts are checked names"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the text for further contexts holds names, nothing, an option, shell code or a path"
+      - "Then the names join the context of the form without doubles, and everything that is no context is refused by name"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_further_contexts_are_checked_names"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-version-that-dev-rolled-away-from-is-not-promoted
+    title: "A version that dev rolled away from is not promoted"
+    persona: admin
+    priority: P1
+    summary: "A version that dev rolled away from is not promoted"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a rollback in `dev` did not get healthy, also when a later release there was cut off"
+      - "Then a promotion is refused and names the release in `dev` that is needed; after a restore that did not get healthy, the healthy release it restores is still promoted"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_version_that_dev_rolled_away_from_is_not_promoted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-group-that-was-cut-off-stays-together
+    title: "A group that was cut off stays together"
+    persona: admin
+    priority: P1
+    summary: "A group that was cut off stays together"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a promotion of two contexts was cut off, and then only one of them, or a third one, is promoted or rolled back"
+      - "Then the call is refused with the call that names the pending contexts too, and that call finishes the group or restores all of it"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_group_that_was_cut_off_stays_together"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-failed-group-removes-a-context-that-was-never-healthy
+    title: "A failed group removes a context that was never healthy"
+    persona: admin
+    priority: P1
+    summary: "A failed group removes a context that was never healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a context with a healthy release and one without are released together, and a service does not get healthy"
+      - "Then one commit restores the first and removes the release file of the second, the message names both, and the second can be released again"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_failed_group_removes_a_context_that_was_never_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-stores-that-were-never-healthy-are-not-removed
+    title: "Stores that were never healthy are not removed"
+    persona: admin
+    priority: P1
+    summary: "Stores that were never healthy are not removed"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the first release of the stores fails in a call with a context that has a healthy release"
+      - "Then nothing is restored or removed, and the run says that the stores have no healthy release"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_stores_that_were_never_healthy_are_not_removed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-an-unknown-database-after-a-failed-release-is-named
+    title: "An unknown database after a failed release is named"
+    persona: admin
+    priority: P1
+    summary: "An unknown database after a failed release is named"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a release fails and Postgres gives no answer"
+      - "Then the message says that the version of the database is not known, and does not call it dirty"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_an_unknown_database_after_a_failed_release_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-the-calls-of-the-moved-versions-count
+    title: "The calls of the moved versions count"
+    persona: admin
+    priority: P1
+    summary: "The calls of the moved versions count"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the checkout no longer has a call, or the contracts of its provider, but the version of the caller still makes it"
+      - "Then the pair is refused, and a caller at a commit without the call is not compared"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_the_calls_of_the_moved_versions_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-off-warns-about-a-dirty-database
+    title: "Switching off warns about a dirty database"
+    persona: admin
+    priority: P1
+    summary: "Switching off warns about a dirty database"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When an environment is switched off while one database is dirty and another gives no answer"
+      - "Then the warning names the dirty one with version and runbook and the other one as not known, and the environment is switched off; an environment that is already off is not asked"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_warns_about_a_dirty_database"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-off-without-a-dirty-database-warns-about-nothing
+    title: "Switching off without a dirty database warns about nothing"
+    persona: admin
+    priority: P1
+    summary: "Switching off without a dirty database warns about nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When an environment is switched off and all its databases are clean"
+      - "Then no warning is printed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_without_a_dirty_database_warns_about_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-names-a-dirty-database
+    title: "Switching on names a dirty database"
+    persona: admin
+    priority: P1
+    summary: "Switching on names a dirty database"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When an environment is switched on, Postgres answers after some tries, and two databases are dirty"
+      - "Then the command fails within seconds after the answer and names both databases, their versions, their services and the runbook, and the environment stays on"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_names_a_dirty_database"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-waits-for-a-migration-that-still-runs
+    title: "Switching on waits for a migration that still runs"
+    persona: admin
+    priority: P1
+    summary: "Switching on waits for a migration that still runs"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a database has the dirty mark while its migration Job runs"
+      - "Then the command asks again until the Job is done or was refused, and only a mark that stays is an error"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_waits_for_a_migration_that_still_runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-without-an-answer-of-postgres-names-what-is-not-healthy
+    title: "Switching on without an answer of Postgres names what is not healthy"
+    persona: admin
+    priority: P1
+    summary: "Switching on without an answer of Postgres names what is not healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When Postgres gives no answer until the time of the command is over"
+      - "Then the command fails with the stores and services that are not healthy, and calls no database dirty"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_without_an_answer_of_postgres_names_what_is_not_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-stopping-the-cluster-keeps-its-node
+    title: "Stopping the cluster keeps its node"
+    persona: admin
+    priority: P1
+    summary: "Stopping the cluster keeps its node"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-down` runs, also a second time"
+      - "Then only the container of the node is stopped, nothing is deleted, and the output warns about a prune of Docker"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_stopping_the_cluster_keeps_its_node"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-stopping-without-a-cluster-is-no-error
+    title: "Stopping without a cluster is no error"
+    persona: admin
+    priority: P1
+    summary: "Stopping without a cluster is no error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-down` runs and there is no cluster"
+      - "Then it says so and changes nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_stopping_without_a_cluster_is_no_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-a-stopped-cluster-is-started-again
+    title: "A stopped cluster is started again"
+    persona: admin
+    priority: P1
+    summary: "A stopped cluster is started again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the bootstrap runs with a stopped cluster, and then again"
+      - "Then the first run starts the node, the second does not, and neither creates a cluster"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_a_stopped_cluster_is_started_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-a-new-cluster-is-created-once
+    title: "A new cluster is created once"
+    persona: admin
+    priority: P1
+    summary: "A new cluster is created once"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the bootstrap runs and there is no cluster"
+      - "Then one cluster is created"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_a_new_cluster_is_created_once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-a-started-node-is-waited-for
+    title: "A started node is waited for"
+    persona: admin
+    priority: P1
+    summary: "A started node is waited for"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the API refuses the connection, or the node is not ready or shows its state from before the stop"
+      - "Then nothing is applied until the node reports ready again, and when it never does the run fails and names the log"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_a_started_node_is_waited_for"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-the-start-uses-only-the-local-cluster
+    title: "The start uses only the local cluster"
+    persona: admin
+    priority: P1
+    summary: "The start uses only the local cluster"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When the bootstrap calls `kubectl`"
+      - "Then every call names the context `kind-marketplace`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_the_start_uses_only_the_local_cluster"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-deleting-the-cluster-needs-its-name
+    title: "Deleting the cluster needs its name"
+    persona: admin
+    priority: P1
+    summary: "Deleting the cluster needs its name"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-delete` runs without `CONFIRM=marketplace`"
+      - "Then it fails, names what is lost and the command that keeps it, and deletes nothing"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_deleting_the_cluster_needs_its_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-migration-that-ends-between-two-questions-is-not-dirty
+    title: "A migration that ends between two questions is not dirty"
+    persona: admin
+    priority: P1
+    summary: "A migration that ends between two questions is not dirty"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When a database is read as dirty, and its migration Job ends and clears the mark before the Job is looked at"
+      - "Then the database is read once more and is not called dirty; when it gives no answer then, it is not known"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_migration_that_ends_between_two_questions_is_not_dirty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-switching-on-names-a-database-that-gets-dirty-later
+    title: "Switching on names a database that gets dirty later"
+    persona: admin
+    priority: P1
+    summary: "Switching on names a database that gets dirty later"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the first looks find no dirty database, and later two services are not healthy, one with a dirty database and one whose database gives no answer"
+      - "Then the error names the first with version and runbook and the second as not known, and no database of a healthy service"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_names_a_database_that_gets_dirty_later"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lcp-an-unknown-list-of-clusters-is-an-error
+    title: "An unknown list of clusters is an error"
+    persona: admin
+    priority: P1
+    summary: "An unknown list of clusters is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: faked host commands."
+    acceptance:
+      - "When `make cluster-down` or the bootstrap runs and `kind` cannot list the clusters"
+      - "Then it fails with the message of `kind`, does not say that there is no cluster, and stops, starts and creates none"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_an_unknown_list_of_clusters_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.lci-the-plain-stack-gives-search-the-model-server
+    title: "The plain stack gives search the model server"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [search]
+    acceptance:
+      - "When the compose file is read"
+      - "Then `search` and `search-indexer` have the address of `modelserve` and wait until it is healthy, and the e2e overlay repeats neither"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_lint.py::test_search_uses_the_model_server_of_the_plain_stack"
     notes: "VERIFIED BY the tests above; no e2e scenario."

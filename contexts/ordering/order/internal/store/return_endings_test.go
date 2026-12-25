@@ -26,7 +26,11 @@ type endingRig struct {
 
 func newEndingRig(t *testing.T) *endingRig {
 	t.Helper()
-	pool := pgPool(t)
+	return newEndingRigOn(t, pgPool(t))
+}
+
+func newEndingRigOn(t *testing.T, pool *pgxpool.Pool) *endingRig {
+	t.Helper()
 	ob := newOutbox(t, pool)
 	return &endingRig{
 		t: t, pool: pool,

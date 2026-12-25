@@ -161,16 +161,16 @@ func (s Settings) Validate() error {
 
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }
 
-type MigrateSettings struct {
+type BackfillSettings struct {
 	sdkconfig.Runtime
 	Postgres sdkconfig.Postgres
 }
 
-func (s MigrateSettings) Validate() error {
+func (s BackfillSettings) Validate() error {
 	if strings.TrimSpace(s.Postgres.URL) == "" {
 		return errors.New("DATABASE_URL is required")
 	}
 	return s.Runtime.Validate()
 }
 
-func LoadMigrate() (MigrateSettings, error) { return sdkconfig.Load[MigrateSettings]() }
+func LoadBackfill() (BackfillSettings, error) { return sdkconfig.Load[BackfillSettings]() }

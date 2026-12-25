@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_deploy_go_sdk_v1_manifests import DB_SERVICES, SERVICES, container, env_of, helm, jobs, workload
+
 ROOT = Path(__file__).resolve().parent.parent
 APPSET = ROOT / "preview/appset-e2e.yaml"
 PREVIEW_ROOT = ROOT.parents[1] / "infra/cluster/argocd/preview-root-app.yaml"
@@ -74,20 +76,28 @@ class PreviewApplicationSets(unittest.TestCase):
         self.assertEqual(root["spec"]["source"]["path"], "preview")
 
 
-class E2EOverlayRendersWithoutSecrets(unittest.TestCase):
-    def test_referral_renders_plain_env_without_secrets_or_network_policy(self):
+class PreviewsReadTheGeneratedSecrets(unittest.TestCase):
+    def test_only_database_services_read_a_secret(self):
+        for svc in SERVICES:
+            with self.subTest(svc=svc):
+                docs = helm(svc, sets=[] if svc in DB_SERVICES else ["secrets.enabled=false"])
+                read = [container(d).get("envFrom") for d in (workload(docs), *jobs(docs))]
+                want = [[{"secretRef": {"name": f"{svc}-{kind}"}}] for kind in ("env", "migrate")]
+                self.assertEqual(read, want if svc in DB_SERVICES else [None])
+                self.assertNotIn("DATABASE_URL", {name for d in (workload(docs), *jobs(docs)) for name in env_of(container(d))})
+
+    def test_the_file_of_the_preview_sets_the_images_and_no_policy_is_rendered(self):
         with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
-            f.write("images: {agora-referral: sha-abc}\nenv:\n  DATABASE_URL: postgres://referral_svc:referral_pass@postgres:5432/referral_db\n")
+            f.write("images: {agora-referral: sha-abc, agora-growth-migrations: sha-def}\nenv:\n  LOG_KEY_FP_SECRET: local\n")
             f.flush()
             out = subprocess.run(["helm", "template", "referral", str(ROOT / "chart"), "--namespace", "e2e-x",
                                   "-f", str(ROOT / "services/referral.yaml"), "-f", str(ROOT / "envs/e2e.yaml"), "-f", f.name],
                                  capture_output=True, text=True, check=True).stdout
         kinds = set(re.findall(r"(?m)^kind: (\w+)", out))
-        self.assertNotIn("envFrom", out)
-        self.assertNotIn("NetworkPolicy", kinds)
-        self.assertIn("Deployment", kinds)
-        self.assertIn(":sha-abc", out)
-        self.assertIn("postgres://referral_svc:referral_pass@postgres:5432/referral_db", out)
+        self.assertEqual(kinds, {"Deployment", "Job", "Service", "ServiceAccount"})
+        self.assertIn("agora-referral:sha-abc", out)
+        self.assertIn("agora-growth-migrations:sha-def", out)
+        self.assertNotIn("postgres://", out)
 
 
 if __name__ == "__main__":

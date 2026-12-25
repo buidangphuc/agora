@@ -49,6 +49,10 @@ function ret(status: ReturnStatus, over: Partial<ViewOrderReturn> = {}) {
     statusText: TEXT[status],
     canEscalate: false,
     autoRefundAt: "",
+    cashPart: 0,
+    xuPart: 0,
+    voucherPart: 0,
+    valuedAt: "",
     ...over,
   } satisfies ViewOrderReturn;
 }
@@ -57,6 +61,8 @@ function payment(over: Partial<ViewPaymentTransaction> = {}) {
   return {
     amount: 500000,
     refundedAmount: 0,
+    xuAmount: 0,
+    refundedXu: 0,
     refunds: [],
     status: PaymentStatus.PAID,
     statusText: "Đã thanh toán",
@@ -191,6 +197,46 @@ describe("SellerReturns actions per status", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it("names the cash the seller owes and the part that Agora returns", async () => {
+    renderReturns(
+      [
+        ret(ReturnStatus.APPROVED, {
+          refundAmount: 50000,
+          cashPart: 30000,
+          xuPart: 20000,
+          voucherPart: 5000,
+        }),
+        ret(ReturnStatus.APPROVED, { id: "r2", cashPart: 200000 }),
+      ],
+      { paidOnline: false },
+    );
+    const [shared, cash] = screen.getAllByTestId("seller-return");
+    expect(shared).toHaveTextContent("Tiền mặt bạn trả lại30.000₫");
+    expect(shared).toHaveTextContent("Agora trả lại bằng xu20.000 xu");
+    expect(shared).toHaveTextContent(
+      "Agora thu lại 25.000₫ phần đã hoặc sẽ trả cho bạn",
+    );
+    expect(cash).not.toHaveTextContent("xu");
+    expect(cash).not.toHaveTextContent("Agora");
+    await setupUser().click(within(shared).getByTestId("return-settle"));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Chỉ xác nhận khi bạn đã trả 30.000₫ cho người mua",
+    );
+  });
+
+  it("offers no reject once the xu of a COD return are back", () => {
+    renderReturns(
+      [
+        ret(ReturnStatus.APPROVED, {
+          xuPart: 20000,
+          valuedAt: "2026-12-25T03:00:00.000Z",
+        }),
+      ],
+      { paidOnline: false },
+    );
+    expect(names()).toEqual([SETTLED]);
+  });
+
   it("offers no outside settlement for a pending COD return", () => {
     renderReturns([ret(ReturnStatus.PENDING)], { paidOnline: false });
     expect(names()).toEqual(["Duyệt", "Từ chối"]);
@@ -210,9 +256,11 @@ describe("SellerReturns actions per status", () => {
 });
 
 describe("SellerReturns refund state", () => {
-  const refundOf = (amount: number, requested: number) =>
+  const refundOf = (amount: number, requested: number, xuAmount = 0) =>
     payment({
       refundedAmount: amount,
+      xuAmount,
+      refundedXu: xuAmount,
       refunds: [
         {
           id: "f1",
@@ -220,6 +268,7 @@ describe("SellerReturns refund state", () => {
           sourceId: "r1",
           requestedAmount: requested,
           amount,
+          xuAmount,
           reason: "return_refunded",
           providerStatus: ProviderRefundStatus.SUCCEEDED,
         },
@@ -259,6 +308,20 @@ describe("SellerReturns refund state", () => {
     expect(
       within(screen.getByTestId("payment-summary")).getByText(
         "200.000₫ / 500.000₫",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the money and the xu of a refund", () => {
+    renderReturns([ret(ReturnStatus.REFUNDED)], {
+      payment: refundOf(120000, 200000, 80000),
+    });
+    expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
+      "Đã hoàn 120.000₫ và 80.000 xu",
+    );
+    expect(
+      within(screen.getByTestId("payment-summary")).getByText(
+        "120.000₫ và 80.000 xu / 500.000₫ và 80.000 xu",
       ),
     ).toBeInTheDocument();
   });

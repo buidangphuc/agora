@@ -63,6 +63,11 @@ func TestRunFailsWhenDatabaseUnreachable(t *testing.T) {
 func TestMigrateThenRunServesAllRPCs(t *testing.T) {
 	// scenario: Migrate then boot serves every RPC
 	url := migratedURL(t)
+	for _, table := range []string{"notifications", "alert_subscriptions", "notification_prefs", "processed_events", "listing_last_seen"} {
+		if n := countRows(t, url, "pg_tables WHERE schemaname = 'public' AND tablename = '"+table+"'"); n != 1 {
+			t.Errorf("table %s is missing on a migrated database", table)
+		}
+	}
 	brokers := testkit.Redpanda(t)
 	r := start(t, notifSettings(testkit.FreePort(t), url, brokers))
 	waitServing(t, r)

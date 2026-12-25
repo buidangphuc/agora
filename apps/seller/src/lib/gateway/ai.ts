@@ -21,6 +21,7 @@ export interface ViewMagicListing {
   suggestedPriceMin: number;
   suggestedPriceMax: number;
   highlightTags: string[];
+  comparableCount: number;
   requestId?: string;
   modelVersion?: string;
 }
@@ -43,6 +44,7 @@ export async function magicListing(
     suggestedPriceMin: Number(res.suggestedPriceMin),
     suggestedPriceMax: Number(res.suggestedPriceMax),
     highlightTags: res.highlightTags,
+    comparableCount: res.comparableCount,
     requestId: res.requestId,
     modelVersion: res.modelVersion,
   };

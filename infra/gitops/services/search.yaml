@@ -13,12 +13,13 @@ resources:
 env:
   GRPC_PORT: "50052"
   OPENSEARCH_URL: "http://opensearch:9200"
-  MODEL_SERVER_URL: "http://modelserve.marketplace.svc:8100"
+  MODEL_SERVER_URL: "http://modelserve:8100"
   ENABLE_RERANKER: "true"
 probes:
   livenessService: liveness
 migrate:
   enabled: true
+  image: agora-catalog-migrations
 secrets:
   enabled: true
   keys: [DATABASE_URL]

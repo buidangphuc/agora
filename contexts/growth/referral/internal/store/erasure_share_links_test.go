@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 )
 
@@ -55,10 +57,12 @@ func TestEraseUserBlanksTheCreatorAndKeepsTheLinks(t *testing.T) {
 }
 
 func TestEraseUserRollsBackBothWhenTheShareLinksFail(t *testing.T) {
-	pool := seedErasureWorld(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
+	fillErasureWorld(t, pool)
 	seedShareLinks(t, pool)
 	r := store.NewPostgresReferralRepo(pool)
-	execAll(t, pool, `CREATE FUNCTION share_fail() RETURNS trigger AS $$
+	execAll(t, owner, `CREATE FUNCTION share_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		`CREATE TRIGGER share_fail BEFORE UPDATE ON share_links FOR EACH ROW EXECUTE FUNCTION share_fail()`)
 	everything := allRows + ` UNION ALL ` + shareLinkRows
@@ -72,7 +76,7 @@ BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		t.Fatalf("partial erasure after failure:\nbefore %s\nafter  %s", before, got)
 	}
 
-	execAll(t, pool, `DROP TRIGGER share_fail ON share_links`)
+	execAll(t, owner, `DROP TRIGGER share_fail ON share_links`)
 	if err := r.EraseUser(context.Background(), "U"); err != nil {
 		t.Fatalf("retry after recovery: %v", err)
 	}

@@ -127,9 +127,9 @@ func TestNoOpCallsWriteNoFact(t *testing.T) {
 }
 
 func TestFactRolledBackWithBusinessWrite(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	ctx := callerCtx()
-	if _, err := pool.Exec(ctx, `
+	if _, err := owner.Exec(ctx, `
 CREATE FUNCTION fail_review_fact() RETURNS trigger AS $$ BEGIN
   IF NEW.event_type = 'platform.engagement.v1.ReviewCreated' THEN RAISE EXCEPTION 'outbox down'; END IF;
   RETURN NEW; END $$ LANGUAGE plpgsql;
@@ -149,9 +149,9 @@ CREATE TRIGGER fail_review_fact BEFORE INSERT ON engagement_outbox_events FOR EA
 }
 
 func TestFactRolledBackWithFavouriteWrite(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	ctx := callerCtx()
-	if _, err := pool.Exec(ctx, `
+	if _, err := owner.Exec(ctx, `
 CREATE FUNCTION boom() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER stats_boom BEFORE INSERT ON listing_stats FOR EACH ROW EXECUTE FUNCTION boom();`); err != nil {
 		t.Fatal(err)

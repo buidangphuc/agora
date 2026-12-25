@@ -187,8 +187,8 @@ func (r *PostgresFlashSaleRepository) UpdateIfScheduled(ctx context.Context, id 
 			return ErrCampaignNotScheduled
 		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE flash_sale_campaigns SET sale_price = $2, stock_cap = $3, starts_at = $4, ends_at = $5, updated_at = $6 WHERE id = $1`,
-			id, c.SalePrice, c.StockCap, nullableTime(c.StartsAt), nullableTime(c.EndsAt), now,
+			`UPDATE flash_sale_campaigns SET sale_price = $2, stock_cap = $3, starts_at = $4, ends_at = $5, updated_at = $6, per_buyer_limit = $7 WHERE id = $1`,
+			id, c.SalePrice, c.StockCap, nullableTime(c.StartsAt), nullableTime(c.EndsAt), now, c.PerBuyerLimit,
 		); err != nil {
 			return fmt.Errorf("update campaign %q: %w", id, err)
 		}
@@ -265,8 +265,8 @@ func (r *PostgresFlashSaleRepository) CreateIdempotent(ctx context.Context, acto
 			c.ID = NewID()
 		}
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO flash_sale_campaigns (`+campaignColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			c.ID, c.ListingID, c.VariantID, c.SalePrice, c.StockCap, c.StockSold, nullableTime(c.StartsAt), nullableTime(c.EndsAt), c.SellerID,
+			`INSERT INTO flash_sale_campaigns (`+campaignColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+			c.ID, c.ListingID, c.VariantID, c.SalePrice, c.StockCap, c.StockSold, nullableTime(c.StartsAt), nullableTime(c.EndsAt), c.SellerID, c.PerBuyerLimit,
 		); err != nil {
 			return fmt.Errorf("insert campaign: %w", err)
 		}

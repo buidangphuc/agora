@@ -25,6 +25,7 @@ const (
 	returnReqType     = "platform.order.v1.ReturnRequested"
 	returnRefType     = "platform.order.v1.ReturnRefunded"
 	returnSettledType = "platform.order.v1.ReturnSettledOutside"
+	directRefundType  = "platform.order.v1.OrderRefundRecorded"
 )
 
 var shipBy = timestamppb.New(time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
@@ -485,6 +486,36 @@ func TestReturnSettledOutsideAsksTheBuyerOnce(t *testing.T) {
 	}
 }
 
+func TestDirectRefundNotifiesTheBuyerOnce(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+
+	e := &orderv1.OrderRefundRecorded{RefundKey: "rpc:r1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", RefundAmount: 200000, Currency: "VND"}
+	for range 2 {
+		mustDeliver(t, h, envelopeOf(t, "e1", directRefundType, e))
+	}
+
+	n := one(t, pool, "B1")
+	if n.GetTitle() != "Đơn hàng đã được hoàn tiền" || n.GetLinkUrl() != "/account/orders/O1" {
+		t.Errorf("title = %q, link = %q", n.GetTitle(), n.GetLinkUrl())
+	}
+	if want := "Đơn O1 đã được hoàn 200000 VND"; n.GetBody() != want {
+		t.Errorf("body = %q, want %q", n.GetBody(), want)
+	}
+	if got := totalNotifications(t, pool); got != 1 {
+		t.Errorf("total = %d, want 1", got)
+	}
+}
+
+func TestDirectRefundWithoutABuyerNotifiesNobody(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+	mustDeliver(t, h, envelopeOf(t, "e1", directRefundType, &orderv1.OrderRefundRecorded{RefundKey: "rpc:r1", OrderId: "O1", RefundAmount: 200000}))
+	if got := totalNotifications(t, pool); got != 0 {
+		t.Errorf("total = %d, want 0", got)
+	}
+}
+
 func TestOrderEventsIgnoreOtherTypesAndPoison(t *testing.T) {
 	pool := newDB(t)
 	h := events.NewOrderHandler(pool, nil)
@@ -520,17 +551,17 @@ func TestReturnRequestedRedeliveryNotifiesOnce(t *testing.T) {
 }
 
 func TestOrderCompletedTransientFailureRetries(t *testing.T) {
-	pool := newDB(t)
+	pool, owner := newDBWithOwner(t)
 	h := events.NewOrderHandler(pool, nil)
 	raw := envelopeOf(t, "e-retry", orderDoneType, completed("O1", orderv1.CompletedBy_COMPLETED_BY_SYSTEM))
 
-	failInserts(t, pool)
+	failInserts(t, owner)
 	requireTransient(t, deliver(h, raw))
 	if got := ledgerRows(t, pool, "e-retry"); got != 0 {
 		t.Fatalf("ledger rows = %d, want 0", got)
 	}
 
-	healInserts(t, pool)
+	healInserts(t, owner)
 	mustDeliver(t, h, raw)
 	one(t, pool, "B1")
 }

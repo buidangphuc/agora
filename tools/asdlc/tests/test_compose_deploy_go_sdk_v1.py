@@ -1,6 +1,6 @@
 """Task 1.1.1 of deploy-go-sdk-v1: local compose after the go-sdk v1 migration.
 
-Scenarios: A migrate service runs the service image; A Go service waits for its migration and no
+Scenarios: A Go service waits for its migration and no
 removed key remains; The gateway listens on GRPC_PORT; The relay block sets its gRPC port and
 environment; The new dead-letter topics are created locally; The compose file parses.
 """
@@ -80,51 +80,6 @@ def _depends(svc: dict) -> dict:
     return {k: None for k in dep}
 
 
-def _command(svc: dict) -> list:
-    cmd = svc.get("command")
-    if isinstance(cmd, str):
-        return cmd.split()
-    return list(cmd or [])
-
-
-def test_migrate_service_runs_service_image_all_database_services():
-    services = _services()
-    for s in DB_SERVICES:
-        mig = services[f"{s}-migrate"]
-        assert mig["image"] == f"agora-{s}:local", s
-        assert "migrate/migrate" not in mig["image"], s
-        cmd = _command(mig)
-        assert cmd == ["migrate", "up"], (s, cmd)
-        assert "volumes" not in mig or not mig["volumes"], s
-        assert str(mig.get("restart")) == "no", s
-        assert _depends(mig).get("postgres") == "service_healthy", s
-
-
-def test_migrate_services_run_service_image_environment_matches_service():
-    services = _services()
-    for s in DB_SERVICES:
-        mig_env = _env(services[f"{s}-migrate"])
-        svc_env = _env(services[s])
-        assert mig_env.get("ENV") == "local", s
-        assert mig_env.get("DATABASE_URL"), s
-        assert mig_env["DATABASE_URL"] == svc_env["DATABASE_URL"], s
-
-
-def test_migrate_services_run_service_image_order_referral_named_examples():
-    services = _services()
-    for s in ("order", "referral"):
-        mig = services[f"{s}-migrate"]
-        assert mig["image"] == f"agora-{s}:local"
-        assert _command(mig) == ["migrate", "up"]
-        assert _env(mig)["ENV"] == "local"
-
-
-def test_migrate_services_run_service_image_no_golang_migrate_image_anywhere():
-    for name, svc in _services().items():
-        if name.endswith("-migrate"):
-            assert "migrate/migrate" not in str(svc.get("image", "")), name
-
-
 def test_go_services_depend_on_migrate_and_carry_no_removed_key():
     services = _services()
     for s in DB_SERVICES:
@@ -137,7 +92,7 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key():
         present = [k for k in REMOVED_KEYS if k in env]
         assert not present, (name, present)
     indexer_env = _env(indexer)
-    assert indexer_env.get("DATABASE_URL", "").startswith("postgres://search_svc:")
+    assert indexer_env.get("DATABASE_URL", "").startswith("postgres://search_app:")
 
 
 def test_go_services_depend_on_migrate_and_carry_no_removed_key_overrides():

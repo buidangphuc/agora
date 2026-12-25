@@ -103,6 +103,18 @@ func TestPaidEventLegacyFieldsUnchanged(t *testing.T) {
 	}
 }
 
+func TestPaidEventOfAnOrderWithXuKeepsItsBreakdown(t *testing.T) {
+	for _, xu := range []int64{0, 40000, 230000} {
+		o := breakdownOrder(200000, 30000, 0, 0, 230000-xu)
+		o.XuAmount = xu
+		p, _ := buildPaid(t, o)
+		assertBreakdown(t, p, 200000, 30000, 0, 0)
+		if p.GetXuAmount() != xu || p.GetTotalAmount() != 230000-xu {
+			t.Errorf("the event has %d dong and %d xu, want %d and %d", p.GetTotalAmount(), p.GetXuAmount(), 230000-xu, xu)
+		}
+	}
+}
+
 type capture struct {
 	reader *sdkmetric.ManualReader
 	logs   *bytes.Buffer

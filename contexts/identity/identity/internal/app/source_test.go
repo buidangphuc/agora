@@ -31,14 +31,14 @@ func TestServerBinaryExcludesFakes(t *testing.T) {
 }
 
 func TestReadmeDescribesTheSDKRuntime(t *testing.T) {
-	// task 1.9.3: README configuration table, migrate subcommand, deploy order, purge, reflection
+	// task 1.9.3: README configuration table, migrations, deploy order, purge, reflection
 	raw, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	readme := string(raw)
 	for _, want := range []string{
-		"migrate up",
+		"agora-identity-migrations",
 		"liveness",
 		"GRPC_REFLECTION_ENABLED=true",
 		"OUTBOX_PURGE_RETENTION",

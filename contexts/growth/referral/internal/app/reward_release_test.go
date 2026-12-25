@@ -9,10 +9,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -41,10 +39,7 @@ func releasedRewards(t *testing.T, brokers string, records int) map[string][]*re
 
 func TestAppReleasesADueRewardWithinTwiceTheInterval(t *testing.T) {
 	const interval = time.Second
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), url, store.Migrations()); err != nil {
-		t.Fatal(err)
-	}
+	url := testkit.MigratedDB(t).App
 	brokers := testkit.Redpanda(t)
 	s := withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), brokers)
 	s.Referral.SweepInterval = interval

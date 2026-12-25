@@ -34,6 +34,9 @@ func (h *Handler) ListPayouts(ctx context.Context, req *paymentv1.ListPayoutsReq
 			Payout:        toAdminPayout(r.Payout),
 			SellerBalance: r.SellerBalance,
 			CanComplete:   r.CanComplete,
+			XuIncome:      r.XuIncome,
+			XuShareBps:    r.XuShareBps,
+			NeedsReview:   r.NeedsReview,
 		})
 	}
 	return &paymentv1.ListPayoutsResponse{Rows: wire, Page: &commonv1.PageResponse{NextCursor: next, Total: total}}, nil

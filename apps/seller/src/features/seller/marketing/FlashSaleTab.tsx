@@ -75,6 +75,8 @@ export function FlashSaleTab({
                 <p className="text-sm text-text-secondary">
                   {formatPrice(r.salePrice)} · {formatDateTime(r.startsAt)} –{" "}
                   {formatDateTime(r.endsAt)}
+                  {r.perBuyerLimit > 0 &&
+                    ` · Tối đa ${r.perBuyerLimit} sản phẩm mỗi người`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">

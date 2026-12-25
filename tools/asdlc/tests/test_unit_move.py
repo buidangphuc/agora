@@ -19,6 +19,7 @@ OLD = REAL.unit("payment")
 E2E = REAL.path("e2e")
 NEW_PATH = "contexts/payment/ledger"
 NEW = "ledger"
+NEW_MIGRATIONS = f"contexts/payment/migrations/{NEW}"
 TOOLS = ("tools/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
@@ -73,6 +74,7 @@ def add_plan(root: Path) -> None:
 def move_directory(root: Path) -> None:
     (root / NEW_PATH).parent.mkdir(parents=True, exist_ok=True)
     (root / OLD.path).rename(root / NEW_PATH)
+    (root / OLD.migrations).rename(root / NEW_MIGRATIONS)
 
 
 def rewrite_references(root: Path) -> None:
@@ -115,9 +117,9 @@ import json, sys
 sys.path.insert(0, "tools/devenv")
 from pathlib import Path
 import yaml
-import agora_env
+from envlib import builds, core
 src, changed = Path(".").resolve(), sys.argv[1]
-services = yaml.safe_load((src / agora_env.units.COMPOSE).read_text())["services"]
+services = yaml.safe_load((src / core.units.COMPOSE).read_text())["services"]
 for service in services.values():
     build = service.get("build")
     if build:
@@ -125,8 +127,8 @@ for service in services.values():
         args = build.get("args") or {}
         args = dict(a.split("=", 1) for a in args) if isinstance(args, list) else args
         service["build"] = {**build, "args": args, "context": str(src / build["context"])}
-agora_env.unit_map(src)
-print(json.dumps(sorted(agora_env.changed_builders(services, src, [changed]))))
+core.unit_map(src)
+print(json.dumps(sorted(builds.changed_builders(services, src, [changed]))))
 """
 
 
@@ -180,7 +182,7 @@ def observed(root: Path) -> dict:
     features = run(root, *CHECKS["features"])
     return {
         "counts": yaml.safe_load(run(root, "tools/asdlc/units.py", "--counts").stdout),
-        "routed": {tag: sorted(f.replace(f"{OLD.path}/", f"{NEW_PATH}/", 1) for f in found) for tag, found in routed.items()},
+        "routed": {tag: sorted(f.replace(f"{OLD.path}/", f"{NEW_PATH}/", 1).replace(f"{OLD.migrations}/", f"{NEW_MIGRATIONS}/", 1) for f in found) for tag, found in routed.items()},
         "scanned_for_mocks": mocks.stderr,
         "coverage": features.stdout.split("Totals:")[1],
         "spec_sync": run(root, *CHECKS["spec_sync"]).stdout,
@@ -261,4 +263,4 @@ def test_routing_fails_when_a_unit_with_risk_moves_and_the_map_does_not_follow(t
     git(root, "add", "-A", "-f")
     out = run(root, *CHECKS["routing"])
     assert out.returncode != 0
-    assert "routed_files.payment: 4 is under the floor" in out.stderr
+    assert re.search(r"routed_files\.payment: \d+ is under the floor", out.stderr), out.stderr

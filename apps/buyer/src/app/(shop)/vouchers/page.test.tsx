@@ -18,6 +18,10 @@ vi.mock("@/lib/gateway/promotion", async () => {
   };
 });
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal }));
+vi.mock("@/features/voucher/actions", () => ({
+  saveVoucherAction: vi.fn(),
+  unsaveVoucherAction: vi.fn(),
+}));
 
 import VouchersPage from "./page";
 
@@ -38,6 +42,8 @@ const fixed = {
   endsAt: "",
   kind: 1,
   ownerUserId: "",
+  savable: true,
+  saved: false,
 };
 
 const own = {
@@ -52,6 +58,7 @@ const own = {
   endsAt: "30/11/2026",
   kind: 2,
   ownerUserId: "u1",
+  savable: false,
 };
 
 beforeEach(() => {
@@ -200,5 +207,30 @@ describe("VouchersPage own vouchers", () => {
     listMyVouchers.mockResolvedValue({ ok: true, vouchers: [] });
     render(await VouchersPage({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByText("WELCOME50")).toBeNull();
+  });
+});
+
+describe("VouchersPage saved vouchers", () => {
+  it("a visitor gets a login link that comes back to the tab", async () => {
+    render(
+      await VouchersPage({ searchParams: Promise.resolve({ type: "fixed" }) }),
+    );
+    expect(screen.getByRole("link", { name: "Lưu" })).toHaveAttribute(
+      "href",
+      `/login?returnUrl=${encodeURIComponent("/vouchers?type=fixed")}`,
+    );
+    expect(screen.queryByRole("button", { name: "Lưu" })).toBeNull();
+  });
+
+  it("a saved voucher reads Đã lưu in both lists", async () => {
+    getPrincipal.mockReturnValue({ id: "u1" });
+    listMyVouchers.mockResolvedValue({
+      ok: true,
+      vouchers: [own, { ...fixed, saved: true }],
+    });
+    listVouchers.mockResolvedValue([fixed, { ...fixed, id: "v3", code: "B" }]);
+    render(await VouchersPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getAllByRole("button", { name: "Đã lưu" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Lưu" })).toHaveLength(1);
   });
 });

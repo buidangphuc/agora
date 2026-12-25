@@ -20,7 +20,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
@@ -50,13 +49,6 @@ type built struct {
 	metrics  lifecycle.Component
 	workers  []lifecycle.Component
 	closeAll func(context.Context) error
-}
-
-func Migrate(ctx context.Context, s config.Settings) error {
-	if s.Eval.ROPassword == "" {
-		return migrate.Up(ctx, s.Postgres.URL, store.Migrations())
-	}
-	return migrate.Up(ctx, s.Postgres.URL, store.MigrationsFor(s.Eval.ROPassword))
 }
 
 func build(ctx context.Context, s config.Settings) (b *built, err error) {

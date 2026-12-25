@@ -25,7 +25,7 @@ func TestReadmeHasOutboxDeploySection_Task132(t *testing.T) {
 	if n := strings.Count(readme, "Deploying the go-sdk v1 outbox"); n != 1 {
 		t.Fatalf("README must contain the heading 'Deploying the go-sdk v1 outbox' exactly once, got %d", n)
 	}
-	for _, want := range []string{"migrate up"} {
+	for _, want := range []string{"agora-messaging-migrations"} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README must mention %q", want)
 		}

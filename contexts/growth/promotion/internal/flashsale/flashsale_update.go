@@ -16,12 +16,13 @@ import (
 )
 
 type UpdateCampaignParams struct {
-	CampaignID string
-	SalePrice  int64
-	StockCap   int64
-	StartsAt   time.Time
-	EndsAt     time.Time
-	ActorID    string
+	CampaignID    string
+	SalePrice     int64
+	StockCap      int64
+	PerBuyerLimit int64
+	StartsAt      time.Time
+	EndsAt        time.Time
+	ActorID       string
 }
 
 type campaignUpdater interface {
@@ -43,6 +44,8 @@ func (s *Service) UpdateCampaign(ctx context.Context, p UpdateCampaignParams) (s
 	switch {
 	case p.StockCap <= 0:
 		return store.FlashSaleCampaign{}, fmt.Errorf("%w: stock_cap must be positive", ErrInvalidCampaign)
+	case p.PerBuyerLimit < 0:
+		return store.FlashSaleCampaign{}, fmt.Errorf("%w: per_buyer_limit must not be negative", ErrInvalidCampaign)
 	case p.SalePrice <= 0:
 		return store.FlashSaleCampaign{}, fmt.Errorf("%w: sale_price must be positive", ErrInvalidCampaign)
 	case !p.EndsAt.After(p.StartsAt) || !p.EndsAt.After(now):
@@ -60,10 +63,11 @@ func (s *Service) UpdateCampaign(ctx context.Context, p UpdateCampaignParams) (s
 		return store.FlashSaleCampaign{}, fmt.Errorf("%w: sale_price must be below the listing price", ErrInvalidCampaign)
 	}
 	next := store.FlashSaleCampaign{
-		SalePrice: p.SalePrice,
-		StockCap:  p.StockCap,
-		StartsAt:  p.StartsAt,
-		EndsAt:    p.EndsAt,
+		SalePrice:     p.SalePrice,
+		StockCap:      p.StockCap,
+		PerBuyerLimit: p.PerBuyerLimit,
+		StartsAt:      p.StartsAt,
+		EndsAt:        p.EndsAt,
 	}
 	var updated store.FlashSaleCampaign
 	ev := auditx.Event{

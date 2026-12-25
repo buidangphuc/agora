@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 const (
@@ -52,9 +53,11 @@ func TestAnErasedUserIsRememberedByKeyedHashWithoutExpiry(t *testing.T) {
 }
 
 func TestAFailedErasureRemembersNobody(t *testing.T) {
-	pool, r := erasureRepo(t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
+	r := store.NewPostgresReferralRepo(pool, store.WithTombstoneSecret(tombstoneSecret))
 	seedReferralUser(t, pool, "U")
-	execAll(t, pool, `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	execAll(t, openPool(t, db.Owner), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql`,
 		`CREATE TRIGGER erasure_fail BEFORE DELETE ON referral_accounts FOR EACH ROW EXECUTE FUNCTION erasure_fail()`)
 	if err := r.EraseUser(context.Background(), "U"); err == nil {

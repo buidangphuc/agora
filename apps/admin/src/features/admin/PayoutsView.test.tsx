@@ -36,6 +36,9 @@ const row = (over: Partial<PayoutRow> = {}): PayoutRow => ({
   createdAt: "2026-12-01T17:30:00.000Z",
   sellerBalance: 375000,
   canComplete: true,
+  xuIncome: 0,
+  xuSharePercent: 0,
+  needsReview: false,
   ...over,
 });
 

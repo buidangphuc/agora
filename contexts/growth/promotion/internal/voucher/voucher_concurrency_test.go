@@ -3,18 +3,17 @@ package voucher_test
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -24,15 +23,12 @@ func (discardAudit) WriteAuditEvent(context.Context, auditx.Event) error { retur
 
 func raceSvc(t *testing.T) (*voucher.Service, *pgxpool.Pool, store.VoucherRepository) {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := migrate.Up(t.Context(), dsn, sub); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := pgxpool.New(t.Context(), dsn)
+	return raceSvcOn(t, testkit.MigratedDB(t))
+}
+
+func raceSvcOn(t *testing.T, db testkit.DB) (*voucher.Service, *pgxpool.Pool, store.VoucherRepository) {
+	t.Helper()
+	pool, err := pgxpool.New(t.Context(), db.App)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,10 +354,16 @@ func TestBoundHoldKeepsQuotaAcrossCommitRaceAtReserve(t *testing.T) {
 
 func TestUpdateVoucherChangesAllFieldsOrNone(t *testing.T) {
 	// Scenario: A failed update of several fields changes none
-	svc, pool, vrepo := raceSvc(t)
+	db := testkit.MigratedDB(t)
+	svc, _, vrepo := raceSvcOn(t, db)
 	ctx := t.Context()
 	v := seedRaceVoucher(t, vrepo, "ATOMIC", 10, 1)
-	if _, err := pool.Exec(ctx, `ALTER TABLE vouchers ADD CONSTRAINT refuse_limit CHECK (per_user_limit <> 7)`); err != nil {
+	owner, err := pgx.Connect(ctx, db.Owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = owner.Close(context.WithoutCancel(ctx)) })
+	if _, err := owner.Exec(ctx, `ALTER TABLE vouchers ADD CONSTRAINT refuse_limit CHECK (per_user_limit <> 7)`); err != nil {
 		t.Fatalf("add constraint: %v", err)
 	}
 	ends, quota, limit := time.Now().UTC().Add(72*time.Hour).Truncate(time.Microsecond), int64(50), int32(7)

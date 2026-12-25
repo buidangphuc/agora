@@ -30,18 +30,15 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/config"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 )
 
 const (
 	closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
 	deadBroker        = "127.0.0.1:1"
-	latestVersion     = 6
 	healthWindow      = healthx.DefaultInterval + 2*time.Second
 	testPassword      = "Sup3r-secret-pass!"
 )
@@ -82,18 +79,9 @@ func committedDevPEM(t testing.TB) string {
 	return strings.ReplaceAll(string(m[1]), `\n`, "\n")
 }
 
-func freshURL(t testing.TB) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
-
 func migratedURL(t testing.TB) string {
 	t.Helper()
-	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func dial(t testing.TB, url string) *pgx.Conn {
@@ -129,21 +117,6 @@ func queryString(t testing.TB, url, sql string, args ...any) string {
 		t.Fatalf("query %q: %v", sql, err)
 	}
 	return s
-}
-
-func tableExists(t testing.TB, url, table string) bool {
-	t.Helper()
-	return queryInt(t, url, `SELECT count(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1`, table) == 1
-}
-
-func schemaVersion(t testing.TB, url string) (int, bool) {
-	t.Helper()
-	var v int
-	var dirty bool
-	if err := dial(t, url).QueryRow(context.Background(), `SELECT version, dirty FROM schema_migrations`).Scan(&v, &dirty); err != nil {
-		t.Fatalf("read schema_migrations: %v", err)
-	}
-	return v, dirty
 }
 
 func newSettings(t testing.TB, url, brokers string) config.Settings {

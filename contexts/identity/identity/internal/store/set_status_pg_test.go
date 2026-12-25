@@ -54,7 +54,7 @@ type setStatusEnv struct {
 func newSetStatusEnv(t *testing.T, setup string) setStatusEnv {
 	t.Helper()
 	ctx := context.Background()
-	pool := latestPool(t)
+	pool, owner := latestPools(t)
 	if _, err := store.NewPostgresUserRepository(pool).Create(ctx, store.User{ID: "ue-st", Phone: storetest.Phone("ue-st"), PasswordHash: "x", Roles: []string{"buyer"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func newSetStatusEnv(t *testing.T, setup string) setStatusEnv {
 			t.Fatal(err)
 		}
 	}
-	if _, err := pool.Exec(ctx, setup); err != nil {
+	if _, err := owner.Exec(ctx, setup); err != nil {
 		t.Fatal(err)
 	}
 	tape := &sqlTape{}

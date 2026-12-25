@@ -26,6 +26,7 @@ const (
 	PaymentMethodMockMoMo    PaymentMethod = 2
 	PaymentMethodMockBank    PaymentMethod = 3
 	PaymentMethodMockCard    PaymentMethod = 4
+	PaymentMethodNotNeeded   PaymentMethod = 5
 )
 
 type PaymentStatus int32
@@ -36,7 +37,7 @@ const (
 	PaymentStatusPaid        PaymentStatus = 2
 	PaymentStatusFailed      PaymentStatus = 3
 	PaymentStatusRefunded    PaymentStatus = 4
-	// PaymentStatusPartiallyRefunded: 0 < RefundedAmount < Amount (more refunds possible).
+	// PaymentStatusPartiallyRefunded: 0 < RefundedValue < Value (more refunds possible).
 	PaymentStatusPartiallyRefunded PaymentStatus = 5
 	// PaymentStatusCancelled: voided because its order was cancelled unpaid (terminal).
 	PaymentStatusCancelled PaymentStatus = 6
@@ -76,7 +77,14 @@ type PaymentTransaction struct {
 
 	SettledProvider string
 	SettledTxnID    string
+
+	XuAmount   int64
+	RefundedXu int64
 }
+
+func (t PaymentTransaction) Value() int64 { return t.Amount + t.XuAmount }
+
+func (t PaymentTransaction) RefundedValue() int64 { return t.RefundedAmount + t.RefundedXu }
 
 type PaymentRepository interface {
 	CreateTransaction(ctx context.Context, tx PaymentTransaction) (PaymentTransaction, error)
@@ -97,11 +105,11 @@ func NewPostgresPaymentRepository(pool *pgxpool.Pool) *PostgresPaymentRepository
 }
 
 const txColumns = `id, order_id, buyer_id, amount, currency, method, status, provider_reference, refunded_amount, created_at, updated_at,
-	COALESCE(settled_provider, ''), COALESCE(settled_provider_txn_id, '')`
+	COALESCE(settled_provider, ''), COALESCE(settled_provider_txn_id, ''), xu_amount, refunded_xu`
 
 func scanTransaction(row pgx.Row, t *PaymentTransaction) error {
 	var methodInt, statusInt int32
-	if err := row.Scan(&t.ID, &t.OrderID, &t.BuyerID, &t.Amount, &t.Currency, &methodInt, &statusInt, &t.ProviderReference, &t.RefundedAmount, &t.CreatedAt, &t.UpdatedAt, &t.SettledProvider, &t.SettledTxnID); err != nil {
+	if err := row.Scan(&t.ID, &t.OrderID, &t.BuyerID, &t.Amount, &t.Currency, &methodInt, &statusInt, &t.ProviderReference, &t.RefundedAmount, &t.CreatedAt, &t.UpdatedAt, &t.SettledProvider, &t.SettledTxnID, &t.XuAmount, &t.RefundedXu); err != nil {
 		return err
 	}
 	t.Method = PaymentMethod(methodInt)
@@ -110,6 +118,17 @@ func scanTransaction(row pgx.Row, t *PaymentTransaction) error {
 }
 
 func (r *PostgresPaymentRepository) CreateTransaction(ctx context.Context, t PaymentTransaction) (PaymentTransaction, error) {
+	t, created, err := insertTransaction(ctx, r.pool, t)
+	if err != nil {
+		return PaymentTransaction{}, err
+	}
+	if !created {
+		return r.GetTransactionByOrderID(ctx, t.OrderID)
+	}
+	return t, nil
+}
+
+func insertTransaction(ctx context.Context, q DBTX, t PaymentTransaction) (PaymentTransaction, bool, error) {
 	if t.ID == "" {
 		t.ID = uuid.NewString()
 	}
@@ -122,17 +141,14 @@ func (r *PostgresPaymentRepository) CreateTransaction(ctx context.Context, t Pay
 	t.CreatedAt = time.Now()
 	t.UpdatedAt = time.Now()
 
-	const q = `INSERT INTO payment_transactions (id, order_id, buyer_id, amount, currency, method, status, provider_reference, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+	const insert = `INSERT INTO payment_transactions (id, order_id, buyer_id, amount, currency, method, status, provider_reference, created_at, updated_at, xu_amount)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT DO NOTHING`
-	tag, err := r.pool.Exec(ctx, q, t.ID, t.OrderID, t.BuyerID, t.Amount, t.Currency, int32(t.Method), int32(t.Status), t.ProviderReference, t.CreatedAt, t.UpdatedAt)
+	tag, err := q.Exec(ctx, insert, t.ID, t.OrderID, t.BuyerID, t.Amount, t.Currency, int32(t.Method), int32(t.Status), t.ProviderReference, t.CreatedAt, t.UpdatedAt, t.XuAmount)
 	if err != nil {
-		return PaymentTransaction{}, fmt.Errorf("insert payment tx: %w", err)
+		return PaymentTransaction{}, false, fmt.Errorf("insert payment tx: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return r.GetTransactionByOrderID(ctx, t.OrderID)
-	}
-	return t, nil
+	return t, tag.RowsAffected() == 1, nil
 }
 
 func (r *PostgresPaymentRepository) GetTransaction(ctx context.Context, id string) (PaymentTransaction, error) {

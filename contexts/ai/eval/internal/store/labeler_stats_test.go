@@ -54,7 +54,8 @@ WHERE t.batch_id = $1::uuid AND t.labeler_id = $2 AND t.kind = 'gold'`, id, lab,
 	m := hmac.New(sha256.New, []byte("stats-key"))
 	m.Write([]byte("lab-a"))
 	want := map[string]float64{hex.EncodeToString(m.Sum(nil))[:16]: 1.0, "erased": 0.5}
-	rows, err := p.Query(ctx, `SELECT labeler_pseudonym, gold_accuracy FROM eval_dash.labeler_reliability`)
+	ro := readOnly(t, p)
+	rows, err := ro.Query(ctx, `SELECT labeler_pseudonym, gold_accuracy FROM eval_dash.labeler_reliability`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +104,7 @@ WHERE t.batch_id = $1::uuid AND t.labeler_id = $2 AND t.kind = 'gold'`, id, lab,
 	}
 	var erasedRows, others int
 	var low, high float64
-	if err := p.QueryRow(ctx, `SELECT count(*) FILTER (WHERE labeler_pseudonym = 'erased'), count(*) FILTER (WHERE labeler_pseudonym <> 'erased'),
+	if err := ro.QueryRow(ctx, `SELECT count(*) FILTER (WHERE labeler_pseudonym = 'erased'), count(*) FILTER (WHERE labeler_pseudonym <> 'erased'),
 min(gold_accuracy), max(gold_accuracy) FROM eval_dash.labeler_reliability`).Scan(&erasedRows, &others, &low, &high); err != nil {
 		t.Fatal(err)
 	}

@@ -86,6 +86,17 @@ func (v VectorSweep) Validate() error {
 	return nil
 }
 
+type TagSweep struct {
+	Interval time.Duration `env:"TAG_SWEEP_INTERVAL" default:"1m"`
+}
+
+func (t TagSweep) Validate() error {
+	if t.Interval <= 0 {
+		return fmt.Errorf("TAG_SWEEP_INTERVAL must be a positive duration: %s", t.Interval)
+	}
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -131,6 +142,7 @@ type IndexerSettings struct {
 	Tombstone  Tombstone
 
 	VectorSweep VectorSweep
+	TagSweep    TagSweep
 }
 
 func LoadIndexer() (IndexerSettings, error) {
@@ -154,10 +166,3 @@ func (s IndexerSettings) Validate() error {
 	}
 	return errors.Join(errs...)
 }
-
-type MigrateSettings struct {
-	sdkconfig.Runtime
-	Postgres sdkconfig.Postgres
-}
-
-func LoadMigrate() (MigrateSettings, error) { return sdkconfig.Load[MigrateSettings]() }

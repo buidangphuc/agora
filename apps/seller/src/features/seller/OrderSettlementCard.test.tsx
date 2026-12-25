@@ -15,6 +15,7 @@ function settled(over: Partial<ViewOrderSettlement> = {}): ViewOrderSettlement {
     commissionRatePercent: 5,
     commissionReversed: 0,
     refundDeducted: 0,
+    xuClawback: 0,
     net: 296000,
     ...over,
   };
@@ -51,6 +52,17 @@ describe("OrderSettlementCard", () => {
     expect(screen.getByText(formatPrice(5600))).toBeInTheDocument();
     expect(screen.getByText(formatPrice(124000))).toBeInTheDocument();
     expect(screen.getByText(formatPrice(177600))).toBeInTheDocument();
+  });
+
+  it("shows the xu part that was taken back", () => {
+    render(
+      <OrderSettlementCard
+        settlement={settled({ refundDeducted: 30000, xuClawback: 20000 })}
+        retryHref={retryHref}
+      />,
+    );
+    expect(screen.getByText("Thu hồi phần trả bằng xu")).toBeInTheDocument();
+    expect(screen.getByText(formatPrice(20000))).toBeInTheDocument();
   });
 
   it("Zero commission is shown, not hidden: renders 0% and a zero amount", () => {

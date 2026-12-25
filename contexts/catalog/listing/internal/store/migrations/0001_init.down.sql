@@ -1,9 +1,0 @@
-DROP TABLE IF EXISTS seller_status_applied;
-DROP TABLE IF EXISTS processed_events;
-DROP TABLE IF EXISTS bundles;
-DROP TABLE IF EXISTS storefronts;
-DROP TABLE IF EXISTS reservations;
-DROP TABLE IF EXISTS outbox_events;
-DROP TABLE IF EXISTS listing_variants;
-DROP TABLE IF EXISTS categories;
-DROP TABLE IF EXISTS listings;

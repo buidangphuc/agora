@@ -548,3 +548,15 @@ func (r *InMemoryListingRepository) GetByIDs(_ context.Context, ids []string) (m
 	}
 	return out, nil
 }
+
+func (r *InMemoryListingRepository) ReservationStates(_ context.Context, ids []string) ([]store.ReservationState, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var out []store.ReservationState
+	for _, id := range slices.Sorted(slices.Values(ids)) {
+		if res, ok := r.reservations[id]; ok {
+			out = append(out, store.ReservationState{ID: id, Status: res.status, Quantity: res.quantity})
+		}
+	}
+	return out, nil
+}

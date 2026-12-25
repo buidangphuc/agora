@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "services/referral.yaml"
-OVERLAYS = {"dev": ROOT / "envs/dev/values.yaml", "e2e": ROOT / "envs/e2e.yaml"}
+OVERLAYS = {"dev": ["envs/common.yaml", "envs/dev/values.yaml", "envs/dev/services/referral.yaml"], "e2e": ["envs/e2e.yaml"]}
 
 
 def yq_json(text: str) -> dict:
@@ -20,8 +20,10 @@ def yq_json(text: str) -> dict:
     return json.loads(out) if out and out != "null" else {}
 
 
-def render(overlay):
-    cmd = ["helm", "template", "t", str(ROOT / "chart"), "-f", str(BASE), "-f", str(overlay)]
+def render(overlays):
+    cmd = ["helm", "template", "t", str(ROOT / "chart"), "-f", str(BASE)]
+    for overlay in overlays:
+        cmd += ["-f", str(ROOT / overlay)]
     out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
     for doc in out.split("\n---"):
         d = yq_json(doc)

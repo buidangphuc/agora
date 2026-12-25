@@ -13,7 +13,6 @@ x-otel-env: &otel-env
 
 x-migrate: &migrate
   restart: "no"
-  command: ["migrate", "up"]
   depends_on:
     postgres:
       condition: service_healthy
@@ -61,95 +60,159 @@ services:
   # ── MIGRATIONS: one job per database, on the shared postgres ──────────────────
   identity-migrate:
     <<: *migrate
-    image: agora-identity:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/identity/migrations
+    image: agora-identity-migrations:local
+    command: ["identity"]
     environment:
-      ENV: local
-      DATABASE_URL: &identity-db postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
+      DATABASE_URL: postgres://identity_migrator:identity_migrator_pass@postgres:5432/identity_db?sslmode=disable
 
   listing-migrate:
     <<: *migrate
-    image: agora-listing:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/catalog/migrations
+    image: agora-catalog-migrations:local
+    command: ["listing"]
     environment:
-      ENV: local
-      DATABASE_URL: &listing-db postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
+      DATABASE_URL: postgres://listing_migrator:listing_migrator_pass@postgres:5432/listing_db?sslmode=disable
 
   engagement-migrate:
     <<: *migrate
-    image: agora-engagement:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/community/migrations
+    image: agora-community-migrations:local
+    command: ["engagement"]
     environment:
-      ENV: local
-      DATABASE_URL: &engagement-db postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
+      DATABASE_URL: postgres://engagement_migrator:engagement_migrator_pass@postgres:5432/engagement_db?sslmode=disable
 
   order-migrate:
     <<: *migrate
-    image: agora-order:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/ordering/migrations
+    image: agora-ordering-migrations:local
+    command: ["order"]
     environment:
-      ENV: local
-      DATABASE_URL: &order-db postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
+      DATABASE_URL: postgres://order_migrator:order_migrator_pass@postgres:5432/order_db?sslmode=disable
 
   search-migrate:
     <<: *migrate
-    image: agora-search:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/catalog/migrations
+    image: agora-catalog-migrations:local
+    command: ["search"]
     environment:
-      ENV: local
-      DATABASE_URL: &search-db postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
+      DATABASE_URL: postgres://search_migrator:search_migrator_pass@postgres:5432/search_db?sslmode=disable
 
   payment-migrate:
     <<: *migrate
-    image: agora-payment:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/payment/migrations
+    image: agora-payment-migrations:local
+    command: ["payment"]
     environment:
-      ENV: local
-      DATABASE_URL: &payment-db postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
+      DATABASE_URL: postgres://payment_migrator:payment_migrator_pass@postgres:5432/payment_db?sslmode=disable
 
   chat-migrate:
     <<: *migrate
-    image: agora-chat:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/messaging/migrations
+    image: agora-messaging-migrations:local
+    command: ["chat"]
     environment:
-      ENV: local
-      DATABASE_URL: &chat-db postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
+      DATABASE_URL: postgres://chat_migrator:chat_migrator_pass@postgres:5432/chat_db?sslmode=disable
 
   promotion-migrate:
     <<: *migrate
-    image: agora-promotion:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/growth/migrations
+    image: agora-growth-migrations:local
+    command: ["promotion"]
     environment:
-      ENV: local
-      DATABASE_URL: &promotion-db postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
+      DATABASE_URL: postgres://promotion_migrator:promotion_migrator_pass@postgres:5432/promotion_db?sslmode=disable
 
   notification-migrate:
     <<: *migrate
-    image: agora-notification:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/messaging/migrations
+    image: agora-messaging-migrations:local
+    command: ["notification"]
     environment:
-      ENV: local
-      DATABASE_URL: &notification-db postgres://notification_svc:notification_pass@postgres:5432/notification_db?sslmode=disable
+      DATABASE_URL: postgres://notification_migrator:notification_migrator_pass@postgres:5432/notification_db?sslmode=disable
 
   referral-migrate:
     <<: *migrate
-    image: agora-referral:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/growth/migrations
+    image: agora-growth-migrations:local
+    command: ["referral"]
     environment:
-      ENV: local
-      DATABASE_URL: &referral-db postgres://referral_svc:referral_pass@postgres:5432/referral_db?sslmode=disable
+      DATABASE_URL: postgres://referral_migrator:referral_migrator_pass@postgres:5432/referral_db?sslmode=disable
 
   verification-migrate:
     <<: *migrate
-    image: agora-verification:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/identity/migrations
+    image: agora-identity-migrations:local
+    command: ["verification"]
     environment:
-      ENV: local
-      DATABASE_URL: &verification-db postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
+      DATABASE_URL: postgres://verification_migrator:verification_migrator_pass@postgres:5432/verification_db?sslmode=disable
 
   audit-migrate:
     <<: *migrate
-    image: agora-audit:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/audit/migrations
+    image: agora-audit-migrations:local
+    command: ["audit"]
     environment:
-      ENV: local
-      DATABASE_URL: &audit-db postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
+      DATABASE_URL: postgres://audit_migrator:audit_migrator_pass@postgres:5432/audit_db?sslmode=disable
 
   eval-migrate:
     <<: *migrate
-    image: agora-eval:local
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/ai/migrations
+    image: agora-ai-migrations:local
+    command: ["eval"]
     environment:
-      ENV: local
-      DATABASE_URL: &eval-db postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
-      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
+      DATABASE_URL: postgres://eval_migrator:eval_migrator_pass@postgres:5432/eval_db?sslmode=disable
 
   identity:
     build:
@@ -166,7 +229,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *otel-env
-      DATABASE_URL: *identity-db
+      DATABASE_URL: postgres://identity_app:identity_app_pass@postgres:5432/identity_db?sslmode=disable
       JWT_PRIVATE_KEY: '''-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCa9r1/pblm+mdm\nFH5EHODWz/KHexkPcE4uDN8Fw+FaZXlC8LwPwGLX1uuBbOHZ4Itd8leTvREihqfs\nGqtPh4Nuuw+MmZr78WtH96tI1LxFvdyZJ4D8F9L9t3VIW3HgV3acVjZNQefFQCd8\nIwF3uoeH29+eazdZsbWLN3ulkpkgaUW+CptBm4wZ55zlizR+ANy0bHjhA9Pipy5k\ncvha5t6u2wOISbLu7YTkLARouE1YP1C54FGMMFOffhPm1aJfftfwysrroZnb0nLT\nQBv2knsjm2tk9rdA4gkkUqM6C8MrsExjFyLH6dSbW1q25zY0gwulic0PPmCkJq0c\nbj00NXhlAgMBAAECggEABaZoa16J/4Cyw2yM3APniL2FPL5WwBLaruAmQ4oMTeT0\nQmYPnU1o7TC3Xn0vUOfYfQDog4j5tnYNalTgmSI6Pw/P9dLl7Ti0rieQFbQ39x0A\njY78q3Rc64ZEXvKCmOjneLTF/xQflLgNmH+YPprM9T2ljhufpYQOt/g6aGOLdLyD\nUpHTroKQP6Jifa7q+8UgGz/44QhLHwZI3oyO07a/OWhzhRDlpwsh4eMhWcJiKIde\nfWdXxhwk5nafUCf3hpedIA0418QRBWeCK5h9F1pVkiIiznhNsmp6jyEcQoYlV0W5\n7j7+b0pGS6igchb8ljj3raHvhnm+ukd1FbF9CFmsEwKBgQDT9UzHAyGyBx1fQFde\nMy0hQUpbwjVcJzqhoNSRv97z4x5ejFMJRPsuloEzqXq33VQ86lHhpg1K+ArY6XeA\nvzy3cd8HLA/9vES9oMgspMCHrNRyomJ+x9+jYehr/umHGzIqyFfu3ZriJpuVrGf4\nPY+RiOUNVGVuBxwjZxNzJQ9OVwKBgQC7KbyR8dkRR87H17oBm8GWBO+joNmzUaNO\nsm5q3KS3aGdRoYzX2HdoPxhxaIr/gAEXektnp5QdNmt8r/xnhofm//tdOJaB4NKW\nfd/xerND0ajRzhWRlfh9enSQ8UYjsyurOQwpArZ7+LHUtpBPrFNR+p2pPa8yWz1+\n0WqRS3HBowKBgQC3jkA+PJ0KopSyL3M59dHIcdVmX2p8ctCYtkJAMkxvIynisV0b\nsuxf7SDYz5Wh8v+HfVkJtBbg7KvgK1c9XN/E8c02VddHYqqZGcsgtlCxbl/RIoVv\ny8IFqL1yASDVyxyH5lYYWztNTCgC13p2hUF2xHmwMH1iaq/YjORQHDEEIwKBgG0A\naao1x82gnHUW1mWJaL0OMuKBE0i0CwASOuxRhDysuT95bqVmlGRKGtoxoIIc8oXR\n24iKuGArCX6cn8tLNmr6OlKYWk9ZuEudE4d3hl/BAyjtdPJM/WNWpfykB81S0+Ps\nXYCk69JXjHntuS4tlnjwFFI0coxJRw9Mt1vXLHExAoGBAMgolo3b0gEaH9W0Y6JV\nmCgz4IWbwv33zYsgWkDIRAqxC3Yb7+LOIWOh5WkHZ3xDv6rRu5K3jwPjtP4HgOcU\nq157I7U+g8YFCgczWUrDz9Ffcxf2mpBKGKuKFxY0vQxFijomHTPvR7m0BLronev/\nmgi+aqBmWK71t/t9R9551U39\n-----END PRIVATE KEY-----\n'''
       JWT_KID: dev-2026
       REFRESH_TOKEN_HMAC_SECRET: local-dev-refresh-token-hmac-secret
@@ -214,7 +277,7 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       UPSTREAM_AI_ADDR: ai:50060
       UPSTREAM_PROMOTION_ADDR: promotion:50061
-      DATABASE_URL: *listing-db
+      DATABASE_URL: postgres://listing_app:listing_app_pass@postgres:5432/listing_db?sslmode=disable
       GRPC_PORT: "50051"
 
   search:
@@ -237,7 +300,7 @@ services:
         condition: service_healthy
     environment:
       <<: *go-kafka-env
-      DATABASE_URL: *search-db
+      DATABASE_URL: postgres://search_app:search_app_pass@postgres:5432/search_db?sslmode=disable
       OPENSEARCH_URL: http://opensearch:9200
       MODEL_SERVER_URL: http://modelserve:8100
       GRPC_PORT: "50052"
@@ -260,7 +323,7 @@ services:
         condition: service_started
     environment:
       <<: *go-kafka-env
-      DATABASE_URL: *search-db
+      DATABASE_URL: postgres://search_app:search_app_pass@postgres:5432/search_db?sslmode=disable
       OPENSEARCH_URL: http://opensearch:9200
       MODEL_SERVER_URL: http://modelserve:8100
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
@@ -283,7 +346,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: [*go-kafka-env, *otel-env]
-      DATABASE_URL: *engagement-db
+      DATABASE_URL: postgres://engagement_app:engagement_app_pass@postgres:5432/engagement_db?sslmode=disable
       # verified-purchase check: engagement calls order to confirm a delivered order (no cross-DB join)
       UPSTREAM_ORDER_ADDR: order:50055
       # HideReview writes an audit record via audit; fails closed (Unavailable) when unset
@@ -310,7 +373,7 @@ services:
     environment:
       <<: [*go-kafka-env, *otel-env]
       UPSTREAM_AUDIT_ADDR: audit:50066
-      DATABASE_URL: *order-db
+      DATABASE_URL: postgres://order_app:order_app_pass@postgres:5432/order_db?sslmode=disable
       UPSTREAM_LISTING_ADDR: listing:50051
       UPSTREAM_IDENTITY_ADDR: identity:50053
       FLIPT_ADDR: flipt:9000
@@ -336,7 +399,7 @@ services:
     environment:
       <<: *go-kafka-env
       UPSTREAM_AUDIT_ADDR: audit:50066
-      DATABASE_URL: *promotion-db
+      DATABASE_URL: postgres://promotion_app:promotion_app_pass@postgres:5432/promotion_db?sslmode=disable
       FLIPT_ADDR: flipt:9000
       # CreateCampaign checks listing ownership against the listing service (fails closed if unset).
       UPSTREAM_LISTING_ADDR: listing:50051
@@ -364,7 +427,7 @@ services:
     environment:
       <<: [*go-kafka-env, *otel-env]
       UPSTREAM_AUDIT_ADDR: audit:50066
-      DATABASE_URL: *payment-db
+      DATABASE_URL: postgres://payment_app:payment_app_pass@postgres:5432/payment_db?sslmode=disable
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_VERIFICATION_ADDR: verification:50064
       # The payout hold stays at its 7-day default; e2e/compose/standing.yaml shortens it.
@@ -390,7 +453,7 @@ services:
         condition: service_started
     environment:
       <<: [*go-kafka-env, *otel-env]
-      DATABASE_URL: *chat-db
+      DATABASE_URL: postgres://chat_app:chat_app_pass@postgres:5432/chat_db?sslmode=disable
       UPSTREAM_LISTING_ADDR: listing:50051
       UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50057"
@@ -410,7 +473,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *go-kafka-env
-      DATABASE_URL: *notification-db
+      DATABASE_URL: postgres://notification_app:notification_app_pass@postgres:5432/notification_db?sslmode=disable
       # Chat sender names: shop display name from the listing service, user display name from
       # the identity service (service principal; any failure falls back to a neutral label).
       UPSTREAM_LISTING_ADDR: listing:50051
@@ -434,7 +497,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: [*go-kafka-env, *otel-env]
-      DATABASE_URL: *referral-db
+      DATABASE_URL: postgres://referral_app:referral_app_pass@postgres:5432/referral_db?sslmode=disable
       LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
       ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
       UPSTREAM_AUDIT_ADDR: audit:50066
@@ -458,7 +521,7 @@ services:
     environment:
       <<: *go-kafka-env
       UPSTREAM_AUDIT_ADDR: audit:50066
-      DATABASE_URL: *verification-db
+      DATABASE_URL: postgres://verification_app:verification_app_pass@postgres:5432/verification_db?sslmode=disable
       STORAGE_ENDPOINT: minio:9000
       STORAGE_BUCKET: kyc-documents
       STORAGE_ACCESS_KEY: minioadmin
@@ -479,7 +542,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *go-env
-      DATABASE_URL: *audit-db
+      DATABASE_URL: postgres://audit_app:audit_app_pass@postgres:5432/audit_db?sslmode=disable
       GRPC_PORT: "50066"
 
   eval:
@@ -497,7 +560,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *go-kafka-env
-      DATABASE_URL: *eval-db
+      DATABASE_URL: postgres://eval_app:eval_app_pass@postgres:5432/eval_db?sslmode=disable
       GRPC_PORT: "50067"
       UPSTREAM_IDENTITY_ADDR: identity:50053
       LANGFUSE_BASE_URL: http://langfuse-web:3000
@@ -505,7 +568,6 @@ services:
       LANGFUSE_SECRET_KEY: sk-lf-agora-local
       EVAL_USER_HMAC_KEY: agora-local-langfuse-hmac
       EVAL_PSEUDONYM_KEY: agora-local-eval-pseudonym
-      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
     volumes:
       - analytics_data:/exports/analytics:ro
     expose:

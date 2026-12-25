@@ -39,6 +39,9 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	if _, err := s.AutoRefundReturns(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "auto-refund returns", "error", err)
 	}
+	if _, err := s.ValueCodReturns(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "value returns of cash-on-delivery orders", "error", err)
+	}
 	if _, err := s.CancelBannedSellerOrders(ctx); err != nil {
 		s.logger.ErrorContext(ctx, "cancel orders of banned sellers", "error", err)
 	}

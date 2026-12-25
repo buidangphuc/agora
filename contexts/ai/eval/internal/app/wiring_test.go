@@ -2,14 +2,11 @@ package app_test
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
-	neturl "net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -172,30 +169,6 @@ func rowCount(t *testing.T, pool *pgxpool.Pool, q string, args ...any) int {
 	return n
 }
 
-func ownDatabase(t *testing.T) string {
-	t.Helper()
-	adminURL := testkit.Postgres(t)
-	var raw [6]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		t.Fatal(err)
-	}
-	name := "evalapp_" + hex.EncodeToString(raw[:])
-	admin, err := pgxpool.New(context.Background(), adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	if _, err := admin.Exec(context.Background(), "CREATE DATABASE "+name); err != nil {
-		t.Fatalf("create database: %v", err)
-	}
-	u, err := neturl.Parse(adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u.Path = "/" + name
-	return u.String()
-}
-
 func notUnimplemented(t *testing.T, rpcName string, err error) {
 	t.Helper()
 	if status.Code(err) == codes.Unimplemented {
@@ -235,7 +208,7 @@ func writeCardClick(t *testing.T, path, principal, impression string) {
 }
 
 func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
-	url := ownDatabase(t)
+	url := testkit.MigratedDB(t).App
 	brokers := testkit.Redpanda(t)
 	lf := &fakeLangfuse{}
 	lfSrv := httptest.NewServer(lf)
@@ -267,9 +240,6 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 	writeCardClick(t, filepath.Join(s.Eval.AnalyticsExportDir, "tracking_events.parquet"), "buyer-keep", "req-real-1")
 
 	ctx := context.Background()
-	if err := app.Migrate(ctx, s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)

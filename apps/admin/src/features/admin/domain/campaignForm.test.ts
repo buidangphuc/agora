@@ -13,6 +13,7 @@ const valid = {
   variantId: "",
   salePrice: "99000",
   stockCap: "50",
+  perBuyerLimit: "",
   startsAt: "2026-11-01T08:00",
   endsAt: "2026-11-01T12:00",
 };
@@ -27,6 +28,7 @@ describe("parseCampaignDraft", () => {
         variantId: "",
         salePrice: 99000,
         stockCap: 50,
+        perBuyerLimit: 0,
         startsAt: new Date("2026-11-01T01:00:00.000Z"),
         endsAt: new Date("2026-11-01T05:00:00.000Z"),
       },

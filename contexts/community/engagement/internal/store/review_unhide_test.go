@@ -80,11 +80,11 @@ func TestUnhideReviewEnqueuesOneFactAndTheOldRating(t *testing.T) {
 }
 
 func TestUnhideReviewRollsBackWhenEnqueueFails(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	repo := seedHideReview(t, pool, "r1", "L1")
 	changed, err := repo.HideReview(callerCtx(), "r1", "admin-1", "spam link")
 	mustModerate(t, changed, err)
-	if _, err := pool.Exec(context.Background(), `
+	if _, err := owner.Exec(context.Background(), `
 CREATE FUNCTION fail_unhidden() RETURNS trigger AS $$ BEGIN
   IF NEW.event_type = 'platform.engagement.v1.ReviewUnhidden' THEN RAISE EXCEPTION 'outbox down'; END IF;
   RETURN NEW; END $$ LANGUAGE plpgsql;

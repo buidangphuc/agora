@@ -344,29 +344,6 @@ func TestOutboxPurgeSettingsValidated(t *testing.T) {
 	mustLoad(t)
 }
 
-// Scenario: The migrate loader needs only the environment and the database
-func TestLoadMigrateNeedsOnlyDatabase(t *testing.T) {
-	cleanEnv(t)
-	t.Setenv("ENV", "local")
-	t.Setenv("DATABASE_URL", "postgres://x/y")
-	s, err := config.LoadMigrate()
-	if err != nil {
-		t.Fatalf("LoadMigrate with only ENV and DATABASE_URL: %v", err)
-	}
-	if got := valueByEnv(t, s, "DATABASE_URL"); got != "postgres://x/y" {
-		t.Errorf("DATABASE_URL = %v", got)
-	}
-	declared := sdkconfig.DeclaredEnvKeys(s)
-	for _, k := range []string{"JWT_PRIVATE_KEY", "JWT_KID", "KAFKA_BROKERS", "GRPC_PORT", "UPSTREAM_AUDIT_ADDR"} {
-		if slices.Contains(declared, k) {
-			t.Errorf("migrate settings must not declare %s", k)
-		}
-	}
-	t.Setenv("DATABASE_URL", "")
-	_, err = config.LoadMigrate()
-	mustContain(t, err, "DATABASE_URL")
-}
-
 // Scenario: Seed admin keeps its guard
 func TestSeedAdminValidation(t *testing.T) {
 	cases := []struct {

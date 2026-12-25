@@ -3,14 +3,12 @@ package app
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"time"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
@@ -87,15 +85,4 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
 	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC)))
-}
-
-func Migrate(ctx context.Context, s config.MigrateSettings) error {
-	if err := migrate.Up(ctx, s.Postgres.URL, store.Migrations()); err != nil {
-		host := "unknown"
-		if u, perr := url.Parse(s.Postgres.URL); perr == nil && u.Host != "" {
-			host = u.Host
-		}
-		return fmt.Errorf("migrate %s: %w", host, err)
-	}
-	return nil
 }

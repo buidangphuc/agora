@@ -56,26 +56,26 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 ## 3. Layout and data
 
-Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
+Packages (ADR-0016): `cmd/server` (entrypoint), `internal/app` (wiring, lifecycle), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
 
-Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `internal/store/migrations/0001_init.up.sql` / `.down.sql`:
+Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows only. The migration `0001_init` in `contexts/community/migrations/engagement` (golang-migrate, with a `.down.sql`) creates the schema:
 
 | Tables | Purpose |
 |---|---|
 | `favorites`, `listing_stats` | favourites and per-listing counters |
 | `reviews`, `review_helpful_votes` | reviews (media, seller, helpful count, `hidden_at`, `hidden_by`, `hide_reason`); at most one verified review per (order, listing) |
-| `review_replies` | the one reply of the seller per review (`0004_review_replies`) |
+| `review_replies` | the one reply of the seller per review |
 | `product_questions`, `product_answers` | product Q&A |
 | `disputes` | order disputes with `return_id` and `ruling` |
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
-| `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged (`0005_seller_listing_events`) |
-| `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK, `0002_report_reasons`) |
+| `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged |
+| `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK) |
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
 
-Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `engagement-migrate` one-shot runs it before `engagement`. Standalone: `make migrate UNIT=contexts/community/engagement`.
+The service holds no migration and never migrates at boot. The image `agora-community-migrations` (`infra/docker/migrations.Dockerfile`) applies the SQL as the role `engagement_owner`, and exits non-zero on failure or a dirty state. Root compose: the `engagement-migrate` one-shot runs it before `engagement`. Standalone: `make migrate UNIT=contexts/community/engagement`.
 
 ## 4. Configuration
 
@@ -91,7 +91,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused unless `ENV` is `local` or `test` (root compose: `true`) |
 | `SHUTDOWN_GRACE` | `10s` | Graceful stop timeout |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between failing readiness and stopping |
-| `DATABASE_URL` | required | Standalone `postgresql://engagement_svc:engagement_pass@localhost:5432/engagement_db`; in root compose the host is `postgres:5432` |
+| `DATABASE_URL` | required | Standalone `postgresql://engagement_app:engagement_app_pass@localhost:5432/engagement_db`; in root compose the host is `postgres:5432` |
 | `DB_MAX_CONNS` | `10` | pgx pool size |
 | `KAFKA_BROKERS` | `localhost:9092` | Comma-separated seed brokers (root compose: `redpanda:9092`); required in staging and prod |
 | `LOG_KEY_FP_SECRET` | local default | Required in staging and prod. HMAC secret for the `key_fp` log fields |
@@ -132,7 +132,7 @@ Standalone, from the repository root with the shared Postgres on `:5432` (`make`
 make proto   # writes packages/go/gen; once, and after a proto change
 docker compose up -d postgres redpanda
 cp contexts/community/engagement/.env.example contexts/community/engagement/.env
-make migrate UNIT=contexts/community/engagement
+make migrate UNIT=contexts/community/engagement                                            # with DATABASE_URL of the login engagement_migrator
 make run UNIT=contexts/community/engagement                                                # go run ./cmd/server
 ```
 

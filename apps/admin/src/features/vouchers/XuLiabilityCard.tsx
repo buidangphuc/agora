@@ -28,6 +28,22 @@ export function XuLiabilityCard({ xu: view }: { xu: XuLiabilityView | null }) {
               title="Hết hạn trong 30 ngày tới"
               value={xu(view.expiring)}
             />
+            <Statistic
+              title="Đang giữ cho đơn chưa đặt xong"
+              value={xu(view.held)}
+            />
+            <Statistic
+              title="Đã dùng trong 30 ngày qua"
+              value={xu(view.spent)}
+            />
+            <Statistic
+              title="Đã hoàn trong 30 ngày qua"
+              value={xu(view.returned)}
+            />
+            <Statistic
+              title="Đã hết hạn trong 30 ngày qua"
+              value={xu(view.expired)}
+            />
             <div className="flex flex-col gap-1 text-sm">
               <p className="text-text-secondary">Đã phát trong 30 ngày qua</p>
               {view.earned.length === 0 ? (

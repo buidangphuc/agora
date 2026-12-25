@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // ErrNotSettled is returned when an order has no PAID, PARTIALLY_REFUNDED or REFUNDED
@@ -31,23 +33,31 @@ type SettlementLedger interface {
 	// SettledTransaction returns the order's PAID, PARTIALLY_REFUNDED or REFUNDED
 	// transaction (ErrNotSettled when none).
 	SettledTransaction(ctx context.Context, orderID string) (PaymentTransaction, error)
-	// CreditSettlement appends one ORDER_SETTLEMENT for sellerID of the amount of the
-	// order's settled transaction, referencing it (no-op when it exists), then one
+	// CreditSettlement appends one ORDER_SETTLEMENT for sellerID of the money, the xu and the
+	// platform voucher share of the order's settled transaction, referencing it (no-op when it
+	// exists or when the sum is 0), then one
 	// REFUND_DEDUCTION per refund of the payment with a positive applied amount, each
-	// referencing its refund (no-op when it exists). ErrNotSettled when there is no such
-	// transaction, ErrInvalidAmount for a non-positive amount.
+	// referencing its refund (no-op when it exists), and the XU_CLAWBACK of its xu. ErrNotSettled when there is no such
+	// transaction, ErrInvalidAmount for a negative amount.
 	CreditSettlement(ctx context.Context, orderID, sellerID string, c Commissionable) (CreditResult, error)
 	// ApplyRefund applies one refund of a payment in one transaction (design D1): lock the
 	// payment row; replay an existing key (same payment and requested amount, or any
 	// amount in remainder mode) or refuse it (ErrRefundIDConflict); apply the mode; write
 	// the refund row, refunded_amount and the status (REFUNDED when fully refunded,
 	// otherwise PARTIALLY_REFUNDED); and, when the payment was credited and the applied
-	// amount is positive, one REFUND_DEDUCTION of -applied referencing the key.
+	// value is positive, one REFUND_DEDUCTION of the money and one XU_CLAWBACK of the xu, both
+	// referencing the key.
 	// ErrTransactionNotFound when the payment does not exist. Never blocked by the
 	// seller's balance or hold.
 	ApplyRefund(ctx context.Context, req RefundRequest) (RefundResult, error)
 	// ListRefunds returns the payment's refunds, oldest first.
 	ListRefunds(ctx context.Context, paymentID string) ([]Refund, error)
+	// CreditCodShare stores a completed order that was never paid online and appends one
+	// COD_PLATFORM_SHARE when it has xu or a platform voucher, with the reversals that came before
+	// it. A repeat changes nothing.
+	CreditCodShare(ctx context.Context, sale CodSale) error
+	// ReverseCodShare stores the reversal of one return and books it when the share is credited.
+	ReverseCodShare(ctx context.Context, reversal CodShareReversal) error
 	// OrderSettlement reads the seller's money movements of the order's settled payment
 	// without writing. ErrNotSettled when the order has no settled payment or no credit yet.
 	OrderSettlement(ctx context.Context, orderID string) (OrderSettlementView, error)
@@ -64,20 +74,35 @@ type OrderSettlementView struct {
 	RefundDeducted     int64
 
 	PlatformVoucherClawback int64
+
+	XuCredited int64
+	XuClawback int64
 }
 
 func (v OrderSettlementView) Net() int64 {
-	return v.Credited - v.Commission + v.CommissionReversed - v.RefundDeducted - v.PlatformVoucherClawback
+	return v.Credited - v.Commission + v.CommissionReversed - v.RefundDeducted - v.PlatformVoucherClawback - v.XuClawback
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
 
 type PostgresSettlementLedger struct {
-	pool *pgxpool.Pool
+	pool         *pgxpool.Pool
+	outbox       *outbox.Store
+	refundOutbox RefundOutboxBuilder
 }
 
-func NewPostgresSettlementLedger(pool *pgxpool.Pool) *PostgresSettlementLedger {
-	return &PostgresSettlementLedger{pool: pool}
+type SettlementLedgerOption func(*PostgresSettlementLedger)
+
+func WithRefundOutbox(ob *outbox.Store, b RefundOutboxBuilder) SettlementLedgerOption {
+	return func(s *PostgresSettlementLedger) { s.outbox, s.refundOutbox = ob, b }
+}
+
+func NewPostgresSettlementLedger(pool *pgxpool.Pool, opts ...SettlementLedgerOption) *PostgresSettlementLedger {
+	s := &PostgresSettlementLedger{pool: pool}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 const settledTxSQL = `SELECT ` + txColumns + ` FROM payment_transactions
@@ -122,8 +147,11 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 	if err != nil {
 		return CreditResult{}, err
 	}
-	if t.Amount <= 0 {
+	if t.Amount < 0 {
 		return CreditResult{}, ErrInvalidAmount
+	}
+	if c.CreditAmount(t.Value()) == 0 {
+		return CreditResult{Transaction: t}, nil
 	}
 	if err := lockSeller(ctx, tx, sellerID); err != nil {
 		return CreditResult{}, err
@@ -159,7 +187,7 @@ func bookCredit(ctx context.Context, tx pgx.Tx, t PaymentTransaction, sellerID s
 	credit, credited, err := insertLedgerOnce(ctx, tx, LedgerEntry{
 		SellerID:    sellerID,
 		Type:        LedgerTypeOrderSettlement,
-		Amount:      c.CreditAmount(t.Amount),
+		Amount:      c.CreditAmount(t.Value()),
 		Status:      LedgerStatusCompleted,
 		ReferenceID: t.ID,
 	})
@@ -183,35 +211,23 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 	if err != nil {
 		return false, err
 	}
-	lockedOwner := credit.SellerID == lockedSeller
-	share := credit.Amount - t.Amount
+	if credit.SellerID != lockedSeller && len(refunds) > 0 {
+		if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
+			return false, err
+		}
+	}
 	var anyDeducted bool
-	var before int64
+	var refunded int64
 	for _, r := range refunds {
-		if r.Amount <= 0 {
+		if r.Value() <= 0 && !t.Closes(r) {
 			continue
 		}
-		if !lockedOwner {
-			if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
-				return false, err
-			}
-			lockedOwner = true
-		}
-		_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(credit.SellerID, r.ID, r.Amount))
+		deducted, err := bookRefundEntries(ctx, tx, RefundEntries(t, credit, commission, refunded, r))
 		if err != nil {
 			return false, err
 		}
 		anyDeducted = anyDeducted || deducted
-		after := before + r.Amount
-		reversal := ReversalTarget(commission, after, t.Amount) - ReversalTarget(commission, before, t.Amount)
-		if err := bookReversal(ctx, tx, credit.SellerID, r.ID, reversal); err != nil {
-			return false, err
-		}
-		clawback := ClawbackTarget(share, after, t.Amount) - ClawbackTarget(share, before, t.Amount)
-		if err := bookClawback(ctx, tx, credit.SellerID, r.ID, clawback); err != nil {
-			return false, err
-		}
-		before = after
+		refunded += r.Value()
 	}
 	return anyDeducted, nil
 }
@@ -226,7 +242,7 @@ func (s *PostgresSettlementLedger) OrderSettlement(ctx context.Context, orderID 
 		}
 		return OrderSettlementView{}, fmt.Errorf("load settled transaction: %w", err)
 	}
-	var v OrderSettlementView
+	v := OrderSettlementView{XuCredited: t.XuAmount}
 	credited := false
 	rows, err := s.pool.Query(ctx, `SELECT type, seller_id, amount, COALESCE(commission_rate_bps, 0)
 		FROM wallet_ledger WHERE type IN ('ORDER_SETTLEMENT', 'COMMISSION') AND reference_id = $1`, t.ID)
@@ -256,7 +272,7 @@ func (s *PostgresSettlementLedger) OrderSettlement(ctx context.Context, orderID 
 	}
 	rows, err = s.pool.Query(ctx, `SELECT d.type, COALESCE(SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
 		JOIN payment_refunds r ON r.id = d.reference_id
-		WHERE r.payment_id = $1 AND d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK') GROUP BY d.type`, t.ID)
+		WHERE r.payment_id = $1 AND d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK', 'XU_CLAWBACK') GROUP BY d.type`, t.ID)
 	if err != nil {
 		return OrderSettlementView{}, fmt.Errorf("sum refund entries: %w", err)
 	}
@@ -272,6 +288,8 @@ func (s *PostgresSettlementLedger) OrderSettlement(ctx context.Context, orderID 
 			v.CommissionReversed = sum
 		case LedgerTypePlatformVoucherClawback:
 			v.PlatformVoucherClawback = -sum
+		case LedgerTypeXuClawback:
+			v.XuClawback = -sum
 		default:
 			v.RefundDeducted = -sum
 		}

@@ -34,6 +34,10 @@ class OrderDetailPage(BasePage):
         return self.page.get_by_role("button", name="Mua lại", exact=True).first
 
     @property
+    def cancel_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Hủy đơn", exact=True).first
+
+    @property
     def cancel_confirm_button(self) -> Locator:
         return self.page.get_by_test_id("cancel-confirm")
 

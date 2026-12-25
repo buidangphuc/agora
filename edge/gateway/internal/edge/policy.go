@@ -61,6 +61,7 @@ var adminProcedures = map[string]string{
 	analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure:           adminScope,
 	promotionv1connect.VoucherServiceDeactivateVoucherProcedure:                   promotionAdminScope,
 	promotionv1connect.VoucherServiceUpdateVoucherProcedure:                       promotionAdminScope,
+	promotionv1connect.VoucherServiceDeleteVoucherProcedure:                       promotionAdminScope,
 	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     promotionAdminScope,
 	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    promotionAdminScope,
 	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    promotionAdminScope,

@@ -269,6 +269,24 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	return out, nil
 }
 
+type DeleteVoucherParams struct {
+	VoucherID    string
+	AuditActorID string
+}
+
+func (s *Service) DeleteVoucher(ctx context.Context, p DeleteVoucherParams) (bool, error) {
+	return s.vouchers.Delete(ctx, p.VoucherID, s.nowFn(), func(v store.Voucher, archive bool) error {
+		ev := auditx.Event{
+			ActorID:    p.AuditActorID,
+			Action:     auditx.ActionVoucherDelete,
+			TargetType: auditx.TargetVoucher,
+			TargetID:   v.Code,
+			Metadata:   map[string]string{"used": strconv.FormatBool(archive)},
+		}
+		return s.audit.Do(ctx, ev, func(context.Context) error { return nil })
+	})
+}
+
 func (s *Service) DeactivateMyShopVoucher(ctx context.Context, voucherID, sellerID string) (store.Voucher, error) {
 	if voucherID == "" || sellerID == "" {
 		return store.Voucher{}, store.ErrNotOwner

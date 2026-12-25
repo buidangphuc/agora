@@ -4229,7 +4229,7 @@ features:
       - "Engagement SDK: migrate up applies the embedded migrations"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/app` `TestMigrateUpAppliesEmbeddedMigrations`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: engagement-go-sdk.engagement-sdk-migrate-up-with-nothing-pending-succeeds
     title: "Engagement SDK: migrate up with nothing pending succeeds"
@@ -4242,7 +4242,7 @@ features:
       - "Engagement SDK: migrate up with nothing pending succeeds"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/app` `TestMigrateUpTwiceIsNoOp`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: engagement-go-sdk.engagement-sdk-migrate-up-fails-loudly
     title: "Engagement SDK: migrate up fails loudly"
@@ -4255,7 +4255,7 @@ features:
       - "Engagement SDK: migrate up fails loudly"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/app` `TestMigrateUpUnreachableDatabaseFails`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: engagement-go-sdk.engagement-sdk-the-service-never-migrates-at-boot
     title: "Engagement SDK: The service never migrates at boot"
@@ -4281,7 +4281,7 @@ features:
       - "Engagement SDK: The migrate job needs only the database url"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/config` `TestMigrateSettingsNeedOnlyDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: engagement-go-sdk.engagement-sdk-unreachable-database-fails-boot
     title: "Engagement SDK: Unreachable database fails boot"
@@ -4970,7 +4970,7 @@ features:
       - "Engagement SDK: Service role keeps its grants"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/store` `TestMigrationServiceRoleKeepsGrants`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY engagement `internal/store` `TestMigrationFolder`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-published-listing-appears-in-the-follower-s-feed
     title: "Engagement SDK: Published listing appears in the follower's feed"

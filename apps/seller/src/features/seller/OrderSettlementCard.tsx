@@ -73,6 +73,15 @@ export function OrderSettlementCard({
             label: "Hoàn tiền cho người mua",
             children: formatPrice(settlement.refundDeducted),
           },
+          ...(settlement.xuClawback > 0
+            ? [
+                {
+                  key: "xu",
+                  label: "Thu hồi phần trả bằng xu",
+                  children: formatPrice(settlement.xuClawback),
+                },
+              ]
+            : []),
           {
             key: "net",
             label: "Thực nhận",

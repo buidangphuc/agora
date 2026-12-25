@@ -706,3 +706,23 @@ func TestDisputeMovesAreInTheReturnTable(t *testing.T) {
 		})
 	}
 }
+
+func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	if _, err := e.rig.orders.CreateOrder(ctx, store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 100000, XuAmount: 400000}); err != nil {
+		t.Fatal(err)
+	}
+	e.rig.pay("o-1")
+	if _, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK"); err != nil {
+		t.Fatal(err)
+	}
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+		t.Fatalf("status = %d, want REFUNDED", got)
+	}
+	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsAmount() != 500000 || rows[0].GetOrderXuAmount() != 400000 {
+		t.Fatalf("refund rows = %+v, want one with goods of 500000 and 400000 xu", rows)
+	}
+}

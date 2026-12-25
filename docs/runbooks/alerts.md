@@ -13,6 +13,9 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `ServiceDown` | `up{job=~"ai\|otel-collector"} == 0` for 1m | scrape `up` | critical |
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
 | `OutboxRowsParked` | a service has had a parked outbox row for 5m | `marketplace_outbox_rows{state="parked"}` | warning |
+| `ReconciliationOpenItems` | a nightly comparison has an open difference for 5m, see `docs/runbooks/reconciliation.md` | `marketplace_reconciliation_open_items` | warning |
+| `ReconciliationNotRunning` | no nightly comparison succeeded for 26 h, see the same page | `marketplace_reconciliation_last_success_seconds` | warning |
+| `XuReturnOwed` | cancelled orders or valued returns have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
@@ -31,12 +34,18 @@ Kafka refused an event of the service for good, for example because it is too la
 | `engagement` | `engagement_outbox_events` |
 | `chat` | `chat_outbox_events` |
 
-1. Set `DATABASE_URL` to the database of the service. On a cluster, open a port-forward to Postgres first.
+1. Set `DATABASE_URL` to the database of the service, with its login `<service>_app`. On a cluster, open a port-forward to Postgres first.
 2. List the parked rows and read `error`: `go run ./packages/go/cmd/outbox-requeue -table <table> -all`. Nothing changes without `-apply`.
 3. Fix the cause, for example the `max.message.bytes` of the topic. Without that the rows are parked again.
 4. Select the rows of that cause and check `matched`: `go run ./packages/go/cmd/outbox-requeue -table <table> -error-contains "<part of the error>"`. `-event-id` selects one row.
 5. Run the same command with `-apply`. `requeued` is the number of rows put back.
 6. Check that `marketplace_outbox_rows{state="parked", exported_job="<service>"}` is back at 0 and that the alert is resolved.
+
+## XuReturnOwed
+`order` could not give xu back through `promotion` for more than an hour. `kind="order"` are cancelled orders, `kind="return"` returns of cash orders. Nothing is lost: the sweep of `order` tries again every minute.
+1. Read the log of `order` for `the sweep retries it`; it names the order or the return and the error.
+2. If `promotion` does not answer, bring it back; the sweep then clears the rows.
+3. `NOT_FOUND` for one row means that `promotion` has no hold of that order. Compare `xu_holds` in `promotion_db` with `orders.xu_amount`; this is a bug.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).
