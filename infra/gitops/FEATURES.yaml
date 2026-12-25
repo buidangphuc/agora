@@ -1605,6 +1605,21 @@ features:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_no_infra_image_floats_on_latest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.lci-the-plain-stack-gives-search-the-model-server
+    title: "The plain stack gives search the model server"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [search]
+    acceptance:
+      - "When the compose file is read"
+      - "Then `search` and `search-indexer` have the address of `modelserve` and wait until it is healthy, and the e2e overlay repeats neither"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_lint.py::test_search_uses_the_model_server_of_the_plain_stack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.go-sdk-a-grpc-service-with-the-value-set-probes-liveness-by-name
     title: "A gRPC service with the value set probes liveness by name"
     persona: admin
