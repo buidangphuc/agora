@@ -61,7 +61,7 @@ value. While a save has no answer the seller SHALL only be able to send the same
 
 #### Scenario: Quick edit: results stay on their rows
 - **WHEN** the answer has `OK` for one row and `CONFLICT` for another
-- **THEN** the first row shows its stored values without a mark, and the second keeps the typed price with the reason and the stored price
+- **THEN** the first row shows its stored values and "Đã lưu", and the second keeps the typed price with the reason and the stored price
 - **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `keeps a refused row with its reason and the stored value`
 
 #### Scenario: Quick edit: a save without an answer is sent again unchanged

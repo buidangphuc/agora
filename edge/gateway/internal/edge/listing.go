@@ -120,6 +120,22 @@ func (f *ListingForwarder) UpdateListing(
 	return connect.NewResponse(out), nil
 }
 
+func (f *ListingForwarder) BatchUpdateOffers(
+	ctx context.Context,
+	req *connect.Request[listingv1.BatchUpdateOffersRequest],
+) (*connect.Response[listingv1.BatchUpdateOffersResponse], error) {
+	var out *listingv1.BatchUpdateOffersResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.BatchUpdateOffers(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *ListingForwarder) DeleteListing(
 	ctx context.Context,
 	req *connect.Request[listingv1.DeleteListingRequest],
