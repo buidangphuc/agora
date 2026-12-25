@@ -50,6 +50,10 @@ describe("createReturnRequestAction", () => {
       statusText: "Chờ duyệt",
       canEscalate: false,
       autoRefundAt: "",
+      cashPart: 0,
+      xuPart: 0,
+      voucherPart: 0,
+      valuedAt: "",
     });
     const res = await createReturnRequestAction("o1", " hỏng ", 1000);
     expect(createReturnRequest).toHaveBeenCalledWith("o1", "hỏng", 1000);

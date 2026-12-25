@@ -12721,3 +12721,214 @@ features:
     tags: [cod-refund-claims]
     status: automated
     covered_by: "order/cod_refund_claims.feature::COD claims: Five settlements raise a flag end to end"
+
+  - id: order.xu-refunds.xur-11-an-order-of-0-dong-can-be-returned
+    title: "XUR-11 An order of 0 dong can be returned"
+    persona: buyer
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/CreateReturnRequest"
+    services: [order]
+    acceptance:
+      - "When the buyer of a shipped order of 0 dong and 100000 xu asks for a return without an amount, and later for one more dong"
+      - "Then the return is over 100000 and the second one is refused"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_return_test.go::TestAnOrderOfZeroCanBeReturnedForItsValue"
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeCapsTheReturnAtTheOrderValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-refunds.xur-12-the-sold-count-falls-at-the-full-goods-value
+    title: "XUR-12 The sold count falls at the full goods value"
+    persona: buyer
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/CreateReturnRequest"
+    services: [order]
+    acceptance:
+      - "When a paid order of 60000 dong and 40000 xu gets a refunded return of 60000 and a direct refund of 24000 dong and 16000 xu"
+      - "Then the sold count falls with the second, and both events carry goods of 100000 and the running sum in value"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/xu_return_pg_test.go::TestTheSoldCountFallsAtTheFullGoodsValue"
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestADirectRefundWithXuCountsInValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-2-the-completion-names-the-share
+    title: "CPS-2 The completion names the share"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is completed after a return was valued, and an order without either is completed"
+      - "Then the first event carries 40000 and 10000 in full, and the second carries 0 without a share"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/cod_share_test.go::TestTheCompletionNamesTheFullShare"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-6-any-split-of-returns-closes-every-part
+    title: "CPS-6 Any split of returns closes every part"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When an order of any cash, xu and voucher share is returned in any number of parts"
+      - "Then the parts of its returns sum to the cash, the xu and the voucher share, and no single part is negative"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_return_parts_test.go::TestAnySplitOfReturnsClosesEveryPart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-7-three-ways-at-once-value-a-return-once
+    title: "CPS-7 Three ways at once value a return once"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When the seller settles an approved return while the 3 day sweep and a ruling value it"
+      - "Then it has one set of parts and one `CodPlatformShareReversed`"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_return_parts_test.go::TestThreeWaysAtOnceValueAReturnOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-8-a-reject-against-the-sweep-has-one-winner
+    title: "CPS-8 A reject against the sweep has one winner"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When the seller rejects an approved return while the sweep values it"
+      - "Then the return is either rejected without parts or valued and still approved, and a later reject of a valued return is refused"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_return_parts_test.go::TestARejectAgainstTheSweepHasOneWinner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-9-only-returns-that-wait-three-days-are-swept
+    title: "CPS-9 Only returns that wait three days are swept"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When the sweep runs over approved returns of 2 and of 3 days, of an order without a share and of an order paid online"
+      - "Then only the return of 3 days of the order with a share is valued"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cod_return_xu_test.go::TestTheSweepValuesOnlyWaitingReturnsWithAShare"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-10-a-ruling-values-the-return
+    title: "CPS-10 A ruling values the return"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When a ruling favours the buyer of a rejected and of an approved return of a cash-on-delivery order with xu"
+      - "Then both returns are approved and valued, and a repeated ruling changes nothing"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/cod_share_test.go::TestARulingValuesACodReturn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-11-the-xu-follow-when-promotion-is-back
+    title: "CPS-11 The xu follow when promotion is back"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When a return is settled while `promotion` is down and the sweep runs twice after it is back"
+      - "Then the return is `SETTLED_OUTSIDE` at once and the xu return once"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cod_return_xu_test.go::TestTheXuOfAReturnFollowOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-platform-share.cps-13-the-parts-are-known-before-the-return-is-valued
+    title: "CPS-13 The parts are known before the return is valued"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    services: [order]
+    acceptance:
+      - "When a seller lists a pending return of 50000 of an order with 60000 dong cash and 40000 xu, after a valued one of 50000"
+      - "Then it carries 30000 cash and 20000 xu without a time, and the return of an order paid online carries none"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_return_parts_test.go::TestAReturnShowsItsPartsBeforeItIsValued"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-ui.cxu-1-only-a-completed-purchase-with-money-unlocks-xu
+    title: "CXU-1 Only a completed purchase with money unlocks xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a buyer sends a checkout with xu without any order, with a completed order that a voucher paid in full, with an open order that costs money, and with a completed one that cost money"
+      - "Then the first three are refused with `XU_FIRST_PURCHASE_NEEDED` and hold no xu and no stock, and the last one is placed"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_first_purchase_test.go::TestOnlyACompletedMoneyPurchaseUnlocksXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-ui.cxu-2-the-preview-and-the-refusal-give-the-reason
+    title: "CXU-2 The preview and the refusal give the reason"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a new buyer with xu previews a checkout with xu and then sends it"
+      - "Then the preview has the balance, 0 usable xu, the refusal and a total without xu, and the call fails with the reason"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/xu_first_purchase_test.go::TestTheCheckoutSaysThatAFirstPurchaseIsNeeded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-ui.cxu-15-xu-that-wait-too-long-raise-an-alert
+    title: "CXU-15 Xu that wait too long raise an alert"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a cancelled order and a return owe xu for two hours, and another return for ten minutes"
+      - "Then the gauges of `order` read 1 and 1, the alert fires after its delay, and without old rows it does not fire"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheOwedXuGaugeCountsOnlyOldRows"
+        - "infra/observability/tests/test_xu_owed_alert.py::test_xu_that_wait_too_long_fire"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

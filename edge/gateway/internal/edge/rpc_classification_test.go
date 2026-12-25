@@ -40,6 +40,7 @@ var internalRPCs = []string{
 	"platform.promotion.v1.XuService/GetXuBalance",
 	"platform.promotion.v1.XuService/HoldXu",
 	"platform.promotion.v1.XuService/ReleaseXu",
+	"platform.promotion.v1.XuService/ReturnXu",
 	"platform.search.v1.SearchService/GetListingStock",
 }
 

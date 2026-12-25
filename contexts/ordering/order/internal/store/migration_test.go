@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -65,6 +66,16 @@ func TestEmbeddedFSHoldsEverySQLFile(t *testing.T) {
 	}
 }
 
+func latestMigration(t *testing.T, ups []string) int {
+	t.Helper()
+	number, _, _ := strings.Cut(filepath.Base(ups[len(ups)-1]), "_")
+	latest, err := strconv.Atoi(number)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return latest
+}
+
 // Scenario: All migrations apply and reverse
 func TestMigrationsApplyAndReverse(t *testing.T) {
 	dsn, pool := newDatabase(t)
@@ -81,8 +92,8 @@ func TestMigrationsApplyAndReverse(t *testing.T) {
 	if err := pool.QueryRow(t.Context(), `SELECT version, dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
 		t.Fatalf("read schema_migrations: %v", err)
 	}
-	if version != len(ups) || dirty {
-		t.Fatalf("schema version = %d dirty=%v, want %d clean", version, dirty, len(ups))
+	if latest := latestMigration(t, ups); version != latest || dirty {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", version, dirty, latest)
 	}
 
 	for i := len(ups) - 1; i >= 0; i-- {

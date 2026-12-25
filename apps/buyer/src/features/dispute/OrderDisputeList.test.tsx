@@ -97,6 +97,27 @@ describe("OrderDisputeList", () => {
     ruling: "BUYER_FAVOUR" as const,
   };
 
+  it("says that the xu of a won cash return came back", () => {
+    render(
+      <OrderDisputeList
+        disputes={[won]}
+        returns={[
+          {
+            id: "r1",
+            status: ReturnStatus.APPROVED,
+            autoRefundAt: "",
+            xuPart: 20000,
+            valuedAt: "2026-12-25T03:00:00.000Z",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText(NO_CASH)).toBeInTheDocument();
+    expect(
+      screen.getByText("Phần trả bằng xu đã được trả về tài khoản xu của bạn"),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ["settled outside", won, ReturnStatus.SETTLED_OUTSIDE, "", true],
     ["an approved cash return", won, ReturnStatus.APPROVED, "", true],

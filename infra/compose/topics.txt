@@ -34,6 +34,7 @@ order.events.payment-settlement.dlq
 order.events.referral.dlq
 payment.events
 payment.events.dlq
+payment.events.promotion.dlq
 referral.events
 referral.events.notification.dlq
 referral.events.promotion.dlq

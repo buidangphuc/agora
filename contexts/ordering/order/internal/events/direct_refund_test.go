@@ -193,3 +193,23 @@ func TestTheCancelNamesWhatWasRefundedBefore(t *testing.T) {
 		})
 	}
 }
+
+func TestADirectRefundWithXuCountsInValue(t *testing.T) {
+	r := newRig(t)
+	o := r.createOrder(store.Order{ID: "xu-order", XuAmount: 80000, TotalAmount: 20000})
+	r.pay(o.ID)
+	ev := directRefund(o.ID, "rpc:a", 0)
+	ev.XuAmount = 30000
+	require.NoError(t, r.deliverRefund("evt-1", ev))
+	assert.Equal(t, int64(30000), r.order(o.ID).DirectRefundedAmount)
+	got := r.recordedRefund("rpc:a")
+	assert.Equal(t, int64(30000), got.GetRefundAmount())
+	assert.Equal(t, int64(30000), got.GetXuAmount())
+	assert.Equal(t, int64(100000), got.GetGoodsAmount())
+	require.NoError(t, r.deliverRefund("evt-2", func() *paymentv1.PaymentRefunded {
+		both := directRefund(o.ID, "rpc:b", 5000)
+		both.XuAmount = 2000
+		return both
+	}()))
+	assert.Equal(t, int64(37000), r.order(o.ID).DirectRefundedAmount)
+}

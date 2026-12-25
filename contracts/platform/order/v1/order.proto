@@ -199,6 +199,14 @@ message PreviewCheckoutResponse {
   int64 xu_usable = 11;
   // Sum of the xu of the groups.
   int64 xu_amount = 12;
+  // Why xu_usable is 0 although the buyer may have xu. UNSPECIFIED when nothing forbids them.
+  CheckoutXuRefusal xu_refusal = 13;
+}
+
+enum CheckoutXuRefusal {
+  CHECKOUT_XU_REFUSAL_UNSPECIFIED = 0;
+  // The buyer has no COMPLETED order that cost money yet.
+  CHECKOUT_XU_REFUSAL_FIRST_PURCHASE_NEEDED = 1;
 }
 
 service OrderService {
@@ -450,6 +458,15 @@ message OrderReturn {
   // 7 days; and when it is APPROVED for 3 days or more and the order was never paid online.
   bool can_escalate = 10;
   google.protobuf.Timestamp auto_refund_at = 11;
+  // The parts of refund_amount for an order that was never paid online: the cash the seller gives back
+  // outside the system, and the xu that Agora returns. Until valued_at is set they are the parts the
+  // return would have now. 0 for an order paid online, whose parts are the refunds of the payment.
+  int64 cash_part = 12;
+  int64 xu_part = 13;
+  // The part of the platform voucher that the platform takes back from the seller besides the xu.
+  int64 voucher_part = 14;
+  // When the parts became final. The return can no longer be rejected after it.
+  google.protobuf.Timestamp valued_at = 15;
 }
 
 message CreateReturnRequestRequest {
@@ -631,7 +648,7 @@ message Order {
   int64 platform_discount_amount = 27;
   // Xu used on this order, 1 xu for 1 dong; not part of discount_amount.
   int64 xu_amount = 28;
-  // Money refunded by the seller or an admin outside a return or a cancel.
+  // Order value (money plus xu) refunded by the seller or an admin outside a return or a cancel.
   int64 direct_refunded_amount = 29;
 }
 
@@ -684,7 +701,8 @@ message CreateOrderRequest {
   // Xu to use, taken last and split over the orders in proportion to what each still costs,
   // shipping fee included. More than the balance is FAILED_PRECONDITION with reason XU_SHORT, more
   // than the orders cost is FAILED_PRECONDITION with reason XU_AMOUNT_CHANGED, a negative amount
-  // INVALID_ARGUMENT. It is never lowered silently, and nothing stays held on a failure.
+  // INVALID_ARGUMENT. A buyer without a COMPLETED order that cost money gets FAILED_PRECONDITION with
+  // reason XU_FIRST_PURCHASE_NEEDED. It is never lowered silently, and nothing stays held on a failure.
   int64 xu_amount = 8;
   // The total the buyer was shown. A checkout with another total fails with FAILED_PRECONDITION
   // and reason XU_AMOUNT_CHANGED.
@@ -813,7 +831,7 @@ message OrderPaidEvent {
 
 // ReturnRefunded is emitted (via the outbox, to order.events) in the same transaction
 // as the compare-and-set that moves a return from APPROVED to REFUNDED; only orders
-// paid online can get there. refund_amount is the server-side return amount.
+// paid online can get there. refund_amount is the server-side return amount, in order value (money plus xu).
 // payment refunds it once, keyed by return_id. The event id is stable per return.
 message ReturnRefunded {
   string return_id = 1;
@@ -827,10 +845,13 @@ message ReturnRefunded {
   repeated OrderLineItemFact items = 8;
   // paid_at is the time of the sale.
   google.protobuf.Timestamp paid_at = 9;
-  // goods_amount is what the buyer paid for the goods, without shipping.
+  // goods_amount is what the buyer paid for the goods in money and xu, without shipping.
   int64 goods_amount = 10;
   // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included, and its direct refunds.
   int64 cumulative_refunded_amount = 11;
+  // The money and the xu of the whole order. payment splits the refund in this proportion.
+  int64 order_total_amount = 12;
+  int64 order_xu_amount = 13;
 }
 
 // OrderRefundRecorded is emitted (via the outbox, to order.events) in the same transaction that
@@ -841,7 +862,7 @@ message OrderRefundRecorded {
   string order_id = 2;
   string buyer_id = 3;
   string seller_id = 4;
-  // refund_amount is the refunded money, in integer VND. Xu given back is not part of it.
+  // refund_amount is the refunded order value: money plus xu.
   int64 refund_amount = 5;
   string currency = 6;
   google.protobuf.Timestamp refunded_at = 7;
@@ -849,12 +870,14 @@ message OrderRefundRecorded {
   repeated OrderLineItemFact items = 8;
   // paid_at is the time of the sale. Unset when the order was never recorded as paid.
   google.protobuf.Timestamp paid_at = 9;
-  // goods_amount is what the buyer paid for the goods, without shipping.
+  // goods_amount is what the buyer paid for the goods in money and xu, without shipping.
   int64 goods_amount = 10;
   // cumulative_refunded_amount is the sum of the settled returns and the direct refunds of the order, this one included.
   int64 cumulative_refunded_amount = 11;
   // no_sale is true when the order is cancelled or was never recorded as paid: the refund corrects no sale figure.
   bool no_sale = 12;
+  // xu_amount is the part of refund_amount that went back as xu.
+  int64 xu_amount = 13;
 }
 
 // ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
@@ -867,6 +890,8 @@ message ReturnSettledOutside {
   string seller_id = 4;
   int64 refund_amount = 5;
   google.protobuf.Timestamp settled_at = 6;
+  // The xu that Agora returns to the buyer for this return.
+  int64 xu_amount = 7;
 }
 
 // OrderCancelled is emitted (via the outbox, to order.events) in the same
@@ -888,10 +913,12 @@ message OrderCancelled {
   repeated OrderLineItemFact items = 9;
   // paid_at is the time of the sale. Unset when the order was never paid.
   google.protobuf.Timestamp paid_at = 10;
-  // goods_amount and refunded_amount are set only when money was refunded before the cancel: what the
-  // buyer paid for the goods, without shipping, and what was refunded. The cancel then reverses only the rest of the sale.
+  // goods_amount and refunded_amount are set only when something was refunded before the cancel: what the
+  // buyer paid for the goods in money and xu, without shipping, and what was refunded of both. The cancel then reverses only the rest of the sale.
   int64 goods_amount = 11;
   int64 refunded_amount = 12;
+  // Xu used on the order; not part of total_amount.
+  int64 xu_amount = 13;
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates
@@ -954,6 +981,24 @@ message OrderCompleted {
   google.protobuf.Timestamp completed_at = 7;
   google.protobuf.Timestamp return_window_ends_at = 8;
   bool paid_online = 9;
+  // What the platform pays of the order: its xu and its share of the platform voucher, always in full,
+  // also when a return was valued before. payment credits their sum to the seller of an order that was
+  // not paid online.
+  int64 xu_amount = 10;
+  int64 platform_discount_amount = 11;
+}
+
+// CodPlatformShareReversed is emitted once per return (via the outbox, to order.events) in the same
+// transaction that fixes the parts of a return of an order that was never paid online: when the seller
+// settles it outside the system, when it has been approved for 3 days, or when a ruling favours the
+// buyer. payment takes the sum back from the seller, before or after the order is completed.
+message CodPlatformShareReversed {
+  string return_id = 1;
+  string order_id = 2;
+  string seller_id = 3;
+  int64 xu_amount = 4;
+  int64 platform_discount_amount = 5;
+  google.protobuf.Timestamp reversed_at = 6;
 }
 
 // ReturnRequested is emitted once per created return (via the outbox, to order.events);

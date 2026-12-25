@@ -98,6 +98,10 @@ describe("createReturnRequest over the generated contract", () => {
       statusText: "Chờ duyệt",
       canEscalate: true,
       autoRefundAt: "2026-10-14T05:00:00.000Z",
+      cashPart: 0,
+      xuPart: 0,
+      voucherPart: 0,
+      valuedAt: "",
     });
     expect(received).toEqual([
       {

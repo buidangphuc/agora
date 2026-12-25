@@ -75,6 +75,7 @@ type LedgerRepository interface {
 	// Balance returns SUM(amount) over the seller's entries (0 when none).
 	Balance(ctx context.Context, sellerID string) (int64, error)
 	SellerFunds(ctx context.Context, sellerIDs []string, hold Holdback) (map[string]Withdrawal, error)
+	XuIncome(ctx context.Context, sellerIDs []string, since time.Time) (map[string]XuIncome, error)
 	// ListEntries returns a page of the seller's entries, newest first, plus the
 	// total count for the seller. offset/limit are already clamped by the caller.
 	ListEntries(ctx context.Context, sellerID string, offset, limit int) ([]LedgerEntry, int64, error)
@@ -286,16 +287,24 @@ func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e Ledger
 
 // heldCreditsSQL lists the sellers' in-window COMPLETED credits, each net of the refund
 // deductions of every refund of the credited payment: a deduction references its refund,
-// and the refund names the payment (payment-refund-model design D3). Served by
+// and the refund names the payment (payment-refund-model design D3). A COD_PLATFORM_SHARE is
+// net of the reversals of the returns of its order. Served by
 // idx_wallet_ledger_seller_created.
 const heldCreditsSQL = `SELECT c.seller_id, c.created_at,
 		(c.amount + COALESCE((SELECT SUM(d.amount) FROM wallet_ledger d
 			JOIN payment_refunds r ON r.id = d.reference_id
-			WHERE d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK') AND r.payment_id = c.reference_id), 0)
+			WHERE d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK', 'XU_CLAWBACK') AND r.payment_id = c.reference_id), 0)
 		+ COALESCE((SELECT SUM(m.amount) FROM wallet_ledger m
 			WHERE m.type = 'COMMISSION' AND m.reference_id = c.reference_id), 0))::BIGINT AS net
 	FROM wallet_ledger c
-	WHERE c.seller_id = ANY($1) AND c.type = 'ORDER_SETTLEMENT' AND c.status = 'COMPLETED' AND c.created_at > $2`
+	WHERE c.seller_id = ANY($1) AND c.type = 'ORDER_SETTLEMENT' AND c.status = 'COMPLETED' AND c.created_at > $2
+	UNION ALL
+	SELECT c.seller_id, c.created_at,
+		(c.amount + COALESCE((SELECT SUM(d.amount) FROM wallet_ledger d
+			JOIN cod_share_reversals r ON r.return_id = d.reference_id
+			WHERE d.type = 'COD_SHARE_REVERSAL' AND r.order_id = c.reference_id), 0))::BIGINT
+	FROM wallet_ledger c
+	WHERE c.seller_id = ANY($1) AND c.type = 'COD_PLATFORM_SHARE' AND c.created_at > $2`
 
 func loadHeldCredits(ctx context.Context, q DBTX, sellerID string, h Holdback) ([]HeldCredit, error) {
 	if !h.Enabled() {

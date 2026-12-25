@@ -295,6 +295,7 @@ var orderCompletedF = []wf{
 	str("order_id", 1), str("buyer_id", 2), str("seller_id", 3), i64("total_amount", 4),
 	str("currency", 5), enm("completed_by", 6, completedByT), ts("completed_at", 7),
 	ts("return_window_ends_at", 8), boolean("paid_online", 9),
+	i64("xu_amount", 10), i64("platform_discount_amount", 11),
 }
 
 var returnRequestedF = []wf{
@@ -557,7 +558,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		str("id", 1), str("order_id", 2), str("buyer_id", 3), str("seller_id", 4), str("reason", 5),
 		i64("refund_amount", 6), enm("status", 7, orderPkg+"ReturnStatus"),
 		ts("created_at", 8), ts("updated_at", 9), boolean("can_escalate", 10),
-		ts("auto_refund_at", 11),
+		ts("auto_refund_at", 11), i64("cash_part", 12), i64("xu_part", 13), i64("voucher_part", 14), ts("valued_at", 15),
 	}, 0)
 	can, _ := f.message(t, "OrderCancelled")
 	requireFields(t, can, []wf{
@@ -565,7 +566,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		enm("previous_status", 4, orderPkg+"OrderStatus"), i64("total_amount", 5), str("currency", 6),
 		ts("cancelled_at", 7), enm("reason_code", 8, cancelReasonT),
 		{"items", 9, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"}, ts("paid_at", 10),
-		i64("goods_amount", 11), i64("refunded_amount", 12),
+		i64("goods_amount", 11), i64("refunded_amount", 12), i64("xu_amount", 13),
 	}, 0)
 	paid, _ := f.message(t, "OrderPaidEvent")
 	requireFields(t, paid, []wf{

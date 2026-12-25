@@ -12,13 +12,18 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/app"
 )
 
-func embeddedMigrationCount(t *testing.T) int {
+func latestMigration(t *testing.T) int {
 	t.Helper()
 	files, err := fs.Glob(migrationsFS(t), "*.up.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("embedded migrations: %v (n=%d)", err, len(files))
 	}
-	return len(files)
+	number, _, _ := strings.Cut(files[len(files)-1], "_")
+	latest, err := strconv.Atoi(number)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return latest
 }
 
 func TestMigrateUpMigratesEmptyDatabase(t *testing.T) {
@@ -34,8 +39,8 @@ func TestMigrateUpMigratesEmptyDatabase(t *testing.T) {
 		}
 	}
 	v, dirty := schemaVersion(t, url)
-	if dirty || v != embeddedMigrationCount(t) {
-		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, embeddedMigrationCount(t))
+	if dirty || v != latestMigration(t) {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, latestMigration(t))
 	}
 }
 
@@ -48,8 +53,8 @@ func TestMigrateUpTwiceIsNoop(t *testing.T) {
 			t.Fatalf("migrate up run %d: %v", i, err)
 		}
 	}
-	if v, dirty := schemaVersion(t, url); dirty || v != embeddedMigrationCount(t) {
-		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, embeddedMigrationCount(t))
+	if v, dirty := schemaVersion(t, url); dirty || v != latestMigration(t) {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, latestMigration(t))
 	}
 }
 

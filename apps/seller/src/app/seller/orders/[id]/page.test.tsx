@@ -137,6 +137,7 @@ describe("Order page settlement card", () => {
       commissionRatePercent: 5,
       commissionReversed: 0,
       refundDeducted: 0,
+      xuClawback: 0,
       net: 296000,
     });
     await renderPage();
@@ -201,6 +202,10 @@ describe("Order page returns tab", () => {
         statusText: "Đã duyệt",
         canEscalate: false,
         autoRefundAt: "",
+        cashPart: 0,
+        xuPart: 0,
+        voucherPart: 0,
+        valuedAt: "",
       },
     ]);
     await renderPage("returns");

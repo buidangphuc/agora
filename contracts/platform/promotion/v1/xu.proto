@@ -21,7 +21,7 @@ service XuService {
   // admin-only (scopes `admin` and `promotion.admin`). A read, so it is not audited.
   rpc GetXuLiability(GetXuLiabilityRequest) returns (GetXuLiabilityResponse);
 
-  // The four calls below are SERVICE-ONLY: a service principal with the scope promotion.reserve;
+  // The five calls below are SERVICE-ONLY: a service principal with the scope promotion.reserve;
   // any other authenticated caller gets PERMISSION_DENIED. The gateway never exposes them.
 
   // Xu of the user that are not expired; 0 for a user without an account.
@@ -38,6 +38,10 @@ service XuService {
   // unknown id and the hold of an erased user answer success with 0. Xu keep their expiry date; xu
   // that expired meanwhile return once, for 30 days.
   rpc ReleaseXu(ReleaseXuRequest) returns (ReleaseXuResponse);
+  // Returns a part of the xu of one order for a refund, once per refund_key and never more than the
+  // order still holds. A repeat, an order that holds nothing any more and the hold of an erased user
+  // answer success with 0; an order that never held xu is NOT_FOUND. Expired xu as in ReleaseXu.
+  rpc ReturnXu(ReturnXuRequest) returns (ReturnXuResponse);
 }
 
 enum XuEntryKind {
@@ -77,6 +81,8 @@ message XuEntry {
   // Positive when xu come in, negative when they leave.
   int64 amount_xu = 3;
   google.protobuf.Timestamp created_at = 4;
+  // The order that the xu were spent on or came back from; empty for the other kinds.
+  string order_id = 5;
 }
 
 message ListMyXuEntriesRequest {
@@ -102,6 +108,12 @@ message GetXuLiabilityResponse {
   int64 expiring_xu = 2;
   // Xu earned in the last 30 days, one row per source that earned any.
   repeated XuEarned earned = 3;
+  // Xu that open checkouts hold now.
+  int64 held_xu = 4;
+  // Xu spent, returned and expired in the last 30 days, each as a positive amount.
+  int64 spent_xu = 5;
+  int64 returned_xu = 6;
+  int64 expired_xu = 7;
 }
 
 message GetXuBalanceRequest {
@@ -146,4 +158,16 @@ message ReleaseXuRequest {
 message ReleaseXuResponse {
   // Xu returned by this call.
   int64 released_xu = 1;
+}
+
+message ReturnXuRequest {
+  string order_id = 1;
+  string refund_key = 2;
+  // Must be greater than 0.
+  int64 amount_xu = 3;
+}
+
+message ReturnXuResponse {
+  // Xu returned by this call.
+  int64 returned_xu = 1;
 }

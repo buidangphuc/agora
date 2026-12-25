@@ -96,6 +96,23 @@ func (h *XuHandler) ReleaseXu(ctx context.Context, req *promotionv1.ReleaseXuReq
 	return &promotionv1.ReleaseXuResponse{ReleasedXu: released}, nil
 }
 
+func (h *XuHandler) ReturnXu(ctx context.Context, req *promotionv1.ReturnXuRequest) (*promotionv1.ReturnXuResponse, error) {
+	if _, err := requireService(ctx, scopePromoReserve); err != nil {
+		return nil, err
+	}
+	switch {
+	case req.GetOrderId() == "" || req.GetRefundKey() == "":
+		return nil, status.Error(codes.InvalidArgument, "order_id and refund_key are required")
+	case req.GetAmountXu() <= 0:
+		return nil, status.Error(codes.InvalidArgument, "amount_xu must be positive")
+	}
+	returned, err := h.store.Return(ctx, req.GetOrderId(), req.GetRefundKey(), req.GetAmountXu(), h.now())
+	if err != nil {
+		return nil, h.failHold(ctx, err)
+	}
+	return &promotionv1.ReturnXuResponse{ReturnedXu: returned}, nil
+}
+
 func (h *XuHandler) failHold(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, store.ErrXuShort):

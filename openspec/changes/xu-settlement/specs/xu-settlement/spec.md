@@ -59,14 +59,14 @@ A payment SHALL store the `xu_amount` of its order. The credit of a seller SHALL
 
 ### Requirement: The cancel of a free paid order takes the credit back
 
-The cancel of a PAID payment with an amount of 0 SHALL write one refund of 0 with the refund id `cancel:<order_id>`, set the payment to `REFUNDED`, take back the whole credit as `PLATFORM_VOUCHER_CLAWBACK` and reverse the whole commission, whether it comes before or after the credit. The store SHALL accept a refund with a requested amount of 0 for the source `ORDER_CANCEL` only.
+The cancel of a PAID payment with an amount of 0 SHALL write one refund of 0 dong with the refund id `cancel:<order_id>`, set the payment to `REFUNDED`, take back the whole credit (its xu as `XU_CLAWBACK`, its voucher share as `PLATFORM_VOUCHER_CLAWBACK`) and reverse the whole commission, whether it comes before or after the credit. The store SHALL accept a refund with a requested amount of 0 for the source `ORDER_CANCEL` only.
 
 #### Scenario: Cancelling a free paid order takes the whole credit back
 
 - **WHEN** a paid order of 0 dong with a platform voucher of 60000 and 40000 xu is cancelled, once before and once after
   its credit, and the cancellation is delivered twice
-- **THEN** in both cases the payment reads `REFUNDED` with one refund of 0, and the seller has one credit of +100000, one
-  clawback of -100000, the whole commission back and a net of 0
+- **THEN** in both cases the payment reads `REFUNDED` with one refund of 0, and the seller has one credit of +100000, clawbacks
+  of -40000 and -60000, the whole commission back and a net of 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/zero_total_test.go` `TestCancellingAFreePaidOrderTakesTheCreditBack`
 
 #### Scenario: Only a cancel may store a refund of 0

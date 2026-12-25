@@ -7,7 +7,7 @@
 #   • payment.events        — PRODUCE: allow ONLY principal payment (the sole
 #                             writer via its transactional outbox, AD4); deny all
 #                             other producers.
-#                             CONSUME: allow group order.payment (order).
+#                             CONSUME: allow groups order.payment and promotion.payment.
 #   • payment.events.dlq    — PRODUCE/CONSUME: allow ONLY order (parks and
 #                             replays poison PaymentSettled records, AD1).
 #   • analytics.ga4-relay.dlq — PRODUCE/CONSUME: allow ONLY ga4-relay or analytics
@@ -91,7 +91,7 @@ spec:
 # PostSync hook: re-runs on every sync once the broker is Healthy; `rpk topic create`
 # is idempotent for existing topics (errors tolerated per topic). Event topics follow
 # <domain>.events with a .dlq park for consumers that dead-letter poison records.
-#   payment.events   produced by payment (outbox)      consumed by order (+ .dlq)
+#   payment.events   produced by payment (outbox)      consumed by order, promotion (+ .dlq)
 #   order.events     produced by order (outbox)        consumed by notification, analytics (+ .dlq)
 #   analytics.ga4-relay.dlq  owner: analytics (ga4-relay parks retries-exhausted records)
 #   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
@@ -132,6 +132,7 @@ spec:
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
                        identity.events.referral-signup.dlq order.events.referral.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
+                       payment.events.promotion.dlq \
                        referral.events.notification.dlq \
                        identity.events.search.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \

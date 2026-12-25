@@ -107,6 +107,17 @@ func (b *xuBank) BindXu(_ context.Context, in *promotionv1.BindXuRequest, _ ...g
 	return &promotionv1.BindXuResponse{}, b.call("bind", func() error { b.bound[in.GetCheckoutId()] = true; return nil })
 }
 
+func (b *xuBank) ReturnXu(_ context.Context, in *promotionv1.ReturnXuRequest, _ ...grpc.CallOption) (*promotionv1.ReturnXuResponse, error) {
+	resp := &promotionv1.ReturnXuResponse{}
+	return resp, b.call("return", func() error {
+		give := min(in.GetAmountXu(), b.held[in.GetOrderId()])
+		b.held[in.GetOrderId()] -= give
+		b.balance += give
+		resp.ReturnedXu = give
+		return nil
+	})
+}
+
 func (b *xuBank) ReleaseXu(_ context.Context, in *promotionv1.ReleaseXuRequest, _ ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return &promotionv1.ReleaseXuResponse{}, b.call("release", func() error {
 		for id, amount := range b.held {
@@ -242,7 +253,9 @@ func TestAnUnknownPlacementReleasesNoXu(t *testing.T) {
 	bank := newXuBank(50000)
 	sagas := &recordingSagaRepo{SagaRepository: fake.NewInMemorySagaRepository()}
 	base := twoSellerRig(t, 5)
-	svc := newSvc(t, blindOrders{fake.NewInMemoryOrderRepository()}, base.cart, nil, nil, base.domain, nil, nil,
+	blind := blindOrders{fake.NewInMemoryOrderRepository()}
+	blind.SetMoneyPurchase("buyer_1", true)
+	svc := newSvc(t, blind, base.cart, nil, nil, base.domain, nil, nil,
 		order.WithSagaRepository(sagas), order.WithXuClient(bank), order.WithOrderPlacer(refusingPlacer{errors.New("commit answer lost")}))
 	_, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "", order.WithXu(1000, nil))
 	if !errors.Is(err, order.ErrPlacementUnknown) {

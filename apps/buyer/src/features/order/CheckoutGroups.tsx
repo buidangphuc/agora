@@ -83,7 +83,10 @@ export function CheckoutGroups({
                   {`-${formatPrice(g.platformDiscountAmount)}`}
                 </Row>
               ) : null}
-              <Row label="Thành tiền">
+              {g.xuAmount > 0 ? (
+                <Row label="Xu">{`-${formatPrice(g.xuAmount)}`}</Row>
+              ) : null}
+              <Row label={g.xuAmount > 0 ? "Còn phải trả" : "Thành tiền"}>
                 <PriceTag price={g.totalAmount} size="md" />
               </Row>
               {date ? (

@@ -125,7 +125,7 @@ func TestAFreeOrderCancelledWhilePendingCreditsNobody(t *testing.T) {
 	r := newXuRig(t)
 	cancelled := cancelledRecord(t, "free", orderv1.OrderStatus_ORDER_STATUS_PENDING, 0)
 	r.handle(placedRecord(t, "free", notNeeded, 0, 100000), cancelled, cancelled)
-	if got := r.paymentOf("free"); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 0 {
+	if got := r.paymentOf("free"); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 0 || got.RefundedXu != 100000 {
 		t.Fatalf("payment %+v, want it refunded", got)
 	}
 	r.wantSums("seller-free", nil)
@@ -181,11 +181,11 @@ func TestCancellingAFreePaidOrderTakesTheCreditBack(t *testing.T) {
 				t.Fatalf("payment %+v, want it refunded", got)
 			}
 			r.wantSums("seller-free", map[string]int64{
-				store.LedgerTypeOrderSettlement: 100000, store.LedgerTypePlatformVoucherClawback: -100000,
+				store.LedgerTypeOrderSettlement: 100000, store.LedgerTypeXuClawback: -40000, store.LedgerTypePlatformVoucherClawback: -60000,
 				store.LedgerTypeCommission: -5000, store.LedgerTypeCommissionReversal: 5000,
 			})
-			if n := r.count(`SELECT count(*) FROM payment_refunds WHERE amount = 0 AND source = 'ORDER_CANCEL'`); n != 1 {
-				t.Fatalf("%d refunds of 0, want 1", n)
+			if n := r.count(`SELECT count(*) FROM payment_refunds WHERE amount = 0 AND xu_amount = 40000 AND source = 'ORDER_CANCEL'`); n != 1 {
+				t.Fatalf("%d refunds of 0 dong and 40000 xu, want 1", n)
 			}
 		})
 	}

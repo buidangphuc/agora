@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,6 +45,50 @@ describe("PayoutsPage", () => {
     expect(
       screen.getByText("Không có yêu cầu rút tiền nào."),
     ).toBeInTheDocument();
+  });
+
+  it("marks a payout with a high income from xu", async () => {
+    const row = {
+      id: "p1",
+      sellerId: "seller-1",
+      amount: 500000,
+      bankCode: "VCB",
+      accountNumber: "0123456789",
+      accountName: "Người bán",
+      createdAt: "2026-12-25T03:00:00.000Z",
+      sellerBalance: 2000000,
+      canComplete: true,
+      xuIncome: 1500000,
+      xuSharePercent: 45.6,
+      needsReview: true,
+    };
+    vi.mocked(listPayouts).mockResolvedValue({
+      status: "ok",
+      rows: [
+        row,
+        {
+          ...row,
+          id: "p2",
+          sellerId: "seller-2",
+          xuIncome: 20000,
+          xuSharePercent: 1,
+          needsReview: false,
+        },
+      ],
+      nextCursor: "",
+    });
+    await open();
+    const [, marked, plain] = screen.getAllByRole("row");
+    expect(marked).toHaveTextContent("₫1.500.000 (45,6%)");
+    expect(
+      within(marked as HTMLElement).getByRole("link", { name: "Cần kiểm tra" }),
+    ).toHaveAttribute("href", "/admin/users?query=seller-1");
+    expect(plain).toHaveTextContent("₫20.000 (1%)");
+    expect(plain).not.toHaveTextContent("Cần kiểm tra");
+    expect(screen.getAllByRole("button", { name: "Hoàn tất" })).toHaveLength(2);
+    for (const button of screen.getAllByRole("button", { name: "Hoàn tất" })) {
+      expect(button).toBeEnabled();
+    }
   });
 
   it("forwards the status and the cursor", async () => {

@@ -323,6 +323,10 @@ describe("orders gateway wrapper", () => {
         statusText: "Đã hoàn tiền",
         canEscalate: false,
         autoRefundAt: "",
+        cashPart: 0,
+        xuPart: 0,
+        voucherPart: 0,
+        valuedAt: "",
       },
     ]);
   });
@@ -558,5 +562,54 @@ describe("orders gateway wrapper", () => {
     await expect(calculateShippingFee(79, 1)).resolves.toMatchObject({
       estimatedDeliveryAt: null,
     });
+  });
+
+  it("asks for every xu that fits and maps what the quote uses", async () => {
+    const order = stubOrder({
+      previewCheckout: vi.fn().mockResolvedValue({
+        groups: [{ sellerId: "s1", itemIds: ["i1"], xuAmount: 35200n }],
+        vouchers: [],
+        totalAmount: 0n,
+        xuAvailable: true,
+        xuBalance: 50000n,
+        xuUsable: 35200n,
+        xuAmount: 35200n,
+        xuRefusal: 0,
+      }),
+    });
+    const quote = await previewCheckout({ itemIds: ["i1"], useXu: true });
+    expect(order.previewCheckout.mock.calls[0]?.[0].xuAmount).toBe(
+      BigInt(Number.MAX_SAFE_INTEGER),
+    );
+    expect(quote.xu).toEqual({
+      available: true,
+      balance: 50000,
+      usable: 35200,
+      amount: 35200,
+      firstPurchaseNeeded: false,
+    });
+    expect(quote.groups[0]?.xuAmount).toBe(35200);
+    await previewCheckout({ itemIds: ["i1"] });
+    expect(order.previewCheckout.mock.calls[1]?.[0]).not.toHaveProperty(
+      "xuAmount",
+    );
+  });
+
+  it("sends a total of 0 as a total, and no xu as no xu", async () => {
+    const order = stubOrder({
+      createOrder: vi.fn().mockResolvedValue({ orders: [] }),
+    });
+    await createOrder("a1", [], undefined, undefined, {
+      xuAmount: 35200,
+      expectedTotal: 0,
+    });
+    expect(order.createOrder.mock.calls[0]?.[0]).toMatchObject({
+      xuAmount: 35200n,
+      expectedTotalAmount: 0n,
+    });
+    await createOrder("a1", []);
+    expect(order.createOrder.mock.calls[1]?.[0]).not.toHaveProperty(
+      "expectedTotalAmount",
+    );
   });
 });

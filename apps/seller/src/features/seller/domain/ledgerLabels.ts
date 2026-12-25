@@ -16,6 +16,11 @@ const TYPE_LABELS: Record<WalletTransactionType, string> = {
   [WalletTransactionType.AD_SPEND]: "Chi phí quảng cáo",
   [WalletTransactionType.PLATFORM_VOUCHER_CLAWBACK]:
     "Thu hồi hỗ trợ mã giảm giá sàn",
+  [WalletTransactionType.XU_CLAWBACK]: "Thu hồi phần trả bằng xu",
+  [WalletTransactionType.COD_PLATFORM_SHARE]:
+    "Agora trả phần xu và mã giảm giá sàn",
+  [WalletTransactionType.COD_SHARE_REVERSAL]:
+    "Thu hồi phần xu và mã giảm giá sàn của đơn COD",
 };
 
 const STATUS_LABELS: Record<WalletEntryStatus, string> = {

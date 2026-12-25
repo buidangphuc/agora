@@ -62,3 +62,12 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} has had no successful reconciliation for 26 hours"
           runbook: docs/runbooks/reconciliation.md
+  - name: marketplace-xu
+    rules:
+      - alert: XuReturnOwed
+        expr: max by (exported_job, kind) (marketplace_order_xu_owed) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} owes the xu of {{ $value }} {{ $labels.kind }}(s) for more than an hour"
+          runbook: docs/runbooks/alerts.md

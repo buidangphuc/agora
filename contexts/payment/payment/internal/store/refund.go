@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+	"github.com/buidangphuc/agora/packages/go/pkg/refundsplit"
 )
 
 var (
@@ -16,7 +17,7 @@ var (
 	// PARTIALLY_REFUNDED (already REFUNDED, or never paid).
 	ErrNotRefundable = errors.New("payment transaction is not refundable")
 	// ErrExceedsRemainder is returned by a strict ApplyRefund whose requested amount is
-	// above the payment's refundable remainder (amount - refunded_amount).
+	// above the payment's refundable remainder (its value minus both refunded parts).
 	ErrExceedsRemainder = errors.New("refund amount exceeds the refundable remainder")
 	// ErrRefundIDConflict is returned when a refund key is already stored for another
 	// payment or another requested amount.
@@ -54,11 +55,14 @@ type Refund struct {
 	Source          string
 	SourceID        string
 	RequestedAmount int64
-	Amount          int64 // applied
+	Amount          int64 // applied money
+	XuAmount        int64 // applied xu
 	Reason          string
 	CreatedAt       time.Time
 	ProviderStatus  ProviderRefundStatus
 }
+
+func (r Refund) Value() int64 { return r.Amount + r.XuAmount }
 
 // RefundRequest is one ApplyRefund call.
 type RefundRequest struct {
@@ -119,7 +123,7 @@ func ReplayOf(existing Refund, req RefundRequest) error {
 // nothing is to be written (remainder mode with nothing left).
 func Plan(t PaymentTransaction, req RefundRequest) (requested, applied int64, write bool, err error) {
 	refundable := t.Status == PaymentStatusPaid || t.Status == PaymentStatusPartiallyRefunded
-	remaining := t.Amount - t.RefundedAmount
+	remaining := t.Value() - t.RefundedValue()
 	if remaining < 0 {
 		remaining = 0
 	}
@@ -142,7 +146,7 @@ func Plan(t PaymentTransaction, req RefundRequest) (requested, applied int64, wr
 			return 0, 0, false, ErrNotRefundable
 		}
 	default: // RefundRemainder
-		if !refundable || (remaining == 0 && t.Amount != 0) {
+		if !refundable || (remaining == 0 && t.Value() != 0) {
 			return 0, 0, false, nil
 		}
 		return remaining, remaining, true, nil
@@ -167,11 +171,11 @@ func RefundDeduction(sellerID, refundKey string, applied int64) LedgerEntry {
 	}
 }
 
-const refundColumns = `payment_refunds.id, payment_id, source, source_id, requested_amount, payment_refunds.amount, reason, payment_refunds.created_at,
+const refundColumns = `payment_refunds.id, payment_id, source, source_id, requested_amount, payment_refunds.amount, reason, payment_refunds.created_at, payment_refunds.xu_amount,
 	COALESCE((SELECT p.status FROM provider_refunds p WHERE p.id = payment_refunds.id), '')`
 
 func scanRefund(row pgx.Row, r *Refund) error {
-	return row.Scan(&r.ID, &r.PaymentID, &r.Source, &r.SourceID, &r.RequestedAmount, &r.Amount, &r.Reason, &r.CreatedAt, &r.ProviderStatus)
+	return row.Scan(&r.ID, &r.PaymentID, &r.Source, &r.SourceID, &r.RequestedAmount, &r.Amount, &r.Reason, &r.CreatedAt, &r.XuAmount, &r.ProviderStatus)
 }
 
 func listRefunds(ctx context.Context, q DBTX, paymentID string) ([]Refund, error) {
@@ -238,7 +242,7 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 	}
 	// 5. The refund row. A concurrent call with the same key on another payment holds
 	// another row lock: ON CONFLICT waits for it and the loser reads the winner's row.
-	r, created, err := recordRefund(ctx, tx, req, requested, applied)
+	r, created, err := recordRefund(ctx, tx, NewRefund(t, req, requested, applied), req)
 	if err != nil {
 		return RefundResult{}, err
 	}
@@ -247,7 +251,7 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 	}
 	res := RefundResult{Transaction: t, Refund: r, Created: true}
 	if applied > 0 || t.Closes(r) {
-		if applied > 0 && t.SettledProvider != "" {
+		if r.Amount > 0 && t.SettledProvider != "" {
 			if err := requestProviderRefund(ctx, tx, t.SettledProvider, t.SettledTxnID, r.ID, nil, r.Amount); err != nil {
 				return RefundResult{}, err
 			}
@@ -271,7 +275,7 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 }
 
 func (s *PostgresSettlementLedger) announceRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) error {
-	if s.refundOutbox == nil {
+	if s.refundOutbox == nil || r.Value() == 0 {
 		return nil
 	}
 	row, err := s.refundOutbox(AppliedRefund{OrderID: t.OrderID, Refund: r, RefundedTotal: t.RefundedAmount})
@@ -303,14 +307,19 @@ func replayRefund(ctx context.Context, tx pgx.Tx, req RefundRequest) (Refund, bo
 	return existing, true, nil
 }
 
-func recordRefund(ctx context.Context, tx pgx.Tx, req RefundRequest, requested, applied int64) (Refund, bool, error) {
+func NewRefund(t PaymentTransaction, req RefundRequest, requested, applied int64) Refund {
 	r := Refund{
 		ID: req.Key, PaymentID: req.PaymentID, Source: req.Source, SourceID: req.SourceID,
-		RequestedAmount: requested, Amount: applied, Reason: req.Reason,
+		RequestedAmount: requested, Reason: req.Reason,
 	}
-	err := tx.QueryRow(ctx, `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, reason, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp()) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
-		r.ID, r.PaymentID, r.Source, r.SourceID, r.RequestedAmount, r.Amount, r.Reason).Scan(&r.CreatedAt)
+	r.Amount, r.XuAmount = refundsplit.Split(t.Amount, t.XuAmount, t.RefundedValue(), applied)
+	return r
+}
+
+func recordRefund(ctx context.Context, tx pgx.Tx, r Refund, req RefundRequest) (Refund, bool, error) {
+	err := tx.QueryRow(ctx, `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, reason, xu_amount, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp()) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
+		r.ID, r.PaymentID, r.Source, r.SourceID, r.RequestedAmount, r.Amount, r.Reason, r.XuAmount).Scan(&r.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		existing, ok, err := replayRefund(ctx, tx, req)
 		if err != nil {
@@ -329,12 +338,12 @@ func recordRefund(ctx context.Context, tx pgx.Tx, req RefundRequest, requested, 
 
 func addRefundedAmount(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) (PaymentTransaction, error) {
 	const upd = `UPDATE payment_transactions
-		SET refunded_amount = $2, status = $3, provider_reference = $4, updated_at = NOW()
+		SET refunded_amount = $2, status = $3, provider_reference = $4, refunded_xu = $5, updated_at = NOW()
 		WHERE id = $1
 		RETURNING ` + txColumns
-	refunded := t.RefundedAmount + r.Amount
+	status := RefundedStatus(t.Value(), t.RefundedValue()+r.Value())
 	var updated PaymentTransaction
-	if err := scanTransaction(tx.QueryRow(ctx, upd, t.ID, refunded, int32(RefundedStatus(t.Amount, refunded)), "REFUND:"+r.Reason), &updated); err != nil {
+	if err := scanTransaction(tx.QueryRow(ctx, upd, t.ID, t.RefundedAmount+r.Amount, int32(status), "REFUND:"+r.Reason, t.RefundedXu+r.XuAmount), &updated); err != nil {
 		return PaymentTransaction{}, fmt.Errorf("refund payment tx: %w", err)
 	}
 	return updated, nil
@@ -351,56 +360,55 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 	if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
 		return false, err
 	}
-	deducted, err := bookDeduction(ctx, tx, credit.SellerID, r)
+	deducted, err := bookRefundEntries(ctx, tx, r.partEntries(credit.SellerID))
 	if err != nil {
 		return false, err
 	}
-	if err := reverseCommission(ctx, tx, t, r, credit); err != nil {
+	commission, err := commissionOf(ctx, tx, t.ID)
+	if err != nil {
 		return false, err
 	}
-	if err := clawBackVoucher(ctx, tx, t, r, credit); err != nil {
-		return false, err
+	refunded := t.RefundedValue() + r.Value()
+	if commission > 0 {
+		reversed, err := sumRefundEntries(ctx, tx, t.ID, LedgerTypeCommissionReversal, "commission reversals")
+		if err != nil {
+			return false, err
+		}
+		if err := bookReversal(ctx, tx, credit.SellerID, r.ID, RefundedPart(commission, refunded, t.Value())-reversed); err != nil {
+			return false, err
+		}
+	}
+	if share := credit.Amount - t.Value(); share > 0 {
+		clawed, err := sumRefundEntries(ctx, tx, t.ID, LedgerTypePlatformVoucherClawback, "platform voucher clawbacks")
+		if err != nil {
+			return false, err
+		}
+		if err := bookClawback(ctx, tx, credit.SellerID, r.ID, RefundedPart(share, refunded, t.Value())+clawed); err != nil {
+			return false, err
+		}
 	}
 	return deducted, nil
 }
 
-func bookDeduction(ctx context.Context, tx pgx.Tx, sellerID string, r Refund) (bool, error) {
-	if r.Amount == 0 {
-		return false, nil
-	}
-	_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(sellerID, r.ID, r.Amount))
-	return deducted, err
-}
-
-func reverseCommission(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund, credit LedgerEntry) error {
-	commission, err := commissionOf(ctx, tx, t.ID)
-	if err != nil {
-		return err
-	}
-	if commission <= 0 {
-		return nil
-	}
-	var reversed int64
+func sumRefundEntries(ctx context.Context, tx pgx.Tx, paymentID, typ, what string) (int64, error) {
+	var sum int64
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
 		JOIN payment_refunds r ON r.id = d.reference_id
-		WHERE d.type = 'COMMISSION_REVERSAL' AND r.payment_id = $1`, t.ID).Scan(&reversed); err != nil {
-		return fmt.Errorf("sum commission reversals: %w", err)
+		WHERE d.type = '`+typ+`' AND r.payment_id = $1`, paymentID).Scan(&sum); err != nil {
+		return 0, fmt.Errorf("sum %s: %w", what, err)
 	}
-	return bookReversal(ctx, tx, credit.SellerID, r.ID, RefundedPart(commission, t.RefundedAmount+r.Amount, t.Amount)-reversed)
+	return sum, nil
 }
 
-func clawBackVoucher(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund, credit LedgerEntry) error {
-	share := credit.Amount - t.Amount
-	if share <= 0 {
-		return nil
+func bookRefundEntries(ctx context.Context, tx pgx.Tx, entries []LedgerEntry) (deducted bool, err error) {
+	for _, e := range entries {
+		_, created, err := insertLedgerOnce(ctx, tx, e)
+		if err != nil {
+			return false, err
+		}
+		deducted = deducted || (created && e.Type == LedgerTypeRefundDeduction)
 	}
-	var clawed int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(-SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
-		JOIN payment_refunds r ON r.id = d.reference_id
-		WHERE d.type = 'PLATFORM_VOUCHER_CLAWBACK' AND r.payment_id = $1`, t.ID).Scan(&clawed); err != nil {
-		return fmt.Errorf("sum platform voucher clawbacks: %w", err)
-	}
-	return bookClawback(ctx, tx, credit.SellerID, r.ID, RefundedPart(share, t.RefundedAmount+r.Amount, t.Amount)-clawed)
+	return deducted, nil
 }
 
 func bookReversal(ctx context.Context, tx pgx.Tx, sellerID, refundKey string, delta int64) error {

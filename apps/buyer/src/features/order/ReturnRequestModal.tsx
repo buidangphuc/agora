@@ -11,6 +11,7 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createReturnRequestAction } from "./actions";
+import { refundPartsText, splitRefund } from "./domain/refundParts";
 
 export const RETURN_REASONS = [
   { value: "changed_mind", label: "Tôi đổi ý, không muốn nhận hàng nữa" },
@@ -53,12 +54,17 @@ export function ReturnRequestModal({
   onClose,
   orderId,
   orderTotal,
+  money = orderTotal,
+  xu = 0,
   onCreated,
 }: {
   isOpen: boolean;
   onClose: () => void;
   orderId: string;
+  /** The order value, money and xu. */
   orderTotal: number;
+  money?: number;
+  xu?: number;
   onCreated: (ret: ViewOrderReturn) => void;
 }) {
   const toast = useToast();
@@ -67,6 +73,8 @@ export function ReturnRequestModal({
   const [amount, setAmount] = useState(String(orderTotal));
   const [errors, setErrors] = useState<Errors>({});
   const { isRunning: pending, run } = useAsyncAction();
+
+  const back = refundPartsText(splitRefund({ money, xu }, Number(amount)));
 
   function close() {
     if (!pending) onClose();
@@ -167,6 +175,9 @@ export function ReturnRequestModal({
           disabled={pending}
           onChange={(e) => setAmount(e.target.value)}
         />
+        {xu > 0 && back !== "" && (
+          <p className="text-sm text-text-secondary">{back}</p>
+        )}
       </div>
     </Modal>
   );

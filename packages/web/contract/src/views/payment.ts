@@ -12,9 +12,10 @@ export interface ViewPaymentRefund {
   id: string;
   source: PaymentRefundSource;
   sourceId: string;
-  /** What was asked for; `amount` is what the payment applied (may be lower, or 0). */
+  /** The asked order value; `amount` and `xuAmount` are what was applied (may be lower, or 0). */
   requestedAmount: number;
   amount: number;
+  xuAmount: number;
   reason: string;
   providerStatus: ProviderRefundStatus;
 }
@@ -32,6 +33,8 @@ export interface ViewPaymentTransaction {
   providerReference: string;
   createdAt: string;
   refundedAmount: number;
+  xuAmount: number;
+  refundedXu: number;
   refunds: ViewPaymentRefund[];
 }
 
@@ -91,6 +94,7 @@ function mapRefund(r: PaymentRefund): ViewPaymentRefund {
     sourceId: r.sourceId,
     requestedAmount: Number(r.requestedAmount),
     amount: Number(r.amount),
+    xuAmount: Number(r.xuAmount) || 0,
     reason: r.reason,
     providerStatus: r.providerStatus,
   };
@@ -114,6 +118,8 @@ export function mapTransaction(t: PaymentTransaction): ViewPaymentTransaction {
     providerReference: t.providerReference,
     createdAt,
     refundedAmount: Number(t.refundedAmount),
+    xuAmount: Number(t.xuAmount) || 0,
+    refundedXu: Number(t.refundedXu) || 0,
     refunds: t.refunds.map(mapRefund),
   };
 }

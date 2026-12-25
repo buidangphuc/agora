@@ -13,6 +13,7 @@ import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";
 import { cancelOrderAction, reorderAction } from "./actions";
 import { CANCEL_REASONS } from "./domain/cancelReasons";
+import { refundPartsText } from "./domain/refundParts";
 
 /** Re-adds the order's items to the cart, then goes to /cart. */
 function useReorder(orderId: string) {
@@ -82,7 +83,12 @@ export function ReviewButton({
 
 export interface OrderActionsProps {
   orderId: string;
+  /** The order value, money and xu: the limit of a return. */
   orderTotal: number;
+  money?: number;
+  xu?: number;
+  /** Money comes back only for an order that was paid. */
+  paid?: boolean;
   /** Detail header: "Mua lại" is the primary action; list rows use outline. */
   primaryReorder?: boolean;
   canCancel: boolean;
@@ -97,6 +103,9 @@ export interface OrderActionsProps {
 export function OrderActions({
   orderId,
   orderTotal,
+  money = orderTotal,
+  xu = 0,
+  paid = false,
   primaryReorder = false,
   canCancel,
   canReturn,
@@ -110,6 +119,7 @@ export function OrderActions({
   const [returns, addReturn] = useReturnState();
 
   const busy = reorder.pending || cancelling;
+  const cancelBack = refundPartsText({ money: paid ? money : 0, xu });
 
   function closeCancel() {
     if (!cancelling) setCancelOpen(false);
@@ -191,6 +201,9 @@ export function OrderActions({
           </>
         }
       >
+        {cancelBack !== "" && (
+          <p className="mb-4 text-sm text-text-primary">{cancelBack}</p>
+        )}
         <Select
           label="Lý do hủy đơn"
           value={reason}
@@ -205,6 +218,8 @@ export function OrderActions({
         onClose={() => setReturnOpen(false)}
         orderId={orderId}
         orderTotal={orderTotal}
+        money={money}
+        xu={xu}
         onCreated={addReturn}
       />
     </>

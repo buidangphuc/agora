@@ -33,6 +33,8 @@ export interface OrderSummaryProps {
   hideDiscount?: boolean;
   /** Server bundle discount total; the "Giảm giá combo" row shows when > 0. */
   bundleDiscount?: number;
+  /** Xu that the quote uses; the row shows when > 0. */
+  xu?: number;
 }
 
 function SummaryRows({
@@ -44,6 +46,7 @@ function SummaryRows({
   shipping,
   hideDiscount,
   bundleDiscount = 0,
+  xu = 0,
 }: Omit<OrderSummaryProps, "action" | "mobileAction" | "notice">) {
   const total = serverTotal ?? subtotal - discount;
   return (
@@ -104,9 +107,12 @@ function SummaryRows({
               formatPrice(shipping.fee)
             ),
         },
+        ...(xu > 0
+          ? [{ key: "xu", label: "Xu", children: `-${formatPrice(xu)}` }]
+          : []),
         {
           key: "total",
-          label: "Tổng cộng",
+          label: xu > 0 ? "Còn phải trả" : "Tổng cộng",
           children: (
             <span data-testid="order-total">
               <PriceTag price={total} size="lg" />
@@ -146,7 +152,11 @@ export function OrderSummary({
           </CardContent>
         </Card>
       </div>
-      <MobileSummaryBar total={total} action={mobileAction ?? action}>
+      <MobileSummaryBar
+        total={total}
+        label={rows.xu ? "Còn phải trả" : undefined}
+        action={mobileAction ?? action}
+      >
         <SummaryRows {...rows} />
       </MobileSummaryBar>
     </>

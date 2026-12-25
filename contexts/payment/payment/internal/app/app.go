@@ -139,6 +139,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.NewPostgresLedgerRepository(pool),
 		store.NewPostgresSettlementLedger(pool, store.WithRefundOutbox(outStore, events.BuildPaymentRefundedOutboxRow)),
 		payment.WithPayoutHold(s.Payout.Window),
+		payment.WithXuReview(s.XuReview.Percent, s.XuReview.Min),
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
 		payment.WithStatusCheckAfter(s.Provider.CheckAfter),

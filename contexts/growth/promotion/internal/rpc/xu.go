@@ -30,6 +30,7 @@ type XuStore interface {
 	Hold(ctx context.Context, checkoutID, userID string, shares []store.XuShare, now time.Time) (int64, error)
 	Bind(ctx context.Context, checkoutID string, now time.Time) error
 	Release(ctx context.Context, target store.XuHoldTarget, now time.Time) (int64, error)
+	Return(ctx context.Context, orderID, key string, amount int64, now time.Time) (int64, error)
 }
 
 type XuHandler struct {
@@ -112,7 +113,7 @@ func (h *XuHandler) ListMyXuEntries(ctx context.Context, req *promotionv1.ListMy
 	}
 	out := &promotionv1.ListMyXuEntriesResponse{Page: pageResponse(next)}
 	for _, e := range rows {
-		out.Entries = append(out.Entries, &promotionv1.XuEntry{Id: e.ID, Kind: xuKindToProto(e.Kind), AmountXu: e.Amount, CreatedAt: protoTime(e.CreatedAt)})
+		out.Entries = append(out.Entries, &promotionv1.XuEntry{Id: e.ID, Kind: xuKindToProto(e.Kind), AmountXu: e.Amount, CreatedAt: protoTime(e.CreatedAt), OrderId: e.OrderID})
 	}
 	return out, nil
 }
@@ -125,7 +126,7 @@ func (h *XuHandler) GetXuLiability(ctx context.Context, _ *promotionv1.GetXuLiab
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
-	out := &promotionv1.GetXuLiabilityResponse{OpenXu: l.Open, ExpiringXu: l.Expiring}
+	out := &promotionv1.GetXuLiabilityResponse{OpenXu: l.Open, ExpiringXu: l.Expiring, HeldXu: l.Held, SpentXu: l.Spent, ReturnedXu: l.Returned, ExpiredXu: l.Expired}
 	for _, e := range l.Earned {
 		out.Earned = append(out.Earned, &promotionv1.XuEarned{Kind: xuKindToProto(e.Kind), AmountXu: e.Amount})
 	}

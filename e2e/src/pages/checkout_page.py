@@ -81,6 +81,14 @@ class CheckoutPage(BasePage):
     def checked_payment_radio(self) -> Locator:
         return self.page.locator('input[name="paymentMethod"]:checked')
 
+    @property
+    def xu_switch(self) -> Locator:
+        return self.page.get_by_role("checkbox", name="Dùng xu")
+
+    @property
+    def nothing_to_pay(self) -> Locator:
+        return self.page.get_by_text("Đơn này không cần thanh toán")
+
     # ── Voucher (platform voucher slot on the Thanh toán step) ────────────
     @property
     def platform_voucher(self) -> Locator:

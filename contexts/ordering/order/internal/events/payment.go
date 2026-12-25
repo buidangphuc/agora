@@ -127,12 +127,12 @@ func (h *PaymentHandler) applyRefunded(ctx context.Context, payload []byte) erro
 	if refunded.GetSource() != paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN {
 		return nil
 	}
-	if refunded.GetOrderId() == "" || refunded.GetRefundKey() == "" || refunded.GetAmount() <= 0 {
+	if refunded.GetOrderId() == "" || refunded.GetRefundKey() == "" || refunded.GetAmount() < 0 || refunded.GetXuAmount() < 0 || refunded.GetAmount()+refunded.GetXuAmount() == 0 {
 		return permanent("PaymentRefunded without an order id, a refund key or a positive amount")
 	}
 	recorded, err := h.orders.RecordDirectRefund(ctx, store.DirectRefund{
 		OrderID: refunded.GetOrderId(), RefundKey: refunded.GetRefundKey(),
-		Amount: refunded.GetAmount(), RefundedAt: refunded.GetRefundedAt().AsTime(),
+		Amount: refunded.GetAmount() + refunded.GetXuAmount(), XuAmount: refunded.GetXuAmount(), RefundedAt: refunded.GetRefundedAt().AsTime(),
 	})
 	if errors.Is(err, store.ErrOrderNotFound) {
 		return permanent("order %q not found for a direct refund", refunded.GetOrderId())

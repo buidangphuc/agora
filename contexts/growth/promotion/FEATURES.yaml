@@ -10757,3 +10757,101 @@ features:
         - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestThePlanTableKeepsOnlyTypedLimits"
         - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestMigrationTypesTheStoredCodesAndLimits"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-refunds.xur-8-a-redelivered-refund-returns-the-xu-once
+    title: "XUR-8 A redelivered refund returns the xu once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When refunds of 20000 and 20000 xu of an order that holds 40000 xu are delivered, each twice"
+      - "Then the buyer has 40000 xu back and one return entry per refund"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundReturnsItsXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-refunds.xur-9-a-release-and-a-refund-of-one-order-do-not-both-pay
+    title: "XUR-9 A release and a refund of one order do not both pay"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When an order is released and its late payment refunded, in either order and at the same time"
+      - "Then the buyer has the xu of the order back once"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_return_test.go::TestAReleaseAndARefundPayOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-refunds.xur-10-an-erased-buyer-gets-no-xu-and-stops-nothing
+    title: "XUR-10 An erased buyer gets no xu and stops nothing"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When the refund of an order arrives whose buyer was erased, and one of an order that never held xu"
+      - "Then the first is acknowledged and books nothing, and the second is parked"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundOfAnErasedBuyerBooksNothing"
+        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestAnUnusableXuRefundIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.cod-platform-share.cps-12-only-a-service-may-return-xu
+    title: "CPS-12 Only a service may return xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/xu"
+    services: [promotion]
+    acceptance:
+      - "When a user, an admin and a service without the scope call `ReturnXu`, and a service with it calls twice and for an unknown order"
+      - "Then the first three are refused, the repeat returns 0 and the unknown order is `NOT_FOUND`"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_return_test.go::TestOnlyAServiceReturnsXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-ui.cxu-14-the-report-matches-the-entries
+    title: "CXU-14 The report matches the entries"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/vouchers"
+    services: [promotion]
+    acceptance:
+      - "When xu are earned, spent on a placed order, held by an open checkout, returned and expired, and one spend is older than 30 days"
+      - "Then each sum equals the entries of its kind in the window, and the open checkout is held"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_report_test.go::TestTheXuReportMatchesTheEntries"
+        - "apps/admin/src/app/admin/vouchers/page.test.tsx::shows the xu held, spent, returned and expired"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-ui.cxu-16-booked-xu-are-counted-without-an-id
+    title: "CXU-16 Booked xu are counted without an id"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/vouchers"
+    services: [promotion]
+    acceptance:
+      - "When xu are earned, spent and returned, and a hold of an open checkout is 40 minutes old"
+      - "Then the counters rise by the amounts per kind, one old hold is reported, and the only attribute is the kind"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_metrics_test.go::TestXuMetricsCarryOnlyTheKind"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
