@@ -47,7 +47,7 @@ def run_failing_scenario(tmp_path, before_failure="pass"):
     run = subprocess.run(
         [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "test_scratch.py"],
         cwd=tmp_path,
-        env={**env, "PYTHONPATH": str(E2E), "HEADLESS": "true"},
+        env={**env, "PYTHONPATH": str(E2E), "HEADLESS": "true", "AGORA_ENV": "scratch"},
         capture_output=True,
         text=True,
         timeout=120,
