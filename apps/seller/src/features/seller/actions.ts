@@ -54,6 +54,7 @@ import {
   validateTheme,
 } from "./domain/shopBranding";
 import { validateShopName } from "./domain/shopName";
+import { defaultSlug } from "./domain/shopSlug";
 
 // ── Wallet ──────────────────────────────────────────────────────────────────
 
@@ -271,14 +272,6 @@ export async function resumeAdCampaignAction(
 }
 
 // ── Shop profile ────────────────────────────────────────────────────────────
-
-/** Storefront slug is required by listing; derived from the seller id. */
-function defaultSlug(sellerId: string): string {
-  return `shop-${sellerId
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "")
-    .slice(0, 12)}`;
-}
 
 const FEATURED_OVER_PLAN =
   "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.";

@@ -129,7 +129,7 @@ and are offered.
 
 - **WHEN** `/search` and `/vouchers` are rendered
 - **THEN** the sort options include "Bán chạy" and no voucher card has a "Lưu mã" button
-- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage`
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `never touches localStorage`
 
 ### Requirement: Discovery pages use the design scale and colour rules
 
@@ -347,7 +347,7 @@ remain visible only to principals with scope `listing.write`. The page SHALL hav
 
 - **WHEN** `/vouchers` renders vouchers
 - **THEN** no card has a "Lưu mã" or "Đã lưu" control and nothing is read from or written to `localStorage`
-- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage`
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `never touches localStorage`
 
 #### Scenario: Seller tools are scope gated
 

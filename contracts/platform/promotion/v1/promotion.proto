@@ -51,6 +51,16 @@ service VoucherService {
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc UpdateVoucher(UpdateVoucherRequest) returns (UpdateVoucherResponse);
+  // admin-only (scopes `admin` and `promotion.admin`): audited first as
+  // voucher.delete, fail closed. Only a voucher that is not of a shop, is not
+  // bound to a buyer and is stopped or has ended; otherwise FAILED_PRECONDITION
+  // with reason VOUCHER_NOT_DELETABLE. A voucher without a reservation is
+  // removed and its code is free again; one with a reservation is archived: it
+  // leaves the lists and the saves, takes no new reservation, and its code stays
+  // taken. An unknown or archived voucher is NOT_FOUND.
+  // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
+  // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, VOUCHER_NOT_DELETABLE.
+  rpc DeleteVoucher(DeleteVoucherRequest) returns (DeleteVoucherResponse);
   // Idempotent on reservation_id: same id returns the same discount without
   // decrementing quota twice. Reject (valid=false + refusal) if expired,
   // below min_spend, or quota exhausted. A user-bound voucher used by any other
@@ -75,9 +85,19 @@ service VoucherService {
   // non-service), keyed on the principal id; the buyer id is never a request
   // field. Anonymous gets UNAUTHENTICATED; a service principal gets
   // PERMISSION_DENIED. Routed at the gateway with no admin edge policy; the
-  // anonymous reject lives in the service. Returns only the caller's own
-  // active, unexpired user-bound vouchers.
+  // anonymous reject lives in the service. Returns the caller's own active,
+  // unexpired user-bound vouchers and, after them, the vouchers the caller
+  // saved (saved = true) under the same conditions; at most 50 in all.
   rpc ListMyVouchers(ListMyVouchersRequest) returns (ListMyVouchersResponse);
+  // Keeps a public voucher for the calling USER principal, never a request
+  // field; no scope. Can be repeated. Reserves no quota. A voucher bound to
+  // another buyer or an unknown id is NOT_FOUND. Errors carry
+  // google.rpc.ErrorInfo (domain promotion.platform) with FAILED_PRECONDITION:
+  // reasons VOUCHER_NOT_SAVABLE (stopped, ended or bound to the caller) and
+  // VOUCHER_SAVE_LIMIT (100 saved vouchers that still run).
+  rpc SaveVoucher(SaveVoucherRequest) returns (SaveVoucherResponse);
+  // Removes a save of the calling USER principal. Can be repeated.
+  rpc UnsaveVoucher(UnsaveVoucherRequest) returns (UnsaveVoucherResponse);
   // Seller centre: lists the vouchers of the shop of the calling principal. The
   // shop is the principal id and is never a request field. Requires the scope
   // `listing.write`; otherwise PERMISSION_DENIED.
@@ -283,6 +303,20 @@ message ListMyVouchersResponse {
   repeated Voucher vouchers = 1;
 }
 
+message SaveVoucherRequest {
+  string voucher_id = 1;
+}
+
+message SaveVoucherResponse {
+  Voucher voucher = 1;
+}
+
+message UnsaveVoucherRequest {
+  string voucher_id = 1;
+}
+
+message UnsaveVoucherResponse {}
+
 message ListMyShopVouchersRequest {
   platform.common.v1.PageRequest page = 1;
 }
@@ -340,6 +374,17 @@ message Voucher {
   // Redemptions allowed per buyer; 0 = global quota only.
   int32 per_user_limit = 17;
   bool new_user_only = 18;
+  // Set only by ListMyVouchers and SaveVoucher: the caller saved the voucher.
+  bool saved = 19;
+}
+
+message DeleteVoucherRequest {
+  string voucher_id = 1;
+}
+
+message DeleteVoucherResponse {
+  // True when the voucher had reservations and was archived instead of removed.
+  bool archived = 1;
 }
 
 message DeactivateVoucherRequest {

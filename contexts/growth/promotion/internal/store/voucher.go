@@ -25,6 +25,11 @@ var ErrVoucherInactive = errors.New("voucher inactive")
 // below the used count, or turn an unlimited voucher into a finite one.
 var ErrVoucherQuota = errors.New("voucher quota change refused")
 
+var (
+	ErrSaveLimit           = errors.New("too many saved vouchers")
+	ErrVoucherNotDeletable = errors.New("voucher cannot be deleted")
+)
+
 var ErrVoucherKind = errors.New("voucher kind does not allow this change")
 
 // Voucher is the persistence-layer view of a voucher. Field semantics mirror
@@ -49,6 +54,24 @@ type Voucher struct {
 	Kind          int32
 	PerUserLimit  int32
 	NewUserOnly   bool
+	ArchivedAt    time.Time
+	Saved         bool
+}
+
+const voucherScopeShop int32 = 1
+
+func (v Voucher) Runs(now time.Time) bool {
+	return v.Active && (v.EndsAt.IsZero() || v.EndsAt.After(now))
+}
+
+func (v Voucher) CheckDeletable(now time.Time) error {
+	switch {
+	case !v.ArchivedAt.IsZero():
+		return ErrVoucherNotFound
+	case v.Scope == voucherScopeShop || v.SellerID != "" || v.OwnerUserID != "" || v.Runs(now):
+		return ErrVoucherNotDeletable
+	}
+	return nil
 }
 
 const (
@@ -78,7 +101,14 @@ type VoucherRepository interface {
 	// List returns vouchers for a seller (empty sellerID = platform-scoped),
 	// newest first, bounded by limit/offset.
 	List(ctx context.Context, sellerID string, limit, offset int) ([]Voucher, error)
-	ListByOwner(ctx context.Context, ownerID string, now time.Time, limit int) ([]Voucher, error)
+	// ListForUser returns the usable vouchers bound to the user and then the ones the user saved.
+	ListForUser(ctx context.Context, userID string, now time.Time, limit int) ([]Voucher, error)
+	// Save keeps a voucher for the user. It drops the saves of vouchers that no longer run and
+	// returns ErrSaveLimit when limit others remain.
+	Save(ctx context.Context, userID, voucherID string, now time.Time, limit int) error
+	Unsave(ctx context.Context, userID, voucherID string) error
+	// Delete removes a finished platform voucher, or archives it when a reservation points to it.
+	Delete(ctx context.Context, id string, now time.Time) (archived bool, err error)
 	// IncrementUsed atomically adds delta to a voucher's used counter. Called on
 	// commit to finalize a redemption.
 	IncrementUsed(ctx context.Context, id string, delta int64) error
@@ -107,18 +137,18 @@ func (r *PostgresVoucherRepository) WithTombstoneSecret(secret string) *Postgres
 	return r
 }
 
-const voucherColumns = `id, code, scope, seller_id, discount_type, discount_value, min_spend, max_discount, quota, used, starts_at, ends_at, active, deactivated_at, owner_user_id, kind, per_user_limit, new_user_only`
+const voucherColumns = `id, code, scope, seller_id, discount_type, discount_value, min_spend, max_discount, quota, used, starts_at, ends_at, active, deactivated_at, owner_user_id, kind, per_user_limit, new_user_only, archived_at`
 
-func scanVoucher(row pgx.Row, v *Voucher) error {
-	var startsAt, endsAt, deactivatedAt *time.Time
-	if err := row.Scan(
+func scanVoucher(row pgx.Row, v *Voucher, more ...any) error {
+	var startsAt, endsAt, deactivatedAt, archivedAt *time.Time
+	if err := row.Scan(append([]any{
 		&v.ID, &v.Code, &v.Scope, &v.SellerID, &v.DiscountType, &v.DiscountValue,
 		&v.MinSpend, &v.MaxDiscount, &v.Quota, &v.Used, &startsAt, &endsAt,
-		&v.Active, &deactivatedAt, &v.OwnerUserID, &v.Kind, &v.PerUserLimit, &v.NewUserOnly,
-	); err != nil {
+		&v.Active, &deactivatedAt, &v.OwnerUserID, &v.Kind, &v.PerUserLimit, &v.NewUserOnly, &archivedAt,
+	}, more...)...); err != nil {
 		return err
 	}
-	v.StartsAt, v.EndsAt, v.DeactivatedAt = time.Time{}, time.Time{}, time.Time{}
+	v.StartsAt, v.EndsAt, v.DeactivatedAt, v.ArchivedAt = time.Time{}, time.Time{}, time.Time{}, time.Time{}
 	if startsAt != nil {
 		v.StartsAt = *startsAt
 	}
@@ -127,6 +157,9 @@ func scanVoucher(row pgx.Row, v *Voucher) error {
 	}
 	if deactivatedAt != nil {
 		v.DeactivatedAt = *deactivatedAt
+	}
+	if archivedAt != nil {
+		v.ArchivedAt = *archivedAt
 	}
 	return nil
 }
@@ -194,34 +227,10 @@ func (r *PostgresVoucherRepository) List(ctx context.Context, sellerID string, l
 	if limit <= 0 {
 		limit = 50
 	}
-	const q = `SELECT ` + voucherColumns + ` FROM vouchers WHERE seller_id = $1 AND owner_user_id = '' AND ($1 = '' OR scope <> 2) ORDER BY created_at DESC LIMIT $2 OFFSET $3`
+	const q = `SELECT ` + voucherColumns + ` FROM vouchers WHERE seller_id = $1 AND owner_user_id = '' AND archived_at IS NULL AND ($1 = '' OR scope <> 2) ORDER BY created_at DESC LIMIT $2 OFFSET $3`
 	rows, err := r.pool.Query(ctx, q, sellerID, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("list vouchers: %w", err)
-	}
-	defer rows.Close()
-	var out []Voucher
-	for rows.Next() {
-		var v Voucher
-		if err := scanVoucher(rows, &v); err != nil {
-			return nil, fmt.Errorf("scan voucher: %w", err)
-		}
-		out = append(out, v)
-	}
-	return out, rows.Err()
-}
-
-func (r *PostgresVoucherRepository) ListByOwner(ctx context.Context, ownerID string, now time.Time, limit int) ([]Voucher, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	const q = `SELECT ` + voucherColumns + ` FROM vouchers
-		WHERE owner_user_id = $1 AND active AND (quota = 0 OR used < quota)
-			AND (starts_at IS NULL OR starts_at <= $2) AND (ends_at IS NULL OR ends_at > $2)
-		ORDER BY ends_at ASC NULLS LAST, code ASC LIMIT $3`
-	rows, err := r.pool.Query(ctx, q, ownerID, now, limit)
-	if err != nil {
-		return nil, fmt.Errorf("list vouchers by owner: %w", err)
 	}
 	defer rows.Close()
 	var out []Voucher

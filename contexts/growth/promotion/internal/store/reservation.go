@@ -123,6 +123,9 @@ func (r *PostgresReservationRepository) Create(ctx context.Context, res Reservat
 		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, res.BuyerID); err != nil {
 			return err
 		}
+		if err := holdVoucherRow(ctx, tx, res.VoucherID); err != nil {
+			return err
+		}
 		ct, err := tx.Exec(ctx, ins, res.ID, res.ReservationID, res.VoucherID, res.BuyerID, res.DiscountAmount, res.Status, res.ExpiresAt)
 		created = err == nil && ct.RowsAffected() == 1
 		return err
@@ -210,6 +213,9 @@ func (r *PostgresReservationRepository) CreateGuarded(ctx context.Context, res R
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("get reservation %q: %w", res.ReservationID, err)
+		}
+		if err := holdVoucherRow(ctx, tx, res.VoucherID); err != nil {
+			return err
 		}
 		if g.PerUserLimit > 0 {
 			n, err := countActive(ctx, tx, res.VoucherID, res.BuyerID, now)

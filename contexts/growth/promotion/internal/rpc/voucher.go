@@ -115,6 +115,21 @@ func (h *VoucherHandler) UpdateVoucher(ctx context.Context, req *promotionv1.Upd
 	return &promotionv1.UpdateVoucherResponse{Voucher: voucherToProto(v)}, nil
 }
 
+func (h *VoucherHandler) DeleteVoucher(ctx context.Context, req *promotionv1.DeleteVoucherRequest) (*promotionv1.DeleteVoucherResponse, error) {
+	principal, err := requireAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	archived, err := h.svc.DeleteVoucher(ctx, voucher.DeleteVoucherParams{
+		VoucherID:    req.GetVoucherId(),
+		AuditActorID: principal.ID,
+	})
+	if err != nil {
+		return nil, fail(ctx, h.logger, err)
+	}
+	return &promotionv1.DeleteVoucherResponse{Archived: archived}, nil
+}
+
 func (h *VoucherHandler) GetVoucher(ctx context.Context, req *promotionv1.GetVoucherRequest) (*promotionv1.GetVoucherResponse, error) {
 	if req.GetCode() == "" {
 		return nil, status.Error(codes.InvalidArgument, "code is required")
@@ -145,6 +160,29 @@ func (h *VoucherHandler) ListMyVouchers(ctx context.Context, _ *promotionv1.List
 		out = append(out, voucherToProto(v))
 	}
 	return &promotionv1.ListMyVouchersResponse{Vouchers: out}, nil
+}
+
+func (h *VoucherHandler) SaveVoucher(ctx context.Context, req *promotionv1.SaveVoucherRequest) (*promotionv1.SaveVoucherResponse, error) {
+	p, err := requireUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := h.svc.SaveVoucher(ctx, p.ID, req.GetVoucherId())
+	if err != nil {
+		return nil, fail(ctx, h.logger, err)
+	}
+	return &promotionv1.SaveVoucherResponse{Voucher: voucherToProto(v)}, nil
+}
+
+func (h *VoucherHandler) UnsaveVoucher(ctx context.Context, req *promotionv1.UnsaveVoucherRequest) (*promotionv1.UnsaveVoucherResponse, error) {
+	p, err := requireUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.UnsaveVoucher(ctx, p.ID, req.GetVoucherId()); err != nil {
+		return nil, fail(ctx, h.logger, err)
+	}
+	return &promotionv1.UnsaveVoucherResponse{}, nil
 }
 
 func (h *VoucherHandler) ListVouchers(ctx context.Context, req *promotionv1.ListVouchersRequest) (*promotionv1.ListVouchersResponse, error) {

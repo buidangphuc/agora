@@ -43,6 +43,17 @@ export function voucherState(
   return "active";
 }
 
+export function isDeletable(
+  v: Pick<
+    VoucherView,
+    "scope" | "startsAt" | "endsAt" | "used" | "quota" | "active"
+  >,
+  now: Date,
+): boolean {
+  const state = voucherState(v, now);
+  return v.scope !== "shop" && (state === "stopped" || state === "ended");
+}
+
 export function voucherHref(code: string): string {
   return `/admin/vouchers/${encodeURIComponent(code)}`;
 }

@@ -20,9 +20,11 @@ import {
 export function VouchersView({
   vouchers,
   type = "all",
+  loginHref,
 }: {
   vouchers: ViewVoucher[];
   type?: VoucherTab;
+  loginHref?: string;
 }) {
   const counts = tabCounts(vouchers);
   const shown = vouchers.filter((v) => inTab(v, type));
@@ -32,7 +34,7 @@ export function VouchersView({
       <section className="rounded-2xl bg-gradient-to-r from-primary-500 to-primary-700 p-6 text-text-inverse shadow-preline-card sm:p-8">
         <h1 className="text-lg font-bold sm:text-2xl">Kho Voucher</h1>
         <p className="mt-2 max-w-xl text-sm text-primary-100">
-          Xem các mã giảm giá đang có và nhập mã khi thanh toán.
+          Xem các mã giảm giá đang có, lưu lại và chọn khi thanh toán.
         </p>
       </section>
 
@@ -62,7 +64,11 @@ export function VouchersView({
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {shown.map((v) => (
-            <VoucherCard key={v.id || v.code} voucher={v} />
+            <VoucherCard
+              key={v.id || v.code}
+              voucher={v}
+              loginHref={loginHref}
+            />
           ))}
         </div>
       )}

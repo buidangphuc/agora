@@ -21,7 +21,6 @@ None.
 - `edge-route-policy`: two calls for signed-in users.
 - `promotion-user-erasure`: saves are deleted.
 - `ui-discovery`: the page may show a save control, because it has a backend now.
-- `promo-vouchers`: the evidence of the hub.
 - `ui-cart-checkout`: the buyer's vouchers in the cart dialog and in the checkout slots.
 
 ## Impact

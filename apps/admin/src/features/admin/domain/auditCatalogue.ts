@@ -31,6 +31,7 @@ export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["user.set_status", "Đổi trạng thái người dùng"],
   ["voucher.admin_create", "Tạo voucher của shop"],
   ["voucher.deactivate", "Tắt voucher"],
+  ["voucher.delete", "Xóa voucher"],
   ["voucher.platform_create", "Tạo voucher của sàn"],
   ["voucher.update", "Sửa voucher"],
 ]);

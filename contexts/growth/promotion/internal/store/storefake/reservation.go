@@ -23,7 +23,21 @@ func NewInMemoryReservationRepository() *InMemoryReservationRepository {
 func NewInMemoryReservationRepositoryWithVouchers(v store.VoucherRepository) *InMemoryReservationRepository {
 	r := NewInMemoryReservationRepository()
 	r.vouchers = v
+	if fake, ok := v.(*InMemoryVoucherRepository); ok {
+		fake.reserved = r.hasVoucher
+	}
 	return r
+}
+
+func (r *InMemoryReservationRepository) hasVoucher(voucherID string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, res := range r.reservations {
+		if res.VoucherID == voucherID {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *InMemoryReservationRepository) Create(_ context.Context, res store.Reservation) (store.Reservation, bool, error) {

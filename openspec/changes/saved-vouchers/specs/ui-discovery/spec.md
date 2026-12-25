@@ -15,11 +15,13 @@ and are offered.
 - **WHEN** `/` is rendered with listings that have no review, discount or campaign data
 - **THEN** the document contains no strike-through price, no "-NN%" badge, no "ĐÃ BÁN" text, no countdown, no
   MALL badge and no star rating
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `shows the grid and no fabricated markers on real data`
 
 #### Scenario: Mall is never guessed
 
 - **WHEN** a listing costs more than 5,000,000 or its title contains a brand keyword
 - **THEN** its card shows no MALL badge
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ListingCard.test.tsx` `shows only the real price and never a MALL badge`
 
 #### Scenario: Unsupported features are hidden
 
@@ -44,6 +46,7 @@ does not hold a use of the voucher.
 
 - **WHEN** a visitor selects "Freeship" and reloads the page
 - **THEN** the URL is `/vouchers?type=shipping` and the Freeship tab is still selected
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `builds tab URLs`, `filters cards by the selected tab and shows counts`
 
 #### Scenario: Empty tab
 

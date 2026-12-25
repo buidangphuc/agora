@@ -1,6 +1,7 @@
 "use client";
 
 import { formatPrice } from "@/components/ui/format";
+import { isShopVoucher, uniqueByCode } from "@/features/voucher/domain/offers";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { trackEcommerce } from "@fe-platform/analytics";
@@ -113,12 +114,21 @@ export function VoucherModal({
   myVouchers?: ViewVoucher[];
 }) {
   const [offers] = useState(() => ({
-    shop: available,
-    platform: [
-      ...new Map(
-        [...myVouchers, ...platformAvailable].map((v) => [v.code, v]),
-      ).values(),
-    ],
+    shop: Object.fromEntries(
+      Object.entries(available).map(([sellerId, vouchers]) => [
+        sellerId,
+        uniqueByCode([
+          ...myVouchers.filter(
+            (v) => isShopVoucher(v) && v.sellerId === sellerId,
+          ),
+          ...vouchers,
+        ]),
+      ]),
+    ),
+    platform: uniqueByCode([
+      ...myVouchers.filter((v) => !isShopVoucher(v)),
+      ...platformAvailable,
+    ]),
   }));
   const router = useRouter();
   const [pending, setPending] = useState<{
