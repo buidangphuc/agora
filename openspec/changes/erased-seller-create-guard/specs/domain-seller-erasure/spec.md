@@ -35,7 +35,7 @@ The erasure SHALL store the lowercase hex SHA-256 of the user id and the time in
 
 #### Scenario: A status event after the erasure stores no user id
 - **WHEN** a suspension and then a reinstatement of an erased seller are delivered after the erasure
-- **THEN** both events are recorded as processed, `seller_status_applied` has 0 rows of the seller, and the status of another seller is stored
+- **THEN** both events are recorded as processed but not applied: `seller_status_applied` has 0 rows of the seller, and the status of another seller is stored
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/erased_seller_pg_test.go` `TestAStatusEventAfterTheErasureStoresNoUserID`
 
 #### Scenario: A status event and the erasure overlap
