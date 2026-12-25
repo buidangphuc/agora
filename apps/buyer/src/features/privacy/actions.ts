@@ -11,10 +11,27 @@ import {
   recordConsents,
   requestDeletion,
 } from "@/lib/gateway/privacy";
+import { errorReasons } from "@fe-platform/contract/errors";
 
 const PAGE = "/account/privacy";
 const CONSENT_VERSION = "1";
 const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+
+const DELETION_BLOCKERS: ReadonlyMap<string, string> = new Map([
+  ["OPEN_ORDERS", "còn đơn hàng chưa hoàn tất"],
+  ["OPEN_RETURNS", "còn yêu cầu trả hàng chưa xử lý xong"],
+  ["WALLET_BALANCE", "còn số dư trong ví"],
+  ["PENDING_PAYOUTS", "còn lệnh rút tiền đang chờ"],
+]);
+
+function blockedText(e: unknown): string {
+  const known = errorReasons(e, "identity").flatMap(
+    (reason) => DELETION_BLOCKERS.get(reason) ?? [],
+  );
+  return known.length > 0
+    ? `Chưa thể xóa tài khoản: ${known.join(", ")}.`
+    : "Chưa thể xóa tài khoản: còn việc chưa hoàn tất. Vui lòng liên hệ hỗ trợ.";
+}
 
 function codeOf(e: unknown): Code | undefined {
   return e instanceof ConnectError ? e.code : undefined;
@@ -69,9 +86,7 @@ export async function requestDeletionAction(
   } catch (e) {
     const code = codeOf(e);
     if (code === Code.Unauthenticated) return fail(SESSION_EXPIRED);
-    if (code === Code.FailedPrecondition && e instanceof ConnectError) {
-      return fail(`Chưa thể xóa tài khoản: ${e.rawMessage}`);
-    }
+    if (code === Code.FailedPrecondition) return fail(blockedText(e));
     if (code === Code.Unavailable) {
       return fail(
         "Chưa kiểm tra được đơn hàng và số dư của bạn. Vui lòng thử lại sau.",
