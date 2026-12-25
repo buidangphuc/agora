@@ -111,6 +111,16 @@ def test_ai_can_export_spans_and_does_not_by_default():
     assert env["OTEL_SERVICE_NAME"] == "ai"
 
 
+def test_search_uses_the_model_server_of_the_plain_stack():
+    standing = services(OVERLAYS / "standing.yaml")
+    for name in ("search", "search-indexer"):
+        svc = services(SERVICES)[name]
+        assert svc["environment"]["MODEL_SERVER_URL"] == "http://modelserve:8100"
+        assert svc["depends_on"]["modelserve"] == {"condition": "service_healthy"}
+        assert "MODEL_SERVER_URL" not in standing[name]["environment"]
+        assert "depends_on" not in standing[name]
+
+
 def test_a_plain_up_is_complete_on_its_own():
     every = {**services(INFRA), **services(SERVICES)}
     default = {name: svc for name, svc in every.items() if not svc.get("profiles")}

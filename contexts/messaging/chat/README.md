@@ -125,7 +125,7 @@ run on the host, per the root `AGENTS.md`.
 
 ## 6. Build, test and lint
 
-The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. There is no repo-local CI config here.
+The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`.
 
 | Task | Command |
 |---|---|

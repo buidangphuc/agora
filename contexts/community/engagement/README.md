@@ -144,7 +144,7 @@ Set `KAFKA_BROKERS=localhost:19092`, the host port of the local Redpanda. `UPSTR
 | `make check-env UNIT=contexts/community/engagement` | `.env.example` drift test only |
 | `make migrate UNIT=contexts/community/engagement`, `make run UNIT=contexts/community/engagement` | See above |
 
-This repo has no CI workflow of its own; `make check UNIT=contexts/community/engagement` is the gate. Go 1.26 (root `go.mod`, ADR-0023); the image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/community/engagement`.
+The gate is `make check UNIT=contexts/community/engagement`. Go 1.26 (root `go.mod`, ADR-0023); the image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/community/engagement`.
 
 ## 7. Spec and verification
 

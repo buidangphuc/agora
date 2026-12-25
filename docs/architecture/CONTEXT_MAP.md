@@ -62,8 +62,8 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 
 The gateway calls every service, the web apps call only the gateway, and `e2e` calls the web apps and the gateway.
 
-The root compose does not set the address for search to modelserve, ai to eval, or the langfuse-setup experiments; those calls
-run only where the setting is supplied. The GitOps manifests set the one from search to modelserve.
+The root compose does not set the address for ai to eval or the langfuse-setup experiments; those calls run only where the
+setting is supplied.
 
 Two facts follow:
 

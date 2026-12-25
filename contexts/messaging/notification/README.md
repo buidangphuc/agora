@@ -168,7 +168,7 @@ make check UNIT=contexts/messaging/notification   # the gate: vet, lint, tests, 
 ```
 
 The Postgres tests start their own container through `packages/go/pkg/testkit`; they are skipped without Docker,
-except in `make check`, where they must run. There is no CI config of its own; `make check` is the local gate. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
+except in `make check`, where they must run. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
 to exist.
 
 ## Spec and verification
