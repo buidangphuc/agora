@@ -37,6 +37,8 @@ Generated services in use (`@fe-platform/contract/platform/*`, from `contracts`)
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
+Payment methods: the checkout offers the methods that `ListPaymentMethods` returns (`offeredOptions` in `src/features/order/domain/paymentOptions.ts`), and cash on delivery only when the call fails. A `?pay=` that is not offered becomes cash on delivery, and the confirm step says so.
+
 Order list: `/account/orders` marks an order "Đặt cùng lúc với đơn khác" when another order on the shown page has the same `checkout_id` (`src/features/order/OrderList.tsx`).
 
 Account email: the sign-up form requires an address (`validateEmail` in `@fe-platform/session/credentials` holds the rules of `identity`). `/account/security` shows the confirmed and the pending address, changes it with the current password and sends the link again (`src/features/account/EmailBlock.tsx`). The mailed link opens `/verify-email#token=...`: the page removes the fragment from the address, keeps the token in memory and calls the public `ConfirmEmail` without the session only when the user presses the button.
