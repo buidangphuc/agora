@@ -420,7 +420,7 @@ func TestFlashStock_HoldMessagesRoundTrip(t *testing.T) {
 	f, req := reserveReq(t)
 	in := map[string]any{
 		"reservation_id": "ord-1:lst-1:", "campaign_id": "c-1", "listing_id": "lst-1",
-		"variant_id": "", "quantity": int64(2), "expected_sale_price": int64(199000),
+		"variant_id": "", "quantity": int64(2), "expected_sale_price": int64(199000), "buyer_id": "b-1",
 	}
 	got := decode(t, req.Field, encode(req, in))
 	if !reflect.DeepEqual(got, in) {

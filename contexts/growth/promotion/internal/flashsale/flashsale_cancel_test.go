@@ -157,7 +157,7 @@ func TestCancelCampaignAuditDownLeavesCampaignUnchanged(t *testing.T) {
 			if _, ok := e.repo.state.cancelledAt(c.ID); ok {
 				t.Fatal("campaign is cancelled despite the audit failure")
 			}
-			ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "r1", c.ID, c.ListingID, "", 1, c.SalePrice)
+			ok, reason, err := reserveUnits(t.Context(), e.svc, "r1", c.ID, c.ListingID, "", 1, c.SalePrice)
 			if err != nil || !ok {
 				t.Fatalf("reserve after refused cancel = %v %q %v, want reserved", ok, reason, err)
 			}
@@ -232,7 +232,7 @@ func TestCancelCampaignStopsNewHoldsKeepsExistingAndSold(t *testing.T) {
 	c := e.seedActive(t, 10, 2)
 	ctx := t.Context()
 
-	ok, reason, err := e.svc.ReserveFlashSaleStock(ctx, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice)
+	ok, reason, err := reserveUnits(ctx, e.svc, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice)
 	if err != nil || !ok {
 		t.Fatalf("pre-cancel reserve = %v %q %v, want reserved", ok, reason, err)
 	}
@@ -240,7 +240,7 @@ func TestCancelCampaignStopsNewHoldsKeepsExistingAndSold(t *testing.T) {
 		t.Fatalf("CancelCampaign: %v", err)
 	}
 
-	ok, reason, err = e.svc.ReserveFlashSaleStock(ctx, "late-1", c.ID, c.ListingID, "", 1, c.SalePrice)
+	ok, reason, err = reserveUnits(ctx, e.svc, "late-1", c.ID, c.ListingID, "", 1, c.SalePrice)
 	if err != nil {
 		t.Fatalf("post-cancel reserve returned error %v, want not reserved with reason", err)
 	}
@@ -269,7 +269,7 @@ func TestCancelCampaignKeepsReleaseOfExistingHold(t *testing.T) {
 	c := e.seedActive(t, 10, 0)
 	ctx := t.Context()
 
-	if ok, _, err := e.svc.ReserveFlashSaleStock(ctx, "held-1", c.ID, c.ListingID, "", 2, c.SalePrice); err != nil || !ok {
+	if ok, _, err := reserveUnits(ctx, e.svc, "held-1", c.ID, c.ListingID, "", 2, c.SalePrice); err != nil || !ok {
 		t.Fatalf("reserve: %v %v", ok, err)
 	}
 	if _, err := e.svc.CancelCampaign(ctx, c.ID, "admin-1"); err != nil {
@@ -290,13 +290,13 @@ func TestCancelCampaignReplayOfPreCancelReservationStillReserved(t *testing.T) {
 	c := e.seedActive(t, 10, 0)
 	ctx := t.Context()
 
-	if ok, _, err := e.svc.ReserveFlashSaleStock(ctx, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice); err != nil || !ok {
+	if ok, _, err := reserveUnits(ctx, e.svc, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice); err != nil || !ok {
 		t.Fatalf("reserve: %v %v", ok, err)
 	}
 	if _, err := e.svc.CancelCampaign(ctx, c.ID, "admin-1"); err != nil {
 		t.Fatalf("CancelCampaign: %v", err)
 	}
-	ok, reason, err := e.svc.ReserveFlashSaleStock(ctx, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice)
+	ok, reason, err := reserveUnits(ctx, e.svc, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice)
 	if err != nil || !ok || reason != "" {
 		t.Fatalf("replay of existing hold = %v %q %v, want reserved", ok, reason, err)
 	}
@@ -323,7 +323,7 @@ func TestCancelCampaignRacesReserve(t *testing.T) {
 			defer wg.Done()
 			<-start
 			after := cancelled.Load()
-			ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), fmt.Sprintf("r%d", i), c.ID, c.ListingID, "", 1, c.SalePrice)
+			ok, reason, err := reserveUnits(t.Context(), e.svc, fmt.Sprintf("r%d", i), c.ID, c.ListingID, "", 1, c.SalePrice)
 			results[i] = outcome{afterCancel: after, ok: ok, reason: reason, err: err}
 		}(i)
 	}
@@ -360,7 +360,7 @@ func TestCancelCampaignRacesReserve(t *testing.T) {
 	if held > stockCap {
 		t.Fatalf("holds = %d, exceeds stock cap %d", held, stockCap)
 	}
-	ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "final", c.ID, c.ListingID, "", 1, c.SalePrice)
+	ok, reason, err := reserveUnits(t.Context(), e.svc, "final", c.ID, c.ListingID, "", 1, c.SalePrice)
 	if err != nil || ok || reason != "not_active" {
 		t.Fatalf("reserve after everything = %v %q %v, want false not_active", ok, reason, err)
 	}
@@ -371,13 +371,13 @@ func TestCancelledCampaignNotActive(t *testing.T) {
 	c := e.seedActive(t, 10, 0)
 	ctx := t.Context()
 
-	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID); err != nil || !ok {
+	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID, ""); err != nil || !ok {
 		t.Fatalf("before cancel: ok=%v err=%v, want active", ok, err)
 	}
 	if _, err := e.svc.CancelCampaign(ctx, c.ID, "admin-1"); err != nil {
 		t.Fatalf("CancelCampaign: %v", err)
 	}
-	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID); err != nil || ok {
+	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID, ""); err != nil || ok {
 		t.Fatalf("after cancel: ok=%v err=%v, want not active", ok, err)
 	}
 }
@@ -410,9 +410,9 @@ func TestCancelledAndActiveSameListing(t *testing.T) {
 	if _, err := e.svc.CancelCampaign(t.Context(), newer.ID, "admin-1"); err != nil {
 		t.Fatalf("CancelCampaign: %v", err)
 	}
-	got, ok, err := e.svc.GetActiveFlashSale(t.Context(), "l1")
-	if err != nil || !ok || got.ID != older.ID {
-		t.Fatalf("active = %q ok=%v err=%v, want %s", got.ID, ok, err, older.ID)
+	got, ok, err := e.svc.GetActiveFlashSale(t.Context(), "l1", "")
+	if err != nil || !ok || got.Campaign.ID != older.ID {
+		t.Fatalf("active = %q ok=%v err=%v, want %s", got.Campaign.ID, ok, err, older.ID)
 	}
 }
 
@@ -421,7 +421,7 @@ func TestCancelKeepsHoldsCommittable(t *testing.T) {
 	c := e.seedActive(t, 10, 0)
 	ctx := t.Context()
 
-	if ok, _, err := e.svc.ReserveFlashSaleStock(ctx, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice); err != nil || !ok {
+	if ok, _, err := reserveUnits(ctx, e.svc, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice); err != nil || !ok {
 		t.Fatalf("reserve: %v %v", ok, err)
 	}
 	if _, err := e.svc.CancelCampaign(ctx, c.ID, "admin-1"); err != nil {
@@ -434,7 +434,7 @@ func TestCancelKeepsHoldsCommittable(t *testing.T) {
 	if err != nil || got.StockSold != 1 {
 		t.Fatalf("stock_sold = %d err=%v, want 1", got.StockSold, err)
 	}
-	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID); err != nil || ok {
+	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID, ""); err != nil || ok {
 		t.Fatalf("active after cancel+commit: ok=%v err=%v, want false", ok, err)
 	}
 }
