@@ -9,6 +9,7 @@ import {
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { LinkButton } from "./LinkButton";
 import { ProductTable } from "./ProductTable";
+import { ProductTableEditor } from "./ProductTableEditor";
 import { SellerFilterBar } from "./SellerFilterBar";
 import { SellerPagination } from "./SellerPagination";
 import { type ListParams, buildListHref } from "./domain/listParams";
@@ -94,17 +95,24 @@ export function ProductList({
           </CardDescription>
         </div>
       </CardHeader>
-      <div className="border-b border-border-subtle p-4 sm:p-6">
-        <SellerFilterBar
-          basePath="/seller"
-          q={params.q}
-          status={params.status}
-          statusOptions={LISTING_STATUS_OPTIONS}
-          searchLabel="Tìm sản phẩm"
-          placeholder="Tên sản phẩm hoặc mã"
-        />
-      </div>
-      {body}
+      <ProductTableEditor
+        key={`${params.status}:${params.q}:${params.cursor}`}
+        items={rows}
+        filter={
+          <div className="border-b border-border-subtle p-4 sm:p-6">
+            <SellerFilterBar
+              basePath="/seller"
+              q={params.q}
+              status={params.status}
+              statusOptions={LISTING_STATUS_OPTIONS}
+              searchLabel="Tìm sản phẩm"
+              placeholder="Tên sản phẩm hoặc mã"
+            />
+          </div>
+        }
+      >
+        {body}
+      </ProductTableEditor>
       {listings && (
         <div className="empty:hidden border-t border-border-subtle px-4 py-4 sm:px-6">
           <SellerPagination
