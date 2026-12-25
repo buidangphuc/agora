@@ -219,7 +219,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.search-boot-guard-prod-storage
-    title: search refuses to boot without a reachable database in production
+    title: search refuses to boot without a reachable database
     persona: admin
     priority: P0
     summary: >-

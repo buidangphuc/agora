@@ -83,26 +83,283 @@ features:
         - "apps/buyer/src/features/auth/actions.test.ts::S2: register sets both cookies with the same attributes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: auth.password-reset
-    title: Password reset token lifecycle
+  - id: auth.password-reset-an-unknown-username-gets-the-same-answer-as-a-known-one-and-no-mail
+    title: "Password reset: An unknown username gets the same answer as a known one and no mail"
     persona: guest
-    priority: P2
-    summary: Requesting a reset issues a short-lived token that sets a new password.
-    entry_route: /login
-    services: [identity, gateway]
-    preconditions:
-      login: guest
-    api:
-      exercised: [identity.v1.RequestPasswordReset, identity.v1.ResetPassword]
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity, notification, gateway]
     acceptance:
-      - Given a registered account
-      - When a password reset is requested
-      - Then a valid reset token is issued and can set a new password
-    tags: [auth]
+      - "When a visitor asks through the gateway for a reset for an unknown username, for an account whose address is not confirmed and for one with a confirmed address"
+      - "Then the three answers are identical, and only the last account gets a reset mail"
+    tags: [password-reset, auth]
+    status: automated
+    covered_by: "identity/password_reset.feature::Password reset: An unknown username gets the same answer as a known one and no mail"
+    notes: "The answer crosses the gateway and the mail crosses Kafka and notification; no lower test sees them together."
+
+  - id: auth.password-reset-the-answer-comes-before-any-lookup-and-is-the-same-for-every-account
+    title: "Password reset: The answer comes before any lookup and is the same for every account"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `RequestPasswordReset` is called for an unknown username, an account without an address, one with an unconfirmed address, a deleted one and one with a confirmed address while the `users` table is locked"
+      - "Then every call answers the same empty message while the lock is held, and after its release exactly one reset mail exists, for the last account"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestRequestPasswordResetAnswersBeforeTheLookup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-an-unusable-username-is-refused-before-the-queue
+    title: "Password reset: An unusable username is refused before the queue"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `RequestPasswordReset` is called with an empty username, a blank one, one of 257 bytes and one with a NUL character"
+      - "Then each call fails `INVALID_ARGUMENT` and looks nothing up, and a username of 256 bytes is accepted"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestRequestPasswordResetErrorCodes"
+      unit:
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetRequestValidatesTheUsername"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-full-queue-refuses-everybody
+    title: "Password reset: A full queue refuses everybody"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When 1,000 requests wait and further requests for a known and an unknown username arrive"
+      - "Then both fail `RESOURCE_EXHAUSTED` with the same message, and a request succeeds again once the worker has taken one"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestRequestPasswordResetErrorCodes"
+      unit:
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetQueueIsBounded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-the-request-path-logs-nothing-about-the-account
+    title: "Password reset: The request path logs nothing about the account"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a reset is requested for an unknown and a known username with debug logs on"
+      - "Then no log line contains a username, an address, the user id or the token"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestPasswordResetLogsCarryNoPersonalData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-only-an-account-with-a-confirmed-address-gets-a-mail
+    title: "Password reset: Only an account with a confirmed address gets a mail"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the worker handles an unknown username, a deleted account, one without an address, one with a pending address and accounts with a confirmed address in every other status"
+      - "Then only the accounts with a confirmed address get one mail and one event each, and the skipped requests are not retried or logged"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestCreateResetMailSkipsIneligibleAccounts"
+      unit:
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetWorkerDoesNotRetryASkippedAccount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-user-gets-at-most-three-reset-mails-in-an-hour
+    title: "Password reset: A user gets at most three reset mails in an hour"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When 8 requests for one account run at the same time, and requests arrive at random times"
+      - "Then exactly 3 mails are written, confirmation mails do not count, and at any time a request gets a mail exactly when fewer than 3 were written in the hour before it"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestResetMailCapHoldsForConcurrentRequests"
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestResetMailCapCountsASlidingHour_Property"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-database-error-is-retried-and-does-not-stop-the-worker
+    title: "Password reset: A database error is retried and does not stop the worker"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the store fails twice for one request and then works"
+      - "Then the request is handled at the third attempt and the next request follows"
+    tags: [password-reset, auth]
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/identity/internal/rpc/auth_test.go::TestRequestPasswordReset_TokenHiddenByDefault"
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetWorkerRetriesTransientErrors"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-request-that-keeps-failing-is-dropped-with-a-count-only
+    title: "Password reset: A request that keeps failing is dropped with a count only"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the store fails 8 times for one request"
+      - "Then the worker logs one dropped request without the username and goes on"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetWorkerDropsAfterTheLastRetry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-shutdown-finishes-the-queued-requests
+    title: "Password reset: Shutdown finishes the queued requests"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the service stops with queued requests, once with a working and once with a hanging database"
+      - "Then the first stop handles every request, and the second gives up after 1.5 seconds and logs the number of dropped requests"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetWorkerDrainsAtShutdown"
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestPasswordResetWorkerStopsWhenTheDatabaseHangs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-token-that-cannot-reset-costs-no-password-hash
+    title: "Password reset: A token that cannot reset costs no password hash"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `ResetPassword` is called with an unknown, a used and an expired token"
+      - "Then each call fails with its own error and the password hasher does not run, and a live token runs it once"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/password_reset_test.go::TestResetPasswordHashesOnlyForALiveToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-successful-reset-ends-the-links-that-are-still-on-their-way
+    title: "Password reset: A successful reset ends the links that are still on their way"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user asked for two reset mails, the link of the first one resets the password, and `notification` then asks for the link of the second one"
+      - "Then the second mail is not deliverable, and a reset mail of another user still works"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestResetPasswordEndsUnsentResetMails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-the-mailed-token-has-the-expiry-of-the-mail-and-resets-the-password-once
+    title: "Password reset: The mailed token has the expiry of the mail and resets the password once"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a reset mail is requested, `service-notification` asks for its link 10 minutes later, and the link is used"
+      - "Then the token expires 15 minutes after the request and not after the call, it resets the password once and revokes the sessions, and it cannot confirm an address"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestIssuedResetMailCarriesOneToken"
+        - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestMailedLinkResetsThePasswordOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-second-delivery-of-one-mail-replaces-its-token-and-never-revives-a-used-one
+    title: "Password reset: A second delivery of one mail replaces its token and never revives a used one"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `IssueAccountMail` is called twice for one reset mail, the second token resets the password, and the mail is delivered a third time"
+      - "Then the first token is unknown, the link of another reset mail stays valid until the reset, the third call is not deliverable and the used token stays used"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestIssueResetMailAgainReplacesTheToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-a-reset-mail-that-is-no-longer-valid-is-not-deliverable
+    title: "Password reset: A reset mail that is no longer valid is not deliverable"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `IssueAccountMail` is called for a reset mail 15 minutes after its request, for a user whose address is only pending and for a deleted user"
+      - "Then each call fails `FAILED_PRECONDITION` and no token is stored"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestIssueResetMailNotDeliverable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.password-reset-the-mail-goes-to-the-address-that-is-confirmed-at-that-moment
+    title: "Password reset: The mail goes to the address that is confirmed at that moment"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user has a confirmed and a pending address, and the confirmed one changes between two deliveries of one reset mail"
+      - "Then each delivery gets the address that is confirmed at that moment and never the pending one"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/reset_mail_pg_test.go::TestIssueResetMailReadsTheConfirmedAddress"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: address.manage
@@ -528,23 +785,6 @@ features:
         - "contexts/identity/identity/internal/config/config_test.go::TestStrictEnvRefusesDevSigningKey"
         - "contexts/identity/identity/internal/app/run_test.go::TestRunRefusesDevSigningKeyBeforeConnecting"
         - "contexts/identity/identity/cmd/server/dev_signing_key_test.go::TestServerExitsNonZeroOnDevSigningKey"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: ops.identity-boot-guard-reset-token-staging
-    title: identity refuses an exposed reset token in staging
-    persona: admin
-    priority: P1
-    summary: identity refuses an exposed reset token in staging (port-edge-authz-residuals).
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "When the identity image is started with ENV=staging, its own non-development signing key, and PASSWORD_RESET_EXPOSE_TOKEN=true"
-      - "Then the process exits non-zero and its log names PASSWORD_RESET_EXPOSE_TOKEN"
-    tags: [security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/config/config_test.go::TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.ar2-admin-token-carries-order-admin
@@ -2878,19 +3118,6 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY identity `internal/config` `TestStrictEnvRequiresDependencyAddresses`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
-
-  - id: auth.sdk-the-reset-token-is-never-exposed-in-a-deployed-env
-    title: "The reset token is never exposed in a deployed ENV"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change identity-go-sdk-v1."
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "The reset token is never exposed in a deployed ENV"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY identity `internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: auth.sdk-the-development-signing-key-is-refused-when-settings-load-in-a-deploye
     title: "The development signing key is refused when settings load in a deployed ENV"
@@ -8877,65 +9104,6 @@ features:
     status: not-testable
     notes: "identity-session-integrity (auth): VERIFIED BY identity `contexts/identity/identity/internal/identity/auth_login_events_test.go` TestLoginRecordsEvents. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
-  - id: auth.session-integrity.password-reset-for-an-unknown-username-reports-success
-    title: "Password reset for an unknown username reports success"
-    persona: guest
-    priority: P1
-    summary: "Password reset for an unknown username reports success (change identity-session-integrity)"
-    entry_route: /login
-    services: [identity, gateway]
-    preconditions:
-      login: guest
-    api:
-      exercised: [identity.v1.RequestPasswordReset]
-    acceptance:
-      - "See spec scenario: Password reset for an unknown username reports success"
-    tags: [auth]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/rpc/auth_test.go::TestRequestPasswordResetUnknownUserSucceedsWithoutToken"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: auth.session-integrity.password-reset-for-a-known-user-still-issues-a-token
-    title: "Password reset for a known user still issues a token"
-    persona: guest
-    priority: P1
-    summary: "Password reset for a known user still issues a token (change identity-session-integrity)"
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "Password reset for a known user still issues a token (unit-verified)"
-    tags: [auth, unit]
-    status: not-testable
-    notes: "identity-session-integrity (auth): VERIFIED BY identity `contexts/identity/identity/internal/rpc/auth_test.go` TestRequestPasswordResetAndResetPasswordHandler. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
-
-  - id: auth.session-integrity.an-empty-username-is-refused
-    title: "An empty username is refused"
-    persona: guest
-    priority: P1
-    summary: "An empty username is refused (change identity-session-integrity)"
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "An empty username is refused (unit-verified)"
-    tags: [auth, unit]
-    status: not-testable
-    notes: "identity-session-integrity (auth): VERIFIED BY identity `contexts/identity/identity/internal/rpc/auth_test.go` TestRequestPasswordResetEmptyUsernameInvalid. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
-
-  - id: auth.session-integrity.the-unknown-username-path-writes-no-log-of-the-name
-    title: "The unknown-username path writes no log of the name"
-    persona: guest
-    priority: P1
-    summary: "The unknown-username path writes no log of the name (change identity-session-integrity)"
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "The unknown-username path writes no log of the name (unit-verified)"
-    tags: [auth, unit]
-    status: not-testable
-    notes: "identity-session-integrity (auth): VERIFIED BY identity `contexts/identity/identity/internal/rpc/password_reset_log_test.go` TestPasswordResetLogsCarryNoPersonalData. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
-
   - id: identity.account-deletion.each-revoked-session-is-announced
     title: "Each revoked session is announced"
     persona: buyer
@@ -9034,7 +9202,7 @@ features:
     entry_route: /
     services: [identity]
     acceptance:
-      - "When an address, a consent, a hand-off code, a password reset token, a login history entry or a new deletion request of a user is written while the erasure of that user commits"
+      - "When an address, a consent, a hand-off code, a password reset mail, a login history entry or a new deletion request of a user is written while the erasure of that user commits"
       - "Then the write is refused as not found and no row or deletion date is stored for the erased account"
     tags: [auth, unit]
     status: not-testable
@@ -9058,23 +9226,6 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/rpc/privacy_erased_consent_test.go::TestRecordConsentOfAnErasedAccountIsNotFound"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: identity.account-deletion.a-password-reset-that-overlaps-the-erasure-answers-like-an-unknown-username
-    title: "A password reset that overlaps the erasure answers like an unknown username"
-    persona: buyer
-    priority: P1
-    summary: "A password reset that overlaps the erasure answers like an unknown username (change identity-erased-account-guards)"
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "When an erasure commits between the user lookup of `RequestPasswordReset` and its token insert"
-      - "Then the call succeeds with the same `expires_at` and an empty `reset_token`, as for an unknown username"
-    tags: [auth, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/identity/reset_erased_test.go::TestPasswordResetOfAnAccountErasedMeanwhileAnswersLikeUnknown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion.a-password-change-that-overlaps-the-erasure-stores-no-hash
@@ -9194,20 +9345,6 @@ features:
       integration:
         - "contexts/identity/identity/internal/store/password_pg_test.go::TestUpdatePasswordTxKeepsCallerSession"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: identity.auth.a-lookup-failure-is-not-masked-as-success
-    title: "A lookup failure is not masked as success"
-    persona: buyer
-    priority: P1
-    summary: "A lookup failure is not masked as success (change identity-session-integrity)"
-    entry_route: /
-    services: [identity]
-    acceptance:
-      - "When the user lookup fails with a database error"
-      - "Then `RequestPasswordReset` returns an error, not success"
-    tags: [identity, unit]
-    status: not-testable
-    notes: "identity-session-integrity (auth): VERIFIED BY identity `internal/identity` `TestIssuePasswordReset_LookupErrorReturned`. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
   - id: identity.labeler-role-seller-is-denied
     title: "Seller is denied"

@@ -26,10 +26,10 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | `AuthService.SetMyEmail` | `RequireUser`; needs the current password (`PERMISSION_DENIED` when wrong), which is checked again under the user row lock. Stores `pending_email`, disables the earlier links and requests a mail in one transaction; the confirmed address stays until the new one is confirmed. At most one mail per 60 s and 3 per hour (`RESOURCE_EXHAUSTED`), counted from `account_mails`, the one of the registration included. |
 | `AuthService.ResendEmailVerification` | `RequireUser`; a new link for the pending address under the same cap; `FAILED_PRECONDITION` without one. |
 | `AuthService.ConfirmEmail` | No principal check; the link token is the credential (24 h, single use, SHA-256 hash stored). Unknown, used, expired and replaced links get one `INVALID_ARGUMENT`. Moves `pending_email` to `email` and ends the unused reset tokens of the user. |
-| `AccountMailService.IssueAccountMail` | Service principal `service-notification` with scope `identity.mail` only. Mints the link token of a mail (replacing an earlier one) and returns it with the address that is pending now; `FAILED_PRECONDITION` when the mail is not deliverable any more. Not routed at the gateway. |
+| `AccountMailService.IssueAccountMail` | Service principal `service-notification` with scope `identity.mail` only. Mints the link token of a mail (replacing an earlier one) and returns it with the address: the pending one for `VERIFY_EMAIL`, the confirmed one for `RESET_PASSWORD`, whose hash goes to `password_reset_tokens` with the expiry of the mail; `FAILED_PRECONDITION` when the mail is not deliverable any more. Not routed at the gateway. |
 | `AuthService.ChangePassword` | `RequireUser` (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`ChangePassword` in `internal/rpc/auth.go`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `ChangePassword` in `internal/identity/auth.go`). The new hash, the revocation of every other non-revoked session and one `SessionRevoked` outbox row per revoked session commit in one transaction (user row `FOR UPDATE`); the caller's session (`x-principal-sid`) stays, so a forced-change refresh keeps working, and without a session id every session is revoked. A wrong old password revokes nothing. The checked hash is compared again under the user row lock, so a password replaced during the call is a wrong old password (`UNAUTHENTICATED`). |
-| `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL on the service clock, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV` is staging or production). An unknown username answers success with `expires_at` now plus 15 min and an empty `reset_token` (also with exposure on), creates no row and logs nothing, and so does an account erased during the call; a lookup error other than not-found is returned as an error. |
-| `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired (inclusive at `expires_at`, service clock). The new password is hashed first (a short password never burns the token), then one transaction locks the user, claims the token with `UPDATE ... WHERE NOT used AND expires_at >= now RETURNING`, sets the hash, marks the user's other unused reset tokens used and revokes every session with one `SessionRevoked` row each. Of concurrent calls with one token exactly one wins; a failure rolls the claim back. With no row claimed a follow-up read keeps `already used`, `expired` and unknown token distinct. |
+| `AuthService.RequestPasswordReset` | No principal check. Answers an empty message before any lookup, the same for every username. `INVALID_ARGUMENT` for a blank username, one over 256 bytes or one with a NUL character; `RESOURCE_EXHAUSTED` for everybody while 1,000 requests wait. A worker (`internal/identity/password_reset.go`) then requests a mail for an account that is not deleted and has a confirmed address, at most 3 per hour, with a link that lives 15 min. It tries a database error 8 times, finishes the queue within 1.5 s at shutdown and logs only the number of dropped requests; a crash loses the queue. |
+| `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired (inclusive at `expires_at`, service clock). The token is looked up before the new password is hashed, so a dead token costs no hash and a short password never burns the token; then one transaction locks the user, claims the token with `UPDATE ... WHERE NOT used AND expires_at >= now RETURNING`, sets the hash, marks the user's other unused reset tokens used, disables the reset mails that have no link yet and revokes every session with one `SessionRevoked` row each. Of concurrent calls with one token exactly one wins; a failure rolls the claim back. With no row claimed a follow-up read keeps `already used`, `expired` and unknown token distinct. |
 | `AuthService.RefreshSession` | No principal check; the refresh token is the credential. Rotates the refresh token: the successor is an HMAC-SHA256 of the presented token under `REFRESH_TOKEN_HMAC_SECRET`, so a replay within 60 s of the rotation returns the same successor (a client that lost the response recovers). The successor is left empty when its hash is not the live one, for example after a key change. A later replay is reuse and revokes the session, and so does any older token of that session at any time, with one `SessionRevoked` (`internal/identity/refresh.go`, `internal/store/session.go`). `PERMISSION_DENIED` for a `SUSPENDED` or `BANNED` account. |
 | `AuthService.CreateHandoffCode` | `RequireUser` plus the caller's session id from `x-principal-sid` (`UNAUTHENTICATED` without one). Target app `HANDOFF_APP_BUYER` or `HANDOFF_APP_SELLER` (unspecified or unknown is `INVALID_ARGUMENT`); the account must be `ACTIVE` (`PERMISSION_DENIED` otherwise). Mints a 43-character base64url code, stores only its SHA-256 hash bound to the user, the source session and the target app, TTL 60 s, at most 10 live codes per user (`RESOURCE_EXHAUSTED` above). Writes an `auth.handoff_mint` audit event in the same transaction (fails closed) (`internal/identity/handoff.go:57`). |
 | `AuthService.PeekHandoffCode` | No principal check; the code is the credential. Returns the username and expiry without consuming the code. Any unknown, expired, redeemed or wrong-target code, an inactive account or a revoked source session is the same `UNAUTHENTICATED` (`internal/identity/handoff.go:197`). |
@@ -101,14 +101,14 @@ the gateway knows how long to deny that session's token.
 
 ## Data
 
-Database `identity_db`. Migrations in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_account_email`:
+Database `identity_db`. Migrations in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_account_email`, `0003_password_reset_mail`:
 
 | Table | Holds |
 |---|---|
 | `users` | id, username (unique), `password_hash`, `roles[]`, `created_at`; `status` (`active`, `restricted`, `suspended`, `banned`, `deleted`), `status_reason`, `status_until`, `status_changed_at`; `seller_terms_version`, `seller_terms_accepted_at`; `deletion_requested_at`, `erase_after`; `must_change_password` (default `false`; set only by `CreateLabeler`); `email` with `email_verified_at` (the confirmed address), `pending_email` |
-| `account_mails` | id, user id, purpose, SHA-256 token hash, `created_at`, `expires_at`, `used_at`; never an address. A disabled mail has no hash and `expires_at = created_at` |
+| `account_mails` | id, user id, purpose (`VERIFY_EMAIL`, `RESET_PASSWORD`), SHA-256 token hash (confirmation links only), `created_at`, `expires_at`, `used_at`; never an address. A disabled mail has no hash and `expires_at = created_at` |
 | `user_addresses` | shipping address book |
-| `password_reset_tokens` | PK = SHA-256 token hash |
+| `password_reset_tokens` | PK = SHA-256 token hash, user id, `mail_id` (unique: one token per reset mail), `expires_at`, `used` |
 | `sessions` | device, IP, `refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at`, `revoked`, `revoked_at` |
 | `session_used_refresh_tokens` | PK = SHA-256 token hash, session id, `used_at`: refresh tokens two or more rotations old, deleted with their session |
 | `login_history` | IP, user agent, success |
@@ -187,7 +187,6 @@ and the session sweeper are always on.
 | `SEED_ADMIN_PASSWORD` | empty | Required, >= 12 chars, when seeding is enabled |
 | `SELLER_TERMS_VERSIONS` | empty | Required. Comma-separated seller terms versions (`.env.example` and compose set `2026-11-02`); the first entry is current and is the only value `BecomeSeller` accepts, compared byte for byte; older entries are kept for record only. Startup fails when empty |
 | `HANDOFF_TTL_OVERRIDE` | empty | Go duration; accepted only when `ENV=test`, negative is refused (`Handoff.ResolveFor` in `internal/config/config.go`). When set, `internal/app/app.go` passes it to `WithHandoffTTL`; unset keeps the 60 s TTL |
-| `PASSWORD_RESET_EXPOSE_TOKEN` | `false` | Return the raw reset token from `RequestPasswordReset`. Dev/e2e only; config load fails when `ENV` is staging or production |
 | `LEGAL_TERMS_VERSIONS` | empty | Required. Comma-separated; the first entry is the current terms version `Register` and `RecordConsent` accept (`.env.example`: `2026-11`) |
 | `PRIVACY_POLICY_VERSIONS` | empty | Required. Same shape for the privacy policy |
 | `ACCOUNT_DELETION_CANCEL_WINDOW` | `48h` | Must be > 0; time between a deletion request and erasure |
@@ -255,7 +254,7 @@ Postgres-backed tests start a throwaway container through the SDK `testkit` and 
 
 ## Spec and verification
 
-`FEATURES.yaml` (537 features: 15 `automated`, 522 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
+`FEATURES.yaml` (544 features: 16 `automated`, 528 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
 set including key rotation, session revocation/device+IP, SSO hand-off and seller onboarding) maps each feature to its e2e
 scenario in `covered_by` or to its lower tests in `tests`. Verify with `make -C e2e features-check`, and for an OpenSpec
 change `make -C e2e spec-check CHANGE=<id>`. Changes go through OpenSpec
@@ -281,13 +280,10 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 - `sessions.last_seen` is set at creation; refresh rotation also updates the session ip, device and last_seen from the request client context. An empty client context on refresh keeps the stored ip and device unchanged; no other call updates last_seen.
 - Identity trusts `x-principal-*` metadata without verification (ADR-0010 interim: NetworkPolicy only).
   Anything that can reach `:50053` directly can impersonate any principal.
-- There is no out-of-band delivery (email/SMS) of the reset token, so with the default
-  `PASSWORD_RESET_EXPOSE_TOKEN=false` a caller of `RequestPasswordReset` never receives it. With it
-  `true` (dev/e2e) the RPC allows takeover of any account by username.
-- `Register` conflicts (`ALREADY_EXISTS`) still allow username enumeration; unknown usernames at `Login` and `RequestPasswordReset` no longer do (a residual timing gap remains for reset: no insert). There is no account lockout.
+- A reset link reaches only a user with a confirmed address, and only the mock sender of `notification` delivers it. The server accepts a new
+  password of 4 characters.
+- `Register` conflicts (`ALREADY_EXISTS`) still allow username enumeration; unknown usernames at `Login` and `RequestPasswordReset` no longer do. There is no account lockout.
 - Display name is the username; there is no separate profile field.
-- The gateway does not forward `RequestPasswordReset` and `ResetPassword` (`edge/gateway/internal/edge/auth.go`), so a browser cannot
-  start or finish a password reset.
 - `.env.example` points `UPSTREAM_AUDIT_ADDR` at `localhost:50061`, which is the `promotion` port (`audit` is `50066`), and
   `KAFKA_BROKERS` at `localhost:9092`, while the compose Redpanda publishes `19092`. Correct both for a standalone run.
 

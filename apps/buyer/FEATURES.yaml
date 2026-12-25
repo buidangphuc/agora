@@ -876,6 +876,23 @@ features:
         - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::a missing or refused token shows one message"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.password-reset-a-buyer-sets-a-new-password-from-the-mailed-link
+    title: "Password reset: A buyer sets a new password from the mailed link"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer, gateway, identity, notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password"
+      - "Then the address bar holds no token, the login page is open without a session, both sessions are refused at refresh and at the gateway, the hand-off code and the old password are refused, the new password signs in, and the link is refused the second time"
+    tags: [buyer, password-reset]
+    status: automated
+    covered_by: "frontend/password_reset_ui.feature::Password reset: A buyer sets a new password from the mailed link"
+    notes: "The main journey: browser, mail, sessions at the gateway and the hand-off code."
+
   - id: account.empty-history
     title: "Empty history"
     persona: buyer
