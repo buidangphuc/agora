@@ -12,7 +12,7 @@ Inference has a resource profile unlike every other service here: GPU/VRAM-bound
 
 ## Decision
 
-A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` service: it owns no business tables, defines no proto, and is not reachable from the browser. It is a platform capability, following the `platform-recsys` precedent — internal, called only by `team-ai`, never routed through `team-gateway`.
+A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` service: it owns no business tables, defines no proto, and is not reachable from the browser. It is a platform capability, following the `platform-recsys` precedent — internal, called only by `search` and `search-indexer` (`team-ai` when this was decided), never routed through `team-gateway`.
 
 - **Adopt vendor runtimes; write no inference code.** Hugging Face text-embeddings-inference (TEI) serves embed and rerank; vLLM serves generation. Both implement continuous/dynamic batching, which is the dominant throughput lever — a hand-written one-request-one-forward-pass server forfeits most of the hardware. What we own is the router: contract, cache, admission control, routing, metrics.
 - **The contract is the one `team-ai` already codes against.** The server adapts to the existing consumer, not the reverse. `_extract_vectors` is its conformance test.
@@ -42,5 +42,5 @@ A new `platform-modelserve` repo. By the §6 decision rule it is not a `team-*` 
 - The rerank stage is in `search`: with `ENABLE_RERANKER` it reorders the top fused candidates through `/rerank`.
 - Cache entries are invalidated by model-version bump, so `model_version` must be part of the key and surfaced in responses — the `platform-recsys` `model_version.py` convention carries over.
 - The mock backend stays: offline tests and CI must not require a model server.
-- Serving ports are internal. ADR-0010's NetworkPolicy must be extended so only `team-ai` may reach `:8100`; the runtimes accept no auth of their own.
+- Serving ports are internal. The NetworkPolicy `modelserve-isolation` (ADR-0010) lets only `search`, `search-indexer` and `prometheus` reach `:8100`; the runtimes accept no auth of their own.
 - No proto, no gateway forwarder, no change to `contracts`.
