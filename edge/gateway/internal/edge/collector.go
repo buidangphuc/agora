@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/edge/gateway/internal/events"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 // maxBeaconBytes caps the request body a browser beacon may send. Telemetry is
@@ -306,11 +307,25 @@ func toTrackingEvent(b *trackBeacon, consent *analyticsv1.ConsentState) *analyti
 		ItemListId:    cleanText(b.ItemListID, maxFreeTextChars),
 		ItemListName:  cleanText(b.ItemListName, maxFreeTextChars),
 		EventGroupId:  b.EventGroupID,
-		ShippingTier:  cleanText(b.ShippingTier, maxFreeTextChars),
-		PaymentType:   cleanText(b.PaymentType, maxFreeTextChars),
+		ShippingTier:  shippingTierName(b.ShippingTier),
+		PaymentType:   paymentTypeName(b.PaymentType),
 		GaClientId:    consentedClientID(b.GaClientID, consent),
 		Consent:       consent,
 	}
+}
+
+func shippingTierName(name string) string {
+	if analyticsv1.ShippingTier_value["SHIPPING_TIER_"+name] == 0 {
+		return ""
+	}
+	return name
+}
+
+func paymentTypeName(name string) string {
+	if paymentv1.PaymentMethod_value["PAYMENT_METHOD_"+name] == 0 {
+		return ""
+	}
+	return name
 }
 
 func scrubProperties(in map[string]string) map[string]string {
