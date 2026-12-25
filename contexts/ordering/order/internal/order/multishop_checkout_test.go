@@ -226,7 +226,7 @@ func TestCreateOrderShopVoucherWrongShopAbortsAndReleases_MultishopCheckout(t *t
 
 	_, err := r.svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "",
 		order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "SHOPA"}, {SellerId: "sb", Code: "SHOPA"}}, "PLAT"))
-	if err == nil || !strings.Contains(err.Error(), "voucher belongs to another shop") {
+	if err == nil || !strings.Contains(err.Error(), "wrong_seller") {
 		t.Fatalf("want promotion's refusal in the error, got %v", err)
 	}
 	assertAbortedAndNothingHeld(t, r, promo, err)
