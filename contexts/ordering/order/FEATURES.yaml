@@ -12883,3 +12883,52 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/cod_return_parts_test.go::TestAReturnShowsItsPartsBeforeItIsValued"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-ui.cxu-1-only-a-completed-purchase-with-money-unlocks-xu
+    title: "CXU-1 Only a completed purchase with money unlocks xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a buyer sends a checkout with xu without any order, with a completed order that a voucher paid in full, with an open order that costs money, and with a completed one that cost money"
+      - "Then the first three are refused with `XU_FIRST_PURCHASE_NEEDED` and hold no xu and no stock, and the last one is placed"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_first_purchase_test.go::TestOnlyACompletedMoneyPurchaseUnlocksXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-ui.cxu-2-the-preview-and-the-refusal-give-the-reason
+    title: "CXU-2 The preview and the refusal give the reason"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a new buyer with xu previews a checkout with xu and then sends it"
+      - "Then the preview has the balance, 0 usable xu, the refusal and a total without xu, and the call fails with the reason"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/xu_first_purchase_test.go::TestTheCheckoutSaysThatAFirstPurchaseIsNeeded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-ui.cxu-15-xu-that-wait-too-long-raise-an-alert
+    title: "CXU-15 Xu that wait too long raise an alert"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [order]
+    acceptance:
+      - "When a cancelled order and a return owe xu for two hours, and another return for ten minutes"
+      - "Then the gauges of `order` read 1 and 1, the alert fires after its delay, and without old rows it does not fire"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheOwedXuGaugeCountsOnlyOldRows"
+        - "infra/observability/tests/test_xu_owed_alert.py::test_xu_that_wait_too_long_fire"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

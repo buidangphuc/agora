@@ -10822,3 +10822,36 @@ features:
       unit:
         - "contexts/growth/promotion/internal/rpc/xu_return_test.go::TestOnlyAServiceReturnsXuOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-ui.cxu-14-the-report-matches-the-entries
+    title: "CXU-14 The report matches the entries"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/vouchers"
+    services: [promotion]
+    acceptance:
+      - "When xu are earned, spent on a placed order, held by an open checkout, returned and expired, and one spend is older than 30 days"
+      - "Then each sum equals the entries of its kind in the window, and the open checkout is held"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_report_test.go::TestTheXuReportMatchesTheEntries"
+        - "apps/admin/src/app/admin/vouchers/page.test.tsx::shows the xu held, spent, returned and expired"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-ui.cxu-16-booked-xu-are-counted-without-an-id
+    title: "CXU-16 Booked xu are counted without an id"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/vouchers"
+    services: [promotion]
+    acceptance:
+      - "When xu are earned, spent and returned, and a hold of an open checkout is 40 minutes old"
+      - "Then the counters rise by the amounts per kind, one old hold is reported, and the only attribute is the kind"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_metrics_test.go::TestXuMetricsCarryOnlyTheKind"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

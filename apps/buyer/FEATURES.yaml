@@ -19093,3 +19093,152 @@ features:
         - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::says which xu came back"
         - "contexts/messaging/notification/internal/events/cod_return_text_test.go::TestASettledReturnNamesItsXu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-3-the-switch-shows-what-it-takes-off
+    title: "CXU-3 The switch shows what it takes off"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens the payment step with xu for a part of the total, with xu for all of it, without xu, without a first purchase, and while promotion is down"
+      - "Then the first two show the balance and the amount, and the others show their reason without a switch"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/XuSwitch.test.tsx::shows the balance and what the switch takes off"
+        - "apps/buyer/src/features/order/XuSwitch.test.tsx::says why xu cannot be used"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-4-the-choice-stays-in-the-url-and-reaches-the-preview
+    title: "CXU-4 The choice stays in the URL and reaches the preview"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer turns the switch on, goes to the next step and back, and turns it off"
+      - "Then the URL carries `xu=1` until it is off, and the preview is asked with xu only while it is there"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/XuSwitch.test.tsx::keeps the choice in the URL"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::asks the preview for xu only when the buyer chose them"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-5-the-rows-add-up-to-the-rest-to-pay
+    title: "CXU-5 The rows add up to the rest to pay"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When a checkout has a bundle discount, a voucher, a shipping fee and xu, and another one has no xu"
+      - "Then the rows of the first add up to the rest to pay, in the summary and in each group, and the second shows no xu row"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderSummary.test.tsx::lists xu before the rest to pay and the rows add up"
+        - "apps/buyer/src/features/order/CheckoutGroups.test.tsx::shows the xu of each order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-6-a-free-checkout-skips-the-payment
+    title: "CXU-6 A free checkout skips the payment"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When xu pay a checkout in full, once for one shop, once for two, and once for one of two shops with an online method"
+      - "Then the methods are hidden for the first two, which lead to the order and to the list, and the third leads to the payment of the order that costs money"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::hides the payment methods of a checkout of 0 dong"
+        - "apps/buyer/src/features/order/actions.test.ts::leads a free checkout to its orders and a mixed one to the payment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-7-a-free-order-is-being-confirmed-until-it-is-paid
+    title: "CXU-7 A free order is being confirmed until it is paid"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens a pending order of 0 dong and later the paid one"
+      - "Then the first says \"Đang xác nhận đơn\" without a payment action, and the second does not"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::says that a free order is being confirmed until it is paid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-8-another-balance-or-price-is-not-booked-silently
+    title: "CXU-8 Another balance or price is not booked silently"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the placement fails with each of the three reasons"
+      - "Then the buyer reads the reason in Vietnamese, the preview is loaded again and no order page opens"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::asks for a new preview when the xu or the total changed"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::sends the xu and the total of the preview"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-9-the-order-names-its-xu-and-what-comes-back
+    title: "CXU-9 The order names its xu and what comes back"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the list, the page, the cancel dialog and the return form of orders with money and xu, with xu alone and without xu"
+      - "Then each names only the parts that the order has, an unpaid order promises no money back, and an order of 0 dong can be returned up to its value"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::names the xu used on an order"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::names the money and the xu that a cancel gives back"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits a return by the order value and names both parts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-10-the-history-leads-to-the-order
+    title: "CXU-10 The history leads to the order"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the xu page after spending xu, getting a part back and losing expired xu"
+      - "Then the first two entries link the order, the third does not, and the five rules are there"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/xu/page.test.tsx::links spent and returned xu to the order and gives the rules"
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestAnXuEntryNamesItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.checkout-xu-ui.cxu-17-a-buyer-pays-with-xu-in-the-browser-and-cancels
+    title: "CXU-17 A buyer pays with xu in the browser and cancels"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [buyer]
+    acceptance:
+      - "When a buyer with xu and a first purchase turns on \"Dùng xu\", places an order of 0 dong and cancels it"
+      - "Then no payment page opens, the order becomes paid, and after the cancel the buyer has the same xu again"
+    tags: [checkout-xu-ui]
+    status: automated
+    covered_by: "frontend/checkout_xu_ui.feature::CXU-17 A buyer pays with xu in the browser and cancels"

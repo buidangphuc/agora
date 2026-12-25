@@ -8035,3 +8035,36 @@ features:
     tags: [cod-platform-share]
     status: automated
     covered_by: "payment/cod_platform_share.feature::CPS-16 A cash-on-delivery sale and its return move the share end to end"
+
+  - id: payment.checkout-xu-ui.cxu-11-a-row-is-marked-at-both-limits
+    title: "CXU-11 A row is marked at both limits"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts"
+    services: [payment]
+    acceptance:
+      - "When sellers have xu income at, just below and above each limit, one only from cash on delivery, one with a refunded sale and one from 31 days ago"
+      - "Then only the rows that reach both limits are marked, and refunded and older income does not count"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_income_test.go::TestXuIncomeCountsTheWindowLessRefunds"
+        - "contexts/payment/payment/internal/payment/xu_review_test.go::TestAPayoutIsMarkedAtBothLimits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.checkout-xu-ui.cxu-13-a-wrong-limit-stops-the-start
+    title: "CXU-13 A wrong limit stops the start"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts"
+    services: [payment]
+    acceptance:
+      - "When `payment` starts with a percent of 0 or 101, or with a negative minimum"
+      - "Then it fails with the name of the setting"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/config/xu_review_test.go::TestTheXuReviewLimitsAreChecked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
