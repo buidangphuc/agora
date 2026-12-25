@@ -253,6 +253,25 @@ describe("WelcomePanel age window", () => {
   });
 });
 
+describe("WelcomePanel reads", () => {
+  it.each([
+    ["30 days old", 30 * DAY],
+    ["of unknown age", null],
+  ])(
+    "W27 an account outside the window costs one read (%s)",
+    async (_name, age) => {
+      const getMyAccount = setAge(age);
+      const { container } = await renderPanel();
+      expect(container).toBeEmptyDOMElement();
+      expect(getMyAccount).toHaveBeenCalledTimes(1);
+      expect(listMyVouchers).not.toHaveBeenCalled();
+      expect(listFollowedSellers).not.toHaveBeenCalled();
+      expect(listAddresses).not.toHaveBeenCalled();
+      expect(listBuyerOrders).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("WelcomePanel anonymous", () => {
   it("W15 renders nothing and issues none of the five reads for an anonymous visitor", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
@@ -291,7 +310,7 @@ describe("WelcomePanel checklist", () => {
     ).toHaveAttribute("href", "/account/following");
   });
 
-  it("W16 issues the five reads in parallel before any resolves", async () => {
+  it("W16 issues the four reads after the age in parallel, before any resolves", async () => {
     const gate = new Promise<never>(() => {});
     vi.mocked(listAddresses).mockReturnValue(gate);
     vi.mocked(listFollowedSellers).mockReturnValue(gate);

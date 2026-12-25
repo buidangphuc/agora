@@ -15,7 +15,7 @@ func seedScoped(t *testing.T, repo *store.PostgresVoucherRepository, code string
 	v, err := repo.Create(t.Context(), store.Voucher{
 		Code: code, Scope: scope, SellerID: seller, DiscountType: 2, DiscountValue: 15, MinSpend: 250, MaxDiscount: 75,
 		Quota: quota, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, voucherEvent)
+	})
 	if err != nil {
 		t.Fatalf("create %s: %v", code, err)
 	}
@@ -24,7 +24,7 @@ func seedScoped(t *testing.T, repo *store.PostgresVoucherRepository, code string
 
 func TestPostgresVoucherUpdateKeepsMoneyAndScopeForEveryInput_V16(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	later := time.Now().UTC().Add(72 * time.Hour).Truncate(time.Microsecond)
 
 	cases := []struct {
@@ -65,7 +65,7 @@ func TestPostgresVoucherUpdateKeepsMoneyAndScopeForEveryInput_V16(t *testing.T) 
 
 func TestPostgresVoucherRefusedUpdateKeepsMoneyScopeAndEndsAt_V16_V16d(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := seedScoped(t, repo, "REFUSED", 2, "seller-z", 20)
 	if err := repo.IncrementUsed(t.Context(), before.ID, 15); err != nil {
 		t.Fatalf("IncrementUsed: %v", err)
@@ -85,7 +85,7 @@ func TestPostgresVoucherRefusedUpdateKeepsMoneyScopeAndEndsAt_V16_V16d(t *testin
 
 func TestPostgresVoucherUpdateAgainstConcurrentReservationsNeverBreaksQuotaInvariant_V16d(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	const total = 40
 	v := seedScoped(t, repo, "RACE3", 1, "", total)
 
@@ -140,7 +140,7 @@ func TestPostgresVoucherUpdateAgainstConcurrentReservationsNeverBreaksQuotaInvar
 
 func TestPostgresVoucherUpdateCannotLowerBelowUsedEvenAtExactBoundary_V16d(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	v := seedScoped(t, repo, "BOUND", 1, "", 10)
 	if err := repo.IncrementUsed(t.Context(), v.ID, 10); err != nil {
 		t.Fatalf("IncrementUsed: %v", err)
@@ -160,7 +160,7 @@ func TestPostgresVoucherUpdateCannotLowerBelowUsedEvenAtExactBoundary_V16d(t *te
 
 func TestPostgresVoucherDeactivateWinsOverLateUpdateAndKeepsMoneyFields_V16f(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	before := seedScoped(t, repo, "LATE", 2, "seller-l", 10)
 	if _, err := repo.Deactivate(t.Context(), before.ID, time.Now().UTC()); err != nil {
 		t.Fatalf("Deactivate: %v", err)

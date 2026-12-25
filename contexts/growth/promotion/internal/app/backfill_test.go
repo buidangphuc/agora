@@ -62,7 +62,7 @@ func sellerOf(t *testing.T, pool *pgxpool.Pool, id string) string {
 func backfillRepo(t *testing.T) (*pgxpool.Pool, *store.PostgresFlashSaleRepository) {
 	t.Helper()
 	pool := openPool(t, migratedURL(t))
-	return pool, store.NewPostgresFlashSaleRepository(pool, nil)
+	return pool, store.NewPostgresFlashSaleRepository(pool)
 }
 
 func TestBackfillCampaignSellersIdempotent(t *testing.T) {

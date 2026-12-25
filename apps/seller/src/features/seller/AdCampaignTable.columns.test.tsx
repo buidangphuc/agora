@@ -29,6 +29,7 @@ it("shows every money column and counter", () => {
           spent: 2000,
           impressions: 3,
           clicks: 1,
+          unbilledClicks: 7,
           status: AdCampaignStatus.ACTIVE,
           statusText: "Đang chạy",
           createdAt: "",
@@ -47,6 +48,7 @@ it("shows every money column and counter", () => {
   expect(cell("Giá thầu")).toBe("₫1.000");
   expect(cell("Đã chi")).toBe("₫2.000");
   expect(cell("Lượt hiển thị")).toBe("3");
-  expect(cell("Lượt nhấp")).toBe("1");
+  expect(cell("Lượt nhấp tính phí")).toBe("1");
+  expect(cell("Lượt nhấp miễn phí")).toBe("7");
   expect(cell("Trạng thái")).toBe("Đang chạy");
 });

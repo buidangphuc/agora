@@ -18,6 +18,7 @@ from src.core.base_page import goto_streamed
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support import order_lifecycle_ui_support as ui
 from tests.e2e.support.apps import app_url
+from tests.e2e.support.mock_provider_ui import pay_at_mock_provider
 from tests.e2e.support.world import World
 
 
@@ -92,28 +93,17 @@ def press_link(world: World, label: str) -> None:
     )
 
 
-def simulator_button(world: World):
-    return world.page.get_by_role("button", name="Thanh toán thành công")
-
-
-@then("the lifecycle pay page offers the payment simulator")
-def pay_page_simulator(world: World) -> None:
+@then("the lifecycle pay page offers to pay the order again")
+def pay_page_offers_payment(world: World) -> None:
     page = world.page
-    retry = page.get_by_role("button", name="Thử lại")
-    # a reused FAILED transaction opens in its failed phase; the retry returns to the simulator
-    expect(simulator_button(world).or_(retry).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    if retry.count() and not simulator_button(world).count():
-        retry.first.click()
-    expect(simulator_button(world)).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.get_by_role("button", name="Thanh toán thất bại")).to_be_visible()
+    expect(page.get_by_text("Đơn hàng vẫn được giữ đến")).to_be_visible(timeout=timeouts.NAVIGATION)
+    expect(page.get_by_role("button", name="Thanh toán", exact=True)).to_be_enabled()
 
 
-@when("the lifecycle buyer pays successfully on the pay page")
+@when("the lifecycle buyer pays successfully at the mock provider")
 def pay_success(world: World) -> None:
-    page = world.page
-    page.wait_for_timeout(500)
-    simulator_button(world).click()
-    expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible(
+    pay_at_mock_provider(world.page, "Thanh toán thành công")
+    expect(world.page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
 

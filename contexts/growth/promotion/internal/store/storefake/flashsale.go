@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // InMemoryFlashSaleRepository is the DB-less backend used when DATABASE_ENABLED
@@ -36,14 +35,11 @@ func active(c store.FlashSaleCampaign, now time.Time) bool {
 	return true
 }
 
-func (r *InMemoryFlashSaleRepository) Create(_ context.Context, c store.FlashSaleCampaign, event func(store.FlashSaleCampaign) (outbox.Row, error)) (store.FlashSaleCampaign, error) {
+func (r *InMemoryFlashSaleRepository) Create(_ context.Context, c store.FlashSaleCampaign) (store.FlashSaleCampaign, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if c.ID == "" {
 		c.ID = store.NewID()
-	}
-	if _, err := event(c); err != nil {
-		return store.FlashSaleCampaign{}, err
 	}
 	r.campaigns[c.ID] = c
 	return c, nil

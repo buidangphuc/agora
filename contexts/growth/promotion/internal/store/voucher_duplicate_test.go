@@ -19,11 +19,11 @@ func dupVoucher(code string) store.Voucher {
 
 func TestPostgresVoucherCreateDuplicateCodeIsTyped_V18(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
-	if _, err := repo.Create(t.Context(), dupVoucher("DUPT1"), voucherEvent); err != nil {
+	repo := store.NewPostgresVoucherRepository(pool)
+	if _, err := repo.Create(t.Context(), dupVoucher("DUPT1")); err != nil {
 		t.Fatalf("first create: %v", err)
 	}
-	_, err := repo.Create(t.Context(), dupVoucher("DUPT1"), voucherEvent)
+	_, err := repo.Create(t.Context(), dupVoucher("DUPT1"))
 	if !errors.Is(err, store.ErrDuplicateCode) {
 		t.Fatalf("second create err = %v, want errors.Is ErrDuplicateCode", err)
 	}
@@ -35,10 +35,10 @@ func TestPostgresVoucherCreateDuplicateCodeIsTyped_V18(t *testing.T) {
 
 func TestPostgresVoucherCreateOtherFailureIsNotDuplicate_V18(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	bad := dupVoucher("DUPT2")
 	bad.DiscountType = -1
-	_, err := repo.Create(t.Context(), bad, voucherEvent)
+	_, err := repo.Create(t.Context(), bad)
 	if errors.Is(err, store.ErrDuplicateCode) {
 		t.Fatalf("non-duplicate failure mapped to ErrDuplicateCode: %v", err)
 	}
@@ -46,7 +46,7 @@ func TestPostgresVoucherCreateOtherFailureIsNotDuplicate_V18(t *testing.T) {
 
 func TestPostgresVoucherCreateRaceOneWinnerTypedLoser_V18b_V18c(t *testing.T) {
 	pool := newTestPool(t)
-	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	repo := store.NewPostgresVoucherRepository(pool)
 	const n = 8
 	errs := make([]error, n)
 	var wg sync.WaitGroup
@@ -56,7 +56,7 @@ func TestPostgresVoucherCreateRaceOneWinnerTypedLoser_V18b_V18c(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, errs[i] = repo.Create(t.Context(), dupVoucher("DUPRACE"), voucherEvent)
+			_, errs[i] = repo.Create(t.Context(), dupVoucher("DUPRACE"))
 		}()
 	}
 	close(start)

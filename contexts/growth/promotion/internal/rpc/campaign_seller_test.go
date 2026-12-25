@@ -18,7 +18,7 @@ func (c *campaignRig) seedFor(t *testing.T, seller, listingID string, startsIn, 
 	got, err := c.cf.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: listingID, SalePrice: 50000, StockCap: 10, StockSold: 2, SellerID: seller,
 		StartsAt: now.Add(startsIn), EndsAt: now.Add(endsIn),
-	}, campaignRow)
+	})
 	if err != nil {
 		t.Fatalf("seed campaign: %v", err)
 	}

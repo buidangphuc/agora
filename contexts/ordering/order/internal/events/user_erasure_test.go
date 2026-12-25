@@ -172,10 +172,8 @@ func TestErasureConsumerIgnoresOtherEvents(t *testing.T) {
 	h := events.NewErasureConsumer(r.orders, quietLogger())
 
 	reg := erasureEnvelope(t, "e-1", userRegisteredType, &identityv1.UserRegistered{UserId: "u-1"})
-	granted := erasureEnvelope(t, "e-2", "platform.identity.v1.UserRoleGranted", &identityv1.UserRoleGranted{
-		UserId: "u-1", Role: "seller", GrantedAt: timestamppb.Now(),
-	})
-	for _, rec := range []consume.Record{reg, granted} {
+	revoked := erasureEnvelope(t, "e-2", "platform.identity.v1.SessionRevoked", &identityv1.SessionRevoked{UserId: "u-1"})
+	for _, rec := range []consume.Record{reg, revoked} {
 		if err := h.Handle(context.Background(), rec); err != nil {
 			t.Fatalf("ORD-8 Handle: %v", err)
 		}

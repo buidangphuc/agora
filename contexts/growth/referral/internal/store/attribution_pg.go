@@ -81,7 +81,7 @@ func (r *PostgresReferralRepo) ApplyUserRegistered(ctx context.Context, in UserR
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO referral_accounts (user_id, registered_at) VALUES ($1, $2)
-			ON CONFLICT (user_id) DO UPDATE SET registered_at = EXCLUDED.registered_at`, in.UserID, in.RegisteredAt); err != nil {
+			ON CONFLICT (user_id) DO UPDATE SET registered_at = LEAST(referral_accounts.registered_at, EXCLUDED.registered_at)`, in.UserID, in.RegisteredAt); err != nil {
 			return err
 		}
 		if in.ReferralCode == "" {

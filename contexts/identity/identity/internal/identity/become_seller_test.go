@@ -7,9 +7,9 @@ package identity_test
 //   - (*AuthService).BecomeSeller(ctx, sid, termsVersion string) (AuthResult, error)
 //     principal comes from auth.FromContext(ctx); sid is the caller's session id
 //   - the user repository passed to NewAuthService implements
-//     GrantSeller(ctx, userID, version string, now time.Time, enqueue store.SellerEnqueueFn, audit func(context.Context) error) (store.SellerGrantResult, error)
+//     GrantSeller(ctx, userID, version string, now time.Time, audit func(context.Context) error) (store.SellerGrantResult, error)
 //     with the semantics of PostgresUserRepository.GrantSeller (store.ErrNotActive for a non-ACTIVE
-//     user, idempotent for a seller, enqueue and audit called only on a first grant, an audit error rolls back)
+//     user, idempotent for a seller, audit called only on a first grant, an audit error rolls back)
 //   - errors: ErrInvalidInput (bad terms version), store.ErrNotActive or ErrAccountLocked
 //     (non-ACTIVE), store.ErrSessionNotFound (revoked or unknown session)
 //   - the access token is signed on the caller's sid; AuthResult.RefreshToken stays empty; no
@@ -44,7 +44,7 @@ type sellerUsers struct {
 	mu     sync.Mutex
 	roles  map[string][]string
 	terms  map[string]grantRecord
-	outbox []store.OutboxRow
+	stored int
 	grants int
 }
 
@@ -69,7 +69,7 @@ func (f *sellerUsers) GetByID(ctx context.Context, id string) (store.User, error
 	return u, nil
 }
 
-func (f *sellerUsers) GrantSeller(ctx context.Context, userID, version string, now time.Time, enqueue store.SellerEnqueueFn, audit func(context.Context) error) (store.SellerGrantResult, error) {
+func (f *sellerUsers) GrantSeller(ctx context.Context, userID, version string, now time.Time, audit func(context.Context) error) (store.SellerGrantResult, error) {
 	u, err := f.GetByID(ctx, userID)
 	if err != nil {
 		return store.SellerGrantResult{}, err
@@ -85,16 +85,12 @@ func (f *sellerUsers) GrantSeller(ctx context.Context, userID, version string, n
 			return store.SellerGrantResult{User: u}, nil
 		}
 	}
-	row, err := enqueue(store.SellerGrant{UserID: userID, Role: "seller", GrantedAt: now})
-	if err != nil {
-		return store.SellerGrantResult{}, err
-	}
 	if audit != nil {
 		if err := audit(ctx); err != nil {
 			return store.SellerGrantResult{}, err
 		}
 	}
-	f.outbox = append(f.outbox, row)
+	f.stored++
 	u.Roles = append(u.Roles, "seller")
 	f.roles[userID] = u.Roles
 	f.terms[userID] = grantRecord{version: version, at: now}
@@ -110,7 +106,7 @@ func (f *sellerUsers) rolesOf(t *testing.T, id string) []string {
 	return u.Roles
 }
 
-func (f *sellerUsers) outboxLen() int { f.mu.Lock(); defer f.mu.Unlock(); return len(f.outbox) }
+func (f *sellerUsers) storedGrants() int { f.mu.Lock(); defer f.mu.Unlock(); return f.stored }
 
 type countingAudit struct {
 	mu     sync.Mutex
@@ -226,8 +222,8 @@ func TestBecomeSellerGrantsRoleAndToken(t *testing.T) {
 	if res.UserID != e.uid {
 		t.Fatalf("UserID = %q, want %q", res.UserID, e.uid)
 	}
-	if e.users.outboxLen() != 1 {
-		t.Fatalf("outbox rows = %d, want 1", e.users.outboxLen())
+	if e.users.storedGrants() != 1 {
+		t.Fatalf("stored grants = %d, want 1", e.users.storedGrants())
 	}
 }
 
@@ -266,8 +262,8 @@ func TestBecomeSellerNonActiveDenied(t *testing.T) {
 	if hasString(e.users.rolesOf(t, e.uid), "seller") {
 		t.Fatalf("seller role must not be granted")
 	}
-	if e.users.outboxLen() != 0 {
-		t.Fatalf("outbox rows = %d, want 0", e.users.outboxLen())
+	if e.users.storedGrants() != 0 {
+		t.Fatalf("stored grants = %d, want 0", e.users.storedGrants())
 	}
 }
 
@@ -290,8 +286,8 @@ func TestBecomeSellerExistingSellerNonActiveDenied(t *testing.T) {
 			if res.Token != "" {
 				t.Fatalf("a refused call must carry no token")
 			}
-			if e.users.outboxLen() != 0 {
-				t.Fatalf("outbox rows = %d, want 0", e.users.outboxLen())
+			if e.users.storedGrants() != 0 {
+				t.Fatalf("stored grants = %d, want 0", e.users.storedGrants())
 			}
 		})
 	}
@@ -312,8 +308,8 @@ func TestBecomeSellerRevokedSession(t *testing.T) {
 	if hasString(e.users.rolesOf(t, e.uid), "seller") {
 		t.Fatalf("seller role must not be granted")
 	}
-	if e.users.outboxLen() != 0 || e.users.grants != 0 {
-		t.Fatalf("outbox = %d grants = %d, want none", e.users.outboxLen(), e.users.grants)
+	if e.users.storedGrants() != 0 || e.users.grants != 0 {
+		t.Fatalf("stored = %d grants = %d, want none", e.users.storedGrants(), e.users.grants)
 	}
 }
 
@@ -367,8 +363,8 @@ func TestBecomeSellerAuditDownRefusesGrant(t *testing.T) {
 	if _, ok := e.users.terms[e.uid]; ok {
 		t.Fatalf("terms recorded although the audit write failed")
 	}
-	if e.users.outboxLen() != 0 {
-		t.Fatalf("outbox rows = %d, want 0", e.users.outboxLen())
+	if e.users.storedGrants() != 0 {
+		t.Fatalf("stored grants = %d, want 0", e.users.storedGrants())
 	}
 	if n := len(e.audit.written(becomeSellerAction)); n != 0 {
 		t.Fatalf("%s entries = %d, want 0", becomeSellerAction, n)
@@ -394,8 +390,8 @@ func TestBecomeSellerRepeatDoesNotAudit(t *testing.T) {
 			t.Fatalf("%s entries = %d after a repeat (audit down=%v), want 1", becomeSellerAction, n, down)
 		}
 	}
-	if e.users.outboxLen() != 1 {
-		t.Fatalf("outbox rows = %d, want 1", e.users.outboxLen())
+	if e.users.storedGrants() != 1 {
+		t.Fatalf("stored grants = %d, want 1", e.users.storedGrants())
 	}
 }
 
@@ -417,8 +413,8 @@ func TestBecomeSellerIdempotentForSeller(t *testing.T) {
 	if got := e.users.terms[e.uid]; got != firstTerms {
 		t.Fatalf("terms record changed: %v -> %v", firstTerms, got)
 	}
-	if e.users.outboxLen() != 1 {
-		t.Fatalf("outbox rows = %d, want exactly 1", e.users.outboxLen())
+	if e.users.storedGrants() != 1 {
+		t.Fatalf("stored grants = %d, want exactly 1", e.users.storedGrants())
 	}
 }
 
@@ -433,8 +429,8 @@ func TestBecomeSellerUnknownTermsVersion(t *testing.T) {
 			if res.Token != "" {
 				t.Fatalf("a refused call must carry no token")
 			}
-			if hasString(e.users.rolesOf(t, e.uid), "seller") || e.users.outboxLen() != 0 {
-				t.Fatalf("no role and no outbox row may be written")
+			if hasString(e.users.rolesOf(t, e.uid), "seller") || e.users.storedGrants() != 0 {
+				t.Fatalf("no role may be written")
 			}
 		})
 	}
@@ -448,8 +444,8 @@ func TestBecomeSellerTermsVersionExactMatch(t *testing.T) {
 			if !errors.Is(err, identity.ErrInvalidInput) {
 				t.Fatalf("err = %v, want ErrInvalidInput", err)
 			}
-			if hasString(e.users.rolesOf(t, e.uid), "seller") || e.users.outboxLen() != 0 {
-				t.Fatalf("no role and no outbox row may be written")
+			if hasString(e.users.rolesOf(t, e.uid), "seller") || e.users.storedGrants() != 0 {
+				t.Fatalf("no role may be written")
 			}
 		})
 	}

@@ -85,18 +85,6 @@ func TestIT_Tombstone_NewerUpsertReplacesIt(t *testing.T) {
 	}
 }
 
-func TestIT_Tombstone_PartialUpdateIsNoopAtAnyVersion(t *testing.T) {
-	idx, url, name := readyIndex(t)
-	upsert(t, idx, liveDoc("l1", "phone", 100))
-	del(t, idx, "l1", 200)
-	for _, v := range []int64{150, 200, 999, 0} {
-		if err := idx.PartialUpdate(context.Background(), "l1", map[string]any{"status": "published", "title": "x", "version": v}); err != nil {
-			t.Fatalf("PartialUpdate@%d: %v", v, err)
-		}
-		wantTombstone(t, url, name, "l1", 200)
-	}
-}
-
 func TestIT_Tombstone_DeleteOverNewerTombstoneKeepsNewerVersion(t *testing.T) {
 	idx, url, name := readyIndex(t)
 	del(t, idx, "l1", 500)

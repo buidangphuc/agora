@@ -7,81 +7,13 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
-
-func voucherEvent(v store.Voucher) (outbox.Row, error) {
-	return outbox.Row{EventID: "ev-" + v.ID, AggregateType: "voucher", AggregateID: v.ID, EventType: "platform.promotion.v1.VoucherChanged", Payload: []byte("p")}, nil
-}
-
-func campaignEvent(c store.FlashSaleCampaign) (outbox.Row, error) {
-	return outbox.Row{EventID: "ev-" + c.ID, AggregateType: "flash_sale", AggregateID: c.ID, EventType: "platform.promotion.v1.FlashSaleChanged", Payload: []byte("p")}, nil
-}
-
-func TestInMemoryVoucherCreateCallsBuilderWithStoredEntity(t *testing.T) {
-	repo := storefake.NewInMemoryVoucherRepository()
-	var seen store.Voucher
-	calls := 0
-	v, err := repo.Create(t.Context(), store.Voucher{Code: "B1"}, func(created store.Voucher) (outbox.Row, error) {
-		calls++
-		seen = created
-		return voucherEvent(created)
-	})
-	if err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if calls != 1 || seen.ID == "" || seen.ID != v.ID {
-		t.Fatalf("builder calls=%d seen id=%q stored id=%q, want one call with the stored entity", calls, seen.ID, v.ID)
-	}
-}
-
-func TestInMemoryVoucherCreateBuilderErrorStoresNothing(t *testing.T) {
-	repo := storefake.NewInMemoryVoucherRepository()
-	boom := errors.New("boom")
-	if _, err := repo.Create(t.Context(), store.Voucher{Code: "B2"}, func(store.Voucher) (outbox.Row, error) {
-		return outbox.Row{}, boom
-	}); !errors.Is(err, boom) {
-		t.Fatalf("create err = %v, want the builder error", err)
-	}
-	if _, err := repo.GetByCode(t.Context(), "B2"); !errors.Is(err, store.ErrVoucherNotFound) {
-		t.Fatalf("voucher persisted despite builder error: %v", err)
-	}
-}
-
-func TestInMemoryFlashSaleCreateCallsBuilderWithStoredEntity(t *testing.T) {
-	repo := storefake.NewInMemoryFlashSaleRepository()
-	var seen store.FlashSaleCampaign
-	c, err := repo.Create(t.Context(), store.FlashSaleCampaign{ListingID: "lb"}, func(created store.FlashSaleCampaign) (outbox.Row, error) {
-		seen = created
-		return campaignEvent(created)
-	})
-	if err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if seen.ID == "" || seen.ID != c.ID {
-		t.Fatalf("builder saw id %q, stored id %q", seen.ID, c.ID)
-	}
-}
-
-func TestInMemoryFlashSaleCreateBuilderErrorStoresNothing(t *testing.T) {
-	repo := storefake.NewInMemoryFlashSaleRepository()
-	boom := errors.New("boom")
-	_, err := repo.Create(t.Context(), store.FlashSaleCampaign{ID: "c-x", ListingID: "lb"}, func(store.FlashSaleCampaign) (outbox.Row, error) {
-		return outbox.Row{}, boom
-	})
-	if !errors.Is(err, boom) {
-		t.Fatalf("create err = %v, want the builder error", err)
-	}
-	if _, err := repo.GetByID(t.Context(), "c-x"); !errors.Is(err, store.ErrCampaignNotFound) {
-		t.Fatalf("campaign persisted despite builder error: %v", err)
-	}
-}
 
 func TestInMemoryVoucherRepository(t *testing.T) {
 	ctx := t.Context()
 	repo := storefake.NewInMemoryVoucherRepository()
 
-	v, err := repo.Create(ctx, store.Voucher{Code: "SAVE10", DiscountType: 1, DiscountValue: 10, Quota: 3}, voucherEvent)
+	v, err := repo.Create(ctx, store.Voucher{Code: "SAVE10", DiscountType: 1, DiscountValue: 10, Quota: 3})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -90,7 +22,7 @@ func TestInMemoryVoucherRepository(t *testing.T) {
 	}
 
 	// Duplicate code is rejected.
-	if _, err := repo.Create(ctx, store.Voucher{Code: "SAVE10"}, voucherEvent); err == nil {
+	if _, err := repo.Create(ctx, store.Voucher{Code: "SAVE10"}); err == nil {
 		t.Fatal("expected duplicate code error")
 	}
 
@@ -114,7 +46,7 @@ func TestInMemoryVoucherRepository(t *testing.T) {
 	}
 
 	// List by seller.
-	if _, err := repo.Create(ctx, store.Voucher{Code: "SHOP1", SellerID: "s1"}, voucherEvent); err != nil {
+	if _, err := repo.Create(ctx, store.Voucher{Code: "SHOP1", SellerID: "s1"}); err != nil {
 		t.Fatalf("create shop voucher: %v", err)
 	}
 	list, err := repo.List(ctx, "s1", 10, 0)
@@ -226,14 +158,14 @@ func TestInMemoryFlashSaleRepository(t *testing.T) {
 	live, err := repo.Create(ctx, store.FlashSaleCampaign{
 		ListingID: "l1", StockCap: 100, StockSold: 10,
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, campaignEvent)
+	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if _, err := repo.Create(ctx, store.FlashSaleCampaign{
 		ListingID: "l1", StockCap: 5,
 		StartsAt: now.Add(-3 * time.Hour), EndsAt: now.Add(-2 * time.Hour),
-	}, campaignEvent); err != nil {
+	}); err != nil {
 		t.Fatalf("create expired: %v", err)
 	}
 

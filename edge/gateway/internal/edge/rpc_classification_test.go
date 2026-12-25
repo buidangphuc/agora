@@ -27,6 +27,7 @@ var internalRPCs = []string{
 	"platform.order.v1.OrderService/HasCompletedOrder",
 	"platform.payment.v1.PaymentService/ChargeSellerFee",
 	"platform.payment.v1.PaymentService/GetPayoutObligations",
+	"platform.payment.v1.PaymentService/HandleProviderCallback",
 	"platform.promotion.v1.FlashSaleService/CommitFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ReleaseFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ReserveFlashSaleStock",

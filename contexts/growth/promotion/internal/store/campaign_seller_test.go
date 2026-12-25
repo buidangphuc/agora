@@ -13,7 +13,7 @@ func seedOwned(t *testing.T, repo *store.PostgresFlashSaleRepository, id, seller
 	t.Helper()
 	c, err := repo.Create(t.Context(), store.FlashSaleCampaign{
 		ID: id, ListingID: "listing-" + id, VariantID: "v", SalePrice: 100, StockCap: 5, StartsAt: starts, EndsAt: ends, SellerID: seller,
-	}, campaignEvent)
+	})
 	if err != nil {
 		t.Fatalf("seed %s: %v", id, err)
 	}
@@ -41,7 +41,7 @@ func TestCampaignSellerCreateIdempotentStoresOwner_NewCampaignRecordsListingOwne
 	now := campaignClock
 	c, _, err := repo.CreateIdempotent(t.Context(), "admin-1", "key-0001", "hash", store.FlashSaleCampaign{
 		ID: "c-idem", ListingID: "l", SalePrice: 1, StockCap: 1, StartsAt: now.Add(time.Hour), EndsAt: now.Add(2 * time.Hour), SellerID: "seller-B",
-	}, now, campaignEvent)
+	}, now)
 	if err != nil {
 		t.Fatalf("CreateIdempotent: %v", err)
 	}

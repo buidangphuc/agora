@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 var adminNow = time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
@@ -23,9 +22,9 @@ type adminRepo struct {
 	beforeUpdate func()
 }
 
-func (r *adminRepo) Create(ctx context.Context, v store.Voucher, event func(store.Voucher) (outbox.Row, error)) (store.Voucher, error) {
+func (r *adminRepo) Create(ctx context.Context, v store.Voucher) (store.Voucher, error) {
 	r.log.add("insert")
-	return r.VoucherRepository.Create(ctx, v, event)
+	return r.VoucherRepository.Create(ctx, v)
 }
 
 func (r *adminRepo) Deactivate(ctx context.Context, id string, at time.Time) (store.Voucher, error) {
@@ -58,8 +57,7 @@ func newAdminEnv(t *testing.T) *adminEnv {
 	w := &recordingAuditWriter{log: log}
 	mem := storefake.NewInMemoryVoucherRepository()
 	rep := &adminRepo{VoucherRepository: mem, log: log}
-	events := &eventLog{}
-	svc := New(rep, storefake.NewInMemoryReservationRepositoryWithVouchers(rep), auditx.NewGate(w, nil), events.build, nil)
+	svc := New(rep, storefake.NewInMemoryReservationRepositoryWithVouchers(rep), auditx.NewGate(w, nil), nil)
 	svc.nowFn = func() time.Time { return adminNow }
 	return &adminEnv{svc: svc, mem: mem, rep: rep, w: w, log: log}
 }

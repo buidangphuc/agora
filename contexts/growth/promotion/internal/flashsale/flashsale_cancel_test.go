@@ -68,13 +68,12 @@ func (h *cancelHolds) Reserve(ctx context.Context, hold store.FlashHold, now tim
 }
 
 type cancelEnv struct {
-	svc    *Service
-	repo   *cancelRepo
-	holds  *cancelHolds
-	audit  *recordingAuditWriter
-	log    *callLog
-	clk    *fakeClock
-	events *eventLog
+	svc   *Service
+	repo  *cancelRepo
+	holds *cancelHolds
+	audit *recordingAuditWriter
+	log   *callLog
+	clk   *fakeClock
 }
 
 func newCancelEnv(t *testing.T) cancelEnv {
@@ -85,18 +84,17 @@ func newCancelEnv(t *testing.T) cancelEnv {
 	repo := &cancelRepo{InMemoryFlashSaleRepository: base, state: state, log: log}
 	holds := &cancelHolds{InMemoryFlashHoldRepository: storefake.NewInMemoryFlashHoldRepository(base), state: state}
 	aw := &recordingAuditWriter{log: log}
-	events := &eventLog{}
 	clk := &fakeClock{t: svcT0}
-	svc := New(repo, holds, newFlags(t, flagProvider(true)), nil, auditx.NewGate(aw, nil), events.build, nil)
+	svc := New(repo, holds, newFlags(t, flagProvider(true)), nil, auditx.NewGate(aw, nil), nil)
 	svc.nowFn = clk.now
-	return cancelEnv{svc: svc, repo: repo, holds: holds, audit: aw, log: log, clk: clk, events: events}
+	return cancelEnv{svc: svc, repo: repo, holds: holds, audit: aw, log: log, clk: clk}
 }
 
 func (e cancelEnv) seed(t *testing.T, stockCap, stockSold int64, startsAt, endsAt time.Time) store.FlashSaleCampaign {
 	t.Helper()
 	c, err := e.repo.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l1", SalePrice: 90000, StockCap: stockCap, StockSold: stockSold, StartsAt: startsAt, EndsAt: endsAt,
-	}, noEvent)
+	})
 	if err != nil {
 		t.Fatalf("seed campaign: %v", err)
 	}
@@ -389,7 +387,7 @@ func TestListActiveExcludesCancelled(t *testing.T) {
 	live := e.seedActive(t, 10, 0)
 	gone, err := e.repo.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l2", SalePrice: 90000, StockCap: 10, StartsAt: svcT0.Add(-time.Hour), EndsAt: svcT0.Add(24 * time.Hour),
-	}, noEvent)
+	})
 	if err != nil {
 		t.Fatalf("seed: %v", err)
 	}

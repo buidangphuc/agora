@@ -1,0 +1,59 @@
+## MODIFIED Requirements
+
+### Requirement: Hand-off RPCs document their principal rule and secrecy
+
+The proto comments SHALL state: `CreateHandoffCode` and `BecomeSeller` need an authenticated user (not a service); `RedeemHandoffCode` is public like `RefreshSession`; `PeekHandoffCode` is public and read-only and does not consume the code; the code is a secret bearer credential that is never logged and only its hash is stored, single use, valid 60 s; `CreateHandoffCode` returns RESOURCE_EXHAUSTED when the user already holds 10 live codes; Redeem and Peek return one fixed UNAUTHENTICATED message for any invalid code. The audit catalogue comment SHALL list `auth.handoff_mint` and `auth.handoff_redeem`.
+
+#### Scenario: Comments carry the authz and secrecy rules
+- **WHEN** the proto source of the four RPCs and the audit catalogue are read
+- **THEN** the `CreateHandoffCode` comment contains "bearer" and "never logged", the `RedeemHandoffCode` comment contains "Public", `BecomeSeller` contains "Authenticated user", the `CreateHandoffCode` comment also contains "60 s", "single use" and "RESOURCE_EXHAUSTED" with the cap 10, the `RedeemHandoffCode` and `PeekHandoffCode` comments contain "fixed UNAUTHENTICATED", the `PeekHandoffCode` comment contains "read-only" and "does not consume", and the audit catalogue contains both `auth.handoff_mint` and `auth.handoff_redeem`
+- **VERIFIED BY**: `contracts` `TestGapsContract_IdentityRPCsDocumented`
+
+#### Scenario: Missing secrecy comment is rejected
+- **WHEN** the test builds a temp copy of `identity.proto` with one of "never logged", "60 s", "single use", "RESOURCE_EXHAUSTED" or the "fixed UNAUTHENTICATED" wording removed from its RPC comment
+- **THEN** `TestGapsContract_IdentityRPCsDocumented` run against the temp copy fails naming the RPC
+- **VERIFIED BY**: `contracts` `TestGapsContract_IdentityRPCsDocumented`
+
+## REMOVED Requirements
+
+### Requirement: Identity hand-off and seller contract is additive
+
+**Reason**: It declared the event.
+
+**Migration**: See "Identity declares the hand-off and seller contract".
+
+## ADDED Requirements
+
+### Requirement: Identity declares the hand-off and seller contract
+
+The identity proto SHALL declare enum `HandoffApp` (UNSPECIFIED=0, BUYER=1, SELLER=2), `AuthService.CreateHandoffCode`, `RedeemHandoffCode`, `PeekHandoffCode` and `BecomeSeller` with their messages as in the initiative contract. It SHALL NOT declare an event for the seller grant. Existing `AuthService` RPCs and messages SHALL remain unchanged. Enforcement and authz tests are owned by identity-sso-handoff and identity-seller-onboarding.
+
+#### Scenario: Hand-off RPCs and messages exist
+- **WHEN** the compiled identity descriptor is loaded
+- **THEN** `AuthService` has `CreateHandoffCode(CreateHandoffCodeRequest) returns (CreateHandoffCodeResponse)` and `RedeemHandoffCode(RedeemHandoffCodeRequest) returns (RedeemHandoffCodeResponse)`, `CreateHandoffCodeRequest.target_app = 1` is `HandoffApp`, `CreateHandoffCodeResponse` has `code = 1` and `expires_at = 2`, `RedeemHandoffCodeRequest` has `code = 1` and `target_app = 2`, and `RedeemHandoffCodeResponse.result = 1` is `AuthResult`, `PeekHandoffCode(PeekHandoffCodeRequest) returns (PeekHandoffCodeResponse)` exists, `PeekHandoffCodeRequest` has `code = 1` and `target_app = 2`, and `PeekHandoffCodeResponse` has `username = 1` and `expires_at = 2` (Timestamp)
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestGapsContract_HandoffRPCs`
+
+#### Scenario: BecomeSeller exists and has no event
+- **WHEN** the compiled identity descriptor is loaded
+- **THEN** `AuthService.BecomeSeller(BecomeSellerRequest) returns (BecomeSellerResponse)` exists, `BecomeSellerRequest.terms_version = 1`, `BecomeSellerResponse.result = 1` is `AuthResult`, `HandoffApp` has exactly 3 values with the declared numbers, and no message `UserRoleGranted` exists
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestGapsContract_BecomeSellerWithoutEvent`
+
+#### Scenario: Existing identity contract is untouched
+- **WHEN** the identity descriptor is compared with the descriptor on main before this change
+- **THEN** no existing field number, name, type or RPC signature differs, and `buf breaking --against main` with FILE rules exits 0 with no findings
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestGapsContract_IdentityBreakingClean`
+
+#### Scenario: Old AuthResult round trip still passes
+- **WHEN** the existing `AuthResult` round trip test runs after the change
+- **THEN** it passes unchanged
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestAuthResult_RoundTripRefreshUnset_Scenario_BoundarySessionsDisabled`
+
+#### Scenario: Unspecified target is the zero value
+- **WHEN** an empty `CreateHandoffCodeRequest` is serialized and unmarshalled
+- **THEN** the wire size is 0 bytes and `target_app` decodes as `HANDOFF_APP_UNSPECIFIED`, so a server can reject it as INVALID_ARGUMENT
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestGapsContract_UnspecifiedTargetIsZero`
+
+#### Scenario: Removing an existing identity RPC is rejected
+- **WHEN** a temp copy of the proto created by the test drops `AuthService.RefreshSession` and `buf breaking` runs against the original (the repo source is never edited)
+- **THEN** `buf breaking` exits non-zero and names `RefreshSession`
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestGapsContract_RemovedRPCDetected`

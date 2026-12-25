@@ -20,7 +20,7 @@ func seedHold(t *testing.T, r *rig, code, reservationID string, quota int64) {
 			Code: code, Scope: int32(promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM),
 			DiscountType: int32(promotionv1.DiscountType_DISCOUNT_TYPE_FIXED), DiscountValue: 1000,
 			Quota: quota, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-		}, voucherRow); err != nil {
+		}); err != nil {
 			t.Fatalf("seed voucher: %v", err)
 		}
 	}
@@ -114,7 +114,7 @@ func TestValidateAndReservePreviewWritesNothing(t *testing.T) {
 		Code: "PREV", Scope: int32(promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM),
 		DiscountType: int32(promotionv1.DiscountType_DISCOUNT_TYPE_FIXED), DiscountValue: 1000,
 		Quota: 1, PerUserLimit: 1, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, voucherRow); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	buyer := authCtx(t, "buyer-1", "listing.read")
