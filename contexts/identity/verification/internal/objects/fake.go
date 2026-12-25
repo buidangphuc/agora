@@ -2,6 +2,7 @@ package objects
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -10,6 +11,7 @@ import (
 type Fake struct {
 	mu   sync.Mutex
 	objs map[string]Info
+	puts int
 	err  error
 }
 
@@ -18,7 +20,8 @@ func NewFake() *Fake { return &Fake{objs: map[string]Info{}} }
 func (f *Fake) Put(key, contentType string, size int64) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.objs[key] = Info{Size: size, ContentType: contentType}
+	f.puts++
+	f.objs[key] = Info{Size: size, ContentType: contentType, ETag: fmt.Sprintf("etag-%d", f.puts)}
 }
 
 func (f *Fake) Has(key string) bool {

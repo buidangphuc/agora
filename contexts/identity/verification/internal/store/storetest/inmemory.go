@@ -162,7 +162,7 @@ func (r *InMemoryKycRepo) SubmitWithDocuments(_ context.Context, s *store.Submis
 	r.order = append(r.order, sub.ID)
 	for i, g := range grants {
 		r.docs[sub.ID] = append(r.docs[sub.ID], store.Document{
-			SubmissionID: sub.ID, Index: i, ObjectKey: g.ObjectKey, ContentType: g.ContentType, SizeBytes: g.SizeBytes,
+			SubmissionID: sub.ID, Index: i, ObjectKey: g.ObjectKey, ContentType: g.ContentType, SizeBytes: g.SizeBytes, ETag: g.ETag,
 		})
 		t := now
 		r.grants[g.ObjectKey].UsedAt = &t

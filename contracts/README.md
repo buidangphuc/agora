@@ -34,7 +34,7 @@ Authorization is **not** declared in the proto. Each serving repo enforces scope
 (ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `contracts` (ADR-0021).
 
 Lint and breaking rules (`contracts/buf.yaml`): `STANDARD` lint with
-`ENUM_ZERO_VALUE_SUFFIX` excepted; `FILE` breaking, with one temporary exception (`ignore_only` for the removed `RequestWalletPayout` in `payment.proto`; the next change of `buf.yaml` removes it). Evolution is additive only: never
+`ENUM_ZERO_VALUE_SUFFIX` excepted; `FILE` breaking plus the two rules that a deleted field needs its number and its name reserved, with one temporary exception (`ignore_only` of `FIELD_NO_DELETE` for the removed fields of `RequestPasswordResetResponse` in `identity.proto`; the next change of `buf.yaml` removes it). Evolution is additive only: never
 remove or renumber a field (`docs/architecture/CONTRACT_VERSIONING_GUIDE.md`).
 
 ## Events

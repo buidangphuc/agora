@@ -791,3 +791,33 @@ SHALL send no request. `saveListingAction` SHALL refuse such a price or initial 
 - **WHEN** `saveListingAction` gets a new variant with stock 2147483648, 1.5 or -1, for a new and for a saved listing, and then with 2147483647
 - **THEN** the first three return the message for the variant stock and call no service, and the last is sent unchanged
 - **VERIFIED BY**: `apps/seller/src/features/listing/variantLimits.test.ts` `the stock of a new variant of a %s listing has a maximum`
+
+### Requirement: The seller order detail shows bundle lines
+
+The items table of the seller order detail, and of the packing slip, SHALL show the tag "Combo" on every line with a `bundle_id`, and "Giảm giá combo" with the `bundle_discount` of the line when it is above zero. The line total SHALL be unit price times quantity minus `bundle_discount`, so the line totals add up to the goods amount of the order. A line without a bundle SHALL show neither.
+
+#### Scenario: Order visibility: A mixed order shows which lines belong to a bundle
+- **WHEN** a seller opens an order with two bundle lines and one plain line, on the order page and on the print page
+- **THEN** both bundle lines show "Combo" and their own discount, the plain line shows neither, and the line totals add up to "Tiền hàng"
+- **VERIFIED BY**: `apps/seller/src/features/seller/OrderDetailView.test.tsx` `tags the bundle lines of a mixed order and the line totals add up to the goods amount`, `apps/seller/src/app/seller/orders/print/page.test.tsx` `prints the bundle tag and discount on the slip`
+
+#### Scenario: Order visibility: The order view carries the bundle of a line
+- **WHEN** an order with a bundle line and a plain line is mapped to the shared order view
+- **THEN** the bundle line has its `bundle_id` and `bundle_discount`, and the plain line has an empty id and a discount of 0
+- **VERIFIED BY**: `packages/web/contract/src/views/orders.test.ts` `Order visibility: ViewOrderItem carries the bundle id and discount`
+
+### Requirement: The listing form checks and announces the size of an image
+
+Choosing an image in the listing form SHALL request an upload URL with the type, the size in bytes and the name of the file. An image
+above 10 MB SHALL show "Kích thước file không vượt quá 10MB." and an empty file "File ảnh không có dữ liệu.", and neither SHALL cause
+a request. The server action SHALL apply the same rule before it calls the gateway.
+
+#### Scenario: Listing form: An image is requested with its size
+- **WHEN** a seller picks a valid image in the listing form
+- **THEN** the action gets its type, size and name, and `GetImageUploadUrl` is called with `size_bytes` equal to the size of the file
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `upload PUT carries the requested content type`; `apps/seller/src/features/listing/actions.test.ts` `returns the presigned fields on success`; `apps/seller/src/lib/gateway/listings.contract.test.ts` `getImageUploadUrl announces the type and the size of the image`
+
+#### Scenario: Listing form: An image outside the limit is refused before any request
+- **WHEN** a seller picks an image of 10 MB + 1 byte, then an empty one, or the server action is called with such a size
+- **THEN** the matching error is shown and no upload URL is requested
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `an image above 10 MB or without content asks for no upload URL`; `apps/seller/src/features/listing/actions.test.ts` `an image above 10 MB or without content gets no upload URL`

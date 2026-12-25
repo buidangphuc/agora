@@ -76,7 +76,9 @@ func IsPublicRPC(fullMethod string) bool {
 	case "/platform.identity.v1.AuthService/RefreshSession",
 		"/platform.identity.v1.AuthService/Login",
 		"/platform.identity.v1.AuthService/Register",
-		"/platform.identity.v1.AuthService/ConfirmEmail":
+		"/platform.identity.v1.AuthService/ConfirmEmail",
+		"/platform.identity.v1.AuthService/RequestPasswordReset",
+		"/platform.identity.v1.AuthService/ResetPassword":
 		return true
 	}
 	return false

@@ -8,7 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -110,7 +112,6 @@ func TestSecretsNeverReachLogsOrSpans(t *testing.T) {
 	s := logSettings(t, url)
 	s.LogLevel = "debug"
 	s.Upstream.AuditAddr = startAudit(t, audit)
-	s.PasswordReset.ExposeToken = true
 	r := start(t, s)
 	waitServing(t, r)
 
@@ -150,15 +151,9 @@ func TestSecretsNeverReachLogsOrSpans(t *testing.T) {
 		t.Error("presenting a refresh token two rotations old succeeded; reuse must be refused")
 	}
 
-	reset, err := auth.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: "frank"})
-	if err != nil {
-		t.Fatalf("RequestPasswordReset: %v", err)
-	}
-	if reset.GetResetToken() == "" {
-		t.Fatal("no reset token returned with PASSWORD_RESET_EXPOSE_TOKEN=true")
-	}
-	secrets["reset token"] = reset.GetResetToken()
-	secrets["reset token hash"] = sha256Hex(reset.GetResetToken())
+	token := mailedResetToken(ctx, t, r, url, userID, "frank")
+	secrets["reset token"] = token
+	secrets["reset token hash"] = sha256Hex(token)
 
 	for _, name := range []string{"refresh token 1", "refresh token 2", "refresh token 3", "login refresh token"} {
 		secrets[name+" hash"] = sha256Hex(secrets[name])
@@ -192,6 +187,31 @@ func TestSecretsNeverReachLogsOrSpans(t *testing.T) {
 			t.Errorf("a span attribute carries the %s", name)
 		}
 	}
+}
+
+func mailedResetToken(ctx context.Context, t *testing.T, r *running, url, userID, username string) string {
+	t.Helper()
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := pool.Exec(ctx, `UPDATE users SET email = 'frank@example.com', email_verified_at = now() WHERE id = $1`, userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := identityv1.NewAuthServiceClient(r.conn).RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: username}); err != nil {
+		t.Fatalf("RequestPasswordReset: %v", err)
+	}
+	var mailID string
+	testkit.Eventually(t, 10*time.Second, func() bool {
+		return pool.QueryRow(ctx, `SELECT id FROM account_mails WHERE user_id = $1 AND purpose = 'RESET_PASSWORD'`, userID).Scan(&mailID) == nil
+	})
+	asNotification := metadata.AppendToOutgoingContext(ctx, "x-principal-id", "service-notification", "x-principal-type", "service", "x-principal-scopes", "identity.mail")
+	mail, err := identityv1.NewAccountMailServiceClient(r.conn).IssueAccountMail(asNotification, &identityv1.IssueAccountMailRequest{MailId: mailID})
+	if err != nil {
+		t.Fatalf("IssueAccountMail: %v", err)
+	}
+	return mail.GetToken()
 }
 
 func hasFingerprintOnly(l map[string]any, rawID string) bool {

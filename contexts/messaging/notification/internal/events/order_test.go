@@ -19,6 +19,7 @@ const (
 	orderPlacedType   = "platform.order.v1.OrderPlaced"
 	orderPaidType     = "platform.order.v1.OrderPaidEvent"
 	orderReminderType = "platform.order.v1.OrderPaymentReminder"
+	shipReminderType  = "platform.order.v1.OrderShipReminder"
 	orderCancelType   = "platform.order.v1.OrderCancelled"
 	orderDoneType     = "platform.order.v1.OrderCompleted"
 	returnReqType     = "platform.order.v1.ReturnRequested"
@@ -52,6 +53,10 @@ func reminder() *orderv1.OrderPaymentReminder {
 		OrderId: "O1", BuyerId: "B1", TotalAmount: 250000, Currency: "VND",
 		PaymentDueAt: timestamppb.New(time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)),
 	}
+}
+
+func shipReminder() *orderv1.OrderShipReminder {
+	return &orderv1.OrderShipReminder{OrderId: "O1", SellerId: "S1", ShipBy: shipBy}
 }
 
 func completed(id string, by orderv1.CompletedBy) *orderv1.OrderCompleted {
@@ -120,6 +125,7 @@ func TestOrder_DisabledPreferenceSkips(t *testing.T) {
 		{"shipped to buyer", orderShippedType, shipped(), "buyer-1"},
 		{"paid to seller", orderPaidType, paid(), "S1"},
 		{"reminder to buyer", orderReminderType, reminder(), "B1"},
+		{"ship reminder to seller", shipReminderType, shipReminder(), "S1"},
 		{"completed to buyer", orderDoneType, completed("O1", orderv1.CompletedBy_COMPLETED_BY_SYSTEM), "B1"},
 		{"return requested to seller", returnReqType, &orderv1.ReturnRequested{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", SellerId: "S1"}, "S1"},
 	}
@@ -505,4 +511,21 @@ func TestOrderCompletedTransientFailureRetries(t *testing.T) {
 	healInserts(t, pool)
 	mustDeliver(t, h, raw)
 	one(t, pool, "B1")
+}
+
+func TestShipReminderNotifiesTheSellerOnce(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+
+	mustDeliver(t, h, envelopeOf(t, "e1", shipReminderType, shipReminder()))
+	mustDeliver(t, h, envelopeOf(t, "e1", shipReminderType, shipReminder()))
+
+	n := one(t, pool, "S1")
+	if n.GetTitle() != "Đơn hàng đã quá hạn gửi" || n.GetLinkUrl() != "/seller/orders/O1" ||
+		n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER {
+		t.Errorf("notification = %v", n)
+	}
+	if got := totalNotifications(t, pool); got != 1 {
+		t.Errorf("notifications = %d, want only the one of the seller", got)
+	}
 }

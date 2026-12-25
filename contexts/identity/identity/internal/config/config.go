@@ -106,17 +106,6 @@ func (s SeedAdmin) Validate() error {
 	return errors.Join(errs...)
 }
 
-type PasswordReset struct {
-	ExposeToken bool `env:"PASSWORD_RESET_EXPOSE_TOKEN" default:"false"`
-}
-
-func (p PasswordReset) ResolveFor(rt sdkconfig.Runtime) error {
-	if p.ExposeToken && rt.IsStrict() {
-		return fmt.Errorf("PASSWORD_RESET_EXPOSE_TOKEN must not be enabled when ENV is %q (staging or production)", rt.Env)
-	}
-	return nil
-}
-
 type Upstream struct {
 	AuditAddr   string `env:"UPSTREAM_AUDIT_ADDR"`
 	OrderAddr   string `env:"UPSTREAM_ORDER_ADDR"`
@@ -241,7 +230,6 @@ type Settings struct {
 	JWT             JWT
 	RefreshToken    RefreshToken
 	SeedAdmin       SeedAdmin
-	PasswordReset   PasswordReset
 	Upstream        Upstream
 	Retention       Retention
 	Handoff         Handoff

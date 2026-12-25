@@ -5172,8 +5172,8 @@ features:
     entry_route: /
     services: [listing]
     acceptance:
-      - "When a seller calls `GetImageUploadUrl` with `image/png` and filename `a.png`"
-      - "Then the key ends in `.png`, the URL query has `X-Amz-SignedHeaders` `content-type;host`, and a PUT of a PNG with `Content-Type: image/png` to `upload_url` returns 2xx"
+      - "When a seller calls `GetImageUploadUrl` with `image/png`, the size of the file and filename `a.png`"
+      - "Then the key ends in `.png`, the URL query has `X-Amz-SignedHeaders` `content-length;content-type;host`, and a PUT of a PNG with `Content-Type: image/png` to `upload_url` returns 2xx"
     tags: [seller, listing, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (listing-image-upload): VERIFIED BY listing `internal/objects` `TestPresignedUploadSignsContentType`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
@@ -5195,6 +5195,61 @@ features:
         - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSignsContentType"
       integration:
         - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestStorageRefusesAnotherContentType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.image-upload.only-the-announced-size-is-stored
+    title: "Image upload: Only the announced size is stored"
+    persona: seller
+    priority: P1
+    summary: "Storage refuses an image of another length than the announced one"
+    entry_route: /seller
+    services: [listing, gateway, identity]
+    acceptance:
+      - "When a seller gets an upload URL for an image and PUTs a file that is longer, shorter or sent without a length"
+      - "Then storage refuses it and stores nothing, and a PUT of the announced image succeeds and is served at its public URL"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "listing/image_upload.feature::Image upload: Only the announced size is stored"
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSignsContentType"
+      integration:
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestStorageRefusesAnotherLength"
+
+  - id: listing.image-upload.a-size-outside-the-limit-is-refused
+    title: "Image upload: A size outside the limit is refused"
+    persona: seller
+    priority: P1
+    summary: "An image needs 1 byte to 10 MB"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a seller calls GetImageUploadUrl with size_bytes -1, 0 and 10485761"
+      - "Then each call fails INVALID_ARGUMENT and returns no upload_url"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/image_upload_test.go::TestGetImageUploadUrl_SizeOutsideTheLimit"
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSizeLimit"
+        - "contracts/platform/listing/v1/image_upload_compat_test.go::TestGetImageUploadUrlRequestCarriesTheSize"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.image-upload.both-ends-of-the-limit-are-accepted
+    title: "Image upload: Both ends of the limit are accepted"
+    persona: seller
+    priority: P1
+    summary: "Images of 1 byte and of 10 MB get an upload URL"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a seller calls GetImageUploadUrl with size_bytes 1 and 10485760"
+      - "Then each call returns a URL that signs content-length, content-type and host"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/image_upload_test.go::TestGetImageUploadUrl_SizeInsideTheLimit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.image-upload.the-filename-extension-cannot-choose-the-stored-type

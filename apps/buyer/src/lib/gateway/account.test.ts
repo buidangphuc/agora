@@ -8,7 +8,9 @@ vi.mock("./session.js", () => ({ getToken: () => "user-access" }));
 import {
   confirmEmail,
   getMyEmail,
+  requestPasswordReset,
   resendEmailVerification,
+  resetPassword,
   setMyEmail,
 } from "./account";
 
@@ -17,6 +19,8 @@ const auth = {
   setMyEmail: vi.fn(),
   resendEmailVerification: vi.fn(),
   confirmEmail: vi.fn(),
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
 };
 
 beforeEach(() => {
@@ -62,5 +66,18 @@ describe("account email gateway", () => {
     await confirmEmail("tok");
     expect(auth.confirmEmail).toHaveBeenCalledWith({ token: "tok" });
     expect(makeClients).toHaveBeenCalledWith();
+  });
+
+  it("asks for a reset and sets the password without a session", async () => {
+    await requestPasswordReset("alice");
+    await resetPassword("tok", "new-pass");
+    expect(auth.requestPasswordReset).toHaveBeenCalledWith({
+      username: "alice",
+    });
+    expect(auth.resetPassword).toHaveBeenCalledWith({
+      token: "tok",
+      newPassword: "new-pass",
+    });
+    expect(vi.mocked(makeClients).mock.calls).toEqual([[], []]);
   });
 });

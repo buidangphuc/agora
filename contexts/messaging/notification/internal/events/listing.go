@@ -50,7 +50,13 @@ func handleListingChanged(ctx context.Context, tx pgx.Tx, threshold int32, logge
 	listingID := l.GetId()
 	low := store.NewLowStock(tx)
 	if e.GetChangeType() == listingv1.ChangeType_CHANGE_TYPE_DELETED {
-		return low.Delete(ctx, listingID)
+		if err := low.Delete(ctx, listingID); err != nil {
+			return err
+		}
+		return store.NewListingDecisions(tx).Delete(ctx, listingID)
+	}
+	if err := notifyDecision(ctx, tx, l); err != nil {
+		return err
 	}
 
 	prices := store.NewListingPrices(tx)

@@ -3,11 +3,8 @@
 profile: solo            # active profile: solo | team (override with --profile)
 
 # --- shared settings (identical for every profile) ---
-thresholds:              # default noul/choice thresholds used by tools/gates/*.yaml when a question omits one
-  noul: 0.85             # P(pass answer) >= this -> pass; <= 1 - this -> fail; else uncertain. Range (0.5, 1)
-  choice: 0.6            # min top-choice confidence before the answer counts. Range (0.5, 1)
 escalation:
-  max_rounds: 3          # LLM-reviewer rounds on uncertain questions before the unit goes to a human
+  max_rounds: 3          # reviewer rounds before the unit goes to a human
 routing:                 # globs (fnmatch) on changed paths that tag a change NEEDS_HUMAN; {id} is a path of units.yaml, whose `risk:` tags whole units
   auth:                  # authentication / authorization surface
     - "**/auth*"
@@ -69,10 +66,6 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
   release:               # deploy surface: staging tags and image publishing
     - "{gitops}/envs/staging/**"
     - "{cluster}/images/**"
-paths:
-  gates_dir: tools/gates                      # versioned question sets: tools/gates/<gate>.v<N>.yaml
-  kev_client: "~/tools/kev/kev.py"      # decision-engine client (local DGX model)
-  kev_log: ~/tools/kev/log.jsonl       # full-state run log (kev.py $KEV_LOG default), outside the repo, replayable
 
 # --- per-profile strictness (both profiles must define exactly the same keys) ---
 profiles:
@@ -87,7 +80,6 @@ profiles:
       task: [task-reviewer]
       feature: [feature-reviewer]
       release: [feature-reviewer, human]
-    kev_mode: advisory           # advisory (WOULD_BLOCK, never blocks) | enforce (BLOCK blocks)
   team:
     wip_limit: 5
     approvals:
@@ -99,4 +91,3 @@ profiles:
       task: [task-reviewer]
       feature: [feature-reviewer, human]
       release: [feature-reviewer, human]
-    kev_mode: advisory           # stays advisory until the section-14 experiment gives good numbers

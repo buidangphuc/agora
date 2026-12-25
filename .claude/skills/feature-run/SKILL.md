@@ -30,7 +30,7 @@ initiative: <id> | base: <sha> | worktree: <absolute path of WT> | branch: asdlc
 ## E2E         author=<done|blocked> run=<red as expected|red wrong reason|green> files=<n>
 ## Tasks
 | task | scenarios | status | rounds | T0 | red_first | routed | task-reviewer | specialists |
-## Gates       e2e=… features-check=… spec_sync --strict=… feature-reviewer=… decide=… privacy=…
+## Gates       e2e=… features-check=… spec_sync --strict=… feature-reviewer=… privacy=…
 ## Escalations (round-3 failures, blocked reports, human answers)
 ```
 Task status: `todo → tests-red → implemented → reviewing → approved | escalated`.
@@ -90,19 +90,14 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    the task that owns the failing scenario (counts as a round of it). After the human merges a
    standalone change: `agora_env.py down <change>`.
    Then run the `docs-sync` skill on `<base>..HEAD` (READMEs match the landed code).
-5. **Feature gate.** Agent `feature-reviewer` (change id, worktree path, optional units file
-   `<run>/<change>.feature-units.json` for `decide.py --gate tools/gates/feature.v1.yaml --mode advisory`;
-   unit = one scenario `{id, parts:{scenario, test, assertion}, paths}`). Advisory: `WOULD_BLOCK`
-   is recorded, not enforced. If any task routed `pii` (or the proposal declares personal data),
-   run Agent `privacy-reviewer` on the whole change diff `<base>..HEAD` in the same message.
+5. **Feature gate.** Agent `feature-reviewer` (change id, worktree path); its verdict is the gate. If any task routed
+   `pii` (or the proposal declares personal data), run Agent `privacy-reviewer` on the whole change diff `<base>..HEAD` in
+   the same message.
 6. **STOP — human approval.** Present: task table (status, rounds), gate table, feature-reviewer
    table, privacy verdict, `NEEDS_HUMAN` tags, open issues, and the branch `asdlc/<change>`.
    The human decides merge/commit to the real branch, push, and `openspec archive`. Log `run_done`.
 
 ## Failure handling
-- `decide.py` → `ENGINE_DOWN` (or missing): reviewer falls back to its own checklist (LLM
-  reviewer); write `decide=ENGINE_DOWN (LLM fallback)` in the state file and the final table.
-  `ESCALATE_LLM` questions are answered by that reviewer, max `escalation.max_rounds` (3), then human.
 - Subagent `STATUS: blocked` → record its OPEN_ISSUES under Escalations; spec ambiguity → run
   `spec-clarify` on the change (human stop), then resume the task.
 - Local stack down (e2e cannot run) → keep tasks going; step 4 stops with `e2e=not run (stack down)`.

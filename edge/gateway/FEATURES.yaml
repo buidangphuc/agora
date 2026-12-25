@@ -4839,6 +4839,41 @@ features:
         - "edge/gateway/internal/edge/auth_account_email_test.go::TestAccountMailIsNotRoutedForSpoofedServicePrincipals"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.password-reset-the-gateway-forwards-the-reset-calls-without-a-session
+    title: "Password reset: The gateway forwards the reset calls without a session"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a caller without a token calls `RequestPasswordReset` and `ResetPassword` through the gateway"
+      - "Then `identity` receives each call once, and a refusal by `identity` keeps its code and is not retried"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_password_reset_test.go::TestPasswordResetIsPublicAtTheEdge"
+        - "contexts/identity/identity/internal/authz/coverage_test.go::TestAccountEmailRPCClasses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.password-reset-the-reset-calls-share-the-rate-limit-of-the-caller-address
+    title: "Password reset: The reset calls share the rate limit of the caller address"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When one address sends more reset calls than its burst"
+      - "Then the calls over the burst answer 429 and do not reach `identity`"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_password_reset_test.go::TestPasswordResetIsRateLimitedPerAddress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.egr-anonymous-refused
     title: "An anonymous caller is refused"
     persona: guest

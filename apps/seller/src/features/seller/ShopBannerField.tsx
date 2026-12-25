@@ -4,8 +4,8 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { getUploadUrlAction } from "@/features/listing/actions";
+import { imageSizeError } from "@/features/listing/domain/image";
 
-const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export function ShopBannerField({
@@ -27,13 +27,14 @@ export function ShopBannerField({
       setError("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.");
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setError("Kích thước file không vượt quá 10MB.");
+    const sizeError = imageSizeError(file.size);
+    if (sizeError) {
+      setError(sizeError);
       return;
     }
     await run(async () => {
       try {
-        const res = await getUploadUrlAction(file.type, file.name);
+        const res = await getUploadUrlAction(file.type, file.size, file.name);
         if (!res.ok || !res.uploadUrl || !res.publicUrl) {
           throw new Error(res.message || "Không xin được URL upload.");
         }

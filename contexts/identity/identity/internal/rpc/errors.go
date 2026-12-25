@@ -42,6 +42,7 @@ var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrWalletBalance, Code: codes.FailedPrecondition, Reason: "WALLET_BALANCE", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrPendingPayouts, Code: codes.FailedPrecondition, Reason: "PENDING_PAYOUTS", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrTooManyMails, Code: codes.ResourceExhausted, Message: "too many mails, try again later"},
+	grpcx.Rule{Target: identity.ErrTooManyResets, Code: codes.ResourceExhausted, Message: "too many requests, try again later"},
 	grpcx.Rule{Target: identity.ErrNoPendingEmail, Code: codes.FailedPrecondition, Message: "no pending email address"},
 	grpcx.Rule{Target: identity.ErrMailNotDeliverable, Code: codes.FailedPrecondition, Message: "mail not deliverable"},
 	grpcx.Rule{Target: identity.ErrInvalidMailLink, Code: codes.InvalidArgument, Message: "invalid or expired link"},

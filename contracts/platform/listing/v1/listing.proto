@@ -54,8 +54,10 @@ service ListingService {
   // GetImageUploadUrl generates a presigned URL to upload a product image. The
   // content type must be image/jpeg, image/png, image/webp or image/gif
   // (INVALID_ARGUMENT otherwise); the object key extension is derived from the
-  // content type and the client filename extension is ignored; content-type is
-  // a signed header, so storage refuses a PUT with another content type.
+  // content type and the client filename extension is ignored. size_bytes must be
+  // 1 to 10485760 (10 MB), INVALID_ARGUMENT otherwise. content-type and
+  // content-length are each a signed header, so storage refuses a PUT with
+  // another content type or another length.
   rpc GetImageUploadUrl(GetImageUploadUrlRequest) returns (GetImageUploadUrlResponse);
   // ListCategories returns standard product categories, optionally filtered by parent_id.
   rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
@@ -365,6 +367,9 @@ message GetImageUploadUrlRequest {
   string content_type = 1;
   // Optional original filename for extension extraction.
   string filename = 2;
+  // Exact size of the image in bytes, 1 to 10485760 (10 MB); INVALID_ARGUMENT
+  // otherwise. The upload must have exactly this length.
+  int64 size_bytes = 3;
 }
 
 message GetImageUploadUrlResponse {

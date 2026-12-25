@@ -4,37 +4,15 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useFragmentToken } from "@/features/auth/useFragmentToken";
 import { type ConfirmOutcome, confirmEmailAction } from "./actions";
 
-function cleanAddress(): string {
-  return window.location.pathname + window.location.search;
-}
-
 export function VerifyEmail() {
-  const [token, setToken] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ConfirmOutcome | null>(null);
+  const token = useFragmentToken(setOutcome);
   const { isRunning, run } = useAsyncAction();
-
-  useEffect(() => {
-    function takeToken() {
-      const { hash } = window.location;
-      if (hash) {
-        window.history.replaceState(window.history.state, "", cleanAddress());
-      }
-      const found = new URLSearchParams(hash.slice(1)).get("token");
-      setToken((prev) => found || (prev ?? ""));
-      if (found) setOutcome(null);
-    }
-    takeToken();
-    window.addEventListener("hashchange", takeToken);
-    return () => window.removeEventListener("hashchange", takeToken);
-  }, []);
-
-  useEffect(() => {
-    if (token) window.history.replaceState(null, "", cleanAddress());
-  }, [token]);
 
   if (outcome === "confirmed") {
     return (

@@ -507,6 +507,41 @@ features:
         - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::an unknown order is a not-found state"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.a-mixed-order-shows-which-lines-belong-to-a-bundle
+    title: "Order visibility: A mixed order shows which lines belong to a bundle"
+    persona: seller
+    priority: P2
+    summary: "Order visibility: A mixed order shows which lines belong to a bundle (change order-visibility-fixes)"
+    entry_route: /seller/orders
+    services: [seller]
+    acceptance:
+      - "When a seller opens an order with two bundle lines and one plain line, on the order page and on the print page"
+      - "Then both bundle lines show \"Combo\" and their own discount, the plain line shows neither, and the line totals add up to \"Tiền hàng\""
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::tags the bundle lines of a mixed order and the line totals add up to the goods amount"
+        - "apps/seller/src/app/seller/orders/print/page.test.tsx::prints the bundle tag and discount on the slip"
+    notes: "order-visibility-fixes (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-order-view-carries-the-bundle-of-a-line
+    title: "Order visibility: The order view carries the bundle of a line"
+    persona: seller
+    priority: P2
+    summary: "Order visibility: The order view carries the bundle of a line (change order-visibility-fixes)"
+    entry_route: /seller/orders
+    services: [seller]
+    acceptance:
+      - "When an order with a bundle line and a plain line is mapped to the shared order view"
+      - "Then the bundle line has its `bundle_id` and `bundle_discount`, and the plain line has an empty id and a discount of 0"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/orders.test.ts::Order visibility: ViewOrderItem carries the bundle id and discount"
+    notes: "order-visibility-fixes (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.print-hides-chrome
     title: "Print hides chrome"
     persona: seller
@@ -3714,6 +3749,43 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `server rejection keeps the input`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
+  - id: seller-listing-form.an-image-is-requested-with-its-size
+    title: "Listing form: An image is requested with its size"
+    persona: seller
+    priority: P1
+    summary: "The upload URL is requested with the size of the image"
+    entry_route: /sell
+    services: [seller, gateway, listing]
+    acceptance:
+      - "When a seller picks a valid image in the listing form"
+      - "Then the action gets its type, size and name, and GetImageUploadUrl is called with size_bytes equal to the size of the file"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::upload PUT carries the requested content type"
+        - "apps/seller/src/features/listing/actions.test.ts::returns the presigned fields on success"
+        - "apps/seller/src/lib/gateway/listings.contract.test.ts::getImageUploadUrl announces the type and the size of the image"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-listing-form.an-image-outside-the-limit-is-refused-before-any-request
+    title: "Listing form: An image outside the limit is refused before any request"
+    persona: seller
+    priority: P1
+    summary: "An image above 10 MB or without content asks for no upload URL"
+    entry_route: /sell
+    services: [seller, gateway, listing]
+    acceptance:
+      - "When a seller picks an image of 10 MB + 1 byte, then an empty one, or the server action is called with such a size"
+      - "Then the matching error is shown and no upload URL is requested"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::an image above 10 MB or without content asks for no upload URL"
+        - "apps/seller/src/features/listing/actions.test.ts::an image above 10 MB or without content gets no upload URL"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-shop-customisation-ui.an-accepted-banner-is-uploaded-and-previewed
     title: "Seller shop UI: an accepted banner is uploaded and previewed"
     persona: seller
@@ -3723,7 +3795,7 @@ features:
     services: [seller, gateway, listing]
     acceptance:
       - "When the seller picks a 2 MB `image/png` file"
-      - "Then `getUploadUrlAction` is called once with `image/png`, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`"
+      - "Then `getUploadUrlAction` is called once with `image/png`, the size and the name of the file, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopBannerField.test.tsx` `uploads and previews`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -3736,8 +3808,8 @@ features:
     entry_route: /seller/shop
     services: [seller, gateway, listing]
     acceptance:
-      - "When the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte"
-      - "Then each shows an error line (\"Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.\" and \"Kích thước file không vượt quá 10MB.\" respectively) and `getUploadUrlAction` is called zero times"
+      - "When the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte, then an empty `image/png`"
+      - "Then each shows an error line (\"Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.\", \"Kích thước file không vượt quá 10MB.\" and \"File ảnh không có dữ liệu.\" respectively) and `getUploadUrlAction` is called zero times"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopBannerField.test.tsx` `type and size refused`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -3751,7 +3823,7 @@ features:
     services: [seller, gateway, listing]
     acceptance:
       - "When the seller picks an `image/webp` file of exactly 10 MB"
-      - "Then `getUploadUrlAction` is called once"
+      - "Then `getUploadUrlAction` is called once with the size 10485760"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopBannerField.test.tsx` `10 MB boundary accepted`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -6805,6 +6877,25 @@ features:
     tags: [login-return, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `apps/seller/src/features/auth/LoginForm.test.tsx` `sends a visitor without an account to the buyer app's register page`. Unit level; no e2e scenario."
+
+  - id: account.password-reset-the-seller-login-links-to-the-request-screen
+    title: "Password reset: The seller login links to the request screen"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /login
+    services: [seller]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a seller opens the seller `/login` page"
+      - "Then \"Quên mật khẩu?\" links to `/forgot-password` on the buyer app"
+    tags: [seller, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/auth/LoginForm.test.tsx::sends a seller who forgot the password to the buyer app"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-framing-policy.framing-seller-pages-forbid-framing
     title: "Framing: Seller pages forbid framing"

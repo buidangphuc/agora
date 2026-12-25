@@ -876,6 +876,103 @@ features:
         - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::a missing or refused token shows one message"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.password-reset-a-buyer-sets-a-new-password-from-the-mailed-link
+    title: "Password reset: A buyer sets a new password from the mailed link"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer, gateway, identity, notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password"
+      - "Then the address bar holds no token, the login page is open without a session, both sessions are refused at refresh and at the gateway, the hand-off code and the old password are refused, the new password signs in, and the link is refused the second time"
+    tags: [buyer, password-reset]
+    status: automated
+    covered_by: "frontend/password_reset_ui.feature::Password reset: A buyer sets a new password from the mailed link"
+    notes: "The main journey: browser, mail, sessions at the gateway and the hand-off code."
+
+  - id: account.password-reset-the-request-screen-shows-one-confirmation
+    title: "Password reset: The request screen shows one confirmation"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor sends a username on `/forgot-password`"
+      - "Then an accepted request shows one confirmation that does not depend on the account, names the 15 minutes, says to ask again when no mail arrives and to contact support without a confirmed address; a refused or failed request shows one error and keeps the username"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx::shows the confirmation with the way out for an account without an address"
+        - "apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx::a failed request keeps the name for another try"
+        - "apps/buyer/src/app/(shop)/forgot-password/actions.test.ts::reports every refusal and outage alike"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-a-dead-link-shows-one-message
+    title: "Password reset: A dead link shows one message"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `/reset-password` has no token, or `ResetPassword` refuses it"
+      - "Then one message says that the link is not valid any more and links to `/forgot-password`"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::a missing or refused token shows one message with a link to ask again"
+        - "apps/buyer/src/app/(shop)/reset-password/actions.test.ts::tells a refused link from an outage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-a-password-of-a-wrong-length-is-refused-at-the-field
+    title: "Password reset: A password of a wrong length is refused at the field"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer enters 3 characters, or 73 bytes, on `/reset-password`"
+      - "Then the field shows its own message and has the focus, nothing is sent, and a password of 72 bytes is sent"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password under the minimum without a request"
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password over 72 bytes without a request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-the-token-and-the-password-stay-out-of-analytics
+    title: "Password reset: The token and the password stay out of analytics"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with analytics consent opens the link and sets a new password"
+      - "Then no `dataLayer` entry and no beacon contains the token or the password"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::no dataLayer entry and no beacon holds the token or the password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.empty-history
     title: "Empty history"
     persona: buyer
@@ -5407,6 +5504,23 @@ features:
     tags: [buyer]
     status: not-testable
     notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderStatusBadge.test.tsx › OrderStatusBadge › renders an unknown status as a neutral tag with its text. NOT E2E-TESTABLE: the gateway never returns an unrecognised order status."
+
+  - id: uior.orders-of-one-checkout-are-labelled
+    title: "Order visibility: Orders of one checkout are labelled"
+    persona: buyer
+    priority: P2
+    summary: "Order visibility: Orders of one checkout are labelled (change order-visibility-fixes)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the list shows two orders of one checkout, one order of another checkout and two orders without a checkout id"
+      - "Then the two orders of the shared checkout show the label and the other three do not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::labels the orders that share a checkout and no other order"
+    notes: "order-visibility-fixes (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.a-buyer-with-no-orders-sees-empty-with-a-shopping-actio
     title: "A buyer with no orders sees Empty with a shopping action"

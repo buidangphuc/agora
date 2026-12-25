@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatPrice } from "@/components/ui/format";
 import { getOrder } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
@@ -70,6 +71,8 @@ function order(id: string) {
         quantity: 2,
         unitPrice: 110000,
         imageUrl: "",
+        bundleId: "",
+        bundleDiscount: 0,
       },
     ],
     createdAt: "01/10/2026",
@@ -112,6 +115,34 @@ describe("Bulk ship: three selected orders print three slips", () => {
       expect(s.getByText(new RegExp(`TRK-${id}`))).toBeTruthy();
     });
     expect(getOrder).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("Order visibility: bundle lines on the packing slip", () => {
+  it("prints the bundle tag and discount on the slip", async () => {
+    vi.mocked(getOrder).mockImplementation((async (id: string) => {
+      const o = order(id);
+      return {
+        ...o,
+        items: [
+          { ...o.items[0], bundleId: "bundle-1", bundleDiscount: 30000 },
+          { ...o.items[0], id: "plain", title: "Hàng lẻ" },
+        ],
+      };
+    }) as never);
+    await renderPage("a1");
+    const slip = within(screen.getByTestId("packing-slip"));
+    expect(slip.getAllByText("Combo")).toHaveLength(1);
+    expect(slip.getByText(/Giảm giá combo/)).toHaveTextContent(
+      `-${formatPrice(30000)}`,
+    );
+    const bundled = slip.getByText("Sản phẩm a1").closest("tr") as HTMLElement;
+    expect(
+      within(bundled)
+        .getAllByRole("cell")
+        .at(-1)
+        ?.textContent?.replace(/\D/g, ""),
+    ).toBe("190000");
   });
 });
 
