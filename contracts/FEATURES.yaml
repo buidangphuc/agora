@@ -8116,6 +8116,74 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/outbox TestRowsGaugeSkipsCollectionOnStatsError (testkit Postgres)"
 
+  - id: engagement-review-contract.the-reply-messages-have-the-agreed-fields
+    title: "The reply messages have the agreed fields"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the compiled descriptors are read"
+      - "Then the RPC, the request, the response and ReviewReply have exactly these fields, and Review.reply is field 12"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewreply_contract_test.go::TestReplyContractShape"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: engagement-review-contract.a-seller-id-in-the-reply-is-an-error
+    title: "A seller id in the reply is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a field of ReviewReply or the request holds seller or user in its name"
+      - "Then the contract test fails"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewreply_contract_test.go::TestReplyContractShape"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: engagement-review-contract.the-messages-have-the-agreed-fields
+    title: "The messages have the agreed fields"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the compiled descriptors are read"
+      - "Then the RPCs, the requests, HiddenReview and ReviewUnhidden have exactly these fields"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewunhide_contract_test.go::TestUnhideContractShape"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: engagement-review-contract.a-moderator-field-is-an-error
+    title: "A moderator field is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a field with hidden_by, moderator, admin or actor in its name is in one of the messages"
+      - "Then the contract test fails"
+    tags: [contracts, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/platform/engagement/v1/reviewunhide_contract_test.go::TestUnhideContractNamesNoModerator"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
   - id: go-sdk.the-parked-rows-of-a-filter-are-listed-oldest-first
     title: "The parked rows of a filter are listed oldest first"
     persona: guest

@@ -50,11 +50,11 @@ func (a *pvAddr) ListAddresses(context.Context, *identityv1.ListAddressesRequest
 }
 
 func pvHome() *identityv1.Address {
-	return &identityv1.Address{Id: "addr_home", UserId: "buyer_1", RecipientName: "An", Phone: "0900000001", Street: "1 A St", Ward: "W1", District: "D1", City: "Hà Nội", IsDefault: true}
+	return &identityv1.Address{Id: "addr_home", UserId: "buyer_1", RecipientName: "An", Phone: "0900000001", Street: "1 A St", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", ProvinceName: "Hà Nội", WardName: "Phường Ba Đình", IsDefault: true}
 }
 
 func pvOther() *identityv1.Address {
-	return &identityv1.Address{Id: "addr_other", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Ward: "W2", District: "D2", City: "Đà Nẵng"}
+	return &identityv1.Address{Id: "addr_other", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Province: identityv1.Province_PROVINCE_DA_NANG, WardCode: "20242", ProvinceName: "Đà Nẵng", WardName: "Phường Hải Châu"}
 }
 
 type pvPromo struct {

@@ -30,26 +30,26 @@ const rangeText = (
   </>
 );
 
-/** Suspense fallback while the buyer's city fee loads: the same range copy. */
+/** Suspense fallback while the fee of the buyer's province loads: the same range copy. */
 export function ShippingInfoFallback() {
   return <ShippingRow>{rangeText}</ShippingRow>;
 }
 
 /**
- * PDP shipping row. Signed in with a default address: that city's fee from
- * order. Anonymous, no default address or a failed quote: the range.
+ * PDP shipping row. Signed in with a default address: the fee of its
+ * province from order. Anonymous, no default address or a failed quote: the range.
  */
 export async function ShippingInfo({ signedIn }: { signedIn: boolean }) {
-  let city: string | null = null;
+  let province: string | null = null;
   let fee: number | null = null;
   let date: string | null = null;
   if (signedIn) {
     const addresses = await listAddresses();
     const def = addresses.find((a) => a.isDefault);
     if (def) {
-      const quote = await calculateShippingFee(def.city, 0);
+      const quote = await calculateShippingFee(def.province, 0);
       if (quote) {
-        city = def.city;
+        province = def.provinceName;
         fee = quote.shippingFee;
         date = formatDeliveryDate(quote.estimatedDeliveryAt);
       }
@@ -58,7 +58,7 @@ export async function ShippingInfo({ signedIn }: { signedIn: boolean }) {
   if (fee === null) return <ShippingInfoFallback />;
   return (
     <ShippingRow>
-      Phí vận chuyển đến {city}: {formatPrice(fee)}. Miễn phí cho đơn từ{" "}
+      Phí vận chuyển đến {province}: {formatPrice(fee)}. Miễn phí cho đơn từ{" "}
       {formatPrice(FREE_SHIPPING_THRESHOLD)}.
       {date ? ` Nhận hàng dự kiến ${date}.` : null}
     </ShippingRow>

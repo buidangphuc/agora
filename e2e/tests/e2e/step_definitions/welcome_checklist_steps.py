@@ -103,9 +103,6 @@ def _address(token: str) -> None:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Hà Nội",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
 

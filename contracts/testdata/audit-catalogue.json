@@ -26,6 +26,7 @@
     "return.cod_flag_resolve",
     "return.dispute_refund",
     "review.hide",
+    "review.unhide",
     "shipment.admin_create",
     "user.set_status",
     "voucher.admin_create",

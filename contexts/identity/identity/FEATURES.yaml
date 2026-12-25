@@ -170,6 +170,181 @@ features:
         - "contexts/identity/identity/internal/rpc/password_reset_test.go::TestPasswordResetLogsCarryNoPersonalData"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.units-the-data-is-complete-and-linked
+    title: "The data is complete and linked"
+    persona: buyer
+    priority: P1
+    summary: "The data is complete and linked (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the data files are checked"
+      - "Then there are 34 provinces and 3,321 wards with unique codes, each ward in one province, and 63 old provinces and 10,040 old wards that each lead to 1 to 5 known wards of one province of today"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_admin_units.py::test_every_current_unit_has_its_own_code"
+        - "tools/asdlc/tests/test_admin_units.py::test_every_old_ward_leads_to_current_wards"
+        - "tools/asdlc/tests/test_admin_units.py::test_an_old_province_leads_to_one_current_province"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-go-and-web-read-the-same-units
+    title: "Go and web read the same units"
+    persona: buyer
+    priority: P1
+    summary: "Go and web read the same units (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the Go package and the web module look up ward 00004 and an unknown ward"
+      - "Then both name \"Phường Ba Đình\" in province 1, and both know no ward for the unknown code"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestWardLookup"
+        - "packages/web/contract/src/admin-units.test.ts::finds a ward with its province"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-broken-unit-data-is-refused
+    title: "Broken unit data is refused"
+    persona: buyer
+    priority: P1
+    summary: "Broken unit data is refused (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the Go package reads data with a repeated code, a unit without a name or a province that is not in the enum"
+      - "Then it fails with an error that names the code"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestParseRefusesBrokenUnits"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-a-known-ward-is-stored-and-named
+    title: "A known ward is stored and named"
+    persona: buyer
+    priority: P1
+    summary: "A known ward is stored and named (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer creates an address with province 1 and ward 00004"
+      - "Then the stored address has both codes, and the answer has the names \"Hà Nội\" and \"Phường Ba Đình\""
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/address_units_test.go::TestAddressIsNamedFromItsCodes"
+        - "contexts/identity/identity/internal/store/address_pg_test.go::TestAddressUnits_Postgres"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-unknown-units-are-refused
+    title: "Unknown units are refused"
+    persona: buyer
+    priority: P1
+    summary: "Unknown units are refused (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer creates or updates an address without a province, with a province number that does not exist, without a ward, with an unknown ward, or with a ward of another province"
+      - "Then the call fails with `INVALID_ARGUMENT` and nothing is stored"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/address_units_test.go::TestAddressUnitsRefused"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-a-ward-belongs-to-exactly-one-province
+    title: "A ward belongs to exactly one province"
+    persona: buyer
+    priority: P1
+    summary: "A ward belongs to exactly one province (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When each of the 3,321 wards is checked with each of the 34 provinces"
+      - "Then it is accepted with its own province and with no other"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestEveryWardHasExactlyOneProvince"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-the-units-of-another-buyer-s-address-cannot-be-changed
+    title: "The units of another buyer's address cannot be changed"
+    persona: buyer
+    priority: P1
+    summary: "The units of another buyer's address cannot be changed (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When a buyer updates the address of another buyer with valid units"
+      - "Then the call fails with `NOT_FOUND` and the address keeps its units"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/address_ownership_pg_test.go::TestUpdateAddressOfAnotherUserIsNotFoundAndChangesNothing"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-a-seeded-address-outside-the-data-is-reported
+    title: "A seeded address outside the data is reported"
+    persona: buyer
+    priority: P1
+    summary: "A seeded address outside the data is reported (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the addresses of the seeds and of the end-to-end data are checked against `units.json`, and a copy has a ward of another province"
+      - "Then every address of the seeds passes, and the changed copy fails with its ward code"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/seed/tests/test_seed_addresses.py::test_seeded_addresses_use_known_units"
+        - "tools/seed/tests/test_seed_addresses.py::test_a_ward_of_another_province_is_reported"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-the-enum-is-the-list-of-provinces
+    title: "The enum is the list of provinces"
+    persona: buyer
+    priority: P1
+    summary: "The enum is the list of provinces (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the enum is compared with the provinces of the data"
+      - "Then both have the same 34 codes, and the name of each value is the name of its province without accents"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/admin-units/units_test.go::TestProvinceEnumIsTheListOfProvinces"
+    notes: "address-administrative-units (identity-auth-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.units-address-messages-carry-codes-and-no-free-text
+    title: "Address messages carry codes and no free text"
+    persona: buyer
+    priority: P1
+    summary: "Address messages carry codes and no free text (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [identity]
+    acceptance:
+      - "When the descriptor test reads the three address messages"
+      - "Then each has `province` and `ward_code`, none has `ward`, `district` or `city`, the removed names and numbers are reserved, and the requests have no name of a unit"
+    tags: [buyer, identity]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/address_contract_test.go::TestAddressMessagesCarryCodes"
+    notes: "address-administrative-units (identity-auth-contract): VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.password-reset-only-an-account-with-a-confirmed-address-gets-a-mail
     title: "Password reset: Only an account with a confirmed address gets a mail"
     persona: guest

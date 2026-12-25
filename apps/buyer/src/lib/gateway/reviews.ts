@@ -28,6 +28,7 @@ export interface ViewReview {
   mediaUrls: string[];
   helpfulCount: number;
   verifiedPurchase: boolean;
+  reply?: { body: string; createdAt: string };
 }
 
 export interface ViewRatingBreakdown {
@@ -53,10 +54,8 @@ export interface ViewShopRatingSummary {
 }
 
 function mapReview(r: Review): ViewReview {
-  let createdAt = "";
-  if (r.createdAt) {
-    createdAt = formatDate(Number(r.createdAt.seconds) * 1000);
-  }
+  const date = (at?: { seconds: bigint }) =>
+    at ? formatDate(Number(at.seconds) * 1000) : "";
   return {
     id: r.id,
     listingId: r.listingId,
@@ -65,10 +64,13 @@ function mapReview(r: Review): ViewReview {
     orderId: r.orderId,
     rating: r.rating,
     comment: r.comment,
-    createdAt,
+    createdAt: date(r.createdAt),
     mediaUrls: r.mediaUrls ?? [],
     helpfulCount: Number(r.helpfulCount),
     verifiedPurchase: r.verifiedPurchase,
+    ...(r.reply && {
+      reply: { body: r.reply.body, createdAt: date(r.reply.createdAt) },
+    }),
   };
 }
 

@@ -36,9 +36,6 @@ def _order_for(seller: dict, recipient: str) -> tuple[str, str]:
         recipient_name=recipient,
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Hà Nội",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
     CartService(token=token).add_to_cart(seller["listings"][0]["id"], 1)

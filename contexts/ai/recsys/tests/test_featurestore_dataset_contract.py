@@ -12,7 +12,7 @@ from recsys.spark import build_spark
 from tests.fakes import FakeQdrantClient, FakeRedis
 from tests.pipeline_fixture import ALS, outcome, settings, versions
 
-GOLDEN = Path(__file__).resolve().parents[2] / "featurestore/tests/golden/datasets/als_interactions/v3"
+GOLDEN = Path(__file__).resolve().parents[2] / "featurestore/tests/golden/datasets/als_interactions/v4"
 
 
 def test_resolves_the_featurestore_golden():
@@ -22,7 +22,7 @@ def test_resolves_the_featurestore_golden():
     manifest = json.loads(manifest_file.read_text())
     assert dataset.lineage == {
         "name": "als_interactions",
-        "version": 3,
+        "version": 4,
         "as_of": "2026-10-09T12:00:00Z",
         "sha256": manifest["file_sha256"],
     }
@@ -63,7 +63,7 @@ def test_the_registered_model_names_the_featurestore_golden(reg):
     assert outcome(reg, ALS, version) == summary["decision"] == "promoted", summary
     assert tags["lineage.model_version"] == summary["model_version"] == "g1"
     assert {key: tags.get(f"lineage.{key}") for key in ("dataset", "dataset_as_of", "dataset_sha256")} == {
-        "dataset": "als_interactions@v3",
+        "dataset": "als_interactions@v4",
         "dataset_as_of": manifest["as_of"],
         "dataset_sha256": manifest["file_sha256"],
     }

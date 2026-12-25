@@ -112,13 +112,19 @@ describe("checkout actions", () => {
           recipientName: "An",
           phone: "0900",
           street: "1 Main",
-          city: "HCM",
+          province: "79",
+          wardCode: "26740",
           isDefault: "on",
         }),
       ),
     ).rejects.toThrow("NEXT_REDIRECT:/shop/checkout?address=a9");
     expect(clients.address.createAddress).toHaveBeenCalledWith(
-      expect.objectContaining({ recipientName: "An", isDefault: true }),
+      expect.objectContaining({
+        recipientName: "An",
+        province: 79,
+        wardCode: "26740",
+        isDefault: true,
+      }),
     );
   });
 

@@ -97,6 +97,15 @@ const PAGES: Array<{
     load: () => import("./[id]/edit/page"),
     props: { params: Promise.resolve({ id: "abc" }) },
   },
+  {
+    name: "/seller/{id}/reviews",
+    path: "/seller/abc/reviews",
+    load: () => import("./[id]/reviews/page"),
+    props: {
+      params: Promise.resolve({ id: "abc" }),
+      searchParams: Promise.resolve({}),
+    },
+  },
 ];
 
 async function run(page: (typeof PAGES)[number]) {

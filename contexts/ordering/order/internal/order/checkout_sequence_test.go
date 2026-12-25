@@ -259,8 +259,8 @@ func (p tapedPlacer) PlaceOrders(ctx context.Context, id string, placed []store.
 	arg.WriteString(id)
 	for _, po := range placed {
 		o := po.Order
-		fmt.Fprintf(&arg, " [%s %s->%s status=%d total=%d sub=%d ship=%d pm=%d cur=%s city=%s voucher=%s disc=%d platform=%s/%d checkout=%s deadline=%s reservations=%v items=",
-			o.ID, o.SellerID, o.BuyerID, o.Status, o.TotalAmount, o.ItemsSubtotal, o.ShippingFee, o.PaymentMethod, o.Currency, o.ShippingAddress.City,
+		fmt.Fprintf(&arg, " [%s %s->%s status=%d total=%d sub=%d ship=%d pm=%d cur=%s province=%d/%s voucher=%s disc=%d platform=%s/%d checkout=%s deadline=%s reservations=%v items=",
+			o.ID, o.SellerID, o.BuyerID, o.Status, o.TotalAmount, o.ItemsSubtotal, o.ShippingFee, o.PaymentMethod, o.Currency, o.ShippingAddress.Province, o.ShippingAddress.WardCode,
 			o.VoucherCode, o.DiscountAmount, o.PlatformVoucherCode, o.PlatformDiscountAmount, o.CheckoutID, po.PaymentDeadline, po.ReservationIDs)
 		for _, it := range o.Items {
 			fmt.Fprintf(&arg, "%dx%s@%d", it.Quantity, it.ListingID, it.UnitPrice)

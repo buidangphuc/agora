@@ -35,7 +35,7 @@ func seedUser(t testing.TB, pool *pgxpool.Pool, id string, roles string) {
 
 func seedFootprint(t testing.TB, pool *pgxpool.Pool, id string) {
 	t.Helper()
-	execAll(t, pool, `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ($1, $2, 'n', 'p', 's', 'c')`, "addr-"+id, id)
+	execAll(t, pool, `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ($1, $2, 'n', 'p', 's', 79, '26740')`, "addr-"+id, id)
 	execAll(t, pool, `INSERT INTO sessions (id, user_id) VALUES ($1, $2)`, "sess-"+id, id)
 	execAll(t, pool, `INSERT INTO login_history (id, user_id, ip) VALUES ($1, $2, '1.1.1.1')`, "lh-"+id, id)
 	execAll(t, pool, `INSERT INTO handoff_codes (code_hash, user_id, source_sid, target_app, expires_at) VALUES (decode(md5($1), 'hex'), $1, 's', 'seller', now() + interval '1 hour')`, id)

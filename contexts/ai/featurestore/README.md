@@ -18,7 +18,7 @@ are empty and the job warns (and fails parity if the previous run had rows for t
 | View | Entity | Features |
 | --- | --- | --- |
 | `user_activity@v3` | `user_key` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `follows_current`, `paid_orders_30d` |
-| `item_popularity@v2` | `listing_id` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `review_count`, `avg_rating`, `ctr_7d` (reviews with a `hide` moderation decision are excluded from `review_count` and `avg_rating`) |
+| `item_popularity@v3` | `listing_id` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `review_count`, `avg_rating`, `ctr_7d` (hidden reviews are excluded from `review_count` and `avg_rating`) |
 | `item_attributes@v1` | `listing_id` | `seller_id`, `category_id` (strings), `price` (int, minor units); null when unknown |
 | `item_attributes@v2` | `listing_id` | `seller_id`, `category_id`, `price` as v1, plus `status` (string, the `ListingStatus` enum name such as `LISTING_STATUS_PUBLISHED`); null when unknown |
 | `user_preferences@v2` | `user_key` | `preferred_categories`: up to three category ids, comma-joined |
@@ -84,7 +84,7 @@ run.
 | --- | --- |
 | `materialize` | compute, write offline + online, parity gate |
 | `parity` | compare Redis with the latest run's snapshots |
-| `dataset` | build every registered governed dataset version (`als_interactions@v3`, `rank_training@v2`) as of `AS_OF` into `<offline>/datasets/<name>/v<n>/as_of=<stamp>.parquet` + `.manifest.json`; window `DATASET_WINDOW_DAYS` (default 30) |
+| `dataset` | build every registered governed dataset version (`als_interactions@v4`, `rank_training@v2`) as of `AS_OF` into `<offline>/datasets/<name>/v<n>/as_of=<stamp>.parquet` + `.manifest.json`; window `DATASET_WINDOW_DAYS` (default 30) |
 | `lock` | regenerate `registry/features.lock` after a deliberate definition change |
 
 Exit codes: 0 ok, 2 config/missing input, 3 parity mismatch or refused row counts (`parity mismatch view=.. entity=.. feature=..
@@ -96,8 +96,8 @@ with the same `impression_id` and `listing_id` happened at or after the impressi
 datasets may declare `columns:` (name to `string|int|float|timestamp`); without it the `als_interactions` columns apply.
 recsys' GBDT trainer reads it (change `recsys-gbdt-trainer`).
 
-A review whose `review_id` was hidden by a moderation decision counts neither in `als_interactions@v3` nor in
-`item_popularity@v2`. The facts input `review_id` is nullable (null for non-review events, which are never excluded).
+A review whose latest moderation fact by `AS_OF` is a hide (`review_hidden`) counts neither in `als_interactions@v4` nor in
+`item_popularity@v3`; after a `review_unhidden` it counts again. On equal times it stays hidden. The facts input `review_id` is nullable (null for non-review events, which are never excluded).
 
 **Erasure.** Rows keyed `erased:<hex>` never become user features or `als_interactions` rows, and `materialize`
 deletes `user_activity` and `user_preferences` online keys of users absent from the run before it writes the

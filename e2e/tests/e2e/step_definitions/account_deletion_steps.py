@@ -15,6 +15,7 @@ import httpx
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
+from src.api.services import address_units
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import oic_order_support as o
@@ -152,9 +153,7 @@ def _address_and_sessions(world: World, name: str, user: dict) -> None:
             "recipientName": "Nguyen Van A",
             "phone": "0912345678",
             "street": "29 Lieu Giai",
-            "city": "Ha Noi",
-            "ward": "Phuong Lieu Giai",
-            "district": "Quan Ba Dinh",
+            **address_units(),
             "isDefault": True,
         },
         user["token"],

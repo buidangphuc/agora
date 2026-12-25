@@ -99,9 +99,7 @@ def seed_buyer(world: World, *, address_city: str | None = "Hà Nội") -> User:
             recipient_name="Nguyen Van A",
             phone="0912345678",
             street="29 Lieu Giai",
-            city=address_city,
-            ward="Phuong Lieu Giai",
-            district="Quan Ba Dinh",
+            province=address_city,
             is_default=True,
         )
     user = User(username=username, password=SETTINGS.seed_password, role="buyer", token=token)
@@ -233,9 +231,6 @@ def seed_buyer_token() -> dict[str, str]:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Hà Nội",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
     return {"username": username, "token": token}

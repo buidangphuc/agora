@@ -8,7 +8,7 @@ from test_materialize import ev, fact
 
 from featurestore import cli
 
-GOLDEN = Path(__file__).parent / "golden" / "datasets" / "als_interactions" / "v3"
+GOLDEN = Path(__file__).parent / "golden" / "datasets" / "als_interactions" / "v4"
 STEM = "as_of=20261009T120000Z"
 
 
@@ -25,7 +25,7 @@ def _build(dirs, env):
         [fact("f1", "favorite_added", "u1", h(2), listing="L2")],
     )
     assert cli.main(["dataset"], env=env) == 0
-    return dirs[1] / "datasets" / "als_interactions" / "v3"
+    return dirs[1] / "datasets" / "als_interactions" / "v4"
 
 
 def _read(directory):
@@ -42,7 +42,7 @@ def test_the_built_dataset_equals_the_golden_that_recsys_reads(dirs, env):
     assert schema.equals(golden_schema)
     assert rows == golden_rows
     assert len(rows) == 3
-    for directory, found in ((dirs[1] / "datasets/als_interactions/v3", manifest), (GOLDEN, golden_manifest)):
+    for directory, found in ((dirs[1] / "datasets/als_interactions/v4", manifest), (GOLDEN, golden_manifest)):
         content = (directory / f"{STEM}.parquet").read_bytes()
         assert found["file_sha256"] == hashlib.sha256(content).hexdigest()
     assert {**manifest, "file_sha256": ""} == {**golden_manifest, "file_sha256": ""}

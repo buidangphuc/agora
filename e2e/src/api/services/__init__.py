@@ -1,6 +1,6 @@
 """Barrel for API services (extend as new gateway services are wrapped)."""
 
-from .address_service import AddressService
+from .address_service import AddressService, address_units
 from .ai_service import AiService
 from .analytics_service import AnalyticsService
 from .auth_service import AuthService
@@ -22,6 +22,7 @@ __all__ = [
     "BaseService",
     "GatewayError",
     "AddressService",
+    "address_units",
     "AnalyticsService",
     "AuthService",
     "ListingService",

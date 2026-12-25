@@ -33,7 +33,7 @@ features:
       login: buyer
     acceptance:
       - When a new buyer views a listing three times and favourites it, the export cycle completes, and the materialisation job runs
-      - Then the online features of that buyer under user_activity@v3 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v2 features have at least 3 views and at least 1 current favourite
+      - Then the online features of that buyer under user_activity@v3 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v3 features have at least 3 views and at least 1 current favourite
     tags: [analytics, batch, integration]
     kind: ml_pipeline
     status: not-testable
@@ -637,7 +637,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run"
-      - "Then that buyer has no online user_activity@v3 or user_preferences@v2 row and no als_interactions@v3 row"
+      - "Then that buyer has no online user_activity@v3 or user_preferences@v2 row and no als_interactions@v4 row"
     tags: [featurestore, batch, consent]
     kind: ml_pipeline
     status: not-testable
@@ -826,6 +826,75 @@ features:
     tags: [featurestore, unit, privacy]
     status: not-testable
     notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: hidden-review-exclusion.a-review-that-was-shown-again-counts
+    title: "A review that was shown again counts"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [featurestore]
+    acceptance:
+      - "When a review is hidden and shown again before AS_OF"
+      - "Then it counts in review_count, avg_rating and the ALS weight as if it was never hidden"
+    tags: [featurestore, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_hidden_review_exclusion.py::test_a_review_shown_again_counts"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: hidden-review-exclusion.a-second-hide-leaves-the-review-out-again
+    title: "A second hide leaves the review out again"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [featurestore]
+    acceptance:
+      - "When a review is hidden, shown and hidden again before AS_OF"
+      - "Then it counts in neither definition"
+    tags: [featurestore, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_hidden_review_exclusion.py::test_a_second_hide_excludes_again"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: hidden-review-exclusion.as-of-between-two-actions-uses-the-earlier-one
+    title: "AS_OF between two actions uses the earlier one"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [featurestore]
+    acceptance:
+      - "When AS_OF lies between the hide and the unhide of a review, or between the unhide and a second hide"
+      - "Then the first build leaves the review out, and the second counts it"
+    tags: [featurestore, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_hidden_review_exclusion.py::test_as_of_between_two_actions"
+        - "contexts/ai/featurestore/tests/test_hidden_review_exclusion.py::test_as_of_after_the_show_and_before_the_second_hide"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: hidden-review-exclusion.an-unhide-without-a-valid-order-keeps-the-review-hidden
+    title: "An unhide without a valid order keeps the review hidden"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [featurestore]
+    acceptance:
+      - "When the hide and the unhide of a review carry the same time, or the unhide names an unknown review"
+      - "Then the review with equal times is left out, and the unknown id changes nothing"
+    tags: [featurestore, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_hidden_review_exclusion.py::test_equal_times_stay_hidden_and_unknown_ids_are_ignored"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
 
   - id: featurestore.hidden-review-exclusion-05
     title: "Hidden review exclusion: a review without a review id is still counted"

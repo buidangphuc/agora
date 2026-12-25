@@ -28,9 +28,10 @@ const order = (over: ConstructorParameters<typeof Order>[0] = {}) =>
       recipientName: "A",
       phone: "090",
       street: "1 Main",
-      ward: "W",
-      district: "D",
-      city: "HCM",
+      province: 79,
+      provinceName: "HCM",
+      wardCode: "26740",
+      wardName: "W",
     },
     items: [{ id: "it1", quantity: 2, unitPrice: 50000n }],
     createdAt: at(1_700_000_000),
@@ -47,9 +48,22 @@ describe("order view", () => {
       itemsSubtotal: 100000,
       shippingFee: 20000,
       currency: "VND",
-      addressFull: "1 Main, W, D, HCM",
+      addressFull: "1 Main, W, HCM",
       items: [{ id: "it1", quantity: 2, unitPrice: 50000 }],
     });
+  });
+
+  it("joins the address with the names of its units", () => {
+    const shippingAddress = {
+      street: "1 Phan Đình Phùng",
+      province: 1,
+      provinceName: "Hà Nội",
+      wardCode: "00004",
+      wardName: "Phường Ba Đình",
+    };
+    expect(mapOrder(order({ shippingAddress })).addressFull).toBe(
+      "1 Phan Đình Phùng, Phường Ba Đình, Hà Nội",
+    );
   });
 
   it("Order lifecycle: ViewOrder deadlines are ISO strings, empty when unset", () => {

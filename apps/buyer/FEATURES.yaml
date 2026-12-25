@@ -664,6 +664,195 @@ features:
         - "contexts/identity/identity/internal/rpc/address_test.go::TestAddressHandler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.units-a-buyer-chooses-province-and-ward
+    title: "A buyer chooses province and ward"
+    persona: buyer
+    priority: P1
+    summary: "A buyer chooses province and ward (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer types \"ha noi\", chooses \"Hà Nội\", types \"ba dinh\" and chooses \"Phường Ba Đình\""
+      - "Then the form holds province 1 and ward 00004"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::finds province and ward without accents"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-another-province-clears-the-ward
+    title: "Another province clears the ward"
+    persona: buyer
+    priority: P1
+    summary: "Another province clears the ward (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer who chose Hà Nội and Phường Ba Đình chooses \"Đà Nẵng\""
+      - "Then the ward is empty and the list offers only wards of Đà Nẵng"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::clears the ward when the province changes"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-a-typed-name-that-is-not-chosen-is-not-taken
+    title: "A typed name that is not chosen is not taken"
+    persona: buyer
+    priority: P1
+    summary: "A typed name that is not chosen is not taken (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer types \"Sài Gòn\" and leaves the field"
+      - "Then the field is empty again and the form has no province"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::does not take a typed name that is not chosen"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-the-lists-work-with-the-keyboard
+    title: "The lists work with the keyboard"
+    persona: buyer
+    priority: P1
+    summary: "The lists work with the keyboard (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens a list, moves with the arrow keys, presses Enter, opens it again and presses Escape"
+      - "Then the marked entry is chosen, Escape closes only the list, and the dialog stays open"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::works with the keyboard and Escape closes only the list"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-lists-that-cannot-be-loaded-can-be-tried-again
+    title: "Lists that cannot be loaded can be tried again"
+    persona: buyer
+    priority: P1
+    summary: "Lists that cannot be loaded can be tried again (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When the unit data fails to load"
+      - "Then the form shows an error with \"Thử lại\", and the lists appear after a press when the data loads"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::offers a retry when the units cannot be loaded"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-the-form-refuses-an-address-without-a-ward
+    title: "The form refuses an address without a ward"
+    persona: buyer
+    priority: P1
+    summary: "The form refuses an address without a ward (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer submits the form with a province and no ward"
+      - "Then the ward field shows an error and gets the focus, and no request is sent"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/address.test.tsx::asks for the ward and sends nothing without it"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-one-successor-is-filled-in
+    title: "One successor is filled in"
+    persona: buyer
+    priority: P1
+    summary: "One successor is filled in (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer chooses \"Thành phố Hà Nội\", \"Quận Ba Đình\" and \"Phường Phúc Xá\""
+      - "Then the form shows \"Phường Hồng Hà, Hà Nội\" and holds province 1 and ward 00097"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::fills in the only successor of an old ward"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-several-successors-are-offered
+    title: "Several successors are offered"
+    persona: buyer
+    priority: P1
+    summary: "Several successors are offered (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer chooses the old ward \"Phường Điện Biên\" of Quận Ba Đình"
+      - "Then its four wards of today are offered, none is chosen, and the form has no ward until the buyer picks one"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::asks when an old ward has several successors"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-another-old-unit-clears-the-result
+    title: "Another old unit clears the result"
+    persona: buyer
+    priority: P1
+    summary: "Another old unit clears the result (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer changes the old district after a ward of today was filled in"
+      - "Then the form is without a province and a ward, and cannot be sent, until an old ward is chosen again"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::clears the result when an old unit changes"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-an-address-reads-street-ward-province
+    title: "An address reads street, ward, province"
+    persona: buyer
+    priority: P1
+    summary: "An address reads street, ward, province (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When an address \"1 Phan Đình Phùng\" in ward 00004 is shown"
+      - "Then it reads \"1 Phan Đình Phùng, Phường Ba Đình, Hà Nội\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/address.test.tsx::renders cards with a default Tag only on the default address"
+        - "packages/web/contract/src/views/orders.test.ts::joins the address with the names of its units"
+    notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.units-delete-requires-confirmation
+    title: "Delete requires confirmation"
+    persona: buyer
+    priority: P2
+    summary: "Delete requires confirmation (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer clicks \"Xóa\" on a non-default address"
+      - "Then a confirm dialog names the recipient, and the address is deleted only after the confirm button is pressed"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/address.test.tsx::delete asks for confirmation naming the recipient"
+        - "apps/buyer/src/features/address/address.test.tsx::deletes only after the confirm button is pressed"
+    notes: "address-administrative-units (ui-account): VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.a-failed-mutation-reports-an-error-and-keeps-state
     title: "A failed mutation reports an error and keeps state"
     persona: buyer
@@ -1866,6 +2055,89 @@ features:
       unit:
         - "apps/buyer/src/features/listing/ListingCard.test.tsx::renders no rating, no sold count and no fabricated promo without reviews"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: review-ui.seller-reply-the-product-page-shows-the-reply
+    title: "Seller reply: The product page shows the reply"
+    persona: seller
+    priority: P1
+    summary: "End-to-end scenario of change review-seller-reply."
+    entry_route: /seller
+    services: [buyer]
+    acceptance:
+      - "When a buyer has reviewed a completed order and the seller replies on the reviews page of the listing"
+      - "Then the product page shows the reply under the review, the seller page offers no second reply, and a reply with a phone number was refused before"
+    tags: [buyer, e2e]
+    status: automated
+    covered_by: "seller/review_reply.feature::Seller reply: The product page shows the reply"
+
+  - id: review-ui.markup-in-a-reply-is-shown-as-text
+    title: "Markup in a reply is shown as text"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a reply holds markup, and another review has no reply"
+      - "Then the markup is shown as text, and the other review has no reply block"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewList.test.tsx::shows the reply of the shop as text"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-ui.the-seller-answers-a-review
+    title: "The seller answers a review"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a seller opens the page and sends a reply"
+      - "Then the action trims it, calls the gateway once and reads the page again; a review that has a reply shows it without a form"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/reviews/ReviewReplyForm.test.tsx::sends one trimmed reply"
+        - "apps/seller/src/app/seller/[id]/reviews/page.test.tsx::lists the reviews with a reply or a form"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-ui.a-refused-reply-is-explained
+    title: "A refused reply is explained"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the gateway refuses the text, the reply exists already, or the call fails"
+      - "Then the form stays open with a Vietnamese text for each case and keeps what was typed"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/reviews/actions.test.ts::explains each refusal"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-ui.another-seller-gets-no-page
+    title: "Another seller gets no page"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the listing belongs to another seller, or the caller has no seller scope"
+      - "Then no review is read and no form is shown; a guest is sent to the login"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/[id]/reviews/page.test.tsx::reads no review for another seller"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
 
   - id: discovery.card-shows-only-the-real-price
     title: "Card shows only the real price"
@@ -9735,6 +10007,40 @@ features:
         - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::lists the reviews without a hide control for an admin session"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: review-ui.the-dialog-says-that-a-review-is-final
+    title: "The dialog says that a review is final"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens the review dialog"
+      - "Then it shows \"Sau khi gửi, bạn không thể sửa đánh giá.\""
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::says before sending that a review cannot be changed"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
+  - id: review-ui.a-refused-text-is-explained
+    title: "A refused text is explained"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the gateway answers InvalidArgument with the reason REVIEW_TEXT_REFUSED, or InvalidArgument without a reason"
+      - "Then the action answers with the text about contact details, or with the hint to the orders page as before"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/actions.test.ts::explains a refused review text"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
   - id: frontend-review-integrity.seeded-reviews-are-verified
     title: "Seeded reviews are verified"
     persona: buyer
@@ -10630,7 +10936,7 @@ features:
       - "Advertised price: PDP shows the buyer's city fee"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/listing/ShippingInfo.test.tsx `shows the city fee for a default address`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY apps/buyer/src/features/listing/ShippingInfo.test.tsx `shows the fee of the province of the default address`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.adv-anonymous-visitor-sees-the-threshold-and-the-range
     title: "Advertised price: anonymous visitor sees the threshold and the range"

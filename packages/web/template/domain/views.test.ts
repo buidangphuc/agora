@@ -46,16 +46,17 @@ describe("checkout views", () => {
       recipientName: "An",
       phone: "0900",
       street: "1 Main",
-      ward: "",
-      district: "D1",
-      city: "HCM",
+      province: 79,
+      provinceName: "HCM",
+      wardCode: "26740",
+      wardName: "Phường A",
       isDefault: true,
     } as never);
     expect(v).toEqual({
       id: "a1",
       recipient: "An",
       phone: "0900",
-      line: "1 Main, D1, HCM",
+      line: "1 Main, Phường A, HCM",
       isDefault: true,
     });
   });
@@ -95,9 +96,10 @@ describe("toOrderView", () => {
       shippingAddress: {
         recipientName: "An",
         street: "1 Main",
-        ward: "",
-        district: "",
-        city: "HCM",
+        province: 79,
+        provinceName: "HCM",
+        wardCode: "26740",
+        wardName: "Phường A",
       },
       items: [
         {
@@ -111,7 +113,7 @@ describe("toOrderView", () => {
       createdAt: { toDate: () => new Date("2026-10-30T00:00:00Z") },
     } as never);
     expect(v.status).toBe("Paid");
-    expect(v.address).toBe("1 Main, HCM");
+    expect(v.address).toBe("1 Main, Phường A, HCM");
     expect(v.items[0]?.title).toBe("Lamp");
     expect(v.placedOn).toContain("2026");
   });

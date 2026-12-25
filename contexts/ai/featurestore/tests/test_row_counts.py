@@ -32,7 +32,7 @@ def test_an_empty_export_fails_parity(dirs, env, redis, capsys):
     write_inputs(dirs[0])
     assert materialize(env, redis) == 3
     out = capsys.readouterr().out
-    assert "row count refused view=item_popularity@v2 rows=0" in out and "view=user_" not in out
+    assert "row count refused view=item_popularity@v3 rows=0" in out and "view=user_" not in out
     assert "parity ok" not in out
 
 
@@ -40,7 +40,7 @@ def test_one_empty_required_view_fails_parity(dirs, env, redis, capsys):
     write_inputs(dirs[0], [{**views(1)[0], "listing": None}], facts=[seller_follow()])
     assert materialize(env, redis) == 3
     out = capsys.readouterr().out
-    assert "view=item_popularity@v2 rows=0" in out and "view=user_" not in out
+    assert "view=item_popularity@v3 rows=0" in out and "view=user_" not in out
 
 
 def test_the_parity_command_refuses_a_manifest_with_an_empty_required_view(dirs, env, redis):
@@ -61,7 +61,7 @@ def test_a_sharp_drop_against_the_previous_manifest_fails_parity(dirs, env, redi
     write_inputs(dirs[0], views(4))
     capsys.readouterr()
     assert materialize(env, redis, **SECOND) == 3
-    assert "row count refused view=item_popularity@v2 rows=4 previous=10" in capsys.readouterr().out
+    assert "row count refused view=item_popularity@v3 rows=4 previous=10" in capsys.readouterr().out
 
 
 def test_a_drop_at_the_threshold_passes(dirs, env, redis):

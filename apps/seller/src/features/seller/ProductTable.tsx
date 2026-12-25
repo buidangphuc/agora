@@ -76,6 +76,9 @@ export function ProductTable({ items }: { items: ViewListing[] }) {
           <Link href={`/seller/${l.id}/edit`} variant="ghost" size="xs">
             Sửa
           </Link>
+          <Link href={`/seller/${l.id}/reviews`} variant="ghost" size="xs">
+            Đánh giá
+          </Link>
           <DeleteListingModal id={l.id} title={l.title} />
         </div>
       ),

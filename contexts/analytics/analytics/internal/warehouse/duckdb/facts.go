@@ -47,8 +47,9 @@ func (w *Writer) WriteEngagementFacts(ctx context.Context, batch []*warehouse.En
 		if r.Fact == warehouse.FactReviewCreated {
 			rating = int64(r.Rating)
 		}
-		var reviewID any // set on review_created and review_hidden only
-		if r.Fact == warehouse.FactReviewCreated || r.Fact == warehouse.FactReviewHidden {
+		var reviewID any // set on review facts only
+		switch r.Fact {
+		case warehouse.FactReviewCreated, warehouse.FactReviewHidden, warehouse.FactReviewUnhidden:
 			reviewID = nullIfEmpty(r.ReviewID)
 		}
 		if _, err := stmt.ExecContext(ctx,

@@ -3,7 +3,12 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { makeClients } from "./client.js";
-import { hideReview, listReviews } from "./reviews.js";
+import {
+  hideReview,
+  listHiddenReviews,
+  listReviews,
+  unhideReview,
+} from "./reviews.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({ getToken: vi.fn(() => "test-token") }));
@@ -184,5 +189,69 @@ describe("hideReview", () => {
   it("maps a failure without a code to unavailable", async () => {
     stub({ hideReview: vi.fn().mockRejectedValue(new Error("boom")) });
     expect(await hideReview("r1", "x")).toBe("unavailable");
+  });
+});
+
+describe("listHiddenReviews", () => {
+  it("asks for the page and maps the time and the reason", async () => {
+    const engagement = stub({
+      listHiddenReviews: vi.fn().mockResolvedValue({
+        reviews: [
+          {
+            review: review(),
+            hiddenAt: Timestamp.fromDate(new Date("2026-12-25T03:00:00Z")),
+            reason: "Spam quảng cáo",
+          },
+        ],
+        page: { total: 21n },
+      }),
+    });
+    const res = await listHiddenReviews("l-1", 2);
+    expect(engagement.listHiddenReviews).toHaveBeenCalledWith(
+      { listingId: "l-1", page: { cursor: "20", pageSize: 20 } },
+      { timeoutMs: 5000 },
+    );
+    expect(res).toMatchObject({
+      status: "ok",
+      page: 2,
+      total: 21,
+      items: [
+        {
+          id: "r1",
+          hiddenAt: "2026-12-25T03:00:00.000Z",
+          hideReason: "Spam quảng cáo",
+        },
+      ],
+    });
+    expect(JSON.stringify(res)).not.toContain("secret");
+  });
+
+  it("maps a refused list", async () => {
+    stub({
+      listHiddenReviews: vi
+        .fn()
+        .mockRejectedValue(new ConnectError("no", Code.PermissionDenied)),
+    });
+    expect(await listHiddenReviews("l-1", 1)).toEqual({ status: "forbidden" });
+  });
+});
+
+describe("unhideReview", () => {
+  it("sends one call with the review and the reason", async () => {
+    const engagement = stub({ unhideReview: vi.fn().mockResolvedValue({}) });
+    expect(await unhideReview("r1", "Ẩn nhầm")).toBe("ok");
+    expect(engagement.unhideReview).toHaveBeenCalledWith(
+      { reviewId: "r1", reason: "Ẩn nhầm" },
+      { timeoutMs: 5000 },
+    );
+  });
+
+  it("maps a failed unhide", async () => {
+    stub({
+      unhideReview: vi
+        .fn()
+        .mockRejectedValue(new ConnectError("pg-1", Code.NotFound)),
+    });
+    expect(await unhideReview("r1", "x")).toBe("not_found");
   });
 });

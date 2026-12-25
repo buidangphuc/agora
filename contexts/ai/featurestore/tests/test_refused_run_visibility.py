@@ -11,7 +11,7 @@ from test_row_counts import FIRST, SECOND, THIRD, materialize, views
 from featurestore import cli, online
 
 RECSYS = Path(__file__).resolve().parents[4] / "contexts/ai/recsys"
-VIEWS = (("item_popularity", 2), ("user_activity", 3), ("item_attributes", 2))
+VIEWS = (("item_popularity", 3), ("user_activity", 3), ("item_attributes", 2))
 ACCEPTED = "as_of=20261009T120000Z.parquet"
 
 
@@ -114,7 +114,7 @@ def test_parity_repeats_the_refusal_of_the_run(dirs, env, redis, capsys):
     path.write_text(json.dumps(manifest))
     capsys.readouterr()
     assert cli.main(["parity"], env, redis) == 3
-    assert "row count refused view=item_popularity@v2 rows=2 previous=10" in capsys.readouterr().out
+    assert "row count refused view=item_popularity@v3 rows=2 previous=10" in capsys.readouterr().out
 
 
 def test_an_accepted_run_after_a_refused_one_is_published(dirs, env, redis, recsys):
@@ -139,10 +139,10 @@ def test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline(dirs, env,
     assert path.read_text() == accepted
     capsys.readouterr()
     assert cli.main(["parity"], env, redis) == 3
-    assert "row count refused view=item_popularity@v2 rows=0" in capsys.readouterr().out
+    assert "row count refused view=item_popularity@v3 rows=0" in capsys.readouterr().out
     write(dirs, 2)
     assert materialize(env, redis, **SECOND) == 3
-    assert "row count refused view=item_popularity@v2 rows=2 previous=10" in capsys.readouterr().out
+    assert "row count refused view=item_popularity@v3 rows=2 previous=10" in capsys.readouterr().out
 
 
 def test_an_accepted_repeat_clears_the_refusal_beside_its_manifest(dirs, env, redis):

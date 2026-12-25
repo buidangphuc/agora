@@ -39,6 +39,8 @@ type fieldDesc struct {
 type msgDesc struct {
 	Name  string      `json:"name"`
 	Field []fieldDesc `json:"field"`
+
+	ReservedName []string `json:"reservedName"`
 }
 
 type enumValueDesc struct {
