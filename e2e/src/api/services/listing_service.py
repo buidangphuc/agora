@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
+
 from src.constants import gateway_endpoints as ep
 from src.models import Listing
 
@@ -81,6 +83,14 @@ class ListingService(BaseService):
 
     def delete_listing(self, listing_id: str) -> dict[str, Any]:
         return self.post("/platform.listing.v1.ListingService/DeleteListing", {"id": listing_id})
+
+    def image_upload_url_response(self, content_type: str, size_bytes: int) -> httpx.Response:
+        """GetImageUploadUrl without raising on 4xx: the upload scenario asserts the refusal."""
+        return self.send(
+            "POST",
+            ep.LISTING_IMAGE_UPLOAD_URL,
+            json_body={"contentType": content_type, "sizeBytes": size_bytes},
+        )
 
     def list_categories(self) -> list[dict]:
         data = self.post(ep.LISTING_CATEGORIES, {})
