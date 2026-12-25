@@ -92,7 +92,7 @@ func (m *Minio) Stat(ctx context.Context, key string) (Info, error) {
 	case resp.StatusCode/100 != 2:
 		return Info{}, fmt.Errorf("stat %s: status %d", key, resp.StatusCode)
 	}
-	return Info{Size: resp.ContentLength, ContentType: resp.Header.Get("Content-Type")}, nil
+	return Info{Size: resp.ContentLength, ContentType: resp.Header.Get("Content-Type"), ETag: resp.Header.Get("ETag")}, nil
 }
 
 func (m *Minio) Delete(ctx context.Context, key string) error {

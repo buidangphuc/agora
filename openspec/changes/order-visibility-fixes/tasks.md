@@ -29,4 +29,4 @@
 ## 6. Verification
 
 - [x] 6.1 `openspec validate order-visibility-fixes --strict` and `spec_sync.py order-visibility-fixes --strict`
-- [x] 6.2 Gate jobs `specs`, `features`, `repo`, `proto`, `tdd`, `go` and `web`; in `go` only `TestRevenueIsTheSumOfEveryPaidLineHoweverTheEventsArrive` of `analytics` is red, which fails without this change too
+- [x] 6.2 Gate jobs `specs`, `features`, `repo`, `proto`, `tdd` and `web`; of `go` the changed packages, with `-race`, on top of `main` with the fixed `analytics` property test

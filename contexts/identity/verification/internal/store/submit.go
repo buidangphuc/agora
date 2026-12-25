@@ -130,8 +130,8 @@ func (t *submitTx) supersedePrevious(ctx context.Context) error {
 func (t *submitTx) insertDocuments(ctx context.Context) error {
 	for i, g := range t.grants {
 		if _, err := t.tx.Exec(ctx, `
-			INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes)
-			VALUES ($1, $2, $3, $4, $5)`, t.sub.ID, i, g.ObjectKey, g.ContentType, g.SizeBytes); err != nil {
+			INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes, etag)
+			VALUES ($1, $2, $3, $4, $5, $6)`, t.sub.ID, i, g.ObjectKey, g.ContentType, g.SizeBytes, g.ETag); err != nil {
 			return err
 		}
 	}
