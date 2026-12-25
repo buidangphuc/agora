@@ -14,12 +14,13 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 export type UserStatusName = "active" | "restricted" | "suspended" | "banned";
+export type AccountStatusName = UserStatusName | "deleted";
 
 export interface AdminUserView {
   id: string;
   username: string;
   roles: string[];
-  status: UserStatusName;
+  status: AccountStatusName;
   statusReason: string;
   /** ISO-8601 UTC, "" if none. */
   statusUntil: string;
@@ -52,7 +53,7 @@ const TO_PB: Record<UserStatusName, Pb> = {
   banned: Pb.BANNED,
 };
 
-function fromPb(s: Pb): UserStatusName {
+function fromPb(s: Pb): AccountStatusName {
   switch (s) {
     case Pb.RESTRICTED:
       return "restricted";
@@ -60,6 +61,8 @@ function fromPb(s: Pb): UserStatusName {
       return "suspended";
     case Pb.BANNED:
       return "banned";
+    case Pb.DELETED:
+      return "deleted";
     default:
       return "active";
   }
