@@ -87,11 +87,10 @@ Two facts follow:
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
-| `promotion.events` | promotion | none |
 
 One side is missing for these event types:
 
-- `UserRoleGranted`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
+- `UserRoleGranted` is published and has no consumer.
 - `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
   handled and have no producer.
 

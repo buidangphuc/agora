@@ -107,10 +107,9 @@ ADR-0016 layout under `internal/`:
 
 | Package | Role |
 |---|---|
-| `internal/app` | wiring: `grpcx.NewServer`, `rpc.Register`, outbox relay, `migrate up` |
+| `internal/app` | wiring: `grpcx.NewServer`, `rpc.Register`, consumers and purge jobs, `migrate up` |
 | `internal/config` | settings (SDK `config.Load`) |
 | `internal/store` | Postgres stores and embedded migrations |
-| `internal/events` | event envelopes written to the outbox |
 | `internal/upstream` | `audit`, `listing`, `order` and `payment` clients |
 | `internal/consumer` | new-user voucher issuance from identity and referral events, xu of released referral rewards, verdict sweeper, purge, subscription renewal sweeper |
 | `internal/listing` | listing ownership check |
@@ -122,7 +121,7 @@ ADR-0016 layout under `internal/`:
 
 ## Events
 
-Produces `promotion.events` and consumes `identity.events` for `UserErased`; the erasure is event-driven only
+Produces no domain event. Consumes `identity.events` for `UserErased`; the erasure is event-driven only
 and the voucher API has no erasure RPC.
 
 | Consumed topic | Type (`EventEnvelope.type`) | Group / DLQ | Effect |
@@ -135,20 +134,12 @@ and issues no voucher: it is logged without the user (`event of an erased user s
 `CreateVoucher`, `ValidateAndReserve` (for its buyer), `CreateCampaign`, `Subscribe`, `CreateAdCampaign` and `XuService/CheckIn` take the same lock and store nothing
 for a remembered user, whose access token can still be valid: they answer `NotFound` (`user not found`, as identity does).
 
-| Topic | Type (`EventEnvelope.type`) | Key | Emitted when |
-|---|---|---|---|
-| `promotion.events` (`PROMOTION_EVENTS_TOPIC`) | `platform.promotion.v1.VoucherChanged` | voucher id | `CreateVoucher` succeeds |
-| `promotion.events` | `platform.promotion.v1.FlashSaleChanged` | campaign id | `CreateCampaign` succeeds |
-
-Value is a proto-marshalled `platform.events.v1.EventEnvelope` (event id, type, principal,
-`traceparent`, `request_id`, payload). Events are written to the `promotion_outbox` table in the same transaction as the change and relayed to Kafka
-by the SDK outbox relay, so a Kafka outage delays publication but never fails the RPC. See ADR-0002.
-
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). Four migrations in `internal/store/migrations/`
+Own database `promotion_db` (user `promotion_svc`). Five migrations in `internal/store/migrations/`
 (golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`,
-`0003_typed_sets` turns voucher codes into upper case and types the plan limits, `0004_xu_accounts` adds the xu tables:
+`0003_typed_sets` turns voucher codes into upper case and types the plan limits, `0004_xu_accounts` adds the xu tables,
+`0005_drop_promotion_outbox` drops the event outbox:
 
 | Table | Notes |
 |---|---|
@@ -167,7 +158,6 @@ Own database `promotion_db` (user `promotion_svc`). Four migrations in `internal
 | `xu_accounts` | PK `user_id`; `streak`, `last_checkin` (Vietnam day); the lock row of every xu write |
 | `xu_lots` | `kind` (`CHECK_IN`, `REFERRAL`, `RETURN`) and `source_id` unique together; `amount`, `remaining` (0..`amount`), `earned_at`, `expires_at`; deleted with the account |
 | `xu_entries` | `kind` and `ref` unique together; `amount` is negative when xu leave; deleted with the account |
-| `promotion_outbox` | transactional event outbox used by the relay (SDK shape) |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
 `promotion-migrate` one-shot container in the root compose runs it; it needs only `ENV` and
@@ -196,10 +186,6 @@ Startup fails when a required key is missing or invalid.
 | `FLIPT_ADDR` | `localhost:9000` | Flipt gRPC endpoint |
 | `FEATURE_FLAGS_EVAL_TIMEOUT` | `500ms` | |
 | `KAFKA_BROKERS` | `localhost:9092` | comma-separated; required in staging and prod |
-| `PROMOTION_EVENTS_TOPIC` | `promotion.events` | |
-| `OUTBOX_POLL_INTERVAL` | `1s` | outbox relay poll interval |
-| `OUTBOX_BATCH_SIZE` | `100` | rows per relay batch |
-| `OUTBOX_CLAIM_LOCK` | `60s` | relay row claim lock duration |
 | `UPSTREAM_LISTING_ADDR` (subcommand `backfill-campaign-sellers`) | none | `server backfill-campaign-sellers` with `ENV`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` (all required) sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Run once per environment after migrate |
 | `UPSTREAM_AUDIT_ADDR` | none | required. `audit` gRPC address (`audit:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.platform_create`), `SHOP` `CreateVoucher` by a `promotion.admin` caller (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
 | `MAX_AD_BID` | `1000000` | Upper bound on a sponsored ad bid; larger is `InvalidArgument` |
@@ -299,8 +285,6 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 ## Known gaps
 
 - **`ListVouchers` and `GetVoucher` are public**, including by arbitrary `seller_id`.
-- **No event on redemption or release.** `VoucherChanged` fires only on create, not when `used` changes.
-- **No event on admin changes.** `DeactivateVoucher`, `UpdateVoucher`, `CancelCampaign` and `UpdateCampaign` write audit events but no `VoucherChanged`/`FlashSaleChanged` outbox row (`internal/voucher/voucher_lifecycle.go:161`, `internal/flashsale/flashsale_cancel.go:21`).
 - The `flash-sale-enabled` kill-switch gates the public reads and new stock holds; it does not block `CreateCampaign`.
 
 ## Links

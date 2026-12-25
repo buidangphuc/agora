@@ -190,8 +190,7 @@ to exist.
 ## Known gaps
 
 - **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending and nobody can reset a password.
-- **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.
-  `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
+- `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
 - **No scope checks.** Handlers only require a user principal; no RPC calls
   `RequireScopes`. The service trusts the gateway-forwarded principal metadata.
 - **Listing alerts ignore preferences.** Only chat and order notifications check `type_enabled`; low-stock ones do not either.

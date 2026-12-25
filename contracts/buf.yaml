@@ -21,3 +21,4 @@ breaking:
       - platform/engagement/v1/engagement.proto
     MESSAGE_NO_DELETE:
       - platform/engagement/v1/engagement.proto
+      - platform/promotion/v1/promotion.proto

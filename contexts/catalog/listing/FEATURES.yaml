@@ -115,7 +115,7 @@ features:
         - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused"
         - "contexts/catalog/listing/internal/rpc/reserve_variant_pg_test.go::TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres"
     notes: >
-      Backend invariant; assert via order.saga-compensation rather than directly.
+      Backend invariant. inventory/oic_inv_inventory_reservations.feature shows through the gateway that a placed order keeps its stock.
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
       (re-reserve with the same id is a no-op) so a retried checkout cannot
       double-decrement stock, and reservations carry a TTL swept by listing's
@@ -147,8 +147,13 @@ features:
     covered_by: null
     notes: >
       Delivery is at-least-once; consumers dedupe on the stable EventEnvelope.event_id
-      (== outbox row id). e2e integration test (broker-down create → restore →
-      assert delivered once) is a follow-up in the e2e repo.
+      (== outbox row id). VERIFIED BY the shared outbox tests of packages/go/pkg/outbox: a row stays
+      pending while the publisher fails and is published once it recovers. No broker-down e2e scenario.
+    tests:
+      integration:
+        - "packages/go/pkg/outbox/outbox_test.go::TestTransientFailureBacksOffAndNeverParks"
+        - "packages/go/pkg/outbox/outbox_test.go::TestEnqueueRollsBackWithTx"
+        - "packages/go/pkg/outbox/outbox_test.go::TestConcurrentRelayersPublishOnce"
 
   - id: listing.shop-display-name
     title: Seller shop display name and batch lookup

@@ -4,8 +4,7 @@ syntax = "proto3";
 // campaigns. Discounts are pure CALCULATION — this service never moves money
 // (payments/wallet stay mock, see AGENTS.md §7). Redemption at checkout mirrors
 // listing's ReserveStock (ADR-0008): ValidateAndReserve is idempotent on the
-// caller's reservation_id, then Commit/Release close the hold. State-change
-// events are emitted on `promotion.events` (ADR-0002).
+// caller's reservation_id, then Commit/Release close the hold.
 package platform.promotion.v1;
 
 import "google/protobuf/timestamp.proto";
@@ -684,13 +683,4 @@ message ListSponsoredSlotsResponse {
   // Listing ids to render as sponsored, best-bid first; resolve via ListingService.
   repeated string listing_ids = 1;
   repeated SponsoredSlot slots = 2;
-}
-
-// ── Events (emitted on `promotion.events`, wrapped in EventEnvelope) ──
-message VoucherChanged {
-  Voucher voucher = 1;
-}
-
-message FlashSaleChanged {
-  FlashSaleCampaign campaign = 1;
 }
