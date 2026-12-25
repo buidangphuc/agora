@@ -46,7 +46,7 @@ func (h *OrderHandler) sagaStateOf(ctx context.Context, ord store.Order) (*order
 	}
 	steps := make([]*orderv1.SagaStep, 0, len(view.Steps))
 	for _, st := range view.Steps {
-		step := &orderv1.SagaStep{Name: st.Name, Status: st.Status, Detail: st.Detail}
+		step := &orderv1.SagaStep{Kind: st.Kind, StepStatus: st.Status, Detail: st.Detail}
 		if st.At != nil {
 			step.Timestamp = timestamppb.New(*st.At)
 		}
