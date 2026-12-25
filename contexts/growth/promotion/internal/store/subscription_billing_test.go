@@ -95,7 +95,7 @@ func TestPlanTermDaysMustBePositive_SchemaRejectsZero(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
 
-	_, err := pool.Exec(ctx, `INSERT INTO subscription_plans (id, tier, price, term_days) VALUES ('plan_bad', 9, 1, 0)`)
+	_, err := pool.Exec(ctx, `INSERT INTO subscription_plans (id, tier, price, term_days, limits) SELECT 'plan_bad', 9, 1, 0, limits FROM subscription_plans WHERE id = 'plan_free'`)
 	assertCheckViolation(t, err, "insert term_days 0")
 
 	_, err = pool.Exec(ctx, `UPDATE subscription_plans SET term_days = 0 WHERE id = 'plan_pro'`)
