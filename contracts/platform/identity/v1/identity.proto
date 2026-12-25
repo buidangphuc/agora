@@ -104,6 +104,7 @@ service AccountMailService {
 enum AccountMailPurpose {
   ACCOUNT_MAIL_PURPOSE_UNSPECIFIED = 0;
   ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL = 1;
+  ACCOUNT_MAIL_PURPOSE_RESET_PASSWORD = 2;
 }
 
 message SetMyEmailRequest {
