@@ -14,7 +14,7 @@ import (
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
-func reasonOf(err error) string {
+func voucherReason(err error) string {
 	for _, d := range status.Convert(err).Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
 			return info.GetReason()
@@ -105,8 +105,8 @@ func TestOnlyAPublicRunningVoucherCanBeSaved(t *testing.T) {
 		"a stopped voucher":          {buyer, stopped.ID, codes.FailedPrecondition, "VOUCHER_NOT_SAVABLE"},
 		"an ended voucher":           {buyer, ended.ID, codes.FailedPrecondition, "VOUCHER_NOT_SAVABLE"},
 	} {
-		if err := save(tc.ctx, r, tc.id); code(err) != tc.code || reasonOf(err) != tc.reason {
-			t.Errorf("%s: %v with the reason %q, want %v with %q", name, code(err), reasonOf(err), tc.code, tc.reason)
+		if err := save(tc.ctx, r, tc.id); code(err) != tc.code || voucherReason(err) != tc.reason {
+			t.Errorf("%s: %v with the reason %q, want %v with %q", name, code(err), voucherReason(err), tc.code, tc.reason)
 		}
 	}
 	for name, ctx := range map[string]context.Context{"a visitor": anonCtx(t), "a service": orderSvcCtx(t)} {
@@ -133,8 +133,8 @@ func TestAUserKeepsAtMost100Saves(t *testing.T) {
 		}
 	}
 	more := seedPublic(t, r, "MORE", nil)
-	if err := save(buyer, r, more.ID); code(err) != codes.FailedPrecondition || reasonOf(err) != "VOUCHER_SAVE_LIMIT" {
-		t.Errorf("the 101st save = %v with %q, want FailedPrecondition with VOUCHER_SAVE_LIMIT", code(err), reasonOf(err))
+	if err := save(buyer, r, more.ID); code(err) != codes.FailedPrecondition || voucherReason(err) != "VOUCHER_SAVE_LIMIT" {
+		t.Errorf("the 101st save = %v with %q, want FailedPrecondition with VOUCHER_SAVE_LIMIT", code(err), voucherReason(err))
 	}
 	if err := save(buyer, r, first); err != nil {
 		t.Errorf("saving one of the 100 again: %v", err)

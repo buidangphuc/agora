@@ -128,8 +128,8 @@ func TestOnlyAFinishedPlatformVoucherCanBeDeleted(t *testing.T) {
 		"unknown":  {"no-such-id", codes.NotFound, ""},
 		"archived": {archived, codes.NotFound, ""},
 	} {
-		if _, err := deleteVoucher(adminCtx(t), a, tc.id); code(err) != tc.code || reasonOf(err) != tc.reason {
-			t.Errorf("%s: %v with %q, want %v with %q", name, code(err), reasonOf(err), tc.code, tc.reason)
+		if _, err := deleteVoucher(adminCtx(t), a, tc.id); code(err) != tc.code || voucherReason(err) != tc.reason {
+			t.Errorf("%s: %v with %q, want %v with %q", name, code(err), voucherReason(err), tc.code, tc.reason)
 		}
 	}
 	a.rec.requireNone(t, "refused deletions")
