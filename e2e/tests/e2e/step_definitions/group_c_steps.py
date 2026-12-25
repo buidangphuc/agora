@@ -34,7 +34,10 @@ def buyer_opens_chat_and_sends_message(world: World) -> None:
     chat_input = world.page.get_by_placeholder("Nhập nội dung tin nhắn trao đổi...")
     expect(chat_input).to_be_visible(timeout=timeouts.DEFAULT)
     chat_input.fill(text)
-    chat_input.press("Enter")
+    with world.page.expect_response(
+        lambda r: r.request.method == "POST" and text in (r.request.post_data or "")
+    ):
+        chat_input.press("Enter")
 
 
 @then("the message appears in the thread history")
