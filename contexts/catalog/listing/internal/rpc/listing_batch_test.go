@@ -35,7 +35,7 @@ func batchFixture(t *testing.T) (*rpc.ListingHandler, *batchCountingRepo) {
 	rejected := mk("rejected-a", "seller-a", "rejected")
 	rejected.ModerationReasonCode = "misleading"
 	rejected.ModerationNote = "fix the title"
-	rejected.ScreenFlags = []string{"keyword:replica"}
+	rejected.ScreenFlags = []store.ScreenFlag{{Keyword: "replica"}}
 	rejected.ModerationDecidedAt = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	withVariant := mk("pub-1", "seller-a", "published")
 	withVariant.Variants = []store.Variant{{ID: "v1", ListingID: "pub-1", Name: "Blue", Price: 2, Stock: 1}}
@@ -87,7 +87,7 @@ func TestBatchGetListingsOwnerAndStaff(t *testing.T) {
 		t.Fatalf("owner ids = %v, want only their own listing", got)
 	}
 	m := res.GetListings()[0].GetModeration()
-	if m.GetReasonCode() != "misleading" || m.GetNote() != "fix the title" || len(m.GetScreenFlags()) != 0 {
+	if m.GetReason() != listingv1.ModerationReason_MODERATION_REASON_MISLEADING || m.GetNote() != "fix the title" || len(m.GetFlags()) != 0 {
 		t.Errorf("owner moderation = %v, want reason and note without screen flags", m)
 	}
 	for name, ctx := range map[string]context.Context{

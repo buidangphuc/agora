@@ -121,7 +121,7 @@ type mhFixture struct {
 func mhListing(id, status string, submitted time.Time) store.Listing {
 	return store.Listing{
 		ID: id, Title: "t-" + id, Currency: "VND", Price: 100, Status: status, SellerID: "seller-a", Stock: 1,
-		UpdatedAt: modT1, SubmittedAt: submitted, ScreenFlags: []string{"keyword:replica"},
+		UpdatedAt: modT1, SubmittedAt: submitted, ScreenFlags: []store.ScreenFlag{{Keyword: "replica"}},
 	}
 }
 
@@ -137,8 +137,8 @@ func newMHFixture(seed ...store.Listing) *mhFixture {
 	return &mhFixture{h: rpc.NewListingHandler(svc, nil, nil), repo: repo, txw: txw, tx: tx, audit: fa}
 }
 
-func modReq(id string, d listingv1.ModerationDecision, reason, note string) *listingv1.ModerateListingRequest {
-	return &listingv1.ModerateListingRequest{ListingId: id, Decision: d, ReasonCode: reason, Note: note}
+func modReq(id string, d listingv1.ModerationDecision, reason listingv1.ModerationReason, note string) *listingv1.ModerateListingRequest {
+	return &listingv1.ModerateListingRequest{ListingId: id, Decision: d, Reason: reason, Note: note}
 }
 
 func (f *mhFixture) assertUnchanged(ctx context.Context, t *testing.T, id, status string) {
@@ -161,13 +161,13 @@ var (
 // Scenario: Moderation: Reject records reason and note for the seller (handler mapping, admin sees all).
 func TestModerateListingRejectResponse(t *testing.T) {
 	f := newMHFixture()
-	resp, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, "counterfeit", "Fake logo"))
+	resp, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT, "Fake logo"))
 	if err != nil {
 		t.Fatalf("ModerateListing: %v", err)
 	}
 	l := resp.GetListing()
 	if l.GetStatus() != listingv1.ListingStatus_LISTING_STATUS_REJECTED ||
-		l.GetModeration().GetReasonCode() != "counterfeit" || l.GetModeration().GetNote() != "Fake logo" ||
+		l.GetModeration().GetReason() != listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT || l.GetModeration().GetNote() != "Fake logo" ||
 		l.GetModeration().GetDecidedAt() == nil {
 		t.Fatalf("response listing = %+v", l)
 	}
@@ -179,7 +179,7 @@ func TestModerateListingRejectResponse(t *testing.T) {
 // Scenario: Moderation: Approve publishes a pending listing (handler mapping).
 func TestModerateListingApproveResponse(t *testing.T) {
 	f := newMHFixture()
-	resp, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, "", ""))
+	resp, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, 0, ""))
 	if err != nil {
 		t.Fatalf("ModerateListing: %v", err)
 	}
@@ -191,7 +191,7 @@ func TestModerateListingApproveResponse(t *testing.T) {
 // Scenario: Moderation: Reject of a published listing from a report (anonymous GetListing then NotFound).
 func TestModerateListingRejectPublishedHidesFromAnonymous(t *testing.T) {
 	f := newMHFixture(mhListing("L-1", "published", modT1))
-	if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, "misleading", "")); err != nil {
+	if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_MISLEADING, "")); err != nil {
 		t.Fatalf("ModerateListing: %v", err)
 	}
 	_, err := f.h.GetListing(typedCtx("buyer-1", "user", "listing.read"), &listingv1.GetListingRequest{Id: "L-1"})
@@ -203,7 +203,7 @@ func TestModerateListingRejectPublishedHidesFromAnonymous(t *testing.T) {
 // Scenario: Moderation: ListingChanged carries no note or flags.
 func TestModerateListingEventStripsNoteAndFlags(t *testing.T) {
 	f := newMHFixture()
-	if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, "counterfeit", "Fake logo")); err != nil {
+	if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT, "Fake logo")); err != nil {
 		t.Fatalf("ModerateListing: %v", err)
 	}
 	rows := f.txw.Rows()
@@ -222,11 +222,11 @@ func TestModerateListingEventStripsNoteAndFlags(t *testing.T) {
 		t.Errorf("change type = %v, want UPDATED", ev.GetChangeType())
 	}
 	m := ev.GetListing().GetModeration()
-	if m.GetReasonCode() != "counterfeit" || m.GetDecidedAt() == nil {
+	if m.GetReason() != listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT || m.GetDecidedAt() == nil {
 		t.Errorf("event moderation = %+v, want reason counterfeit and decided_at", m)
 	}
-	if m.GetNote() != "" || len(m.GetScreenFlags()) != 0 {
-		t.Errorf("event must carry no note or flags, got note=%q flags=%v", m.GetNote(), m.GetScreenFlags())
+	if m.GetNote() != "" || len(m.GetFlags()) != 0 {
+		t.Errorf("event must carry no note or flags, got note=%q flags=%v", m.GetNote(), m.GetFlags())
 	}
 	if ev.GetListing().GetStatus() != listingv1.ListingStatus_LISTING_STATUS_REJECTED {
 		t.Errorf("event status = %v, want REJECTED", ev.GetListing().GetStatus())
@@ -242,7 +242,7 @@ func TestModerateListingAuditDownUnavailableNoChange(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newMHFixture()
 			f.audit.err = aerr
-			_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, "other", ""))
+			_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_OTHER, ""))
 			if status.Code(err) != codes.Unavailable {
 				t.Fatalf("code = %v, want Unavailable (%v)", status.Code(err), err)
 			}
@@ -259,7 +259,7 @@ func TestModerateListingRefusedTransitionFailedPrecondition(t *testing.T) {
 	for _, st := range []string{"held", "rejected", "banned", "draft"} {
 		t.Run(st, func(t *testing.T) {
 			f := newMHFixture(mhListing("L-1", st, modT1))
-			_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, "", ""))
+			_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, 0, ""))
 			if status.Code(err) != codes.FailedPrecondition {
 				t.Fatalf("code = %v, want FailedPrecondition (%v)", status.Code(err), err)
 			}
@@ -280,7 +280,7 @@ func TestModerateListingStaleLoadFailedPrecondition(t *testing.T) {
 		cur.UpdatedAt = cur.UpdatedAt.Add(time.Minute)
 		_, _ = f.repo.Update(context.Background(), cur)
 	}
-	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, "", ""))
+	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, 0, ""))
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("code = %v, want FailedPrecondition (%v)", status.Code(err), err)
 	}
@@ -290,7 +290,7 @@ func TestModerateListingStaleLoadFailedPrecondition(t *testing.T) {
 // Scenario: Moderation: Unknown listing writes no audit event (handler NotFound).
 func TestModerateListingUnknownListingNotFound(t *testing.T) {
 	f := newMHFixture()
-	_, err := f.h.ModerateListing(adminCtx(), modReq("nope", decApprove, "", ""))
+	_, err := f.h.ModerateListing(adminCtx(), modReq("nope", decApprove, 0, ""))
 	if status.Code(err) != codes.NotFound {
 		t.Fatalf("code = %v, want NotFound", status.Code(err))
 	}
@@ -302,7 +302,7 @@ func TestModerateListingUnknownListingNotFound(t *testing.T) {
 // Scenario: Moderation: Invalid request on an unknown listing is invalid.
 func TestModerateListingValidatesBeforeLoad(t *testing.T) {
 	f := newMHFixture()
-	_, err := f.h.ModerateListing(adminCtx(), modReq("nope", decBan, "because", ""))
+	_, err := f.h.ModerateListing(adminCtx(), modReq("nope", decBan, 99, ""))
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("code = %v, want InvalidArgument (validation before load)", status.Code(err))
 	}
@@ -329,17 +329,26 @@ func TestModerateListingRejectNeedsReason(t *testing.T) {
 // Scenario: Moderation: Unknown reason code is invalid (and every listed code is accepted).
 func TestModerateListingUnknownReasonCode(t *testing.T) {
 	f := newMHFixture()
-	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decBan, "because", ""))
+	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decBan, 99, ""))
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("code = %v, want InvalidArgument", status.Code(err))
 	}
 	if len(f.audit.calls) != 0 {
 		t.Fatalf("audit calls = %d, want 0", len(f.audit.calls))
 	}
-	for _, code := range []string{"prohibited_item", "counterfeit", "misleading", "inappropriate", "duplicate", "seller_enforcement", "other"} {
+	values := listingv1.ModerationReason(0).Descriptor().Values()
+	for i := range values.Len() {
+		reason := listingv1.ModerationReason(values.Get(i).Number())
+		want := codes.OK
+		if reason == listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED || reason == listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT {
+			want = codes.InvalidArgument
+		}
 		g := newMHFixture()
-		if _, err := g.h.ModerateListing(adminCtx(), modReq("L-1", decReject, code, "")); err != nil {
-			t.Errorf("reason code %q must be accepted: %v", code, err)
+		if _, err := g.h.ModerateListing(adminCtx(), modReq("L-1", decReject, reason, "")); status.Code(err) != want {
+			t.Errorf("%s: err = %v, want %s", reason, err, want)
+		}
+		if want != codes.OK && len(g.audit.calls) != 0 {
+			t.Errorf("%s: a refused reason was audited", reason)
 		}
 	}
 }
@@ -350,11 +359,11 @@ func TestModerateListingNoteBoundary500(t *testing.T) {
 	for name, ch := range cases {
 		t.Run(name, func(t *testing.T) {
 			f := newMHFixture()
-			if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, "other", strings.Repeat(ch, 500))); err != nil {
+			if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_OTHER, strings.Repeat(ch, 500))); err != nil {
 				t.Fatalf("500-character note must succeed: %v", err)
 			}
 			g := newMHFixture()
-			_, err := g.h.ModerateListing(adminCtx(), modReq("L-1", decReject, "other", strings.Repeat(ch, 501)))
+			_, err := g.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_OTHER, strings.Repeat(ch, 501)))
 			if status.Code(err) != codes.InvalidArgument {
 				t.Fatalf("501-character note code = %v, want InvalidArgument", status.Code(err))
 			}
@@ -380,7 +389,7 @@ func TestModerateListingUnspecifiedDecision(t *testing.T) {
 // Scenario: Moderation: Invalid request on an unknown listing is invalid (empty id).
 func TestModerateListingEmptyIDInvalid(t *testing.T) {
 	f := newMHFixture()
-	_, err := f.h.ModerateListing(adminCtx(), modReq("", decApprove, "", ""))
+	_, err := f.h.ModerateListing(adminCtx(), modReq("", decApprove, 0, ""))
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("code = %v, want InvalidArgument", status.Code(err))
 	}
@@ -395,7 +404,7 @@ func TestModerateListingNonAdminDenied(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newMHFixture()
-			_, err := f.h.ModerateListing(ctx, modReq("L-1", decApprove, "", ""))
+			_, err := f.h.ModerateListing(ctx, modReq("L-1", decApprove, 0, ""))
 			if status.Code(err) != codes.PermissionDenied {
 				t.Fatalf("code = %v, want PermissionDenied", status.Code(err))
 			}
@@ -421,7 +430,7 @@ func TestModerateListingAdminOwnListingAudited(t *testing.T) {
 	own := mhListing("L-1", "pending_review", modT1)
 	own.SellerID = "admin-1"
 	f := newMHFixture(own)
-	if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, "", "")); err != nil {
+	if _, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, 0, "")); err != nil {
 		t.Fatalf("ModerateListing: %v", err)
 	}
 	if len(f.audit.calls) != 1 || f.audit.calls[0].actor != "admin-1" {
@@ -456,8 +465,8 @@ func TestListModerationQueueItemsCarryFlagsAndSubmittedAt(t *testing.T) {
 		t.Fatalf("items = %+v, want L-a then L-b", resp.GetItems())
 	}
 	it := resp.GetItems()[0]
-	if got := it.GetListing().GetModeration().GetScreenFlags(); len(got) != 1 || got[0] != "keyword:replica" {
-		t.Errorf("screen_flags = %v, want [keyword:replica]", got)
+	if got := it.GetListing().GetModeration().GetFlags(); len(got) != 1 || got[0].GetKeyword() != "replica" {
+		t.Errorf("flags = %v, want the keyword replica", got)
 	}
 	if it.GetSubmittedAt() == nil || !it.GetSubmittedAt().AsTime().Equal(modT1.Add(time.Hour)) {
 		t.Errorf("submitted_at = %v, want %v", it.GetSubmittedAt(), modT1.Add(time.Hour))

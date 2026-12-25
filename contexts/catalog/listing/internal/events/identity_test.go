@@ -212,7 +212,7 @@ func TestHoldEventCarriesHeldStatus(t *testing.T) {
 	if l.GetId() != "l1" || l.GetStatus() != listingv1.ListingStatus_LISTING_STATUS_HELD {
 		t.Errorf("listing = %v", l)
 	}
-	if m := l.GetModeration(); m.GetReasonCode() != "seller_enforcement" || m.GetNote() != "" || len(m.GetScreenFlags()) != 0 {
+	if m := l.GetModeration(); m.GetReason() != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT || m.GetNote() != "" || len(m.GetFlags()) != 0 {
 		t.Errorf("moderation = %v, want only reason seller_enforcement", m)
 	}
 	p := env.GetPrincipal()

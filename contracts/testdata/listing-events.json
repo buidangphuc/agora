@@ -208,7 +208,7 @@
           }
         ],
         "moderation": {
-          "reasonCode": "prohibited_item",
+          "reason": "MODERATION_REASON_PROHIBITED_ITEM",
           "decidedAt": "2026-10-01T09:00:00Z"
         }
       },
@@ -253,7 +253,7 @@
           }
         ],
         "moderation": {
-          "reasonCode": "seller_enforcement"
+          "reason": "MODERATION_REASON_SELLER_ENFORCEMENT"
         }
       },
       "changeType": "CHANGE_TYPE_UPDATED"
