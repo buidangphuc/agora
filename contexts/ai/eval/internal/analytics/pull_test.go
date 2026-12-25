@@ -7,9 +7,6 @@ import (
 	"testing"
 
 	"github.com/apache/arrow-go/v18/arrow"
-	"github.com/apache/arrow-go/v18/arrow/array"
-	"github.com/apache/arrow-go/v18/arrow/memory"
-	"github.com/apache/arrow-go/v18/parquet/pqarrow"
 
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/analytics"
 )
@@ -80,48 +77,15 @@ func TestArmAggregates_ER19(t *testing.T) {
 	}
 }
 
-func writeExport(t *testing.T, path string, events []analytics.Event) {
-	t.Helper()
-	schema := arrow.NewSchema([]arrow.Field{
-		{Name: "action", Type: arrow.BinaryTypes.String},
-		{Name: "principal_id", Type: arrow.BinaryTypes.String},
-		{Name: "impression_id", Type: arrow.BinaryTypes.String},
-	}, nil)
-	b := array.NewRecordBuilder(memory.DefaultAllocator, schema)
-	defer b.Release()
-	for _, e := range events {
-		for i, v := range []string{e.Action, e.PrincipalID, e.ImpressionID} {
-			b.Field(i).(*array.StringBuilder).Append(v)
-		}
-	}
-	rec := b.NewRecord()
-	defer rec.Release()
-	f, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	w, err := pqarrow.NewFileWriter(schema, f, nil, pqarrow.DefaultWriterProps())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := w.Write(rec); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.Close(); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestPullReadsParquetExportDir(t *testing.T) {
 	pool := newDB(t)
 	for _, id := range []string{"p1", "p2", "p3"} {
 		seed(t, pool, trace{id: id, user: "h-" + id, arm: "A"})
 	}
-	dir := t.TempDir()
-	writeExport(t, filepath.Join(dir, "ai_events_1.parquet"), []analytics.Event{
-		ev("impression", "u1", "req-p1"), ev("card_click", "u1", "req-p1"),
-		ev("impression", "u2", "req-p2"), ev("add_to_cart", "u2", "req-p2"),
-		ev("impression", "u3", "req-p3"), ev("card_click", "u3", "req-p3"),
+	dir := exportDir(t, arrow.BinaryTypes.String, [][4]string{
+		{"impression", "u1", inAnswer, "req-p1"}, {"click", "u1", inAnswer, "req-p1"},
+		{"impression", "u2", inAnswer, "req-p2"}, {"add_to_cart", "u2", null, "req-p2"},
+		{"impression", "u3", inAnswer, "req-p3"}, {"click", "u3", inAnswer, "req-p3"},
 	})
 	p := analytics.New(analytics.Config{Pool: pool, Consent: &fakeConsent{granted: map[string]bool{"u1": true, "u2": true}}, Dir: dir})
 	pull(t, p)
@@ -193,7 +157,7 @@ func TestPullErrorSurvived(t *testing.T) {
 	t.Run("corrupt file", func(t *testing.T) {
 		pool := newDB(t)
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "ai_events_bad.parquet"), []byte("this is not parquet"), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, exportFile), []byte("this is not parquet"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		p := analytics.New(analytics.Config{Pool: pool, Consent: &fakeConsent{all: true}, Dir: dir})

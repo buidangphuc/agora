@@ -3159,6 +3159,143 @@ features:
     status: not-testable
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/recsys/tests/test_erasure.py test_aue23_logs_carry_no_raw_id_and_report_counts. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
 
+  - id: recsys.user-erasure.late-tracking-event
+    title: "AUE-52 A late tracking event of an erased user writes nothing"
+    persona: buyer
+    priority: P1
+    summary: "AUE-52 A late tracking event of an erased user writes nothing (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a consented tracking event of a user arrives after the `UserErased` of that user"
+      - "Then no Redis key is written, the offset is committed, the counter `erased_user` is 1 and the log contains neither the user id nor its hash"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_a_late_event_of_an_erased_user_writes_nothing_and_is_committed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.other-users-in-the-batch
+    title: "AUE-53 Events of other users in the same batch are applied"
+    persona: buyer
+    priority: P1
+    summary: "AUE-53 Events of other users in the same batch are applied (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the event of an erased user stands between two events of another user"
+      - "Then both events of the other user are applied"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_events_of_other_users_in_the_same_batch_are_applied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.erasure-during-write
+    title: "AUE-54 An erasure during the write of an event wins"
+    persona: buyer
+    priority: P1
+    summary: "AUE-54 An erasure during the write of an event wins (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the erasure runs between the look-up and the write of an event of the same user"
+      - "Then after both, Redis holds only `recs:erased_users`"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_an_erasure_during_the_write_of_an_event_wins_on_a_real_redis"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.remembered-by-keyed-hash
+    title: "AUE-55 An erased user is remembered by a keyed hash only"
+    persona: buyer
+    priority: P1
+    summary: "AUE-55 An erased user is remembered by a keyed hash only (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a user is erased three times, or Redis fails while the keys are deleted"
+      - "Then `recs:erased_users` holds one member, the HMAC of the id, and has no TTL"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_an_erased_user_is_remembered_once_by_keyed_hash_without_expiry"
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_user_is_remembered_before_the_keys_are_deleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.key-is-required
+    title: "AUE-56 The key of the hash is required"
+    persona: buyer
+    priority: P1
+    summary: "AUE-56 The key of the hash is required (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a consumer starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod"
+      - "Then it stops with an error that names the variable"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_secret_is_never_empty_and_never_the_local_value_in_a_strict_env"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.session-state-without-a-session
+    title: "AUE-57 Session state without a session id is removed"
+    persona: buyer
+    priority: P1
+    summary: "AUE-57 Session state without a session id is removed (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When tracking events without a session id were applied for U and for a user whose id starts with the id of U, and a `UserErased` for U arrives"
+      - "Then `recs:nearline:session:<U>:items` no longer exists and the keys of the other user are unchanged"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_erasure_deletes_the_session_state_of_events_without_a_session"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.erased-before-the-switch
+    title: "AUE-58 A user erased between the read and the switch is not published"
+    persona: buyer
+    priority: P1
+    summary: "AUE-58 A user erased between the read and the switch is not published (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a user is erased after the job read its dataset: before the publish, before the lists, before the vectors or before the compatibility keys are written"
+      - "Then the generation serves with the other users, and no Redis key and no Qdrant point of the erased user exists"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_publish_erased.py::test_a_user_erased_between_the_read_and_the_switch_is_not_published"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.training-needs-the-key
+    title: "AUE-59 A training run needs the key of the hash"
+    persona: buyer
+    priority: P1
+    summary: "AUE-59 A training run needs the key of the hash (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the job starts with `ENV` prod and no `ERASURE_TOMBSTONE_SECRET`"
+      - "Then it stops with a configuration error that names the variable"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_publish_erased.py::test_a_training_run_needs_the_secret_of_the_consumers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: recsys.stale-dataset-featurestore-manifest
     title: "A manifest written by featurestore passes the age guard"
     persona: guest

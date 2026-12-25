@@ -53,6 +53,13 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | C4 | On the cluster the gateway sees the buyer's address, not a pod's | S | medium | 12 | S-24 |
 | F2 | Warehouse looks up a batch once, not once per event | S | low | 12 | P2-AN-HARDEN |
 | V4 | Load test: data stays correct when buyers compete | L | high | after A5, by 12 | N-23 |
+| K16 | Addresses use administrative units, not free text | L | high | next | N-25 |
+| K17 | The rest of the closed value lists: KYC document type, reasons, wallet entries, voucher codes, plan limits | M | high | next | N-26 |
+| K18 | Variant colour and size come from a list | L | high | next | N-27 |
+| K19 | Login by phone number or email instead of a username | M | high | after wave 4 | N-28 |
+| V5 | E2e runs on released images; a machine builds only the unit that is changed | L | high | after A5 | N-29 |
+| V6 | Leftovers of the test rework | S | medium | next | N-30 |
+| K20 | The assistant reads budgets and sizes correctly | S | low | 12 | N-31 |
 | K10 | A flash sale can limit units per buyer | M | medium | 12 | P1-34 |
 | K7 | Referral rewards: fraud check, admin review and notifications | L | medium | 12 | P1-42 |
 | P4 | Seller replies and a check on review text | M | low | 12 | P1-13, Owner decision 6 |

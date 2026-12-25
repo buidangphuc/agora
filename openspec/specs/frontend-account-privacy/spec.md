@@ -119,7 +119,7 @@ in-app views of orders, reviews and chats.
 The deletion card SHALL read `GetAccountDeletionStatus`. With nothing pending it SHALL offer "Xóa tài khoản", which
 opens a modal asking for the password and calling `RequestAccountDeletion` with that password only. On success it SHALL
 show the pending panel with `erase_after` formatted `vi-VN` and a "Hủy yêu cầu xóa" button calling
-`CancelAccountDeletion`. On `FAILED_PRECONDITION` it SHALL show the blocker message and keep the account unchanged. The
+`CancelAccountDeletion`. On `FAILED_PRECONDITION` it SHALL name every blocker in Vietnamese from its reason and keep the account unchanged. The
 password SHALL NOT be stored, logged or returned to the page.
 
 #### Scenario: PV16 Confirming with the password schedules deletion
@@ -140,9 +140,9 @@ password SHALL NOT be stored, logged or returned to the page.
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx` `confirm is disabled for an empty password`
 
 #### Scenario: PV19 An open obligation shows the reason
-- **WHEN** the gateway answers `FailedPrecondition` with a message naming open orders
-- **THEN** the modal shows "Chưa thể xóa tài khoản: " followed by that message, no pending panel appears and the account stays usable
-- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `[PV19 An open obligation shows the reason] maps FailedPrecondition to prefix plus category`; `apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx` `PV19 a blocker is shown with the prefix and the field is cleared`; `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `PV19 a refused request shows no pending panel`; `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionOpenOrderBlocks`; `contexts/identity/identity/internal/rpc/privacy_deletion_blocked_test.go` `TestRequestAccountDeletionBlockedRevokesNothing`; `contexts/identity/identity/internal/upstream/obligations_test.go` `TestObligationsClientMapsCountersAndUserID`; `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsCounts`
+- **WHEN** the gateway answers `FailedPrecondition` with the reasons `OPEN_ORDERS`, `WALLET_BALANCE` and `PENDING_PAYOUTS`
+- **THEN** the modal shows "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ." and no text of the server, no pending panel appears and the account stays usable
+- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese`; `apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx` `PV19 a blocker is shown with the prefix and the field is cleared`; `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `PV19 a refused request shows no pending panel`; `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionOpenOrderBlocks`; `contexts/identity/identity/internal/rpc/privacy_deletion_blocked_test.go` `TestRequestAccountDeletionBlockedRevokesNothing`; `contexts/identity/identity/internal/upstream/obligations_test.go` `TestObligationsClientMapsCountersAndUserID`; `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsCounts`
 
 #### Scenario: PV20 Obligation service outage fails closed
 - **WHEN** the gateway answers `Unavailable` to `RequestAccountDeletion`

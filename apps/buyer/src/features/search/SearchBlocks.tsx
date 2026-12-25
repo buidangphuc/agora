@@ -86,6 +86,7 @@ export async function SearchResultsBlock({ state }: { state: SearchState }) {
   const filters = (
     <ActiveFilters
       state={state}
+      facets={load.ok ? load.result.facets : EMPTY_FACETS}
       categoryName={categoryName}
       sellerName={sellerName}
     />

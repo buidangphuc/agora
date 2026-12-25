@@ -8,7 +8,7 @@ from typing import Any, Final, Literal
 import httpx
 from loguru import logger
 
-from app.modules.business.ai_assistant.guard import FeatureGuard
+from app.modules.business.ai_assistant.guard import DEFAULT_GUARD_CONFIG, FeatureGuard
 
 CONTROL_ARM: Final = "control"
 _EVALUATE_PATH: Final = "/evaluate/v1/variant"
@@ -33,7 +33,7 @@ def _is_int(value: Any) -> bool:
 
 
 def _valid_guard_config(value: Any) -> bool:
-    if not isinstance(value, dict):
+    if not isinstance(value, dict) or not set(value) <= set(DEFAULT_GUARD_CONFIG):
         return False
     for rule in value.values():
         if not isinstance(rule, dict):

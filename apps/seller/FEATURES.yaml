@@ -714,7 +714,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller submits a whole amount up to 9007199254740991"
+      - "When a seller submits a whole amount up to 9007199254740991, or up to 1000000000000 as a listing or variant price"
       - "Then the request holds exactly that amount"
     tags: [ui-seller, unit]
     status: not-testable
@@ -743,6 +743,92 @@ features:
         - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the combo price and sends nothing"
         - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the ad budget and in the bid and sends nothing"
     notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: uisl.the-form-names-the-listing-price-or-stock-over-a-maximum
+    title: "The form names the listing price or stock over a maximum"
+    persona: seller
+    priority: P1
+    summary: "The form names the listing price or stock over a maximum (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller submits a listing price of 1000000000001, an initial stock of 2147483648 or a change that makes the stock 2147483648, and then the maximum"
+      - "Then the first submit shows a message at the field and sends nothing, and the second submit is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.limits.test.tsx::names the %s over the maximum and sends the maximum"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-action-refuses-an-initial-stock-outside-the-limits
+    title: "The action refuses an initial stock outside the limits"
+    persona: seller
+    priority: P1
+    summary: "The action refuses an initial stock outside the limits (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When `saveListingAction` gets a new listing with stock 2147483648 or 1.5, and then with 2147483647"
+      - "Then the first two return a message and call no service, and the last is sent unchanged"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/listingLimits.test.ts::the initial stock %s is refused before any call"
+        - "apps/seller/src/features/listing/listingLimits.test.ts::the highest initial stock is sent unchanged"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-form-names-the-variant-over-a-maximum
+    title: "The form names the variant over a maximum"
+    persona: seller
+    priority: P1
+    summary: "The form names the variant over a maximum (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller submits a second variant with price 1000000000001 or stock 2147483648, and then with 1000000000000 or 2147483647"
+      - "Then the first submit shows a message at that field only and sends nothing, and the second submit is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.variantLimits.test.tsx::names a variant over the maximum at %s and sends the maximum"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-form-names-a-stock-change-over-the-maximum
+    title: "The form names a stock change over the maximum"
+    persona: seller
+    priority: P1
+    summary: "The form names a stock change over the maximum (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller adds 2, and then 1, to a saved variant with stock 2147483646"
+      - "Then the first submit shows a message at the field and sends nothing, and the second submit sends the change of 1"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.variantLimits.test.tsx::names a stock change that takes a saved variant over the maximum"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-action-refuses-a-variant-stock-outside-the-limits
+    title: "The action refuses a variant stock outside the limits"
+    persona: seller
+    priority: P1
+    summary: "The action refuses a variant stock outside the limits (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When `saveListingAction` gets a new variant with stock 2147483648, 1.5 or -1, and then with 2147483647"
+      - "Then the first three return a message and call no service, and the last is sent unchanged"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/variantLimits.test.ts::the stock of a new variant of a %s listing has a maximum"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.bundle-creation-succeeds
     title: "Bundle creation succeeds"
@@ -5048,6 +5134,40 @@ features:
       unit:
         - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-seller-status-filter
+    title: "Typed values: A listing under review can be filtered"
+    persona: seller
+    priority: P2
+    summary: "Typed values: A listing under review can be filtered (change typed-app-values)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When a seller picks \"Chờ duyệt\", \"Tạm ẩn\" or \"Bị khóa\""
+      - "Then `ListMyListings` is called with that status and the option stays selected"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Every listing status can be filtered] status=%s is offered and sent"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-seller-status-invalid
+    title: "Typed values: An invalid status in the URL is not sent"
+    persona: seller
+    priority: P2
+    summary: "Typed values: An invalid status in the URL is not sent (change typed-app-values)"
+    entry_route: /seller
+    services: [seller]
+    acceptance:
+      - "When a seller opens `/seller?status=bogus`"
+      - "Then no status is sent and the filter shows \"Tất cả\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/listParams.test.ts::falls back for invalid values without throwing"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.title-search-runs-in-listing
     title: "Title search runs in listing"

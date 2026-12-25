@@ -31,6 +31,8 @@ from typing import Any
 
 from redis.exceptions import WatchError
 
+from recsys.erased import ErasedUsers, UserErasedError
+
 logger = logging.getLogger(__name__)
 
 # Key Prefixes
@@ -186,8 +188,10 @@ class NearlineSignalAggregator:
         store: NearlineSignalStore,
         ttl_seconds: int = DEFAULT_WINDOW_SECONDS,
         clock: Callable[[], float] = time.time,
+        erased: ErasedUsers | None = None,
     ) -> None:
         self.store = store
+        self.erased = erased
         self.ttl = ttl_seconds
         self._clock = clock
 
@@ -213,12 +217,17 @@ class NearlineSignalAggregator:
     def _apply_in_redis(self, event: RawInteraction) -> bool:
         while True:
             with self.store.redis.pipeline() as pipe:
-                if event.event_id:
-                    seen_key = f"{SEEN_PREFIX}{event.event_id}"
-                    pipe.watch(seen_key)
-                    if pipe.exists(seen_key):
+                seen_key = f"{SEEN_PREFIX}{event.event_id}" if event.event_id else ""
+                erased = self.erased if event.user_id else None
+                watched = [k for k in (seen_key, erased.key if erased else "") if k]
+                if watched:
+                    pipe.watch(*watched)
+                    if erased and erased.contains(pipe, event.user_id):
+                        raise UserErasedError
+                    if seen_key and pipe.exists(seen_key):
                         return False
                     pipe.multi()
+                if seen_key:
                     pipe.set(seen_key, 1, ex=min(SEEN_TTL_SECONDS, self.ttl))
                 self._update(event, pipe)
                 try:

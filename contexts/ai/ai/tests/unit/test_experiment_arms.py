@@ -8,6 +8,7 @@ from collections.abc import Callable
 import httpx
 import pytest
 from fakeredis import aioredis
+from loguru import logger
 
 from app.modules.business.recommendation.adapters.flipt import FliptExperimentAssigner
 from app.modules.business.recommendation.adapters.redis_cache import RedisServingCache
@@ -30,14 +31,17 @@ def _assigner(
     return FliptExperimentAssigner(client, salt=SALT, timeout_s=timeout_s)
 
 
-def _match(variant: str = "similarity") -> Callable[[httpx.Request], httpx.Response]:
+def _match(
+    variant: str = "similarity",
+    attachment: str = '{"ranking": {"model": "cosine_rank"}}',
+) -> Callable[[httpx.Request], httpx.Response]:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200,
             json={
                 "match": True,
                 "variantKey": variant,
-                "variantAttachment": json.dumps({"ranking": {"model": "cosine_rank"}}),
+                "variantAttachment": attachment,
             },
         )
 
@@ -188,6 +192,39 @@ async def test_matched_variant_without_attachment_has_no_ranking_model_visitor_a
     assert result == Assignment("control", None, "assigned")
 
 
+@pytest.mark.parametrize(
+    "attachment",
+    [
+        '{"ranking": {"model": "lambdamart"}}',
+        '{"ranking": {"model": "cosine"}}',
+        '{"ranking": {"model": 5}}',
+        '{"ranking": {}}',
+        '{"ranking": "gbdt"}',
+        "[1]",
+        "not json {",
+    ],
+)
+async def test_an_attachment_without_a_known_model_is_rejected(attachment: str):
+    warnings: list[str] = []
+    sink = logger.add(lambda m: warnings.append(str(m)), level="WARNING")
+    try:
+        result = await _assigner(_match(attachment=attachment)).assign(FLAG, "u1")
+    finally:
+        logger.remove(sink)
+
+    assert result == Assignment(None, None, "unassigned")
+    assert len(warnings) == 1
+    assert "recs_arm.attachment_rejected" in warnings[0]
+
+
+async def test_an_attachment_for_something_else_changes_nothing():
+    result = await _assigner(_match("control", '{"in_stock_only": false}')).assign(
+        FLAG, "u1"
+    )
+
+    assert result == Assignment("control", None, "assigned")
+
+
 ARM_SIMILARITY = f"{FLAG}:similarity"
 
 
@@ -224,7 +261,7 @@ async def test_attachment_cannot_change_ladder():
 
 async def test_unknown_ranking_model_ignored():
     redis = await _redis_with_user_list("l1", "l2")
-    assigner = FakeAssigner(Assignment("similarity", "lambdamart", "assigned"))
+    assigner = _assigner(_match(attachment='{"ranking": {"model": "lambdamart"}}'))
     service = build_service(redis=redis, assigner=assigner)
 
     result = await service.recommend(
@@ -233,7 +270,7 @@ async def test_unknown_ranking_model_ignored():
 
     assert [i.listing_id for i in result.items] == ["l1", "l2"]
     assert result.ranker == "fixed_weights"
-    assert result.arm == ARM_SIMILARITY
+    assert result.arm == f"{FLAG}:unassigned"
 
 
 async def test_floor_reports_popular_tier():

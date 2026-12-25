@@ -271,3 +271,22 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before `eval` has snapshotted the reply's trace
 - **THEN** the gateway answers status 200 with `stored` true, the thumbs up button stays pressed (no rollback), and after the next snapshot poll a `buyer_thumb` PASS label exists for that reply's trace
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
+
+### Requirement: A click on an assistant card is reported with its answer
+
+When a buyer clicks "Xem Ngay" or "Mua Ngay" on a product card of a reply, the app SHALL send exactly one `select_item` event for that click, with `itemId` = the card listing, `index` = the 1-based card position, `placementId` and `itemListId` = `assistant.suggestions`, `impressionId` = the reply's `request_id` and `modelVersion` = the reply's `model_version`. An empty `request_id` or `model_version` SHALL be left out. The event SHALL carry no question and no reply text. The `ai_interaction` event of the same click is unchanged.
+
+#### Scenario: A card click carries the placement, the position and the reply id
+- **WHEN** a reply with `request_id` "r1" shows 2 cards and the buyer clicks "Xem Ngay" and then "Mua Ngay" on the second
+- **THEN** each click sends one `select_item` with the second listing, position 2, placement `assistant.suggestions`, `impressionId = "r1"` and the model version
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `each click on a card sends one select_item with the placement, position and reply id`
+
+#### Scenario: A card click of a reply without an id carries no reply id
+- **WHEN** the reply has an empty `request_id` and the buyer clicks its card
+- **THEN** the `select_item` has no `impressionId` and no `modelVersion`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `a click on a card of a reply without an id carries no reply id`
+
+#### Scenario: A card click sends no question and no answer text
+- **WHEN** the buyer asks a question and clicks a card of the reply
+- **THEN** one `click` beacon is sent with the listing, the placement and the reply id, and no beacon holds the question or the reply text
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx` `no beacon carries the prompt or the reply`

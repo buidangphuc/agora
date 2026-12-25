@@ -49,7 +49,6 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 
 Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
 - `@smoke` critical path · `@buyer` / `@seller` / `@auth` persona
-- `@wap` mobile emulation (`DEVICE='iPhone 12'`)
 - `@needsSeller` / `@needsBuyer` seed an account · `@needsListing` seed a listing
   (payload in `config/tags.py::TAG_PAYLOAD_MAP`). Seeding runs via `seed_by_tags`
   before steps — never seed heavy data inside `@smoke`.

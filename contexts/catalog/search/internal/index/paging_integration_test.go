@@ -34,7 +34,7 @@ func bulkIndex(t *testing.T, url, name string, docs []index.ListingDoc) {
 
 func TestIT_NewestPagingWalks5000ListingsOnce(t *testing.T) {
 	const total, pageSize, perInstant = 5000, 50, 3
-	idx, url, name := containerIndex(t)
+	idx, url, name := readyIndex(t)
 	docs := make([]index.ListingDoc, total)
 	for i := range docs {
 		docs[i] = createdDoc(fmt.Sprintf("l-%04d", (i*1237)%total), "sitemap", 100, 1700000000000+int64(i/perInstant))

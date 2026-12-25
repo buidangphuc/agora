@@ -174,7 +174,11 @@ describe("moderateListingAction", () => {
   it("maps not found", async () => {
     vi.mocked(moderateListing).mockResolvedValue({ status: "not_found" });
     const res = await moderateListingAction("l1", "approve", "", "");
-    expect(res).toEqual({ ok: false, error: "Tin đăng không còn tồn tại." });
+    expect(res).toEqual({
+      ok: false,
+      code: "not_found",
+      error: "Tin đăng không còn tồn tại.",
+    });
   });
 
   // Scenario: Moderation UI: A forged action by a non-admin is refused

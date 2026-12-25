@@ -4,9 +4,9 @@ from typing import Any, Final
 
 from loguru import logger
 
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.claims import has_unverified_claim
-from app.modules.business.ai_assistant.text import strip_accents
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
@@ -43,24 +43,20 @@ _DELIVERY_PROMISE: Final = re.compile(
 )
 
 
-def _norm(text: str) -> str:
-    return strip_accents(text.replace("đ", "d").replace("Đ", "D"))
-
-
 def claims_availability(draft: str) -> bool:
-    text = _norm(draft)
+    text = strip_accents(draft)
     for neg in _NEGATED_AVAILABILITY:
         text = text.replace(neg, " ")
     return any(p in text for p in _AVAILABILITY)
 
 
 def says_out_of_stock(draft: str) -> bool:
-    text = _norm(draft)
+    text = strip_accents(draft)
     return any(p in text for p in _OUT_OF_STOCK)
 
 
 def promises_delivery(draft: str) -> bool:
-    return _DELIVERY_PROMISE.search(_norm(draft)) is not None
+    return _DELIVERY_PROMISE.search(strip_accents(draft)) is not None
 
 
 def contradicts_facts(draft: str, facts: ListingFacts | None) -> bool:

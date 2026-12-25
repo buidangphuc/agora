@@ -77,6 +77,8 @@ export async function setUserStatusAction(
       return fail("Dữ liệu không hợp lệ; trạng thái không thay đổi.");
     case "not_found":
       return fail("Không tìm thấy người dùng này; trạng thái không thay đổi.");
+    case "erased":
+      return fail("Tài khoản này đã bị xóa; không thể thay đổi trạng thái.");
     case "failed_precondition":
       return fail(
         "Không thể thay đổi trạng thái của chính bạn hoặc của một quản trị viên khác.",

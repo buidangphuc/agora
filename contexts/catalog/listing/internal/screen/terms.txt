@@ -1,4 +1,4 @@
-# Prohibited listing terms (one per line). Matching ignores case and diacritics.
+# Prohibited listing terms (one per line). Whole words; accents count when the text has them.
 thuốc lá
 ma túy
 vũ khí

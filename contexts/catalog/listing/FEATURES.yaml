@@ -1918,6 +1918,57 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestKeywordMatchCaseAndDiacriticInsensitive`. Not producible end to end through the gateway (unit level)."
 
+  - id: listing.moderation-an-ordinary-phrase-is-no-prohibited-term
+    title: "Auto-screen: An ordinary phrase is no prohibited term"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: An ordinary phrase is no prohibited term"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the text has \"dịch vụ khi mua\", \"Thuốc làm trắng răng\", \"chat camera\" or \"siêu chất, cam kết\""
+      - "Then no term of the default list matches"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestOrdinaryPhrasesDoNotMatch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.moderation-spaces-and-punctuation-do-not-hide-a-term
+    title: "Auto-screen: Spaces and punctuation do not hide a term"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: Spaces and punctuation do not hide a term"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the text has \"Ma  túy\", \"ma tuý\", \"thuốc-lá\" or \"vu khi\""
+      - "Then the terms `ma túy`, `thuốc lá` and `vũ khí` match"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestTermsMatchAcrossSpacesPunctuationAndTonePlacement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.moderation-a-term-listed-without-accents-matches-every-accent
+    title: "Auto-screen: A term listed without accents matches every accent"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: A term listed without accents matches every accent"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the terms file has `vu khi` and the text has \"vũ khí\""
+      - "Then the term matches"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestATermListedWithoutAccentsMatchesEveryAccent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.moderation-auto-screen-ai-review-verdict-goes-to-review
     title: "Auto-screen: AI REVIEW verdict goes to review"
     persona: admin
@@ -5612,6 +5663,80 @@ features:
       unit:
         - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingStockAndVariantPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-variant-price-above-the-maximum-is-refused
+    title: "A variant price above the maximum is refused"
+    persona: seller
+    priority: P1
+    kind: invariant
+    summary: "A variant price above the maximum is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a seller creates a listing, or the owner or an admin updates one, with a variant of price 1000000000001, and then with price 1000000000000"
+      - "Then the first call fails `INVALID_ARGUMENT` and writes nothing, and the second stores the price"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_limits_test.go::TestCreateListingVariantPriceMaximum"
+        - "contexts/catalog/listing/internal/rpc/variant_limits_test.go::TestUpdateListingVariantPriceMaximum"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-variant-stock-stops-at-the-maximum
+    title: "A variant stock stops at the maximum"
+    persona: seller
+    priority: P1
+    summary: "A variant stock stops at the maximum (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner sends a variant delta that would make the stock 2147483648, and then one that makes it 2147483647"
+      - "Then the first call fails `INVALID_ARGUMENT` and changes nothing, and the second stores 2147483647"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_stock_limit_test.go::TestUpdateListingVariantStockMaximum"
+      integration:
+        - "contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go::TestVariantStockMaximum_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-restock-that-leaves-no-room-for-reserved-units-is-refused
+    title: "A restock that leaves no room for reserved units is refused"
+    persona: seller
+    priority: P1
+    summary: "A restock that leaves no room for reserved units is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner of a listing or variant with stock 6 and 4 reserved units sends a delta of 2147483638, and then one of 2147483637"
+      - "Then the first call fails `INVALID_ARGUMENT` and changes nothing, the second succeeds, and the units that come back make the stock 2147483647"
+    tags: [seller, listing, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockLeavesRoomForTheUnitsThatCanComeBack_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-restock-that-waits-for-a-reserve-counts-its-units
+    title: "A restock that waits for a reserve counts its units"
+    persona: seller
+    priority: P1
+    summary: "A restock that waits for a reserve counts its units (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a restock starts while a reservation of the same listing is not committed yet, and only its units make it too high"
+      - "Then the restock fails `INVALID_ARGUMENT` after the reservation commits, and the units can be released"
+    tags: [seller, listing, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockDuringAReserveCountsTheReservedUnits_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"

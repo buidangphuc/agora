@@ -118,7 +118,7 @@ export default async function ReferralPage() {
             emptyText="Chưa có phần thưởng nào."
             items={rewards.map((r) => ({
               key: r.id,
-              title: r.reason || "Phần thưởng giới thiệu",
+              title: r.reason,
               time: r.createdAt,
               tone: STATUS[r.status].tone,
               description: (

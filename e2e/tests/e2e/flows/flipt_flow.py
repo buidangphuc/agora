@@ -62,7 +62,9 @@ def set_checkout_flag(enabled: bool) -> bool:
 
 EXPERIMENT_FLAG = "recs-home-feed-ranker"
 EXPERIMENT_SEGMENT = "recs-everyone"
-SEED_SCRIPT = Path(__file__).resolve().parents[4] / "contexts/ai/ai" / "scripts" / "seed_flipt_flags.py"
+SEED_SCRIPT = (
+    Path(__file__).resolve().parents[4] / "contexts/ai/ai" / "scripts" / "seed_flipt_flags.py"
+)
 
 
 def run_seed_script() -> subprocess.CompletedProcess[str]:
@@ -111,7 +113,11 @@ def set_even_rollout(key: str = EXPERIMENT_FLAG) -> None:
     with _client() as client:
         client.post(
             f"{base}/segments",
-            json={"key": EXPERIMENT_SEGMENT, "name": EXPERIMENT_SEGMENT, "matchType": "ALL_MATCH_TYPE"},
+            json={
+                "key": EXPERIMENT_SEGMENT,
+                "name": EXPERIMENT_SEGMENT,
+                "matchType": "ALL_MATCH_TYPE",
+            },
         )
         for rule in client.get(f"{base}/flags/{key}/rules").json().get("rules", []):
             client.delete(f"{base}/flags/{key}/rules/{rule['id']}")

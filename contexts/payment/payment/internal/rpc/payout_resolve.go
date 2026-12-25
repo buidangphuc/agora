@@ -40,8 +40,8 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	var resolved store.PayoutResolution
 	ev := auditx.Event{
 		ActorID:    principal.ID,
-		Action:     "payment.resolve_payout",
-		TargetType: "payout",
+		Action:     auditx.ActionPaymentResolvePayout,
+		TargetType: auditx.TargetPayout,
 		TargetID:   req.GetPayoutId(),
 		Metadata:   map[string]string{"outcome": req.GetOutcome().String()},
 	}

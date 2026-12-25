@@ -237,6 +237,9 @@ func TestListRewardsOmitsVoid(t *testing.T) {
 		t.Fatalf("rows = %v, want one PENDING and one RELEASED and no VOID", rows)
 	}
 	for _, r := range rows {
+		if r.GetRewardReason() != referralv1.ReferralRewardReason_REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER {
+			t.Fatalf("reward_reason = %s, want INVITEE_FIRST_ORDER", r.GetRewardReason())
+		}
 		if r.GetAmount() != 10000 || r.GetReleaseAt() == nil {
 			t.Fatalf("row %v lacks amount or release_at", r)
 		}

@@ -1,10 +1,12 @@
+import { proto3 } from "@bufbuild/protobuf";
+import { ReviewSentiment } from "@fe-platform/contract/platform/ai/v1/ai_pb";
 import { render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { summarizeReviews } from "@/lib/gateway/ai";
-import { AiReviewSummary } from "./AiReviewSummary";
+import { AiReviewSummary, AiReviewSummaryCard } from "./AiReviewSummary";
 import { makeReviews } from "./domain/reviewFixtures";
 
 vi.mock("@/lib/gateway/ai", () => ({ summarizeReviews: vi.fn() }));
@@ -43,7 +45,7 @@ describe("AiReviewSummary", () => {
       summary: "Khách hài lòng.",
       pros: ["Giá tốt"],
       cons: ["Giao chậm"],
-      sentiment: "tích cực",
+      sentiment: ReviewSentiment.POSITIVE,
     });
     const reviews = makeReviews(2);
     render(
@@ -63,12 +65,48 @@ describe("AiReviewSummary", () => {
   });
 });
 
+describe("AiReviewSummary sentiment", () => {
+  const shown = (sentiment: number) => {
+    const { container, unmount } = render(
+      <AiReviewSummaryCard
+        summary={{ summary: "", pros: [], cons: [], sentiment }}
+      />,
+    );
+    const tag = container.querySelector("h3 span + span");
+    const result = { text: tag?.textContent, tone: tag?.className };
+    unmount();
+    return result;
+  };
+
+  it("has a Vietnamese label for every value of the contract", () => {
+    const values = proto3
+      .getEnumType(ReviewSentiment)
+      .values.filter((v) => v.no !== 0);
+    expect(
+      Object.fromEntries(values.map((v) => [v.localName, shown(v.no).text])),
+    ).toEqual({
+      POSITIVE: "Tích cực",
+      MIXED: "Trái chiều",
+      NEUTRAL: "Trung lập",
+      NEGATIVE: "Tiêu cực",
+    });
+    expect(new Set(values.map((v) => shown(v.no).tone)).size).toBe(
+      values.length,
+    );
+  });
+
+  it("shows no label without a sentiment or for a value it does not know", () => {
+    expect(shown(ReviewSentiment.UNSPECIFIED).text).toBeUndefined();
+    expect(shown(99).text).toBeUndefined();
+  });
+});
+
 describe("AiReviewSummary ai_interaction", () => {
   const summary = {
     summary: "Khách hài lòng.",
     pros: ["Giá tốt"],
     cons: [],
-    sentiment: "tích cực",
+    sentiment: ReviewSentiment.POSITIVE,
   };
 
   // Scenario: The summary card reports shown once

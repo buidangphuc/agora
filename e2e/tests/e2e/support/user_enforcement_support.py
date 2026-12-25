@@ -85,7 +85,9 @@ def register_user(role: str = "buyer", prefix: str = "ue") -> dict:
     """Register a fresh user and log in once. Returns username, password, id, token, refresh."""
     username = fake.unique_username(prefix)
     password = get_settings().seed_password
-    resp = call(REGISTER, {"username": username, "password": password, "role": role, **legal.versions()})
+    resp = call(
+        REGISTER, {"username": username, "password": password, "role": role, **legal.versions()}
+    )
     assert resp.status_code == 200, f"Register({role}) failed: {resp.status_code} {resp.text}"
     user = {"username": username, "password": password, "role": role}
     user.update(login(user))
@@ -101,7 +103,11 @@ def login(user: dict, password: str | None = None) -> dict:
     resp = login_raw(user["username"], password or user["password"])
     assert resp.status_code == 200, f"Login failed: {resp.status_code} {resp.text}"
     res = body_of(resp)
-    return {"id": user_id_of(res["token"]), "token": res["token"], "refresh": res.get("refreshToken", "")}
+    return {
+        "id": user_id_of(res["token"]),
+        "token": res["token"],
+        "refresh": res.get("refreshToken", ""),
+    }
 
 
 def login_raw(username: str, password: str) -> httpx.Response:
@@ -111,9 +117,24 @@ def login_raw(username: str, password: str) -> httpx.Response:
 def _psql(sql: str) -> None:
     container = os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
     proc = subprocess.run(
-        ["docker", "exec", "-i", container, "psql", "-U", "postgres", "-d", "identity_db",
-         "-v", "ON_ERROR_STOP=1", "-q"],
-        input=sql, capture_output=True, text=True, timeout=60,
+        [
+            "docker",
+            "exec",
+            "-i",
+            container,
+            "psql",
+            "-U",
+            "postgres",
+            "-d",
+            "identity_db",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-q",
+        ],
+        input=sql,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     assert proc.returncode == 0, f"identity_db update failed: {proc.stderr}"
 
@@ -223,14 +244,19 @@ class StatusEventTap:
 
         brokers = os.getenv("KAFKA_BROKERS", "localhost:19092")
         self._consumer = Consumer(
-            {"bootstrap.servers": brokers, "group.id": f"e2e-ue-{time.time_ns()}",
-             "enable.auto.commit": False}
+            {
+                "bootstrap.servers": brokers,
+                "group.id": f"e2e-ue-{time.time_ns()}",
+                "enable.auto.commit": False,
+            }
         )
         meta = self._consumer.list_topics(self.TOPIC, timeout=15)
         parts = list(meta.topics[self.TOPIC].partitions)
         assigns = []
         for p in parts:
-            _, high = self._consumer.get_watermark_offsets(TopicPartition(self.TOPIC, p), timeout=15)
+            _, high = self._consumer.get_watermark_offsets(
+                TopicPartition(self.TOPIC, p), timeout=15
+            )
             assigns.append(TopicPartition(self.TOPIC, p, high))
         self._consumer.assign(assigns)
         self.seen: list[dict] = []

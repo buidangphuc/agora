@@ -16,6 +16,7 @@ from recsys.load import redis_cache
 
 def main() -> int:
     settings = load_settings()
+    settings.validate_for_erasure()
     logging.basicConfig(
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",

@@ -76,7 +76,9 @@ SHALL serve the placement's default ranker and stamp the arm `<flag>:unassigned`
 
 A variant attachment MAY carry `ranking.model`; when it names an implemented ranking model, that model SHALL replace the
 placement's for that request. Every other attachment key SHALL be ignored, so an arm cannot change the candidate ladder,
-the generation, filters or feature-store use. An unimplemented model name SHALL be ignored and the default ranker used.
+the generation, filters or feature-store use. An attachment that is not a JSON object, or whose `ranking` does not name an
+implemented model, SHALL be rejected as a whole: the default ranker serves, the arm is `<flag>:unassigned`, and one warning is
+logged. So an experiment never reports a variant whose setting did not run.
 
 #### Scenario: The similarity arm changes the ranker segment
 
@@ -93,8 +95,14 @@ the generation, filters or feature-store use. An unimplemented model name SHALL 
 #### Scenario: An unknown ranking model in an attachment is ignored
 
 - **WHEN** a variant attachment is `{"ranking":{"model":"lambdamart"}}`
-- **THEN** the default ranker serves and the arm segment still names the variant
+- **THEN** the default ranker serves and the arm segment is `<flag>:unassigned`
 - **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_unknown_ranking_model_ignored`
+
+#### Scenario: An attachment without a known model is unassigned
+
+- **WHEN** Flipt answers a variant whose attachment is not JSON, is not an object, or has a `ranking` without a known model
+- **THEN** the assignment is `unassigned` and one warning `recs_arm.attachment_rejected` names the flag
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_an_attachment_without_a_known_model_is_rejected`
 
 ### Requirement: The experiment flags exist, switched off
 

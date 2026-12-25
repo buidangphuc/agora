@@ -21,7 +21,7 @@ type deletableUsers struct {
 	pending  time.Time
 }
 
-func (u *deletableUsers) ScheduleDeletion(ctx context.Context, userID, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
+func (u *deletableUsers) ScheduleDeletion(ctx context.Context, userID, _, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
 	sessions, err := u.sessions.ListSessions(ctx, userID)
 	if err != nil {
 		return store.DeletionSchedule{}, err

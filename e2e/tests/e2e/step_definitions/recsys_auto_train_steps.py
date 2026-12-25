@@ -108,6 +108,11 @@ def three_decided(world: World) -> None:
     seeded = _ctx(world).get("seeded", {})
     for model in RECSYS_MODELS:
         version = _newest(world, model)
-        assert int(version["version"]) != seeded.get(model), f"the job registered no new version of {model}"
+        assert int(version["version"]) != seeded.get(
+            model
+        ), f"the job registered no new version of {model}"
         tags = _registry(world).tags(version)
-        assert tags.get("gate.outcome") in ("promoted", "rejected"), f"{model} v{version['version']} tags: {tags}"
+        assert tags.get("gate.outcome") in (
+            "promoted",
+            "rejected",
+        ), f"{model} v{version['version']} tags: {tags}"

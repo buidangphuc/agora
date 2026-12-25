@@ -114,7 +114,7 @@ type pendingRepo struct {
 	eraseAfter time.Time
 }
 
-func (p *pendingRepo) ScheduleDeletion(_ context.Context, _, _ string, now time.Time, w time.Duration, _ store.EnqueueFn) (store.DeletionSchedule, error) {
+func (p *pendingRepo) ScheduleDeletion(_ context.Context, _, _, _ string, now time.Time, w time.Duration, _ store.EnqueueFn) (store.DeletionSchedule, error) {
 	p.eraseAfter = now.Add(w)
 	return store.DeletionSchedule{RequestedAt: now, EraseAfter: p.eraseAfter, Created: true}, nil
 }

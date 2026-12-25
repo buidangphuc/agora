@@ -65,9 +65,9 @@ def when_withdraw(ev, who):
     st.analytics_consent(users(ev)[who], False)
 
 
-def row(ev, name, idx, action):
+def row(ev, name, idx, event_type):
     return {
-        "action": action,
+        "event_type": event_type,
         "principal_id": users(ev)[name]["id"],
         "impression_id": (ev.vars.get("reply_lists", {}).get(name) or [replies(ev)[name]])[
             idx - 1
@@ -81,12 +81,12 @@ def row(ev, name, idx, action):
     )
 )
 def given_export_two_clicks(ev, a, b, name):
-    st.write_export([row(ev, name, int(a), "card_click"), row(ev, name, int(b), "card_click")])
+    st.write_export([row(ev, name, int(a), "click"), row(ev, name, int(b), "click")])
 
 
 @step(parsers.re(r'the export holds a card click on reply (?P<a>\d+) of "(?P<name>[^"]+)"'))
 def given_export_click(ev, a, name):
-    st.write_export([row(ev, name, int(a), "card_click")])
+    st.write_export([row(ev, name, int(a), "click")])
 
 
 @step(

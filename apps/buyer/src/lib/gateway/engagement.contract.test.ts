@@ -1,25 +1,33 @@
 import { Timestamp } from "@bufbuild/protobuf";
-import { createRouterTransport } from "@connectrpc/connect";
+import {
+  Code,
+  ConnectError,
+  type ConnectRouter,
+  type Interceptor,
+  createRouterTransport,
+} from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EngagementService } from "@fe-platform/contract/platform/engagement/v1/engagement_connect";
 import {
   AddToCollectionResponse,
+  AskQuestionResponse,
   CreateCollectionResponse,
   ListCollectionItemsResponse,
   ListCollectionsResponse,
   ListQuestionsByListingResponse,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
-const wire = vi.hoisted(() => ({ transport: {} as unknown }));
+const wire = vi.hoisted(() => ({ transport: (_: unknown): unknown => ({}) }));
 
 vi.mock("@connectrpc/connect-node", () => ({
-  createConnectTransport: () => wire.transport,
+  createConnectTransport: (options: unknown) => wire.transport(options),
 }));
 vi.mock("./session.js", () => ({ getToken: () => "test-token" }));
 
 import {
   addToCollection,
+  askQuestion,
   createCollection,
   listCollectionItems,
   listCollections,
@@ -28,10 +36,21 @@ import {
 
 const at = Timestamp.fromDate(new Date("2026-10-14T05:00:00.000Z"));
 const received: Record<string, unknown> = {};
+let answerAsk: (listingId: string, text: string) => AskQuestionResponse;
 
 beforeEach(() => {
   for (const key of Object.keys(received)) delete received[key];
-  wire.transport = createRouterTransport(({ service }) => {
+  answerAsk = (listingId, questionText) =>
+    new AskQuestionResponse({
+      question: {
+        id: "q9",
+        listingId,
+        userId: "u1",
+        questionText,
+        createdAt: at,
+      },
+    });
+  const routes = ({ service }: ConnectRouter) => {
     service(EngagementService, {
       createCollection: (req) => {
         received.create = req.name;
@@ -104,8 +123,20 @@ beforeEach(() => {
           ],
         });
       },
+      askQuestion: (req, context) => {
+        received.ask = {
+          listingId: req.listingId,
+          questionText: req.questionText,
+          authorization: context.requestHeader.get("authorization"),
+        };
+        return answerAsk(req.listingId, req.questionText);
+      },
     });
-  });
+  };
+  wire.transport = (options) =>
+    createRouterTransport(routes, {
+      transport: options as { interceptors?: Interceptor[] },
+    });
 });
 
 describe("collections over the generated contract", () => {
@@ -168,5 +199,37 @@ describe("questions over the generated contract", () => {
       },
     ]);
     expect(received.questions).toBe("l1");
+  });
+
+  it("askQuestion sends the listing and the text with the session token and maps the question", async () => {
+    await expect(askQuestion("l1", "Còn size M không?")).resolves.toEqual({
+      id: "q9",
+      listingId: "l1",
+      userId: "u1",
+      questionText: "Còn size M không?",
+      createdAt: "14/10/2026",
+      answers: [],
+    });
+    expect(received.ask).toEqual({
+      listingId: "l1",
+      questionText: "Còn size M không?",
+      authorization: "bearer test-token",
+    });
+  });
+
+  it("askQuestion fails when the answer holds no question", async () => {
+    answerAsk = () => new AskQuestionResponse();
+    await expect(askQuestion("l1", "Còn hàng không?")).rejects.toThrow(
+      "ask question failed",
+    );
+  });
+
+  it("askQuestion hands a refusal to the caller with its code", async () => {
+    answerAsk = () => {
+      throw new ConnectError("question is empty", Code.InvalidArgument);
+    };
+    await expect(askQuestion("l1", "")).rejects.toMatchObject({
+      code: Code.InvalidArgument,
+    });
   });
 });

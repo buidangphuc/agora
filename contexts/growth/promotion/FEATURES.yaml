@@ -8565,6 +8565,180 @@ features:
     status: not-testable
     notes: "VERIFIED BY contexts/growth/promotion/internal/consumer TestErasureOnlyFromIdentityEvents. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
 
+  - id: promotion.user-erasure.late-events-create-nothing
+    title: "PRO-10 Late events of an erased user create nothing"
+    persona: buyer
+    priority: P1
+    summary: "PRO-10 Late events of an erased user create nothing (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a `UserRegistered` or a referral verdict of a user arrives after the `UserErased` of that user, and a `UserRegistered` of another user follows"
+      - "Then the erased user has no usable voucher and no state row, also after the verdict timeout, no event is dead-lettered, and the other user gets the voucher"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestLateEventsOfAnErasedUserCreateNothing"
+        - "contexts/growth/promotion/internal/app/late_events_test.go::TestAppSkipsTheLateRegistrationOfAnErasedUserAndGoesOn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.event-and-erasure-overlap
+    title: "PRO-11 An event and the erasure of the same user overlap"
+    persona: buyer
+    priority: P1
+    summary: "PRO-11 An event and the erasure of the same user overlap (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a `UserRegistered` or a verdict is handled while the erasure of that user is not committed, or the erasure starts while the event is not committed"
+      - "Then the later one waits for the earlier one, and in the end the user has no usable voucher and no state row"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestALateEventDuringTheErasureCreatesNothing"
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestAnErasureDuringAnEventRemovesWhatTheEventStored"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.erasure-during-verdict-sweep
+    title: "PRO-12 An erasure during the verdict sweep leaves no usable voucher"
+    persona: buyer
+    priority: P1
+    summary: "PRO-12 An erasure during the verdict sweep leaves no usable voucher (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the verdict sweep has issued a voucher that is not committed and the erasure of that user starts"
+      - "Then the voucher is inactive and the state row is gone after both, and the other users of the sweep keep their vouchers"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestAnErasureDuringTheVerdictSweepLeavesNoUsableVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.remembered-by-keyed-hash
+    title: "PRO-13 An erased user is remembered by a keyed hash only"
+    persona: buyer
+    priority: P1
+    summary: "PRO-13 An erased user is remembered by a keyed hash only (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user is erased three times and the bookkeeping purge runs 20 years later"
+      - "Then `promotion_erased_users` holds one unchanged row with the HMAC of the id and no raw id"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestAnErasedUserIsRememberedByKeyedHashWithoutExpiry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.failed-erasure-remembers-nobody
+    title: "PRO-14 A failed erasure remembers nobody"
+    persona: buyer
+    priority: P1
+    summary: "PRO-14 A failed erasure remembers nobody (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the erasure transaction fails after the user was remembered"
+      - "Then `promotion_erased_users` has no row for the user and the event is retried"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestAFailedErasureRemembersNobody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.skipped-event-log
+    title: "PRO-15 A skipped event is logged without the user"
+    persona: buyer
+    priority: P1
+    summary: "PRO-15 A skipped event is logged without the user (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a late event of an erased user is skipped"
+      - "Then the log names the event type and contains neither the user id nor its hash"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestASkippedEventIsLoggedWithoutTheUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.key-is-required
+    title: "PRO-16 The key of the hash is required"
+    persona: buyer
+    priority: P1
+    summary: "PRO-16 The key of the hash is required (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When `promotion` starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod"
+      - "Then loading the settings fails and names the variable"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/config/erasure_secret_test.go::TestEmptyTombstoneSecretIsRefused"
+        - "contexts/growth/promotion/internal/config/erasure_secret_test.go::TestStrictEnvRequiresTombstoneSecret"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.call-of-an-erased-user
+    title: "PRO-17 A call with the token of an erased user is not found"
+    persona: buyer
+    priority: P1
+    summary: "PRO-17 A call with the token of an erased user is not found (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When an erased user, whose access token is still valid, creates a shop voucher, a flash sale or an ad campaign or subscribes to a plan, or `order` reserves a voucher for that user"
+      - "Then each call returns `NOT_FOUND` with `user not found` and no row holds the user id"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/app/erased_calls_test.go::TestCallsWithTheTokenOfAnErasedUserAreNotFoundAndStoreNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.call-and-erasure-overlap
+    title: "PRO-18 A call and the erasure of its user overlap"
+    persona: buyer
+    priority: P1
+    summary: "PRO-18 A call and the erasure of its user overlap (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one of these calls runs while the erasure of its user is not committed"
+      - "Then the call waits, is refused as erased and stores nothing, and the same call of another user succeeds"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/erased_calls_pg_test.go::TestACallDuringTheErasureOfItsUserStoresNothing"
+        - "contexts/growth/promotion/internal/store/erased_calls_pg_test.go::TestTheCallsWorkForAUserWhoIsNotErased"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.user-erasure.renewal-of-an-erased-seller
+    title: "PRO-19 The renewal sweep passes over an erased seller"
+    persona: buyer
+    priority: P1
+    summary: "PRO-19 The renewal sweep passes over an erased seller (change erased-users-late-events)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a seller is erased after the renewal sweep selected the subscription"
+      - "Then the sweep reports no error for that seller"
+    tags: [promotion, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/renewal_erased_test.go::TestTheRenewalSweepGoesOnWhenASellerWasErasedMeanwhile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.erasure-ends-an-auto-renewing-paid-plan-now
     title: "Erasure ends an auto-renewing paid plan now"
     persona: seller

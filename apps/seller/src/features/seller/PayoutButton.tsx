@@ -1,5 +1,6 @@
 "use client";
 
+import { PAYOUT_BANKS } from "@fe-platform/contract/views/payout-banks";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRef, useState } from "react";
 
@@ -13,7 +14,6 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { LinkButton } from "./LinkButton";
 import { requestPayoutAction } from "./actions";
 import {
-  PAYOUT_BANKS,
   type PayoutResult,
   accountNameError,
   accountNumberError,

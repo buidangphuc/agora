@@ -23,8 +23,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -51,8 +51,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -79,8 +79,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -107,8 +107,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -135,8 +135,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -163,8 +163,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -191,8 +191,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -219,8 +219,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -247,8 +247,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -275,8 +275,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -303,8 +303,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -331,8 +331,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -359,8 +359,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -387,8 +387,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -415,8 +415,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -443,8 +443,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -471,8 +471,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -499,8 +499,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -527,8 +527,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -555,8 +555,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -583,8 +583,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -611,8 +611,8 @@
     "itemListId": "home_feed",
     "itemListName": "Home feed",
     "eventGroupId": "group-1",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   },
   {
@@ -632,8 +632,8 @@
     "value": 180000,
     "transactionId": "transaction-1",
     "coupon": "SALE10",
-    "shippingTier": "express",
-    "paymentType": "cod",
+    "shippingTier": "STANDARD",
+    "paymentType": "COD",
     "gaClientId": "123456789.987654321"
   }
 ]

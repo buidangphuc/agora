@@ -129,10 +129,13 @@ function typedAmounts(seed: number, count: number): string[] {
   });
 }
 
-describe.each(Object.entries(senders))("%s", (_name, send) => {
+describe.each(Object.entries(senders))("%s", (name, send) => {
+  const [highest, over] = /listing|variant/.test(name)
+    ? ["1000000000000", "1000000000001"]
+    : ["9007199254740991", "9007199254740993"];
   beforeEach(resetRpc);
 
-  it.each(["500", "501", "29999", "29990001", "9007199254740991"])(
+  it.each(["500", "501", "29999", "29990001", highest])(
     "%s is sent unchanged",
     async (amount) => {
       expect(await send(amount)).toEqual({
@@ -143,7 +146,7 @@ describe.each(Object.entries(senders))("%s", (_name, send) => {
     },
   );
 
-  it.each(["500.4", "500.5", "29990.9", "9007199254740993"])(
+  it.each(["500.4", "500.5", "29990.9", over, "9007199254740993"])(
     "%s is refused with a message and nothing is sent",
     async (amount) => {
       const outcome = await send(amount);

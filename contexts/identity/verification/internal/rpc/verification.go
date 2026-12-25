@@ -213,8 +213,8 @@ func (h *Handler) GetKycDocumentUrl(ctx context.Context, req *verificationv1.Get
 	}
 	ev := auditx.Event{
 		ActorID:    p.ID,
-		Action:     "kyc.document_view",
-		TargetType: "kyc_submission",
+		Action:     auditx.ActionKycDocumentView,
+		TargetType: auditx.TargetKycSubmission,
 		TargetID:   sub.ID,
 		Metadata:   map[string]string{"user_id": sub.UserID, "index": strconv.Itoa(int(req.GetIndex()))},
 	}
@@ -275,8 +275,8 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	}
 	ev := auditx.Event{
 		ActorID:    p.ID,
-		Action:     "kyc.review",
-		TargetType: "kyc_submission",
+		Action:     auditx.ActionKycReview,
+		TargetType: auditx.TargetKycSubmission,
 		TargetID:   sub.ID,
 		Metadata:   map[string]string{"user_id": sub.UserID, "decision": decision, "reason_code": req.GetReasonCode()},
 	}

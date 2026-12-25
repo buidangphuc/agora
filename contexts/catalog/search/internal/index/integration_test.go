@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,28 +13,19 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index/indextest"
 )
 
-// Real-OpenSearch integration tests. They run only when OPENSEARCH_TEST_URL
-// points at a disposable cluster (a throwaway container, never a shared stack);
-// otherwise they skip, so `go test ./...` stays hermetic. Each test uses its own
+// Real-OpenSearch integration tests. indextest starts one throwaway container for
+// the test binary, or uses the disposable cluster it is given. Each test uses its own
 // uniquely named index and deletes it afterwards.
 
 var itCounter atomic.Int64
 
-func itURL(t *testing.T) string {
-	t.Helper()
-	u := os.Getenv("OPENSEARCH_TEST_URL")
-	if u == "" {
-		t.Skip("OPENSEARCH_TEST_URL not set; skipping real-OpenSearch test")
-	}
-	return strings.TrimRight(u, "/")
-}
-
 // itIndex returns a handle on a fresh, not yet created index, with cleanup.
 func itIndex(t *testing.T) (*index.OpenSearchIndex, string, string) {
 	t.Helper()
-	url := itURL(t)
+	url := indextest.URL(t)
 	name := fmt.Sprintf("it-srm-%d-%d", time.Now().UnixNano(), itCounter.Add(1))
 	idx, err := index.New(url, name)
 	if err != nil {
@@ -179,7 +169,7 @@ func TestIT_EnsureIndex_ExistingIndexGainsFieldsAndSecondCallIsNoop(t *testing.T
 func TestIT_EnsureIndex_ConcurrentCallsBothSucceed(t *testing.T) {
 	for _, existing := range []bool{false, true} {
 		t.Run(fmt.Sprintf("existing=%v", existing), func(t *testing.T) {
-			url := itURL(t)
+			url := indextest.URL(t)
 			a, _, name := itIndex(t)
 			if existing {
 				if code, body := osDo(t, http.MethodPut, url+"/"+name, `{}`); code != 200 {

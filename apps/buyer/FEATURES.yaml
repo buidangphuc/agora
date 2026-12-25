@@ -3367,6 +3367,40 @@ features:
         - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (ai UNAVAILABLE)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.review-summary-every-sentiment-has-a-vietnamese-label
+    title: "Every sentiment has a Vietnamese label"
+    persona: buyer
+    priority: P2
+    summary: "Every sentiment has a Vietnamese label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary is positive, mixed, neutral or negative"
+      - "Then the label is \"Tích cực\", \"Trái chiều\", \"Trung lập\" or \"Tiêu cực\", each in its own colour"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::has a Vietnamese label for every value of the contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.review-summary-an-unknown-sentiment-has-no-label
+    title: "An unknown sentiment has no label"
+    persona: buyer
+    priority: P2
+    summary: "An unknown sentiment has no label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary has no sentiment, or one that this build does not know"
+      - "Then the card shows no sentiment label"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::shows no label without a sentiment or for a value it does not know"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.a-slow-recommendation-call-does-not-block-the-page
     title: "A slow recommendation call does not block the page"
     persona: buyer
@@ -3968,6 +4002,24 @@ features:
       e2e scenarios "Filters are shareable URLs", "Active filters can be removed one by one", "Clear all filters",
       "Sort options match what the server honours" (frontend/search_facets.feature) and "Selecting a category navigates by URL"
       (frontend/shell.feature). "Changing a filter resets the page" and "Current category is announced" are unit-tested.
+
+  - id: discovery.filters-are-shareable-urls
+    title: "Filters are shareable URLs"
+    persona: guest
+    priority: P2
+    summary: "Filters are shareable URLs (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer selects the price bucket from 100000 to 500000 and sort \"price_asc\""
+      - "Then the URL contains `minPrice=100000&maxPrice=499999&sort=price_asc`, and opening that URL shows the same selected state"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::renders buckets as links with counts and keeps q and sort"
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::marks the active bucket and links back to the unfiltered URL"
+    notes: "typed-app-values (ui-discovery): VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.search-pagination
     title: Search results are paginated by URL
@@ -16139,13 +16191,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the gateway answers `FailedPrecondition` with a message naming open orders"
-      - "Then the modal shows \"Chưa thể xóa tài khoản: \" followed by that message, no pending panel appears and the account stays usable"
+      - "When the gateway answers `FailedPrecondition` with the reasons `OPEN_ORDERS`, `WALLET_BALANCE` and `PENDING_PAYOUTS`"
+      - "Then the modal shows \"Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.\" and no text of the server, no pending panel appears and the account stays usable"
     tags: [buyer, privacy]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps FailedPrecondition to prefix plus category"
+        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese"
         - "apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx::PV19 a blocker is shown with the prefix and the field is cleared"
         - "apps/buyer/src/features/privacy/DeletionCard.test.tsx::PV19 a refused request shows no pending panel"
       contract:
@@ -16154,6 +16206,60 @@ features:
         - "contexts/identity/identity/internal/upstream/obligations_test.go::TestObligationsClientMapsCountersAndUserID"
         - "contexts/ordering/order/internal/rpc/user_obligations_test.go::TestGetUserObligationsCounts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-reward-reason-label
+    title: "Typed values: The reward history is in Vietnamese"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The reward history is in Vietnamese (change typed-app-values)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When a buyer with a reward for a first order opens the referral page"
+      - "Then the entry is titled \"Bạn bè hoàn tất đơn hàng đầu tiên\", and one with an unknown reason \"Phần thưởng giới thiệu\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/referral.test.ts::S18 maps status and formats release_at as dd/MM/yyyy in Asia/Ho_Chi_Minh"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-facet-names
+    title: "Typed values: The filters show the names of the taxonomy"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The filters show the names of the taxonomy (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens the filters and picks a colour"
+      - "Then the bucket and the active filter read the label of the response, and every facet group has a Vietnamese title"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::renders one group per dynamic facet with counts, variant groups win over a same-named tag group"
+        - "apps/buyer/src/features/search/ActiveFilters.test.tsx::shows one removable chip per selected tag value and a clear-all link"
+        - "apps/buyer/src/features/search/domain/attributeLabels.contract.test.ts::all have a Vietnamese title, and no other group has one"
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_facet_groups_contract.py::test_the_facet_groups_are_the_list_the_buyer_app_names"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-price-bucket-without-bounds
+    title: "Typed values: A price bucket without bounds is not offered"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A price bucket without bounds is not offered (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When the response holds a price bucket with neither `price_from` nor `price_to`"
+      - "Then the page does not offer it, because its key is not a valid source of a price"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: privacy.ui.unit-pv20-obligation-service-outage-fails-closed
     title: "PV20 Obligation service outage fails closed"
@@ -16611,6 +16717,51 @@ features:
       unit:
         - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::accepted carries reply provenance"
         - "apps/buyer/src/features/assistant/actions.test.ts::passes the reply provenance through unchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-carries-the-placement-the-position-and-the-reply-id
+    title: "A card click carries the placement, the position and the reply id"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click carries the placement, the position and the reply id"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::each click on a card sends one select_item with the placement, position and reply id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-of-a-reply-without-an-id-carries-no-reply-id
+    title: "A card click of a reply without an id carries no reply id"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click of a reply without an id carries no reply id"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::a click on a card of a reply without an id carries no reply id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-sends-no-question-and-no-answer-text
+    title: "A card click sends no question and no answer text"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click sends no question and no answer text"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx::no beacon carries the prompt or the reply"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer-ai-surfaces-ui.copilot-events-carry-the-copilot-response-provenance

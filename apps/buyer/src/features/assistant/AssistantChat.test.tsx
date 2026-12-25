@@ -92,6 +92,13 @@ function impressionItems() {
     .flatMap(([, params]) => params?.items ?? []);
 }
 
+function clickedItems() {
+  return vi
+    .mocked(trackEcommerce)
+    .mock.calls.filter(([name]) => name === "select_item")
+    .map(([, params]) => params?.items);
+}
+
 async function ask(text: string) {
   fireEvent.change(screen.getByPlaceholderText(/Nhập câu hỏi/), {
     target: { value: text },
@@ -376,6 +383,58 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+describe("AssistantChatView card click", () => {
+  it("each click on a card sends one select_item with the placement, position and reply id", async () => {
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply(
+        [card("lst_1", "Tai nghe A"), card("lst_2", "Tai nghe B")],
+        "Gợi ý",
+        { requestId: "r1", modelVersion: "mock:v1" },
+      ),
+    );
+    render(<AssistantChat />);
+    await ask("q");
+    await screen.findByText("Tai nghe B");
+    expect(clickedItems()).toEqual([]);
+
+    const clicked = {
+      itemId: "lst_2",
+      index: 2,
+      itemListId: "assistant.suggestions",
+      placementId: "assistant.suggestions",
+      impressionId: "r1",
+      modelVersion: "mock:v1",
+    };
+    fireEvent.click(screen.getAllByRole("link", { name: "Xem Ngay" })[1]);
+    expect(clickedItems()).toEqual([[clicked]]);
+    fireEvent.click(screen.getAllByRole("link", { name: "Mua Ngay" })[1]);
+    expect(clickedItems()).toEqual([[clicked], [clicked]]);
+  });
+
+  it("a click on a card of a reply without an id carries no reply id", async () => {
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply([card("lst_1", "Tai nghe A")], "Gợi ý", {
+        requestId: "",
+        modelVersion: "",
+      }),
+    );
+    render(<AssistantChat />);
+    await ask("q");
+    await screen.findByText("Tai nghe A");
+    fireEvent.click(screen.getByRole("link", { name: "Xem Ngay" }));
+    expect(clickedItems()).toEqual([
+      [
+        {
+          itemId: "lst_1",
+          index: 1,
+          itemListId: "assistant.suggestions",
+          placementId: "assistant.suggestions",
+        },
+      ],
+    ]);
+  });
+});
 
 describe("AssistantChatView buyer feedback", () => {
   beforeEach(() => {

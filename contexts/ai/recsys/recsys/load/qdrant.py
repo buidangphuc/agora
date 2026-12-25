@@ -259,6 +259,13 @@ def load_vectors(
     return {"items": n_items, "users": n_users, "legacy_migrated": sum(migrated)}
 
 
+def delete_users(settings, model_version: str, user_keys: list[str], client) -> None:
+    client.delete(
+        collection_name=generation_collection(settings.qdrant_user_collection, model_version),
+        points_selector=[point_id(user_key) for user_key in user_keys],
+    )
+
+
 def generation_present(settings, generation: str, client=None) -> bool:
     """True when both of the generation's collections exist."""
     if client is None:

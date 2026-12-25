@@ -164,6 +164,13 @@ def load_legacy_cache(
     pipe.execute()
 
 
+def delete_users(settings, model_version: str, user_keys: list[str], client) -> None:
+    pipe = client.pipeline()
+    for user_key in user_keys:
+        pipe.delete(settings.gen_user_key(model_version, user_key), settings.user_cache_key(user_key))
+    pipe.execute()
+
+
 def load_ranker(settings, model_version: str, artifact: dict, client=None) -> str:
     """Write the generation's GBDT ranker artifact (JSON) with the generation's TTL. Invisible until the
     pointer moves, deleted with the generation. Returns the key."""

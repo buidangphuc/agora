@@ -2,10 +2,10 @@ package analytics
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 
 	"github.com/apache/arrow-go/v18/arrow"
 	"github.com/apache/arrow-go/v18/arrow/array"
@@ -16,25 +16,23 @@ import (
 
 type ParquetDir string
 
+const (
+	exportFile         = "tracking_events.parquet"
+	assistantPlacement = "assistant.suggestions"
+)
+
+var exportColumns = []string{"event_type", "principal_id", "placement_id", "impression_id"}
+
 func (d ParquetDir) Events(ctx context.Context) ([]Event, error) {
-	entries, err := os.ReadDir(string(d))
-	if err != nil {
+	if _, err := os.Stat(string(d)); err != nil {
 		return nil, err
 	}
-	var names []string
-	for _, e := range entries {
-		if !e.IsDir() && filepath.Ext(e.Name()) == ".parquet" {
-			names = append(names, e.Name())
-		}
+	out, err := readFile(ctx, filepath.Join(string(d), exportFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
 	}
-	sort.Strings(names)
-	var out []Event
-	for _, n := range names {
-		evs, err := readFile(ctx, filepath.Join(string(d), n))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", n, err)
-		}
-		out = append(out, evs...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", exportFile, err)
 	}
 	return out, nil
 }
@@ -49,27 +47,46 @@ func readFile(ctx context.Context, path string) ([]Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	tbl, err := fr.ReadTable(ctx)
+	indices := make([]int, len(exportColumns))
+	for i, n := range exportColumns {
+		if indices[i] = rdr.MetaData().Schema.ColumnIndexByName(n); indices[i] < 0 {
+			return nil, fmt.Errorf("missing column %s", n)
+		}
+	}
+	groups := make([]int, rdr.NumRowGroups())
+	for i := range groups {
+		groups[i] = i
+	}
+	tbl, err := fr.ReadRowGroups(ctx, indices, groups)
 	if err != nil {
 		return nil, err
 	}
 	defer tbl.Release()
-	cols := map[string]*arrow.Chunked{}
+	rows := int(tbl.NumRows())
+	cells := map[string][]string{}
 	for i, f := range tbl.Schema().Fields() {
-		cols[f.Name] = tbl.Column(i).Data()
+		cells[f.Name] = flatten(tbl.Column(i).Data(), rows)
 	}
-	for _, n := range []string{"action", "principal_id", "impression_id"} {
-		if cols[n] == nil {
-			return nil, fmt.Errorf("missing column %s", n)
+	var out []Event
+	for i := range rows {
+		if action := actionOf(cells["event_type"][i], cells["placement_id"][i]); action != "" {
+			out = append(out, Event{Action: action, PrincipalID: cells["principal_id"][i], ImpressionID: cells["impression_id"][i]})
 		}
 	}
-	rows := int(tbl.NumRows())
-	action, principal, impression := flatten(cols["action"], rows), flatten(cols["principal_id"], rows), flatten(cols["impression_id"], rows)
-	out := make([]Event, 0, rows)
-	for i := range rows {
-		out = append(out, Event{Action: action[i], PrincipalID: principal[i], ImpressionID: impression[i]})
-	}
 	return out, nil
+}
+
+func actionOf(eventType, placement string) string {
+	switch {
+	case eventType == "impression" && placement == assistantPlacement:
+		return "impression"
+	case eventType == "click" && placement == assistantPlacement:
+		return "card_click"
+	case eventType == "add_to_cart":
+		return "add_to_cart"
+	default:
+		return ""
+	}
 }
 
 func flatten(c *arrow.Chunked, rows int) []string {

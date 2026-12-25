@@ -37,7 +37,15 @@ def scopes_of(token: str) -> list[str]:
 
 
 def create_listing(token: str) -> httpx.Response:
-    body = {"listing": {"title": f"so e2e {time.time_ns()}", "categoryId": "cat-laptop", "price": 100000,
-                        "stock": 1, "status": "LISTING_STATUS_PUBLISHED", "currency": "VND",
-                        "description": "seller onboarding e2e"}}
+    body = {
+        "listing": {
+            "title": f"so e2e {time.time_ns()}",
+            "categoryId": "cat-laptop",
+            "price": 100000,
+            "stock": 1,
+            "status": "LISTING_STATUS_PUBLISHED",
+            "currency": "VND",
+            "description": "seller onboarding e2e",
+        }
+    }
     return ue.call(CREATE_LISTING, body, token)

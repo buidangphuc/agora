@@ -52,8 +52,9 @@ class AdminVouchersPage(BasePage):
 
     @property
     def dialog(self) -> Locator:
-        return self.page.get_by_role("dialog").filter(has_not_text=re.compile("Cookie preferences|Tùy chọn cookie"))
-
+        return self.page.get_by_role("dialog").filter(
+            has_not_text=re.compile("Cookie preferences|Tùy chọn cookie")
+        )
 
     def text(self, message: str) -> Locator:
         return self.page.get_by_text(SPEC_MESSAGES.get(message, message), exact=False)

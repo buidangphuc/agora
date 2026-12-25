@@ -47,7 +47,7 @@ func (h *AuthHandler) WithPasswordResets(r *identity.PasswordResets) *AuthHandle
 func (h *AuthHandler) Register(ctx context.Context, req *identityv1.RegisterRequest) (*identityv1.RegisterResponse, error) {
 	res, err := h.svc.RegisterWithEmail(withClient(ctx), req.GetUsername(), req.GetPassword(), req.GetRole(), req.GetReferralCode(), req.GetTermsVersion(), req.GetPrivacyVersion(), req.GetEmail())
 	if err != nil {
-		return nil, h.fieldErr(ctx, err)
+		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.RegisterResponse{Result: toResult(res)}, nil
 }

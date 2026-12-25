@@ -71,7 +71,7 @@ func (s *Handler) GetRecommendationPerformance(ctx context.Context, req *analyti
 			order = append(order, d.PlacementID)
 		}
 		total[d.PlacementID] += d.Impressions
-		if d.ModelVersion == query.FallbackModelVersion {
+		if query.ServedByFallback(d.ModelVersion) {
 			fallback[d.PlacementID] += d.Impressions
 		}
 	}

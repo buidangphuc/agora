@@ -1434,7 +1434,7 @@ class MarketplaceSeeder:
                 "itemListId": f"list-{item['category_id']}",
                 "itemListName": f"Danh Mục {item['category_id']}",
                 "eventGroupId": event_group_id,
-                "shippingTier": "SPX_STANDARD",
+                "shippingTier": "STANDARD",
                 "paymentType": "COD",
                 "properties": {
                     "seller_id": item["seller_id"],
