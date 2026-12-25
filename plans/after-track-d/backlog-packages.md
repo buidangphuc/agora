@@ -1484,11 +1484,11 @@ Size M, value high. Covers N-28.
 
 - `users.phone` exists and is required; `email` is optional and has a verified date.
 - The username is also the public display name.
-- The password reset of wave 4 (PR 173) finds the account only in `CreateResetMail` (`WHERE username = $1`), from `RequestPasswordResetRequest.username`. Keep its answer: the same for every input, given before any lookup.
+- The password reset of wave 4 (PR 173, merged) finds the account only in `CreateResetMail` (`WHERE username = $1`), from `RequestPasswordResetRequest.username`. Keep its answer: the same for every input, given before any lookup.
 
 **Open for the design.** One spelling of a phone number, uniqueness of phone and verified email, whether an unverified email may log in, a separate display name, accounts of admins and labelers.
 
-**Depends on.** PR 173
+**Depends on.** Nothing open. T3 of wave 5 changes the same login: design both together (plan.md, notes before wave 5)
 
 **Touches.** contracts, contexts/identity/identity, edge/gateway, the three apps, e2e, tools/seed
 

@@ -56,7 +56,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | K16 | Addresses use administrative units, not free text | L | high | next | N-25 |
 | K17 | The rest of the closed value lists: KYC document type, reasons, wallet entries, voucher codes, plan limits | M | high | next | N-26 |
 | K18 | Variant colour and size come from a list | L | high | next | N-27 |
-| K19 | Login by phone number or email instead of a username | M | high | after wave 4 | N-28 |
+| K19 | Login by phone number or email instead of a username | M | high | with wave 5 | N-28 |
 | V5 | E2e runs on released images; a machine builds only the unit that is changed | L | high | after A5 | N-29 |
 | V6 | Leftovers of the test rework | S | medium | next | N-30 |
 | K20 | The assistant reads budgets and sizes correctly | S | low | 12 | N-31 |
