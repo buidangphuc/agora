@@ -54,7 +54,7 @@ func seedReportRow(t *testing.T, pool *pgxpool.Pool, r store.Report) {
 		r.TargetType = "LISTING"
 	}
 	if r.ReasonCode == "" {
-		r.ReasonCode = "SPAM"
+		r.ReasonCode = "scam"
 	}
 	if r.Status == "" {
 		r.Status = store.ReportStatusOpen
@@ -80,7 +80,7 @@ func forEachReportRepo(t *testing.T, fn func(t *testing.T, f reportFixture)) {
 }
 
 func newReport(reporter, target string) store.Report {
-	return store.Report{TargetType: "LISTING", TargetID: target, ReasonCode: "SPAM", Note: "n", ReporterID: reporter}
+	return store.Report{TargetType: "LISTING", TargetID: target, ReasonCode: "scam", Note: "n", ReporterID: reporter}
 }
 
 func mustCreate(t *testing.T, repo store.ReportRepository, r store.Report) store.Report {
@@ -388,7 +388,7 @@ func sweepClock() (now, cutoff time.Time) {
 
 func closedReport(id string, resolvedAt time.Time) store.Report {
 	return store.Report{
-		ID: id, TargetID: "L1", ReasonCode: "SPAM", Note: "my phone 0900", ReporterID: "u-" + id,
+		ID: id, TargetID: "L1", ReasonCode: "scam", Note: "my phone 0900", ReporterID: "u-" + id,
 		Status: store.ReportStatusActioned, CreatedAt: resolvedAt.Add(-time.Hour), ResolvedAt: &resolvedAt,
 		ResolvedBy: "adm-1", ResolutionNote: "removed",
 	}
@@ -414,7 +414,7 @@ func TestSweepPseudonymisesOldClosedReports(t *testing.T) {
 		if got.ReporterID != "redacted" || got.Note != "" {
 			t.Fatalf("reporter=%q note=%q, want redacted and empty", got.ReporterID, got.Note)
 		}
-		if got.Status != store.ReportStatusActioned || got.TargetID != "L1" || got.ReasonCode != "SPAM" ||
+		if got.Status != store.ReportStatusActioned || got.TargetID != "L1" || got.ReasonCode != "scam" ||
 			got.ResolutionNote != "removed" || got.ResolvedAt == nil || !got.ResolvedAt.Equal(resolved) {
 			t.Fatalf("non-personal fields changed: %+v", got)
 		}

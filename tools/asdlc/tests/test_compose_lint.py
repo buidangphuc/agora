@@ -82,6 +82,15 @@ def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
         assert {"**/node_modules", "**/.next", "**/.env*"} <= set(denied)
 
 
+def test_images_that_read_the_variant_options_get_the_list():
+    folder = "contracts/variant-options"
+    for app in ("buyer", "seller"):
+        assert f"!{folder}" in (ROOT / f"apps/{app}/Dockerfile.dockerignore").read_text().split()
+        build = (ROOT / f"apps/{app}/Dockerfile").read_text().split("npm run build")[0]
+        assert f"COPY {folder} ./{folder}\n" in build
+    assert f"!{folder}" in (ROOT / "infra/docker/go.Dockerfile.dockerignore").read_text().split()
+
+
 def test_recsys_image_has_its_own_ignore_list():
     assert not (ROOT / ".dockerignore").exists()
     lines = (ROOT / "contexts/ai/recsys/Dockerfile.dockerignore").read_text().splitlines()

@@ -245,10 +245,31 @@ message GetEntitlementsRequest {
   string seller_id = 1;
 }
 
+enum PlanAnalytics {
+  PLAN_ANALYTICS_UNSPECIFIED = 0;
+  PLAN_ANALYTICS_BASIC = 1;
+  PLAN_ANALYTICS_ADVANCED = 2;
+}
+
+// How many the plan allows. count is 0 when unlimited is true.
+message PlanAllowance {
+  bool unlimited = 1;
+  int64 count = 2;
+}
+
+message PlanLimits {
+  PlanAllowance max_listings = 1;
+  PlanAllowance featured_listings = 2;
+  PlanAnalytics analytics = 3;
+  bool priority_support = 4;
+}
+
 message GetEntitlementsResponse {
   PlanTier plan = 1;
-  // Entitlement limits keyed by feature (e.g. "max_listings" -> "500").
-  map<string, string> limits = 2;
+  // Never set: use plan_limits.
+  map<string, string> limits = 2 [deprecated = true];
+  // Always set, with both allowances.
+  PlanLimits plan_limits = 3;
 }
 
 enum VoucherKind {
@@ -345,6 +366,7 @@ message UpdateVoucherResponse {
 // Admin-only (`admin`/`promotion.admin`) like the existing fields. owner_user_id and kind are server-owned:
 // they are never settable through Create or Update.
 message CreateVoucherRequest {
+  // Trimmed and stored in upper case; every lookup by code does the same.
   string code = 1;
   VoucherScope scope = 2;
   DiscountType discount_type = 3;

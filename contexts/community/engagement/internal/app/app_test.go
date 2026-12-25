@@ -302,8 +302,8 @@ func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
 		}
 	}
 	v, dirty := schemaVersion(t, url)
-	if want := embeddedMigrationCount(t); dirty || v != want || v != 1 {
-		t.Fatalf("schema version = %d dirty=%v, want 1 clean (embedded files: %d)", v, dirty, want)
+	if want := embeddedMigrationCount(t); dirty || v != want {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, want)
 	}
 }
 
@@ -317,8 +317,8 @@ func TestMigrateUpTwiceIsNoOp(t *testing.T) {
 	if err := app.Migrate(context.Background(), ms); err != nil {
 		t.Fatalf("second Migrate: %v", err)
 	}
-	if v, dirty := schemaVersion(t, url); dirty || v != 1 {
-		t.Fatalf("version after rerun = %d dirty=%v, want 1 clean", v, dirty)
+	if v, dirty := schemaVersion(t, url); dirty || v != embeddedMigrationCount(t) {
+		t.Fatalf("version after rerun = %d dirty=%v, want %d clean", v, dirty, embeddedMigrationCount(t))
 	}
 }
 

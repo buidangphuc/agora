@@ -51,7 +51,7 @@ verify_seller() { # token -> KYC verified through the real RPC sequence, idempot
   path_q="$(echo "$url" | sed -E 's#^[a-z]+://[^/]+(/.*)$#\1#')"
   curl -s -o /dev/null -X PUT -H "Host: $host" -H 'Content-Type: image/jpeg' --data-binary "$body" "$S3_ENDPOINT$path_q"
   sub="$(curl -s "$VSVC/SubmitKyc" -H 'Content-Type: application/json' -H "Authorization: bearer $token" \
-    -d "{\"docType\":\"national_id\",\"docRef\":\"$ref\"}" | json_field id)"
+    -d "{\"documentType\":\"KYC_DOCUMENT_TYPE_NATIONAL_ID\",\"docRef\":\"$ref\"}" | json_field id)"
   [ -z "$sub" ] && { echo "! SubmitKyc failed"; return 1; }
   curl -s -o /dev/null "$VSVC/ReviewKyc" -H 'Content-Type: application/json' -H "Authorization: bearer $ADMIN_TOKEN" \
     -d "{\"id\":\"$sub\",\"decision\":\"approve\"}"

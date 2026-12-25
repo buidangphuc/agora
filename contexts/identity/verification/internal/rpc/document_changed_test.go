@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/verification"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
@@ -58,10 +59,10 @@ func TestReplacedDocumentCanOnlyBeRejected(t *testing.T) {
 	if r != nil {
 		t.Fatalf("response = %v, want no URL", r)
 	}
-	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", ""))
+	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", 0))
 	e.wantPendingWithoutReviewEvent()
 
-	if err := e.review(admin("adm"), id, "reject", "document_mismatch"); err != nil {
+	if err := e.review(admin("adm"), id, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_MISMATCH); err != nil {
 		t.Fatalf("reject: %v", err)
 	}
 	if got := e.status(buyer("seller_1"), "").GetStatus(); got != stRejected {
@@ -78,9 +79,9 @@ func TestMissingDocumentCanOnlyBeRejected(t *testing.T) {
 
 	_, err := e.docURL(admin("adm"), id, 0)
 	wantDocumentChanged(t, err)
-	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", ""))
+	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", 0))
 	e.wantPendingWithoutReviewEvent()
-	if err := e.review(admin("adm"), id, "reject", "document_unreadable"); err != nil {
+	if err := e.review(admin("adm"), id, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_UNREADABLE); err != nil {
 		t.Fatalf("reject: %v", err)
 	}
 }
@@ -97,7 +98,7 @@ func TestOneReplacedDocumentOfThreeRefusesTheApproval(t *testing.T) {
 	}
 	_, err := e.docURL(admin("adm"), id, 2)
 	wantDocumentChanged(t, err)
-	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", ""))
+	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", 0))
 	e.wantPendingWithoutReviewEvent()
 }
 
@@ -106,9 +107,9 @@ func TestStorageOutageRefusesTheApprovalAndNotTheRejection(t *testing.T) {
 	id, _ := e.submit(buyer("seller_1"), 1)
 	e.objs.SetError(errStorageDown)
 
-	wantInternal(t, e.review(admin("adm"), id, "approve", ""))
+	wantInternal(t, e.review(admin("adm"), id, "approve", 0))
 	e.wantPendingWithoutReviewEvent()
-	if err := e.review(admin("adm"), id, "reject", "document_unreadable"); err != nil {
+	if err := e.review(admin("adm"), id, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_UNREADABLE); err != nil {
 		t.Fatalf("reject during the outage: %v", err)
 	}
 }
@@ -135,7 +136,7 @@ func TestDocumentReplacedWhileTheAuditIsWrittenIsNotApproved(t *testing.T) {
 	id, refs := e.submit(buyer("seller_1"), 1)
 	ref = refs[0]
 
-	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", ""))
+	wantDocumentChanged(t, e.review(admin("adm"), id, "approve", 0))
 	if got := e.status(buyer("seller_1"), "").GetStatus(); got != stPending {
 		t.Fatalf("status = %v, want PENDING", got)
 	}

@@ -56,20 +56,24 @@ func startSubscriptions(t *testing.T, f *fakeSubscriptions) listing.Entitlements
 	return listing.NewGRPCEntitlements(promotionv1.NewSubscriptionServiceClient(conn))
 }
 
-func limits(kv map[string]string) *promotionv1.GetEntitlementsResponse {
-	return &promotionv1.GetEntitlementsResponse{Plan: promotionv1.PlanTier_PLAN_TIER_FREE, Limits: kv}
+func limits(l *promotionv1.PlanLimits) *promotionv1.GetEntitlementsResponse {
+	return &promotionv1.GetEntitlementsResponse{Plan: promotionv1.PlanTier_PLAN_TIER_FREE, PlanLimits: l}
 }
+
+func count(n int64) *promotionv1.PlanAllowance { return &promotionv1.PlanAllowance{Count: n} }
 
 func TestEntitlementsAdapterParsesLimits(t *testing.T) {
 	cases := []struct {
 		name         string
-		limits       map[string]string
+		limits       *promotionv1.PlanLimits
 		wantMax      int64
 		wantFeatured int64
 	}{
-		{"finite", map[string]string{"max_listings": "10", "featured_listings": "3"}, 10, 3},
-		{"unlimited is -1", map[string]string{"max_listings": "-1", "featured_listings": "-1"}, -1, -1},
-		{"zero cap", map[string]string{"max_listings": "0", "featured_listings": "0"}, 0, 0},
+		{"finite", &promotionv1.PlanLimits{MaxListings: count(10), FeaturedListings: count(3)}, 10, 3},
+		{"unlimited", &promotionv1.PlanLimits{
+			MaxListings: &promotionv1.PlanAllowance{Unlimited: true}, FeaturedListings: &promotionv1.PlanAllowance{Unlimited: true, Count: 7},
+		}, -1, -1},
+		{"zero cap", &promotionv1.PlanLimits{MaxListings: count(0), FeaturedListings: count(0)}, 0, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,15 +94,12 @@ func TestEntitlementsAdapterParsesLimits(t *testing.T) {
 }
 
 func TestCreateFailsClosedOnMalformedLimits(t *testing.T) {
-	cases := map[string]map[string]string{
-		"missing max_listings key":  {"featured_listings": "3"},
-		"missing featured_listings": {"max_listings": "10"},
-		"cap below -1":              {"max_listings": "-2", "featured_listings": "3"},
-		"featured below -1":         {"max_listings": "10", "featured_listings": "-2"},
-		"empty limits":              {},
-		"non-integer value":         {"max_listings": "abc", "featured_listings": "3"},
-		"blank value":               {"max_listings": " ", "featured_listings": "3"},
-		"decimal value":             {"max_listings": "1.5", "featured_listings": "3"},
+	cases := map[string]*promotionv1.PlanLimits{
+		"no limits":                 nil,
+		"missing max_listings":      {FeaturedListings: count(3)},
+		"missing featured_listings": {MaxListings: count(10)},
+		"negative cap":              {MaxListings: count(-1), FeaturedListings: count(3)},
+		"negative featured":         {MaxListings: count(10), FeaturedListings: count(-1)},
 	}
 	for name, kv := range cases {
 		t.Run(name, func(t *testing.T) {

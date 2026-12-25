@@ -10,14 +10,16 @@ import (
 
 	"github.com/google/uuid"
 
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
 
 var (
 	ErrInvalidReportTarget    = errors.New("target_id must be a listing uuid")
-	ErrInvalidReportReason    = errors.New("invalid reason_code")
+	ErrInvalidReportReason    = errors.New("reason is unknown or not a report reason")
 	ErrReportNoteTooLong      = errors.New("note must be at most 500 characters")
 	ErrOwnListing             = errors.New("cannot report your own listing")
 	ErrReportCapReached       = store.ErrReportCapReached
@@ -32,9 +34,9 @@ const (
 	maxReportNoteRunes = 500
 )
 
-var validReportReasons = map[string]bool{
-	"prohibited_item": true, "counterfeit": true, "scam": true,
-	"misleading": true, "inappropriate": true, "other": true,
+func reportable(reasonCode string) bool {
+	reason, known := enumtext.Parse[listingv1.ModerationReason](reasonCode)
+	return known && reason != listingv1.ModerationReason_MODERATION_REASON_DUPLICATE && reason != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT
 }
 
 type ReportService struct {
@@ -54,7 +56,7 @@ func (s *ReportService) CreateReport(ctx context.Context, reporterID, targetID, 
 	if _, err := uuid.Parse(targetID); err != nil {
 		return store.Report{}, ErrInvalidReportTarget
 	}
-	if !validReportReasons[reasonCode] {
+	if !reportable(reasonCode) {
 		return store.Report{}, ErrInvalidReportReason
 	}
 	note = strings.TrimSpace(note)

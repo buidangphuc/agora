@@ -19,6 +19,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // ErrStatusLocked: the listing is BANNED or HELD; seller writes and deletes are
@@ -263,6 +264,10 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 	if err := validateCreate(l); err != nil {
 		return store.Listing{}, err
 	}
+	l, err := withVariantOptions(l)
+	if err != nil {
+		return store.Listing{}, err
+	}
 	l.ID = uuid.NewString()
 	l.SellerID = ownerID
 	l.Status = createStatus(l.Status)
@@ -290,6 +295,10 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 		return store.Listing{}, ErrForbidden
 	}
 	if err := validateUpdate(l); err != nil {
+		return store.Listing{}, err
+	}
+	l, err = withVariantOptions(l)
+	if err != nil {
 		return store.Listing{}, err
 	}
 	if isAdmin && isLockedStatus(existing.Status) && (l.StockDelta != 0 || len(l.VariantStockDeltas) > 0) {
@@ -481,12 +490,12 @@ func (s *ListingService) applyScreen(ctx context.Context, l *store.Listing) {
 	}
 }
 
-func (s *ListingService) screen(ctx context.Context, l store.Listing) (string, []string) {
+func (s *ListingService) screen(ctx context.Context, l store.Listing) (string, []store.ScreenFlag) {
 	if s.kw != nil {
 		if hits := s.kw.Match(l.Title + "\n" + l.Description); len(hits) > 0 {
-			flags := make([]string, 0, len(hits))
+			flags := make([]store.ScreenFlag, 0, len(hits))
 			for _, h := range hits {
-				flags = append(flags, "keyword:"+h)
+				flags = append(flags, store.ScreenFlag{Keyword: h})
 			}
 			return "pending_review", flags
 		}
@@ -500,11 +509,14 @@ func (s *ListingService) screen(ctx context.Context, l store.Listing) (string, [
 		return "pending_review", nil
 	}
 	if res.GetVerdict() == aiv1.ScreenVerdict_SCREEN_VERDICT_ALLOW {
-		return "published", []string{}
+		return "published", []store.ScreenFlag{}
 	}
-	var flags []string
-	for _, lb := range res.GetLabels() {
-		flags = append(flags, "ai:"+lb)
+	var flags []store.ScreenFlag
+	for _, reason := range res.GetReasons() {
+		flags = append(flags, store.ScreenFlag{Reason: enumtext.Of(reason)})
+	}
+	if res.GetUnreadable() {
+		flags = append(flags, store.ScreenFlag{Unreadable: true})
 	}
 	return "pending_review", flags
 }

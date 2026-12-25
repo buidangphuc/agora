@@ -8,7 +8,7 @@ export function jwt(
   } = {},
 ): string {
   const enc = (o: object) =>
-    btoa(JSON.stringify(o))
+    btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))))
       .replace(/=+$/, "")
       .replace(/\+/g, "-")
       .replace(/\//g, "_");

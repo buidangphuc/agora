@@ -5,11 +5,19 @@ import {
   type Listing,
   ListingStatus,
 } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { imageUrl } from "@fe-platform/contract/views/image-url";
+import { mapListing } from "@fe-platform/contract/views/listings";
 import { notFound } from "next/navigation";
 import { createGatewayClients } from "./clients";
 
 import { formatPrice } from "../domain/money";
 import { getToken } from "./session";
+
+const MEDIA_BASE_URL =
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL ||
+  "http://localhost:9000/listing-images";
+
+const imageUrlOf = (key: string) => imageUrl(MEDIA_BASE_URL, key);
 
 export type Clients = ReturnType<typeof createGatewayClients>;
 
@@ -27,6 +35,7 @@ export type ProductView = {
   price: string;
   published: boolean;
   stock: number;
+  imageUrl?: string;
   variants: VariantView[];
 };
 
@@ -38,6 +47,7 @@ export function toProductView(l: Listing): ProductView {
     price: formatPrice(l.price, l.currency),
     published: l.status === ListingStatus.PUBLISHED,
     stock: l.stock ?? 0,
+    imageUrl: mapListing(l, imageUrlOf).imageUrl,
     variants: (l.variants ?? []).map((v) => ({
       id: v.id,
       name: v.name,

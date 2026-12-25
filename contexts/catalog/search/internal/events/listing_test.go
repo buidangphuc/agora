@@ -340,10 +340,8 @@ func rec(v []byte) consume.Record { return consume.Record{Value: v} }
 
 func classified() *taxonomy.MockClassifier {
 	return &taxonomy.MockClassifier{Result: taxonomy.Classification{
-		FacetTags: []string{"connectivity:bluetooth-5-3"},
-		SKUs: []index.SkuDoc{
-			{VariantID: "v1", Stock: 3, InStock: true, Attrs: []string{"color:xanh-navy", "capacity:512gb"}},
-		},
+		FacetTags:   []string{"connectivity:bluetooth-5-3"},
+		VariantTags: map[string][]string{"v1": {"capacity:512gb"}},
 	}}
 }
 
@@ -370,7 +368,7 @@ func TestListingEventHandler_IndexesClassifiedTagsAndSkus(t *testing.T) {
 		t.Errorf("classifier input = %+v", cls.Calls)
 	}
 	d := idx.lastUpsertDoc
-	if len(d.FacetTags) != 1 || d.FacetTags[0] != "connectivity:bluetooth-5-3" || len(d.SKUs) != 1 || d.SKUs[0].Attrs[0] != "color:xanh-navy" || d.TagsPending {
+	if len(d.FacetTags) != 1 || d.FacetTags[0] != "connectivity:bluetooth-5-3" || len(d.SKUs) != 1 || d.SKUs[0].Attrs[0] != "capacity:512gb" || d.TagsPending {
 		t.Errorf("doc = %+v", d)
 	}
 }

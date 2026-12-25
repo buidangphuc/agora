@@ -55,7 +55,7 @@ SELLERS_DATA = [
         "shop_name": "Điện Máy Xanh Official Store",
         "email": "dienmayxanh@official.vn",
         "category": "cat-appliances",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_dmx_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_dmx_license.pdf"},
     },
     {
         "id": "seller-coolmate",
@@ -64,7 +64,7 @@ SELLERS_DATA = [
         "shop_name": "Coolmate Official Store",
         "email": "support@coolmate.me",
         "category": "cat-fashion",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_coolmate_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_coolmate_license.pdf"},
     },
     {
         "id": "seller-anker",
@@ -73,7 +73,7 @@ SELLERS_DATA = [
         "shop_name": "Anker Flagship Store VN",
         "email": "anker.flagship@anker.vn",
         "category": "cat-electronics",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_anker_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_anker_license.pdf"},
     },
     {
         "id": "seller-locknlock",
@@ -82,7 +82,7 @@ SELLERS_DATA = [
         "shop_name": "Lock&Lock Vietnam Official",
         "email": "cs@locknlock.vn",
         "category": "cat-home",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_locknlock_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_locknlock_license.pdf"},
     },
     {
         "id": "seller-nike",
@@ -91,7 +91,7 @@ SELLERS_DATA = [
         "shop_name": "Nike Vietnam Store",
         "email": "contact@nike.vn",
         "category": "cat-sports",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_nike_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_nike_license.pdf"},
     },
 ]
 
@@ -188,6 +188,17 @@ BUYERS_DATA = [
     },
 ]
 
+
+def variant_options(color: str = "", size: str = "", other_size: str = "") -> List[Dict[str, str]]:
+    """Slugs of contracts/variant-options/options.json; `other_size` is the free text of "Khác"."""
+    chosen = [
+        ("VARIANT_OPTION_GROUP_COLOR", "value", color),
+        ("VARIANT_OPTION_GROUP_SIZE", "value", size),
+        ("VARIANT_OPTION_GROUP_SIZE", "custom_text", other_size),
+    ]
+    return [{"group": group, field: text} for group, field, text in chosen if text]
+
+
 # 52 High Quality Vietnamese Products Catalog
 PRODUCTS_CATALOG = [
     # ── Electronics & Gadgets (Dien May Xanh & Anker Flagship) ──
@@ -203,9 +214,9 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"name": "Titan Tự Nhiên / 256GB", "sku": "IP15PM-NAT-256", "price": 29990000, "stock": 60},
-            {"name": "Titan Xanh / 256GB", "sku": "IP15PM-BLU-256", "price": 29990000, "stock": 50},
-            {"name": "Titan Đen / 512GB", "sku": "IP15PM-BLK-512", "price": 34990000, "stock": 40},
+            {"options": variant_options(color="titan-tu-nhien", other_size="256GB"), "sku": "IP15PM-NAT-256", "price": 29990000, "stock": 60},
+            {"options": variant_options(color="xanh-duong", other_size="256GB"), "sku": "IP15PM-BLU-256", "price": 29990000, "stock": 50},
+            {"options": variant_options(color="den", other_size="512GB"), "sku": "IP15PM-BLK-512", "price": 34990000, "stock": 40},
         ],
     },
     {
@@ -220,8 +231,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"name": "Space Black / 18GB/512GB", "sku": "MBP14-M3P-BLK", "price": 49990000, "stock": 25},
-            {"name": "Silver / 18GB/1TB", "sku": "MBP14-M3P-SLV-1T", "price": 56990000, "stock": 20},
+            {"options": variant_options(color="den", other_size="18GB/512GB"), "sku": "MBP14-M3P-BLK", "price": 49990000, "stock": 25},
+            {"options": variant_options(color="bac", other_size="18GB/1TB"), "sku": "MBP14-M3P-SLV-1T", "price": 56990000, "stock": 20},
         ],
     },
     {
@@ -235,8 +246,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xám Không Gian / 128GB", "sku": "IPADAIR-M2-GRY", "price": 16490000, "stock": 35},
-            {"name": "Xanh Pastel / 128GB", "sku": "IPADAIR-M2-BLU", "price": 16490000, "stock": 35},
+            {"options": variant_options(color="xam", other_size="128GB"), "sku": "IPADAIR-M2-GRY", "price": 16490000, "stock": 35},
+            {"options": variant_options(color="xanh-duong", other_size="128GB"), "sku": "IPADAIR-M2-BLU", "price": 16490000, "stock": 35},
         ],
     },
     {
@@ -250,8 +261,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Titanium Gray / 256GB", "sku": "SS-S24U-GRY", "price": 27990000, "stock": 45},
-            {"name": "Titanium Violet / 256GB", "sku": "SS-S24U-VIO", "price": 27990000, "stock": 45},
+            {"options": variant_options(color="xam", other_size="256GB"), "sku": "SS-S24U-GRY", "price": 27990000, "stock": 45},
+            {"options": variant_options(color="tim", other_size="256GB"), "sku": "SS-S24U-VIO", "price": 27990000, "stock": 45},
         ],
     },
     {
@@ -266,8 +277,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"name": "Đen Nhám Cổ Điển", "sku": "SONY-XM5-BLK", "price": 6990000, "stock": 50},
-            {"name": "Bạc Bạch Kim", "sku": "SONY-XM5-SLV", "price": 6990000, "stock": 30},
+            {"options": variant_options(color="den-nham"), "sku": "SONY-XM5-BLK", "price": 6990000, "stock": 50},
+            {"options": variant_options(color="bac"), "sku": "SONY-XM5-SLV", "price": 6990000, "stock": 30},
         ],
     },
     {
@@ -281,7 +292,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Chuẩn VN/A", "sku": "APP2-USBC-WHT", "price": 5690000, "stock": 120},
+            {"options": variant_options(color="trang"), "sku": "APP2-USBC-WHT", "price": 5690000, "stock": 120},
         ],
     },
     {
@@ -295,7 +306,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Bạc Chân Kim Loại", "sku": "DELL-U2724D-SLV", "price": 9890000, "stock": 40},
+            {"options": variant_options(color="bac"), "sku": "DELL-U2724D-SLV", "price": 9890000, "stock": 40},
         ],
     },
     {
@@ -309,8 +320,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Black & Brass (Đen Viền Đồng)", "sku": "MARSH-EMB2-BLK", "price": 3790000, "stock": 40},
-            {"name": "Cream (Màu Kem Cổ Điển)", "sku": "MARSH-EMB2-CRM", "price": 3790000, "stock": 25},
+            {"options": variant_options(color="den"), "sku": "MARSH-EMB2-BLK", "price": 3790000, "stock": 40},
+            {"options": variant_options(color="kem"), "sku": "MARSH-EMB2-CRM", "price": 3790000, "stock": 25},
         ],
     },
     {
@@ -324,8 +335,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1622445262464-84b1456045b6?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Phantom", "sku": "ANKER-65W-BLK", "price": 890000, "stock": 120},
-            {"name": "Trắng Ngọc Trai", "sku": "ANKER-65W-WHT", "price": 890000, "stock": 80},
+            {"options": variant_options(color="den"), "sku": "ANKER-65W-BLK", "price": 890000, "stock": 120},
+            {"options": variant_options(color="trang-ngoc-trai"), "sku": "ANKER-65W-WHT", "price": 890000, "stock": 80},
         ],
     },
     {
@@ -339,8 +350,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1609592424109-dd9892f1b177?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Carbon", "sku": "ANKER-MAG10K-BLK", "price": 1290000, "stock": 70},
-            {"name": "Trắng Ice", "sku": "ANKER-MAG10K-WHT", "price": 1290000, "stock": 70},
+            {"options": variant_options(color="den"), "sku": "ANKER-MAG10K-BLK", "price": 1290000, "stock": 70},
+            {"options": variant_options(color="trang"), "sku": "ANKER-MAG10K-WHT", "price": 1290000, "stock": 70},
         ],
     },
     {
@@ -354,8 +365,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Mint - 1.8m", "sku": "ANKER-C2C-MNT", "price": 280000, "stock": 150},
-            {"name": "Tím Lavender - 1.8m", "sku": "ANKER-C2C-LAV", "price": 280000, "stock": 150},
+            {"options": variant_options(color="xanh-mint", other_size="1.8m"), "sku": "ANKER-C2C-MNT", "price": 280000, "stock": 150},
+            {"options": variant_options(color="tim", other_size="1.8m"), "sku": "ANKER-C2C-LAV", "price": 280000, "stock": 150},
         ],
     },
     {
@@ -369,8 +380,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Huyền Bí", "sku": "ANKER-SPO-BLK", "price": 1890000, "stock": 60},
-            {"name": "Màu Be Sữa", "sku": "ANKER-SPO-LAT", "price": 1890000, "stock": 50},
+            {"options": variant_options(color="den"), "sku": "ANKER-SPO-BLK", "price": 1890000, "stock": 60},
+            {"options": variant_options(color="be"), "sku": "ANKER-SPO-LAT", "price": 1890000, "stock": 50},
         ],
     },
 
@@ -387,9 +398,9 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"name": "Đen Classic - Size L", "sku": "CM-TSHIRT-BLK-L", "price": 179000, "stock": 100},
-            {"name": "Trắng Basic - Size L", "sku": "CM-TSHIRT-WHT-L", "price": 179000, "stock": 90},
-            {"name": "Xanh Navy - Size XL", "sku": "CM-TSHIRT-NVY-XL", "price": 179000, "stock": 90},
+            {"options": variant_options(color="den", size="l"), "sku": "CM-TSHIRT-BLK-L", "price": 179000, "stock": 100},
+            {"options": variant_options(color="trang", size="l"), "sku": "CM-TSHIRT-WHT-L", "price": 179000, "stock": 90},
+            {"options": variant_options(color="xanh-navy", size="xl"), "sku": "CM-TSHIRT-NVY-XL", "price": 179000, "stock": 90},
         ],
     },
     {
@@ -403,9 +414,9 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Navy - Size M", "sku": "CM-POLO-NVY-M", "price": 249000, "stock": 60},
-            {"name": "Xanh Navy - Size L", "sku": "CM-POLO-NVY-L", "price": 249000, "stock": 70},
-            {"name": "Trắng Kem - Size L", "sku": "CM-POLO-WHT-L", "price": 249000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="m"), "sku": "CM-POLO-NVY-M", "price": 249000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="l"), "sku": "CM-POLO-NVY-L", "price": 249000, "stock": 70},
+            {"options": variant_options(color="kem", size="l"), "sku": "CM-POLO-WHT-L", "price": 249000, "stock": 60},
         ],
     },
     {
@@ -419,8 +430,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Nam Tính - Size L", "sku": "CM-SHORT-BLK-L", "price": 189000, "stock": 110},
-            {"name": "Xám Ghi Đậm - Size L", "sku": "CM-SHORT-GRY-L", "price": 189000, "stock": 110},
+            {"options": variant_options(color="den", size="l"), "sku": "CM-SHORT-BLK-L", "price": 189000, "stock": 110},
+            {"options": variant_options(color="xam", size="l"), "sku": "CM-SHORT-GRY-L", "price": 189000, "stock": 110},
         ],
     },
     {
@@ -434,8 +445,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Chàm Đậm - Size 31", "sku": "CM-JEAN-IND-31", "price": 499000, "stock": 75},
-            {"name": "Xanh Nhạt Vintage - Size 32", "sku": "CM-JEAN-BLU-32", "price": 499000, "stock": 75},
+            {"options": variant_options(color="xanh-navy", size="31"), "sku": "CM-JEAN-IND-31", "price": 499000, "stock": 75},
+            {"options": variant_options(color="xanh-duong", size="32"), "sku": "CM-JEAN-BLU-32", "price": 499000, "stock": 75},
         ],
     },
     {
@@ -449,8 +460,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Combo 3 Màu Basic - Size L", "sku": "CM-BOXER-3L", "price": 239000, "stock": 160},
-            {"name": "Combo 3 Màu Basic - Size XL", "sku": "CM-BOXER-3XL", "price": 239000, "stock": 160},
+            {"options": variant_options(color="nhieu-mau", size="l"), "sku": "CM-BOXER-3L", "price": 239000, "stock": 160},
+            {"options": variant_options(color="nhieu-mau", size="xl"), "sku": "CM-BOXER-3XL", "price": 239000, "stock": 160},
         ],
     },
     {
@@ -464,9 +475,9 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1548883354-7622d03aca27?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Navy - Size M", "sku": "CM-WIND-NVY-M", "price": 399000, "stock": 60},
-            {"name": "Xanh Navy - Size L", "sku": "CM-WIND-NVY-L", "price": 399000, "stock": 60},
-            {"name": "Đen Basic - Size L", "sku": "CM-WIND-BLK-L", "price": 399000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="m"), "sku": "CM-WIND-NVY-M", "price": 399000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="l"), "sku": "CM-WIND-NVY-L", "price": 399000, "stock": 60},
+            {"options": variant_options(color="den", size="l"), "sku": "CM-WIND-BLK-L", "price": 399000, "stock": 60},
         ],
     },
     {
@@ -480,8 +491,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Tinh Tế - Size L", "sku": "CM-SHIRT-WHT-L", "price": 349000, "stock": 70},
-            {"name": "Xanh Dương Nhạt - Size L", "sku": "CM-SHIRT-BLU-L", "price": 349000, "stock": 70},
+            {"options": variant_options(color="trang", size="l"), "sku": "CM-SHIRT-WHT-L", "price": 349000, "stock": 70},
+            {"options": variant_options(color="xanh-duong", size="l"), "sku": "CM-SHIRT-BLU-L", "price": 349000, "stock": 70},
         ],
     },
     {
@@ -495,8 +506,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xám Melange - FreeSize", "sku": "CM-HOODIE-GRY", "price": 389000, "stock": 80},
-            {"name": "Đen Classic - FreeSize", "sku": "CM-HOODIE-BLK", "price": 389000, "stock": 80},
+            {"options": variant_options(color="xam", size="freesize"), "sku": "CM-HOODIE-GRY", "price": 389000, "stock": 80},
+            {"options": variant_options(color="den", size="freesize"), "sku": "CM-HOODIE-BLK", "price": 389000, "stock": 80},
         ],
     },
     {
@@ -510,8 +521,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Da Mịn - Bản 3.5cm", "sku": "CM-BELT-BLK", "price": 289000, "stock": 110},
-            {"name": "Nâu Cà Phê - Bản 3.5cm", "sku": "CM-BELT-BRW", "price": 289000, "stock": 100},
+            {"options": variant_options(color="den", other_size="Bản 3.5cm"), "sku": "CM-BELT-BLK", "price": 289000, "stock": 110},
+            {"options": variant_options(color="nau", other_size="Bản 3.5cm"), "sku": "CM-BELT-BRW", "price": 289000, "stock": 100},
         ],
     },
     {
@@ -525,8 +536,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Sữa - Size S", "sku": "CM-DRESS-WHT-S", "price": 420000, "stock": 45},
-            {"name": "Trắng Sữa - Size M", "sku": "CM-DRESS-WHT-M", "price": 420000, "stock": 45},
+            {"options": variant_options(color="trang", size="s"), "sku": "CM-DRESS-WHT-S", "price": 420000, "stock": 45},
+            {"options": variant_options(color="trang", size="m"), "sku": "CM-DRESS-WHT-M", "price": 420000, "stock": 45},
         ],
     },
 
@@ -542,8 +553,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Mint Dịu Mát", "sku": "LOCK-FL-MNT", "price": 249000, "stock": 125},
-            {"name": "Đen Nhám Thể Thao", "sku": "LOCK-FL-BLK", "price": 249000, "stock": 125},
+            {"options": variant_options(color="xanh-mint"), "sku": "LOCK-FL-MNT", "price": 249000, "stock": 125},
+            {"options": variant_options(color="den-nham"), "sku": "LOCK-FL-BLK", "price": 249000, "stock": 125},
         ],
     },
     {
@@ -557,7 +568,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1584990347449-39908cfb2742?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Bộ 4 Hộp Vuông & Chữ Nhật", "sku": "LOCK-SET4-GLS", "price": 369000, "stock": 180},
+            {"options": variant_options(other_size="Bộ 4 hộp vuông và chữ nhật"), "sku": "LOCK-SET4-GLS", "price": 369000, "stock": 180},
         ],
     },
     {
@@ -571,8 +582,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Kim Cương 1.8L", "sku": "LOCK-RICE-WHT", "price": 1890000, "stock": 30},
-            {"name": "Đen Titan 1.8L", "sku": "LOCK-RICE-BLK", "price": 1890000, "stock": 30},
+            {"options": variant_options(color="trang", other_size="1.8L"), "sku": "LOCK-RICE-WHT", "price": 1890000, "stock": 30},
+            {"options": variant_options(color="den", other_size="1.8L"), "sku": "LOCK-RICE-BLK", "price": 1890000, "stock": 30},
         ],
     },
     {
@@ -586,7 +597,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1593618998160-e34014e67546?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Bộ 7 Món Kèm Giá Gỗ", "sku": "LOCK-KNIFE-7P", "price": 589000, "stock": 100},
+            {"options": variant_options(other_size="Bộ 7 món kèm giá gỗ"), "sku": "LOCK-KNIFE-7P", "price": 589000, "stock": 100},
         ],
     },
     {
@@ -600,8 +611,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1583778176476-4a8b02a64c01?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Màu Xanh Cổ Vịt - 28cm", "sku": "LOCK-PAN-GRN-28", "price": 429000, "stock": 70},
-            {"name": "Màu Vàng Be - 28cm", "sku": "LOCK-PAN-YEL-28", "price": 429000, "stock": 70},
+            {"options": variant_options(color="xanh-ngoc", other_size="28cm"), "sku": "LOCK-PAN-GRN-28", "price": 429000, "stock": 70},
+            {"options": variant_options(color="be", other_size="28cm"), "sku": "LOCK-PAN-YEL-28", "price": 429000, "stock": 70},
         ],
     },
     {
@@ -615,8 +626,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Dương Tươi Sáng", "sku": "LOCK-MOP-BLU", "price": 499000, "stock": 55},
-            {"name": "Xám Ghi Sang Trọng", "sku": "LOCK-MOP-GRY", "price": 499000, "stock": 55},
+            {"options": variant_options(color="xanh-duong"), "sku": "LOCK-MOP-BLU", "price": 499000, "stock": 55},
+            {"options": variant_options(color="xam"), "sku": "LOCK-MOP-GRY", "price": 499000, "stock": 55},
         ],
     },
     {
@@ -630,8 +641,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Kem 2 Cối", "sku": "LOCK-BLND-WHT", "price": 399000, "stock": 65},
-            {"name": "Xanh Navy 2 Cối", "sku": "LOCK-BLND-NVY", "price": 399000, "stock": 65},
+            {"options": variant_options(color="kem", other_size="2 cối"), "sku": "LOCK-BLND-WHT", "price": 399000, "stock": 65},
+            {"options": variant_options(color="xanh-navy", other_size="2 cối"), "sku": "LOCK-BLND-NVY", "price": 399000, "stock": 65},
         ],
     },
     {
@@ -645,8 +656,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xám Khói 40x60cm", "sku": "MAT-CORAL-GRY", "price": 79000, "stock": 250},
-            {"name": "Xanh Lam 40x60cm", "sku": "MAT-CORAL-BLU", "price": 79000, "stock": 200},
+            {"options": variant_options(color="xam", other_size="40x60cm"), "sku": "MAT-CORAL-GRY", "price": 79000, "stock": 250},
+            {"options": variant_options(color="xanh-duong", other_size="40x60cm"), "sku": "MAT-CORAL-BLU", "price": 79000, "stock": 200},
         ],
     },
     {
@@ -660,8 +671,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Gỗ Tự Nhiên 50cm", "sku": "SHOE-RACK-50", "price": 219000, "stock": 85},
-            {"name": "Gỗ Tự Nhiên 70cm", "sku": "SHOE-RACK-70", "price": 259000, "stock": 85},
+            {"options": variant_options(color="nau", other_size="50cm"), "sku": "SHOE-RACK-50", "price": 219000, "stock": 85},
+            {"options": variant_options(color="nau", other_size="70cm"), "sku": "SHOE-RACK-70", "price": 259000, "stock": 85},
         ],
     },
     {
@@ -675,8 +686,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1534353436294-0dbd4bdac845?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Tinh Khiết", "sku": "LAMP-LED-WHT", "price": 189000, "stock": 110},
-            {"name": "Đen Nhám Hiện Đại", "sku": "LAMP-LED-BLK", "price": 189000, "stock": 110},
+            {"options": variant_options(color="trang"), "sku": "LAMP-LED-WHT", "price": 189000, "stock": 110},
+            {"options": variant_options(color="den-nham"), "sku": "LAMP-LED-BLK", "price": 189000, "stock": 110},
         ],
     },
 
@@ -692,8 +703,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Sang Trọng", "sku": "ROBOROCK-S8-WHT", "price": 21990000, "stock": 20},
-            {"name": "Đen Huyền Bí", "sku": "ROBOROCK-S8-BLK", "price": 21990000, "stock": 15},
+            {"options": variant_options(color="trang"), "sku": "ROBOROCK-S8-WHT", "price": 21990000, "stock": 20},
+            {"options": variant_options(color="den"), "sku": "ROBOROCK-S8-BLK", "price": 21990000, "stock": 15},
         ],
     },
     {
@@ -707,7 +718,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Bóng Điện Tử 7.3L", "sku": "PHILIPS-XXL-BLK", "price": 4290000, "stock": 60},
+            {"options": variant_options(color="den", other_size="7.3L"), "sku": "PHILIPS-XXL-BLK", "price": 4290000, "stock": 60},
         ],
     },
     {
@@ -721,7 +732,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Tinh Khiết Bản Quốc Tế", "sku": "XIAOMI-AIR-4PRO", "price": 3890000, "stock": 80},
+            {"options": variant_options(color="trang", other_size="Bản quốc tế"), "sku": "XIAOMI-AIR-4PRO", "price": 3890000, "stock": 80},
         ],
     },
     {
@@ -735,8 +746,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1618941716939-553df3c6c278?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xám Bạc Kim Loại", "sku": "PHILIPS-FAN-SLV", "price": 4790000, "stock": 25},
-            {"name": "Trắng Ngọc Trai", "sku": "PHILIPS-FAN-WHT", "price": 4790000, "stock": 20},
+            {"options": variant_options(color="bac"), "sku": "PHILIPS-FAN-SLV", "price": 4790000, "stock": 25},
+            {"options": variant_options(color="trang-ngoc-trai"), "sku": "PHILIPS-FAN-WHT", "price": 4790000, "stock": 20},
         ],
     },
     {
@@ -750,7 +761,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Tinh Tế 20L", "sku": "XIAOMI-HUM-20L", "price": 3490000, "stock": 55},
+            {"options": variant_options(color="trang", other_size="20L"), "sku": "XIAOMI-HUM-20L", "price": 3490000, "stock": 55},
         ],
     },
     {
@@ -764,7 +775,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Titan 5L", "sku": "TEFAL-TURBO-5L", "price": 2190000, "stock": 75},
+            {"options": variant_options(color="den", other_size="5L"), "sku": "TEFAL-TURBO-5L", "price": 2190000, "stock": 75},
         ],
     },
     {
@@ -778,7 +789,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Tím Pastel", "sku": "PHILIPS-IRON-PUR", "price": 2890000, "stock": 50},
+            {"options": variant_options(color="tim"), "sku": "PHILIPS-IRON-PUR", "price": 2890000, "stock": 50},
         ],
     },
     {
@@ -792,8 +803,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Nhám Sang Trọng", "sku": "HUROM-H200-BLK", "price": 8490000, "stock": 15},
-            {"name": "Đỏ Mận Quý Phái", "sku": "HUROM-H200-RED", "price": 8490000, "stock": 15},
+            {"options": variant_options(color="den-nham"), "sku": "HUROM-H200-BLK", "price": 8490000, "stock": 15},
+            {"options": variant_options(color="do-do"), "sku": "HUROM-H200-RED", "price": 8490000, "stock": 15},
         ],
     },
     {
@@ -807,8 +818,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Hồng Ánh Kim", "sku": "PANA-NA98-PNK", "price": 2990000, "stock": 35},
-            {"name": "Đen Bóng Huyền Bí", "sku": "PANA-NA98-BLK", "price": 2990000, "stock": 30},
+            {"options": variant_options(color="hong"), "sku": "PANA-NA98-PNK", "price": 2990000, "stock": 35},
+            {"options": variant_options(color="den"), "sku": "PANA-NA98-BLK", "price": 2990000, "stock": 30},
         ],
     },
     {
@@ -822,7 +833,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Inox Bạc 38L", "sku": "SHARP-OVEN-38L", "price": 1890000, "stock": 40},
+            {"options": variant_options(color="bac", other_size="38L"), "sku": "SHARP-OVEN-38L", "price": 1890000, "stock": 40},
         ],
     },
 
@@ -839,9 +850,9 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"name": "Trắng Phối Xanh - Size 41", "sku": "NIKE-PEG40-WHT-41", "price": 3290000, "stock": 40},
-            {"name": "Đen Trắng - Size 42", "sku": "NIKE-PEG40-BLK-42", "price": 3290000, "stock": 40},
-            {"name": "Cam Neon - Size 42.5", "sku": "NIKE-PEG40-ORG-425", "price": 3290000, "stock": 40},
+            {"options": variant_options(color="trang", size="41"), "sku": "NIKE-PEG40-WHT-41", "price": 3290000, "stock": 40},
+            {"options": variant_options(color="den", size="42"), "sku": "NIKE-PEG40-BLK-42", "price": 3290000, "stock": 40},
+            {"options": variant_options(color="cam", other_size="42.5"), "sku": "NIKE-PEG40-ORG-425", "price": 3290000, "stock": 40},
         ],
     },
     {
@@ -855,9 +866,9 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "All-White - Size 40", "sku": "AF1-WHT-40", "price": 2890000, "stock": 50},
-            {"name": "All-White - Size 41", "sku": "AF1-WHT-41", "price": 2890000, "stock": 60},
-            {"name": "All-White - Size 42", "sku": "AF1-WHT-42", "price": 2890000, "stock": 50},
+            {"options": variant_options(color="trang", size="40"), "sku": "AF1-WHT-40", "price": 2890000, "stock": 50},
+            {"options": variant_options(color="trang", size="41"), "sku": "AF1-WHT-41", "price": 2890000, "stock": 60},
+            {"options": variant_options(color="trang", size="42"), "sku": "AF1-WHT-42", "price": 2890000, "stock": 50},
         ],
     },
     {
@@ -871,8 +882,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Màu Xanh Đậm - Size M", "sku": "GIANT-ATX830-BLU", "price": 8990000, "stock": 15},
-            {"name": "Màu Đen Đỏ - Size L", "sku": "GIANT-ATX830-RED", "price": 8990000, "stock": 15},
+            {"options": variant_options(color="xanh-navy", size="m"), "sku": "GIANT-ATX830-BLU", "price": 8990000, "stock": 15},
+            {"options": variant_options(color="den", size="l"), "sku": "GIANT-ATX830-RED", "price": 8990000, "stock": 15},
         ],
     },
     {
@@ -886,8 +897,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Bản 3U-G5 (Nặng đầu)", "sku": "YONEX-88D-3U", "price": 3750000, "stock": 25},
-            {"name": "Bản 4U-G5 (Linh hoạt)", "sku": "YONEX-88D-4U", "price": 3750000, "stock": 20},
+            {"options": variant_options(other_size="3U-G5"), "sku": "YONEX-88D-3U", "price": 3750000, "stock": 25},
+            {"options": variant_options(other_size="4U-G5"), "sku": "YONEX-88D-4U", "price": 3750000, "stock": 20},
         ],
     },
     {
@@ -901,7 +912,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1614632537423-1e6c2e7e0aab?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Trắng Họa Tiết Đỏ Xanh Số 5", "sku": "MOLTEN-F5000", "price": 1450000, "stock": 80},
+            {"options": variant_options(color="nhieu-mau", other_size="Số 5"), "sku": "MOLTEN-F5000", "price": 1450000, "stock": 80},
         ],
     },
     {
@@ -915,8 +926,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Xanh Ngọc Lục Bảo 5mm", "sku": "YOGA-PU-GRN", "price": 650000, "stock": 50},
-            {"name": "Tím Thạch Anh 5mm", "sku": "YOGA-PU-PUR", "price": 650000, "stock": 50},
+            {"options": variant_options(color="xanh-ngoc", other_size="5mm"), "sku": "YOGA-PU-GRN", "price": 650000, "stock": 50},
+            {"options": variant_options(color="tim", other_size="5mm"), "sku": "YOGA-PU-PUR", "price": 650000, "stock": 50},
         ],
     },
     {
@@ -930,8 +941,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Nhám Thể Thao 700ml", "sku": "NIKE-BOT-BLK", "price": 290000, "stock": 130},
-            {"name": "Xanh Neon Năng Động 700ml", "sku": "NIKE-BOT-NEO", "price": 290000, "stock": 120},
+            {"options": variant_options(color="den-nham", other_size="700ml"), "sku": "NIKE-BOT-BLK", "price": 290000, "stock": 130},
+            {"options": variant_options(color="xanh-la", other_size="700ml"), "sku": "NIKE-BOT-NEO", "price": 290000, "stock": 120},
         ],
     },
     {
@@ -945,7 +956,7 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Bộ 5 Dây Full Mức Tạ", "sku": "POWERBAND-5SET", "price": 350000, "stock": 180},
+            {"options": variant_options(other_size="Bộ 5 dây"), "sku": "POWERBAND-5SET", "price": 350000, "stock": 180},
         ],
     },
     {
@@ -959,8 +970,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Đen Viền Vàng 46mm", "sku": "GARMIN-265-BLK", "price": 10990000, "stock": 15},
-            {"name": "Trắng Viền Xanh 46mm", "sku": "GARMIN-265-WHT", "price": 10990000, "stock": 10},
+            {"options": variant_options(color="den", other_size="46mm"), "sku": "GARMIN-265-BLK", "price": 10990000, "stock": 15},
+            {"options": variant_options(color="trang", other_size="46mm"), "sku": "GARMIN-265-WHT", "price": 10990000, "stock": 10},
         ],
     },
     {
@@ -974,8 +985,8 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"name": "Gương Bạc Chống Lóa", "sku": "SPEEDO-FS-SLV", "price": 690000, "stock": 50},
-            {"name": "Xanh Biển Trong Suốt", "sku": "SPEEDO-FS-BLU", "price": 690000, "stock": 40},
+            {"options": variant_options(color="bac"), "sku": "SPEEDO-FS-SLV", "price": 690000, "stock": 50},
+            {"options": variant_options(color="xanh-duong"), "sku": "SPEEDO-FS-BLU", "price": 690000, "stock": 40},
         ],
     },
 ]
@@ -1246,7 +1257,7 @@ class MarketplaceSeeder:
             requests.put(url, data=body, headers={"Host": parts.netloc, "Content-Type": "image/jpeg"}, timeout=30)
         code, sub = self.client.post(
             f"{svc}/SubmitKyc",
-            {"docType": doc_type, "docRef": grant["docRef"]},
+            {"documentType": doc_type, "docRef": grant["docRef"]},
             token=token,
         )
         sub = sub.get("result", sub) if isinstance(sub, dict) else {}

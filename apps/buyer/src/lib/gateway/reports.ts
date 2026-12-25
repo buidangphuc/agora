@@ -17,6 +17,7 @@ export type {
 } from "@fe-platform/contract/views/reports";
 
 import { ReportTargetType } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -29,7 +30,7 @@ const TIMEOUT_MS = 5000;
 
 export async function createReport(
   listingId: string,
-  reasonCode: string,
+  reason: ModerationReason,
   note: string,
 ): Promise<CreateReportResult> {
   try {
@@ -38,7 +39,7 @@ export async function createReport(
       {
         targetType: ReportTargetType.LISTING,
         targetId: listingId,
-        reasonCode,
+        reason,
         note,
       },
       { timeoutMs: TIMEOUT_MS },

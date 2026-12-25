@@ -14,8 +14,9 @@ class ScreenVerdict(str, Enum):
 @dataclass(frozen=True, slots=True)
 class ScreenResult:
     verdict: ScreenVerdict
-    labels: Sequence[str]
+    reasons: Sequence[str]
     backend: str
+    unreadable: bool = False
 
 
 class ScreenService(Protocol):

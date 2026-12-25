@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { KycDocumentType } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createKycUploadUrl, submitKyc } from "@/lib/gateway/verification";
@@ -16,21 +17,38 @@ vi.mock("@/lib/gateway/verification", () => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe("submitKycAction", () => {
+  it("refuses a document type outside the contract before any call", async () => {
+    for (const type of [0, 99, "national_id"]) {
+      expect(await submitKycAction(type as KycDocumentType, ["r1"])).toEqual({
+        ok: false,
+        error: "Vui lòng chọn loại giấy tờ",
+      });
+    }
+    expect(submitKyc).not.toHaveBeenCalled();
+  });
+
   it("Three valid files are uploaded and submitted: first ref is doc_ref and the rest additional", async () => {
     vi.mocked(submitKyc).mockResolvedValue({
       id: "s1",
       status: VerificationStatus.PENDING,
     } as never);
-    const res = await submitKycAction("national_id", ["r1", "r2", "r3"]);
+    const res = await submitKycAction(KycDocumentType.NATIONAL_ID, [
+      "r1",
+      "r2",
+      "r3",
+    ]);
     expect(res.ok).toBe(true);
     expect(submitKyc).toHaveBeenCalledTimes(1);
-    expect(submitKyc).toHaveBeenCalledWith("national_id", "r1", ["r2", "r3"]);
+    expect(submitKyc).toHaveBeenCalledWith(KycDocumentType.NATIONAL_ID, "r1", [
+      "r2",
+      "r3",
+    ]);
   });
 
   it("maps INVALID_ARGUMENT and PERMISSION_DENIED from SubmitKyc to the invalid documents message", async () => {
     for (const code of [Code.InvalidArgument, Code.PermissionDenied]) {
       vi.mocked(submitKyc).mockRejectedValueOnce(new ConnectError("raw", code));
-      const res = await submitKycAction("national_id", ["r1"]);
+      const res = await submitKycAction(KycDocumentType.NATIONAL_ID, ["r1"]);
       expect(res).toEqual({
         ok: false,
         error: "Hồ sơ không hợp lệ, vui lòng tải lại tệp",
@@ -39,7 +57,7 @@ describe("submitKycAction", () => {
   });
 
   it("Consent unticked blocks submission: an empty ref list is refused without calling the gateway", async () => {
-    const res = await submitKycAction("national_id", []);
+    const res = await submitKycAction(KycDocumentType.NATIONAL_ID, []);
     expect(res.ok).toBe(false);
     expect(submitKyc).not.toHaveBeenCalled();
   });
@@ -51,7 +69,7 @@ describe("submitKycAction", () => {
     vi.mocked(submitKyc).mockRejectedValue(
       new ConnectError("boom", Code.InvalidArgument),
     );
-    await submitKycAction("national_id", ["secret-ref-1"]);
+    await submitKycAction(KycDocumentType.NATIONAL_ID, ["secret-ref-1"]);
     for (const s of spies) {
       expect(JSON.stringify(s.mock.calls)).not.toContain("secret-ref-1");
       s.mockRestore();

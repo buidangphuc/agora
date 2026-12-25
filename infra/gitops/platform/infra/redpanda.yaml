@@ -81,7 +81,7 @@ spec:
 #   payment.events   produced by payment (outbox)      consumed by order (+ .dlq)
 #   order.events     produced by order (outbox)        consumed by notification, analytics (+ .dlq)
 #   analytics.ga4-relay.dlq  owner: analytics (ga4-relay parks retries-exhausted records)
-#   chat.events      produced by chat                  consumed by notification (+ .dlq)
+#   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
 #   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist)
 #   promotion.events, analytics.events — producers/consumers per their services

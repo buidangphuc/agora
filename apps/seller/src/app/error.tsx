@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouteRetry } from "@/lib/useRouteRetry";
+import { useRouteRetry } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Result } from "@fe-platform/ui/adapters/Result";
 

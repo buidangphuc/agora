@@ -2,7 +2,6 @@ package rpc_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 	"time"
 
@@ -23,7 +22,7 @@ func modListing(id, st string) store.Listing {
 	return store.Listing{
 		ID: id, Title: "t", Price: 1, Currency: "VND", Status: st, Stock: 1, SellerID: "seller-a",
 		ModerationReasonCode: "counterfeit", ModerationNote: "Fake logo",
-		ScreenFlags: []string{"keyword:replica"}, ModerationDecidedAt: decidedAt, SubmittedAt: decidedAt,
+		ScreenFlags: []store.ScreenFlag{{Keyword: "replica"}}, ModerationDecidedAt: decidedAt, SubmittedAt: decidedAt,
 	}
 }
 
@@ -58,11 +57,11 @@ func TestGetListingOwnerSeesReasonNotFlags(t *testing.T) {
 		t.Errorf("status = %v, want REJECTED", l.Status)
 	}
 	m := l.GetModeration()
-	if m.GetReasonCode() != "counterfeit" || m.GetNote() != "Fake logo" {
+	if m.GetReason() != listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT || m.GetNote() != "Fake logo" {
 		t.Errorf("moderation = %v, want reason counterfeit and note Fake logo", m)
 	}
-	if len(m.GetScreenFlags()) != 0 {
-		t.Errorf("owner must not see screen_flags, got %v", m.GetScreenFlags())
+	if len(m.GetFlags()) != 0 {
+		t.Errorf("owner must not see flags, got %v", m.GetFlags())
 	}
 	if m.GetDecidedAt() == nil || !m.GetDecidedAt().AsTime().Equal(decidedAt) {
 		t.Errorf("decided_at = %v, want %v", m.GetDecidedAt(), decidedAt)
@@ -96,8 +95,8 @@ func TestGetListingAdminSeesFlags(t *testing.T) {
 		"service": typedCtx("service-promotion", "service", "listing.read"),
 	} {
 		l := f.get(ctx, t, "L-pend")
-		if got := l.GetModeration().GetScreenFlags(); !reflect.DeepEqual(got, []string{"keyword:replica"}) {
-			t.Errorf("%s screen_flags = %v, want [keyword:replica]", name, got)
+		if got := l.GetModeration().GetFlags(); len(got) != 1 || !proto.Equal(got[0], &listingv1.ScreenFlag{Source: listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_KEYWORD, Keyword: "replica"}) {
+			t.Errorf("%s flags = %v, want the keyword replica", name, got)
 		}
 		if l.Status != listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW {
 			t.Errorf("%s status = %v, want PENDING_REVIEW", name, l.Status)
@@ -113,12 +112,12 @@ func TestGetListingStripsModerationForStranger(t *testing.T) {
 		"stranger":  typedCtx("seller-b", "user", "listing.read", "listing.write"),
 	} {
 		m := f.get(ctx, t, "L-pub").GetModeration()
-		if len(m.GetScreenFlags()) != 0 || m.GetNote() != "" {
+		if len(m.GetFlags()) != 0 || m.GetNote() != "" {
 			t.Errorf("%s: flags/note must be empty, got %v", name, m)
 		}
 		// Design: everyone else gets an empty moderation.
-		if m.GetReasonCode() != "" {
-			t.Errorf("%s: reason_code must be empty for non-owners, got %q", name, m.GetReasonCode())
+		if m.GetReason() != 0 {
+			t.Errorf("%s: reason must be empty for non-owners, got %s", name, m.GetReason())
 		}
 	}
 }
@@ -158,11 +157,11 @@ func TestListingChangedEventStripsNoteAndFlags(t *testing.T) {
 		t.Fatalf("ListingChanged: %v", err)
 	}
 	m := ev.GetListing().GetModeration()
-	if m.GetReasonCode() != "counterfeit" {
-		t.Errorf("event reason_code = %q, want counterfeit", m.GetReasonCode())
+	if m.GetReason() != listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT {
+		t.Errorf("event reason = %s, want counterfeit", m.GetReason())
 	}
-	if m.GetNote() != "" || len(m.GetScreenFlags()) != 0 {
-		t.Errorf("event must carry no note or flags, got note=%q flags=%v", m.GetNote(), m.GetScreenFlags())
+	if m.GetNote() != "" || len(m.GetFlags()) != 0 {
+		t.Errorf("event must carry no note or flags, got note=%q flags=%v", m.GetNote(), m.GetFlags())
 	}
 	if ev.GetListing().GetStatus() != listingv1.ListingStatus_LISTING_STATUS_REJECTED {
 		t.Errorf("event status = %v, want REJECTED", ev.GetListing().GetStatus())

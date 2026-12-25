@@ -35,7 +35,7 @@ func (s *Service) ListPlans(ctx context.Context) ([]store.Plan, error) {
 // GetEntitlements returns a seller's current plan tier and entitlement limits.
 // A seller with no active subscription (or an empty seller id) defaults to FREE —
 // never panics, never errors on the "unsubscribed" path.
-func (s *Service) GetEntitlements(ctx context.Context, sellerID string) (int32, map[string]string, error) {
+func (s *Service) GetEntitlements(ctx context.Context, sellerID string) (int32, store.PlanLimits, error) {
 	free := store.FreePlan()
 	if strings.TrimSpace(sellerID) == "" {
 		return free.Tier, free.Limits, nil
@@ -45,7 +45,7 @@ func (s *Service) GetEntitlements(ctx context.Context, sellerID string) (int32, 
 		if errors.Is(err, store.ErrSubscriptionNotFound) {
 			return free.Tier, free.Limits, nil
 		}
-		return 0, nil, err
+		return 0, store.PlanLimits{}, err
 	}
 	plan, err := s.repo.GetPlanByID(ctx, sub.PlanID)
 	if err != nil {
@@ -53,7 +53,7 @@ func (s *Service) GetEntitlements(ctx context.Context, sellerID string) (int32, 
 			// Subscription points at a plan that no longer exists — fall back to FREE.
 			return free.Tier, free.Limits, nil
 		}
-		return 0, nil, err
+		return 0, store.PlanLimits{}, err
 	}
 	return plan.Tier, plan.Limits, nil
 }

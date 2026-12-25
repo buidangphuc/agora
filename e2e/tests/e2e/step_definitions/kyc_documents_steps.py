@@ -84,7 +84,8 @@ def _submit(person: dict, docs: int = 1) -> str:
 
 
 def _review(world: World, sub_id: str, decision: str, reason: str | None = None) -> httpx.Response:
-    return _admin_svc(world).review_kyc_response(sub_id, decision, reason)
+    reject_reason = f"KYC_REJECT_REASON_{reason.upper()}" if reason else None
+    return _admin_svc(world).review_kyc_response(sub_id, decision, reject_reason)
 
 
 # ── Givens ────────────────────────────────────────────────────────────────
@@ -197,9 +198,10 @@ def seller_reads_status(world: World, name: str, status: str) -> None:
     _x(world)["status_res"] = res
 
 
-@then(parsers.parse('the reject_reason_code is "{code}"'))
+@then(parsers.parse('the reject reason is "{code}"'))
 def reject_reason(world: World, code: str) -> None:
-    assert _x(world)["status_res"].get("rejectReasonCode") == code, _x(world)["status_res"]
+    res = _x(world)["status_res"]
+    assert res.get("rejectReason") == f"KYC_REJECT_REASON_{code.upper()}", res
 
 
 @then(parsers.parse('{n:d} badge entries are returned with verified true only for seller "{name}"'))

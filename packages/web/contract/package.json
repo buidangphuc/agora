@@ -10,6 +10,7 @@
     "./date-time": "./src/date-time.ts",
     "./errors": "./src/errors.ts",
     "./order-errors": "./src/order-errors.ts",
+    "./variant-options": "./src/variant-options.ts",
     "./views/*": "./src/views/*.ts",
     "./platform/*": "./src/generated/platform/*.ts"
   },

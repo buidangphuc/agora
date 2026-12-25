@@ -2,28 +2,38 @@ import React from "react";
 
 import type { Tone } from "@/components/ui/tones";
 import type { ViewSagaStep, ViewShipment } from "@/lib/gateway/orders";
+import {
+  SagaStepKind,
+  SagaStepStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Timeline, type TimelineItem } from "@fe-platform/ui/adapters/Timeline";
 import { ReorderButton } from "./OrderActionButtons";
 
-function sagaTone(status: string): Tone {
-  switch (status.toUpperCase()) {
-    case "SUCCESS":
-      return "success";
-    case "FAILED":
-    case "COMPENSATED":
-      return "danger";
-    case "PENDING":
-      return "warning";
-    default:
-      return "neutral";
-  }
+const STEP_TITLES: Record<SagaStepKind, string> = {
+  [SagaStepKind.UNSPECIFIED]: "Bước không xác định",
+  [SagaStepKind.ORDER_CREATED]: "1. Khởi tạo đơn hàng",
+  [SagaStepKind.STOCK_RESERVED]: "2. Giữ tồn kho",
+  [SagaStepKind.PAYMENT]: "3. Thanh toán",
+  [SagaStepKind.CONFIRMATION]: "4. Xác nhận và giao vận",
+  [SagaStepKind.COMPENSATION]: "4. Hoàn tác và trả tồn kho",
+};
+
+const STEP_TONES: Record<SagaStepStatus, Tone> = {
+  [SagaStepStatus.UNSPECIFIED]: "neutral",
+  [SagaStepStatus.PENDING]: "warning",
+  [SagaStepStatus.SUCCESS]: "success",
+  [SagaStepStatus.SKIPPED]: "neutral",
+  [SagaStepStatus.COMPENSATED]: "danger",
+};
+
+function stepTitle(step: ViewSagaStep): string {
+  return STEP_TITLES[step.kind] ?? STEP_TITLES[SagaStepKind.UNSPECIFIED];
 }
 
 function isFailure(step: ViewSagaStep): boolean {
-  const s = step.status.toUpperCase();
-  return s === "FAILED" || s === "COMPENSATED";
+  return step.status === SagaStepStatus.COMPENSATED;
 }
 
 function checkpointItems(shipment: ViewShipment): TimelineItem[] {
@@ -42,12 +52,12 @@ function sagaItems(steps: ViewSagaStep[]): TimelineItem[] {
   return steps.map((s, i) => {
     const failed = isFailure(s);
     return {
-      key: `${s.name}-${i}`,
+      key: `${s.kind}-${i}`,
       testId: "timeline-saga-step",
-      tone: sagaTone(s.status),
+      tone: STEP_TONES[s.status] ?? "neutral",
       title: failed ? (
         <span data-testid="timeline-failure" className="block">
-          <span className="block">{s.name}</span>
+          <span className="block">{stepTitle(s)}</span>
           {s.detail && (
             <span className="block font-normal text-danger">{s.detail}</span>
           )}
@@ -58,7 +68,7 @@ function sagaItems(steps: ViewSagaStep[]): TimelineItem[] {
           )}
         </span>
       ) : (
-        s.name
+        stepTitle(s)
       ),
       description: failed
         ? undefined

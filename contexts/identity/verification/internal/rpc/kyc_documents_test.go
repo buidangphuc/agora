@@ -88,7 +88,7 @@ func (e *kycEnv) upload(ctx context.Context) string {
 }
 
 func (e *kycEnv) submitRefs(ctx context.Context, refs ...string) (*verificationv1.SubmitKycResponse, error) {
-	return e.h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: refs[0], AdditionalDocRefs: refs[1:]})
+	return e.h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: refs[0], AdditionalDocRefs: refs[1:]})
 }
 
 func (e *kycEnv) submit(ctx context.Context, n int) (string, []string) {
@@ -104,8 +104,8 @@ func (e *kycEnv) submit(ctx context.Context, n int) (string, []string) {
 	return r.GetId(), refs
 }
 
-func (e *kycEnv) review(ctx context.Context, id, decision, reason string) error {
-	_, err := e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: decision, ReasonCode: reason})
+func (e *kycEnv) review(ctx context.Context, id, decision string, reason verificationv1.KycRejectReason) error {
+	_, err := e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: decision, RejectReason: reason})
 	return err
 }
 
@@ -368,7 +368,7 @@ func TestSubmitKycAnonymousUnauthenticated(t *testing.T) {
 func TestGetVerificationStatusNotSubmitted(t *testing.T) {
 	e := newKyc(t)
 	r := e.status(buyer("seller_1"), "")
-	if r.GetStatus() != stNotSubmit || r.GetBadge() || r.GetRejectReasonCode() != "" {
+	if r.GetStatus() != stNotSubmit || r.GetBadge() || r.GetRejectReason() != 0 {
 		t.Fatalf("response = %v", r)
 	}
 }
@@ -377,15 +377,46 @@ func TestGetVerificationStatusNotSubmitted(t *testing.T) {
 func TestGetVerificationStatusRejectedShowsReasonCode(t *testing.T) {
 	e := newKyc(t)
 	id, _ := e.submit(buyer("seller_1"), 1)
-	if err := e.review(admin("adm"), id, "reject", "document_unreadable"); err != nil {
+	if err := e.review(admin("adm"), id, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_UNREADABLE); err != nil {
 		t.Fatalf("review: %v", err)
 	}
 	for name, r := range map[string]*verificationv1.GetVerificationStatusResponse{
 		"owner": e.status(buyer("seller_1"), ""),
 		"admin": e.status(admin("adm"), "seller_1"),
 	} {
-		if r.GetStatus() != stRejected || r.GetRejectReasonCode() != "document_unreadable" {
+		if r.GetStatus() != stRejected || r.GetRejectReason() != verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_UNREADABLE {
 			t.Fatalf("%s: response = %v", name, r)
+		}
+	}
+}
+
+func TestSubmitKycKeepsTheChosenDocumentTypeAndRefusesUnknownOnes(t *testing.T) {
+	e := newKyc(t)
+	seller := buyer("seller_1")
+	for _, docType := range []verificationv1.KycDocumentType{0, 99, -1} {
+		_, err := e.h.SubmitKyc(seller, &verificationv1.SubmitKycRequest{DocumentType: docType, DocRef: e.upload(seller)})
+		wantCode(t, err, codes.InvalidArgument)
+	}
+	if got := e.status(seller, "").GetStatus(); got != stNotSubmit {
+		t.Fatalf("status after refused submissions = %v, want NOT_SUBMITTED", got)
+	}
+	for _, docType := range []verificationv1.KycDocumentType{
+		verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_PASSPORT, verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_BUSINESS_LICENSE,
+	} {
+		who := "seller_" + docType.String()
+		if _, err := e.h.SubmitKyc(buyer(who), &verificationv1.SubmitKycRequest{DocumentType: docType, DocRef: e.upload(buyer(who))}); err != nil {
+			t.Fatalf("%s: %v", docType, err)
+		}
+		list, err := e.h.ListKycSubmissions(admin("adm"), &verificationv1.ListKycSubmissionsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, row := range list.GetSubmissions() {
+			found = found || (row.GetUserId() == who && row.GetDocumentType() == docType)
+		}
+		if !found {
+			t.Errorf("the queue does not show %s for %s: %v", docType, who, list.GetSubmissions())
 		}
 	}
 }
@@ -394,13 +425,8 @@ func TestGetVerificationStatusRejectedShowsReasonCode(t *testing.T) {
 func TestReviewKycRejectWithoutValidReasonCodeRejected(t *testing.T) {
 	e := newKyc(t)
 	id, _ := e.submit(buyer("seller_1"), 1)
-	for name, code := range map[string]string{
-		"empty":     "",
-		"bad chars": "Bad Reason!",
-		"too long":  strings.Repeat("a", 65),
-		"uppercase": "Document_Expired",
-	} {
-		err := e.review(admin("adm"), id, "reject", code)
+	for name, reason := range map[string]verificationv1.KycRejectReason{"unspecified": 0, "not in the contract": 99, "negative": -1} {
+		err := e.review(admin("adm"), id, "reject", reason)
 		if err == nil {
 			t.Fatalf("%s: accepted", name)
 		}
@@ -410,16 +436,15 @@ func TestReviewKycRejectWithoutValidReasonCodeRejected(t *testing.T) {
 		t.Fatalf("status = %v, want PENDING", got)
 	}
 	e.assertNoAudit()
-	if err := e.review(admin("adm"), id, "reject", strings.Repeat("a", 64)); err != nil {
-		t.Fatalf("64-char reason code refused: %v", err)
-	}
 }
 
 // Scenario: Approve with a reason code is rejected.
 func TestReviewKycApproveWithReasonCodeRejected(t *testing.T) {
 	e := newKyc(t)
 	id, _ := e.submit(buyer("seller_1"), 1)
-	wantCode(t, e.review(admin("adm"), id, "approve", "document_expired"), codes.InvalidArgument)
+	for _, reason := range []verificationv1.KycRejectReason{verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED, 99} {
+		wantCode(t, e.review(admin("adm"), id, "approve", reason), codes.InvalidArgument)
+	}
 	if got := e.status(buyer("seller_1"), "").GetStatus(); got != stPending {
 		t.Fatalf("status = %v, want PENDING", got)
 	}
@@ -430,7 +455,7 @@ func TestReviewKycApproveWithReasonCodeRejected(t *testing.T) {
 func TestReviewKycReasonCodeIsAudited(t *testing.T) {
 	e := newKyc(t)
 	id, _ := e.submit(buyer("seller_1"), 1)
-	if err := e.review(admin("adm"), id, "reject", "document_expired"); err != nil {
+	if err := e.review(admin("adm"), id, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED); err != nil {
 		t.Fatalf("review: %v", err)
 	}
 	if len(e.audit.events) != 1 {
@@ -442,7 +467,7 @@ func TestReviewKycReasonCodeIsAudited(t *testing.T) {
 	}
 
 	id2, _ := e.submit(buyer("seller_2"), 1)
-	if err := e.review(admin("adm"), id2, "approve", ""); err != nil {
+	if err := e.review(admin("adm"), id2, "approve", 0); err != nil {
 		t.Fatalf("approve: %v", err)
 	}
 	if v, ok := e.audit.events[1].Metadata["reason_code"]; !ok || v != "" {
@@ -462,11 +487,11 @@ func TestGetVerificationStatusAnotherUserDenied(t *testing.T) {
 func TestGetVerificationStatusServiceWithScopeReadsAnyUser(t *testing.T) {
 	e := newKyc(t)
 	id, _ := e.submit(buyer("seller_1"), 1)
-	if err := e.review(admin("adm"), id, "reject", "document_unreadable"); err != nil {
+	if err := e.review(admin("adm"), id, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_UNREADABLE); err != nil {
 		t.Fatalf("review: %v", err)
 	}
 	r := e.status(ctxAs("payment", "service", "verification.read"), "seller_1")
-	if r.GetStatus() != stRejected || r.GetRejectReasonCode() != "" {
+	if r.GetStatus() != stRejected || r.GetRejectReason() != 0 {
 		t.Fatalf("response = %v", r)
 	}
 }
@@ -553,7 +578,7 @@ func TestListKycSubmissionsFilterAndDefaultPageSize(t *testing.T) {
 		}
 		e.clk.advance(time.Second)
 	}
-	if err := e.review(admin("adm"), verifiedID, "approve", ""); err != nil {
+	if err := e.review(admin("adm"), verifiedID, "approve", 0); err != nil {
 		t.Fatalf("approve: %v", err)
 	}
 	all, err := e.list(admin("adm"), stUnspecified, "", 0)
@@ -701,10 +726,10 @@ func TestGetPublicBadgesVerifiedSellerShowsBadge(t *testing.T) {
 	vid, _ := e.submit(buyer("verified"), 1)
 	e.submit(buyer("pending"), 1)
 	rid, _ := e.submit(buyer("rejected"), 1)
-	if err := e.review(admin("adm"), vid, "approve", ""); err != nil {
+	if err := e.review(admin("adm"), vid, "approve", 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.review(admin("adm"), rid, "reject", "document_unreadable"); err != nil {
+	if err := e.review(admin("adm"), rid, "reject", verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_UNREADABLE); err != nil {
 		t.Fatal(err)
 	}
 	r, err := e.badges(anonymous(), "verified", "pending", "rejected", "unknown")
@@ -727,7 +752,7 @@ func TestGetPublicBadgesVerifiedSellerShowsBadge(t *testing.T) {
 func TestGetPublicBadgesDedupesAndUsesLatestSubmission(t *testing.T) {
 	e := newKyc(t)
 	vid, _ := e.submit(buyer("seller_1"), 1)
-	if err := e.review(admin("adm"), vid, "approve", ""); err != nil {
+	if err := e.review(admin("adm"), vid, "approve", 0); err != nil {
 		t.Fatal(err)
 	}
 	r, err := e.badges(anonymous(), "seller_1", "seller_1")

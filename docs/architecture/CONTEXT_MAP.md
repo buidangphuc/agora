@@ -83,7 +83,7 @@ Two facts follow:
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | promotion |
-| `chat.events` | chat | notification |
+| `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 | `promotion.events` | promotion | none |

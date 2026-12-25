@@ -230,9 +230,9 @@ func TestListModerationQueueOrderedBySubmission(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	base := time.Now().UTC().Truncate(time.Second)
 	// Inserted out of order; flags must round-trip.
-	seedStatus(t, repo, pool, "q-t3", "pending_review", base.Add(3*time.Minute), []string{"f3"})
-	seedStatus(t, repo, pool, "q-t1", "pending_review", base.Add(1*time.Minute), []string{"f1", "f1b"})
-	seedStatus(t, repo, pool, "q-t2", "pending_review", base.Add(2*time.Minute), []string{"f2"})
+	seedStatus(t, repo, pool, "q-t3", "pending_review", base.Add(3*time.Minute), []string{"keyword:f3"})
+	seedStatus(t, repo, pool, "q-t1", "pending_review", base.Add(1*time.Minute), []string{"keyword:f1", "ai:counterfeit", "ai:unparseable", "weapon"})
+	seedStatus(t, repo, pool, "q-t2", "pending_review", base.Add(2*time.Minute), []string{"keyword:f2"})
 
 	p, err := repo.ListModerationQueue(t.Context(), "", 50)
 	if err != nil {
@@ -246,8 +246,9 @@ func TestListModerationQueueOrderedBySubmission(t *testing.T) {
 		t.Fatalf("order = %v, want q-t1,q-t2,q-t3", ids)
 	}
 	if len(p.Items) == 3 {
-		if got := strings.Join(p.Items[0].ScreenFlags, "|"); got != "f1|f1b" {
-			t.Fatalf("flags = %q, want f1|f1b", got)
+		want := []store.ScreenFlag{{Keyword: "f1"}, {Reason: "counterfeit"}, {Unreadable: true}, {}}
+		if got := p.Items[0].ScreenFlags; !slices.Equal(got, want) {
+			t.Fatalf("flags = %+v, want %+v", got, want)
 		}
 		if !p.Items[0].SubmittedAt.Equal(base.Add(time.Minute)) {
 			t.Fatalf("submitted_at = %v, want %v", p.Items[0].SubmittedAt, base.Add(time.Minute))

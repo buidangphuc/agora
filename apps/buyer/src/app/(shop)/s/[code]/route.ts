@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { isSecureRequest } from "@/lib/gateway/session-cookie";
 import { resolveShareLink } from "@/lib/gateway/sharing";
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,10 @@ function utmQuery(utm: Record<string, string>, lead?: [string, string]) {
   }
   const q = params.toString();
   return q ? `?${q}` : "";
+}
+
+function unknownTarget(_target: never) {
+  return new NextResponse(null, { status: 307, headers: { Location: "/" } });
 }
 
 export async function GET(
@@ -35,17 +40,17 @@ export async function GET(
   }
   if (!link) return to("/");
 
-  switch (link.targetType) {
-    case "listing":
+  switch (link.target) {
+    case ShareTargetType.LISTING:
       return to(
         `/listing/${encodeURIComponent(link.targetId)}${utmQuery(link.utm)}`,
       );
-    case "shop":
-    case "seller":
+    case ShareTargetType.SHOP:
+    case ShareTargetType.SELLER:
       return to(
         `/shop/${encodeURIComponent(link.targetId)}${utmQuery(link.utm)}`,
       );
-    case "referral": {
+    case ShareTargetType.REFERRAL: {
       if (!REFERRAL_ID_RE.test(link.targetId)) return to("/");
       const res = to(`/register${utmQuery(link.utm, ["ref", link.targetId])}`);
       res.cookies.set(REFERRAL_COOKIE, link.targetId, {
@@ -57,7 +62,9 @@ export async function GET(
       });
       return res;
     }
-    default:
+    case ShareTargetType.UNSPECIFIED:
       return to("/");
+    default:
+      return unknownTarget(link.target);
   }
 }

@@ -19,8 +19,16 @@ MAX_CARDS: Final = 5
 
 THOUSAND: Final = r"k|nghìn|nghin|ngàn|ngan"
 MILLION: Final = r"triệu|trieu|tr"
+MIN_BARE_AMOUNT: Final = 1_000
 _MILLION_AND_THOUSAND = re.compile(
     rf"(?<![\d.,])(\d+)\s*(?:{MILLION})\s*(\d{{1,3}})\s*(?:{THOUSAND})(?!\w)"
+)
+_MILLION_AND_HALF = re.compile(
+    rf"(?<![\d.,])(\d+)\s*(?:{MILLION})\s*(?:rưỡi|rưởi|ruoi)(?!\w)"
+)
+_MILLION_AND_BARE_THOUSANDS = re.compile(
+    rf"(?<![\d.,])(\d+)\s*(?:{MILLION})\s+([1-9]\d0)"
+    r"(?=\s*(?:(?:đ|₫|đồng(?!\s+hồ)|dong|vnđ|vnd)(?!\w)|[.,](?!\d)|[^\w\s.,]|$))"
 )
 _MILLION_AND_FRACTION = re.compile(r"(?<!\d)(\d+)tr(\d{1,3})(?:đ|₫)?(?!\w)")
 _RESOLUTION_AFTER_MILLION = re.compile(rf"(\d\s*(?:{MILLION}))\s+[2458]k(?!\w)")
@@ -42,6 +50,8 @@ _UNIT_FACTOR: Final = {
 def join_million_amounts(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).lower()
     text = _MILLION_AND_THOUSAND.sub(lambda m: f"{m[1]}.{int(m[2]):03d}tr", text)
+    text = _MILLION_AND_HALF.sub(r"\1.5tr", text)
+    text = _MILLION_AND_BARE_THOUSANDS.sub(r"\1.\2tr", text)
     return _MILLION_AND_FRACTION.sub(r"\1.\2tr", text)
 
 
@@ -59,10 +69,11 @@ def parse_max_price(message: str) -> int | None:
     text = unicodedata.normalize("NFKC", message).lower()
     text = join_million_amounts(_RESOLUTION_AFTER_MILLION.sub(r"\1", text))
     norm = strip_accents(text)
-    match = _PRICE_PHRASE.search(norm)
-    if match is None:
-        return None
-    return amount_in_dong(*match.groups()) or None
+    for digits, unit in _PRICE_PHRASE.findall(norm):
+        amount = amount_in_dong(digits, unit)
+        if amount and (unit or amount >= MIN_BARE_AMOUNT):
+            return amount
+    return None
 
 
 class SearchPort(Protocol):

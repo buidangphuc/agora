@@ -7,7 +7,11 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { ModerationDecision } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  ModerationDecision,
+  type ModerationReason,
+} from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { screenFlagText } from "@fe-platform/contract/views/moderation";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -67,7 +71,7 @@ export async function listModerationQueue(
         sellerId: i.listing?.sellerId ?? "",
         price: Number(i.listing?.price ?? 0n),
         submittedAt: i.submittedAt?.toDate().toISOString() ?? "",
-        screenFlags: [...(i.listing?.moderation?.screenFlags ?? [])],
+        screenFlags: (i.listing?.moderation?.flags ?? []).map(screenFlagText),
       })),
     };
   } catch (err) {
@@ -83,13 +87,13 @@ export async function listModerationQueue(
 export async function moderateListing(
   listingId: string,
   decision: ModerationDecisionName,
-  reasonCode: string,
+  reason: ModerationReason,
   note: string,
 ): Promise<ModerateResult> {
   try {
     const { listing } = makeClients(getToken());
     await listing.moderateListing(
-      { listingId, decision: DECISIONS[decision], reasonCode, note },
+      { listingId, decision: DECISIONS[decision], reason, note },
       { timeoutMs: TIMEOUT_MS },
     );
     return { status: "ok" };

@@ -1,7 +1,10 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  ListingStatus,
+  VariantOptionGroup,
+} from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { makeClients } from "./client.js";
 import {
@@ -26,6 +29,10 @@ function stub(
 ) {
   vi.mocked(makeClients).mockReturnValue(clients as never);
 }
+
+const named = (text: string) => [
+  { group: "color" as const, value: "", customText: text },
+];
 
 const protoListing = {
   id: "l1",
@@ -68,7 +75,7 @@ describe("listings gateway wrapper", () => {
       currency: "VND",
       status: "published",
       stock: 2,
-      variants: [{ name: "Red", price: 100.7 }],
+      variants: [{ options: named("Red"), price: 100.7 }],
     };
     const createListingRpc = vi
       .fn()
@@ -262,9 +269,9 @@ describe("listing stock writes", () => {
     await updateListing("l1", {
       ...base,
       variants: [
-        { id: "v1", name: "Red", stock: 40 },
-        { id: "v2", name: "Blue", stock: 7 },
-        { name: "Green", stock: 12 },
+        { id: "v1", options: named("Red"), stock: 40 },
+        { id: "v2", options: named("Blue"), stock: 7 },
+        { options: named("Green"), stock: 12 },
       ],
       variantStockDeltas: [
         { variantId: "v1", delta: -3 },
@@ -277,7 +284,46 @@ describe("listing stock writes", () => {
     expect(sent[0]).toMatchObject({ id: "v1" });
     expect(sent[0].stock ?? 0).toBe(0);
     expect(sent[1].stock ?? 0).toBe(0);
-    expect(sent[2]).toMatchObject({ id: "", name: "Green", stock: 12 });
+    expect(sent[2]).toMatchObject({ id: "", stock: 12 });
+  });
+
+  it("sends variant options and no name", async () => {
+    const createListingRpc = vi
+      .fn()
+      .mockResolvedValue({ listing: protoListing });
+    const updateListingRpc = vi
+      .fn()
+      .mockResolvedValue({ listing: protoListing });
+    stub({
+      listing: {
+        createListing: createListingRpc,
+        updateListing: updateListingRpc,
+      },
+    });
+    const variants = [
+      {
+        options: [
+          { group: "color" as const, value: "do", customText: "" },
+          { group: "size" as const, value: "", customText: " 256GB " },
+        ],
+      },
+    ];
+    await createListing({ ...base, variants });
+    await updateListing("l1", { ...base, variants });
+    for (const rpc of [createListingRpc, updateListingRpc]) {
+      const [variant] = rpc.mock.calls[0][0].listing.variants;
+      expect(variant).not.toHaveProperty("name");
+      expect(variant.options).toEqual([
+        {
+          group: VariantOptionGroup.COLOR,
+          choice: { case: "value", value: "do" },
+        },
+        {
+          group: VariantOptionGroup.SIZE,
+          choice: { case: "customText", value: "256GB" },
+        },
+      ]);
+    }
   });
 
   it("createListing sends initial stock", async () => {
@@ -287,7 +333,7 @@ describe("listing stock writes", () => {
     await createListing({
       ...base,
       stock: 8,
-      variants: [{ name: "Red", stock: 4 }],
+      variants: [{ options: named("Red"), stock: 4 }],
     });
     const arg = rpc.mock.calls[0][0];
     expect(arg.listing.stock).toBe(8);

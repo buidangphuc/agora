@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
-	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -223,19 +222,6 @@ func (f *fakePrefs) Upsert(_ context.Context, userID string, p *notificationv1.N
 	}
 	f.byUser[userID] = p
 	return p, nil
-}
-
-func (f *fakePrefs) ListUsersByDigestFreq(_ context.Context, freq notificationv1.DigestFrequency) ([]string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	var out []string
-	for u, p := range f.byUser {
-		if p.DigestFreq == freq {
-			out = append(out, u)
-		}
-	}
-	sort.Strings(out)
-	return out, nil
 }
 
 type env struct {

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createShareLinkAction } from "./actions";
 
@@ -35,7 +36,7 @@ export function ShareButton({ id }: { id: string }) {
       return;
     }
     start(async () => {
-      const res = await createShareLinkAction("listing", id);
+      const res = await createShareLinkAction(ShareTargetType.LISTING, id);
       if (res.ok && res.shortCode) {
         setShortCode(res.shortCode);
         void navigator.clipboard?.writeText(

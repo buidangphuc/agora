@@ -1,6 +1,8 @@
 "use server";
 
 import { createReport } from "@/lib/gateway/reports";
+import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { REPORT_REASONS } from "@fe-platform/contract/views/moderation";
 
 export type ReportListingActionResult =
   | { ok: true; message: string }
@@ -17,17 +19,16 @@ const DOWN = "Chưa gửi được báo cáo. Vui lòng thử lại sau.";
 
 export async function reportListingAction(
   listingId: string,
-  reason: string,
+  reason: ModerationReason,
   note: string,
 ): Promise<ReportListingActionResult> {
-  const r = reason.trim();
   const n = note.trim();
-  if (!r) return fail("Vui lòng chọn lý do.");
+  if (!REPORT_REASONS.includes(reason)) return fail("Vui lòng chọn lý do.");
   if (n.length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
 
   let res: Awaited<ReturnType<typeof createReport>>;
   try {
-    res = await createReport(listingId, r, n);
+    res = await createReport(listingId, reason, n);
   } catch {
     res = { status: "unavailable" };
   }

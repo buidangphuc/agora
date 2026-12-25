@@ -2,7 +2,6 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  DigestFrequency,
   markAllNotificationsRead,
   markNotificationRead,
   subscribeAlert,
@@ -19,7 +18,6 @@ import {
 } from "./actions";
 
 vi.mock("@/lib/gateway/notification", () => ({
-  DigestFrequency: { OFF: 0, DAILY: 1, WEEKLY: 2 },
   markAllNotificationsRead: vi.fn(),
   markNotificationRead: vi.fn(),
   subscribeAlert: vi.fn(),
@@ -87,23 +85,18 @@ describe("markAllNotificationsReadAction", () => {
 describe("updateNotificationPrefsAction", () => {
   it("saves, revalidates /notifications and returns ok", async () => {
     vi.mocked(updateNotificationPrefs).mockResolvedValue({} as never);
-    const res = await updateNotificationPrefsAction(
-      { ORDER: true },
-      DigestFrequency.DAILY,
-    );
+    const res = await updateNotificationPrefsAction({ ORDER: true });
     expect(res).toEqual({ ok: true });
-    expect(updateNotificationPrefs).toHaveBeenCalledWith(
-      { ORDER: true },
-      DigestFrequency.DAILY,
-    );
+    expect(updateNotificationPrefs).toHaveBeenCalledWith({ ORDER: true });
     expect(revalidatePath).toHaveBeenCalledWith("/notifications");
   });
 
   it("resolves with { ok: false, error } on a gateway error", async () => {
     vi.mocked(updateNotificationPrefs).mockRejectedValue(new Error("down"));
-    await expect(
-      updateNotificationPrefsAction({}, DigestFrequency.OFF),
-    ).resolves.toEqual({ ok: false, error: GENERIC });
+    await expect(updateNotificationPrefsAction({})).resolves.toEqual({
+      ok: false,
+      error: GENERIC,
+    });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

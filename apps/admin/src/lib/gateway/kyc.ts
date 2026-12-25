@@ -6,6 +6,8 @@ import { errorReason } from "@fe-platform/contract/errors";
 import { PageRequest } from "@fe-platform/contract/platform/common/v1/common_pb";
 import {
   GetKycDocumentUrlRequest,
+  type KycDocumentType,
+  type KycRejectReason,
   ListKycSubmissionsRequest,
   ReviewKycRequest,
   VerificationStatus,
@@ -22,10 +24,10 @@ export type KycStatusName = "PENDING" | "VERIFIED" | "REJECTED";
 export interface KycSubmissionView {
   id: string;
   userId: string;
-  docType: string;
+  documentType: KycDocumentType;
   status: KycStatusName;
   documentCount: number;
-  reasonCode: string;
+  rejectReason: KycRejectReason;
   createdAt: string;
   reviewedAt: string;
 }
@@ -98,10 +100,10 @@ export async function listKycSubmissions(
       items: res.submissions.map((k) => ({
         id: k.id,
         userId: k.userId,
-        docType: k.docType,
+        documentType: k.documentType,
         status: statusName(k.status),
         documentCount: k.documentCount,
-        reasonCode: k.reasonCode,
+        rejectReason: k.rejectReason,
         createdAt: k.createdAt ? k.createdAt.toDate().toISOString() : "",
         reviewedAt: k.reviewedAt ? k.reviewedAt.toDate().toISOString() : "",
       })),
@@ -137,11 +139,11 @@ export async function getKycDocumentUrl(
 export async function reviewKyc(
   id: string,
   decision: "approve" | "reject",
-  reasonCode: string,
+  rejectReason: KycRejectReason,
 ): Promise<ReviewKycResult> {
   try {
     await makeClients(getToken()).verification.reviewKyc(
-      new ReviewKycRequest({ id, decision, reasonCode }),
+      new ReviewKycRequest({ id, decision, rejectReason }),
       { timeoutMs: TIMEOUT_MS },
     );
     return { status: "ok" };

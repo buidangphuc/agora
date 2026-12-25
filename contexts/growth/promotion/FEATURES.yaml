@@ -9724,3 +9724,57 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`. Service-level only, no e2e scenario."
+
+  - id: promotion.typed-voucher-code-any-spelling
+    title: "Typed values: A voucher is found in any spelling"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A voucher is found in any spelling (change typed-value-sets)"
+    entry_route: /cart
+    services: [promotion]
+    acceptance:
+      - "When a voucher `Sale10` is created and a buyer enters ` sale10 `"
+      - "Then it is stored as `SALE10` and found, and a second `SALE10` is refused as a duplicate"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestAVoucherIsStoredInUpperCaseAndFoundInAnySpelling"
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestTheSameCodeInAnotherSpellingIsADuplicate"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestTheVoucherTableKeepsOnlyTrimmedUpperCaseCodes"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.typed-blank-voucher-code
+    title: "Typed values: A blank voucher code is a missing code"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A blank voucher code is a missing code (change typed-value-sets)"
+    entry_route: /cart
+    services: [promotion]
+    acceptance:
+      - "When a buyer sends a code of spaces"
+      - "Then the refusal is `CODE_REQUIRED`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestABlankCodeIsRefusedAsMissing"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.typed-plan-limits-typed
+    title: "Typed values: The plan table keeps typed limits"
+    persona: seller
+    priority: P2
+    summary: "Typed values: The plan table keeps typed limits (change typed-value-sets)"
+    entry_route: /seller/plans
+    services: [promotion]
+    acceptance:
+      - "When a plan row is written with a text number, a missing allowance, a negative count or an unknown analytics level"
+      - "Then the table refuses it, and the migration turns the seeded texts into typed limits"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestThePlanTableKeepsOnlyTypedLimits"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestMigrationTypesTheStoredCodesAndLimits"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

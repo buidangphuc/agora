@@ -4,7 +4,6 @@ A screen never invents data the backend does not return. Each row is something a
 
 | ID | Screen | Need | What is missing | Template behaviour | Owner |
 |---|---|---|---|---|---|
-| G1 | `/products`, `/products/[id]` | Product image | `Listing` carries `image_keys` (storage keys) and no RPC returns a public URL for them (`GetImageUploadUrl` is upload only) | Neutral placeholder tile; cart and order lines use `image_url` when the service fills it | `listing` |
 | G3 | `/shop/cart`, `/shop/checkout` | Currency for cart lines, subtotal and quotes | `Cart`, `CartItem`, `CheckoutGroupQuote` and `PreviewCheckoutResponse` carry amounts without a currency | Formatted with `DEFAULT_CURRENCY` from `domain/money.ts` (`VND`, the contract's own example) until the contract adds a currency; orders use their own `currency` | `order` |
 | G4 | `/shop/confirmation` | One id for a checkout | `CreateOrder` returns one order per seller; each `Order` carries a shared `checkout_id`, but no RPC reads orders by it | Redirect carries the order ids (opaque, no personal data) and the page shows each order | `order` |
 | G5 | forms | Which field failed | Backend errors are a message string, some with an `ErrorInfo` reason; no field list | One form-level message chosen by error kind; the backend message is never put in a URL | all services |

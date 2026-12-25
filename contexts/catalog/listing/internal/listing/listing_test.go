@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
@@ -489,8 +490,10 @@ func TestUpdateWithEventNonOwnerForbidden(t *testing.T) {
 type fakeAI struct {
 	calls   int
 	verdict aiv1.ScreenVerdict
-	labels  []string
-	err     error
+	reasons []listingv1.ModerationReason
+
+	unreadable bool
+	err        error
 }
 
 func (f *fakeAI) ScreenListing(_ context.Context, _ screen.ScreenInput) (*aiv1.ScreenListingResponse, error) {
@@ -498,7 +501,7 @@ func (f *fakeAI) ScreenListing(_ context.Context, _ screen.ScreenInput) (*aiv1.S
 	if f.err != nil {
 		return nil, f.err
 	}
-	return &aiv1.ScreenListingResponse{Verdict: f.verdict, Labels: f.labels, Backend: "fake"}, nil
+	return &aiv1.ScreenListingResponse{Verdict: f.verdict, Reasons: f.reasons, Unreadable: f.unreadable, Backend: "fake"}, nil
 }
 
 func allowAI() *fakeAI { return &fakeAI{verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_ALLOW} }
@@ -589,8 +592,8 @@ func TestCreateWithEventKeywordHitPendingReview(t *testing.T) {
 	if got.Status != "pending_review" {
 		t.Fatalf("status = %q, want pending_review", got.Status)
 	}
-	if !reflect.DeepEqual(got.ScreenFlags, []string{"keyword:replica"}) {
-		t.Fatalf("flags = %v, want [keyword:replica]", got.ScreenFlags)
+	if !reflect.DeepEqual(got.ScreenFlags, []store.ScreenFlag{{Keyword: "replica"}}) {
+		t.Fatalf("flags = %v, want the keyword replica", got.ScreenFlags)
 	}
 	if got.SubmittedAt.IsZero() {
 		t.Error("submitted_at must be set when entering pending_review")
@@ -602,13 +605,26 @@ func TestCreateWithEventKeywordHitPendingReview(t *testing.T) {
 
 // Scenario: Auto-screen: AI REVIEW verdict goes to review.
 func TestCreateWithEventAIReviewPendingReview(t *testing.T) {
-	f := newScreenFixture(t, "draft", &fakeAI{verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, labels: []string{"weapon"}})
+	f := newScreenFixture(t, "draft", &fakeAI{verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, reasons: []listingv1.ModerationReason{listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM}})
 	got, err := f.svc.CreateWithEvent(context.Background(), newListing("clean text", "published"), "seller-a", noEvent)
 	if err != nil {
 		t.Fatalf("CreateWithEvent: %v", err)
 	}
-	if got.Status != "pending_review" || !reflect.DeepEqual(got.ScreenFlags, []string{"ai:weapon"}) {
-		t.Fatalf("status=%q flags=%v, want pending_review [ai:weapon]", got.Status, got.ScreenFlags)
+	if got.Status != "pending_review" || !reflect.DeepEqual(got.ScreenFlags, []store.ScreenFlag{{Reason: "prohibited_item"}}) {
+		t.Fatalf("status=%q flags=%v, want pending_review with prohibited_item", got.Status, got.ScreenFlags)
+	}
+}
+
+func TestCreateWithEventKeepsThatTheAIAnswerWasUnreadable(t *testing.T) {
+	f := newScreenFixture(t, "draft", &fakeAI{
+		verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, reasons: []listingv1.ModerationReason{99}, unreadable: true,
+	})
+	got, err := f.svc.CreateWithEvent(context.Background(), newListing("clean text", "published"), "seller-a", noEvent)
+	if err != nil {
+		t.Fatalf("CreateWithEvent: %v", err)
+	}
+	if got.Status != "pending_review" || !reflect.DeepEqual(got.ScreenFlags, []store.ScreenFlag{{}, {Unreadable: true}}) {
+		t.Fatalf("status=%q flags=%+v, want pending_review with an unknown and an unreadable flag", got.Status, got.ScreenFlags)
 	}
 }
 
@@ -705,7 +721,7 @@ func TestUpdateWithEventServerOnlyStatusContentEditRescreens(t *testing.T) {
 		}
 	})
 	t.Run("ai runs once", func(t *testing.T) {
-		f := newScreenFixture(t, "published", &fakeAI{verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, labels: []string{"weapon"}})
+		f := newScreenFixture(t, "published", &fakeAI{verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, reasons: []listingv1.ModerationReason{listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM}})
 		if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "new text", 100, "banned"), "seller-a", false, noEvent); err != nil {
 			t.Fatalf("UpdateWithEvent: %v", err)
 		}
@@ -803,8 +819,8 @@ func TestAdminOwnListingFollowsSellerPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateWithEvent: %v", err)
 	}
-	if created.Status != "pending_review" || !reflect.DeepEqual(created.ScreenFlags, []string{"keyword:replica"}) {
-		t.Fatalf("status=%q flags=%v, want pending_review [keyword:replica]", created.Status, created.ScreenFlags)
+	if created.Status != "pending_review" || !reflect.DeepEqual(created.ScreenFlags, []store.ScreenFlag{{Keyword: "replica"}}) {
+		t.Fatalf("status=%q flags=%v, want pending_review with the keyword replica", created.Status, created.ScreenFlags)
 	}
 	upd := created
 	upd.Description = "other description"

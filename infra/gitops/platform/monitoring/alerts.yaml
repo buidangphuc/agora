@@ -50,3 +50,12 @@ data:
             annotations:
               summary: "GA4 vs first-party {{ $labels.event_type }} count diverges beyond 35%"
               runbook: docs/runbooks/alerts.md
+      - name: marketplace-events
+        rules:
+          - alert: OutboxRowsParked
+            expr: max by (exported_job) (marketplace_outbox_rows{state="parked"}) > 0
+            for: 5m
+            labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+            annotations:
+              summary: "{{ $labels.exported_job }} has {{ $value }} parked outbox row(s); later events of the same items wait"
+              runbook: docs/runbooks/alerts.md
