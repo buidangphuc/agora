@@ -21,7 +21,6 @@ services:
       llm-fake:
         condition: service_healthy
     environment:
-      RAG_ENABLED: "false"
       RECS_RETRIEVE_TIMEOUT_MS: "200"
       CHAT_BACKEND: llm_router
       CHAT_MODEL: openai:primary

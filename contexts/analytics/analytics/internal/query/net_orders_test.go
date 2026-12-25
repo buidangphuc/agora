@@ -101,6 +101,29 @@ func TestNetSalesInTheSellersFigures(t *testing.T) {
 	}
 }
 
+func TestTheSaleDayChangesAtMidnightInVietnam(t *testing.T) {
+	sales := []netLine{
+		{"before", "o-1", "lst-a", "PAID", 1, 200000, day(time.September, 1, 16, 59)},
+		{"after", "o-2", "lst-a", "PAID", 1, 300000, day(time.September, 1, 17, 0)},
+		{"morning", "o-3", "lst-a", "PAID", 1, 400000, day(time.September, 2, 0, 30)},
+	}
+	for name, repo := range netRepos(t, sales) {
+		t.Run(name, func(t *testing.T) {
+			b, err := repo.RevenueBreakdown(context.Background(), "seller-1", sep(1, 0), sep(30, 0), 10)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []query.DayRevenue{
+				{Day: "2026-09-01", Revenue: 200000, OrderCount: 1},
+				{Day: "2026-09-02", Revenue: 700000, OrderCount: 2},
+			}
+			if !reflect.DeepEqual(b.Days, want) {
+				t.Errorf("days = %+v, want %+v", b.Days, want)
+			}
+		})
+	}
+}
+
 func TestCancelledOrderLeavesThePlatformFigures(t *testing.T) {
 	ctx := context.Background()
 	for name, repo := range netRepos(t, append(netSales()[:3], netCorrections()[:2]...)) {

@@ -91,6 +91,8 @@ From wave 4 on, waves are built with the skill `wave-build`. A wave starts when 
 
 **Wave 3 - account email, order facts, listing reads**: T1, M5, W6, W5, D2. T1 is alone in identity, notification, gateway auth.go, compose, topics and CONTEXT_MAP. M5 needs M1 and M2 (same order events) and T5 (same analytics files). W6 needs W2 and W3A (same seller marketing and buyer notification pages) and is alone in listing. W5 needs the admin menu of M3. D2 needs D1 (docs-sync skill) and must not edit CONTEXT_MAP.md in this wave.
 
+**Wave 4a - built ahead on 2026-12-25** ([record](run/wave-4a.md)): K6, F1 and T8 change A.
+
 **Wave 4 - password reset, seller uploads, small order fixes, AI removals**: T2, T6, M6, T8 (changes A, B, C, without the README lines). T2 needs T1. T6 follows W6 (listing.proto and listing service) and T1 (notification migrations). M6 needs the seller_enforcement table of M2 and follows M5 in the order service. T8 follows T7 (ai bootstrap), T1 (compose, topics, units.yaml) and D1 and D2 (skills, AGENTS.md). Only T6 adds a notification migration, only T2 an identity one and only M6 an order one. In notification, T2 edits the mail templates, M6 events/order.go and T6 the listing handler.
 
 **Wave 5 - account follow-ups, voucher codes, search, digest**: T3, W4, W7, W3 (change B: digest removal). T3 follows T1 and T2 in identity and W1 in chat, and is alone in compose, GitOps services and CONTEXT_MAP. W4 follows M6 in order.proto and must precede M7 in promotion. W7 follows W5 on the product page and must precede M7, D5 and D6 in search. W3B is alone in notification.proto, buf.yaml and the preferences code; T3 touches only the notification name tests.

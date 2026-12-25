@@ -220,7 +220,8 @@ describe("/seller/analytics forecast card", () => {
       .filter((o) => o?.from !== undefined);
     expect(scoped).toHaveLength(1);
     const { from, to } = scoped[0] as { from: Date; to: Date };
-    expect((to.getTime() - from.getTime()) / 86_400_000).toBe(30);
+    expect(from.toISOString()).toBe("2026-10-16T17:00:00.000Z");
+    expect(to.toISOString()).toBe("2026-11-15T03:00:00.000Z");
   });
 
   it("One listing fails, others render: one failed forecast does not hide the others", async () => {

@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -26,6 +26,7 @@ from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.flows import fnj_job_flow as job
 from tests.e2e.step_definitions import ofb_steps as ofb
+from tests.e2e.support.vietnam_time import vietnam_today
 
 ROOT = Path(__file__).resolve().parents[3].parent
 GITOPS = ROOT / "infra/gitops"
@@ -139,9 +140,9 @@ def run_job_as_of(fnj, as_of):
     _run(fnj, as_of)
 
 
-@when("the forecast job runs over the analytics export with AS_OF tomorrow 02:45 UTC")
+@when("the forecast job runs over the analytics export with AS_OF 09:45 tomorrow in Vietnam")
 def run_job_stack(fnj):
-    tomorrow = datetime.now(timezone.utc).date() + timedelta(days=1)
+    tomorrow = vietnam_today() + timedelta(days=1)
     _run(fnj, f"{tomorrow.isoformat()}T02:45:00Z", from_stack=True)
 
 

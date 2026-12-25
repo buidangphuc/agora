@@ -48,7 +48,7 @@ def summary(out: subprocess.CompletedProcess[str]) -> dict[str, str]:
 def test_a_go_unit_is_picked_by_its_key_and_by_its_final_id(ci, name):
     out, log = ci(name, "go")
     assert summary(out) == {"go": "PASS"}, out.stdout + out.stderr
-    assert f"{Path(REAL.path('order')).name}: go test -p 2 ./..." in log
+    assert f"{Path(REAL.path('order')).name}: go test -race -timeout 20m -p 2 ./..." in log
     assert log.count("go test") == 1
 
 
@@ -99,7 +99,7 @@ def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_
     fake_change(tmp_path, changed)
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
-    assert (f"{Path(REAL.path('go-sdk')).name}: go test -p 2 ./..." in log) is tested
+    assert (f"{Path(REAL.path('go-sdk')).name}: go test -race -timeout 20m -p 2 ./..." in log) is tested
 
 
 @pytest.mark.parametrize(("changed", "tested"), [("platform/order/v1/order.proto", True), ("internal/baseline/baseline.go", True), (None, False)])
@@ -109,7 +109,7 @@ def test_the_contract_tests_run_on_fresh_stubs_when_the_contract_changes(ci, tmp
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
     lines = log.splitlines()
-    test, languages = f"{contracts}: go test -p 2 ./...", f"{contracts}: buf generate --template buf.gen.languages.yaml"
+    test, languages = f"{contracts}: go test -race -timeout 20m -p 2 ./...", f"{contracts}: buf generate --template buf.gen.languages.yaml"
     assert (test in lines) is tested
     assert not tested or lines.index(languages) < lines.index(test)
 
@@ -153,6 +153,13 @@ def test_a_given_redis_is_used_as_it_is(ci):
     out, log = ci("ai", "python", REAL_REDIS_URL="redis://localhost:1/15")
     assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
     assert "tests.plugins.real_redis" in log and "docker run" not in log
+
+
+def test_the_ai_gate_runs_the_eval_recipe_with_the_example_settings(ci):
+    out, log = ci("ai", "python", REAL_REDIS_URL="redis://localhost:1/15")
+    assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
+    assert f"{Path(REAL.path('ai')).name}: make eval UV_RUN=uv run --env-file .env.example --all-extras" in log.splitlines()
+    assert "--min-score" not in log
 
 
 def test_mutation_is_advisory_and_not_a_default_job(ci):

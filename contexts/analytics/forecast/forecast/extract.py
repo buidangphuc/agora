@@ -8,6 +8,8 @@ from typing import Any
 
 import pandas as pd
 
+VIETNAM = datetime.timezone(datetime.timedelta(hours=7))
+
 
 def extract_daily_sales_dataframe(
     raw_facts: list[dict[str, Any]] | pd.DataFrame,
@@ -25,7 +27,8 @@ def extract_daily_sales_dataframe(
 
     # Ensure date format
     if "occurred_at" in df.columns:
-        df["date"] = pd.to_datetime(df["occurred_at"]).dt.strftime("%Y-%m-%d")
+        sold_at = pd.to_datetime(df["occurred_at"], utc=True).dt.tz_convert(VIETNAM)
+        df["date"] = sold_at.dt.strftime("%Y-%m-%d")
     elif "date" in df.columns:
         df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
 
@@ -86,7 +89,7 @@ _REQUIRED_COLUMNS = ("seller_id", "listing_id", "quantity", "occurred_at", "stat
 def read_paid_series(
     input_dir: Any, as_of: datetime.datetime, history_days: int
 ) -> pd.DataFrame:
-    """Per-listing daily net units from first sale to the last complete day before as_of."""
+    """Per-listing net units per Vietnam day, from first sale to the last complete day before as_of."""
     import duckdb
 
     path = Path(input_dir) / "order_facts.parquet"
@@ -112,12 +115,12 @@ def read_paid_series(
         daily = con.execute(
             """
             WITH daily AS (
-              SELECT seller_id, listing_id, CAST(occurred_at AS DATE) AS date,
+              SELECT seller_id, listing_id, CAST(occurred_at + INTERVAL 7 HOUR AS DATE) AS date,
                      CAST(greatest(SUM(quantity), 0) AS BIGINT) AS units,
                      bool_or(status = 'PAID') AS sold
               FROM read_parquet(?)
               WHERE status IN ('PAID', 'CANCELLED', 'REFUNDED')
-                AND CAST(occurred_at AS DATE) BETWEEN ? AND ?
+                AND CAST(occurred_at + INTERVAL 7 HOUR AS DATE) BETWEEN ? AND ?
               GROUP BY 1, 2, 3
             ),
             listings AS (

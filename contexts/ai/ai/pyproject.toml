@@ -25,20 +25,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# LLM/RAG/tracing stack — install with `uv sync --extra ai` (or pip '.[ai]').
+# LLM/tracing stack — install with `uv sync --extra ai` (or pip '.[ai]').
 # The app boots without it; AI entry points raise a clear error when missing.
 ai = [
   "langchain>=1.0,<2.0",
   "langchain-openai>=1.0,<2.0",
   "langfuse>=4.0,<5.0",
   "langgraph>=1.0,<2.0",
-  "llama-index-core>=0.14,<0.15",
-  "llama-index-vector-stores-qdrant>=0.8,<0.11",
   "openai>=1.69.0,<3.0.0",
 ]
-# Listing indexer (runs with RAG_ENABLED); cramjam decodes the Go producers' snappy batches.
+# User-erasure consumer; cramjam decodes the Go producers' snappy batches.
 kafka = ["aiokafka>=0.12,<1.0", "cramjam>=2.8,<3.0"]
-# Optional OpenTelemetry (traces + GenAI metrics) — `uv sync --extra otel`.
+# Optional OpenTelemetry (HTTP traces and metrics) — `uv sync --extra otel`.
 # The app boots without it; setting OTEL_EXPORTER_OTLP_ENDPOINT raises a clear error when it is missing.
 otel = [
   "opentelemetry-api>=1.30,<2",

@@ -38,7 +38,7 @@ MODEL_NAME: Final = "assistant-v1"
 SYNTHETIC_PRINCIPAL_ID: Final = "service-eval-synth"
 SYNTHETIC_PRINCIPAL_TYPE: Final = "service"
 
-RAG_UNAVAILABLE_REPLY: Final = (
+SEARCH_UNAVAILABLE_REPLY: Final = (
     "Dạ xin lỗi bạn, hiện mình chưa tra cứu được kho sản phẩm nên chưa gợi ý được "
     "sản phẩm cụ thể. Bạn thử lại sau ít phút hoặc mô tả thêm nhu cầu để mình tư vấn nhé!"
 )
@@ -263,7 +263,7 @@ class ShoppingAssistantService:
             return composed
 
         if grounded.failed:
-            reply = AssistantReply(RAG_UNAVAILABLE_REPLY, MOCK_BACKEND)
+            reply = AssistantReply(SEARCH_UNAVAILABLE_REPLY, MOCK_BACKEND)
         elif not grounded.cards:
             reply = AssistantReply(_build_assistant_reply(safe_query, []), MOCK_BACKEND)
         else:

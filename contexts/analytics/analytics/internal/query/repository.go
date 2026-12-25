@@ -39,7 +39,7 @@ type Funnel struct {
 
 // DayRevenue is one calendar day's revenue and order count (minor units).
 type DayRevenue struct {
-	Day        string // ISO date, e.g. "2026-09-04" (UTC)
+	Day        string // ISO date in Vietnam, e.g. "2026-09-04"
 	Revenue    int64
 	OrderCount int64
 }
@@ -190,7 +190,7 @@ var ErrUnsupported = errors.New("query: unsupported on this warehouse")
 const defaultTopSKULimit = 10
 
 type RetentionCohortRow struct {
-	CohortWeek   string // ISO date of the UTC Monday
+	CohortWeek   string // ISO date of the Monday in Vietnam
 	CohortSize   int64
 	D1Active     int64
 	D1Eligible   int64

@@ -60,7 +60,7 @@ func TestRetention_AnchorIsFirstSignUpWeek(t *testing.T) {
 func TestRetention_DayNIsExactDay(t *testing.T) {
 	recs := signUps("u", 4, aug(5, 10))
 	recs = append(recs,
-		ev("e1", "view", "u1", aug(6, 23)),
+		ev("e1", "view", "u1", aug(6, 16)),
 		ev("e2", "view", "u2", aug(6, 1)),
 		ev("e3", "view", "u3", aug(12, 8)),
 		ev("e4", "view", "u4", aug(13, 8)),
@@ -90,6 +90,69 @@ func TestRetention_WeeklyActiveOnlyElapsedWeeks(t *testing.T) {
 	}
 }
 
+func TestRetention_SundayEveningSignUpBelongsToMonday(t *testing.T) {
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		ev("s1", "sign_up", "u1", aug(9, 18)),
+		ev("e1", "view", "u1", day(time.August, 10, 17, 30)),
+	})
+	got := retention(t, repo, aug(10, 12), 1, sep(14, 12))
+	if len(got) != 1 || got[0].CohortWeek != "2026-08-10" || got[0].CohortSize != 1 {
+		t.Fatalf("got %+v, want one cohort 2026-08-10 of 1", got)
+	}
+	if got[0].D1Active != 1 || got[0].WeeklyActive[0] != 1 {
+		t.Fatalf("got %+v, want the member active on day 1 and in week 0", got[0])
+	}
+	if before := retention(t, repo, aug(3, 12), 1, sep(14, 12)); len(before) != 0 {
+		t.Fatalf("got %+v, want no member in the week before", before)
+	}
+}
+
+func TestRetention_WindowStartsAtTheVietnamMonday(t *testing.T) {
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		ev("s1", "sign_up", "before", day(time.August, 9, 16, 59)),
+		ev("s2", "sign_up", "first", aug(9, 17)),
+		ev("s3", "sign_up", "last", day(time.August, 16, 16, 59)),
+		ev("s4", "sign_up", "after", aug(16, 17)),
+	})
+	for _, from := range []time.Time{aug(9, 17), aug(12, 8), day(time.August, 16, 16, 59)} {
+		got := retention(t, repo, from, 1, sep(14, 12))
+		if len(got) != 1 || got[0].CohortWeek != "2026-08-10" || got[0].CohortSize != 2 {
+			t.Errorf("from %s: got %+v, want one cohort 2026-08-10 of 2", from, got)
+		}
+	}
+}
+
+func TestRetention_DayAndWeekEndAtMidnightInVietnam(t *testing.T) {
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		ev("s1", "sign_up", "u1", aug(8, 10)),
+		ev("e1", "view", "u1", aug(9, 5)),
+	})
+	before := retention(t, repo, aug(8, 0), 1, day(time.August, 9, 16, 59))
+	if len(before) != 1 || before[0].D1Eligible != 0 || len(before[0].WeeklyActive) != 0 {
+		t.Fatalf("one minute before midnight: got %+v, want nothing counted", before)
+	}
+	at := retention(t, repo, aug(8, 0), 1, aug(9, 17))
+	if len(at) != 1 || at[0].D1Eligible != 1 || at[0].D1Active != 1 || !reflect.DeepEqual(at[0].WeeklyActive, []int64{1}) {
+		t.Fatalf("at midnight: got %+v, want day 1 and week 0 counted", at)
+	}
+}
+
+func TestRetention_ActivityWeekTurnsAtTheVietnamMonday(t *testing.T) {
+	recs := signUps("u", 2, aug(12, 8))
+	recs = append(recs,
+		ev("e1", "view", "u1", day(time.August, 16, 16, 59)),
+		ev("e2", "view", "u2", aug(16, 17)),
+	)
+	repo := searchRepo(t, recs)
+	got := retention(t, repo, aug(10, 12), 1, aug(31, 12))
+	if len(got) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	if want := []int64{2, 1, 0}; !reflect.DeepEqual(got[0].WeeklyActive, want) {
+		t.Fatalf("WeeklyActive = %v, want %v", got[0].WeeklyActive, want)
+	}
+}
+
 func TestRetention_RepeatPurchaseWithin30Days(t *testing.T) {
 	recs := signUps("u", 3, aug(5, 10))
 	repo := searchRepo(t, recs,
@@ -107,10 +170,24 @@ func TestRetention_RepeatPurchaseWithin30Days(t *testing.T) {
 	}
 }
 
+func TestRetention_RepeatWindowEndsThirtyDaysAfterTheMomentOfTheOrder(t *testing.T) {
+	repo := searchRepo(t, signUps("u", 1, aug(5, 10)), spaid("b1", "u1", "L", aug(6, 9)))
+	end := aug(6, 9).AddDate(0, 0, 30)
+	for _, tc := range []struct {
+		now  time.Time
+		want int64
+	}{{end.Add(-time.Minute), 0}, {end, 1}} {
+		got := retention(t, repo, aug(3, 0), 1, tc.now)
+		if len(got) != 1 || got[0].RepeatEligible != tc.want {
+			t.Errorf("at %s: got %+v, want %d eligible", tc.now, got, tc.want)
+		}
+	}
+}
+
 func TestRetention_YoungCohortReportsZero(t *testing.T) {
 	recs := []*warehouse.TrackingRecord{
 		ev("s1", "sign_up", "y1", sep(11, 10)),
-		ev("s2", "sign_up", "y2", sep(13, 22)),
+		ev("s2", "sign_up", "y2", sep(13, 16)),
 		ev("e1", "view", "y1", sep(12, 9)),
 	}
 	repo := searchRepo(t, recs, spaid("p1", "y1", "L", sep(11, 11)))

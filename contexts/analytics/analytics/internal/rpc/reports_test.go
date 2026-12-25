@@ -21,7 +21,6 @@ import (
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
-// Wednesday; its UTC Monday is 2026-11-09.
 var rpNow = time.Date(2026, 11, 11, 15, 30, 0, 0, time.UTC)
 
 type reportsRepo struct {
@@ -81,7 +80,6 @@ func TestRetention_WeeksDefaultAndBoundary(t *testing.T) {
 		wantN    int
 		wantBack int
 	}{{0, 12, 12 * 7}, {26, 26, 26 * 7}}
-	monday := time.Date(2026, 11, 9, 0, 0, 0, 0, time.UTC)
 	for _, c := range cases {
 		repo := &reportsRepo{}
 		_, err := rpHandler(repo).GetRetentionCohorts(rpAdmin(), &analyticsv1.GetRetentionCohortsRequest{Weeks: c.weeks})
@@ -91,7 +89,7 @@ func TestRetention_WeeksDefaultAndBoundary(t *testing.T) {
 		if repo.retCalls != 1 || repo.lastWeeks != c.wantN {
 			t.Errorf("weeks=%d: calls=%d weeks passed=%d, want 1 and %d", c.weeks, repo.retCalls, repo.lastWeeks, c.wantN)
 		}
-		if want := monday.AddDate(0, 0, -c.wantBack); !repo.lastFrom.Equal(want) {
+		if want := rpNow.AddDate(0, 0, -c.wantBack); !repo.lastFrom.Equal(want) {
 			t.Errorf("weeks=%d: from=%v, want %v", c.weeks, repo.lastFrom, want)
 		}
 		if !repo.lastNow.Equal(rpNow) {
@@ -100,16 +98,15 @@ func TestRetention_WeeksDefaultAndBoundary(t *testing.T) {
 	}
 }
 
-// Scenario: Default and maximum weeks (an explicit from is truncated to its UTC Monday)
-func TestRetention_WeeksDefaultAndBoundary_FromTruncatedToMonday(t *testing.T) {
+func TestRetention_WeeksDefaultAndBoundary_FromReachesTheQueryUnchanged(t *testing.T) {
 	repo := &reportsRepo{}
 	from := time.Date(2026, 10, 14, 13, 0, 0, 0, time.UTC)
 	_, err := rpHandler(repo).GetRetentionCohorts(rpAdmin(), &analyticsv1.GetRetentionCohortsRequest{From: timestamppb.New(from), Weeks: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC); !repo.lastFrom.Equal(want) {
-		t.Errorf("from = %v, want %v", repo.lastFrom, want)
+	if !repo.lastFrom.Equal(from) {
+		t.Errorf("from = %v, want %v", repo.lastFrom, from)
 	}
 }
 

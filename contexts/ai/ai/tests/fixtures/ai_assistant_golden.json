@@ -2,766 +2,11 @@
   "source": "ai@f9c8d167",
   "cases": [
     {
-      "flow": "shopping",
-      "name": "demo_fashion",
-      "request": {
-        "message": "áo thun cotton"
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"áo thun cotton\", AI Assistant gợi ý cho bạn 4 sản phẩm tốt nhất. Nổi bật nhất là **Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát** với giá chỉ **149,000đ** (20% giảm giá, đánh giá 4.9/5 (1.2k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-101",
-            "title": "Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát",
-            "price": 149000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (1.2k đánh giá)"
-          },
-          {
-            "listing_id": "prod-102",
-            "title": "Áo Khoác Bomber Kaki 2 Lớp Chống Gió Chống Nước Phong Cách Hàn Quốc",
-            "price": 289000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500",
-            "discount_rate": 15,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (850 đánh giá)"
-          },
-          {
-            "listing_id": "prod-104",
-            "title": "Giày Sneaker Thể Thao Nam Nữ Đế Êm Chạy Bộ Đi Học Thời Trang",
-            "price": 350000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=500",
-            "discount_rate": 25,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (2.5k đánh giá)"
-          },
-          {
-            "listing_id": "prod-301",
-            "title": "Bình Giữ Nhiệt Inox 316 Cao Cấp Giữ Nóng Lạnh 24H Dung Tích 800ml",
-            "price": 185000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (4.2k đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm này có những size và màu nào?",
-          "Có mã freeship hoặc giảm giá thêm không shop?",
-          "Chính sách đổi trả size như thế nào?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_tech",
-      "request": {
-        "message": "tai nghe bluetooth",
-        "top_k": 2
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"tai nghe bluetooth\", AI Assistant gợi ý cho bạn 2 sản phẩm tốt nhất. Nổi bật nhất là **Tai Nghe Bluetooth True Wireless TWS Chống Ồn ENC Pin Trâu 30H** với giá chỉ **320,000đ** (30% giảm giá, đánh giá 4.8/5 (3.1k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-201",
-            "title": "Tai Nghe Bluetooth True Wireless TWS Chống Ồn ENC Pin Trâu 30H",
-            "price": 320000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500",
-            "discount_rate": 30,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (3.1k đánh giá)"
-          },
-          {
-            "listing_id": "prod-202",
-            "title": "Bàn Phím Cơ Không Dây Bluetooth 3 Chế Độ RGB Hot-swap Gasket Mount",
-            "price": 650000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500",
-            "discount_rate": 18,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (920 đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm có được bảo hành chính hãng bao lâu?",
-          "Có hỗ trợ kết nối cả iOS và Android không?",
-          "Giao hàng nhanh trong ngày được không shop?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_beauty",
-      "request": {
-        "message": "kem chống nắng"
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"kem chống nắng\", AI Assistant gợi ý cho bạn 4 sản phẩm tốt nhất. Nổi bật nhất là **Kem Chống Nắng Nâng Tông Kiềm Dầu SPF 50+ PA++++ Cho Da Dầu Mụn 50ml** với giá chỉ **195,000đ** (10% giảm giá, đánh giá 4.9/5 (5.6k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-401",
-            "title": "Kem Chống Nắng Nâng Tông Kiềm Dầu SPF 50+ PA++++ Cho Da Dầu Mụn 50ml",
-            "price": 195000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=500",
-            "discount_rate": 10,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (5.6k đánh giá)"
-          },
-          {
-            "listing_id": "prod-102",
-            "title": "Áo Khoác Bomber Kaki 2 Lớp Chống Gió Chống Nước Phong Cách Hàn Quốc",
-            "price": 289000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500",
-            "discount_rate": 15,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (850 đánh giá)"
-          },
-          {
-            "listing_id": "prod-201",
-            "title": "Tai Nghe Bluetooth True Wireless TWS Chống Ồn ENC Pin Trâu 30H",
-            "price": 320000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500",
-            "discount_rate": 30,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (3.1k đánh giá)"
-          },
-          {
-            "listing_id": "prod-204",
-            "title": "Củ Sạc Nhanh GaN 65W 3 Cổng Type-C & USB-A Đa Năng Cho Laptop Điện Thoại",
-            "price": 275000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500",
-            "discount_rate": 22,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (1.8k đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm này phù hợp cho loại da nào?",
-          "Cách sử dụng mang lại hiệu quả tốt nhất?",
-          "Cam kết hàng chính hãng 100% không shop?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_default_followups",
-      "request": {
-        "message": "bình giữ nhiệt",
-        "user_id": "u-1",
-        "previous_context": [
-          "xin chào"
-        ]
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"bình giữ nhiệt\", AI Assistant gợi ý cho bạn 1 sản phẩm tốt nhất. Nổi bật nhất là **Bình Giữ Nhiệt Inox 316 Cao Cấp Giữ Nóng Lạnh 24H Dung Tích 800ml** với giá chỉ **185,000đ** (20% giảm giá, đánh giá 4.9/5 (4.2k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-301",
-            "title": "Bình Giữ Nhiệt Inox 316 Cao Cấp Giữ Nóng Lạnh 24H Dung Tích 800ml",
-            "price": 185000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (4.2k đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_price_under_300k",
-      "request": {
-        "message": "áo dưới 300k"
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"áo dưới 300k\", AI Assistant gợi ý cho bạn 4 sản phẩm tốt nhất. Nổi bật nhất là **Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát** với giá chỉ **149,000đ** (20% giảm giá, đánh giá 4.9/5 (1.2k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-101",
-            "title": "Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát",
-            "price": 149000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (1.2k đánh giá)"
-          },
-          {
-            "listing_id": "prod-102",
-            "title": "Áo Khoác Bomber Kaki 2 Lớp Chống Gió Chống Nước Phong Cách Hàn Quốc",
-            "price": 289000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500",
-            "discount_rate": 15,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (850 đánh giá)"
-          },
-          {
-            "listing_id": "prod-301",
-            "title": "Bình Giữ Nhiệt Inox 316 Cao Cấp Giữ Nóng Lạnh 24H Dung Tích 800ml",
-            "price": 185000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (4.2k đánh giá)"
-          },
-          {
-            "listing_id": "prod-103",
-            "title": "Quần Jean Nam Ống Suông Baggy Denim Co Giãn Trẻ Trung",
-            "price": 239000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1542272604-780c96856592?w=500",
-            "discount_rate": 10,
-            "rating": 4.7,
-            "rating_text": "4.7/5 (620 đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm này có những size và màu nào?",
-          "Có mã freeship hoặc giảm giá thêm không shop?",
-          "Chính sách đổi trả size như thế nào?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_price_numeric",
-      "request": {
-        "message": "giày dưới 400000",
-        "top_k": 3
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"giày dưới 400000\", AI Assistant gợi ý cho bạn 3 sản phẩm tốt nhất. Nổi bật nhất là **Giày Sneaker Thể Thao Nam Nữ Đế Êm Chạy Bộ Đi Học Thời Trang** với giá chỉ **350,000đ** (25% giảm giá, đánh giá 4.9/5 (2.5k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-104",
-            "title": "Giày Sneaker Thể Thao Nam Nữ Đế Êm Chạy Bộ Đi Học Thời Trang",
-            "price": 350000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=500",
-            "discount_rate": 25,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (2.5k đánh giá)"
-          },
-          {
-            "listing_id": "prod-101",
-            "title": "Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát",
-            "price": 149000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (1.2k đánh giá)"
-          },
-          {
-            "listing_id": "prod-102",
-            "title": "Áo Khoác Bomber Kaki 2 Lớp Chống Gió Chống Nước Phong Cách Hàn Quốc",
-            "price": 289000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500",
-            "discount_rate": 15,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (850 đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm này có những size và màu nào?",
-          "Có mã freeship hoặc giảm giá thêm không shop?",
-          "Chính sách đổi trả size như thế nào?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_no_match",
-      "request": {
-        "message": "zzzz qqqq"
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"zzzz qqqq\", AI Assistant gợi ý cho bạn 4 sản phẩm tốt nhất. Nổi bật nhất là **Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát** với giá chỉ **149,000đ** (20% giảm giá, đánh giá 4.9/5 (1.2k đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-101",
-            "title": "Áo Thun Cotton 100% Unisex Form Rộng Oversize Thoáng Mát",
-            "price": 149000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500",
-            "discount_rate": 20,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (1.2k đánh giá)"
-          },
-          {
-            "listing_id": "prod-102",
-            "title": "Áo Khoác Bomber Kaki 2 Lớp Chống Gió Chống Nước Phong Cách Hàn Quốc",
-            "price": 289000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500",
-            "discount_rate": 15,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (850 đánh giá)"
-          },
-          {
-            "listing_id": "prod-103",
-            "title": "Quần Jean Nam Ống Suông Baggy Denim Co Giãn Trẻ Trung",
-            "price": 239000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1542272604-780c96856592?w=500",
-            "discount_rate": 10,
-            "rating": 4.7,
-            "rating_text": "4.7/5 (620 đánh giá)"
-          },
-          {
-            "listing_id": "prod-104",
-            "title": "Giày Sneaker Thể Thao Nam Nữ Đế Êm Chạy Bộ Đi Học Thời Trang",
-            "price": 350000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=500",
-            "discount_rate": 25,
-            "rating": 4.9,
-            "rating_text": "4.9/5 (2.5k đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "demo_message_whitespace",
-      "request": {
-        "message": "  chuột gaming  ",
-        "top_k": 1
-      },
-      "rag": null,
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"chuột gaming\", AI Assistant gợi ý cho bạn 1 sản phẩm tốt nhất. Nổi bật nhất là **Chuột Gaming Không Dây Siêu Nhẹ 59g Cảm Biến Quang Học 26K DPI** với giá chỉ **420,000đ** (12% giảm giá, đánh giá 4.8/5 (780 đánh giá)). Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết và đặt hàng nhé!",
-        "product_cards": [
-          {
-            "listing_id": "prod-203",
-            "title": "Chuột Gaming Không Dây Siêu Nhẹ 59g Cảm Biến Quang Học 26K DPI",
-            "price": 420000,
-            "currency": "VND",
-            "image_url": "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=500",
-            "discount_rate": 12,
-            "rating": 4.8,
-            "rating_text": "4.8/5 (780 đánh giá)"
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm có được bảo hành chính hãng bao lâu?",
-          "Có hỗ trợ kết nối cả iOS và Android không?",
-          "Giao hàng nhanh trong ngày được không shop?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "rag_duplicate_chunks",
-      "request": {
-        "message": "laptop",
-        "top_k": 5
-      },
-      "rag": {
-        "min_score": 0.0,
-        "raises": false,
-        "nodes": [
-          {
-            "listing_id": "A",
-            "metadata": {
-              "listing_id": "A",
-              "title": "Sản phẩm A",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.9
-          },
-          {
-            "listing_id": "A",
-            "metadata": {
-              "listing_id": "A",
-              "title": "Sản phẩm A",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.95
-          },
-          {
-            "listing_id": "B",
-            "metadata": {
-              "listing_id": "B",
-              "title": "Sản phẩm B",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.8
-          },
-          {
-            "listing_id": "A",
-            "metadata": {
-              "listing_id": "A",
-              "title": "Sản phẩm A",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.5
-          }
-        ]
-      },
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"laptop\", AI Assistant tìm thấy 2 sản phẩm phù hợp. Nổi bật nhất là **Sản phẩm A** với giá **100,000đ**. Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết nhé!",
-        "product_cards": [
-          {
-            "listing_id": "A",
-            "title": "Sản phẩm A",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          },
-          {
-            "listing_id": "B",
-            "title": "Sản phẩm B",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          }
-        ],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "rag_below_min_score",
-      "request": {
-        "message": "laptop",
-        "top_k": 10
-      },
-      "rag": {
-        "min_score": 0.3,
-        "raises": false,
-        "nodes": [
-          {
-            "listing_id": "A",
-            "metadata": {
-              "listing_id": "A",
-              "title": "Sản phẩm A",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.9
-          },
-          {
-            "listing_id": "B",
-            "metadata": {
-              "listing_id": "B",
-              "title": "Sản phẩm B",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.8
-          },
-          {
-            "listing_id": "C",
-            "metadata": {
-              "listing_id": "C",
-              "title": "Sản phẩm C",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.7
-          },
-          {
-            "listing_id": "D",
-            "metadata": {
-              "listing_id": "D",
-              "title": "Sản phẩm D",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.1
-          }
-        ]
-      },
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"laptop\", AI Assistant tìm thấy 3 sản phẩm phù hợp. Nổi bật nhất là **Sản phẩm A** với giá **100,000đ**. Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết nhé!",
-        "product_cards": [
-          {
-            "listing_id": "A",
-            "title": "Sản phẩm A",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          },
-          {
-            "listing_id": "B",
-            "title": "Sản phẩm B",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          },
-          {
-            "listing_id": "C",
-            "title": "Sản phẩm C",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          }
-        ],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "rag_top_k_bounded_and_ordered",
-      "request": {
-        "message": "laptop",
-        "top_k": 2
-      },
-      "rag": {
-        "min_score": 0.0,
-        "raises": false,
-        "nodes": [
-          {
-            "listing_id": "X",
-            "metadata": {
-              "listing_id": "X",
-              "title": "Sản phẩm X",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.2
-          },
-          {
-            "listing_id": "Y",
-            "metadata": {
-              "listing_id": "Y",
-              "title": "Sản phẩm Y",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.9
-          },
-          {
-            "listing_id": "Z",
-            "metadata": {
-              "listing_id": "Z",
-              "title": "Sản phẩm Z",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.5
-          },
-          {
-            "listing_id": "W",
-            "metadata": {
-              "listing_id": "W",
-              "title": "Sản phẩm W",
-              "price": 100000.0,
-              "currency": "VND"
-            },
-            "score": 0.7
-          }
-        ]
-      },
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"laptop\", AI Assistant tìm thấy 2 sản phẩm phù hợp. Nổi bật nhất là **Sản phẩm Y** với giá **100,000đ**. Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết nhé!",
-        "product_cards": [
-          {
-            "listing_id": "Y",
-            "title": "Sản phẩm Y",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          },
-          {
-            "listing_id": "W",
-            "title": "Sản phẩm W",
-            "price": 100000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          }
-        ],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "rag_document_id_and_missing_meta",
-      "request": {
-        "message": "serum",
-        "top_k": 4
-      },
-      "rag": {
-        "min_score": 0.0,
-        "raises": false,
-        "nodes": [
-          {
-            "listing_id": "n1",
-            "metadata": {
-              "document_id": "doc-9",
-              "title": "Serum",
-              "price": "245000",
-              "currency": ""
-            },
-            "score": 0.6
-          },
-          {
-            "listing_id": "n2",
-            "metadata": {
-              "listing_id": "L-2",
-              "price": "abc"
-            },
-            "score": 0.4
-          },
-          {
-            "listing_id": "n3",
-            "metadata": {
-              "title": "no id"
-            },
-            "score": 0.9
-          }
-        ]
-      },
-      "response": {
-        "reply_text": "Dạ chào bạn! Dựa trên tìm kiếm \"serum\", AI Assistant tìm thấy 2 sản phẩm phù hợp. Nổi bật nhất là **Serum** với giá **245,000đ**. Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết nhé!",
-        "product_cards": [
-          {
-            "listing_id": "doc-9",
-            "title": "Serum",
-            "price": 245000,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          },
-          {
-            "listing_id": "L-2",
-            "title": "",
-            "price": 0,
-            "currency": "VND",
-            "image_url": "",
-            "discount_rate": 0,
-            "rating": 4.8,
-            "rating_text": ""
-          }
-        ],
-        "suggested_followups": [
-          "Sản phẩm này phù hợp cho loại da nào?",
-          "Cách sử dụng mang lại hiệu quả tốt nhất?",
-          "Cam kết hàng chính hãng 100% không shop?"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "rag_empty_result",
-      "request": {
-        "message": "laptop"
-      },
-      "rag": {
-        "min_score": 0.0,
-        "raises": false,
-        "nodes": []
-      },
-      "response": {
-        "reply_text": "Dạ chào bạn! Hiện tại mình chưa tìm thấy sản phẩm chính xác cho yêu cầu \"laptop\". Bạn có thể thử tìm với các từ khóa phổ biến như 'áo thun', 'tai nghe', 'giày sneaker', hoặc 'bình giữ nhiệt' nha!",
-        "product_cards": [],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
-      "flow": "shopping",
-      "name": "rag_raises",
-      "request": {
-        "message": "laptop"
-      },
-      "rag": {
-        "min_score": 0.0,
-        "raises": true,
-        "nodes": []
-      },
-      "response": {
-        "reply_text": "Dạ xin lỗi bạn, hiện mình chưa tra cứu được kho sản phẩm nên chưa gợi ý được sản phẩm cụ thể. Bạn thử lại sau ít phút hoặc mô tả thêm nhu cầu để mình tư vấn nhé!",
-        "product_cards": [],
-        "suggested_followups": [
-          "Shop có sẵn hàng để giao ngay không?",
-          "Có được kiểm tra hàng trước khi thanh toán không?",
-          "Tư vấn thêm cho mình các sản phẩm tương tự nhé!"
-        ]
-      }
-    },
-    {
       "flow": "listing",
       "name": "category_fashion",
       "request": {
         "title_hint": "áo thun nam"
       },
-      "rag": null,
       "response": {
         "generated_title": "[Áo Thun Nam] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng",
         "generated_description": "### 🌟 **[Áo Thun Nam] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **áo thun nam** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Thời Trang & Phụ Kiện\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -784,7 +29,6 @@
       "request": {
         "title_hint": "tai nghe bluetooth"
       },
-      "rag": null,
       "response": {
         "generated_title": "Tai Nghe Bluetooth Thiết Kế Hiện Đại Gọn Nhẹ",
         "generated_description": "### 🌟 **Tai Nghe Bluetooth Thiết Kế Hiện Đại Gọn Nhẹ**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **tai nghe bluetooth** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Thiết Bị Điện Tử & Phụ Kiện\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -807,7 +51,6 @@
       "request": {
         "title_hint": "bình giữ nhiệt"
       },
-      "rag": null,
       "response": {
         "generated_title": "Bình Giữ Nhiệt Đa Năng Tiện Lợi Chất Liệu Cao Cấp",
         "generated_description": "### 🌟 **Bình Giữ Nhiệt Đa Năng Tiện Lợi Chất Liệu Cao Cấp**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **bình giữ nhiệt** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Nhà Cửa & Đời Sống\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -830,7 +73,6 @@
       "request": {
         "title_hint": "serum dưỡng da"
       },
-      "rag": null,
       "response": {
         "generated_title": "Serum Dưỡng Da Dưỡng Ẩm Chuyên Sâu",
         "generated_description": "### 🌟 **Serum Dưỡng Da Dưỡng Ẩm Chuyên Sâu**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **serum dưỡng da** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Sức Khỏe & Sắc Đẹp\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -853,7 +95,6 @@
       "request": {
         "title_hint": "kem chống nắng"
       },
-      "rag": null,
       "response": {
         "generated_title": "Kem Chống Nắng Đa Năng Tiện Lợi Chất Liệu Cao Cấp",
         "generated_description": "### 🌟 **Kem Chống Nắng Đa Năng Tiện Lợi Chất Liệu Cao Cấp**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **kem chống nắng** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Nhà Cửa & Đời Sống\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -876,7 +117,6 @@
       "request": {
         "title_hint": "vợt cầu lông"
       },
-      "rag": null,
       "response": {
         "generated_title": "Vợt Cầu Lông Cao Cấp Tiện Lợi Đa Năng",
         "generated_description": "### 🌟 **Vợt Cầu Lông Cao Cấp Tiện Lợi Đa Năng**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **vợt cầu lông** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Thể Thao & Dã Ngoại\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -899,7 +139,6 @@
       "request": {
         "title_hint": "xyz"
       },
-      "rag": null,
       "response": {
         "generated_title": "Xyz Cao Cấp Tiện Lợi Đa Năng",
         "generated_description": "### 🌟 **Xyz Cao Cấp Tiện Lợi Đa Năng**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **xyz** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Sản Phẩm Tổng Hợp\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -922,7 +161,6 @@
         "category_hint": "cat-custom",
         "image_url": "https://x/y.png"
       },
-      "rag": null,
       "response": {
         "generated_title": "Tai Nghe Cao Cấp Tiện Lợi Đa Năng",
         "generated_description": "### 🌟 **Tai Nghe Cao Cấp Tiện Lợi Đa Năng**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **tai nghe** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** cat-custom\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -944,7 +182,6 @@
       "request": {
         "title_hint": "bàn phím cơ"
       },
-      "rag": null,
       "response": {
         "generated_title": "Bàn Phím Cơ Thiết Kế Hiện Đại Gọn Nhẹ",
         "generated_description": "### 🌟 **Bàn Phím Cơ Thiết Kế Hiện Đại Gọn Nhẹ**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **bàn phím cơ** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Thiết Bị Điện Tử & Phụ Kiện\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -967,7 +204,6 @@
       "request": {
         "title_hint": "áo khoác bomber"
       },
-      "rag": null,
       "response": {
         "generated_title": "[Áo Khoác Bomber] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng",
         "generated_description": "### 🌟 **[Áo Khoác Bomber] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **áo khoác bomber** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Thời Trang & Phụ Kiện\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -990,7 +226,6 @@
       "request": {
         "title_hint": "serum vitamin c"
       },
-      "rag": null,
       "response": {
         "generated_title": "Serum Vitamin C Dưỡng Ẩm Chuyên Sâu",
         "generated_description": "### 🌟 **Serum Vitamin C Dưỡng Ẩm Chuyên Sâu**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **serum vitamin c** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Sức Khỏe & Sắc Đẹp\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -1012,7 +247,6 @@
       "request": {
         "title_hint": "Áo thun áo thun cotton oversize unisex form rộng mát"
       },
-      "rag": null,
       "response": {
         "generated_title": "[Áo Thun Áo Thun Cotton Oversize Unisex Form Rộng Mát] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng",
         "generated_description": "### 🌟 **[Áo Thun Áo Thun Cotton Oversize Unisex Form Rộng Mát] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng**\n\nChào mừng bạn đến với gian hàng! Sản phẩm **Áo thun áo thun cotton oversize unisex form rộng mát** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.\n\n---\n\n#### 📌 **ĐẶC ĐIỂM NỔI BẬT**\n- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.\n- ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.\n- ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.\n- ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.\n\n---\n\n#### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**\n- **Ngành hàng:** Thời Trang & Phụ Kiện\n- **Tình trạng:** Người bán bổ sung\n- **Xuất xứ:** Người bán bổ sung\n- **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.\n\n---\n\n#### 💡 **HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN**\n1. Đọc kỹ hướng dẫn sử dụng đi kèm sản phẩm trước khi dùng.\n2. Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp hoặc nhiệt độ quá cao.\n3. Vệ sinh định kỳ bằng khăn mềm ẩm để giữ sản phẩm luôn như mới.\n\n---\n\n#### 🛒 **THÔNG TIN BÁN HÀNG**\n- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.\n",
@@ -1037,7 +271,6 @@
       "request": {
         "buyer_message": "Còn hàng không shop?"
       },
-      "rag": null,
       "response": {
         "quick_replies": [
           "Dạ chào bạn, shop kiểm tra tình trạng sản phẩm rồi phản hồi bạn sớm nhé ạ.",
@@ -1055,7 +288,6 @@
         "seller_id": "s-1",
         "listing_id": "L-1"
       },
-      "rag": null,
       "response": {
         "quick_replies": [
           "Dạ chào bạn, thời gian giao hàng phụ thuộc vào khu vực nhận. Bạn cho shop xin địa chỉ nhận hàng để shop kiểm tra giúp bạn nhé ạ.",
@@ -1071,7 +303,6 @@
       "request": {
         "buyer_message": "Có voucher giảm giá không"
       },
-      "rag": null,
       "response": {
         "quick_replies": [
           "Dạ bạn xem giá hiện tại trên trang sản phẩm giúp shop nhé ạ. Nếu có thay đổi về giá, shop sẽ báo bạn sớm ạ.",
@@ -1087,7 +318,6 @@
       "request": {
         "buyer_message": "Hàng chính hãng không?"
       },
-      "rag": null,
       "response": {
         "quick_replies": [
           "Dạ bạn cho shop xin ít thời gian xác nhận thông tin này rồi phản hồi bạn chính xác nhé ạ.",
@@ -1103,7 +333,6 @@
       "request": {
         "buyer_message": "Tư vấn size giúp mình"
       },
-      "rag": null,
       "response": {
         "quick_replies": [
           "Dạ bạn cho shop xin thêm thông tin chiều cao và cân nặng để shop tư vấn chuẩn size nhất cho bạn nhé!",
@@ -1119,7 +348,6 @@
       "request": {
         "buyer_message": "Xin chào"
       },
-      "rag": null,
       "response": {
         "quick_replies": [
           "Dạ chào bạn! Shop có thể hỗ trợ thông tin chi tiết gì cho bạn về sản phẩm này ạ?",
@@ -1136,7 +364,6 @@
         "listing_id": "L-1",
         "reviews": []
       },
-      "rag": null,
       "response": {
         "summary": "Chưa có đánh giá nào cho sản phẩm này.",
         "pros": [],
@@ -1160,7 +387,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 4.5/5), sản phẩm được đánh giá rất tích cực. Điểm được khen nhiều nhất: Chất lượng sản phẩm.",
         "pros": [
@@ -1187,7 +413,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 4.5/5), sản phẩm được đánh giá rất tích cực. Điểm được khen nhiều nhất: Được khách hàng đánh giá tích cực.",
         "pros": [
@@ -1213,7 +438,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 1.5/5), sản phẩm nhận nhiều phản hồi chưa hài lòng. Điểm cần cải thiện: Chất lượng sản phẩm.",
         "pros": [],
@@ -1241,7 +465,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 1.5/5), sản phẩm nhận nhiều phản hồi chưa hài lòng. Điểm cần cải thiện: Một số khách hàng chưa hài lòng.",
         "pros": [],
@@ -1267,7 +490,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 3.0/5), sản phẩm nhận ý kiến trái chiều. Điểm được khen nhiều nhất: Giao hàng & đóng gói. Điểm cần cải thiện: Chất lượng sản phẩm.",
         "pros": [
@@ -1296,7 +518,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 0.0/5), sản phẩm được đánh giá ở mức trung bình.",
         "pros": [],
@@ -1319,7 +540,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 2 đánh giá (điểm trung bình 3.0/5), sản phẩm được đánh giá ở mức trung bình.",
         "pros": [],
@@ -1339,7 +559,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 1 đánh giá (điểm trung bình 5.0/5), sản phẩm được đánh giá rất tích cực. Điểm được khen nhiều nhất: Chất lượng sản phẩm.",
         "pros": [
@@ -1372,7 +591,6 @@
           }
         ]
       },
-      "rag": null,
       "response": {
         "summary": "Dựa trên 3 đánh giá (điểm trung bình 4.0/5), sản phẩm được đánh giá rất tích cực. Điểm được khen nhiều nhất: Chất lượng sản phẩm.",
         "pros": [

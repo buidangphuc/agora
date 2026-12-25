@@ -25,7 +25,7 @@ The `/seller/analytics` page SHALL render a card titled "Dự báo nhu cầu 14 
 
 #### Scenario: Range tab selects the candidate listings
 - **WHEN** the seller selects the "30 ngày" range tab
-- **THEN** the URL contains `range=30d` and the revenue breakdown used to pick listings is requested with a `from` 30 days before `to`
+- **THEN** the URL contains `range=30d` and the revenue breakdown used to pick listings is requested with a `from` at midnight in Vietnam of the first of the 30 days, today included
 - **VERIFIED BY**: `apps/seller/src/app/seller/analytics/analytics.test.tsx` "range tab scopes the listing pick"
 
 #### Scenario: Forecast request is fixed at fourteen days

@@ -24,7 +24,7 @@ context: |
     chat            — buyer↔seller chat :50057
     notification    — in-app notifications :50058
     analytics       — analytics warehouse + read-only query service, GA4 relay :50059
-    ai              — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
+    ai              — FastAPI + gRPC AI (shopping assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
     promotion       — vouchers, flash sales, subscriptions, sponsored listings :50061
     referral        — referral codes, rewards and share links :50062
     verification    — seller/user KYC :50064

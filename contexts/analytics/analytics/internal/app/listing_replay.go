@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kerr"
@@ -23,6 +25,7 @@ import (
 const (
 	listingReplayService = "analytics-listing-replay"
 	replayRetryTimeout   = 15 * time.Second
+	replayPollLimit      = time.Second
 	listOffsetsLatest    = -1
 	listOffsetsEarliest  = -2
 )
@@ -49,64 +52,96 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { return w.Close() })
 
-	client, err := newGroupClient(s, &stack, s.Kafka.ListingReplayGroup, []string{s.Kafka.ListingTopic},
-		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()), kgo.RetryTimeout(replayRetryTimeout))
+	topic := s.Kafka.ListingTopic
+	progress := newReplayProgress(time.Now)
+	client, err := newGroupClient(s, &stack, s.Kafka.ListingReplayGroup, []string{topic}, replayGroupOpts(topic, progress)...)
 	if err != nil {
 		return err
 	}
 
-	ends, err := listingReplayRanges(ctx, client, s.Kafka.ListingTopic)
+	ends, err := listingReplayRanges(ctx, client, topic)
 	if err != nil {
 		return err
 	}
-	logger.InfoContext(ctx, "listing replay starting", "topic", s.Kafka.ListingTopic, "group", s.Kafka.ListingReplayGroup, "partitions", len(ends))
+	progress.track(ends)
+	logger.InfoContext(ctx, "listing replay starting", "topic", topic, "group", s.Kafka.ListingReplayGroup, "partitions", len(ends))
 
 	handle := events.NewListingHandler(w, fp, logger)
+	brokerAnswers := func(ctx context.Context) error {
+		_, err := listOffsets(ctx, client, topic, slices.Collect(maps.Keys(progress.open)), listOffsetsLatest)
+		return err
+	}
 	var replayed int
-	for len(ends) > 0 {
-		fetches := client.PollFetches(ctx)
-		if fetches.IsClientClosed() {
-			return fmt.Errorf("kafka client closed")
+	for len(progress.open) > 0 {
+		n, err := replayPoll(ctx, client, progress, handle)
+		if err != nil {
+			return err
 		}
-		if cErr := ctx.Err(); cErr != nil {
-			client.AllowRebalance()
-			return cErr
+		replayed += n
+		ended, err := progress.ended(ctx, brokerAnswers)
+		if err != nil {
+			return fmt.Errorf("listing replay: %w", err)
 		}
-		var fetchErr error
-		fetches.EachError(func(topic string, p int32, e error) {
-			if fetchErr == nil {
-				fetchErr = fmt.Errorf("fetch %s/%d: %w", topic, p, e)
-			}
-		})
-		if fetchErr != nil {
-			client.AllowRebalance()
-			return fetchErr
+		if ended {
+			break
 		}
-		var batch []consume.Record
-		fetches.EachRecord(func(r *kgo.Record) {
-			end, tracked := ends[r.Partition]
-			if !tracked || r.Offset >= end {
-				return
-			}
-			batch = append(batch, consume.Record{
-				Topic: r.Topic, Partition: r.Partition, Offset: r.Offset, Timestamp: r.Timestamp, Key: r.Key, Value: r.Value,
-			})
-			if r.Offset+1 >= end {
-				delete(ends, r.Partition)
-			}
-		})
-		if len(batch) > 0 {
-			var undecodable consume.PartialError
-			if hErr := handle(ctx, batch); hErr != nil && !errors.As(hErr, &undecodable) {
-				client.AllowRebalance()
-				return hErr
-			}
-			replayed += len(batch)
-		}
-		client.AllowRebalance()
+	}
+	for part, state := range progress.open {
+		logger.WarnContext(ctx, "listing replay ended before the end offset of a partition; no more records came",
+			"topic", topic, "partition", part, "last_offset", state.last, "end_offset", state.end)
 	}
 	logger.InfoContext(ctx, "listing replay finished", "records", replayed)
 	return nil
+}
+
+func replayGroupOpts(topic string, progress *replayProgress) []kgo.Opt {
+	return []kgo.Opt{
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+		kgo.RetryTimeout(replayRetryTimeout),
+		kgo.OnPartitionsAssigned(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.assign(parts[topic]) }),
+		kgo.OnPartitionsRevoked(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.revoke(parts[topic]) }),
+		kgo.OnPartitionsLost(func(_ context.Context, _ *kgo.Client, parts map[string][]int32) { progress.revoke(parts[topic]) }),
+	}
+}
+
+func replayPoll(ctx context.Context, client *kgo.Client, progress *replayProgress, handle consume.BatchHandler) (int, error) {
+	defer client.AllowRebalance()
+	pollCtx, cancel := context.WithTimeout(ctx, replayPollLimit)
+	defer cancel()
+	fetches := client.PollFetches(pollCtx)
+	if fetches.IsClientClosed() {
+		return 0, errors.New("kafka client closed")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	for _, e := range fetches.Errors() {
+		var lost *kgo.ErrGroupSession
+		if errors.As(e.Err, &lost) {
+			return 0, fmt.Errorf("listing replay lost its group session: %w", e.Err)
+		}
+		if e.Topic == "" && errors.Is(e.Err, context.DeadlineExceeded) {
+			continue
+		}
+		return 0, fmt.Errorf("fetch %s/%d: %w", e.Topic, e.Partition, e.Err)
+	}
+	var batch []consume.Record
+	fetches.EachRecord(func(r *kgo.Record) {
+		if progress.see(r.Partition, r.Offset) {
+			batch = append(batch, consume.Record{
+				Topic: r.Topic, Partition: r.Partition, Offset: r.Offset, Timestamp: r.Timestamp, Key: r.Key, Value: r.Value,
+			})
+		}
+	})
+	if len(batch) == 0 {
+		return 0, nil
+	}
+	var undecodable consume.PartialError
+	if err := handle(ctx, batch); err != nil && !errors.As(err, &undecodable) {
+		return 0, err
+	}
+	progress.active()
+	return len(batch), nil
 }
 
 func listingReplayRanges(ctx context.Context, client *kgo.Client, topic string) (map[int32]int64, error) {

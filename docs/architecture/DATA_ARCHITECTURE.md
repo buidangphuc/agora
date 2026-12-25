@@ -42,7 +42,7 @@ the cluster. The value of every record is an `EventEnvelope`.
 
 | Topic | Producer | Consumer group and its dead-letter topic |
 |---|---|---|
-| `listing.events` | `listing` | `search.indexer` (`search-indexer.listing.events.dlq`), `engagement.feed`, `notification.listing` and `ai.indexer` (only with `RAG_ENABLED`) (all `listing.events.dlq`), `analytics.listing-attrs` (`listing.events.analytics.dlq`) |
+| `listing.events` | `listing` | `search.indexer` (`search-indexer.listing.events.dlq`), `engagement.feed` and `notification.listing` (both `listing.events.dlq`), `analytics.listing-attrs` (`listing.events.analytics.dlq`) |
 | `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`referral.order.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
 | `payment.events` | `payment` | `order.payment` (`payment.events.dlq`) |
 | `engagement.events` | `engagement` | `order.dispute` (`engagement.events.order.dlq`), `search.indexer` (`search-indexer.engagement.events.dlq`), `analytics.engagement` (`engagement.events.analytics.dlq`) |
@@ -127,11 +127,9 @@ record ─▶ handler ─ok─▶ commit the offset
 5. **Duplicates.** Handlers must accept the same event twice. `order`, `notification`, `listing`, `promotion` and `referral`
    store the ids of processed events; the search index uses the version guard.
 
-The Python consumers of `ai` and `recsys` have their own loops. The listing indexer of `ai` tries a record up to 5 times when
-the error is transient (timeout, connection, 5xx), waits at most 5 s between tries, and parks it on `listing.events.dlq` with an
-`x-error-type` header. Any other error parks the record at once. The erasure consumers park a
-record they cannot decode on `identity.events.ai.dlq` and `identity.events.recsys.dlq`. `recsys.nearline` skips a record it
-cannot decode and has no dead-letter topic.
+The Python consumers of `ai` and `recsys` have their own loops. Their erasure consumers park a record they
+cannot decode on `identity.events.ai.dlq` and `identity.events.recsys.dlq`. `recsys.nearline` skips a record it cannot decode
+and has no dead-letter topic.
 
 ---
 
