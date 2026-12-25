@@ -120,8 +120,8 @@ func TestCreateThenGetRoundtrip(t *testing.T) {
 		t.Fatal("expected a non-empty referral code")
 	}
 
-	if !regexp.MustCompile(`^REF[0-9a-f]{8}$`).MatchString(code) {
-		t.Fatalf("code %q does not match ^REF[0-9a-f]{8}$", code)
+	if !regexp.MustCompile(`^REF[0-9A-F]{8}$`).MatchString(code) {
+		t.Fatalf("code %q does not match ^REF[0-9A-F]{8}$", code)
 	}
 
 	// Idempotent: a second CreateCode returns the same code.
