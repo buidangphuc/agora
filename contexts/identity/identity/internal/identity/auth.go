@@ -81,6 +81,7 @@ type AuthService struct {
 
 	now     func() time.Time
 	compare func(hash, password []byte) error
+	hash    func(password []byte) ([]byte, error)
 
 	handoff    HandoffRepository
 	handoffTTL time.Duration
@@ -101,6 +102,18 @@ func (s *AuthService) WithClock(now func() time.Time) *AuthService {
 func (s *AuthService) WithPasswordComparer(compare func(hash, password []byte) error) *AuthService {
 	s.compare = compare
 	return s
+}
+
+func (s *AuthService) WithPasswordHasher(hash func(password []byte) ([]byte, error)) *AuthService {
+	s.hash = hash
+	return s
+}
+
+func (s *AuthService) hashPassword(password []byte) ([]byte, error) {
+	if s.hash != nil {
+		return s.hash(password)
+	}
+	return bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)
 }
 
 var dummyPasswordHash = sync.OnceValue(func() []byte {
@@ -384,72 +397,30 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 	return err
 }
 
-const resetTokenTTL = 15 * time.Minute
-
-// ResetIssue is a freshly issued password-reset token plus the facts safe to log.
-type ResetIssue struct {
-	Token     string
-	UserID    string
-	ExpiresAt time.Time
-}
-
-// RequestPasswordReset creates a temporary reset token for user identified by username.
-func (s *AuthService) RequestPasswordReset(ctx context.Context, username string) (string, time.Time, error) {
-	iss, err := s.IssuePasswordReset(ctx, username)
-	if err != nil {
-		return "", time.Time{}, err
-	}
-	return iss.Token, iss.ExpiresAt, nil
-}
-
-// IssuePasswordReset is RequestPasswordReset that also reports the user id, so the
-// transport layer can audit-log the issuance without the raw token.
-func (s *AuthService) IssuePasswordReset(ctx context.Context, username string) (ResetIssue, error) {
-	username = strings.TrimSpace(username)
-	if username == "" {
-		return ResetIssue{}, ErrInvalidInput
-	}
-	now := s.clock()
-	expiresAt := now.Add(resetTokenTTL)
-	u, err := s.repo.GetByUsername(ctx, username)
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			return ResetIssue{ExpiresAt: expiresAt}, nil
-		}
-		return ResetIssue{}, err
-	}
-
-	rawToken := uuid.NewString()
-	tokenHash := hashToken(rawToken)
-
-	err = s.repo.CreateResetToken(ctx, store.PasswordResetToken{
-		TokenHash: tokenHash,
-		UserID:    u.ID,
-		ExpiresAt: expiresAt,
-		Used:      false,
-		CreatedAt: now,
-	})
-	if errors.Is(err, store.ErrNotFound) {
-		return ResetIssue{ExpiresAt: expiresAt}, nil
-	}
-	if err != nil {
-		return ResetIssue{}, err
-	}
-	return ResetIssue{Token: rawToken, UserID: u.ID, ExpiresAt: expiresAt}, nil
-}
-
-// ResetPassword verifies the reset token and updates the user's password.
+// ResetPassword checks the reset token before it hashes, then claims it and updates the user's password.
 func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
 	rawToken = strings.TrimSpace(rawToken)
 	if rawToken == "" || len(newPassword) < 4 {
 		return ErrInvalidInput
 	}
-	newHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	now, tokenHash := s.clock(), hashToken(rawToken)
+	token, err := s.repo.GetResetToken(ctx, tokenHash)
+	switch {
+	case err != nil:
+		return resetTokenErr(err)
+	case token.Used:
+		return ErrTokenAlreadyUsed
+	case now.After(token.ExpiresAt):
+		return ErrTokenExpired
+	}
+	newHash, err := s.hashPassword([]byte(newPassword))
 	if err != nil {
 		return err
 	}
-	now := s.clock()
-	err = s.repo.ResetPassword(ctx, hashToken(rawToken), string(newHash), now, s.revokedEvent(ctx, now))
+	return resetTokenErr(s.repo.ResetPassword(ctx, tokenHash, string(newHash), now, s.revokedEvent(ctx, now)))
+}
+
+func resetTokenErr(err error) error {
 	switch {
 	case errors.Is(err, store.ErrTokenNotFound):
 		return ErrInvalidToken
@@ -460,10 +431,6 @@ func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword s
 	}
 	return err
 }
-
-// TokenFingerprint is a short, non-reversible identifier for a reset token (the
-// first 12 hex characters of its stored SHA-256 hash), safe to log.
-func TokenFingerprint(raw string) string { return hashToken(raw)[:12] }
 
 func hashToken(raw string) string {
 	sum := sha256.Sum256([]byte(raw))

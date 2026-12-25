@@ -331,21 +331,6 @@ func (r *PostgresUserRepository) ResetPassword(ctx context.Context, tokenHash, n
 	return nil
 }
 
-// CreateResetToken inserts a password reset token.
-func (r *PostgresUserRepository) CreateResetToken(ctx context.Context, token PasswordResetToken) error {
-	const q = `INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used, created_at)
-		VALUES ($1, $2, $3, $4, COALESCE(NULLIF($5, '0001-01-01 00:00:00+00'::timestamptz), now()))`
-	return r.inTx(ctx, func(tx pgx.Tx) error {
-		if err := shareUser(ctx, tx, token.UserID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, q, token.TokenHash, token.UserID, token.ExpiresAt, token.Used, token.CreatedAt); err != nil {
-			return fmt.Errorf("create reset token: %w", err)
-		}
-		return nil
-	})
-}
-
 // GetResetToken retrieves a password reset token by its hash.
 func (r *PostgresUserRepository) GetResetToken(ctx context.Context, tokenHash string) (PasswordResetToken, error) {
 	const q = `SELECT token_hash, user_id, expires_at, used, created_at FROM password_reset_tokens WHERE token_hash = $1`
