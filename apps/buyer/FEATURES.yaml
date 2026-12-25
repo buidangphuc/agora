@@ -11212,6 +11212,38 @@ features:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::Seller ban: the order detail names a neutral reason - seller unavailable cancel"
     notes: "banned-seller-orders (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uior.provider-refund.the-order-shows-whether-the-money-was-sent
+    title: "Provider refund: the order shows whether the money was sent"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When an order has one refund that the provider confirmed and one that is under way"
+      - "Then the detail shows \"Đã chuyển tiền về\" and \"Đang chuyển tiền về\" with their amounts"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::says whether the money is on its way or was sent"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.provider-refund.a-failed-transfer-is-not-shown-as-an-error
+    title: "Provider refund: a failed transfer is not shown as an error"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When a transfer has failed 10 times"
+      - "Then the buyer reads \"Đang chuyển tiền về\" and no error"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::does not tell the buyer about a try that failed"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.olc-a-failed-payment-can-be-retried-from-the-order-list
     title: "Order lifecycle: a failed payment can be retried from the order list"
     persona: buyer

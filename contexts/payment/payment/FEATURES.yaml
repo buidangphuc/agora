@@ -7006,3 +7006,246 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/attempt_test.go::TestAProviderCallbackComesOnlyFromTheGateway"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.a-refund-goes-back-once-and-the-payment-shows-it
+    title: "Provider refund: a refund goes back once and the payment shows it"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a return of 120000 of an online payment of 300000 is refunded twice by redelivery, and the order is then cancelled"
+      - "Then the provider gets one refund of 120000 and one of 180000, and both read SUCCEEDED on the payment"
+    tags: [provider-refunds]
+    status: automated
+    covered_by: "payment/provider_refund.feature::Provider refund: a cancelled paid order is sent back"
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider"
+    notes: "Change provider-refunds. The tests above and the e2e scenario."
+
+  - id: payment.provider-refund.a-payment-without-a-receipt-has-no-provider-refund
+    title: "Provider refund: a payment without a receipt has no provider refund"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a payment that no provider receipt settled is refunded"
+      - "Then the refund is recorded and no provider refund exists"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAPaymentWithoutAReceiptStaysInTheLedger"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.money-that-fits-no-order-goes-back-in-full
+    title: "Provider refund: money that fits no order goes back in full"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a buyer pays 1700 for two orders of which one of 700 was cancelled, and then pays the same attempt again"
+      - "Then 700 and 1700 go back through the provider, the paid order keeps its payment and has no refund"
+    tags: [provider-refunds]
+    status: automated
+    covered_by: "payment/provider_refund.feature::Provider refund: a second payment goes back in full"
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestMoneyThatFitsNoOrderGoesBackInFull"
+    notes: "Change provider-refunds. The tests above and the e2e scenario."
+
+  - id: payment.provider-refund.refunds-never-exceed-the-received-amount
+    title: "Provider refund: refunds never exceed the received amount"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When 12 refunds of 900 for the two orders of a receipt of 5000 run in parallel, and then a payment row claims more than was received"
+      - "Then the provider refunds add up to 5000, and the refund above it is refused and writes nothing"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestRefundsOfOneReceiptStayWithinTheReceivedAmount"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.a-timeout-after-the-provider-paid-refunds-once
+    title: "Provider refund: a timeout after the provider paid refunds once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the provider pays a refund but its answer times out"
+      - "Then the next try asks the provider, finds the payment, and sends nothing"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestATimeoutAfterTheProviderPaidRefundsOnce"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.two-replicas-send-a-refund-once
+    title: "Provider refund: two replicas send a refund once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When 10 sweeps of two replicas run at the same time with one due refund"
+      - "Then the provider receives it once"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestTwoReplicasSendARefundOnce"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.a-failed-refund-waits-for-an-admin
+    title: "Provider refund: a failed refund waits for an admin"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the provider refuses a refund 10 times and an admin then sends it again"
+      - "Then it reads FAILED and is not sent in between, and succeeds after the retry"
+    tags: [provider-refunds]
+    status: automated
+    covered_by: "payment/provider_refund.feature::Provider refund: a refused refund waits for an admin and succeeds after a retry"
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestAFailedRefundWaitsForAnAdminAndSucceedsAfterARetry"
+    notes: "Change provider-refunds. The tests above and the e2e scenario."
+
+  - id: payment.provider-refund.a-refund-paid-by-hand-is-never-sent-again
+    title: "Provider refund: a refund paid by hand is never sent again"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When an admin records a FAILED refund as paid by hand with a note"
+      - "Then it reads SUCCEEDED and paid by hand, and later sweeps send nothing"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundPaidByHandIsNeverSentAgain"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.paying-by-hand-is-refused-when-the-provider-already-paid
+    title: "Provider refund: paying by hand is refused when the provider already paid"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the provider paid a FAILED refund after all and an admin records a payment by hand"
+      - "Then the call fails with `REFUND_ALREADY_PAID` and the refund reads SUCCEEDED, not paid by hand"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestPayingByHandIsRefusedWhenTheProviderAlreadyPaid"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.paying-by-hand-waits-for-an-answer-of-the-provider
+    title: "Provider refund: paying by hand waits for an answer of the provider"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the provider does not answer the question"
+      - "Then the call fails with `UNAVAILABLE` and the refund stays FAILED"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestPayingByHandWaitsForAnAnswerOfTheProvider"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.a-return-refund-is-sent-once-with-the-applied-amount
+    title: "Provider refund: a return refund is sent once with the applied amount"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the refund of 120000 for a return of an online order is delivered twice"
+      - "Then the provider receives one refund of 120000 under the id `return:<return id>`, and no second one fails or is sent"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund-access.only-an-admin-sees-and-decides
+    title: "Provider refund access: only an admin sees and decides"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [payment]
+    acceptance:
+      - "When a visitor, a buyer, a seller and a service list provider refunds or decide one"
+      - "Then the visitor gets `UNAUTHENTICATED` and the others `PERMISSION_DENIED`"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestOnlyAnAdminSeesAndDecidesProviderRefunds"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund-access.a-decision-is-audited-first
+    title: "Provider refund access: a decision is audited first"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [payment]
+    acceptance:
+      - "When an admin decides a refund while audit is down, and again when it is up"
+      - "Then the first call fails with `UNAVAILABLE` and the refund stays FAILED; the second writes one event with the decision and the amount"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestARefundDecisionIsAuditedFirst"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund-access.a-malformed-decision-changes-nothing
+    title: "Provider refund access: a malformed decision changes nothing"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [payment]
+    acceptance:
+      - "When a decision has no id, no resolution, no note for a payment by hand, or names an unknown refund"
+      - "Then it fails with `INVALID_ARGUMENT` or `NOT_FOUND` and no audit event is written"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestAMalformedRefundDecisionChangesNothing"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund-access.the-list-is-paged-and-filtered
+    title: "Provider refund access: the list is paged and filtered"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [payment]
+    acceptance:
+      - "When an admin reads 3 refunds two at a time, only the unmatched ones, or sends a bad cursor"
+      - "Then the pages hold 2 and 1 rows, the filter returns the unmatched ones, and the bad cursor is refused"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestTheRefundListIsPagedAndFiltered"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
