@@ -12499,6 +12499,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/xu_return_test.go::TestAnOrderOfZeroCanBeReturnedForItsValue"
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeCapsTheReturnAtTheOrderValue"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.xu-refunds.xur-12-the-sold-count-falls-at-the-full-goods-value
@@ -12515,4 +12516,5 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/store/xu_return_pg_test.go::TestTheSoldCountFallsAtTheFullGoodsValue"
+        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestADirectRefundWithXuCountsInValue"
     notes: "VERIFIED BY the tests above; no e2e scenario."

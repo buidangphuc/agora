@@ -291,3 +291,25 @@ func TestTheSettlementNamesTheXuPart(t *testing.T) {
 		t.Errorf("xu_credited = %d, want 40000", got.GetXuCredited())
 	}
 }
+
+func TestTheSettlementNamesTheXuTakenBack(t *testing.T) {
+	f := newSettlementFixture(t)
+	tx, err := f.st.payments.CreateTransaction(context.Background(), store.PaymentTransaction{
+		OrderID: "order-X", BuyerID: "buyer-S", Amount: 60000, XuAmount: 40000, Status: store.PaymentStatusPaid,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.st.settlement.CreditSettlement(context.Background(), "order-X", "seller-S", store.Commissionable{OK: true, Base: 100000, RateBps: 500}); err != nil {
+		t.Fatal(err)
+	}
+	f.refund(t, tx.ID, "R1", 50000)
+	got, err := getSettlement(userCtx("seller-S"), f, "order-X")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBreakdown(t, got, 100000, 5000, 2500, 30000, 47500, 500)
+	if got.GetXuClawback() != 20000 {
+		t.Errorf("xu_clawback = %d, want 20000", got.GetXuClawback())
+	}
+}

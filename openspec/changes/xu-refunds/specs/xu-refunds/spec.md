@@ -76,12 +76,12 @@ For a credited payment each refund SHALL book `REFUND_DEDUCTION` for its money a
 #### Scenario: XUR-11 An order of 0 dong can be returned
 - **WHEN** the buyer of a shipped order of 0 dong and 100000 xu asks for a return without an amount, and later for one more dong
 - **THEN** the return is over 100000 and the second one is refused
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_return_test.go` `TestAnOrderOfZeroCanBeReturnedForItsValue`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_return_test.go` `TestAnOrderOfZeroCanBeReturnedForItsValue`, `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeCapsTheReturnAtTheOrderValue`
 
 #### Scenario: XUR-12 The sold count falls at the full goods value
 - **WHEN** a paid order of 60000 dong and 40000 xu gets a refunded return of 60000 and a direct refund of 24000 dong and 16000 xu
 - **THEN** the sold count falls with the second, and both events carry goods of 100000 and the running sum in value
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/xu_return_pg_test.go` `TestTheSoldCountFallsAtTheFullGoodsValue`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/xu_return_pg_test.go` `TestTheSoldCountFallsAtTheFullGoodsValue`, `contexts/ordering/order/internal/events/direct_refund_test.go` `TestADirectRefundWithXuCountsInValue`
 
 ### Requirement: The buyer reads where each part went
 
