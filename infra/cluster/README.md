@@ -80,8 +80,21 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev growth --rollback
 
 `--rollback` returns to the healthy release before the current one, images and settings; the migration image stays the newest, because the schema never goes back.
 
+### After a merge
+The workflow `release` of `ci/agora` starts after each merge, or by hand. `tools/devenv/pipeline.py auto dev` releases, one after another, every context whose code or settings changed
+since the newest commit that was tried. If the cluster is off it does nothing; start `release` by hand when it runs again.
+
+- `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`) says `auto` or `manual`. A `manual` context moves only by a form.
+- Forms, in `http://localhost:3030/ci/agora/actions` as user `ci`: `deploy` and `rollback`, each with a context and an environment. A form stops a running automatic run, works on `main`, and starts an
+  automatic run at the end. Forms run in the order they were started. A form that had to wait can be shown as cancelled although it released: only its first job, which stops the automatic run, was replaced. Look at the job `release`.
+- A context that failed to get healthy stays as it is until a commit changes it; after a rollback, until a commit that is merged later changes it. The form `deploy` releases it at once. A failed test or build is tried again by every run.
+- A cancelled run stops its tests and builds. The release it was writing stays `pending`, and the next automatic run does it again.
+- Docker needs more than 5 GB of free disk. Below that the Redpanda of the tests refuses writes, and the run fails with `produce to ...: context deadline exceeded`.
+- `pipeline.py check`, part of the `repo` job of the gate, refuses a wrong `ci.yaml` and a context that uses code of another one.
+
+### Limits
 - Go services only so far. A Python service or a web app is refused.
-- To add a service: a file in `infra/gitops/envs/dev/services/`; with a database, it names the Secret `<service>-dev`, then run `infra/cluster/dev-secrets.sh`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
+- To add a service: a file in `infra/gitops/envs/dev/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it names the Secret `<service>-dev`, then run `infra/cluster/dev-secrets.sh`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
 - `dev-secrets.sh` creates the Secrets when the cluster is created and generates the key of `identity`, so a new cluster makes old sessions invalid.
 

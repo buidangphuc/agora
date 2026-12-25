@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""The CI of a merge (plans/context-deploy): which contexts an environment gets by itself, and the check of each ci.yaml."""
+import argparse
+import re
+import sys
+
+import yaml
+
+import agora_env as ae
+import deploy
+import gitea
+
+MODES = ("auto", "manual")
+CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
+QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
+BORROWED = {
+    "contexts/ai/recsys/tests/test_erasure_compose.py",
+    "units.yaml: eval {analytics}/internal/export/testdata/",
+    "units.yaml: featurestore {analytics}/internal/export/testdata/",
+    "units.yaml: order {payment}/internal/payment/testdata/",
+    "units.yaml: payment {identity}/internal/identity/testdata/",
+    "units.yaml: payment {order}/internal/events/testdata/",
+    "units.yaml: recsys {analytics}/internal/config/config.go",
+    "units.yaml: search {modelserve}/tests/golden/",
+}
+RULE = "a context may use only its own folder and the shared inputs"
+GITOPS = "infra/gitops"
+
+
+def environments(root):
+    return sorted(p.parent.name for p in (root / GITOPS / "envs").glob("*/stores.yaml"))
+
+
+def services(root, env):
+    folder = root / GITOPS / "envs" / env / "services"
+    found = {name: [s for s in all_ if (folder / f"{s}.yaml").exists()] for name, all_ in deploy.releases(root).items()}
+    return {name: found[name] for name in sorted(found, key=lambda n: (n not in ae.unit_map(root).contexts, n)) if found[name]}
+
+
+def contexts(root, env):
+    return list(services(root, env))
+
+
+def ci_file(root, name):
+    units = ae.unit_map(root)
+    folder = f"contexts/{name}" if name in units.contexts else units.path("gateway" if name == "edge" else name)
+    return f"{folder}/ci.yaml"
+
+
+def ci_errors(root, name, needed):
+    path = ci_file(root, name)
+    if not (root / path).exists():
+        return [f"{path} is missing"]
+    data = yaml.safe_load((root / path).read_text())
+    if not isinstance(data, dict) or not isinstance(data.get("environments"), dict):
+        return [f"{path} is not a mapping with environments"]
+    found = [f"{path}: unknown key {key}" for key in data if key != "environments"]
+    for env, entry in data["environments"].items():
+        if env not in needed:
+            found.append(f"{path}: {name} has no settings in environment {env}")
+        elif not isinstance(entry, dict) or set(entry) != {"deploy"} or entry["deploy"] not in MODES:
+            found.append(f"{path}: {env} is {entry}; use deploy: {' or '.join(MODES)}")
+    return found + [f"{path}: environment {env} is missing" for env in needed if env not in data["environments"]]
+
+
+def foreign(name, text):
+    return sorted(set(QUOTED.findall(text)) - {name})
+
+
+def independence_errors(root):
+    units, found, used = ae.unit_map(root), [], set()
+    for path in gitea.run(["git", "ls-files", "--", *(f":(glob){top}/**/{kind}" for top in ("contexts", "edge") for kind in CODE)], cwd=root).stdout.splitlines():
+        top, own = path.split("/")[:2]
+        for other in foreign(own if top == "contexts" else None, (root / path).read_text(errors="replace")):
+            used.add(path)
+            if path not in BORROWED:
+                found.append(f"{path} uses contexts/{other}; {RULE}")
+    for unit in units.units.values():
+        own = units.context(unit)
+        for item in units.inputs.get(unit.final_id, []):
+            for other in foreign(own, f'"{units.expand(item)}"'):
+                used.add(entry := f"units.yaml: {unit.final_id} {item}")
+                if entry not in BORROWED:
+                    found.append(f"units.yaml: inputs of {unit.final_id} use contexts/{other}; {RULE}")
+    return found + [f"{path} uses no other context any more; remove it from BORROWED" for path in sorted(BORROWED - used)]
+
+
+def errors(root):
+    needed = {}
+    for env in environments(root):
+        for name in contexts(root, env):
+            needed.setdefault(name, []).append(env)
+    return [e for name, envs in needed.items() for e in ci_errors(root, name, envs)] + independence_errors(root)
+
+
+def mode(root, name, env):
+    return "auto" if name == deploy.PLATFORM else yaml.safe_load((root / ci_file(root, name)).read_text())["environments"][env]["deploy"]
+
+
+def settings_of(root, env, name, names):
+    here = f"{GITOPS}/envs/{env}"
+    if name == deploy.PLATFORM:
+        stores = yaml.safe_load((root / here / "stores.yaml").read_text())["stores"]
+        return [f"{here}/stores.yaml", *(f"{GITOPS}/platform/{s}" for s in stores.strip("{}").split(","))]
+    return [f"{GITOPS}/chart", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
+
+
+def ancestor(root, old, new):
+    return gitea.run(["git", "merge-base", "--is-ancestor", old, new], check=False, cwd=root).returncode == 0
+
+
+def due(root, env, name, names, docs):
+    tried = [c for d in docs for c in (d.get("commit"), d.get("rolledBackAt")) if c and ancestor(root, c, "HEAD")]
+    if not tried or not ancestor(root, docs[0].get("commit", ""), "HEAD"):
+        return True
+    newest = tried[0]
+    for commit in tried:
+        if ancestor(root, newest, commit):
+            newest = commit
+    if docs[0].get("status") == "pending" and docs[0]["commit"] == newest:
+        return True
+    settings = settings_of(root, env, name, names)
+    if gitea.run(["git", "diff", "--name-only", newest, "HEAD", "--", *settings], cwd=root).stdout:
+        return True
+    return bool(names) and bool(deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}))
+
+
+def auto(env, root=ae.REPO):
+    if not deploy.running(env):
+        print(f"pipeline: {env} does not run on this machine; nothing is released")
+        return
+    if wrong := errors(root):
+        sys.exit("pipeline: " + "\n".join(wrong))
+    known = {deploy.PLATFORM: [], **services(root, env)}
+    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)))])
+    failed = []
+    for name in wanted:
+        if mode(root, name, env) == "manual":
+            print(f"pipeline: {name} waits for the form")
+            continue
+        print(f"pipeline: releasing {name}", flush=True)
+        try:
+            deploy.deploy(env, [name], root)
+        except SystemExit as e:
+            print(e, flush=True)
+            failed.append(name)
+            if name == deploy.PLATFORM:
+                break
+    if failed:
+        sys.exit(f"pipeline: not released: {' '.join(failed)}")
+    print("pipeline: done" if wanted else "pipeline: nothing changed")
+
+
+def check(root=ae.REPO):
+    if found := errors(root):
+        sys.exit("\n".join(f"ERROR: {e}" for e in found))
+    print("ci.yaml: OK")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check")
+    commands.add_parser("auto").add_argument("env")
+    args = parser.parse_args()
+    check() if args.command == "check" else auto(args.env)

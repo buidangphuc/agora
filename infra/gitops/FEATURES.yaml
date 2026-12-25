@@ -1453,6 +1453,310 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_without_an_earlier_release_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-wrong-ci-file-refused
+    title: "A wrong ci file is refused"
+    persona: admin
+    priority: P1
+    summary: "A wrong ci file is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the `ci.yaml` of a context is missing, or has an unknown key, environment or value"
+      - "Then the check fails and names the file and the entry"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_wrong_ci_file_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-context-uses-another-context-refused
+    title: "A context that uses another context is refused"
+    persona: admin
+    priority: P1
+    summary: "A context that uses another context is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When code of a context, or its inputs in `units.yaml`, name a path of another context"
+      - "Then the check fails and names the file, and it also fails when a listed exception is no longer needed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_context_that_uses_another_context_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-repository-passes-own-check
+    title: "The repository passes its own check"
+    persona: admin
+    priority: P1
+    summary: "The repository passes its own check"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the gate runs its `repo` job"
+      - "Then the check runs on the `ci.yaml` files of the repository and finds nothing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_the_repository_passes_its_own_check"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-only-changed-contexts-are-released
+    title: "Only changed contexts are released"
+    persona: admin
+    priority: P1
+    summary: "Only changed contexts are released"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a merge changes one context, the settings of a second one, and only `ci.yaml` or documents of a third one"
+      - "Then the first two are released and the third one is not"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_only_changed_contexts_are_released"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-manual-context-waits-form
+    title: "A manual context waits for the form"
+    persona: admin
+    priority: P1
+    summary: "A manual context waits for the form"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a merge changes a context that is `manual`"
+      - "Then the run names it and does not release it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_manual_context_waits_for_the_form"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-rolled-back-context-waits-newer-change
+    title: "A rolled back context waits for a newer change"
+    persona: admin
+    priority: P1
+    summary: "A rolled back context waits for a newer change"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a context was rolled back, or its release failed, and an automatic run starts"
+      - "Then it is not released until a newer commit changes it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_rolled_back_or_failed_context_waits_for_a_newer_change"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-an-interrupted-release-started-again
+    title: "An interrupted release is started again"
+    persona: admin
+    priority: P1
+    summary: "An interrupted release is started again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a run was stopped while a release was `pending`"
+      - "Then the next automatic run releases it, but an interrupted rollback is not undone"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_interrupted_release_is_started_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-one-failing-context-does-not-stop-others
+    title: "One failing context does not stop the others"
+    persona: admin
+    priority: P1
+    summary: "One failing context does not stop the others"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the tests of one of two changed contexts fail"
+      - "Then the other one is released, and the run fails and names the first one"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_one_failing_context_does_not_stop_the_others"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-without-environment-nothing-released
+    title: "Without the environment nothing is released"
+    persona: admin
+    priority: P1
+    summary: "Without the environment nothing is released"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the cluster is off or does not run the environment"
+      - "Then an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is tested, built or written"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_without_the_environment_nothing_is_released"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-merge-starts-one-automatic-run
+    title: "A merge starts one automatic run"
+    persona: admin
+    priority: P1
+    summary: "A merge starts one automatic run"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the main workflow is read"
+      - "Then it starts on a push to `main` and by hand, waits for a running automatic run, and names no context"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_one_automatic_run"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-form-stops-automatic-run-never-lost
+    title: "A form stops the automatic run and is never lost"
+    persona: admin
+    priority: P1
+    summary: "A form stops the automatic run and is never lost"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the workflows `deploy` and `rollback` are read"
+      - "Then only their first job cancels the automatic run, the release job always runs and belongs to no group, and the last job is an automatic run"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_form_stops_the_automatic_run_and_is_never_lost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-form-offers-exactly-contexts-environment
+    title: "A form offers exactly the contexts of the environment"
+    persona: admin
+    priority: P1
+    summary: "A form offers exactly the contexts of the environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the lists of a form are compared with the settings of the environment"
+      - "Then they are equal, and no error can come from a field, because it reaches the command as an environment variable"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_form_offers_exactly_the_contexts_of_the_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-version-not-from-main
+    title: "A version that is not from main is replaced"
+    persona: admin
+    priority: P1
+    summary: "A version that is not from main is replaced"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the environment runs a version of a commit that is not on main, and an automatic run starts"
+      - "Then the context is released from main"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_version_that_is_not_from_main_is_replaced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-rollback-holds-change
+    title: "A rollback also holds a change that was not released yet"
+    persona: admin
+    priority: P1
+    summary: "A rollback also holds a change that was not released yet"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a context is rolled back while a merged change of it waits for its release"
+      - "Then automatic runs leave the context as it is until another commit changes it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_rollback_also_holds_a_change_that_was_not_released_yet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctxci-same-folder
+    title: "A job works in the same folder each time"
+    persona: admin
+    priority: P1
+    summary: "A job works in the same folder each time"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the workflows are read"
+      - "Then every job checks out into one fixed folder of the repository"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_job_works_in_the_same_folder_each_time"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-removed-release-file
+    title: "A removed release file starts the history again"
+    persona: admin
+    priority: P1
+    summary: "A removed release file starts the history again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the release file of a context was removed and the context was released again"
+      - "Then a rollback finds no earlier release and fails"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_removed_release_file_starts_the_history_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"
     persona: admin
