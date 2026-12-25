@@ -7,14 +7,17 @@ import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
 
 service VerificationService {
-  // Submit a KYC document for review (called by the user being verified).
+  // Submit a KYC document for review (called by the user being verified). An
+  // UNSPECIFIED or unknown document_type is INVALID_ARGUMENT.
   rpc SubmitKyc(SubmitKycRequest) returns (SubmitKycResponse);
   // Fetch the current verification status (and badge eligibility) for a user.
   // A USER principal reads only its own status; another user's status needs
   // the `verification.read` scope (service principal) or the admin scope.
   // A user with no submission gets VERIFICATION_STATUS_NOT_SUBMITTED.
   rpc GetVerificationStatus(GetVerificationStatusRequest) returns (GetVerificationStatusResponse);
-  // Approve/reject a submitted KYC document (called by a reviewer/admin).
+  // Approve/reject a submitted KYC document (called by a reviewer/admin). A
+  // rejection needs a known reject_reason and an approval must have none;
+  // otherwise INVALID_ARGUMENT.
   rpc ReviewKyc(ReviewKycRequest) returns (ReviewKycResponse);
   // Reserve an upload slot for a KYC document. Requires a USER principal; an
   // unsupported content type or a size above 5 MiB is rejected with
@@ -40,10 +43,29 @@ enum VerificationStatus {
   VERIFICATION_STATUS_NOT_SUBMITTED = 4;
 }
 
+enum KycDocumentType {
+  KYC_DOCUMENT_TYPE_UNSPECIFIED = 0;
+  KYC_DOCUMENT_TYPE_NATIONAL_ID = 1;
+  KYC_DOCUMENT_TYPE_PASSPORT = 2;
+  KYC_DOCUMENT_TYPE_BUSINESS_LICENSE = 3;
+}
+
+enum KycRejectReason {
+  KYC_REJECT_REASON_UNSPECIFIED = 0;
+  KYC_REJECT_REASON_DOCUMENT_UNREADABLE = 1;
+  KYC_REJECT_REASON_DOCUMENT_EXPIRED = 2;
+  KYC_REJECT_REASON_DOCUMENT_MISMATCH = 3;
+  KYC_REJECT_REASON_DOCUMENT_TYPE_INVALID = 4;
+  KYC_REJECT_REASON_SUSPECTED_FRAUD = 5;
+  KYC_REJECT_REASON_OTHER = 6;
+}
+
 message SubmitKycRequest {
-  string doc_type = 1; // e.g. "national_id", "passport", "business_license"
+  // Never read: use document_type.
+  string doc_type = 1 [deprecated = true];
   string doc_ref = 2;  // storage key / reference to the uploaded document
   repeated string additional_doc_refs = 3;
+  KycDocumentType document_type = 4;
 }
 
 message SubmitKycResponse {
@@ -58,13 +80,18 @@ message GetVerificationStatusRequest {
 message GetVerificationStatusResponse {
   VerificationStatus status = 1;
   bool badge = 2; // true when the verified badge should be shown
-  string reject_reason_code = 3;
+  // Never set: use reject_reason.
+  string reject_reason_code = 3 [deprecated = true];
+  // Set exactly when status is REJECTED.
+  KycRejectReason reject_reason = 4;
 }
 
 message ReviewKycRequest {
   string id = 1;
   string decision = 2; // "approve" | "reject"
-  string reason_code = 3;
+  // Never read: use reject_reason.
+  string reason_code = 3 [deprecated = true];
+  KycRejectReason reject_reason = 4;
 }
 
 message ReviewKycResponse {
@@ -95,12 +122,16 @@ message ListKycSubmissionsResponse {
 message KycSubmission {
   string id = 1;
   string user_id = 2;
-  string doc_type = 3;
+  // Never set: use document_type.
+  string doc_type = 3 [deprecated = true];
   VerificationStatus status = 4;
   int32 document_count = 5;
-  string reason_code = 6;
+  // Never set: use reject_reason.
+  string reason_code = 6 [deprecated = true];
   google.protobuf.Timestamp created_at = 7;
   google.protobuf.Timestamp reviewed_at = 8;
+  KycDocumentType document_type = 9;
+  KycRejectReason reject_reason = 10;
 }
 
 message GetKycDocumentUrlRequest {
