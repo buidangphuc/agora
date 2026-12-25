@@ -6,6 +6,8 @@ from typing import Any
 
 from recsys.config import Settings
 
+LOOKUP_BATCH = 1000
+
 
 class UserErasedError(Exception):
     pass
@@ -24,3 +26,11 @@ class ErasedUsers:
 
     def contains(self, redis: Any, user_id: str) -> bool:
         return bool(redis.sismember(self.key, self._member(user_id)))
+
+    def among(self, redis: Any, user_ids: list[str]) -> set[str]:
+        found: set[str] = set()
+        for i in range(0, len(user_ids), LOOKUP_BATCH):
+            batch = user_ids[i : i + LOOKUP_BATCH]
+            hits = redis.smismember(self.key, [self._member(u) for u in batch])
+            found.update(u for u, hit in zip(batch, hits, strict=True) if hit)
+        return found

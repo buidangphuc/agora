@@ -86,6 +86,7 @@ class ErasureConsumer:
             f"{s.gen_key_prefix}*:user:{esc}",
             s.user_cache_key(esc),
             f"{s.cache_prefix}:nearline:user:{esc}:*",
+            f"{s.cache_prefix}:nearline:session:{esc}:items",
         ]
 
     def _delete_redis(self, uid: str) -> int:
