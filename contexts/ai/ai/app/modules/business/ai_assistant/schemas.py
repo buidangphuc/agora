@@ -37,7 +37,7 @@ class MagicListingRequest(BaseModel):
     title_hint: str = Field(
         ..., min_length=2, description="Short product name / seller idea"
     )
-    category_hint: str = Field(default="", description="Optional category hint")
+    category_hint: str = Field(default="", description="Optional category id")
     image_url: str = Field(default="", description="Optional product image URL")
 
 
