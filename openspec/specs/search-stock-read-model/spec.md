@@ -137,6 +137,7 @@ get `UNAUTHENTICATED`, user principals `PERMISSION_DENIED`). The RPC SHALL NOT b
 SHALL have a server-side deadline of 200 ms; when the index cannot be read or the deadline passes the call SHALL fail
 with `UNAVAILABLE` and SHALL NOT return partial entries. The call SHALL NOT log listing ids, only their count. A 10-id
 call SHALL complete within 20 ms at p95 on the reference stack (`agora` with the OpenSearch overlay).
+The caller SHALL be checked before the request is validated.
 
 #### Scenario: Stock is returned in request order
 
@@ -228,6 +229,12 @@ call SHALL complete within 20 ms at p95 on the reference stack (`agora` with the
 - **GIVEN** the `agora` stack with the OpenSearch overlay and 10 indexed listings
 - **WHEN** a service makes 200 sequential `GetListingStock` calls with those 10 ids
 - **THEN** the p95 latency is at most 20 ms
+
+#### Scenario: A refused caller learns nothing about the request
+
+- **WHEN** an anonymous caller calls `GetListingStock` with no ids
+- **THEN** the call fails with `unauthenticated`, not with `invalid_argument`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockChecksTheCallerFirst`
 
 ### Requirement: Every variant keeps its newest stock
 
