@@ -11,7 +11,7 @@ const mocked = vi.hoisted(() => ({
     ok: boolean;
     error?: string;
     fields?: object;
-    username?: string;
+    identifier?: string;
   },
   pending: false,
   action: vi.fn(),
@@ -54,20 +54,22 @@ describe("LoginForm", () => {
     ).toHaveAttribute("href", "/forgot-password");
   });
 
-  it("blocks an empty username, shows help, marks it invalid and focuses it", () => {
+  it("blocks an empty identifier, shows help, marks it invalid and focuses it", () => {
     render(<LoginForm />);
-    const username = screen.getByLabelText(/Tên đăng nhập/);
+    const identifier = screen.getByLabelText(/Số điện thoại hoặc email/);
     expect(submit()).toBe(false);
-    expect(screen.getByText("Vui lòng nhập tên đăng nhập.")).toBeVisible();
-    expect(username).toHaveAttribute("aria-invalid", "true");
-    expect(username).toHaveFocus();
+    expect(
+      screen.getByText("Vui lòng nhập số điện thoại hoặc email."),
+    ).toBeVisible();
+    expect(identifier).toHaveAttribute("aria-invalid", "true");
+    expect(identifier).toHaveFocus();
     expect(mocked.action).not.toHaveBeenCalled();
   });
 
   it("lets a filled form through (the server action runs)", async () => {
     const user = setupUser();
     render(<LoginForm />);
-    await user.type(screen.getByLabelText(/Tên đăng nhập/), "alice");
+    await user.type(screen.getByLabelText(/Số điện thoại hoặc email/), "alice");
     await user.type(screen.getByLabelText(/Mật khẩu/), "secret");
     // React 19 always preventDefaults a form whose action is a function (it
     // runs the action instead), so assert on validation feedback, not the
@@ -75,7 +77,9 @@ describe("LoginForm", () => {
     submit();
     expect(mocked.action).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Vui lòng nhập mật khẩu.")).toBeNull();
-    expect(screen.queryByText("Vui lòng nhập tên đăng nhập.")).toBeNull();
+    expect(
+      screen.queryByText("Vui lòng nhập số điện thoại hoặc email."),
+    ).toBeNull();
   });
 
   it("is pending, busy and inert while the action runs", () => {
@@ -89,52 +93,56 @@ describe("LoginForm", () => {
   it("shows wrong credentials in an alert and keeps the form on the page", () => {
     mocked.state = {
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
     };
     render(<LoginForm />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "Tên đăng nhập hoặc mật khẩu không chính xác.",
+      "Số điện thoại, email hoặc mật khẩu không chính xác.",
     );
   });
 
-  it("keeps the typed username and clears the password after a failure", async () => {
+  it("keeps the typed identifier and clears the password after a failure", async () => {
     const user = setupUser();
     const { rerender } = render(<LoginForm />);
-    await user.type(screen.getByLabelText(/Tên đăng nhập/), "alice");
+    await user.type(screen.getByLabelText(/Số điện thoại hoặc email/), "alice");
     await user.type(screen.getByLabelText(/Mật khẩu/), "wrong");
 
     mocked.state = {
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "alice",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "alice",
     };
     rerender(<LoginForm />);
 
-    expect(screen.getByLabelText(/Tên đăng nhập/)).toHaveValue("alice");
+    expect(screen.getByLabelText(/Số điện thoại hoặc email/)).toHaveValue(
+      "alice",
+    );
     expect(screen.getByLabelText(/Mật khẩu/)).toHaveValue("");
   });
 
-  it("restores the submitted username even if the form was reset", () => {
+  it("restores the submitted identifier even if the form was reset", () => {
     const { rerender } = render(<LoginForm />);
-    const username = screen.getByLabelText(/Tên đăng nhập/) as HTMLInputElement;
-    username.value = "";
-    mocked.state = { ok: false, error: "Sai.", username: "bob" };
+    const identifier = screen.getByLabelText(
+      /Số điện thoại hoặc email/,
+    ) as HTMLInputElement;
+    identifier.value = "";
+    mocked.state = { ok: false, error: "Sai.", identifier: "bob" };
     rerender(<LoginForm />);
-    expect(username).toHaveValue("bob");
+    expect(identifier).toHaveValue("bob");
   });
 
-  it("keeps a username typed before hydration (the input is uncontrolled)", () => {
+  it("keeps an identifier typed before hydration (the input is uncontrolled)", () => {
     render(<LoginForm />);
-    const username = screen.getByLabelText(/Tên đăng nhập/);
-    expect(username).not.toHaveAttribute("value");
+    const identifier = screen.getByLabelText(/Số điện thoại hoặc email/);
+    expect(identifier).not.toHaveAttribute("value");
   });
 
   it("preserves the field names and links to register", () => {
     render(<LoginForm />);
-    expect(screen.getByLabelText(/Tên đăng nhập/)).toHaveAttribute(
+    expect(screen.getByLabelText(/Số điện thoại hoặc email/)).toHaveAttribute(
       "name",
-      "username",
+      "identifier",
     );
     expect(screen.getByLabelText(/Mật khẩu/)).toHaveAttribute(
       "name",
@@ -151,12 +159,14 @@ describe("RegisterForm", () => {
   it("enforces the minimum lengths before submit", async () => {
     const user = setupUser();
     render(<RegisterForm />);
-    await user.type(screen.getByLabelText(/Tên đăng nhập/), "ab");
+    await user.type(screen.getByLabelText(/Số điện thoại/), "0912");
     await user.type(screen.getByLabelText(/Mật khẩu/), "123");
     expect(submit()).toBe(false);
-    expect(screen.getByText("Tên đăng nhập tối thiểu 3 ký tự.")).toBeVisible();
+    expect(
+      screen.getByText("Vui lòng nhập số điện thoại di động Việt Nam hợp lệ."),
+    ).toBeVisible();
     expect(screen.getByText("Mật khẩu tối thiểu 4 ký tự.")).toBeVisible();
-    expect(screen.getByLabelText(/Tên đăng nhập/)).toHaveAttribute(
+    expect(screen.getByLabelText(/Số điện thoại/)).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -164,6 +174,17 @@ describe("RegisterForm", () => {
       "aria-invalid",
       "true",
     );
+    expect(mocked.action).not.toHaveBeenCalled();
+  });
+
+  it("refuses a password over 72 bytes", async () => {
+    const user = setupUser();
+    render(<RegisterForm />);
+    await user.type(screen.getByLabelText(/Mật khẩu/), "ệ".repeat(25));
+    expect(submit()).toBe(false);
+    expect(
+      screen.getByText("Mật khẩu quá dài. Hãy chọn mật khẩu ngắn hơn."),
+    ).toBeVisible();
     expect(mocked.action).not.toHaveBeenCalled();
   });
 
@@ -176,15 +197,15 @@ describe("RegisterForm", () => {
     expect(screen.getByRole("button", { name: "Đăng ký" })).toBeInTheDocument();
   });
 
-  it("shows a taken username against the field", () => {
+  it("shows a taken phone number against the field", () => {
     mocked.state = {
       ok: false,
-      error: "Tên đăng nhập đã tồn tại.",
-      fields: { username: "Tên đăng nhập đã tồn tại." },
+      error: "Số điện thoại đã được đăng ký.",
+      fields: { phone: "Số điện thoại đã được đăng ký." },
     };
     render(<RegisterForm />);
-    expect(screen.getByText("Tên đăng nhập đã tồn tại.")).toBeVisible();
-    expect(screen.getByLabelText(/Tên đăng nhập/)).toHaveAttribute(
+    expect(screen.getByText("Số điện thoại đã được đăng ký.")).toBeVisible();
+    expect(screen.getByLabelText(/Số điện thoại/)).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -193,7 +214,7 @@ describe("RegisterForm", () => {
 
 describe("RegisterForm legal acceptance", () => {
   async function fillCredentials(user: ReturnType<typeof setupUser>) {
-    await user.type(screen.getByLabelText(/Tên đăng nhập/), "alice");
+    await user.type(screen.getByLabelText(/Số điện thoại/), "0912345678");
     await user.type(screen.getByLabelText(/Mật khẩu/), "pass1234");
   }
 
@@ -342,7 +363,11 @@ describe("login and register accessibility", () => {
       ).toBeGreaterThan(0);
       expect(await violations(document.body)).toEqual([]);
 
-      mocked.state = { ok: false, error: "Không thành công.", username: "bob" };
+      mocked.state = {
+        ok: false,
+        error: "Không thành công.",
+        identifier: "bob",
+      };
       rerender(<Form />);
       expect(screen.getByRole("alert")).toHaveTextContent("Không thành công.");
       expect(await violations(document.body)).toEqual([]);

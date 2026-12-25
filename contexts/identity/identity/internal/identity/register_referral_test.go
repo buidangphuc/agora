@@ -3,7 +3,7 @@ package identity_test
 // Task 1.2 / 1.9 (identity-user-registered): referral code normalisation in Register.
 //
 // API assumed by these tests (the implementer must provide it):
-//   - (*AuthService).RegisterWithReferral(ctx, username, password, role, referralCode string) (AuthResult, error)
+//   - (*AuthService).RegisterWithReferral(ctx, storetest.Phone(username), password, role, referralCode string) (AuthResult, error)
 //     and Register(ctx, username, password, role) keeps working and behaves as RegisterWithReferral(..., "")
 //   - store.Registration{UserID, ReferralCode string; RegisteredAt time.Time}
 //   - store.RegisteredEnqueueFn func(store.Registration) (store.OutboxRow, error)
@@ -103,7 +103,7 @@ func registerWith(t *testing.T, code string) (*regUsers, string) {
 	t.Helper()
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	res, err := svc.RegisterWithReferral(context.Background(), "alice", "password123", "buyer", code)
+	res, err := svc.RegisterWithReferral(context.Background(), storetest.Phone("alice"), "password123", "buyer", code)
 	if err != nil {
 		t.Fatalf("RegisterWithReferral(%q): %v", code, err)
 	}
@@ -166,7 +166,7 @@ func TestRegisterNormalisesReferralCode(t *testing.T) {
 func TestRegisterWithoutCodeStillEmitsEmptyCode(t *testing.T) {
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	res, err := svc.Register(context.Background(), "bob", "password123", "buyer")
+	res, err := svc.Register(context.Background(), storetest.Phone("bob"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -210,7 +210,7 @@ func TestRegisterEventIDsAreDistinct(t *testing.T) {
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
 	for _, name := range []string{"u1", "u2"} {
-		if _, err := svc.RegisterWithReferral(context.Background(), name, "password123", "buyer", "AB12"); err != nil {
+		if _, err := svc.RegisterWithReferral(context.Background(), storetest.Phone(name), "password123", "buyer", "AB12"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -224,10 +224,10 @@ func TestRegisterDuplicateUsernameWritesNoEvent(t *testing.T) {
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
 	ctx := context.Background()
-	if _, err := svc.RegisterWithReferral(ctx, "dup", "password123", "buyer", "AB12"); err != nil {
+	if _, err := svc.RegisterWithReferral(ctx, storetest.Phone("dup"), "password123", "buyer", "AB12"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := svc.RegisterWithReferral(ctx, "dup", "password123", "buyer", "AB12")
+	_, err := svc.RegisterWithReferral(ctx, storetest.Phone("dup"), "password123", "buyer", "AB12")
 	if !errors.Is(err, store.ErrConflict) {
 		t.Fatalf("second Register err = %v, want store.ErrConflict", err)
 	}
@@ -240,7 +240,7 @@ func TestRegisterDuplicateUsernameWritesNoEvent(t *testing.T) {
 func TestRegisterRoleAdminIgnored(t *testing.T) {
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	res, err := svc.RegisterWithReferral(context.Background(), "mallory", "password123", "admin", "AB12")
+	res, err := svc.RegisterWithReferral(context.Background(), storetest.Phone("mallory"), "password123", "admin", "AB12")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -265,9 +265,9 @@ func TestRegisterInvalidInputWritesNoEvent(t *testing.T) {
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
 	if _, err := svc.RegisterWithReferral(context.Background(), " ", "password123", "buyer", "AB12"); err == nil {
-		t.Fatal("blank username must be rejected")
+		t.Fatal("blank phone number must be rejected")
 	}
-	if _, err := svc.RegisterWithReferral(context.Background(), "ok", "abc", "buyer", "AB12"); err == nil {
+	if _, err := svc.RegisterWithReferral(context.Background(), storetest.Phone("ok"), "abc", "buyer", "AB12"); err == nil {
 		t.Fatal("short password must be rejected")
 	}
 	if len(users.rows) != 0 {
@@ -279,7 +279,7 @@ func TestRegisterInvalidInputWritesNoEvent(t *testing.T) {
 func TestEnsureAdminEmitsNoUserRegistered(t *testing.T) {
 	users := newRegUsers()
 	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
-	if err := svc.EnsureAdmin(context.Background(), "root", "password123"); err != nil {
+	if err := svc.EnsureAdmin(context.Background(), "root@example.com", "password123"); err != nil {
 		t.Fatalf("EnsureAdmin: %v", err)
 	}
 	if len(users.rows) != 0 || len(users.created) != 0 {
@@ -288,7 +288,7 @@ func TestEnsureAdminEmitsNoUserRegistered(t *testing.T) {
 	if users.plain != 1 {
 		t.Fatalf("plain Create calls = %d, want 1", users.plain)
 	}
-	if _, err := users.GetByUsername(context.Background(), "root"); err != nil {
+	if _, err := users.GetByLogin(context.Background(), store.LoginID{Email: "root@example.com"}); err != nil {
 		t.Fatalf("admin not stored: %v", err)
 	}
 }

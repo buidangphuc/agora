@@ -160,7 +160,7 @@ func newBSEnv(t *testing.T, role string) *bsEnv {
 	e.svc = newSvcAudit(t, e.users, e.sess, e.audit).
 		WithClock(func() time.Time { return t0 }).
 		WithSellerTerms([]string{bsCurrent, "V0"})
-	res, err := e.svc.Register(context.Background(), "alice", "password123", role)
+	res, err := e.svc.Register(context.Background(), storetest.Phone("alice"), "password123", role)
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

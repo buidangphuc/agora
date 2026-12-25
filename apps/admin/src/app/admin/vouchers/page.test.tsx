@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listPlatformVouchers } from "@/lib/gateway/vouchers";
+import { getXuLiability } from "@/lib/gateway/xu";
 
 import VouchersPage, { metadata } from "./page";
 
@@ -13,6 +14,7 @@ vi.mock("@/lib/gateway/session", () => ({
   getToken: vi.fn(),
 }));
 vi.mock("@/lib/gateway/vouchers", () => ({ listPlatformVouchers: vi.fn() }));
+vi.mock("@/lib/gateway/xu", () => ({ getXuLiability: vi.fn() }));
 
 const admin = {
   id: "u-admin",
@@ -47,6 +49,14 @@ beforeEach(() => {
     status: "ok",
     vouchers: [voucher],
     nextCursor: "c2",
+  });
+  vi.mocked(getXuLiability).mockResolvedValue({
+    open: 1204520,
+    expiring: 300,
+    earned: [
+      { source: "CHECK_IN", amount: 200 },
+      { source: "REFERRAL", amount: 40000 },
+    ],
   });
 });
 
@@ -144,5 +154,30 @@ describe("VouchersPage", () => {
     expect(
       screen.getByText("Gateway từ chối quyền admin cho phiên đăng nhập này."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("VouchersPage xu card", () => {
+  it("shows open xu, xu that expire soon and xu earned by source", async () => {
+    render(await page());
+    const card = screen.getByTestId("xu-liability");
+    for (const text of [
+      "1.204.520 xu",
+      "300 xu",
+      "Điểm danh",
+      "200 xu",
+      "Giới thiệu bạn bè",
+      "40.000 xu",
+    ]) {
+      expect(card).toHaveTextContent(text);
+    }
+  });
+
+  it("says that the xu could not be read and shows no zero", async () => {
+    vi.mocked(getXuLiability).mockResolvedValue(null);
+    render(await page());
+    const card = screen.getByTestId("xu-liability");
+    expect(card).toHaveTextContent("Chưa tải được số xu");
+    expect(card).not.toHaveTextContent("0 xu");
   });
 });

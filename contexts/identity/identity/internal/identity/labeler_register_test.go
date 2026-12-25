@@ -20,17 +20,17 @@ func TestRegisterWithLabelerRoleYieldsBuyer(t *testing.T) { // scenario: Registe
 	svc := newSvc(t, repo, storetest.NewInMemorySessionRepository())
 	ctx := context.Background()
 
-	if _, err := svc.Register(ctx, "wannabe", "password123", "labeler"); err != nil {
+	if _, err := svc.Register(ctx, storetest.Phone("wannabe"), "password123", "labeler"); err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	u, err := repo.GetByUsername(ctx, "wannabe")
+	u, err := repo.GetByLogin(ctx, storetest.Login("wannabe"))
 	if err != nil {
 		t.Fatalf("GetByUsername: %v", err)
 	}
 	if !reflect.DeepEqual(u.Roles, []string{"buyer"}) {
 		t.Fatalf("roles = %v, want [buyer]", u.Roles)
 	}
-	res, err := svc.Login(ctx, "wannabe", "password123")
+	res, err := svc.Login(ctx, storetest.Phone("wannabe"), "password123")
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}

@@ -121,11 +121,11 @@ func (s *AuthService) RefreshSession(ctx context.Context, refreshToken string) (
 	if u.MustChangePassword {
 		scopes = nil
 	}
-	signed, err := s.signer.SignWithSession(u.ID, u.Username, "user", scopes, res.Session.ID, u.Status, s.ttl)
+	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, res.Session.ID, u.Status, s.ttl)
 	if err != nil {
 		return AuthResult{}, ErrRefreshInternal
 	}
-	out := AuthResult{Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword}
+	out := AuthResult{Token: signed, UserID: u.ID, DisplayName: u.DisplayName, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword}
 	if res.Session.RefreshHash == successorHash {
 		out.RefreshToken, out.RefreshExpiresAt = successor, res.Session.RefreshExpiresAt
 	}

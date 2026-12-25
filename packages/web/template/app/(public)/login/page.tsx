@@ -4,7 +4,7 @@ import { safeNext } from "../../../lib/session";
 import { login } from "./actions";
 
 const MESSAGES: Record<string, string> = {
-  credentials: "Wrong username or password.",
+  credentials: "Wrong phone number, email or password.",
   blocked: "This account cannot sign in.",
   unavailable: "Sign-in is unavailable right now. Try again in a moment.",
 };
@@ -30,8 +30,8 @@ export default async function LoginPage({
             </p>
           ) : null}
           <Input
-            label="Username"
-            name="username"
+            label="Phone number or email"
+            name="identifier"
             autoComplete="username"
             required
           />

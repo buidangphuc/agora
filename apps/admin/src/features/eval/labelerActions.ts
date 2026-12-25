@@ -5,16 +5,16 @@ import { revalidatePath } from "next/cache";
 import { createLabeler } from "@/lib/gateway/eval";
 import { isAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { validateIdentifier } from "@fe-platform/session/credentials";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type CreateLabelerActionResult =
-  | { ok: true; data: { username: string; oneTimePassword: string } }
+  | { ok: true; data: { identifier: string; oneTimePassword: string } }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
 const PATH = "/admin/eval/labelers";
+const IDENTIFIER_ERROR = "Vui lòng nhập số điện thoại hoặc email hợp lệ.";
 const GENERAL_ERROR = "Không tạo được tài khoản";
-const USERNAME_RULE = /^[a-z0-9._-]{3,64}$/;
-const USERNAME_ERROR = "Tên đăng nhập gồm 3-64 ký tự a-z, 0-9, '.', '_', '-'";
 
 const fieldFail = (
   fieldErrors: Record<string, string>,
@@ -25,20 +25,20 @@ const fieldFail = (
 });
 
 export async function createLabelerAction(input: {
-  username: string;
+  identifier: string;
 }): Promise<CreateLabelerActionResult> {
   const principal = getPrincipal();
   if (!principal) return redirectGuestToLogin(PATH);
   if (!isAdmin(principal)) return { ok: false, error: "Không có quyền" };
 
-  const username = input?.username;
-  if (typeof username !== "string" || !USERNAME_RULE.test(username)) {
-    return fieldFail({ username: USERNAME_ERROR });
+  const identifier = input?.identifier;
+  if (typeof identifier !== "string" || validateIdentifier(identifier)) {
+    return fieldFail({ identifier: IDENTIFIER_ERROR });
   }
 
   let res: Awaited<ReturnType<typeof createLabeler>>;
   try {
-    res = await createLabeler({ username });
+    res = await createLabeler({ identifier });
   } catch {
     res = { status: "unavailable" };
   }
@@ -47,17 +47,17 @@ export async function createLabelerAction(input: {
       revalidatePath(PATH);
       return {
         ok: true,
-        data: { username, oneTimePassword: res.oneTimePassword },
+        data: { identifier, oneTimePassword: res.oneTimePassword },
       };
     case "already_exists":
-      return fieldFail({ username: "Tài khoản đã tồn tại" });
+      return fieldFail({ identifier: "Tài khoản đã tồn tại" });
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":
       return { ok: false, error: "Không có quyền" };
     case "invalid":
       return res.field
-        ? fieldFail({ [res.field]: USERNAME_ERROR })
+        ? fieldFail({ [res.field]: IDENTIFIER_ERROR })
         : { ok: false, error: GENERAL_ERROR };
     default:
       return { ok: false, error: GENERAL_ERROR };

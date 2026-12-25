@@ -76,13 +76,13 @@ type txRepo struct {
 	liftHits int
 }
 
-func (r *txRepo) GetByUsername(ctx context.Context, name string) (store.User, error) {
-	if r.stale != nil && r.stale.Username == name {
+func (r *txRepo) GetByLogin(ctx context.Context, login store.LoginID) (store.User, error) {
+	if r.stale != nil && r.stale.Phone == login.Phone {
 		u := *r.stale
 		r.stale = nil
 		return u, nil
 	}
-	return r.InMemoryUserRepository.GetByUsername(ctx, name)
+	return r.InMemoryUserRepository.GetByLogin(ctx, login)
 }
 
 func (r *txRepo) SetStatus(ctx context.Context, userID, status, reason string, until, now time.Time, revoke store.EnqueueFn, changed store.StatusEnqueueFn) (store.StatusResult, error) {
@@ -131,10 +131,10 @@ func (e *enfEnv) start() {
 
 func (e *enfEnv) user(name, role string) string {
 	e.t.Helper()
-	if _, err := e.reg.Register(e.ctx, name, "password123", role); err != nil {
+	if _, err := e.reg.Register(e.ctx, storetest.Phone(name), "password123", role); err != nil {
 		e.t.Fatalf("register: %v", err)
 	}
-	u, err := e.users.GetByUsername(e.ctx, name)
+	u, err := e.users.GetByLogin(e.ctx, storetest.Login(name))
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -143,10 +143,10 @@ func (e *enfEnv) user(name, role string) string {
 
 func (e *enfEnv) admin(name string) string {
 	e.t.Helper()
-	if err := e.reg.EnsureAdmin(e.ctx, name, "password123"); err != nil {
+	if err := e.reg.EnsureAdmin(e.ctx, name+"@example.com", "password123"); err != nil {
 		e.t.Fatal(err)
 	}
-	u, err := e.users.GetByUsername(e.ctx, name)
+	u, err := e.users.GetByLogin(e.ctx, store.LoginID{Email: name + "@example.com"})
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -409,7 +409,7 @@ func TestAuditGateLogsNoTargetID(t *testing.T) { // The audit gate logs no targe
 	users := storetest.NewInMemoryUserRepository()
 	sess := storetest.NewInMemorySessionRepository()
 	users.AttachSessions(sess)
-	if _, err := users.Create(context.Background(), store.User{ID: "u-secret", Username: "victim", PasswordHash: "x", Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
+	if _, err := users.Create(context.Background(), store.User{ID: "u-secret", Phone: storetest.Phone("victim"), PasswordHash: "x", Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
@@ -451,7 +451,7 @@ func TestSetUserStatusRestrictRevokesSessions(t *testing.T) { // User enforcemen
 	if res.SessionsRevoked != 2 || e.stored(uid).Status != store.StatusRestricted {
 		t.Fatalf("res=%+v user=%+v", res, e.stored(uid))
 	}
-	if _, err := e.svc.Login(e.ctx, "seller1", "password123"); err != nil {
+	if _, err := e.svc.Login(e.ctx, storetest.Phone("seller1"), "password123"); err != nil {
 		t.Fatalf("restricted user must still log in: %v", err)
 	}
 }
@@ -596,7 +596,7 @@ func TestLoginBannedPermissionDenied(t *testing.T) { // Login enforcement: Banne
 	uid := e.user("u1", "buyer")
 	e.fixture(uid, store.StatusBanned, "scam", time.Time{})
 	e.start()
-	_, err := e.svc.Login(e.ctx, "u1", "password123")
+	_, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123")
 	if !errors.Is(err, identity.ErrAccountLocked) {
 		t.Fatalf("want ErrAccountLocked, got %v", err)
 	}
@@ -613,7 +613,7 @@ func TestLoginSuspendedPermissionDenied(t *testing.T) { // Login enforcement: Su
 	uid := e.user("u1", "buyer")
 	e.fixture(uid, store.StatusSuspended, "spam", enfNow.Add(time.Hour))
 	e.start()
-	_, err := e.svc.Login(e.ctx, "u1", "password123")
+	_, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123")
 	if !errors.Is(err, identity.ErrAccountLocked) {
 		t.Fatalf("want ErrAccountLocked, got %v", err)
 	}
@@ -633,7 +633,7 @@ func TestLoginWrongPasswordNoStatusOracle(t *testing.T) { // Login enforcement: 
 	e.fixture(s, store.StatusSuspended, "spam", enfNow.Add(time.Hour))
 	e.start()
 	for _, name := range []string{"banned1", "susp1", "active1"} {
-		_, err := e.svc.Login(e.ctx, name, "wrong-password")
+		_, err := e.svc.Login(e.ctx, storetest.Phone(name), "wrong-password")
 		if !errors.Is(err, identity.ErrInvalidCredentials) {
 			t.Fatalf("%s: want exactly ErrInvalidCredentials, got %v", name, err)
 		}
@@ -646,7 +646,7 @@ func TestLoginRestrictedAndActiveSucceed(t *testing.T) { // Login enforcement: R
 	e.fixture(r, store.StatusRestricted, "counterfeit", time.Time{})
 	e.start()
 	for name, id := range map[string]string{"restr1": r, "active1": a} {
-		if _, err := e.svc.Login(e.ctx, name, "password123"); err != nil {
+		if _, err := e.svc.Login(e.ctx, storetest.Phone(name), "password123"); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if live, total := e.sessionCounts(id); live != 1 || total != 1 {
@@ -660,7 +660,7 @@ func TestLoginRestrictedSellerNoListingWrite(t *testing.T) { // Login enforcemen
 	r := e.user("restr1", "seller")
 	e.fixture(r, store.StatusRestricted, "counterfeit", time.Time{})
 	e.start()
-	res, err := e.svc.Login(e.ctx, "restr1", "password123")
+	res, err := e.svc.Login(e.ctx, storetest.Phone("restr1"), "password123")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -679,7 +679,7 @@ func TestLoginLiftsExpiredSuspension(t *testing.T) { // Login enforcement: Expir
 	uid := e.user("u1", "buyer")
 	e.fixture(uid, store.StatusSuspended, "spam", enfNow.Add(-time.Second))
 	e.start()
-	if _, err := e.svc.Login(e.ctx, "u1", "password123"); err != nil {
+	if _, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123"); err != nil {
 		t.Fatalf("login: %v", err)
 	}
 	if u := e.stored(uid); u.Status != store.StatusActive || !u.StatusUntil.IsZero() {
@@ -696,7 +696,7 @@ func TestLoginSuspensionBoundaryIsLifted(t *testing.T) { // Login enforcement: S
 	uid := e.user("u1", "buyer")
 	e.fixture(uid, store.StatusSuspended, "spam", enfNow)
 	e.start()
-	if _, err := e.svc.Login(e.ctx, "u1", "password123"); err != nil {
+	if _, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123"); err != nil {
 		t.Fatalf("login: %v", err)
 	}
 	if e.stored(uid).Status != store.StatusActive {
@@ -712,7 +712,7 @@ func TestLoginLiftMissRereadsStatus(t *testing.T) { // Login enforcement: Ban ra
 	e.fixture(uid, store.StatusBanned, "scam", time.Time{}) // ban lands after Login's read
 	e.wrap.stale = &stale
 	e.start()
-	_, err := e.svc.Login(e.ctx, "u1", "password123")
+	_, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123")
 	if !errors.Is(err, identity.ErrAccountLocked) {
 		t.Fatalf("want ErrAccountLocked, got %v", err)
 	}
@@ -737,7 +737,7 @@ func TestLoginBanRaceNoLiveSession(t *testing.T) { // Login enforcement: Ban com
 		e.fixture(uid, store.StatusBanned, "scam", time.Time{})
 		e.wrap.stale = &stale
 		e.start()
-		_, err := e.svc.Login(e.ctx, "u1", "password123")
+		_, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123")
 		if !errors.Is(err, identity.ErrAccountLocked) {
 			t.Fatalf("want ErrAccountLocked, got %v", err)
 		}
@@ -749,7 +749,7 @@ func TestLoginBanRaceNoLiveSession(t *testing.T) { // Login enforcement: Ban com
 		e := newEnfEnv(t)
 		uid, admin := e.user("u1", "buyer"), e.admin("root")
 		e.start()
-		if _, err := e.svc.Login(e.ctx, "u1", "password123"); err != nil {
+		if _, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123"); err != nil {
 			t.Fatal(err)
 		}
 		res, err := e.svc.SetUserStatus(e.ctx, admin, uid, store.StatusBanned, "scam", "", nil)
@@ -771,7 +771,7 @@ func TestLoginLiftFailureFailsClosed(t *testing.T) { // Login enforcement: Faile
 	e.fixture(uid, store.StatusSuspended, "spam", enfNow.Add(-time.Minute))
 	e.start()
 	e.wrap.liftErr = errors.New("db down")
-	_, err := e.svc.Login(e.ctx, "u1", "password123")
+	_, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123")
 	if err == nil || errors.Is(err, identity.ErrAccountLocked) || errors.Is(err, identity.ErrInvalidCredentials) {
 		t.Fatalf("want an unavailable-class error, got %v", err)
 	}
@@ -791,7 +791,7 @@ func TestLoginLiftNotAudited(t *testing.T) { // Login enforcement: Lift writes n
 	uid := e.user("u1", "buyer")
 	e.fixture(uid, store.StatusSuspended, "spam", enfNow.Add(-time.Second))
 	e.start()
-	if _, err := e.svc.Login(e.ctx, "u1", "password123"); err != nil {
+	if _, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123"); err != nil {
 		t.Fatal(err)
 	}
 	if e.wrap.liftHits == 0 {
@@ -807,7 +807,7 @@ func TestLoginBannedNeverLifted(t *testing.T) { // Login enforcement: A banned u
 	uid := e.user("u1", "buyer")
 	e.fixture(uid, store.StatusBanned, "scam", enfNow.Add(-24*time.Hour))
 	e.start()
-	_, err := e.svc.Login(e.ctx, "u1", "password123")
+	_, err := e.svc.Login(e.ctx, storetest.Phone("u1"), "password123")
 	if !errors.Is(err, identity.ErrAccountLocked) {
 		t.Fatalf("want ErrAccountLocked, got %v", err)
 	}

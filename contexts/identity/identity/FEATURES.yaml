@@ -2012,6 +2012,54 @@ features:
     status: not-testable
     notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: identity `internal/authz` `TestScopesForUserUnknownStatusFailsClosed`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
 
+  - id: user-enforcement.login-enforcement-the-sweep-lifts-an-expired-suspension-without-a-login
+    title: "Login enforcement: The sweep lifts an expired suspension without a login"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the sweeper runs for a user suspended until one second ago, a user suspended until later, and a user who was banned after the list was read, while the first user logs in at the same time"
+      - "Then the first user is active with exactly one `UserStatusChanged` with the reason `suspension_expired`, and the other two are unchanged"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/suspension_sweep_pg_test.go::TestLiftExpiredSuspensionsSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.login-enforcement-a-user-that-fails-does-not-stop-the-sweep
+    title: "Login enforcement: A user that fails does not stop the sweep"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the lift of one of three due users fails"
+      - "Then the other two are lifted and the next sweep tries the failed one again"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/suspension_sweep_test.go::TestLiftExpiredSuspensionsGoesOnAfterAFailure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.login-enforcement-a-suspended-seller-is-back-after-the-sweep-without-a-login
+    title: "Login enforcement: A suspended seller is back after the sweep without a login"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement)."
+    entry_route: /
+    services: [identity, listing, gateway]
+    acceptance:
+      - "When a seller is suspended for a few seconds and does not log in"
+      - "Then after the next sweep the listings of the seller are public again"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/suspension_sweep.feature::Login enforcement: A suspended seller is back after the sweep without a login"
+
   - id: user-enforcement.user-enforcement-new-user-is-active
     title: "User enforcement: New user is active"
     persona: admin
@@ -9436,6 +9484,312 @@ features:
       integration:
         - "contexts/identity/identity/internal/store/password_pg_test.go::TestUpdatePasswordTxKeepsCallerSession"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-every-spelling-of-one-number-is-one-account
+    title: "Phone login: Every spelling of one number is one account"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a number is written with `0`, `84`, `+84`, `0084`, spaces, dots and hyphens"
+      - "Then every spelling gives the same stored number, and normalising a stored number changes nothing"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizePhoneSpellings"
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizePhoneIsIdempotent_Property"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-a-number-that-is-not-a-vietnamese-mobile-number-is-refused
+    title: "Phone login: A number that is not a Vietnamese mobile number is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` receives an empty number, a landline, a foreign number, 8 or 10 digits after the prefix, or letters"
+      - "Then each call fails `INVALID_ARGUMENT` with the reason `PHONE_INVALID` and creates no account"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizePhoneRefusals"
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestRegisterRefusesAnInvalidPhone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-one-number-has-one-account
+    title: "Phone login: One number has one account"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a second visitor registers a number that exists, in another spelling"
+      - "Then the call fails `ALREADY_EXISTS` with the reason `PHONE_TAKEN` and creates no account"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestRegisterRefusesATakenPhoneInAnySpelling"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-a-password-over-72-bytes-is-refused-at-sign-up-and-at-password-change
+    title: "Phone login: A password over 72 bytes is refused at sign-up and at password change"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When `Register` and `ChangePassword` receive a password of 73 bytes, and then one of 72 bytes"
+      - "Then the first fails `INVALID_ARGUMENT` and the second succeeds"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestPasswordOver72BytesIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.phone-login-a-buyer-signs-in-with-the-phone-number-and-with-the-confirmed-address
+    title: "Phone login: A buyer signs in with the phone number and with the confirmed address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity, gateway]
+    acceptance:
+      - "When a buyer signs up with a phone number and an address, confirms the address and signs in with the number in another spelling and with the address in another case"
+      - "Then both logins open a session of the same account"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/phone_login.feature::Phone login: A buyer signs in with the phone number and with the confirmed address"
+
+  - id: auth.phone-login-an-unconfirmed-address-does-not-log-in
+    title: "Phone login: An unconfirmed address does not log in"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user logs in with the pending address and the right password"
+      - "Then the call fails with the same error as an unknown account"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestLoginByPhoneAndConfirmedEmailOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-known-and-unknown-identifiers-get-the-same-answers
+    title: "Login back-off: Known and unknown identifiers get the same answers"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When ten wrong passwords in a row are sent for a known phone number, an unknown one and a text that is neither, with the clock standing still"
+      - "Then each gets five times `UNAUTHENTICATED` and then `RESOURCE_EXHAUSTED`, and no password is compared during the block"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestLoginBackoffIsTheSameForUnknownIdentifiers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-the-block-doubles-and-ends
+    title: "Login back-off: The block doubles and ends"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a wrong password follows the end of each block"
+      - "Then the blocks last 1, 2, 4, 8, 16, 30 and 30 seconds, a call during a block changes none of them, and the right password succeeds once a block has ended and clears the count"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestLoginBackoffDoublesToThirtySeconds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-parallel-failures-are-all-counted
+    title: "Login back-off: Parallel failures are all counted"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When 20 failures of one identifier are stored at the same time"
+      - "Then the row counts 20"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/login_throttle_pg_test.go::TestRecordLoginFailureCountsParallelFailures"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-the-owner-signs-in-from-a-known-address
+    title: "Login back-off: The owner signs in from a known address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an identifier is blocked and the right password comes from an address that signed in to the account 29 days ago, from one that did so 31 days ago and from a new one"
+      - "Then only the first signs in"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestLoginBackoffSkipsAKnownAddress"
+      integration:
+        - "contexts/identity/identity/internal/store/login_throttle_pg_test.go::TestKnownLoginIPWindow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-a-password-reset-ends-the-block
+    title: "Login back-off: A password reset ends the block"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the phone number and the address of an account are blocked and the owner completes a password reset"
+      - "Then both identifiers sign in with the new password at once"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_backoff_test.go::TestPasswordResetEndsTheLoginBackoff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.login-back-off-the-gateway-slows-a-guesser-down
+    title: "Login back-off: The gateway slows a guesser down"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity, gateway]
+    acceptance:
+      - "When a caller sends wrong passwords for one account through the gateway without a pause"
+      - "Then the first answers are `unauthenticated`, a later one is `resource_exhausted`, and the right password signs in once the block has ended"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/phone_login.feature::Login back-off: The gateway slows a guesser down"
+
+  - id: auth.login-back-off-old-rows-are-purged
+    title: "Login back-off: Old rows are purged"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the session sweeper runs with rows whose last failure is 23 and 25 hours old"
+      - "Then only the older row is gone"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/login_throttle_pg_test.go::TestPurgeLoginThrottle"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.account-email-a-second-account-cannot-confirm-the-same-address
+    title: "Account email: A second account cannot confirm the same address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (auth)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When two accounts request the same address in different case and both open their links, one after the other and at the same time"
+      - "Then exactly one account has the address confirmed and the other call fails `ALREADY_EXISTS` with the reason `EMAIL_TAKEN`"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/login_id_pg_test.go::TestConfirmEmailIsUniqueWithoutCase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-bounds-and-characters
+    title: "Display name: Bounds and characters"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a name of 1, 40 and 41 characters, one with a line break and one with a bidirectional override is set"
+      - "Then the first two are stored trimmed and the others fail `INVALID_ARGUMENT` and change nothing"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_id_test.go::TestNormalizeDisplayName"
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestUpdateMyProfile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-only-the-signed-in-user-changes-the-own-name
+    title: "Display name: Only the signed-in user changes the own name"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an anonymous caller and a service principal call `UpdateMyProfile`"
+      - "Then the first fails `UNAUTHENTICATED` at the gateway and the second `PERMISSION_DENIED`, and nothing changes"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_profile_test.go::TestUpdateMyProfileNeedsAUser"
+      integration:
+        - "contexts/identity/identity/internal/rpc/phone_login_test.go::TestUpdateMyProfile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-an-account-without-a-name-exposes-nothing
+    title: "Display name: An account without a name exposes nothing"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a service asks for the profile of an account with a phone number and an address and no display name"
+      - "Then the profile has an empty name"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/profile_test.go::TestGetPublicProfiles_NoLoginIsExposed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.display-name-a-buyer-sets-a-name-that-others-see
+    title: "Display name: A buyer sets a name that others see"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [identity, engagement, chat, gateway]
+    acceptance:
+      - "When a buyer sets a name on the account page, writes a review and a chat message, and a buyer without a name does the same"
+      - "Then the review and the message show the name of the first buyer and the neutral labels for the second"
+    tags: [phone-email-login, auth]
+    status: automated
+    covered_by: "identity/display_name.feature::Display name: A buyer sets a name that others see"
 
   - id: identity.labeler-role-seller-is-denied
     title: "Seller is denied"

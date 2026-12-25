@@ -172,7 +172,7 @@ func TestPasswordManagement_E2E(t *testing.T) {
 
 	// 1. Register a user
 	regResp, err := authClient.Register(ctx, &identityv1.RegisterRequest{
-		Username: "pwd_user",
+		Phone:    storetest.Phone("pwd_user"),
 		Password: "oldpassword123",
 		Role:     "buyer",
 	})
@@ -197,14 +197,14 @@ func TestPasswordManagement_E2E(t *testing.T) {
 
 	// 3. Login with new password
 	loginResp, err := authClient.Login(ctx, &identityv1.LoginRequest{
-		Username: "pwd_user",
-		Password: "newpassword456",
+		Identifier: storetest.Phone("pwd_user"),
+		Password:   "newpassword456",
 	})
 	if err != nil {
 		t.Fatalf("Login with new password: %v", err)
 	}
-	if loginResp.GetResult().GetUsername() != "pwd_user" {
-		t.Fatalf("want pwd_user, got %s", loginResp.GetResult().GetUsername())
+	if loginResp.GetResult().GetPrincipal().GetId() == "" {
+		t.Fatal("no user id")
 	}
 
 	// 4. Reset password
@@ -221,14 +221,14 @@ func TestPasswordManagement_E2E(t *testing.T) {
 
 	// 5. Login with reset password
 	loginResetResp, err := authClient.Login(ctx, &identityv1.LoginRequest{
-		Username: "pwd_user",
-		Password: "resetpassword789",
+		Identifier: storetest.Phone("pwd_user"),
+		Password:   "resetpassword789",
 	})
 	if err != nil {
 		t.Fatalf("Login with reset password: %v", err)
 	}
-	if loginResetResp.GetResult().GetUsername() != "pwd_user" {
-		t.Fatalf("want pwd_user, got %s", loginResetResp.GetResult().GetUsername())
+	if loginResetResp.GetResult().GetPrincipal().GetId() == "" {
+		t.Fatal("no user id")
 	}
 }
 
@@ -305,11 +305,11 @@ func TestLoginRecordsSession_ListAndRevoke(t *testing.T) {
 	defer cancel()
 	clientCtx := metadata.AppendToOutgoingContext(bg, "x-client-ip", "203.0.113.7", "x-client-user-agent", "Mozilla/5.0 test")
 
-	reg, err := authClient.Register(clientCtx, &identityv1.RegisterRequest{Username: "sess_user", Password: "password123", Role: "buyer"})
+	reg, err := authClient.Register(clientCtx, &identityv1.RegisterRequest{Phone: storetest.Phone("sess_user"), Password: "password123", Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	login, err := authClient.Login(clientCtx, &identityv1.LoginRequest{Username: "sess_user", Password: "password123"})
+	login, err := authClient.Login(clientCtx, &identityv1.LoginRequest{Identifier: storetest.Phone("sess_user"), Password: "password123"})
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}

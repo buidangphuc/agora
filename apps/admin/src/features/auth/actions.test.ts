@@ -108,6 +108,23 @@ afterEach(() => {
 });
 
 describe("admin loginAction", () => {
+  it("a blocked login asks to wait", async () => {
+    const login = vi
+      .fn()
+      .mockRejectedValue(new ConnectError("slow", Code.ResourceExhausted));
+    vi.mocked(makeClients).mockReturnValue({ auth: { login } } as never);
+    const res = await loginAction(
+      initial,
+      form({ identifier: "0912345678", password: "pw" }),
+    );
+    expect(res).toEqual({
+      ok: false,
+      error: "Bạn thử sai nhiều lần, vui lòng đợi vài giây rồi thử lại.",
+      identifier: "0912345678",
+    });
+    expect((await cookies()).set).not.toHaveBeenCalled();
+  });
+
   it("stores strict admin cookies and redirects to the return url", async () => {
     const jar = await freshJar();
     stubAuth(
@@ -117,7 +134,7 @@ describe("admin loginAction", () => {
     );
     await loginAction(
       initial,
-      form({ username: "admin", password: "pw", returnUrl: "/admin/users" }),
+      form({ identifier: "admin", password: "pw", returnUrl: "/admin/users" }),
     );
     expect(jar.set).toHaveBeenCalledWith(
       "admin_session",
@@ -153,7 +170,7 @@ describe("admin loginAction", () => {
     );
     await loginAction(
       initial,
-      form({ username: "lab", password: "pw", returnUrl: "/admin/cockpit" }),
+      form({ identifier: "lab", password: "pw", returnUrl: "/admin/cockpit" }),
     );
     expect(vi.mocked(redirect).mock.calls[0]).toEqual(["/label"]);
   });
@@ -168,7 +185,7 @@ describe("admin loginAction", () => {
         result: { token: "T1", refreshToken: "R1" },
       }),
     );
-    await loginAction(initial, form({ username: "admin", password: "pw" }));
+    await loginAction(initial, form({ identifier: "admin", password: "pw" }));
     expect(jar.set).toHaveBeenCalledWith(
       "__Host-admin_session",
       "T1",
@@ -179,9 +196,9 @@ describe("admin loginAction", () => {
   it("names the empty fields without calling the gateway", async () => {
     const login = vi.fn();
     stubAuth(login);
-    const state = await loginAction(initial, form({ username: "" }));
+    const state = await loginAction(initial, form({ identifier: "" }));
     expect(state.ok).toBe(false);
-    expect(state.fields?.username).toBeTruthy();
+    expect(state.fields?.identifier).toBeTruthy();
     expect(state.fields?.password).toBeTruthy();
     expect(login).not.toHaveBeenCalled();
   });
@@ -193,9 +210,11 @@ describe("admin loginAction", () => {
     );
     const state = await loginAction(
       initial,
-      form({ username: "admin", password: "x" }),
+      form({ identifier: "admin", password: "x" }),
     );
-    expect(state.error).toBe("Tên đăng nhập hoặc mật khẩu không chính xác.");
+    expect(state.error).toBe(
+      "Số điện thoại, email hoặc mật khẩu không chính xác.",
+    );
     expect(jar.set).not.toHaveBeenCalled();
   });
 
@@ -205,7 +224,7 @@ describe("admin loginAction", () => {
     );
     const state = await loginAction(
       initial,
-      form({ username: "admin", password: "x" }),
+      form({ identifier: "admin", password: "x" }),
     );
     expect(state.error).not.toContain("db secret");
   });
@@ -215,7 +234,7 @@ describe("admin loginAction", () => {
     stubAuth(vi.fn().mockResolvedValue({ result: { token: "T1" } }));
     await loginAction(
       initial,
-      form({ username: "admin", password: "pw", returnUrl: "//evil.test" }),
+      form({ identifier: "admin", password: "pw", returnUrl: "//evil.test" }),
     );
     expect(redirect).toHaveBeenCalledWith("/");
   });
@@ -339,7 +358,7 @@ describe("logout over https", () => {
     );
     const jar = await cookies();
     vi.mocked(jar.delete).mockClear();
-    await loginAction(initial, form({ username: "root", password: "pw" }));
+    await loginAction(initial, form({ identifier: "root", password: "pw" }));
     expect(jar.delete).toHaveBeenCalledWith({
       name: "__Host-admin_session.mcp",
       path: "/",

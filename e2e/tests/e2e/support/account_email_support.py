@@ -39,7 +39,7 @@ def unique_email(prefix: str = "mail") -> str:
 def register_with_email(email: str) -> dict:
     username = fake.unique_username("mail")
     password = get_settings().seed_password
-    body = {"username": username, "password": password, "role": "buyer", "email": email}
+    body = {"phone": username, "password": password, "role": "buyer", "email": email}
     resp = ue.call(ue.REGISTER, {**body, **legal.versions()})
     assert resp.status_code == 200, f"Register failed: {resp.status_code} {resp.text[:300]}"
     user = {"username": username, "password": password, "email": email}

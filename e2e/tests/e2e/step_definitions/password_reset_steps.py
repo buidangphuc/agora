@@ -98,7 +98,7 @@ def sets_new_password(world: World) -> None:
 @then("the login page is open without a session")
 def login_page_without_session(world: World) -> None:
     login: LoginPage = world.get_page(PageName.LOGIN)  # type: ignore[assignment]
-    expect(login.username_input).to_be_visible(timeout=timeouts.NAVIGATION)
+    expect(login.identifier_input).to_be_visible(timeout=timeouts.NAVIGATION)
     names = {c["name"] for c in world.context.cookies()}
     assert "session" not in names, "the reset signed the buyer in"
 

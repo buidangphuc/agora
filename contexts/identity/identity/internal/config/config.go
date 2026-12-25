@@ -88,7 +88,7 @@ const MinSeedAdminPasswordLen = 12
 
 type SeedAdmin struct {
 	Enabled  bool   `env:"SEED_ADMIN_ENABLED" default:"false"`
-	Username string `env:"SEED_ADMIN_USERNAME" default:"admin"`
+	Email    string `env:"SEED_ADMIN_EMAIL" default:"admin@agora.test"`
 	Password string `env:"SEED_ADMIN_PASSWORD"`
 }
 
@@ -97,8 +97,8 @@ func (s SeedAdmin) Validate() error {
 		return nil
 	}
 	var errs []error
-	if strings.TrimSpace(s.Username) == "" {
-		errs = append(errs, errors.New("SEED_ADMIN_USERNAME must not be empty when SEED_ADMIN_ENABLED=true"))
+	if strings.TrimSpace(s.Email) == "" {
+		errs = append(errs, errors.New("SEED_ADMIN_EMAIL must not be empty when SEED_ADMIN_ENABLED=true"))
 	}
 	if len(s.Password) < MinSeedAdminPasswordLen {
 		errs = append(errs, fmt.Errorf("SEED_ADMIN_PASSWORD is required and must be at least %d characters when SEED_ADMIN_ENABLED=true", MinSeedAdminPasswordLen))

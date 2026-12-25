@@ -36,20 +36,20 @@ func startForcedWire(t *testing.T) *forcedWire {
 	svc := newSvc(t, users, sess)
 	h := rpc.NewAuthHandler(svc)
 	bg := context.Background()
-	if _, err := h.Register(bg, &identityv1.RegisterRequest{Username: "hashdonor", Password: forcedOTP, Role: "buyer"}); err != nil {
+	if _, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone("hashdonor"), Password: forcedOTP, Role: "buyer"}); err != nil {
 		t.Fatal(err)
 	}
-	donor, err := users.GetByUsername(bg, "hashdonor")
+	donor, err := users.GetByLogin(bg, storetest.Login("hashdonor"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := users.Create(bg, store.User{
-		ID: "lab-1", Username: "labeler.one", PasswordHash: donor.PasswordHash,
+		ID: "lab-1", Phone: storetest.Phone("labeler.one"), PasswordHash: donor.PasswordHash,
 		Roles: []string{"labeler"}, MustChangePassword: true, Status: store.StatusActive,
 	}); err != nil {
 		t.Fatal(err)
 	}
-	other, err := h.Register(bg, &identityv1.RegisterRequest{Username: "otheruser", Password: "otherpass1", Role: "buyer"})
+	other, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone("otheruser"), Password: "otherpass1", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func (w *forcedWire) ctxFor(res *identityv1.AuthResult) (context.Context, contex
 
 func (w *forcedWire) forcedLogin(t *testing.T) *identityv1.AuthResult {
 	t.Helper()
-	r, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Username: "labeler.one", Password: forcedOTP})
+	r, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("labeler.one"), Password: forcedOTP})
 	if err != nil {
 		t.Fatalf("labeler login: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestForcedChangeWire_ChangePasswordReachableWithEmptyScopesThenScopeRestore
 		t.Fatalf("ChangePassword through the interceptor with empty scopes: %v", err)
 	}
 
-	r, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Username: "labeler.one", Password: "brand-new-pw"})
+	r, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("labeler.one"), Password: "brand-new-pw"})
 	if err != nil {
 		t.Fatalf("login after change: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestForcedChangeWire_ChangePasswordForAnotherUserDeniedWithEmptyScopes(t *t
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
 	}
-	if _, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Username: "otheruser", Password: "otherpass1"}); err != nil {
+	if _, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("otheruser"), Password: "otherpass1"}); err != nil {
 		t.Fatalf("other user's password changed: %v", err)
 	}
 }
@@ -169,7 +169,7 @@ func TestForcedChangeWire_SessionRPCAllowedAfterChange(t *testing.T) { // scenar
 	if _, err := w.auth.ChangePassword(ctx, &identityv1.ChangePasswordRequest{OldPassword: forcedOTP, NewPassword: "brand-new-pw"}); err != nil {
 		t.Fatal(err)
 	}
-	r, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Username: "labeler.one", Password: "brand-new-pw"})
+	r, err := w.auth.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("labeler.one"), Password: "brand-new-pw"})
 	if err != nil {
 		t.Fatal(err)
 	}

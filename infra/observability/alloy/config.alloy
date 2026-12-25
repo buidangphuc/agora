@@ -1,0 +1,52 @@
+logging {
+	level = "warn"
+}
+
+discovery.docker "env" {
+	host             = "unix:///var/run/docker.sock"
+	refresh_interval = "10s"
+
+	filter {
+		name   = "label"
+		values = ["com.docker.compose.project=" + sys.env("COMPOSE_PROJECT")]
+	}
+}
+
+discovery.relabel "env" {
+	targets = discovery.docker.env.targets
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		regex         = "loki|alloy"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+}
+
+loki.source.docker "env" {
+	host             = "unix:///var/run/docker.sock"
+	targets          = discovery.relabel.env.output
+	refresh_interval = "10s"
+	forward_to       = [loki.process.env.receiver]
+}
+
+loki.process "env" {
+	stage.limit {
+		rate          = 200
+		burst         = 20000
+		drop          = true
+		by_label_name = "service"
+	}
+
+	forward_to = [loki.write.env.receiver]
+}
+
+loki.write "env" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

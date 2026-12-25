@@ -33,9 +33,7 @@ type limiterEntry struct {
 //
 // NOTE: this limiter is per gateway instance and in-process only. With N gateway
 // replicas a caller's effective limit is multiplied by N (each replica keeps its
-// own buckets). That is accepted for now; a shared/coordinated limit needs an
-// out-of-process store.
-// TODO(ADR-0010): shared limiter when gateway scales out.
+// own buckets). That is accepted: a coarse limit belongs at the ingress.
 type rateLimiter struct {
 	mu        sync.Mutex
 	limiters  map[string]*limiterEntry
@@ -121,11 +119,12 @@ func (i edgeInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc)
 }
 
 // Interceptors returns the ordered edge interceptor chain (outermost first):
-// request-id -> auth (resolve Principal) -> logging -> rate limit. Every step
+// request-id -> trace -> auth (resolve Principal) -> logging -> rate limit. Every step
 // covers unary calls and server/bidi streams.
 func (e *Edge) Interceptors(logger *slog.Logger) []connect.Interceptor {
 	return []connect.Interceptor{
 		e.requestIDInterceptor(),
+		e.traceInterceptor(),
 		e.authInterceptor(logger),
 		e.loggingInterceptor(logger),
 		e.rateLimitInterceptor(),

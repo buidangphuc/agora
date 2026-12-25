@@ -136,8 +136,8 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 - Cache and Redis are fail-open: errors are logged, not returned. The Redis client is created lazily,
   so a wrong `REDIS_URL` does not fail startup.
 - Vector dimension is not validated. Changing the TEI model without bumping `MODEL_VERSION` serves
-  stale vectors from the cache, and the dim of its consumer (`search` `EMBEDDING_DIM`)
-  must match the model.
+  stale vectors from the cache, and the dimension of its consumer (384 in the index
+  mapping of `search`, `internal/index/mapping.go`) must match the model.
 - With the default `TEI_RERANK_URL` / `VLLM_URL`, `/rerank` and `/generate` return 503 until those hosts exist; the compose and
   cluster manifests point both at the fake.
 - `/healthz` is liveness only; it does not report upstream or Redis health.

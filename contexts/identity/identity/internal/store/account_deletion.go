@@ -147,7 +147,7 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE users SET
-			username = 'deleted_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 16),
+			phone = NULL, display_name = NULL,
 			password_hash = '', status = 'deleted', roles = '{}',
 			status_reason = NULL, status_until = NULL,
 			deletion_requested_at = NULL, erase_after = NULL,

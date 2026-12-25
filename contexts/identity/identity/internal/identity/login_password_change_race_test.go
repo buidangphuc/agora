@@ -39,7 +39,7 @@ func loginOfUserInterruptedBy(t *testing.T, u store.User, change accountChange) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	u.ID, u.Username, u.PasswordHash, u.Roles = "u-1", "alice", string(hash), []string{"buyer"}
+	u.ID, u.Phone, u.PasswordHash, u.Roles = "u-1", storetest.Phone("alice"), string(hash), []string{"buyer"}
 	if _, err := users.Create(ctx, u); err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func loginOfUserInterruptedBy(t *testing.T, u store.User, change accountChange) 
 		}
 		return nil
 	})
-	res, loginErr := svc.Login(ctx, "alice", "password123")
+	res, loginErr := svc.Login(ctx, storetest.Phone("alice"), "password123")
 	if res.Token != "" || res.RefreshToken != "" {
 		t.Error("the interrupted login issued tokens")
 	}
@@ -72,7 +72,7 @@ func redeemInterruptedBy(t *testing.T, change accountChange) (sessions int, err 
 	ctx := context.Background()
 	users, sess := storetest.NewInMemoryUserRepository(), storetest.NewInMemorySessionRepository()
 	users.AttachSessions(sess)
-	if _, err := users.Create(ctx, store.User{ID: hoUser, Username: "minter", PasswordHash: "hash", Roles: []string{"buyer"}}); err != nil {
+	if _, err := users.Create(ctx, store.User{ID: hoUser, Phone: storetest.Phone("minter"), PasswordHash: "hash", Roles: []string{"buyer"}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sess.CreateSession(ctx, store.Session{ID: hoSID, UserID: hoUser}); err != nil {

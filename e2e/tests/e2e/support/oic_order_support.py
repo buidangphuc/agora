@@ -19,6 +19,7 @@ import httpx
 
 from config.settings import get_settings
 from src.constants import legal_versions as legal
+from src.utils import data as fake
 
 ORDER = "/platform.order.v1.OrderService"
 CART = "/platform.order.v1.CartService"
@@ -102,14 +103,14 @@ def ok(resp: httpx.Response) -> dict:
 
 # ── actors / catalogue ───────────────────────────────────────────────────
 def register(w: OicWorld, name: str, role: str) -> Actor:
-    username = f"oic_{role[:1]}{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     resp = post(
         w,
         None,
         AUTH,
         "Register",
         {
-            "username": username,
+            "phone": username,
             "password": get_settings().seed_password,
             "role": role,
             **legal.versions(),
@@ -126,7 +127,7 @@ def login_admin(w: OicWorld) -> Actor:
     from src.utils import get_test_data_manager
 
     admin = get_test_data_manager().get_user_by_role("admin")
-    resp = post(w, None, AUTH, "Login", {"username": admin.username, "password": admin.password})
+    resp = post(w, None, AUTH, "Login", {"identifier": admin.username, "password": admin.password})
     token = (ok(resp).get("result") or {}).get("token", "")
     actor = Actor(admin.username, token, "admin", _sub(token))
     w.actors["admin"] = actor

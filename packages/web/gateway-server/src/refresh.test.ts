@@ -85,6 +85,11 @@ describe("refreshSession", () => {
     expect(seen.calls[0]?.headers.has("authorization")).toBe(false);
   });
 
+  it("carries the request id of the caller", async () => {
+    await refreshSession("old-refresh", undefined, "req-1");
+    expect(seen.calls[0]?.headers.get("x-request-id")).toBe("req-1");
+  });
+
   it("S5: returns the new access and rotated refresh token", async () => {
     const res = await refreshSession("old-refresh");
     expect(res).toEqual(

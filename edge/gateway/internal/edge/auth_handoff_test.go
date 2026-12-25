@@ -48,7 +48,7 @@ func (f *fakeHandoffIdentity) PeekHandoffCode(_ context.Context, in *identityv1.
 	f.mu.Lock()
 	f.peekReq = in
 	f.mu.Unlock()
-	return &identityv1.PeekHandoffCodeResponse{Username: "alice"}, nil
+	return &identityv1.PeekHandoffCodeResponse{AccountLabel: "Alice"}, nil
 }
 
 func (f *fakeHandoffIdentity) RedeemHandoffCode(_ context.Context, in *identityv1.RedeemHandoffCodeRequest, _ ...grpc.CallOption) (*identityv1.RedeemHandoffCodeResponse, error) {
@@ -82,8 +82,8 @@ func TestAuthForwarderPeekPublicHandoff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("anonymous PeekHandoffCode: %v", err)
 	}
-	if res.Msg.GetUsername() != "alice" {
-		t.Fatalf("username = %q, want alice", res.Msg.GetUsername())
+	if res.Msg.GetAccountLabel() != "Alice" {
+		t.Fatalf("label = %q, want Alice", res.Msg.GetAccountLabel())
 	}
 	if n := id.peekCalls.Load(); n != 1 {
 		t.Fatalf("identity peek calls = %d, want 1", n)

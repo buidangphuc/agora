@@ -14,7 +14,8 @@ const exportRowCap = 1000
 
 type ExportAccount struct {
 	UserID                string
-	Username              string
+	Phone                 string
+	DisplayName           string
 	Roles                 []string
 	Status                string
 	CreatedAt             time.Time
@@ -70,10 +71,10 @@ func exportRead(ctx context.Context, tx pgx.Tx, userID string) (UserExport, erro
 		Consents:     []Consent{},
 	}
 	a := &out.Account
-	err := tx.QueryRow(ctx, `SELECT id, username, roles, status, created_at,
+	err := tx.QueryRow(ctx, `SELECT id, COALESCE(phone, ''), COALESCE(display_name, ''), roles, status, created_at,
 		COALESCE(seller_terms_version, ''), seller_terms_accepted_at, deletion_requested_at, erase_after,
 		COALESCE(email, ''), email_verified_at, COALESCE(pending_email, '')
-		FROM users WHERE id = $1`, userID).Scan(&a.UserID, &a.Username, &a.Roles, &a.Status, &a.CreatedAt,
+		FROM users WHERE id = $1`, userID).Scan(&a.UserID, &a.Phone, &a.DisplayName, &a.Roles, &a.Status, &a.CreatedAt,
 		&a.SellerTermsVersion, &a.SellerTermsAcceptedAt, &a.DeletionRequestedAt, &a.EraseAfter,
 		&a.Email, &a.EmailVerifiedAt, &a.PendingEmail)
 	if err != nil {

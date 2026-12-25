@@ -9,6 +9,7 @@ from app.bootstrap.resources import ApplicationResources, opened
 from app.core.config import Settings
 from app.modules.platform.rate_limit.factory import build_redis_rate_limiter
 from app.modules.platform.rate_limit.service import RedisRateLimiter
+from app.transport.grpc.interceptors.tracing import SpanStarter
 from app.transport.grpc.registry import GrpcServiceRegistration
 from app.transport.grpc.server import build_grpc_server
 from app.transport.grpc.servicers.ai import ai_service_registration
@@ -50,6 +51,14 @@ def _build_rate_limiter(
     )
 
 
+def rpc_span_starter(settings: Settings) -> SpanStarter | None:
+    if not settings.otel_enabled:
+        return None
+    from app.core.telemetry_otel import start_rpc_span
+
+    return start_rpc_span
+
+
 @asynccontextmanager
 async def serve_grpc(
     resources: ApplicationResources,
@@ -65,6 +74,7 @@ async def serve_grpc(
     server = build_grpc_server(
         registrations=services_factory(resources, settings),
         rate_limiter=_build_rate_limiter(resources, settings),
+        start_span=rpc_span_starter(settings),
     )
     port = server.add_insecure_port(f"{settings.GRPC_HOST}:{settings.GRPC_PORT}")
     await server.start()

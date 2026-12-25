@@ -30,6 +30,7 @@ func (s *Sweeper) Sweep(ctx context.Context) (int, error) {
 		DailyCap:    s.cfg.DailyCap,
 		LifetimeCap: s.cfg.LifetimeCap,
 		Location:    s.cfg.CapLocation,
+		Hold:        s.cfg.Hold,
 	})
 	_, purgeErr := s.repo.PurgeProcessedEvents(ctx, now.Add(-processedEventRetention))
 	return released, errors.Join(releaseErr, purgeErr)
