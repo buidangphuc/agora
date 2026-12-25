@@ -68,6 +68,15 @@ it("no beacon carries the prompt or the reply", async () => {
     { surface: "assistant", action: "accepted" },
   ]);
   expect(beacons.map((b) => b.type)).toContain("impression");
+  expect(beacons.filter((b) => b.type === "click")).toMatchObject([
+    {
+      listingId: "lst_1",
+      position: 1,
+      placementId: "assistant.suggestions",
+      impressionId: "req-1",
+      modelVersion: "m1",
+    },
+  ]);
   const wire = JSON.stringify(beacons);
   expect(wire).not.toContain("SECRET-PROMPT-7");
   expect(wire).not.toContain("SECRET-REPLY-8");

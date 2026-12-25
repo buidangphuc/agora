@@ -488,6 +488,8 @@ services:
       EVAL_USER_HMAC_KEY: agora-local-langfuse-hmac
       EVAL_PSEUDONYM_KEY: agora-local-eval-pseudonym
       EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
+    volumes:
+      - analytics_data:/exports/analytics:ro
     expose:
       - "9467"
 

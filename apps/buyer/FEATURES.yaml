@@ -16499,6 +16499,51 @@ features:
         - "apps/buyer/src/features/assistant/actions.test.ts::passes the reply provenance through unchanged"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer-ai-surfaces-ui.a-card-click-carries-the-placement-the-position-and-the-reply-id
+    title: "A card click carries the placement, the position and the reply id"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click carries the placement, the position and the reply id"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::each click on a card sends one select_item with the placement, position and reply id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-of-a-reply-without-an-id-carries-no-reply-id
+    title: "A card click of a reply without an id carries no reply id"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click of a reply without an id carries no reply id"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::a click on a card of a reply without an id carries no reply id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-sends-no-question-and-no-answer-text
+    title: "A card click sends no question and no answer text"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click sends no question and no answer text"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx::no beacon carries the prompt or the reply"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: buyer-ai-surfaces-ui.copilot-events-carry-the-copilot-response-provenance
     title: "Copilot events carry the copilot response provenance"
     persona: seller
