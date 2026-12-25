@@ -23,6 +23,7 @@ type FakeRepository struct {
 	hist     map[string][]string             // userID -> listingIDs, most-recent-first
 	follows  map[string]map[string]struct{}  // userID -> set(sellerID)
 	sellerLs map[string]map[string]time.Time // sellerID -> listingID -> created_at
+	eventAt  map[string]time.Time            // listingID -> time of the last applied event
 }
 
 func NewFakeRepository() *FakeRepository {
@@ -32,6 +33,7 @@ func NewFakeRepository() *FakeRepository {
 		hist:     map[string][]string{},
 		follows:  map[string]map[string]struct{}{},
 		sellerLs: map[string]map[string]time.Time{},
+		eventAt:  map[string]time.Time{},
 	}
 }
 
@@ -247,9 +249,26 @@ func (r *FakeRepository) IndexSellerListing(ctx context.Context, sellerID, listi
 	return r.UpsertSellerListing(ctx, sellerID, listingID, time.Now())
 }
 
+func (r *FakeRepository) applies(listingID string, at time.Time) bool {
+	last, known := r.eventAt[listingID]
+	if known && at.Before(last) {
+		return false
+	}
+	if !at.IsZero() {
+		r.eventAt[listingID] = at
+	}
+	return true
+}
+
 func (r *FakeRepository) UpsertSellerListing(_ context.Context, sellerID, listingID string, createdAt time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !r.applies(listingID, createdAt) {
+		return nil
+	}
+	if createdAt.IsZero() {
+		createdAt = time.Now()
+	}
 	// A listing has exactly one owner: drop it from any other seller first,
 	// keeping the original created_at when the owner is unchanged.
 	prev, owned := r.sellerLs[sellerID][listingID]
@@ -281,9 +300,12 @@ func (r *FakeRepository) ListingSeller(_ context.Context, listingID string) (str
 	return "", false, nil
 }
 
-func (r *FakeRepository) RemoveSellerListing(_ context.Context, listingID string) error {
+func (r *FakeRepository) RemoveSellerListing(_ context.Context, listingID string, at time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !r.applies(listingID, at) {
+		return nil
+	}
 	for _, set := range r.sellerLs {
 		delete(set, listingID)
 	}

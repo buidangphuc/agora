@@ -39,8 +39,8 @@ const (
 )
 
 type FeedStore interface {
-	UpsertSellerListing(ctx context.Context, sellerID, listingID string, createdAt time.Time) error
-	RemoveSellerListing(ctx context.Context, listingID string) error
+	UpsertSellerListing(ctx context.Context, sellerID, listingID string, at time.Time) error
+	RemoveSellerListing(ctx context.Context, listingID string, at time.Time) error
 }
 
 func NewListingClient(k config.Kafka, group, topic string) (*kgo.Client, error) {
@@ -64,6 +64,10 @@ func ListingEventHandler(store FeedStore) consume.Handler {
 		if err := proto.Unmarshal(r.Value, &env); err != nil {
 			return consume.Permanent(fmt.Errorf("unmarshal envelope: %w", err))
 		}
+		var at time.Time
+		if ts := env.GetOccurredAt(); ts != nil {
+			at = ts.AsTime()
+		}
 		switch env.GetType() {
 		case listingChangedType:
 			var changed listingv1.ListingChanged
@@ -76,16 +80,12 @@ func ListingEventHandler(store FeedStore) consume.Handler {
 			}
 			if changed.GetChangeType() == listingv1.ChangeType_CHANGE_TYPE_DELETED ||
 				l.GetStatus() != listingv1.ListingStatus_LISTING_STATUS_PUBLISHED {
-				return store.RemoveSellerListing(ctx, l.GetId())
+				return store.RemoveSellerListing(ctx, l.GetId(), at)
 			}
 			if l.GetSellerId() == "" {
 				return fmt.Errorf("published listing %s has no seller id", l.GetId())
 			}
-			createdAt := time.Now().UTC()
-			if ts := env.GetOccurredAt(); ts != nil {
-				createdAt = ts.AsTime()
-			}
-			return store.UpsertSellerListing(ctx, l.GetSellerId(), l.GetId(), createdAt)
+			return store.UpsertSellerListing(ctx, l.GetSellerId(), l.GetId(), at)
 		case listingStatusChangedType:
 			var st listingv1.ListingStatusChanged
 			if err := proto.Unmarshal(env.GetPayload(), &st); err != nil {
@@ -95,7 +95,7 @@ func ListingEventHandler(store FeedStore) consume.Handler {
 				return fmt.Errorf("event has no listing id")
 			}
 			if st.GetStatus() != listingv1.ListingStatus_LISTING_STATUS_PUBLISHED {
-				return store.RemoveSellerListing(ctx, st.GetListingId())
+				return store.RemoveSellerListing(ctx, st.GetListingId(), at)
 			}
 			return nil
 		default:

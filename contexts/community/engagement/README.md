@@ -49,6 +49,7 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 - `ListingChanged` with a `PUBLISHED` listing (created or updated): upsert `(seller_id, listing_id)`. `created_at` is the envelope's `occurred_at` and is kept on redelivery and later updates, so editing a listing does not bump it in the feed. A listing has one owning seller.
 - `ListingChanged` `DELETED`, or any non-published status; and `ListingStatusChanged` to a non-published status: remove the row. `ListingStatusChanged` to `PUBLISHED` is ignored (it carries no seller id; the matching `ListingChanged` upserts).
+- An event older than the last applied one of its listing changes nothing, so a replay cannot bring a deleted listing back. An event without `occurred_at` counts only while no time is stored.
 - Delivery is at-least-once with idempotent writes. A failing record is retried with backoff for a 25 s budget (one record per poll), then parked on `<topic>.dlq`; if it cannot be parked the service exits without committing. A record without a listing id, or published without a seller id, takes the same path; an undecodable envelope or payload is parked at once.
 - Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their review replies as a seller, helpful votes, favorites, follows (as follower and as followed seller), reports, collections and view history; idempotent. `listing_stats.favorite_count` and `reviews.helpful_count` stay as they were. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
 - A new consumer group starts from the earliest offset, which backfills the feed. The consumer runs inside the server process (`cmd/server`), not as a separate binary. Consumer logs carry keys as `key_fp` (HMAC with `LOG_KEY_FP_SECRET`), never raw ids. `internal/events` holds the envelope builder and the listing and identity handlers.
@@ -69,6 +70,7 @@ Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `int
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
+| `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged (`0005_seller_listing_events`) |
 | `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK, `0002_report_reasons`) |
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
@@ -165,7 +167,7 @@ The gate is `make check UNIT=contexts/community/engagement`. Go 1.26 (root `go.m
 
 ## 9. Known gaps
 
-- **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`. A stale redelivery of an old `PUBLISHED` event after a `DELETED` can re-add a listing (events for one listing are keyed together, so this needs a replay or rebalance race).
+- **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`.
 - **Dispute creation fails closed.** `CreateDispute` verifies the order, its buyer and its seller against `order` (fails closed with `UNAVAILABLE` when `order` is down).
 - **Review display name is synthetic.** `CreateReview` sets `user_name` to `"User " + first 6 chars of id` (or `Người mua` for ids of 6 characters or fewer).
 

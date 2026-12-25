@@ -5024,6 +5024,93 @@ features:
     status: not-testable
     notes: "VERIFIED BY engagement `internal/events` `TestUnpublishAndDeleteRemoveFromFeed`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
+  - id: engagement-sdk-runtime.follow-feed-order-a-replayed-publish-does-not-bring-a-deleted-listing-back
+    title: "Follow feed order: A replayed publish does not bring a deleted listing back"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change follow-feed-event-order."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a listing is published at T1 and deleted at T2, and the event of T1 is delivered again"
+      - "Then the feed stays empty, and a publish at T3 shows the listing with the time T3"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/feed_order_test.go::TestAReplayedPublishDoesNotBringAListingBack"
+        - "contexts/community/engagement/internal/events/listing_order_test.go::TestReplayAfterDeleteKeepsTheFeedEmpty"
+    notes: "follow-feed-event-order: verified by the tests above; no e2e scenario."
+
+  - id: engagement-sdk-runtime.follow-feed-order-an-old-removal-does-not-hide-a-live-listing
+    title: "Follow feed order: An old removal does not hide a live listing"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change follow-feed-event-order."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a listing is published at T2, and a removal of T1 arrives through ListingChanged or ListingStatusChanged"
+      - "Then the listing stays in the feed"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/events/listing_order_test.go::TestOldRemovalKeepsTheListing"
+    notes: "follow-feed-event-order: verified by the tests above; no e2e scenario."
+
+  - id: engagement-sdk-runtime.follow-feed-order-parallel-events-end-with-the-later-one
+    title: "Follow feed order: Parallel events end with the later one"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change follow-feed-event-order."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a publish of T1 and a removal of T2 of one listing are applied at the same time, many times"
+      - "Then the feed never holds the listing at the end"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/feed_order_test.go::TestParallelEventsEndWithTheLaterOne"
+    notes: "follow-feed-event-order: verified by the tests above; no e2e scenario."
+
+  - id: engagement-sdk-runtime.follow-feed-order-an-event-without-a-time-yields-to-a-stored-time
+    title: "Follow feed order: An event without a time yields to a stored time"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change follow-feed-event-order."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When an event without occurred_at arrives for a listing with a stored time, and for a new listing"
+      - "Then the first changes nothing, and the second is applied and stores no time"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/feed_order_test.go::TestAnEventWithoutATimeYields"
+        - "contexts/community/engagement/internal/events/listing_order_test.go::TestEventWithoutATime"
+    notes: "follow-feed-event-order: verified by the tests above; no e2e scenario."
+
+  - id: engagement-sdk-runtime.follow-feed-order-a-failed-change-stores-no-time
+    title: "Follow feed order: A failed change stores no time"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change follow-feed-event-order."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the change of seller_listings fails"
+      - "Then the call returns an error and the time is not stored, so the retry is applied"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/feed_order_test.go::TestAFailedChangeStoresNoTime"
+    notes: "follow-feed-event-order: verified by the tests above; no e2e scenario."
+
   - id: engagement-go-sdk.engagement-sdk-redelivery-is-idempotent
     title: "Engagement SDK: Redelivery is idempotent"
     persona: buyer
