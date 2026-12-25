@@ -8,6 +8,7 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // fromWire maps a generated protobuf Listing to the domain value.
@@ -130,18 +131,37 @@ func toWireFor(ctx context.Context, l store.Listing) *listingv1.Listing {
 	return w
 }
 
+func flagsWire(flags []store.ScreenFlag) []*listingv1.ScreenFlag {
+	out := make([]*listingv1.ScreenFlag, 0, len(flags))
+	for _, f := range flags {
+		w := &listingv1.ScreenFlag{Keyword: f.Keyword}
+		w.Reason, _ = enumtext.Parse[listingv1.ModerationReason](f.Reason)
+		switch {
+		case f.Keyword != "":
+			w.Source = listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_KEYWORD
+		case f.Reason != "":
+			w.Source = listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_AI
+		case f.Unreadable:
+			w.Source = listingv1.ScreenFlagSource_SCREEN_FLAG_SOURCE_AI_UNREADABLE
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
 // moderationWire builds ModerationInfo; note and flags only when asked. It
 // returns nil when the listing has no moderation data.
 func moderationWire(l store.Listing, withNote, withFlags bool) *listingv1.ModerationInfo {
 	if l.ModerationReasonCode == "" && l.ModerationNote == "" && len(l.ScreenFlags) == 0 && l.ModerationDecidedAt.IsZero() {
 		return nil
 	}
-	m := &listingv1.ModerationInfo{ReasonCode: l.ModerationReasonCode}
+	reason, _ := enumtext.Parse[listingv1.ModerationReason](l.ModerationReasonCode)
+	m := &listingv1.ModerationInfo{Reason: reason}
 	if withNote {
 		m.Note = l.ModerationNote
 	}
 	if withFlags {
-		m.ScreenFlags = l.ScreenFlags
+		m.Flags = flagsWire(l.ScreenFlags)
 	}
 	if !l.ModerationDecidedAt.IsZero() {
 		m.DecidedAt = timestamppb.New(l.ModerationDecidedAt)

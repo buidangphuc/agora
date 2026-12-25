@@ -24,11 +24,7 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	if imageKeys == nil {
 		imageKeys = []string{}
 	}
-	flags := l.ScreenFlags
-	if flags == nil {
-		flags = []string{}
-	}
-	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID, l.Stock, flags, nullTime(l.SubmittedAt))
+	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID, l.Stock, screenFlagTexts(l.ScreenFlags), nullTime(l.SubmittedAt))
 	if err := scanListing(row, &out); err != nil {
 		return Listing{}, fmt.Errorf("create listing %q: %w", l.ID, err)
 	}
@@ -76,7 +72,7 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	}
 	var flags any
 	if l.ScreenFlags != nil {
-		flags = l.ScreenFlags
+		flags = screenFlagTexts(l.ScreenFlags)
 	}
 	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID,
 		flags, nullTime(l.SubmittedAt), nullTime(l.LoadedUpdatedAt), l.LoadedStatus)
