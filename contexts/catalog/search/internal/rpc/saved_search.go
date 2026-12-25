@@ -105,7 +105,14 @@ func (h *Handler) RunSavedSearch(ctx context.Context, req *searchv1.RunSavedSear
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.idx.Search(ctx, saved.Query, filters, "", limits.minPrice, limits.maxPrice, limits.minRating, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, defaultPageSize)
+	res, modelVersion, err := h.search(ctx, retrieval.SearchParams{
+		Query:     saved.Query,
+		Filters:   filters,
+		MinPrice:  limits.minPrice,
+		MaxPrice:  limits.maxPrice,
+		MinRating: limits.minRating,
+		Size:      defaultPageSize,
+	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -118,7 +125,7 @@ func (h *Handler) RunSavedSearch(ctx context.Context, req *searchv1.RunSavedSear
 		Page:         &commonv1.PageResponse{NextCursor: nextCursor(0, defaultPageSize, res.Total), Total: res.Total},
 		Facets:       toFacets(res.Facets),
 		RequestId:    requestID,
-		ModelVersion: string(retrieval.ModeLexical) + "@" + h.rankerVersion,
+		ModelVersion: modelVersion,
 	}, nil
 }
 

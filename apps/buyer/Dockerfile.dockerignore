@@ -2,6 +2,8 @@
 !package.json
 !package-lock.json
 !packages/web
+!contracts/admin-units
+!contracts/variant-options
 packages/web/template
 packages/web/scripts/*
 !packages/web/scripts/patch-*.mjs

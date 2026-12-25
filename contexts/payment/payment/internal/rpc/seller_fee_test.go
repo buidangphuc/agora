@@ -52,7 +52,7 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string, hold time.Dura
 		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
 	}
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{}}
-	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
+	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, st.attempts, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
 		payment.WithProvider(fixtureProvider()), payment.WithPayoutHold(hold))
 	if err != nil {
 		t.Fatalf("NewService: %v", err)
@@ -106,7 +106,7 @@ func (e *feeEnv) feeEntries(ctx context.Context, t *testing.T) []*paymentv1.Wall
 	}
 	var out []*paymentv1.WalletEntry
 	for _, en := range res.GetEntries() {
-		if en.GetType() == "SUBSCRIPTION_FEE" {
+		if en.GetEntryType() == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE {
 			out = append(out, en)
 		}
 	}
@@ -135,7 +135,7 @@ func TestChargeSellerFee(t *testing.T) {
 					t.Fatalf("want created with entry id, got %+v", res)
 				}
 				fees := e.feeEntries(base, t)
-				if len(fees) != 1 || fees[0].GetAmount() != -199000 || fees[0].GetStatus() != store.LedgerStatusCompleted ||
+				if len(fees) != 1 || fees[0].GetAmount() != -199000 || fees[0].GetEntryStatus() != paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_COMPLETED ||
 					fees[0].GetId() != res.GetEntryId() || fees[0].GetReferenceId() != "sub:a:1" {
 					t.Fatalf("fee entries: %+v", fees)
 				}

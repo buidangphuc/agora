@@ -94,6 +94,7 @@ function itemColumns(
 export function OrderDetailView({
   order,
   timeline,
+  refunds = null,
   tab = "timeline",
   disputes = [],
   disputesFailed = false,
@@ -101,6 +102,7 @@ export function OrderDetailView({
   order: ViewOrder;
   /** The (Suspense-wrapped) order timeline. */
   timeline: React.ReactNode;
+  refunds?: React.ReactNode;
   tab?: OrderDetailTab;
   disputes?: ViewDispute[];
   disputesFailed?: boolean;
@@ -287,6 +289,7 @@ export function OrderDetailView({
             caption="Danh sách sản phẩm của đơn hàng"
           />
           <Descriptions items={amounts} column={1} />
+          {refunds}
         </section>
 
         <div className="min-w-0">

@@ -33,6 +33,12 @@ func (r *PostgresErasureRepository) EraseUser(ctx context.Context, userID string
 		if _, err := tx.Exec(ctx, `DELETE FROM new_user_voucher_state WHERE user_id = $1`, userID); err != nil {
 			return fmt.Errorf("delete voucher state: %w", err)
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM xu_accounts WHERE user_id = $1`, userID); err != nil {
+			return fmt.Errorf("delete xu account: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE xu_holds SET user_id = '' WHERE user_id = $1`, userID); err != nil {
+			return fmt.Errorf("empty the user of the xu holds: %w", err)
+		}
 		if _, err := tx.Exec(ctx, `UPDATE vouchers SET active = false, deactivated_at = COALESCE(deactivated_at, $2), updated_at = now()
 			WHERE owner_user_id = $1 AND (active OR deactivated_at IS NULL)`, userID, at); err != nil {
 			return fmt.Errorf("deactivate owned vouchers: %w", err)

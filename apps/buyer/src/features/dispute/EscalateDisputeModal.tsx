@@ -21,6 +21,8 @@ export function EscalateDisputeModal({
   orderId,
   sellerId,
   returnId,
+  title = "Khiếu nại lên Agora",
+  description = "Mô tả vì sao bạn không đồng ý với quyết định của người bán.",
   onCreated,
 }: {
   isOpen: boolean;
@@ -28,6 +30,8 @@ export function EscalateDisputeModal({
   orderId: string;
   sellerId: string;
   returnId: string;
+  title?: string;
+  description?: string;
   onCreated: (dispute: ViewDispute) => void;
 }) {
   const toast = useToast();
@@ -73,8 +77,8 @@ export function EscalateDisputeModal({
       isOpen={isOpen}
       onClose={close}
       size="sm"
-      title="Khiếu nại lên Agora"
-      description="Mô tả vì sao bạn không đồng ý với quyết định của người bán."
+      title={title}
+      description={description}
       footer={
         <>
           <Button variant="outline" disabled={pending} onClick={close}>

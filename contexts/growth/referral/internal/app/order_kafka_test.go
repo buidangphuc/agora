@@ -40,7 +40,7 @@ func TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes(t *testing.T) 
 	order := func(value []byte) { testkit.Produce(t, brokers, "order.events", "orders", value) }
 	completed := func(buyer string, windowEnds time.Time) []byte {
 		return envelopeBytes(t, "oc-"+buyer, "platform.order.v1.OrderCompleted", &orderv1.OrderCompleted{
-			OrderId: "o-" + buyer, BuyerId: buyer, CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnds),
+			OrderId: "o-" + buyer, BuyerId: buyer, TotalAmount: 500000, CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnds),
 		})
 	}
 	past, future := time.Now().Add(-time.Minute), time.Now().Add(24*time.Hour)
@@ -83,7 +83,7 @@ func TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes(t *testing.T) 
 	if mine.GetPendingXu() != 0 || mine.GetReleasedXu() != 20000 {
 		t.Fatalf("mine = %v, want the returned order of dave void and 20000 released", mine)
 	}
-	if dead := testkit.ReadAll(t, brokers, "referral.order.dlq", 1, 30*time.Second); len(dead) != 1 || string(dead[0].Value) != string(malformed) {
+	if dead := testkit.ReadAll(t, brokers, "order.events.referral.dlq", 1, 30*time.Second); len(dead) != 1 || string(dead[0].Value) != string(malformed) {
 		t.Fatalf("dead letters = %v, want the malformed record", dead)
 	}
 }

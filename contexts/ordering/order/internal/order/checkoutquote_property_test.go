@@ -10,7 +10,7 @@ import (
 )
 
 func drawQuoteInput(t *rapid.T, maxSubtotal int64) quoteInput {
-	in := quoteInput{city: quoteCity}
+	in := quoteInput{province: quoteProvince}
 	var total int64
 	for i := range rapid.IntRange(1, 20).Draw(t, "shops") {
 		subtotal := rapid.Int64Range(0, maxSubtotal).Draw(t, "subtotal")
@@ -37,6 +37,7 @@ func requirePlatformDiscountFollowsTheSubtotals(t *rapid.T, svc *OrderService, i
 		bySeller[g.sellerID] = g
 	}
 	var shares, payable int64
+	capped := false
 	for _, g := range got.groups {
 		want := bySeller[g.sellerID]
 		shares += g.platformDiscount
@@ -46,20 +47,21 @@ func requirePlatformDiscountFollowsTheSubtotals(t *rapid.T, svc *OrderService, i
 		if g.platformDiscount > want.itemsSubtotal {
 			t.Fatalf("%s platform share %d exceeds its items %d", g.sellerID, g.platformDiscount, want.itemsSubtotal)
 		}
-		if cart > 0 {
+		if cart > 0 && g.totalAmount > 0 {
 			exact := new(big.Rat).SetFrac(new(big.Int).Mul(big.NewInt(in.platformDiscount), big.NewInt(want.itemsSubtotal)), big.NewInt(cart))
 			diff := new(big.Rat).Sub(new(big.Rat).SetInt64(g.platformDiscount), exact)
 			if diff.Abs(diff).Cmp(new(big.Rat).SetInt64(int64(len(in.groups)))) >= 0 {
 				t.Fatalf("%s platform share = %d, exact pro-rata share %s", g.sellerID, g.platformDiscount, exact.FloatString(2))
 			}
 		}
-		due := max(0, want.itemsSubtotal+g.shippingFee-want.shopDiscount-g.platformDiscount)
-		if g.totalAmount != due {
+		capped = capped || g.totalAmount == 0
+		due := want.itemsSubtotal + g.shippingFee - want.shopDiscount - g.platformDiscount
+		if g.totalAmount != due || due < 0 {
 			t.Fatalf("%s total = %d, want %d", g.sellerID, g.totalAmount, due)
 		}
 		payable += due
 	}
-	if shares != in.platformDiscount {
+	if shares > in.platformDiscount || (shares < in.platformDiscount && !capped) {
 		t.Fatalf("platform shares sum to %d, want the voucher discount %d", shares, in.platformDiscount)
 	}
 	if got.itemsSubtotal != cart || got.totalAmount != payable {

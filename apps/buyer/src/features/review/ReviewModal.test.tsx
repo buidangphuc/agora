@@ -34,6 +34,14 @@ function renderModal(
 beforeEach(() => vi.clearAllMocks());
 
 describe("ReviewModal", () => {
+  it("says before sending that a review cannot be changed", () => {
+    renderModal();
+    expect(
+      screen.getByText("Sau khi gửi, bạn không thể sửa đánh giá."),
+    ).toBeInTheDocument();
+    expect(createReviewAction).not.toHaveBeenCalled();
+  });
+
   it("goes pending -> success: loading submit, disabled controls, then toast, onSuccess and close", async () => {
     const user = setupUser();
     let resolve: (v: { ok: true }) => void = () => {};

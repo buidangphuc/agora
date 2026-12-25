@@ -124,7 +124,7 @@ func userCtx() context.Context {
 // Scenario: Zero obligations on every counter allows deletion (counters are mapped, request carries the user id)
 func TestObligationsClientMapsCountersAndUserID(t *testing.T) {
 	o := &fakeOrder{resp: &orderv1.GetUserObligationsResponse{OpenBuyerOrders: 1, OpenSellerOrders: 2, OpenReturns: 3}}
-	p := &fakePayment{resp: &paymentv1.GetPayoutObligationsResponse{AvailableBalance: 50000, HeldBalance: 700, PendingPayouts: 4}}
+	p := &fakePayment{resp: &paymentv1.GetPayoutObligationsResponse{AvailableBalance: 50000, HeldBalance: 700, PendingPayouts: 4, DebtBalance: 900}}
 	c := newObligations(t, o, p)
 
 	u, err := c.UserObligations(userCtx(), "u-1")
@@ -138,7 +138,7 @@ func TestObligationsClientMapsCountersAndUserID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PayoutObligations: %v", err)
 	}
-	if pay != (upstream.PayoutObligations{AvailableBalance: 50000, HeldBalance: 700, PendingPayouts: 4}) {
+	if pay != (upstream.PayoutObligations{AvailableBalance: 50000, HeldBalance: 700, PendingPayouts: 4, DebtBalance: 900}) {
 		t.Fatalf("payout obligations = %+v", pay)
 	}
 	if len(o.ids) != 1 || o.ids[0] != "u-1" || len(p.ids) != 1 || p.ids[0] != "u-1" {

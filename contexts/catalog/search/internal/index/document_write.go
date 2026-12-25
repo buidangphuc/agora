@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/opensearch-project/opensearch-go/v2/opensearchapi"
+
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 )
 
 // statusDeleted marks a tombstone document (D5). It is never published, so the
@@ -28,8 +30,10 @@ const statusDeleted = "deleted"
 //     set-if-absent-or-earlier from params.created_at (a CREATED event's
 //     occurred_at, also when its base fields are stale) and otherwise carried
 //     forward; it is never written onto a tombstone. When the document carries
-//     tags_pending (the tag classifier failed), the stored facet_tags, skus and
-//     their labels are carried forward so an outage never wipes a listing's facets.
+//     tags_pending (the tag classifier failed), the stored facet_tags, the labels
+//     and, per variant, the stored attrs of every group outside
+//     params.option_groups are carried forward, so an outage never wipes a
+//     listing's facets. The option groups (colour, size) always come from params.doc.
 //   - kind 'upsert' on a tombstone: noop when the incoming version is 0 (no
 //     occurred_at) or not newer than the tombstone's; a newer one replaces it.
 //   - kind 'delete': writes {id, status: deleted, version, tombstoned_at} and
@@ -79,17 +83,25 @@ if (params.kind == 'delete') {
   if (!stale) {
     s.clear();
     s.putAll(params.doc);
-    if (Boolean.TRUE.equals(params.doc.get('tags_pending'))) {
+    boolean pending = Boolean.TRUE.equals(params.doc.get('tags_pending'));
+    if (pending) {
       if (oldFacetTags != null) { s.facet_tags = oldFacetTags; }
       if (oldTagLabels != null) { s.tag_labels = oldTagLabels; }
-      if (oldSkus != null) { s.skus = oldSkus; }
-      if (oldSkuLabels != null) { s.sku_labels = oldSkuLabels; }
-    } else if (s.skus != null) {
+      if (oldSkuLabels != null && s.skus != null) { s.sku_labels = oldSkuLabels; }
+    }
+    if (s.skus != null) {
       for (k in s.skus) {
         k.stock_version = v;
         if (oldSkus == null) { continue; }
         for (o in oldSkus) {
-          if (k.variant_id.equals(o.variant_id) && o.stock_version != null && ((Number) o.stock_version).longValue() > v) {
+          if (!k.variant_id.equals(o.variant_id)) { continue; }
+          if (pending && o.attrs != null) {
+            if (k.attrs == null) { k.attrs = []; }
+            for (a in o.attrs) {
+              if (!params.option_groups.contains(a.substring(0, a.indexOf(':')))) { k.attrs.add(a); }
+            }
+          }
+          if (o.stock_version != null && ((Number) o.stock_version).longValue() > v) {
             k.stock = o.stock;
             k.is_in_stock = o.is_in_stock;
             k.stock_version = o.stock_version;
@@ -139,12 +151,21 @@ func (o *OpenSearchIndex) Upsert(ctx context.Context, doc ListingDoc) error {
 		createdAt = *doc.CreatedAt
 	}
 	return o.write(ctx, doc.ID, map[string]any{
-		"kind":       "upsert",
-		"version":    doc.Version,
-		"doc":        fields,
-		"stock":      stock,
-		"created_at": createdAt,
+		"kind":          "upsert",
+		"version":       doc.Version,
+		"doc":           fields,
+		"stock":         stock,
+		"created_at":    createdAt,
+		"option_groups": optionGroups(),
 	})
+}
+
+func optionGroups() []string {
+	groups := []string{}
+	for _, g := range variantoptions.List().Groups {
+		groups = append(groups, g.ID)
+	}
+	return groups
 }
 
 // Delete writes the tombstone for id through writeScript (D5): the delete
@@ -232,55 +253,4 @@ func (o *OpenSearchIndex) PurgeTombstones(ctx context.Context, olderThan time.Ti
 		return 0, fmt.Errorf("purge tombstones: decode response: %w", err)
 	}
 	return out.Deleted, nil
-}
-
-// versionGuardScript applies the partial fields only when the incoming version is
-// newer than the stored one (AD2), and never on a tombstone, whatever the version
-// (D5). With no `upsert`/`scripted_upsert` clause, an update to a missing
-// document returns 404 and is a no-op, so a partial update never creates one.
-const versionGuardScript = `if ('deleted'.equals(ctx._source.status)) { ctx.op = 'noop'; } else if (params.version > 0 && ctx._source.version != null && ctx._source.version >= params.version) { ctx.op = 'noop'; } else { for (entry in params.fields.entrySet()) { ctx._source[entry.getKey()] = entry.getValue(); } if (params.version > 0) { ctx._source.version = params.version; } }`
-
-// PartialUpdate updates only specific fields of a document without re-indexing
-// full text. The version guard (AD2) is enforced by a scripted update: stale
-// versions are dropped and a missing document is NOT recreated.
-func (o *OpenSearchIndex) PartialUpdate(ctx context.Context, id string, partialDoc map[string]interface{}) error {
-	version, _ := partialDoc["version"].(int64)
-	fields := make(map[string]interface{}, len(partialDoc))
-	for k, v := range partialDoc {
-		if k == "version" {
-			continue
-		}
-		fields[k] = v
-	}
-	updatePayload := map[string]interface{}{
-		"script": map[string]interface{}{
-			"lang":   "painless",
-			"source": versionGuardScript,
-			"params": map[string]interface{}{
-				"version": version,
-				"fields":  fields,
-			},
-		},
-	}
-	body, err := json.Marshal(updatePayload)
-	if err != nil {
-		return err
-	}
-	res, err := opensearchapi.UpdateRequest{
-		Index:      o.name,
-		DocumentID: id,
-		Body:       bytes.NewReader(body),
-		Refresh:    "true",
-	}.Do(ctx, o.client)
-	if err != nil {
-		return fmt.Errorf("partial update doc %q: %w", id, err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode == 404 {
-		return nil // absent listing: do not create.
-	}
-	if res.IsError() {
-		return fmt.Errorf("partial update doc %q: %s", id, res.String())
-	}
-	return nil
 }

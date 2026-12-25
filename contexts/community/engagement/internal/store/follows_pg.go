@@ -167,30 +167,67 @@ func (r *PostgresRepository) IndexSellerListing(ctx context.Context, sellerID, l
 	return r.UpsertSellerListing(ctx, sellerID, listingID, time.Now())
 }
 
-func (r *PostgresRepository) UpsertSellerListing(ctx context.Context, sellerID, listingID string, createdAt time.Time) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("upsert seller listing begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	// One owner per listing: drop any row under a different seller.
-	if _, err := tx.Exec(ctx,
-		`DELETE FROM seller_listings WHERE listing_id = $1 AND seller_id <> $2`,
-		listingID, sellerID); err != nil {
-		return fmt.Errorf("upsert seller listing (reassign): %w", err)
-	}
-	// DO NOTHING keeps the first created_at, so redelivery and later UPDATED
-	// events never reorder the feed.
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO seller_listings (seller_id, listing_id, created_at) VALUES ($1, $2, $3)
-		 ON CONFLICT DO NOTHING`,
-		sellerID, listingID, createdAt.UTC()); err != nil {
-		return fmt.Errorf("upsert seller listing: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("upsert seller listing commit: %w", err)
-	}
-	return nil
+func (r *PostgresRepository) UpsertSellerListing(ctx context.Context, sellerID, listingID string, at time.Time) error {
+	return r.applyListingEvent(ctx, listingID, at, func(tx pgx.Tx) error {
+		// One owner per listing: drop any row under a different seller.
+		if _, err := tx.Exec(ctx,
+			`DELETE FROM seller_listings WHERE listing_id = $1 AND seller_id <> $2`,
+			listingID, sellerID); err != nil {
+			return fmt.Errorf("upsert seller listing (reassign): %w", err)
+		}
+		createdAt := at
+		if at.IsZero() {
+			createdAt = time.Now()
+		}
+		// DO NOTHING keeps the first created_at, so redelivery and later UPDATED
+		// events never reorder the feed.
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO seller_listings (seller_id, listing_id, created_at) VALUES ($1, $2, $3)
+			 ON CONFLICT DO NOTHING`,
+			sellerID, listingID, createdAt.UTC()); err != nil {
+			return fmt.Errorf("upsert seller listing: %w", err)
+		}
+		return nil
+	})
+}
+
+func (r *PostgresRepository) RemoveSellerListing(ctx context.Context, listingID string, at time.Time) error {
+	return r.applyListingEvent(ctx, listingID, at, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM seller_listings WHERE listing_id = $1`, listingID); err != nil {
+			return fmt.Errorf("remove seller listing: %w", err)
+		}
+		return nil
+	})
+}
+
+// applyListingEvent runs change unless a later event of the listing was applied
+// before, and stores the time of the event with it. The row lock of the upsert
+// puts parallel events of one listing in line. An event without a time (zero at)
+// counts only while no time is stored, and stores none.
+func (r *PostgresRepository) applyListingEvent(ctx context.Context, listingID string, at time.Time, change func(tx pgx.Tx) error) error {
+	return postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if at.IsZero() {
+			var known bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM seller_listing_events WHERE listing_id = $1)`, listingID).Scan(&known); err != nil {
+				return fmt.Errorf("read listing event time: %w", err)
+			}
+			if known {
+				return nil
+			}
+			return change(tx)
+		}
+		tag, err := tx.Exec(ctx,
+			`INSERT INTO seller_listing_events AS e (listing_id, last_event_at) VALUES ($1, $2)
+			 ON CONFLICT (listing_id) DO UPDATE SET last_event_at = excluded.last_event_at
+			 WHERE e.last_event_at <= excluded.last_event_at`, listingID, at.UTC())
+		if err != nil {
+			return fmt.Errorf("store listing event time: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return nil
+		}
+		return change(tx)
+	})
 }
 
 func (r *PostgresRepository) ListingSeller(ctx context.Context, listingID string) (string, bool, error) {
@@ -204,11 +241,4 @@ func (r *PostgresRepository) ListingSeller(ctx context.Context, listingID string
 		return "", false, fmt.Errorf("listing seller: %w", err)
 	}
 	return sellerID, true, nil
-}
-
-func (r *PostgresRepository) RemoveSellerListing(ctx context.Context, listingID string) error {
-	if _, err := r.pool.Exec(ctx, `DELETE FROM seller_listings WHERE listing_id = $1`, listingID); err != nil {
-		return fmt.Errorf("remove seller listing: %w", err)
-	}
-	return nil
 }

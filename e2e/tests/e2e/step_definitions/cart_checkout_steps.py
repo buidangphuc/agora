@@ -58,7 +58,6 @@ def another_buyer_exhausts_stock(world: World) -> None:
         recipient_name="Le Van C",
         phone="0911111111",
         street="1 Tran Phu",
-        city="Ha Noi",
         is_default=True,
     )
     sf.cart.add_to_cart(listing_id=listing.listing_id, quantity=stock)

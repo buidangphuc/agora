@@ -10,12 +10,12 @@ import { Input } from "@fe-platform/ui/adapters/Input";
 import { createLabelerAction } from "./labelerActions";
 
 interface Created {
-  username: string;
+  identifier: string;
   oneTimePassword: string;
 }
 
 export function CreateLabelerForm() {
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
@@ -28,15 +28,15 @@ export function CreateLabelerForm() {
     setFieldError("");
     setCreated(null);
     setCopied(false);
-    const ran = await run(() => createLabelerAction({ username }));
+    const ran = await run(() => createLabelerAction({ identifier }));
     if (!ran.ok) return;
     const res = ran.value;
     if (res.ok) {
       setCreated(res.data);
-      setUsername("");
+      setIdentifier("");
       return;
     }
-    if (res.fieldErrors?.username) setFieldError(res.fieldErrors.username);
+    if (res.fieldErrors?.identifier) setFieldError(res.fieldErrors.identifier);
     else setError(res.error);
   }
 
@@ -50,9 +50,9 @@ export function CreateLabelerForm() {
     <div className="flex flex-col gap-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <Input
-          label="Tên đăng nhập"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          label="Số điện thoại hoặc email"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
           error={fieldError}
           autoComplete="off"
         />
@@ -64,7 +64,7 @@ export function CreateLabelerForm() {
       {created ? (
         <Alert
           type="success"
-          title={`Đã tạo tài khoản ${created.username}`}
+          title={`Đã tạo tài khoản ${created.identifier}`}
           description={
             <div className="flex flex-col gap-2">
               <span>

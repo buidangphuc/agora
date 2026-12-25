@@ -55,7 +55,7 @@ func newHoldEnvWith(t *testing.T, p openfeature.FeatureProvider, wrap func(*stor
 		used = wrap(holds)
 	}
 	clk := &fakeClock{t: svcT0}
-	svc := New(campaigns, used, newFlags(t, p), nil, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil)
+	svc := New(campaigns, used, newFlags(t, p), nil, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
 	svc.nowFn = clk.now
 	return holdEnv{svc: svc, campaigns: campaigns, holds: holds, clk: clk}
 }
@@ -70,7 +70,7 @@ func (e holdEnv) campaign(t *testing.T, stockCap, stockSold int64) store.FlashSa
 
 func (e holdEnv) campaignWith(t *testing.T, c store.FlashSaleCampaign) store.FlashSaleCampaign {
 	t.Helper()
-	c, err := e.campaigns.Create(t.Context(), c, noEvent)
+	c, err := e.campaigns.Create(t.Context(), c)
 	if err != nil {
 		t.Fatalf("create campaign: %v", err)
 	}

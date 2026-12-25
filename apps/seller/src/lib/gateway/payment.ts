@@ -13,7 +13,12 @@ export {
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { PayoutStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import {
+  PayoutStatus,
+  type WalletEntry,
+  type WalletEntryStatus,
+  type WalletTransactionType,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { formatDate } from "@/domain/dateTime";
 import type {
@@ -47,20 +52,13 @@ export async function getPayment(
 export interface ViewWalletEntry {
   id: string;
   sellerId: string;
-  type: string;
+  type: WalletTransactionType;
   amount: number;
-  status: string;
+  status: WalletEntryStatus;
   createdAt: string;
 }
 
-function mapWalletEntry(e: {
-  id: string;
-  sellerId: string;
-  type: string;
-  amount: bigint;
-  status: string;
-  createdAt?: { seconds: bigint };
-}): ViewWalletEntry {
+function mapWalletEntry(e: WalletEntry): ViewWalletEntry {
   let createdAt = "";
   if (e.createdAt) {
     createdAt = formatDate(Number(e.createdAt.seconds) * 1000);
@@ -68,9 +66,9 @@ function mapWalletEntry(e: {
   return {
     id: e.id,
     sellerId: e.sellerId,
-    type: e.type,
+    type: e.entryType,
     amount: Number(e.amount),
-    status: e.status,
+    status: e.entryStatus,
     createdAt,
   };
 }

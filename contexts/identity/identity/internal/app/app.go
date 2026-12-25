@@ -161,7 +161,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 
 	if s.SeedAdmin.Enabled {
 		sctx, cancel := context.WithTimeout(ctx, seedTimeout)
-		if err := svc.EnsureAdmin(sctx, s.SeedAdmin.Username, s.SeedAdmin.Password); err != nil {
+		if err := svc.EnsureAdmin(sctx, s.SeedAdmin.Email, s.SeedAdmin.Password); err != nil {
 			logger.WarnContext(ctx, "seed admin failed", "err", err)
 		}
 		cancel()
@@ -211,7 +211,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		LoginHistoryRetention: s.Retention.LoginHistory,
 		Interval:              s.Retention.SweepInterval,
 		BatchSize:             s.Retention.SweepBatchSize,
-	}, logger).WithMailPurger(users)
+	}, logger).WithMailPurger(users).WithThrottlePurger(users).WithSuspensionLifter(svc)
 	sweep, err := lifecycle.Every(s.Retention.SweepInterval, sweeper.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return nil, err

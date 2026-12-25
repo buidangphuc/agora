@@ -19,11 +19,6 @@
 - **THEN** each returns an error naming the subcommand, no listener opens and nothing is changed
 - **VERIFIED BY**: `promotion` `internal/app` `TestExecuteRejectsUnknownSubcommand`
 
-#### Scenario: The outbox migration equals the SDK schema
-- **WHEN** the `promotion_outbox` table of a migrated database is compared with the one `outbox.SchemaSQL("promotion_outbox")` creates
-- **THEN** the columns, defaults and indexes are identical
-- **VERIFIED BY**: `promotion` `internal/store` `TestOutboxMigrationMatchesSDKSchema`
-
 #### Scenario: Production code has no in-memory backend
 - **WHEN** `go list -deps ./cmd/server` runs
 - **THEN** the output does not contain `internal/store/storefake`
@@ -31,7 +26,7 @@
 
 ### Requirement: promotion loads its settings through the SDK and refuses unsafe configuration
 
-`promotion` SHALL load its settings with `config.Load` from go-sdk. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required with no default in every `ENV`; an upstream the service calls has no mode where its address may be empty. The service SHALL read no environment variable that switches a dependency on or off; the only allowed flags are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused unless `ENV` is `local` or `test`. IF `ENV` is staging or prod, THEN `KAFKA_BROKERS` SHALL be required. `MAX_AD_BID` and `MAX_AD_BUDGET` SHALL be greater than zero. `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL NOT exist: upstream calls use the SDK 2 s bound. Durations (`SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `FEATURE_FLAGS_EVAL_TIMEOUT`, `OUTBOX_*`) SHALL be Go durations. `.env.example` SHALL list every declared key.
+`promotion` SHALL load its settings with `config.Load` from go-sdk. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required with no default in every `ENV`; an upstream the service calls has no mode where its address may be empty. The service SHALL read no environment variable that switches a dependency on or off; the only allowed flags are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused unless `ENV` is `local` or `test`. IF `ENV` is staging or prod, THEN `KAFKA_BROKERS` SHALL be required. `MAX_AD_BID` and `MAX_AD_BUDGET` SHALL be greater than zero. `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL NOT exist: upstream calls use the SDK 2 s bound. Durations (`SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `FEATURE_FLAGS_EVAL_TIMEOUT`) SHALL be Go durations. `.env.example` SHALL list every declared key.
 
 #### Scenario: Missing ENV is refused
 - **WHEN** settings load with `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` set and `ENV` unset
@@ -75,7 +70,7 @@
 
 ## REMOVED Requirements
 
-### Requirement: Boot fails fast without a database and migrations run only through migrate up
+### Requirement: Boot fails fast without a database and migrations run only through migrate up, without an outbox
 
 **Reason**: The service no longer holds or applies its migrations.
 **Migration**: "Boot fails fast without a database and promotion never migrates" keeps what is still true; the runner and the roles are in `go-root-module`.

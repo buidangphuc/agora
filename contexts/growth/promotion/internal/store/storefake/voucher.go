@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // InMemoryVoucherRepository is the DB-less backend used when DATABASE_ENABLED=false
@@ -22,7 +21,7 @@ func NewInMemoryVoucherRepository() *InMemoryVoucherRepository {
 	return &InMemoryVoucherRepository{vouchers: make(map[string]store.Voucher)}
 }
 
-func (r *InMemoryVoucherRepository) Create(_ context.Context, v store.Voucher, event func(store.Voucher) (outbox.Row, error)) (store.Voucher, error) {
+func (r *InMemoryVoucherRepository) Create(_ context.Context, v store.Voucher) (store.Voucher, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if v.ID == "" {
@@ -35,9 +34,6 @@ func (r *InMemoryVoucherRepository) Create(_ context.Context, v store.Voucher, e
 	}
 	if v.Kind == 0 {
 		v.Kind = store.VoucherKindStandard
-	}
-	if _, err := event(v); err != nil {
-		return store.Voucher{}, err
 	}
 	v.Active = true
 	v.DeactivatedAt = time.Time{}

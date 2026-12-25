@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/cors"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/chatfeed"
 	"github.com/buidangphuc/agora/edge/gateway/internal/config"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/events"
@@ -87,6 +88,7 @@ func Run(ctx context.Context, s config.Settings) error {
 		s.Edge.RateLimitBurst,
 	).
 		WithTrackLimit(s.Edge.TrackRateLimitRPS, s.Edge.TrackRateLimitBurst).
+		WithCallbackLimit(s.Edge.CallbackRateLimitRPS, s.Edge.CallbackRateLimitBurst).
 		WithTrackPublishTimeout(s.Events.TrackPublishTimeout).
 		WithAICallTimeout(time.Duration(s.Edge.AICallTimeoutSecs * float64(time.Second))).
 		WithStreamMaxBytes(s.Edge.StreamMaxRequestBytes).
@@ -119,6 +121,14 @@ func Run(ctx context.Context, s config.Settings) error {
 		return nil
 	})
 
+	feed, err := chatfeed.New(s.Kafka, s.Chat.Topic, edge.GlobalBroker, logger)
+	if err != nil {
+		return fail(err)
+	}
+	if err := chatfeed.RegisterMetrics(feed); err != nil {
+		logger.WarnContext(ctx, "chat feed metrics not registered", "err", err)
+	}
+
 	corsMW := cors.New(cors.Options{
 		AllowedOrigins:   s.CORSOriginsList(),
 		AllowedMethods:   []string{http.MethodGet, http.MethodPost, http.MethodOptions},
@@ -150,6 +160,7 @@ func Run(ctx context.Context, s config.Settings) error {
 		lifecycle.HTTP(srv, s.ShutdownGrace*4/5),
 		lifecycle.Func(func(ctx context.Context) error { trusted.Run(ctx, 30*time.Second); <-ctx.Done(); return nil }),
 		lifecycle.Func(consumer.Run),
+		lifecycle.Func(feed.Run),
 		lifecycle.Func(health.Run),
 		lifecycle.Func(func(ctx context.Context) error { return primeJWKS(ctx, verifier, logger) }),
 	)

@@ -161,7 +161,7 @@ function AttributeGroups({
                       attrs: toggleAttr(state.attrs, key, b.key),
                     })}
                     dataKey={b.key}
-                    label={attributeLabel(b)}
+                    label={attributeLabel(facet.group, b)}
                     count={b.count}
                     active={active}
                   />

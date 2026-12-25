@@ -42,10 +42,6 @@ func (f *tapeIndex) Upsert(_ context.Context, doc index.ListingDoc) error {
 	return f.note("upsert", doc)
 }
 
-func (f *tapeIndex) PartialUpdate(_ context.Context, id string, fields map[string]interface{}) error {
-	return f.note("partial", id, fields)
-}
-
 func (f *tapeIndex) Delete(_ context.Context, id string, version int64) error {
 	return f.note("delete", id, version)
 }
@@ -79,10 +75,7 @@ func TestListingEventTape(t *testing.T) {
 	const (
 		prefix  = "platform.listing.v1."
 		changed = prefix + "ListingChanged"
-		base    = prefix + "ListingBaseInfoChanged"
-		pricing = prefix + "ListingPricingChanged"
 		stock   = prefix + "ListingStockChanged"
-		status  = prefix + "ListingStatusChanged"
 	)
 	at := time.Unix(1700000000, 0)
 	const version = "1700000000000000000"
@@ -94,21 +87,15 @@ func TestListingEventTape(t *testing.T) {
 	listingEvent := func(ct listingv1.ChangeType) *listingv1.ListingChanged {
 		return &listingv1.ListingChanged{Listing: listing, ChangeType: ct}
 	}
-	baseEvent := func(ct listingv1.ChangeType) *listingv1.ListingBaseInfoChanged {
-		return &listingv1.ListingBaseInfoChanged{
-			ListingId: "l1", Title: "Shoe", Description: "red", CategoryId: "c1", SellerId: "s1",
-			Status: listingv1.ListingStatus_LISTING_STATUS_DRAFT, ChangeType: ct,
-		}
-	}
+	rejected := &listingv1.ListingStockChanged{ListingId: "l1", Stock: int32(listingv1.ListingStatus_LISTING_STATUS_REJECTED)}
 	created, updated, deleted := listingv1.ChangeType_CHANGE_TYPE_CREATED, listingv1.ChangeType_CHANGE_TYPE_UPDATED, listingv1.ChangeType_CHANGE_TYPE_DELETED
 	const (
-		docHead  = `upsert {"id":"l1","title":" Shoe ","description":"red ","status":"published","currency":"VND","price":10,"category_id":"c1","seller_id":"s1","version":` + version + `,"stock":4`
-		docTags  = `,"facet_tags":["t:1"],"tag_labels":["t:1=T"],"skus":[{"variant_id":"v1","price":0,"stock":0,"is_in_stock":false,"attrs":null}],"sku_labels":["c:1=C"]`
-		baseHead = `partial "l1" {"category_id":"c1","description":"red",`
-		baseTail = `"id":"l1","seller_id":"s1","status":"draft",`
+		docHead = `upsert {"id":"l1","title":" Shoe ","description":"red ","status":"published","currency":"VND","price":10,"category_id":"c1","seller_id":"s1","version":` + version + `,"stock":4`
+		docSkus = `,"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":[]}]`
+		docTags = `,"facet_tags":["t:1"],"tag_labels":["t:1=T"],"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":["t:2"]}],"sku_labels":["t:2=C"]`
 	)
 	down := errors.New("down")
-	tags := taxonomy.Classification{FacetTags: []string{"t:1"}, TagLabels: []string{"t:1=T"}, SKUs: []index.SkuDoc{{VariantID: "v1"}}, SKULabels: []string{"c:1=C"}}
+	tags := taxonomy.Classification{FacetTags: []string{"t:1"}, TagLabels: []string{"t:1=T"}, VariantTags: map[string][]string{"v1": {"t:2"}}, SKULabels: []string{"t:2=C"}}
 
 	cases := []struct {
 		name         string
@@ -121,7 +108,6 @@ func TestListingEventTape(t *testing.T) {
 		embedVec     []float32
 		embedErr     error
 		classifyErr  error
-		tags         *taxonomy.Classification
 		indexErr     error
 		want         string
 		wantErr      string
@@ -141,16 +127,16 @@ func TestListingEventTape(t *testing.T) {
 		},
 		{
 			name: "listing with enrichment down", typ: changed, msg: listingEvent(updated), embedErr: down, classifyErr: down,
-			want:      docHead + `,"vector_pending":true,"tags_pending":true}`,
+			want:      docHead + `,"vector_pending":true` + docSkus + `,"tags_pending":true}`,
 			wantEmbed: "Shoe  red", wantClassify: "{ Shoe  red  c1 [{v1 Red SKU 11 2}]}",
 		},
 		{
 			name: "listing with an empty vector", typ: changed, msg: listingEvent(updated), embedVec: []float32{}, noClassifier: true,
-			want: docHead + `,"vector_pending":true}`, wantEmbed: "Shoe  red",
+			want: docHead + `,"vector_pending":true` + docSkus + `}`, wantEmbed: "Shoe  red",
 		},
 		{
 			name: "listing without enrichment clients", typ: changed, msg: listingEvent(updated), noEmbed: true, noClassifier: true,
-			want: docHead + `}`,
+			want: docHead + docSkus + `}`,
 		},
 		{
 			name: "created listing without text or time", typ: changed, noTime: true, noClassifier: true,
@@ -167,40 +153,6 @@ func TestListingEventTape(t *testing.T) {
 			name: "index failure on delete is retried", typ: changed, msg: listingEvent(deleted), indexErr: down,
 			want: `delete "l1" ` + version, wantErr: "down",
 		},
-		{
-			name: "base info", typ: base, msg: baseEvent(updated),
-			want:      baseHead + `"embedding":[1,2],"facet_tags":["t:1"],` + baseTail + `"tag_labels":["t:1=T"],"tags_pending":false,"title":"Shoe","vector_pending":false,"version":` + version + `}`,
-			wantEmbed: "Shoe red", wantClassify: "{Shoe red c1 []}",
-		},
-		{
-			name: "base info with no tags writes an empty list", typ: base, msg: baseEvent(updated), noEmbed: true, tags: &taxonomy.Classification{},
-			want:         baseHead + `"facet_tags":[],` + baseTail + `"tag_labels":[],"tags_pending":false,"title":"Shoe","version":` + version + `}`,
-			wantClassify: "{Shoe red c1 []}",
-		},
-		{
-			name: "base info with enrichment down", typ: base, msg: baseEvent(created), embedErr: down, classifyErr: down,
-			want:      baseHead + baseTail + `"tags_pending":true,"title":"Shoe","vector_pending":true,"version":` + version + `}`,
-			wantEmbed: "Shoe red", wantClassify: "{Shoe red c1 []}",
-		},
-		{
-			name: "base info without enrichment clients", typ: base, msg: baseEvent(updated), noEmbed: true, noClassifier: true,
-			want: baseHead + baseTail + `"title":"Shoe","version":` + version + `}`,
-		},
-		{name: "deleted base info", typ: base, msg: baseEvent(deleted), want: `delete "l1" ` + version},
-		{name: "base info without id", typ: base, msg: &listingv1.ListingBaseInfoChanged{}, wantErr: "event has no listing id", permanent: true},
-		{
-			name: "price on sale", typ: pricing, want: `partial "l1" {"currency":"VND","price":7,"version":` + version + `}`,
-			msg: &listingv1.ListingPricingChanged{ListingId: "l1", OriginalPrice: 10, PromotionalPrice: 7, IsOnSale: true, Currency: "VND"},
-		},
-		{
-			name: "price not on sale", typ: pricing, want: `partial "l1" {"currency":"VND","price":10,"version":` + version + `}`,
-			msg: &listingv1.ListingPricingChanged{ListingId: "l1", OriginalPrice: 10, PromotionalPrice: 7, Currency: "VND"},
-		},
-		{
-			name: "sale without a promotional price", typ: pricing, want: `partial "l1" {"currency":"","price":10,"version":` + version + `}`,
-			msg: &listingv1.ListingPricingChanged{ListingId: "l1", OriginalPrice: 10, IsOnSale: true},
-		},
-		{name: "price without id", typ: pricing, msg: &listingv1.ListingPricingChanged{}, wantErr: "event has no listing id", permanent: true},
 		{
 			name: "stock with variants", typ: stock, want: `stock+variants "l1" 3 ` + version + ` [{"id":"v1","stock":0},{"id":"v2","stock":3}]`,
 			msg: &listingv1.ListingStockChanged{ListingId: "l1", Stock: 3, Variants: []*listingv1.Variant{{Id: "v1", Stock: -2}, {Id: "v2", Stock: 3}}},
@@ -225,15 +177,9 @@ func TestListingEventTape(t *testing.T) {
 			name: "stock without time", typ: stock, noTime: true, msg: &listingv1.ListingStockChanged{ListingId: "l1", Stock: 1},
 			wantErr: `ListingStockChanged "l1": missing occurred_at`, permanent: true,
 		},
-		{
-			name: "status published", typ: status, want: `partial "l1" {"status":"published","version":` + version + `}`,
-			msg: &listingv1.ListingStatusChanged{ListingId: "l1", Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED},
-		},
-		{
-			name: "status rejected", typ: status, want: `delete "l1" ` + version,
-			msg: &listingv1.ListingStatusChanged{ListingId: "l1", Status: listingv1.ListingStatus_LISTING_STATUS_REJECTED},
-		},
-		{name: "status without id", typ: status, msg: &listingv1.ListingStatusChanged{}, wantErr: "event has no listing id", permanent: true},
+		{name: "removed status type with a rejected listing", typ: prefix + "ListingStatusChanged", msg: rejected},
+		{name: "removed base info type", typ: prefix + "ListingBaseInfoChanged", msg: rejected},
+		{name: "removed pricing type", typ: prefix + "ListingPricingChanged", msg: rejected},
 		{name: "unknown type", typ: prefix + "Other", msg: listingEvent(created)},
 	}
 	for _, c := range cases {
@@ -252,11 +198,7 @@ func TestListingEventTape(t *testing.T) {
 			if !c.noEmbed {
 				embedder = emb
 			}
-			result := tags
-			if c.tags != nil {
-				result = *c.tags
-			}
-			cls := &taxonomy.MockClassifier{Result: result, Err: c.classifyErr}
+			cls := &taxonomy.MockClassifier{Result: tags, Err: c.classifyErr}
 			var classifier taxonomy.Classifier
 			if !c.noClassifier {
 				classifier = cls
@@ -290,7 +232,7 @@ func TestListingEventTape(t *testing.T) {
 		})
 	}
 
-	for _, typ := range []string{changed, base, pricing, stock, status} {
+	for _, typ := range []string{changed, stock} {
 		t.Run("undecodable "+typ, func(t *testing.T) {
 			value, err := proto.Marshal(&eventsv1.EventEnvelope{Type: typ, Payload: []byte{0xff, 0xff, 0xff}})
 			if err != nil {

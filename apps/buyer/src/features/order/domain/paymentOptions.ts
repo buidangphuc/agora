@@ -44,6 +44,21 @@ export const PAYMENT_OPTIONS: readonly PaymentOption[] = [
   },
 ];
 
+/** The options to show: COD always, the others when the server lists them. */
+export function offeredOptions(
+  enabled: readonly PaymentMethod[] | null,
+): PaymentOption[] {
+  return PAYMENT_OPTIONS.filter(
+    (o) => o.method === PaymentMethod.COD || enabled?.includes(o.method),
+  );
+}
+
+export function offeredMethods(
+  enabled: readonly PaymentMethod[] | null,
+): PaymentMethod[] {
+  return offeredOptions(enabled).map((o) => o.method);
+}
+
 export function paymentOptionFor(method: PaymentMethod): PaymentOption {
   return (
     PAYMENT_OPTIONS.find((o) => o.method === method) ??

@@ -3,11 +3,13 @@ package order_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type recordedReservations struct {
@@ -21,7 +23,7 @@ func (r recordedReservations) ListReservationsByOrder(context.Context, string) (
 }
 
 type wantStep struct {
-	status string
+	status orderv1.SagaStepStatus
 	at     *time.Time
 }
 
@@ -45,7 +47,7 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 		return store.Reservation{Status: status, CreatedAt: *created, UpdatedAt: *updated}
 	}
 	committed := held(store.ReservationStatusCommitted, at(10, 0), at(10, 5))
-	success, pending, skipped := order.SagaStepSuccess, order.SagaStepPending, order.SagaStepSkipped
+	success, pending, skipped := orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED
 	for _, tc := range []struct {
 		name                    string
 		status                  store.OrderStatus
@@ -80,7 +82,7 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 				held(store.ReservationStatusReleased, at(10, 1), at(11, 0)),
 			},
 			reserved: wantStep{success, at(10, 0)}, payment: wantStep{success, at(10, 30)},
-			last: wantStep{order.SagaStepCompensated, at(11, 5)}, compensated: true},
+			last: wantStep{orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED, at(11, 5)}, compensated: true},
 		{name: "cancelled and partly released", status: store.OrderStatusCancelled, method: online,
 			rows: []store.Reservation{
 				held(store.ReservationStatusCommitted, at(10, 0), at(10, 5)),
@@ -102,6 +104,15 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 				t.Fatalf("steps = %+v, want 4", view.Steps)
 			}
 			requireStep(t, "created", view.Steps[0], wantStep{success, at(9, 0)})
+			last := orderv1.SagaStepKind_SAGA_STEP_KIND_CONFIRMATION
+			if tc.status == store.OrderStatusCancelled {
+				last = orderv1.SagaStepKind_SAGA_STEP_KIND_COMPENSATION
+			}
+			kinds := []orderv1.SagaStepKind{view.Steps[0].Kind, view.Steps[1].Kind, view.Steps[2].Kind, view.Steps[3].Kind}
+			wantKinds := []orderv1.SagaStepKind{orderv1.SagaStepKind_SAGA_STEP_KIND_ORDER_CREATED, orderv1.SagaStepKind_SAGA_STEP_KIND_STOCK_RESERVED, orderv1.SagaStepKind_SAGA_STEP_KIND_PAYMENT, last}
+			if !slices.Equal(kinds, wantKinds) {
+				t.Errorf("steps = %v, want %v", kinds, wantKinds)
+			}
 			requireStep(t, "reserved", view.Steps[1], tc.reserved)
 			requireStep(t, "payment", view.Steps[2], tc.payment)
 			requireStep(t, "last step", view.Steps[3], tc.last)

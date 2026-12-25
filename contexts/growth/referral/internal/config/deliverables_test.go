@@ -78,7 +78,7 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	}
 	anyEnabled := regexp.MustCompile(`[A-Z][A-Z0-9_]*_ENABLED`)
 	allowedEnabled := map[string]bool{"OTEL_ENABLED": true, "GRPC_REFLECTION_ENABLED": true}
-	for _, want := range []string{"<<: *go-kafka-env", "GRPC_PORT:"} {
+	for _, want := range []string{"*go-kafka-env", "GRPC_PORT:"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("compose referral lacks %s", want)
 		}
@@ -162,6 +162,7 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50062")
 	t.Setenv("DATABASE_URL", testDSN)
+	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	cleanEnvKeepRequired(t)
 	s, err := config.Load()
 	if err != nil {
@@ -172,7 +173,7 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 			t.Errorf("topics.txt does not list %s", topic)
 		}
 	}
-	for _, topic := range []string{"referral.events", "referral.identity.dlq", "referral.order.dlq"} {
+	for _, topic := range []string{"referral.events", "identity.events.referral-signup.dlq", "order.events.referral.dlq"} {
 		if !has(topic) {
 			t.Errorf("topics.txt does not list %s", topic)
 		}
@@ -202,7 +203,7 @@ func cleanEnvKeepRequired(t *testing.T) {
 	t.Helper()
 	for _, k := range managedKeys {
 		switch k {
-		case "ENV", "GRPC_PORT", "DATABASE_URL":
+		case "ENV", "GRPC_PORT", "DATABASE_URL", "UPSTREAM_AUDIT_ADDR":
 			continue
 		}
 		t.Setenv(k, "")

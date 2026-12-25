@@ -38,6 +38,12 @@ func NewHandler(svc *referral.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: referral.ErrAlreadyRedeemed, Code: codes.FailedPrecondition, Message: "Bạn đã nhập mã giới thiệu trước đó"},
 		grpcx.Rule{Target: referral.ErrNotEligible, Code: codes.FailedPrecondition, Message: "Chỉ tài khoản mới chưa có đơn hàng hoàn tất mới được nhập mã giới thiệu"},
 		grpcx.Rule{Target: referral.ErrReferrerCapped, Code: codes.FailedPrecondition, Message: "Mã giới thiệu này đã đạt giới hạn phần thưởng"},
+		grpcx.Rule{Target: referral.ErrEmptyRewardID, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: referral.ErrInvalidStatus, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: referral.ErrInvalidResolution, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: referral.ErrInvalidNote, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: referral.ErrRewardNotFound, Code: codes.NotFound},
+		grpcx.Rule{Target: referral.ErrRewardNotHeld, Code: codes.FailedPrecondition},
 	)
 	if err != nil {
 		return nil, err

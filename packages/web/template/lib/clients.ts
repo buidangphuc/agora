@@ -13,6 +13,7 @@ import {
   CartService,
   OrderService,
 } from "@fe-platform/contract/platform/order/v1/order_connect";
+import { PaymentService } from "@fe-platform/contract/platform/payment/v1/payment_connect";
 import { SearchService } from "@fe-platform/contract/platform/search/v1/search_connect";
 import {
   type GatewayTransportOptions,
@@ -24,6 +25,7 @@ const SERVICES = {
   search: SearchService,
   cart: CartService,
   order: OrderService,
+  payment: PaymentService,
   auth: AuthService,
   session: SessionService,
   address: AddressService,

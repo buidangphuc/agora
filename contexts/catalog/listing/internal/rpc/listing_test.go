@@ -309,8 +309,8 @@ func TestListMyListingsShowsHeldWithReason(t *testing.T) {
 	if l.GetStatus() != listingv1.ListingStatus_LISTING_STATUS_HELD {
 		t.Errorf("status = %v, want HELD", l.GetStatus())
 	}
-	if got := l.GetModeration().GetReasonCode(); got != "seller_enforcement" {
-		t.Errorf("reason = %q, want seller_enforcement", got)
+	if got := l.GetModeration().GetReason(); got != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT {
+		t.Errorf("reason = %s, want SELLER_ENFORCEMENT", got)
 	}
 }
 

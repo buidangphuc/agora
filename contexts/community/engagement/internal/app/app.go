@@ -86,6 +86,12 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 	}
 	stack.Push(func(context.Context) error { return orderClient.Close() })
 
+	profiles, err := upstream.NewProfileClient(s.Upstream.IdentityAddr, logger)
+	if err != nil {
+		return err
+	}
+	stack.Push(func(context.Context) error { return profiles.Close() })
+
 	auditConn, err := auditx.Dial(sdkconfig.Audit{Addr: s.Upstream.AuditAddr}, "service-"+serviceName, "audit.write")
 	if err != nil {
 		return fmt.Errorf("audit: %w", err)
@@ -128,6 +134,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		engagement.NewReportService(reportRepo, gate, logger),
 		orderClient,
 		orderClient,
+		profiles,
 		logger,
 	)
 	if err != nil {

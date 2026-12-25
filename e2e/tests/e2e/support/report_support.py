@@ -29,7 +29,12 @@ def create_report(
         _token(actor),
         ENGAGEMENT,
         "CreateReport",
-        {"targetType": LISTING_TYPE, "targetId": listing_id, "reasonCode": reason, "note": note},
+        {
+            "targetType": LISTING_TYPE,
+            "targetId": listing_id,
+            "reason": f"MODERATION_REASON_{reason.upper()}",
+            "note": note,
+        },
     )
 
 

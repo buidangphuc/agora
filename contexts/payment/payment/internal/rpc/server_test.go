@@ -30,12 +30,13 @@ func setupTestServer(t *testing.T) (paymentv1.PaymentServiceClient, *mockOrderCl
 	mockOrder := &mockOrderClient{
 		orders: map[string]*orderv1.Order{
 			"order-123": {
-				Id:          "order-123",
-				BuyerId:     "user-1",
-				SellerId:    "seller-1",
-				TotalAmount: 250000,
-				Currency:    "VND",
-				Status:      orderv1.OrderStatus_ORDER_STATUS_PENDING,
+				Id:            "order-123",
+				BuyerId:       "user-1",
+				SellerId:      "seller-1",
+				TotalAmount:   250000,
+				Currency:      "VND",
+				Status:        orderv1.OrderStatus_ORDER_STATUS_PENDING,
+				PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
 			},
 			"order-completed": {
 				Id:          "order-completed",

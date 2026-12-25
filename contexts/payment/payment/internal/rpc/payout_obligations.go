@@ -27,5 +27,6 @@ func (h *Handler) GetPayoutObligations(ctx context.Context, req *paymentv1.GetPa
 		AvailableBalance: o.Available,
 		HeldBalance:      o.Held,
 		PendingPayouts:   o.Pending,
+		DebtBalance:      o.Debt,
 	}, nil
 }

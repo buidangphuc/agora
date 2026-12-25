@@ -44,6 +44,7 @@ func TestTrustContract_ScreenMessagesHaveFixedNumbers(t *testing.T) {
 	})
 	tcShape(t, fd, "ScreenListingResponse", map[string]string{
 		"verdict": "1 enum:platform.ai.v1.ScreenVerdict", "labels": "2 repeated string", "backend": "3 string",
+		"reasons": "4 repeated enum:platform.listing.v1.ModerationReason", "unreadable": "5 bool",
 	})
 }
 
@@ -51,10 +52,14 @@ func TestTrustContract_ScreenMessagesHaveFixedNumbers(t *testing.T) {
 func TestTrustContract_ScreenResponseRoundTrips(t *testing.T) {
 	fd, _ := tcFile(t, aiProto)
 	resp := tcMsg(t, fd, "ScreenListingResponse")
-	m := tcNew(t, resp, "verdict", 2, "labels", []string{"weapon", "keyword:x"}, "backend", "mock")
+	m := tcNew(t, resp, "verdict", 2, "backend", "mock")
+	m.Set(tcFld(t, resp, "unreadable"), protoreflect.ValueOfBool(true))
+	for _, reason := range []protoreflect.EnumNumber{1, 2} {
+		m.Mutable(tcFld(t, resp, "reasons")).List().Append(protoreflect.ValueOfEnum(reason))
+	}
 	got := tcRoundEqual(t, m)
-	if got.Get(tcFld(t, resp, "verdict")).Enum() != 2 || got.Get(tcFld(t, resp, "labels")).List().Len() != 2 ||
-		got.Get(tcFld(t, resp, "backend")).String() != "mock" {
+	if got.Get(tcFld(t, resp, "verdict")).Enum() != 2 || got.Get(tcFld(t, resp, "reasons")).List().Len() != 2 ||
+		got.Get(tcFld(t, resp, "backend")).String() != "mock" || !got.Get(tcFld(t, resp, "unreadable")).Bool() {
 		t.Errorf("response fields changed in round trip")
 	}
 	req := tcMsg(t, fd, "ScreenListingRequest")

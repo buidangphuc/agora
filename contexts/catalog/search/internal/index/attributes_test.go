@@ -3,8 +3,11 @@ package index_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
+
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
@@ -56,7 +59,7 @@ func TestSearch_SkuFiltersShareOneNestedClause(t *testing.T) {
 
 // A malformed group or value cannot become a field name: it matches nothing.
 func TestSearch_MalformedAttrFilterMatchesNothing(t *testing.T) {
-	for k, v := range map[string]string{"tag.Bad Group": "x", "sku.color": "Xanh Navy", "tag.color": ""} {
+	for k, v := range map[string]string{"tag.Bad Group": "x", "sku.color": "Xanh Navy", "tag.color": "", "sku.size": "l,size-l"} {
 		raw, _ := json.Marshal(searchBody(t, map[string]string{k: v}))
 		if !strings.Contains(string(raw), `"match_none"`) {
 			t.Errorf("%s=%q: want match_none, got %s", k, v, raw)
@@ -83,7 +86,7 @@ func TestSearch_DynamicFacetsParsedPerGroup(t *testing.T) {
 	      {"key": "feature:chong-nuoc=Chống nước", "doc_count": 2}]},
 	    "sku_labels": {"buckets": [
 	      {"key": "color:xanh-navy=Màu Xanh Navy", "doc_count": 2},
-	      {"key": "color:den=", "doc_count": 1}]}
+	      {"key": "capacity:512gb=512GB", "doc_count": 1}]}
 	  }
 	}`
 	idx := fakeOpenSearch(t, 200, resp, &captured)
@@ -96,14 +99,39 @@ func TestSearch_DynamicFacetsParsedPerGroup(t *testing.T) {
 		{Group: "feature", Buckets: []index.FacetBucket{{Key: "chong-nuoc", Label: "Chống nước", Count: 2}}},
 	}
 	wantSkus := []index.AttributeFacet{
-		{Group: "color", Buckets: []index.FacetBucket{{Key: "xanh-navy", Label: "Màu Xanh Navy", Count: 2}, {Key: "den", Count: 1}}},
-		{Group: "capacity", Buckets: []index.FacetBucket{{Key: "512gb", Count: 2}}}, // listings, not variants
+		{Group: "color", Buckets: []index.FacetBucket{{Key: "xanh-navy", Label: "Xanh navy", Count: 2}, {Key: "den", Label: "Đen", Count: 1}}},
+		{Group: "capacity", Buckets: []index.FacetBucket{{Key: "512gb", Label: "512GB", Count: 2}}}, // listings, not variants
 	}
 	if got, _ := json.Marshal(res.Facets.Tags); string(got) != mustJSON(wantTags) {
 		t.Errorf("tags = %s, want %s", got, mustJSON(wantTags))
 	}
 	if got, _ := json.Marshal(res.Facets.SKUs); string(got) != mustJSON(wantSkus) {
 		t.Errorf("skus = %s, want %s", got, mustJSON(wantSkus))
+	}
+}
+
+func TestClosedGroupsReturnEveryValue(t *testing.T) {
+	var colors []string
+	for _, s := range variantoptions.List().Groups[0].Sets {
+		for _, v := range s.Values {
+			colors = append(colors, v.Slug)
+		}
+	}
+	buckets := []string{}
+	for _, slug := range colors[:20] {
+		buckets = append(buckets, fmt.Sprintf(`{"key": "color:%s", "listings": {"doc_count": 1}}`, slug))
+	}
+	for i := range 20 {
+		buckets = append(buckets, fmt.Sprintf(`{"key": "material:m%d", "listings": {"doc_count": 1}}`, i))
+	}
+	var captured capturedRequest
+	idx := fakeOpenSearch(t, 200, `{"hits":{"hits":[]},"aggregations":{"sku_facets":{"available":{"attrs":{"buckets":[`+strings.Join(buckets, ",")+`]}}}}}`, &captured)
+	res, err := idx.Search(context.Background(), "", nil, "", 0, 0, 0, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, m := len(res.Facets.SKUs[0].Buckets), len(res.Facets.SKUs[1].Buckets); c != 20 || m != 12 {
+		t.Errorf("colours = %d and materials = %d, want 20 and 12", c, m)
 	}
 }
 

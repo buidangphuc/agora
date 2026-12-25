@@ -8,11 +8,10 @@ owns the listing, and a COD order.
 
 from __future__ import annotations
 
-import uuid
-
 import httpx
 from pytest_bdd import given, parsers, then, when
 
+from src.utils import data as fake
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -57,7 +56,7 @@ def buyer_with_order(world: World) -> None:
 
 @given("a second buyer who did not place the order")
 def second_buyer(world: World) -> None:
-    username = f"e2e_buyer_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     world.state.extra["stranger_token"] = world.service_factory.auth.register(
         username, PASSWORD, role="buyer"
     )

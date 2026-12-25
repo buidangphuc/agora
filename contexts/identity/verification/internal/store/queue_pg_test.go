@@ -25,7 +25,7 @@ func TestLatestStatusesOfSeveralUsers_Postgres(t *testing.T) {
 	} {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at)
-			VALUES ($1, $2, 'id_card', 'ref', $3, $4)`, s.id, s.user, string(s.status), s.at); err != nil {
+			VALUES ($1, $2, 'national_id', 'ref', $3, $4)`, s.id, s.user, string(s.status), s.at); err != nil {
 			t.Fatal(err)
 		}
 	}

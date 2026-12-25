@@ -44,7 +44,7 @@ func TestCreateLabelerShape(t *testing.T) {
 	if m.IsStreamingClient() || m.IsStreamingServer() {
 		t.Errorf("CreateLabeler must be unary")
 	}
-	tcShape(t, fd, "CreateLabelerRequest", map[string]string{"username": "1 string"})
+	tcShape(t, fd, "CreateLabelerRequest", map[string]string{"identifier": "2 string"})
 	tcShape(t, fd, "CreateLabelerResponse", map[string]string{"user_id": "1 string", "one_time_password": "2 string"})
 }
 
@@ -59,8 +59,7 @@ func TestCreateLabelerDocumented(t *testing.T) {
 		"UNAVAILABLE",
 		"ALREADY_EXISTS",
 		"INVALID_ARGUMENT",
-		"3..64",
-		"[a-z0-9._-]",
+		"a phone number or an email address",
 		"labeler.create",
 	)
 }
@@ -81,7 +80,7 @@ func TestCreateLabelerRequestHasNoPassword(t *testing.T) {
 		}
 	}
 	if md.Fields().Len() != 1 {
-		t.Errorf("CreateLabelerRequest has %d fields, want exactly 1 (username)", md.Fields().Len())
+		t.Errorf("CreateLabelerRequest has %d fields, want exactly 1 (identifier)", md.Fields().Len())
 	}
 }
 
@@ -99,7 +98,7 @@ func TestAuthResultMustChangePassword(t *testing.T) {
 	if f.Number() <= 5 {
 		t.Errorf("must_change_password number = %d, want a new number above the existing 1..5", f.Number())
 	}
-	existing := map[string]protoreflect.FieldNumber{"token": 1, "principal": 2, "username": 3, "refresh_token": 4, "refresh_expires_at": 5}
+	existing := map[string]protoreflect.FieldNumber{"token": 1, "principal": 2, "refresh_token": 4, "refresh_expires_at": 5}
 	for name, num := range existing {
 		g := md.Fields().ByName(protoreflect.Name(name))
 		if g == nil || g.Number() != num {
@@ -156,8 +155,8 @@ func TestAuditCatalogueHasLabelerCreate(t *testing.T) {
 		t.Fatalf("harness: read audit.proto: %v", err)
 	}
 	s := string(b)
-	if !strings.Contains(s, "Action catalogue (30)") {
-		t.Errorf("audit.proto lacks heading 'Action catalogue (30)'")
+	if !strings.Contains(s, "Action catalogue (34)") {
+		t.Errorf("audit.proto lacks heading 'Action catalogue (34)'")
 	}
 	if strings.Contains(s, "Action catalogue (28)") {
 		t.Errorf("audit.proto still has heading 'Action catalogue (28)'")

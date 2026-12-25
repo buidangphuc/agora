@@ -45,7 +45,7 @@ async function signIn(scopes: string[], mustChangePassword: boolean) {
     },
   });
   const fd = new FormData();
-  fd.set("username", "lan.01");
+  fd.set("identifier", "lan@example.com");
   fd.set("password", "one-time-pw");
   await expect(loginAction({ ok: false }, fd)).rejects.toThrow("NEXT_REDIRECT");
   vi.mocked(redirect).mockClear();

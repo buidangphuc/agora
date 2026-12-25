@@ -31,6 +31,17 @@ func (d Domain) Validate() error {
 	return nil
 }
 
+type Identity struct {
+	Addr string `env:"UPSTREAM_IDENTITY_ADDR"`
+}
+
+func (i Identity) Validate() error {
+	if i.Addr == "" {
+		return errors.New("UPSTREAM_IDENTITY_ADDR is required")
+	}
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -39,6 +50,7 @@ type Settings struct {
 	Outbox   sdkconfig.Outbox
 	Events   Events
 	Domain   Domain
+	Identity Identity
 	OTel     OTel
 }
 

@@ -47,8 +47,9 @@ func (w *Writer) WriteEngagementFacts(ctx context.Context, batch []*warehouse.En
 		if r.Fact == warehouse.FactReviewCreated {
 			rating = int64(r.Rating)
 		}
-		var reviewID any // set on review_created and review_hidden only
-		if r.Fact == warehouse.FactReviewCreated || r.Fact == warehouse.FactReviewHidden {
+		var reviewID any // set on review facts only
+		switch r.Fact {
+		case warehouse.FactReviewCreated, warehouse.FactReviewHidden, warehouse.FactReviewUnhidden:
 			reviewID = nullIfEmpty(r.ReviewID)
 		}
 		if _, err := stmt.ExecContext(ctx,
@@ -71,10 +72,11 @@ func buildInsertOrderFactsSQL() string {
 	for i, c := range warehouse.OrderFactsSchema {
 		types[i] = c.DuckDBType
 	}
-	return buildIdempotentInsert(warehouse.OrderFactsTableName, warehouse.OrderFactsColumnNames(), types)
+	return buildInsert(warehouse.OrderFactsTableName, warehouse.OrderFactsColumnNames(), types)
 }
 
-// WriteOrderFacts appends a batch of order line items in one transaction.
+// WriteOrderFacts appends a batch of order line items in one transaction,
+// idempotent on event_id.
 func (w *Writer) WriteOrderFacts(ctx context.Context, batch []*warehouse.OrderFactRecord) error {
 	if len(batch) == 0 {
 		return nil
@@ -100,7 +102,13 @@ func (w *Writer) WriteOrderFacts(ctx context.Context, batch []*warehouse.OrderFa
 		return err
 	}
 
-	for _, r := range batch {
+	fresh, err := newRows(ctx, tx, warehouse.OrderFactsTableName, batch, func(r *warehouse.OrderFactRecord) string { return r.EventID })
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+
+	for _, r := range fresh {
 		buyer := r.BuyerID
 		if pseudo, ok := erased[buyer]; ok {
 			buyer = pseudo
@@ -123,7 +131,6 @@ func (w *Writer) WriteOrderFacts(ctx context.Context, batch []*warehouse.OrderFa
 			nullIfEmpty(buyer),
 			r.LineAmount,
 			r.RecordedAt,
-			r.EventID, // NOT EXISTS dedupe key
 		); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("insert order fact row %s: %w", r.EventID, err)

@@ -153,17 +153,17 @@ func TestIdentityConsumerUnchangedByErasure(t *testing.T) {
 }
 
 func TestErasureOnlyFromIdentityEvents(t *testing.T) {
-	// PRO-9: a UserErased envelope produced to promotion.events drives nothing
+	// PRO-9: a UserErased envelope produced to listing.events drives nothing
 	e := newEnv(t)
 	seedOwnedVoucher(t, e, "v-a", "NU-A", "A")
 	seedOwnedVoucher(t, e, "v-b", "NU-B", "B")
 	brokers := testkit.Redpanda(t)
 	runConsumer(t, brokers, "promotion.erasure.only-identity", identityTopic, identityDLQ, consumer.NewErasureHandler(e.pool, e.cfg))
 
-	testkit.Produce(t, brokers, "promotion.events", "B", erasedRecord(t, "forged-b", "B").Value)
+	testkit.Produce(t, brokers, "listing.events", "B", erasedRecord(t, "forged-b", "B").Value)
 	testkit.Produce(t, brokers, identityTopic, "A", erasedRecord(t, "real-a", "A").Value)
 	testkit.Eventually(t, dlqWait, func() bool { return !voucherActive(t, e, "v-a") })
 	if !voucherActive(t, e, "v-b") {
-		t.Fatal("PRO-9 an envelope on promotion.events erased a user")
+		t.Fatal("PRO-9 an envelope on listing.events erased a user")
 	}
 }

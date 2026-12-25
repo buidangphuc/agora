@@ -105,6 +105,7 @@ function state(raw: Record<string, string | string[]>): SearchState {
 afterEach(endBeaconCapture);
 
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.clearAllMocks();
   loadCategories.mockResolvedValue(cats);
   loadSponsored.mockResolvedValue([]);

@@ -1,4 +1,8 @@
 import { Code, ConnectError, createPromiseClient } from "@connectrpc/connect";
+import {
+  KycDocumentType,
+  KycRejectReason,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
@@ -35,7 +39,7 @@ describe("seller verification gateway module", () => {
       getVerificationStatus: vi.fn().mockResolvedValue({
         status: VerificationStatus.NOT_SUBMITTED,
         badge: false,
-        rejectReasonCode: "",
+        rejectReason: KycRejectReason.UNSPECIFIED,
       }),
     });
     const view = await getVerificationStatus("u1");
@@ -49,13 +53,13 @@ describe("seller verification gateway module", () => {
       getVerificationStatus: vi.fn().mockResolvedValue({
         status: VerificationStatus.REJECTED,
         badge: false,
-        rejectReasonCode: "document_unreadable",
+        rejectReason: KycRejectReason.DOCUMENT_UNREADABLE,
       }),
     });
     const view = await getVerificationStatus("u1");
     expect(view).toMatchObject({
       status: VerificationStatus.REJECTED,
-      rejectReasonCode: "document_unreadable",
+      rejectReason: KycRejectReason.DOCUMENT_UNREADABLE,
     });
   });
 
@@ -90,10 +94,10 @@ describe("seller verification gateway module", () => {
         .fn()
         .mockResolvedValue({ id: "s1", status: VerificationStatus.PENDING }),
     });
-    await submitKyc("national_id", "r1", ["r2", "r3"]);
+    await submitKyc(KycDocumentType.PASSPORT, "r1", ["r2", "r3"]);
     expect(rpc.submitKyc).toHaveBeenCalledTimes(1);
     expect(rpc.submitKyc).toHaveBeenCalledWith({
-      docType: "national_id",
+      documentType: KycDocumentType.PASSPORT,
       docRef: "r1",
       additionalDocRefs: ["r2", "r3"],
     });
@@ -105,7 +109,9 @@ describe("seller verification gateway module", () => {
         .fn()
         .mockRejectedValue(new ConnectError("no", Code.InvalidArgument)),
     });
-    await expect(submitKyc("national_id", "r1", [])).rejects.toMatchObject({
+    await expect(
+      submitKyc(KycDocumentType.PASSPORT, "r1", []),
+    ).rejects.toMatchObject({
       code: Code.InvalidArgument,
     });
   });

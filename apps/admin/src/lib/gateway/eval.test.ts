@@ -29,7 +29,7 @@ vi.mock("./session.js", () => ({
 //   listReviewItems(cursor) => { status: "ok"; items: { itemId, question, answer, cards, createdAt /* ISO */ }[];
 //     nextToken: string } | failure   (page_size 20, page_token = cursor)
 //   resolveReviewItem({ itemId, verdict, reason }) => { status: "ok" } | failure
-//   createLabeler({ username }) => { status: "ok"; userId; oneTimePassword } | failure
+//   createLabeler({ identifier }) => { status: "ok"; userId; oneTimePassword } | failure
 //   failure = { status: "unauthenticated"|"forbidden"|"not_found"|"failed_precondition"
 //     |"already_exists"|"unavailable" } | { status: "invalid"; field?: string }
 //   An InvalidArgument whose message is "<field>: <reason>" where <field> is a bare
@@ -163,29 +163,32 @@ describe("createLabeler gateway wrapper", () => {
         oneTimePassword: "abcDEF123_-xyz4567890A",
       }),
     });
-    const res = await createLabeler({ username: "lab.one" });
+    const res = await createLabeler({ identifier: "lab@example.com" });
     expect(res).toEqual({
       status: "ok",
       userId: "u9",
       oneTimePassword: "abcDEF123_-xyz4567890A",
     });
     expect(s.accountAdmin.createLabeler.mock.calls[0][0]).toMatchObject({
-      username: "lab.one",
+      identifier: "lab@example.com",
     });
   });
 
-  it("maps invalid argument naming username to a field error with no password (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
+  it("maps invalid argument naming identifier to a field error with no password (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
     stub({
-      createLabeler: reject(Code.InvalidArgument, "username: 3..64 chars"),
+      createLabeler: reject(
+        Code.InvalidArgument,
+        "identifier: not a phone number or an address",
+      ),
     });
-    const res = await createLabeler({ username: "x" });
-    expect(res).toEqual({ status: "invalid", field: "username" });
+    const res = await createLabeler({ identifier: "x" });
+    expect(res).toEqual({ status: "invalid", field: "identifier" });
     expect(JSON.stringify(res)).not.toMatch(/password/i);
   });
 
   it("maps unavailable to unavailable with no password (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
     stub({ createLabeler: reject(Code.Unavailable) });
-    const res = await createLabeler({ username: "lab.one" });
+    const res = await createLabeler({ identifier: "lab@example.com" });
     expect(res).toEqual({ status: "unavailable" });
   });
 
@@ -197,7 +200,9 @@ describe("createLabeler gateway wrapper", () => {
     "maps code %s to %s (Eval admin UI: A gateway field error or outage is shown without a password)",
     async (code, status) => {
       stub({ createLabeler: reject(code) });
-      expect(await createLabeler({ username: "lab.one" })).toEqual({ status });
+      expect(await createLabeler({ identifier: "lab@example.com" })).toEqual({
+        status,
+      });
     },
   );
 });

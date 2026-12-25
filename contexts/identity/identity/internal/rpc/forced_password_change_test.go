@@ -31,20 +31,20 @@ func newForcedEnv(t *testing.T) *forcedEnv {
 	svc := newSvc(t, users, sess)
 	h := rpc.NewAuthHandler(svc)
 	bg := context.Background()
-	if _, err := h.Register(bg, &identityv1.RegisterRequest{Username: "hashdonor", Password: forcedOTP, Role: "buyer"}); err != nil {
+	if _, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone("hashdonor"), Password: forcedOTP, Role: "buyer"}); err != nil {
 		t.Fatal(err)
 	}
-	donor, err := users.GetByUsername(bg, "hashdonor")
+	donor, err := users.GetByLogin(bg, storetest.Login("hashdonor"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := users.Create(bg, store.User{
-		ID: "lab-1", Username: "labeler.one", PasswordHash: donor.PasswordHash,
+		ID: "lab-1", Phone: storetest.Phone("labeler.one"), PasswordHash: donor.PasswordHash,
 		Roles: []string{"labeler"}, MustChangePassword: true, Status: store.StatusActive,
 	}); err != nil {
 		t.Fatal(err)
 	}
-	other, err := h.Register(bg, &identityv1.RegisterRequest{Username: "otheruser", Password: "otherpass1", Role: "buyer"})
+	other, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone("otheruser"), Password: "otherpass1", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func newForcedEnv(t *testing.T) *forcedEnv {
 
 func (e *forcedEnv) login(t *testing.T, name, pw string) (*identityv1.AuthResult, error) {
 	t.Helper()
-	r, err := e.h.Login(context.Background(), &identityv1.LoginRequest{Username: name, Password: pw})
+	r, err := e.h.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone(name), Password: pw})
 	return r.GetResult(), err
 }
 
@@ -225,10 +225,10 @@ func TestForcedChange_NormalAccountsNeverGetFlag(t *testing.T) { // scenario: No
 	h := rpc.NewAuthHandler(svc)
 	bg := context.Background()
 	for _, tc := range []struct{ name, role string }{{"buyer1", "buyer"}, {"seller1", "seller"}} {
-		if _, err := h.Register(bg, &identityv1.RegisterRequest{Username: tc.name, Password: "password123", Role: tc.role}); err != nil {
+		if _, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone(tc.name), Password: "password123", Role: tc.role}); err != nil {
 			t.Fatal(err)
 		}
-		r, err := h.Login(bg, &identityv1.LoginRequest{Username: tc.name, Password: "password123"})
+		r, err := h.Login(bg, &identityv1.LoginRequest{Identifier: storetest.Phone(tc.name), Password: "password123"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -239,10 +239,10 @@ func TestForcedChange_NormalAccountsNeverGetFlag(t *testing.T) { // scenario: No
 			t.Fatalf("%s: normal account must keep its scopes", tc.name)
 		}
 	}
-	if err := svc.EnsureAdmin(bg, "admin1", "adminpass1"); err != nil {
+	if err := svc.EnsureAdmin(bg, "admin1@example.com", "adminpass1"); err != nil {
 		t.Fatal(err)
 	}
-	r, err := h.Login(bg, &identityv1.LoginRequest{Username: "admin1", Password: "adminpass1"})
+	r, err := h.Login(bg, &identityv1.LoginRequest{Identifier: "admin1@example.com", Password: "adminpass1"})
 	if err != nil || r.GetResult().GetMustChangePassword() {
 		t.Fatalf("admin flag = %v err=%v", r.GetResult().GetMustChangePassword(), err)
 	}

@@ -57,7 +57,7 @@ func forEachHoldBackend(t *testing.T, fn func(t *testing.T, env flashHoldEnv)) {
 	t.Run("postgres", func(t *testing.T) {
 		pool := newTestPool(t)
 		fn(t, flashHoldEnv{
-			campaigns: store.NewPostgresFlashSaleRepository(pool, newOutbox(t, pool)),
+			campaigns: store.NewPostgresFlashSaleRepository(pool),
 			holds:     store.NewPostgresFlashHoldRepository(pool),
 		})
 	})
@@ -68,7 +68,7 @@ func (e flashHoldEnv) campaign(t *testing.T, stockCap, stockSold int64) store.Fl
 	c, err := e.campaigns.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l1", SalePrice: 90000, StockCap: stockCap, StockSold: stockSold,
 		StartsAt: holdT0.Add(-24 * time.Hour), EndsAt: holdT0.Add(24 * time.Hour * 365),
-	}, campaignEvent)
+	})
 	if err != nil {
 		t.Fatalf("create campaign: %v", err)
 	}
@@ -242,7 +242,7 @@ func TestFlashHoldRepoConcurrentCap(t *testing.T) {
 func TestPostgresFlashHoldConcurrentCap(t *testing.T) {
 	pool := newTestPool(t)
 	runConcurrentCap(t, flashHoldEnv{
-		campaigns: store.NewPostgresFlashSaleRepository(pool, newOutbox(t, pool)),
+		campaigns: store.NewPostgresFlashSaleRepository(pool),
 		holds:     store.NewPostgresFlashHoldRepository(pool),
 	})
 }

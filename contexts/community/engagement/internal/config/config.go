@@ -9,8 +9,9 @@ import (
 )
 
 type Upstream struct {
-	OrderAddr string `env:"UPSTREAM_ORDER_ADDR"`
-	AuditAddr string `env:"UPSTREAM_AUDIT_ADDR"`
+	OrderAddr    string `env:"UPSTREAM_ORDER_ADDR"`
+	AuditAddr    string `env:"UPSTREAM_AUDIT_ADDR"`
+	IdentityAddr string `env:"UPSTREAM_IDENTITY_ADDR"`
 }
 
 func (u Upstream) ResolveFor(sdkconfig.Runtime) error {
@@ -20,6 +21,9 @@ func (u Upstream) ResolveFor(sdkconfig.Runtime) error {
 	}
 	if strings.TrimSpace(u.AuditAddr) == "" {
 		errs = append(errs, errors.New("UPSTREAM_AUDIT_ADDR is required"))
+	}
+	if strings.TrimSpace(u.IdentityAddr) == "" {
+		errs = append(errs, errors.New("UPSTREAM_IDENTITY_ADDR is required"))
 	}
 	return errors.Join(errs...)
 }

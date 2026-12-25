@@ -41,7 +41,7 @@ func settingsRow(t *testing.T, name string) string {
 // Scenario: Removed packages are gone (README layout).
 func TestReadmeDescribesADR0016LayoutWithoutRemovedPackages_RemovedPackagesAreGone(t *testing.T) {
 	r := readmeText(t)
-	for _, p := range []string{"internal/app", "internal/config", "internal/store", "internal/events", "internal/upstream", "internal/listing", "internal/voucher", "internal/flashsale", "internal/subscription", "internal/sponsored", "internal/rpc"} {
+	for _, p := range []string{"internal/app", "internal/config", "internal/store", "internal/upstream", "internal/listing", "internal/voucher", "internal/flashsale", "internal/subscription", "internal/sponsored", "internal/rpc"} {
 		if !strings.Contains(r, p) {
 			t.Errorf("README must describe %s", p)
 		}
@@ -65,7 +65,7 @@ func TestReadmeSettingsDropRetiredKeys_EveryCitedTestNameExists(t *testing.T) {
 
 // Scenario: Every cited test name exists (README settings table lists the new keys).
 func TestReadmeSettingsListNewKeys_EveryCitedTestNameExists(t *testing.T) {
-	for _, name := range []string{"SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "FEATURE_FLAGS_EVAL_TIMEOUT", "OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "FLIPT_ADDR", "KAFKA_BROKERS", "GRPC_REFLECTION_ENABLED", "MAX_AD_BID", "MAX_AD_BUDGET", "PROMOTION_EVENTS_TOPIC"} {
+	for _, name := range []string{"SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "FEATURE_FLAGS_EVAL_TIMEOUT", "FLIPT_ADDR", "KAFKA_BROKERS", "GRPC_REFLECTION_ENABLED", "MAX_AD_BID", "MAX_AD_BUDGET"} {
 		settingsRow(t, name)
 	}
 	if !strings.Contains(strings.ToLower(settingsRow(t, "GRPC_REFLECTION_ENABLED")), "false") {
@@ -83,9 +83,9 @@ func TestReadmeMarksRequiredSettings_EveryCitedTestNameExists(t *testing.T) {
 }
 
 // Scenario: Removed packages are gone (README operations).
-func TestReadmeDocumentsMigrateOutboxHealthAndCheck_RemovedPackagesAreGone(t *testing.T) {
+func TestReadmeDocumentsMigrateHealthAndCheck_RemovedPackagesAreGone(t *testing.T) {
 	r := readmeText(t)
-	for _, s := range []string{"agora-growth-migrations", "0001_initial", "outbox", "`liveness`", "`postgres`", "make check", "voucher.admin_create"} {
+	for _, s := range []string{"agora-growth-migrations", "0001_initial", "`liveness`", "`postgres`", "make check", "voucher.admin_create"} {
 		if !strings.Contains(r, s) {
 			t.Errorf("README must mention %q", s)
 		}

@@ -152,3 +152,18 @@ async def test_session_jwt_is_refused_and_leaves_the_taxonomy_unchanged():
 
     assert (read.status_code, promote.status_code) == (401, 401)
     assert after.json()["tags"] == before.json()["tags"]
+
+
+@pytest.mark.parametrize("group", ["color", "size"])
+async def test_a_colour_or_size_tag_cannot_be_promoted(group):
+    async with api_client_for(_app()) as client:
+        before = await client.get(f"{BASE}/tags", headers=ADMIN)
+        response = await client.post(
+            f"{BASE}/tags/promote",
+            json={"tag_slugs": ["bluetooth-5-3"], "target_facet_group": group},
+            headers=ADMIN,
+        )
+        after = await client.get(f"{BASE}/tags", headers=ADMIN)
+
+    assert response.status_code == 422
+    assert after.json()["tags"] == before.json()["tags"]

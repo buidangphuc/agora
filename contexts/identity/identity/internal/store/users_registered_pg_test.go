@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -69,7 +71,7 @@ func TestCreateRegisteredWritesUserAndEventTogether(t *testing.T) {
 	ctx := context.Background()
 	var seen []store.Registration
 
-	out, err := e.users.CreateRegistered(ctx, store.User{ID: "u-reg-1", Username: "reg1", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12cd", registeredBuilder(&seen))
+	out, err := e.users.CreateRegistered(ctx, store.User{ID: "u-reg-1", Phone: storetest.Phone("reg1"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12cd", registeredBuilder(&seen))
 	if err != nil {
 		t.Fatalf("CreateRegistered: %v", err)
 	}
@@ -97,7 +99,7 @@ func TestCreateRegisteredWritesUserAndEventTogether(t *testing.T) {
 func TestCreateRegisteredEmptyCodeWritesEvent(t *testing.T) {
 	e := newRegEnv(t)
 	var seen []store.Registration
-	if _, err := e.users.CreateRegistered(context.Background(), store.User{ID: "u-reg-2", Username: "reg2", PasswordHash: "x", Roles: []string{"buyer"}}, "", registeredBuilder(&seen)); err != nil {
+	if _, err := e.users.CreateRegistered(context.Background(), store.User{ID: "u-reg-2", Phone: storetest.Phone("reg2"), PasswordHash: "x", Roles: []string{"buyer"}}, "", registeredBuilder(&seen)); err != nil {
 		t.Fatalf("CreateRegistered: %v", err)
 	}
 	if n := e.registeredRows(t, "u-reg-2"); n != 1 {
@@ -113,12 +115,12 @@ func TestCreateRegisteredDuplicateUsernameWritesNoEvent(t *testing.T) {
 	e := newRegEnv(t)
 	ctx := context.Background()
 	var seen []store.Registration
-	if _, err := e.users.CreateRegistered(ctx, store.User{ID: "u-dup-1", Username: "dupname", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12", registeredBuilder(&seen)); err != nil {
+	if _, err := e.users.CreateRegistered(ctx, store.User{ID: "u-dup-1", Phone: storetest.Phone("dupname"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12", registeredBuilder(&seen)); err != nil {
 		t.Fatalf("first: %v", err)
 	}
 	before := e.count(t, `SELECT count(*) FROM identity_outbox_events WHERE event_type=$1`, evUserRegistered)
 
-	_, err := e.users.CreateRegistered(ctx, store.User{ID: "u-dup-2", Username: "dupname", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12", registeredBuilder(&seen))
+	_, err := e.users.CreateRegistered(ctx, store.User{ID: "u-dup-2", Phone: storetest.Phone("dupname"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12", registeredBuilder(&seen))
 	if !errors.Is(err, store.ErrConflict) {
 		t.Fatalf("duplicate err = %v, want store.ErrConflict", err)
 	}
@@ -138,7 +140,7 @@ func TestCreateRegisteredEnqueueFailureRollsBackUser(t *testing.T) {
 	e := newRegEnv(t)
 	ctx := context.Background()
 	boom := errors.New("build event failed")
-	_, err := e.users.CreateRegistered(ctx, store.User{ID: "u-rb-1", Username: "rb1", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
+	_, err := e.users.CreateRegistered(ctx, store.User{ID: "u-rb-1", Phone: storetest.Phone("rb1"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
 		func(store.Registration) (store.OutboxRow, error) { return store.OutboxRow{}, boom })
 	if err == nil || errors.Is(err, store.ErrConflict) {
 		t.Fatalf("err = %v, want a non-conflict error", err)
@@ -152,7 +154,7 @@ func TestCreateRegisteredEnqueueFailureRollsBackUser(t *testing.T) {
 func TestCreateRegisteredOutboxInsertFailureRollsBackUser(t *testing.T) {
 	e := newRegEnv(t)
 	ctx := context.Background()
-	_, err := e.users.CreateRegistered(ctx, store.User{ID: "u-rb-2", Username: "rb2", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
+	_, err := e.users.CreateRegistered(ctx, store.User{ID: "u-rb-2", Phone: storetest.Phone("rb2"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
 		func(r store.Registration) (store.OutboxRow, error) {
 			return store.OutboxRow{EventID: "", AggregateID: r.UserID, EventType: evUserRegistered, Payload: nil}, nil
 		})
@@ -171,7 +173,7 @@ func TestCreateRegisteredOutboxInsertFailureRollsBackUser(t *testing.T) {
 func TestCreateSeedAdminWritesNoUserRegistered(t *testing.T) {
 	e := newRegEnv(t)
 	before := e.count(t, `SELECT count(*) FROM identity_outbox_events`)
-	if _, err := e.users.Create(context.Background(), store.User{ID: "u-seed-1", Username: "seedadmin", PasswordHash: "x", Roles: []string{"admin"}}); err != nil {
+	if _, err := e.users.Create(context.Background(), store.User{ID: "u-seed-1", Phone: storetest.Phone("seedadmin"), PasswordHash: "x", Roles: []string{"admin"}}); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	if after := e.count(t, `SELECT count(*) FROM identity_outbox_events`); after != before {

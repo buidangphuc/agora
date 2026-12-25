@@ -12,8 +12,8 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -33,14 +33,9 @@ func raceSvcOn(t *testing.T, db testkit.DB) (*voucher.Service, *pgxpool.Pool, st
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	ob, err := outbox.NewStore(pool, "promotion_outbox")
-	if err != nil {
-		t.Fatal(err)
-	}
-	vrepo := store.NewPostgresVoucherRepository(pool, ob)
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	rrepo := store.NewPostgresReservationRepository(pool)
-	noEvent := func(context.Context, store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }
-	return voucher.New(vrepo, rrepo, auditx.NewGate(discardAudit{}, nil), noEvent, nil), pool, vrepo
+	return voucher.New(vrepo, rrepo, auditx.NewGate(discardAudit{}, nil), nil), pool, vrepo
 }
 
 func TestPerUserLimitRace(t *testing.T) {
@@ -50,8 +45,6 @@ func TestPerUserLimitRace(t *testing.T) {
 	if _, err := vrepo.Create(ctx, store.Voucher{
 		Code: "RACE1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 100, PerUserLimit: 1,
 		Kind: store.VoucherKindStandard, Active: true, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, func(v store.Voucher) (outbox.Row, error) {
-		return outbox.Row{EventID: "ev-" + v.ID, AggregateType: "voucher", AggregateID: v.ID, EventType: "platform.promotion.v1.VoucherChanged", Payload: []byte("x"), Topic: "promotion.events"}, nil
 	}); err != nil {
 		t.Fatalf("create voucher: %v", err)
 	}
@@ -85,7 +78,7 @@ func TestPerUserLimitRace(t *testing.T) {
 		switch {
 		case o.res.Valid:
 			valid++
-		case o.res.Reason == "VOUCHER_PER_USER_LIMIT":
+		case o.res.Refusal == promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT:
 			limited++
 		default:
 			t.Fatalf("call %d: unexpected result %+v", i, o.res)
@@ -106,8 +99,6 @@ func seedRaceVoucher(t *testing.T, vrepo store.VoucherRepository, code string, q
 	v, err := vrepo.Create(t.Context(), store.Voucher{
 		Code: code, Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: quota, PerUserLimit: perUser,
 		Kind: store.VoucherKindStandard, Active: true, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, func(v store.Voucher) (outbox.Row, error) {
-		return outbox.Row{EventID: "ev-" + v.ID, AggregateType: "voucher", AggregateID: v.ID, EventType: "platform.promotion.v1.VoucherChanged", Payload: []byte("x"), Topic: "promotion.events"}, nil
 	})
 	if err != nil {
 		t.Fatalf("create voucher %s: %v", code, err)
@@ -157,7 +148,7 @@ func TestQuotaRaceAtReserve(t *testing.T) {
 		switch {
 		case o.res.Valid:
 			valid++
-		case o.res.Reason == "voucher quota exhausted":
+		case o.res.Refusal == promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED:
 			exhausted++
 		default:
 			t.Fatalf("call %d: unexpected result %+v", i, o.res)

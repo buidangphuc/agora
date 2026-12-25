@@ -361,7 +361,7 @@ func TestRunAppliesDuplicateUserErasedWithoutDeadLettering(t *testing.T) {
 	t.Cleanup(func() { _ = db.Close(context.Background()) })
 	for _, user := range []string{"u-1", "u-2"} {
 		for _, q := range []string{
-			`INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at) VALUES ('s-' || $1, $1, 'id_card', 'kyc/' || $1 || '/a', 'VERIFIED', now())`,
+			`INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at) VALUES ('s-' || $1, $1, 'national_id', 'kyc/' || $1 || '/a', 'VERIFIED', now())`,
 			`INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes) VALUES ('s-' || $1, 0, 'kyc/' || $1 || '/a', 'image/jpeg', 1)`,
 			`INSERT INTO kyc_upload_grants (object_key, user_id, content_type, size_bytes, issued_at, expires_at) VALUES ('kyc/' || $1 || '/b', $1, 'image/jpeg', 1, now(), now() + interval '15 minutes')`,
 		} {

@@ -1,5 +1,6 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { createRouterTransport } from "@connectrpc/connect";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -132,7 +133,7 @@ describe("vouchers over the generated contract", () => {
   it("previewVoucher maps a valid answer", async () => {
     await expect(previewVoucher(" SAVE10 ", 300000, "s1")).resolves.toEqual({
       valid: true,
-      reason: "",
+      refusal: VoucherRefusal.UNSPECIFIED,
       discountAmount: 30000,
       voucherId: "v1",
     });

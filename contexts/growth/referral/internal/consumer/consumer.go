@@ -103,7 +103,7 @@ func NewIdentityHandler(repo store.ReferralRepository, cfg Config) consume.Handl
 		err = repo.ApplyUserRegistered(ctx, store.UserRegisteredInput{
 			EventID:      env.GetEventId(),
 			UserID:       ev.GetUserId(),
-			ReferralCode: ev.GetReferralCode(),
+			ReferralCode: store.NormalizeCode(ev.GetReferralCode()),
 			RegisteredAt: timeOr(ev.GetRegisteredAt(), timeOr(env.GetOccurredAt(), now)),
 			At:           now,
 			LifetimeCap:  cfg.LifetimeCap,
@@ -152,6 +152,8 @@ func applyOrderCompleted(ctx context.Context, repo store.ReferralRepository, cfg
 		EventID:     env.GetEventId(),
 		OrderID:     ev.GetOrderId(),
 		BuyerID:     ev.GetBuyerId(),
+		SellerID:    ev.GetSellerId(),
+		OrderTotal:  ev.GetTotalAmount(),
 		CompletedAt: timeOr(ev.GetCompletedAt(), timeOr(env.GetOccurredAt(), now)),
 		ReleaseAt:   ev.GetReturnWindowEndsAt().AsTime(),
 		At:          now,

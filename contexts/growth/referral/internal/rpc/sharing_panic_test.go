@@ -20,7 +20,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 )
 
-type panicShareLinks struct{ good *sharelink.ShareLink }
+type panicShareLinks struct {
+	sharelink.Repository
+	good *sharelink.ShareLink
+}
 
 func (p panicShareLinks) Create(context.Context, *sharelink.ShareLink) (*sharelink.ShareLink, error) {
 	return nil, errors.New("unused")

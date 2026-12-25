@@ -1,3 +1,7 @@
+import {
+  WalletEntryStatus,
+  WalletTransactionType,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -30,13 +34,13 @@ vi.mock("@/features/seller/actions", () => ({
   requestPayoutAction: vi.fn(),
 }));
 
-function entry(id: string, type: string, amount: number) {
+function entry(id: string, type: WalletTransactionType, amount: number) {
   return {
     id,
     sellerId: "seller-1",
     type,
     amount,
-    status: "COMPLETED",
+    status: WalletEntryStatus.COMPLETED,
     createdAt: "01/11/2026",
   };
 }
@@ -57,21 +61,22 @@ describe("Wallet ledger type labels", () => {
     vi.mocked(getWalletBalance).mockResolvedValue(500000 as never);
   });
 
-  it("ledger rows show Vietnamese labels, fallback and dash", async () => {
+  it("ledger rows show Vietnamese types and statuses", async () => {
     vi.mocked(listLedgerEntries).mockResolvedValue([
-      entry("e1", "ORDER_SETTLEMENT", 310000),
-      entry("e2", "COMMISSION", -14000),
-      entry("e3", "FUTURE_TYPE", 1000),
-      entry("e4", "", 2000),
+      entry("e1", WalletTransactionType.ORDER_SETTLEMENT, 310000),
+      entry("e2", WalletTransactionType.COMMISSION, -14000),
+      entry("e3", 99 as WalletTransactionType, 1000),
+      entry("e4", WalletTransactionType.PLATFORM_VOUCHER_CLAWBACK, -2000),
     ] as never);
     await renderPage();
     expect(screen.getByText("Thanh toán đơn hàng")).toBeTruthy();
     expect(screen.getByText("Phí hoa hồng")).toBeTruthy();
     expect(screen.getByText("-₫14.000")).toBeTruthy();
     expect(screen.getByText("₫310.000")).toBeTruthy();
-    expect(screen.getByText("FUTURE_TYPE")).toBeTruthy();
-    expect(screen.queryByText("COMMISSION")).toBeNull();
-    expect(screen.queryByText("ORDER_SETTLEMENT")).toBeNull();
+    expect(screen.getByText("Không xác định")).toBeTruthy();
+    expect(screen.getByText("Thu hồi hỗ trợ mã giảm giá sàn")).toBeTruthy();
+    expect(screen.getAllByText("Hoàn tất")).toHaveLength(4);
+    expect(document.body.textContent).not.toMatch(/COMPLETED|COMMISSION/);
   });
 
   it("ledger error keeps the retry state", async () => {

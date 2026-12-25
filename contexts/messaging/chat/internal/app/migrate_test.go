@@ -72,6 +72,7 @@ func TestBootDoesNotMigrate(t *testing.T) {
 		"DATABASE_URL="+url,
 		"KAFKA_BROKERS=127.0.0.1:1",
 		"UPSTREAM_LISTING_ADDR=127.0.0.1:1",
+		"UPSTREAM_IDENTITY_ADDR=127.0.0.1:1",
 		"GRPC_HOST=127.0.0.1",
 		"GRPC_PORT="+strconv.Itoa(port),
 		"LOG_LEVEL=error",

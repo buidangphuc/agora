@@ -1,6 +1,6 @@
 from app.modules.business.listing_screen.ports import ScreenResult, ScreenVerdict
 
-MOCK_LABEL = "mock_marker"
+MOCK_REASON = "other"
 
 
 class MockScreenService:
@@ -19,5 +19,5 @@ class MockScreenService:
     ) -> ScreenResult:
         text = f"{title}\n{description}".casefold()
         if self._marker and self._marker in text:
-            return ScreenResult(ScreenVerdict.REVIEW, (MOCK_LABEL,), "mock")
+            return ScreenResult(ScreenVerdict.REVIEW, (MOCK_REASON,), "mock")
         return ScreenResult(ScreenVerdict.ALLOW, (), "mock")

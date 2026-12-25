@@ -17,7 +17,7 @@ data:
   SCHEDULE: "0 3 * * *"          # nightly 03:00 UTC (after featurestore at 02:15)
   # Governed training dataset (featurestore-datasets). The job refuses to start
   # (exit 2) when no dataset exists here; it never falls back to raw events.
-  DATASET_DIR: "/features/datasets/als_interactions/v3"
+  DATASET_DIR: "/features/datasets/als_interactions/v4"
   # Freshness guard (init container below): training is refused when the newest dataset
   # snapshot is older than this. 25 h accepts last night's dataset (24 h 45 min old) when the
   # featurestore refused tonight's run, so one refused night still renews the serving keys.

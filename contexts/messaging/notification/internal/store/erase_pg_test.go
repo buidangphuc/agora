@@ -51,7 +51,7 @@ func seedErase(t *testing.T) eraseFixture {
 		}
 	}
 	for _, u := range []string{eraseVictim, eraseBystander} {
-		if _, err := f.prefs.Upsert(ctx, u, &notificationv1.NotificationPrefs{TypeEnabled: map[string]bool{"NOTIFICATION_TYPE_ORDER": false}, DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_DAILY}); err != nil {
+		if _, err := f.prefs.Upsert(ctx, u, &notificationv1.NotificationPrefs{TypeEnabled: map[string]bool{"NOTIFICATION_TYPE_ORDER": false}}); err != nil {
 			t.Fatalf("seed prefs: %v", err)
 		}
 	}

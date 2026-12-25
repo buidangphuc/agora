@@ -54,7 +54,7 @@ func exportRepoOn(t testing.TB, pool *pgxpool.Pool) (*store.PostgresExportReposi
 }
 
 func seedExportUser(exec func(string, ...any), id string) {
-	exec(`INSERT INTO users (id, username, password_hash, roles, status_reason) VALUES ($1, $1, 'pw-hash-secret', '{buyer}', 'status-reason-secret')`, id)
+	exec(`INSERT INTO users (id, phone, password_hash, roles, status_reason) VALUES ($1, $1, 'pw-hash-secret', '{buyer}', 'status-reason-secret')`, id)
 }
 
 // Scenario: E1 Export lists every identity-held record of the caller
@@ -63,9 +63,9 @@ func TestExportStoreE1ListsAllRecordsNewestFirst(t *testing.T) {
 	seedExportUser(exec, "u-e1")
 	seedExportUser(exec, "u-other")
 	for i := 1; i <= 2; i++ {
-		exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ($1, 'u-e1', 'n', 'p', 's', 'c')`, fmt.Sprintf("a-e1-%d", i))
+		exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ($1, 'u-e1', 'n', 'p', 's', 79, '26740')`, fmt.Sprintf("a-e1-%d", i))
 	}
-	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ('a-other', 'u-other', 'n', 'p', 's', 'c')`)
+	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ('a-other', 'u-other', 'n', 'p', 's', 79, '26740')`)
 	exec(`INSERT INTO sessions (id, user_id, created_at, refresh_hash, prev_refresh_hash)
 		SELECT 's-e1-' || g, 'u-e1', $1::timestamptz + g * interval '1 minute', 'rt-secret-' || g, 'prev-secret-' || g FROM generate_series(1, 3) g`, exportEpoch)
 	exec(`INSERT INTO sessions (id, user_id) VALUES ('s-other', 'u-other')`)
@@ -80,7 +80,7 @@ func TestExportStoreE1ListsAllRecordsNewestFirst(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	if got.Account.UserID != "u-e1" || got.Account.Username != "u-e1" || got.Account.Status != store.StatusActive {
+	if got.Account.UserID != "u-e1" || got.Account.Phone != "u-e1" || got.Account.Status != store.StatusActive {
 		t.Fatalf("account = %+v", got.Account)
 	}
 	if len(got.Account.Roles) != 1 || got.Account.Roles[0] != "buyer" || got.Account.CreatedAt.IsZero() {
@@ -273,7 +273,7 @@ func TestExportStoreE13ErrorReturnsZeroExport(t *testing.T) {
 			pool, owner := latestPools(t)
 			repo, exec, _ := exportRepoOn(t, pool)
 			seedExportUser(exec, "u-e13")
-			exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ('a13', 'u-e13', 'n', 'p', 's', 'c')`)
+			exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ('a13', 'u-e13', 'n', 'p', 's', 79, '26740')`)
 			execAll(t, owner, breakIt)
 			got, err := repo.ExportUserData(context.Background(), "u-e13")
 			if err == nil {
@@ -289,7 +289,7 @@ func TestExportStoreE13ErrorReturnsZeroExport(t *testing.T) {
 // Scenario: E13 connectivity failure returns an error and no data
 func TestExportStoreE13ClosedPoolFails(t *testing.T) {
 	pool := latestPool(t)
-	execAll(t, pool, `INSERT INTO users (id, username, password_hash, roles) VALUES ('u-c', 'u-c', 'x', '{buyer}')`)
+	execAll(t, pool, `INSERT INTO users (id, phone, password_hash, roles) VALUES ('u-c', 'u-c', 'x', '{buyer}')`)
 	repo := store.NewPostgresExportRepository(pool)
 	pool.Close()
 	got, err := repo.ExportUserData(context.Background(), "u-c")
@@ -311,8 +311,8 @@ func TestExportStoreE13UnknownUserIsNotFound(t *testing.T) {
 func TestExportMyDataLatencyP95(t *testing.T) {
 	repo, exec, _ := newExportRepo(t)
 	seedExportUser(exec, "u-ref")
-	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, ward, district, city)
-		SELECT 'ref-a-' || g, 'u-ref', 'name', '0900000000', 'street', 'ward', 'district', 'city' FROM generate_series(1, 20) g`)
+	exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code)
+		SELECT 'ref-a-' || g, 'u-ref', 'name', '0900000000', 'street', 79, '26740' FROM generate_series(1, 20) g`)
 	exec(`INSERT INTO sessions (id, user_id, device, ip, created_at) SELECT 'ref-s-' || g, 'u-ref', 'dev', '10.0.0.1', $1::timestamptz + g * interval '1 second' FROM generate_series(1, 200) g`, exportEpoch)
 	seedLoginEvents(t, adapter(exec), "u-ref", 1000, 120)
 	exec(`INSERT INTO consents (user_id, purpose, granted, version, source) SELECT 'u-ref', 'analytics', g % 2 = 0, 'v' || g, 'banner' FROM generate_series(1, 12) g`)

@@ -69,7 +69,7 @@ func TestAppReleasesADueRewardWithinTwiceTheInterval(t *testing.T) {
 	}
 	complete := func(order, buyer string, windowEnd time.Time) {
 		testkit.Produce(t, brokers, "order.events", order, envelopeBytes(t, "ev-"+order, "platform.order.v1.OrderCompleted",
-			&orderv1.OrderCompleted{OrderId: order, BuyerId: buyer, SellerId: "s1", CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnd)}))
+			&orderv1.OrderCompleted{OrderId: order, BuyerId: buyer, SellerId: "s1", TotalAmount: 500000, CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnd)}))
 	}
 
 	register("bob")

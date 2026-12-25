@@ -206,8 +206,8 @@ features:
     entry_route: /search
     services: [search]
     acceptance:
-      - "When listings are classified with \"Màu Đen Nhám\", and a later event finds the classifier down"
-      - "Then the bucket `den-nham` has the label \"Màu Đen Nhám\" before and after that event"
+      - "When a variant has the colour `den-nham` and the classified capacity \"1 TB\", and a later event finds the classifier down"
+      - "Then the bucket `den-nham` has the label \"Đen nhám\" of the list and the bucket `1tb` the label \"1 TB\", before and after that event"
     tags: [typed-values]
     status: not-testable
     tests:
@@ -699,26 +699,22 @@ features:
         - "contexts/catalog/search/internal/index/tombstone_integration_test.go::TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: search.srm-a-newer-status-event-does-not-revive-a-deleted-listing
-    title: "A newer status event does not revive a deleted listing"
+  - id: search.srm-an-event-of-an-unknown-type-deletes-nothing
+    title: "An event of an unknown type deletes nothing"
     persona: buyer
     priority: P1
-    summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
+    summary: "An event of an unknown type deletes nothing (change drop-unproduced-listing-events)"
     entry_route: /search
-    services: [search, gateway, listing]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [search.v1.SearchListings]
+    services: [search]
     acceptance:
-      - "Given a listing deleted through the gateway"
-      - "When a `ListingStatusChanged` with status PUBLISHED and an `occurred_at` after the delete is published to `listing.events`"
-      - "Then after the search indexer has consumed past that event, `SearchListings` for its title does not return it"
+      - "Given a published listing in the read-model"
+      - "When an event of a type that `listing` does not send, for example `platform.listing.v1.ListingStatusChanged`, names that listing"
+      - "Then the event is acknowledged and the document does not change"
     tags: [buyer, search]
     status: not-testable
     tests:
-      integration:
-        - "contexts/catalog/search/internal/index/tombstone_integration_test.go::TestIT_Tombstone_PartialUpdateIsNoopAtAnyVersion"
+      unit:
+        - "contexts/catalog/search/internal/events/listing_tape_test.go::TestListingEventTape"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-a-stock-event-for-a-deleted-listing-is-ignored
@@ -1048,6 +1044,110 @@ features:
         - "contexts/catalog/search/internal/rpc/visibility_test.go::TestEffectiveFilters"
         - "contexts/catalog/search/internal/rpc/visibility_handler_test.go::TestSearchListings_VisibilityPolicy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: search.options.unknown-colour-or-size-is-refused
+    title: "Unknown Colour Or Size Is Refused"
+    persona: buyer
+    priority: P1
+    summary: "Unknown Colour Or Size Is Refused (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a buyer calls `SearchListings` with the filter `sku.color` = `do,mau-la` or `sku.size` = `size-l`"
+      - "Then the call fails with `invalid_argument` and no search is run"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/visibility_test.go::TestEffectiveFilters"
+    notes: "variant-options (tag-taxonomy-enrichment): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.a-chosen-colour-is-found-and-words-are-not
+    title: "A chosen colour is found and words are not"
+    persona: buyer
+    priority: P1
+    summary: "A chosen colour is found and words are not (change variant-options)"
+    entry_route: /search
+    services: [search, ai]
+    acceptance:
+      - "When a listing \"Đèn bàn trang trí\" with a variant of colour `do` is indexed"
+      - "Then the variant has the attribute `color:do`, and the document has no other `color` or `size` attribute or tag"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/variant_options_test.go::TestColourAndSizeComeFromTheOptions"
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_no_colour_or_size.py::test_words_never_give_a_colour_or_a_size"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.a-buyer-finds-a-pink-variant
+    title: "A buyer finds a pink variant and not a lamp whose name sounds like colours"
+    persona: buyer
+    priority: P1
+    summary: "A buyer finds a pink variant and not a lamp whose name sounds like colours (change variant-options)"
+    entry_route: /search
+    services: [buyer, gateway, search, listing, ai]
+    acceptance:
+      - "Given a shirt with a variant of colour `hong` and a lamp titled \"Đèn bàn trang trí\" whose variant has the custom colour \"Đen trắng\""
+      - "When a buyer searches for both and picks \"Hồng\" in the colour filter"
+      - "Then the filter offered no other colour, and the results show the shirt and not the lamp"
+    tags: [buyer, search]
+    status: automated
+    covered_by: search/variant_option_filters.feature::A buyer finds a pink variant and not a lamp whose name sounds like colours
+    notes: "A lower test misses the way of an option from the write through the event and the index to the filter of the page."
+
+  - id: search.options.custom-text-never-enters-the-filters
+    title: "Custom text and unknown values never enter the filters"
+    persona: buyer
+    priority: P1
+    summary: "Custom text and unknown values never enter the filters (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When an event has a variant with the custom colour \"Đỏ\" and another with a colour slug that is not on the list"
+      - "Then both variants are indexed without a `color` attribute"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/variant_options_test.go::TestColourAndSizeComeFromTheOptions"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.colour-and-size-without-the-classifier
+    title: "Colour and size do not depend on the classifier"
+    persona: buyer
+    priority: P1
+    summary: "Colour and size do not depend on the classifier (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a listing event with a new colour is indexed while the classifier answers an error"
+      - "Then the variant is found by the new colour and not by the old one, and keeps its stored attributes of the other groups"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/variant_options_test.go::TestOptionsAreIndexedWithoutTheClassifier"
+      integration:
+        - "contexts/catalog/search/internal/index/variant_options_integration_test.go::TestIT_Options_OutageKeepsOtherGroupsOnly"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.every-listed-value-can-be-offered
+    title: "Every listed value can be offered"
+    persona: buyer
+    priority: P1
+    summary: "Every listed value can be offered (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When the matched listings have in-stock variants in 20 different listed colours"
+      - "Then the `color` facet has 20 values"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/index/attributes_test.go::TestClosedGroupsReturnEveryValue"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.mls-dynamic-facets-in-response
     title: "Search Response Carries Dynamic Facets"
     persona: buyer
@@ -1666,30 +1766,6 @@ features:
         - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerSweepsPendingVectorsOnItsInterval"
       unit:
         - "contexts/catalog/search/internal/config/config_test.go::TestVectorSweepIntervalDefaultsAndRefusesInvalid"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: search.hrp-fine-grained-price-or-status-update-preserves-existing-embedding
-    title: "Fine-grained price or status update preserves existing embedding"
-    persona: seller
-    priority: P1
-    summary: "A ListingPricingChanged updates the price and leaves the vector alone."
-    entry_route: /search
-    services: [search, gateway, listing, modelserve]
-    preconditions:
-      login: seller
-    api:
-      exercised: [search.v1.SearchListings]
-    acceptance:
-      - "Given a published listing whose read-model document is embedded"
-      - "When a ListingPricingChanged with a new price and a newer occurred_at is published to listing.events"
-      - "Then the document shows the new price and the same embedding, still not vector_pending"
-    tags: [buyer, search, hybrid]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_PricingChangePreservesEmbedding"
-      unit:
-        - "contexts/catalog/search/internal/index/opensearch_test.go::TestPartialUpdate_NoUpsertUsesVersionGuardScript"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-replaying-listing-events-generates-dense-embeddings
@@ -3090,8 +3166,8 @@ features:
     entry_route: /platform.search.v1.SearchService/SearchListings
     services: [gateway, search]
     acceptance:
-      - "When the owner calls `RunSavedSearch`"
-      - "Then `model_version` equals `lexical@v1`, because the run uses the lexical index search"
+      - "When the handler has no retrieval engine and the owner calls `RunSavedSearch`"
+      - "Then `model_version` equals `lexical@v1`"
     tags: [search]
     status: not-testable
     tests:
@@ -3928,6 +4004,22 @@ features:
         - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockPrincipals"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.lsl-a-refused-caller-learns-nothing-about-the-request
+    title: "A refused caller learns nothing about the request"
+    persona: buyer
+    priority: P2
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When an anonymous caller calls `GetListingStock` with no ids"
+      - "Then the call fails with `unauthenticated`, not with `invalid_argument`"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockChecksTheCallerFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.lsl-the-gateway-does-not-expose-the-lookup
     title: "The gateway does not expose the lookup"
     persona: buyer
@@ -4256,3 +4348,141 @@ features:
       unit:
         - "contexts/catalog/search/internal/app/indexer_test.go::TestIndexerReadinessFollowsKafka"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: search.wa-a-buyer-who-types-without-accents-finds-an-accented-listing
+    title: "A buyer who types without accents finds an accented listing"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A buyer who types without accents finds an accented listing"
+    entry_route: /search
+    services: [buyer, gateway, search, listing]
+    acceptance:
+      - "Given a published listing whose title has Vietnamese accents"
+      - "When a buyer types that title without accents in the search bar and submits it"
+      - "Then the search bar suggests the title and the search page shows the listing"
+    tags: [search, buyer]
+    status: automated
+    covered_by: search/search_without_accents.feature::A buyer who types without accents finds an accented listing
+
+  - id: search.wa-the-letter-d-is-folded
+    title: "The letter đ is folded"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: The letter đ is folded"
+    entry_route: /platform.search.v1.SearchService/SearchListings
+    services: [gateway, search]
+    acceptance:
+      - "Given a published listing titled 'Áo đỏ'"
+      - "When a buyer searches for 'do'"
+      - "Then the listing is among the hits"
+    tags: [search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/accents_integration_test.go::TestIT_Search_MatchesWithoutAccents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-the-exact-word-ranks-before-a-word-of-another-tone
+    title: "The exact word ranks before a word of another tone"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: The exact word ranks before a word of another tone"
+    entry_route: /platform.search.v1.SearchService/SearchListings
+    services: [gateway, search]
+    acceptance:
+      - "Given published listings titled 'Bàn gỗ' and 'Bán gỗ'"
+      - "When a buyer searches for 'bàn', and then for 'bán'"
+      - "Then the first search returns 'Bàn gỗ' first and the second returns 'Bán gỗ' first"
+    tags: [search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/accents_integration_test.go::TestIT_Search_ExactAccentsRankFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-an-index-without-the-folded-fields-still-answers
+    title: "An index without the folded fields still answers"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: An index without the folded fields still answers"
+    entry_route: /platform.search.v1.SearchService/SearchListings
+    services: [gateway, search]
+    acceptance:
+      - "Given an index created before this change that holds a listing titled 'Điện thoại'"
+      - "When a buyer searches for 'điện thoại' and asks for suggestions for 'điện th'"
+      - "Then both return the listing and neither call fails"
+    tags: [search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/accents_integration_test.go::TestIT_Search_IndexWithoutFoldedFieldsKeepsWorking"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-a-saved-search-run-reports-the-mode-that-ran
+    title: "A saved search run reports the mode that ran"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A saved search run reports the mode that ran"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "When the owner calls `RunSavedSearch` for a saved query, with hybrid enabled and the embedding client configured"
+      - "Then `model_version` equals `hybrid@v1`"
+    tags: [search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionSavedSearchRunReportsTheModeThatRan"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-a-saved-search-returns-the-listings-of-the-search-page
+    title: "A saved search returns the listings of the search page"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A saved search returns the listings of the search page"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "Given a saved search with a query, a filter, a price range and `min_rating`, and hybrid enabled"
+      - "When the owner calls `RunSavedSearch`, and `SearchListings` with the same values"
+      - "Then both return the same listing ids in the same order, the same total and the same `model_version`"
+    tags: [search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestRunSavedSearchReturnsTheListingsOfTheSearchPage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-a-failed-search-of-a-saved-search-returns-an-error
+    title: "A failed search of a saved search returns an error"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A failed search of a saved search returns an error"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "When the index is unavailable and the owner calls `RunSavedSearch`"
+      - "Then the call returns the error status and no response body"
+    tags: [search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestRunSavedSearchFailedSearchReturnsNoResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-another-user-cannot-run-the-saved-search
+    title: "Another user cannot run the saved search"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: Another user cannot run the saved search"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "When a user calls `RunSavedSearch` for a saved search owned by another user"
+      - "Then the call fails with `NOT_FOUND` and no search runs"
+    tags: [search, security]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionSavedSearchOfAnotherUserReturnsNoRequestID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

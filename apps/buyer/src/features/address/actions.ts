@@ -22,9 +22,8 @@ function readAddressInput(formData: FormData): AddressInput {
     recipientName: String(formData.get("recipientName") ?? "").trim(),
     phone: String(formData.get("phone") ?? "").trim(),
     street: String(formData.get("street") ?? "").trim(),
-    ward: String(formData.get("ward") ?? "").trim(),
-    district: String(formData.get("district") ?? "").trim(),
-    city: String(formData.get("city") ?? "").trim(),
+    province: Number(formData.get("province")) || 0,
+    wardCode: String(formData.get("wardCode") ?? "").trim(),
     isDefault:
       formData.get("isDefault") === "on" ||
       formData.get("isDefault") === "true",
@@ -33,7 +32,11 @@ function readAddressInput(formData: FormData): AddressInput {
 
 function isComplete(input: AddressInput): boolean {
   return Boolean(
-    input.recipientName && input.phone && input.street && input.city,
+    input.recipientName &&
+      input.phone &&
+      input.street &&
+      input.province &&
+      input.wardCode,
   );
 }
 

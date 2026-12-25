@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
@@ -37,9 +36,8 @@ type FlashSaleCampaign struct {
 
 // FlashSaleRepository is the persistence seam for flash-sale campaigns.
 type FlashSaleRepository interface {
-	// Create inserts a campaign and its outbox row in one transaction. A blank ID is
-	// filled with a generated one before event is called with the stored campaign.
-	Create(ctx context.Context, c FlashSaleCampaign, event func(FlashSaleCampaign) (outbox.Row, error)) (FlashSaleCampaign, error)
+	// Create inserts a campaign. A blank ID is filled with a generated one.
+	Create(ctx context.Context, c FlashSaleCampaign) (FlashSaleCampaign, error)
 	// GetByID fetches a campaign by id (ErrCampaignNotFound on miss).
 	GetByID(ctx context.Context, id string) (FlashSaleCampaign, error)
 	// GetActiveByListing returns the campaign for a listing whose [starts_at,
@@ -56,12 +54,11 @@ type FlashSaleRepository interface {
 // PostgresFlashSaleRepository persists campaigns in promotion_db.
 type PostgresFlashSaleRepository struct {
 	pool            *pgxpool.Pool
-	outbox          *outbox.Store
 	tombstoneSecret string
 }
 
-func NewPostgresFlashSaleRepository(pool *pgxpool.Pool, ob *outbox.Store) *PostgresFlashSaleRepository {
-	return &PostgresFlashSaleRepository{pool: pool, outbox: ob}
+func NewPostgresFlashSaleRepository(pool *pgxpool.Pool) *PostgresFlashSaleRepository {
+	return &PostgresFlashSaleRepository{pool: pool}
 }
 
 func (r *PostgresFlashSaleRepository) WithTombstoneSecret(secret string) *PostgresFlashSaleRepository {
@@ -92,7 +89,7 @@ func scanCampaign(row pgx.Row, c *FlashSaleCampaign) error {
 	return nil
 }
 
-func (r *PostgresFlashSaleRepository) Create(ctx context.Context, c FlashSaleCampaign, event func(FlashSaleCampaign) (outbox.Row, error)) (FlashSaleCampaign, error) {
+func (r *PostgresFlashSaleRepository) Create(ctx context.Context, c FlashSaleCampaign) (FlashSaleCampaign, error) {
 	if c.ID == "" {
 		c.ID = NewID()
 	}
@@ -107,11 +104,7 @@ func (r *PostgresFlashSaleRepository) Create(ctx context.Context, c FlashSaleCam
 		); err != nil {
 			return fmt.Errorf("insert campaign: %w", err)
 		}
-		row, err := event(c)
-		if err != nil {
-			return err
-		}
-		return r.outbox.EnqueueTx(ctx, tx, row)
+		return nil
 	})
 	if err != nil {
 		return FlashSaleCampaign{}, err

@@ -7,6 +7,9 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { createKycUploadUrl, submitKyc } from "@/lib/gateway/verification";
 
+import type { KycDocumentType } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import { KYC_DOCUMENT_TYPES } from "@fe-platform/contract/views/kyc";
+
 import {
   KYC_ACCEPTED_TYPES,
   MAX_KYC_FILE_BYTES,
@@ -35,13 +38,15 @@ export async function createKycUploadUrlAction(
 }
 
 export async function submitKycAction(
-  docType: string,
+  documentType: KycDocumentType,
   docRefs: string[],
 ): Promise<ActionResult> {
+  if (!KYC_DOCUMENT_TYPES.includes(documentType))
+    return fail("Vui lòng chọn loại giấy tờ");
   if (docRefs.length === 0) return fail("Vui lòng chọn tệp để gửi");
   const [first, ...rest] = docRefs;
   try {
-    await submitKyc(docType, first, rest);
+    await submitKyc(documentType, first, rest);
   } catch (err: unknown) {
     if (
       err instanceof ConnectError &&

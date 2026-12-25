@@ -39,6 +39,7 @@ function row(
     spent: 0,
     impressions: 0,
     clicks: 0,
+    unbilledClicks: 0,
     status,
     statusText: TEXT[status],
     createdAt: "",
@@ -61,6 +62,7 @@ describe("AdCampaignTable", () => {
           row(AdCampaignStatus.ACTIVE, {
             spent: 1000,
             clicks: 1,
+            unbilledClicks: 0,
             impressions: 3,
           }),
         ]}

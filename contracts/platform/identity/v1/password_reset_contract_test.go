@@ -5,7 +5,7 @@ import "testing"
 // Scenario: Password reset contract: The answer to a request has no field
 func TestPasswordReset_AnswerIsEmpty(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
-	tcShape(t, fd, "RequestPasswordResetRequest", map[string]string{"username": "1 string"})
+	tcShape(t, fd, "RequestPasswordResetRequest", map[string]string{"identifier": "2 string"})
 	tcShape(t, fd, "RequestPasswordResetResponse", map[string]string{})
 	res := tcMsg(t, fd, "RequestPasswordResetResponse")
 	if !res.ReservedRanges().Has(1) || !res.ReservedRanges().Has(2) || !res.ReservedNames().Has("reset_token") || !res.ReservedNames().Has("expires_at") {

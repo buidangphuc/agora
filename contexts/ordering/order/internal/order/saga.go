@@ -248,7 +248,7 @@ func (s *OrderService) commitDomainReservations(ctx context.Context, reservation
 // or flash release stays PENDING for the sweep, but frees its idempotency key when
 // every owed release is recorded on it. It reads the durable reservation set and
 // runs on fresh background contexts, one per phase (AD3).
-func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, keyed bool, flash flashReleaseOutcome, voucherReservationIDs ...string) {
+func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, keyed, xuHeld bool, flash flashReleaseOutcome, voucherReservationIDs ...string) {
 	load, cancelLoad := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancelLoad()
 	all, err := s.sagaRepo.ListReservationsBySaga(load, sagaID)
@@ -268,6 +268,9 @@ func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, key
 		}
 	}
 	settled := s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs, never) == nil && flash.settled
+	if xuHeld && s.releaseCheckoutXu(bg, sagaID) != nil {
+		settled = false
+	}
 	end, cancelEnd := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancelEnd()
 	if !settled {
@@ -417,7 +420,7 @@ func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res stor
 //     so the sweep never races a cancel still releasing;
 //  3. settles checkout attempts still PENDING a full TTL after they started.
 //
-// The flash releases that Cancelled orders still owe are SweepOwedFlashReleases.
+// The flash releases that Cancelled orders still owe are SweepOwedReleases.
 //
 // A COMPLETED attempt's reservations (COMMITTED, live order) are never touched.
 // Release is idempotent on reservation_id, so the sweep is safe to repeat. It
@@ -490,7 +493,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 			if len(claimed) < len(holding) {
 				continue
 			}
-			settled := len(sg.VoucherHolds)+len(sg.FlashHolds) == 0
+			settled := len(sg.VoucherHolds)+len(sg.FlashHolds) == 0 && !sg.XuHeld
 			if !settled && !promotionDown {
 				err := s.releaseSagaHolds(ctx, sg)
 				settled, promotionDown = err == nil, isPromotionDown(err)
@@ -534,8 +537,17 @@ func (s *OrderService) releaseSagaHolds(ctx context.Context, sg store.Saga) erro
 	if isPromotionDown(voucherErr) {
 		return voucherErr
 	}
-	if err := s.releaseRecordedFlashHolds(ctx, sg.ID, sg.FlashHolds, isPromotionDown); err != nil {
-		return err
+	flashErr := s.releaseRecordedFlashHolds(ctx, sg.ID, sg.FlashHolds, isPromotionDown)
+	if isPromotionDown(flashErr) {
+		return flashErr
+	}
+	if sg.XuHeld {
+		if err := s.releaseCheckoutXu(ctx, sg.ID); err != nil {
+			return err
+		}
+	}
+	if flashErr != nil {
+		return flashErr
 	}
 	return voucherErr
 }

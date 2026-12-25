@@ -108,7 +108,6 @@ func identityRules() []docRule {
 		{name: "RedeemHandoffCode", kind: "rpc", contains: []string{"Public", "fixed UNAUTHENTICATED"}},
 		{name: "PeekHandoffCode", kind: "rpc", contains: []string{"read-only", "does not consume", "fixed UNAUTHENTICATED"}},
 		{name: "BecomeSeller", kind: "rpc", contains: []string{"Authenticated user"}},
-		{name: "UserRoleGranted", kind: "message", contains: []string{"identity.events", "keyed by user id"}},
 	}
 }
 
@@ -118,8 +117,8 @@ func catalogueProblems(src string, actions []string) []string {
 		return []string{"audit catalogue: WriteAuditEventRequest not found"}
 	}
 	var problems []string
-	if !strings.Contains(c, "Action catalogue (30)") {
-		problems = append(problems, "audit catalogue: header is not 'Action catalogue (30)'")
+	if !strings.Contains(c, "Action catalogue (34)") {
+		problems = append(problems, "audit catalogue: header is not 'Action catalogue (34)'")
 	}
 	for _, a := range actions {
 		if !strings.Contains(c, a) {
@@ -264,8 +263,8 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 			t.Error(p)
 		}
 		c, _ := leadingComment(audit, "message", "WriteAuditEventRequest")
-		if !strings.Contains(c, "Action catalogue (30)") {
-			t.Error("header does not read 'Action catalogue (30)'")
+		if !strings.Contains(c, "Action catalogue (34)") {
+			t.Error("header does not read 'Action catalogue (34)'")
 		}
 	})
 	t.Run("stale_header_is_rejected", func(t *testing.T) {
@@ -279,10 +278,10 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 func TestAuditCatalogueListsThePayoutResolve(t *testing.T) {
 	const action = "payment.resolve_payout"
 	audit := readSrc(t, auditPath)
-	for _, p := range catalogueProblems(audit, []string{action}) {
+	for _, p := range catalogueProblems(audit, []string{action, "return.cod_flag_resolve"}) {
 		t.Error(p)
 	}
-	lacking := "// Action catalogue (30):\n//   review.hide, payment.admin_refund\nmessage WriteAuditEventRequest {\n}\n"
+	lacking := "// Action catalogue (34):\n//   review.hide, payment.admin_refund\nmessage WriteAuditEventRequest {\n}\n"
 	if got := catalogueProblems(lacking, []string{action}); len(got) != 1 || !strings.Contains(got[0], action) {
 		t.Errorf("problems of a catalogue without %s = %v, want exactly that one", action, got)
 	}

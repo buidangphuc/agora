@@ -17,6 +17,7 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const (
@@ -103,7 +104,7 @@ func listingWire(l store.Listing) *listingv1.Listing {
 	for _, v := range l.Variants {
 		variants = append(variants, &listingv1.Variant{
 			Id: v.ID, ListingId: v.ListingID, Name: v.Name, Sku: v.SKU,
-			Price: v.Price, Stock: v.Stock, ImageUrl: v.ImageURL,
+			Price: v.Price, Stock: v.Stock, ImageUrl: v.ImageURL, Options: VariantOptionsWire(v.Options),
 		})
 	}
 	w := &listingv1.Listing{
@@ -112,7 +113,8 @@ func listingWire(l store.Listing) *listingv1.Listing {
 		ImageKeys: l.ImageKeys, CategoryId: l.CategoryID, Stock: l.Stock, Variants: variants,
 	}
 	if l.ModerationReasonCode != "" || !l.ModerationDecidedAt.IsZero() {
-		m := &listingv1.ModerationInfo{ReasonCode: l.ModerationReasonCode}
+		reason, _ := enumtext.Parse[listingv1.ModerationReason](l.ModerationReasonCode)
+		m := &listingv1.ModerationInfo{Reason: reason}
 		if !l.ModerationDecidedAt.IsZero() {
 			m.DecidedAt = timestamppb.New(l.ModerationDecidedAt)
 		}

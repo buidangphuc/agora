@@ -315,6 +315,9 @@ func TestEraserOpenObligationDefersErasure(t *testing.T) {
 		"wallet": {user: map[string]upstream.UserObligations{}, payout: map[string]upstream.PayoutObligations{
 			"u-blocked": {AvailableBalance: 5},
 		}},
+		"debt": {user: map[string]upstream.UserObligations{}, payout: map[string]upstream.PayoutObligations{
+			"u-blocked": {DebtBalance: 5},
+		}},
 		"payout": {user: map[string]upstream.UserObligations{}, payout: map[string]upstream.PayoutObligations{
 			"u-blocked": {PendingPayouts: 1},
 		}},

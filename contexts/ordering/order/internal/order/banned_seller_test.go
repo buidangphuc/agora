@@ -302,7 +302,7 @@ func TestBanPassLeavesPromotionToTheSweeps(t *testing.T) {
 	if v := r.promo.releases(); !slices.Equal(v, []string{voucher}) {
 		t.Fatalf("voucher releases = %v, want the hold of the unpaid order once", v)
 	}
-	if err := r.svc.SweepOwedFlashReleases(context.Background(), time.Now().Add(time.Hour)); err != nil {
+	if err := r.svc.SweepOwedReleases(context.Background(), time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if f := r.flash.releasedIDs(); len(f) != 1 || f[0] != order.FlashReservationID(voucher, "lst_1", "") {

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -51,7 +53,7 @@ func TestRegisterNamesTheRefusedField(t *testing.T) {
 }
 
 func TestRegisterNamesARefusedEmail(t *testing.T) {
-	_, err := newEmailEnv(t).auth.Register(context.Background(), &identityv1.RegisterRequest{Username: "erin", Password: "password123", Role: "buyer", Email: "no-address"})
+	_, err := newEmailEnv(t).auth.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("erin"), Password: "password123", Role: "buyer", Email: "no-address"})
 	if got := identityReasons(t, err); status.Code(err) != codes.InvalidArgument || !slices.Equal(got, []string{"EMAIL_INVALID"}) {
 		t.Errorf("err = %v with reasons %v, want InvalidArgument with EMAIL_INVALID", err, got)
 	}
@@ -67,6 +69,7 @@ func TestRequestAccountDeletionNamesEveryBlocker(t *testing.T) {
 		"seller order":   {user: upstream.UserObligations{OpenSellerOrders: 1}, want: []string{"OPEN_ORDERS"}},
 		"return":         {user: upstream.UserObligations{OpenReturns: 1}, want: []string{"OPEN_RETURNS"}},
 		"held balance":   {payout: upstream.PayoutObligations{HeldBalance: 5}, want: []string{"WALLET_BALANCE"}},
+		"wallet debt":    {payout: upstream.PayoutObligations{DebtBalance: 5}, want: []string{"WALLET_DEBT"}},
 		"pending payout": {payout: upstream.PayoutObligations{PendingPayouts: 1}, want: []string{"PENDING_PAYOUTS"}},
 		"all of them": {
 			user:   upstream.UserObligations{OpenBuyerOrders: 1, OpenReturns: 1},

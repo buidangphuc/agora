@@ -41,6 +41,8 @@ export function redactedRequestTarget(url: URL): string {
   return query ? `${url.pathname}?${query}` : url.pathname;
 }
 
-export function logAccess(req: NextRequest): void {
-  console.log(`${req.method} ${redactedRequestTarget(req.nextUrl)}`);
+export function logAccess(req: NextRequest, requestId: string): void {
+  console.log(
+    `${req.method} ${redactedRequestTarget(req.nextUrl)} request_id=${requestId}`,
+  );
 }

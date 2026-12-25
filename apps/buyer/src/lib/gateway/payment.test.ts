@@ -1,13 +1,22 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  MockPaymentOutcome,
+  PaymentAttemptStatus,
   PaymentMethod,
   PaymentRefundSource,
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
-import { createPayment, getPayment, processMockPayment } from "./payment.js";
+import {
+  completeMockPayment,
+  getPayment,
+  getPaymentAttempt,
+  listPaymentMethods,
+  startPayment,
+} from "./payment.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -15,13 +24,9 @@ vi.mock("./session.js", () => ({
   SESSION_COOKIE: "session",
 }));
 
-function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
-  const payment = {
-    createPayment: vi.fn(),
-    getPayment: vi.fn(),
-    processMockPayment: vi.fn(),
-    ...rpcs,
-  };
+function stubPayment<T extends Record<string, ReturnType<typeof vi.fn>>>(
+  payment: T,
+) {
   vi.mocked(makeClients).mockReturnValue({ payment } as never);
   return payment;
 }
@@ -43,33 +48,6 @@ const protoTx = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("payment gateway wrapper", () => {
-  it("createPayment maps request and returns tx + paymentUrl", async () => {
-    const payment = stubPayment({
-      createPayment: vi
-        .fn()
-        .mockResolvedValue({ transaction: protoTx, paymentUrl: "http://pay" }),
-    });
-    const res = await createPayment("o1", PaymentMethod.MOCK_MOMO);
-    expect(payment.createPayment).toHaveBeenCalledWith({
-      orderId: "o1",
-      method: PaymentMethod.MOCK_MOMO,
-    });
-    expect(res.paymentUrl).toBe("http://pay");
-    expect(res.transaction).toMatchObject({
-      id: "tx1",
-      amount: 120000,
-      methodText: "Ví điện tử MoMo (Demo)",
-      statusText: "Chờ thanh toán",
-    });
-  });
-
-  it("createPayment throws when no transaction is returned", async () => {
-    stubPayment({ createPayment: vi.fn().mockResolvedValue({}) });
-    await expect(createPayment("o1", PaymentMethod.COD)).rejects.toThrow(
-      "create payment failed",
-    );
-  });
-
   it("getPayment maps the refunded amount and the refunds", async () => {
     stubPayment({
       getPayment: vi.fn().mockResolvedValue({
@@ -112,19 +90,101 @@ describe("payment gateway wrapper", () => {
     await expect(getPayment("tx1")).resolves.toBeNull();
   });
 
-  it("processMockPayment forwards flags and returns success + message", async () => {
+  it("listPaymentMethods returns the methods of the server", async () => {
+    stubPayment({
+      listPaymentMethods: vi
+        .fn()
+        .mockResolvedValue({ methods: [PaymentMethod.COD] }),
+    });
+    await expect(listPaymentMethods()).resolves.toEqual([PaymentMethod.COD]);
+  });
+
+  it("listPaymentMethods returns null when the call fails", async () => {
+    stubPayment({
+      listPaymentMethods: vi.fn().mockRejectedValue(new Error("x")),
+    });
+    await expect(listPaymentMethods()).resolves.toBeNull();
+  });
+
+  const protoAttempt = {
+    id: "a1",
+    method: PaymentMethod.MOCK_MOMO,
+    amount: 420000n,
+    currency: "VND",
+    status: PaymentAttemptStatus.STARTED,
+    confirming: false,
+    items: [
+      {
+        transactionId: "tx1",
+        orderId: "o1",
+        amount: 420000n,
+        status: PaymentStatus.PENDING,
+      },
+    ],
+  };
+
+  it("startPayment sends the order ids and maps the attempt", async () => {
     const payment = stubPayment({
-      processMockPayment: vi.fn().mockResolvedValue({
-        transaction: protoTx,
-        success: true,
-        message: "ok",
+      startPayment: vi.fn().mockResolvedValue({
+        attempt: protoAttempt,
+        redirectUrl: "/checkout/pay/mock/a1",
       }),
     });
-    const res = await processMockPayment("tx1", true);
-    expect(payment.processMockPayment).toHaveBeenCalledWith({
-      transactionId: "tx1",
-      simulateSuccess: true,
+    await expect(startPayment(["o1"])).resolves.toEqual({
+      attempt: {
+        id: "a1",
+        status: PaymentAttemptStatus.STARTED,
+        methodText: "Ví điện tử MoMo (Demo)",
+        amount: 420000,
+        confirming: false,
+        items: [
+          { orderId: "o1", amount: 420000, status: PaymentStatus.PENDING },
+        ],
+      },
+      redirectUrl: "/checkout/pay/mock/a1",
     });
-    expect(res).toMatchObject({ success: true, message: "ok" });
+    expect(payment.startPayment).toHaveBeenCalledWith({ orderIds: ["o1"] });
+  });
+
+  it("startPayment has no attempt when nothing is left to pay", async () => {
+    stubPayment({
+      startPayment: vi.fn().mockResolvedValue({ redirectUrl: "" }),
+    });
+    await expect(startPayment(["o1"])).resolves.toEqual({
+      attempt: null,
+      redirectUrl: "",
+    });
+  });
+
+  it.each([Code.NotFound, Code.PermissionDenied])(
+    "getPaymentAttempt hides an attempt that is not the buyer's (%s)",
+    async (code) => {
+      stubPayment({
+        getPaymentAttempt: vi
+          .fn()
+          .mockRejectedValue(new ConnectError("x", code)),
+      });
+      await expect(getPaymentAttempt("a1")).resolves.toBeNull();
+    },
+  );
+
+  it("getPaymentAttempt reports an outage", async () => {
+    stubPayment({
+      getPaymentAttempt: vi
+        .fn()
+        .mockRejectedValue(new ConnectError("down", Code.Unavailable)),
+    });
+    await expect(getPaymentAttempt("a1")).rejects.toThrow("down");
+  });
+
+  it("completeMockPayment sends the outcome", async () => {
+    const payment = stubPayment({
+      completeMockPayment: vi.fn().mockResolvedValue({}),
+    });
+    await completeMockPayment("a1", MockPaymentOutcome.FAILURE);
+    expect(payment.completeMockPayment).toHaveBeenCalledWith({
+      attemptId: "a1",
+      outcome: MockPaymentOutcome.FAILURE,
+    });
   });
 });

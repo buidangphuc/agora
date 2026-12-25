@@ -22,8 +22,9 @@ func tlConsentList() string { return "repeated message:" + tlPriv + "ConsentReco
 func TestTrustLegal_RegisterRequestCarriesBothLegalVersions(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	tcShape(t, fd, "RegisterRequest", map[string]string{
-		"username": "1 string", "password": "2 string", "role": "3 string", "referral_code": "4 string",
+		"password": "2 string", "role": "3 string", "referral_code": "4 string",
 		"terms_version": "5 string", "privacy_version": "6 string", "email": "7 string",
+		"phone": "8 string", "display_name": "9 string",
 	})
 }
 
@@ -117,14 +118,14 @@ func TestTrustLegal_ExportMyDataResponseRoundTrips1MiB(t *testing.T) {
 // Scenario: Trust legal contract: Old readers skip the register versions
 func TestTrustLegal_OldReadersSkipRegisterVersions(t *testing.T) {
 	fd, files := tcFile(t, idProto)
-	m := tcNew(t, tcMsg(t, fd, "RegisterRequest"), "username", "bob", "password", "pw", "role", "buyer",
+	m := tcNew(t, tcMsg(t, fd, "RegisterRequest"), "password", "pw", "role", "buyer",
 		"referral_code", "ABC", "terms_version", "2026-11", "privacy_version", "2026-11")
 	old := tcOld(t, files, fd, func(p *descriptorpb.FileDescriptorProto) {
 		tcDropFields(p, "RegisterRequest", func(n int32) bool { return n <= 4 })
 	})
 	om := old.Messages().ByName("RegisterRequest")
 	got := tcParseWith(t, m, om)
-	for f, want := range map[string]string{"username": "bob", "password": "pw", "role": "buyer", "referral_code": "ABC"} {
+	for f, want := range map[string]string{"password": "pw", "role": "buyer", "referral_code": "ABC"} {
 		if got.Get(om.Fields().ByName(protoreflect.Name(f))).String() != want {
 			t.Errorf("old reader lost %s", f)
 		}
@@ -137,7 +138,7 @@ func TestTrustLegal_OldReadersParseUnknownStatusAsNumber(t *testing.T) {
 	if fd.Enums().ByName("UserStatus").Values().ByNumber(5) == nil {
 		t.Fatalf("UserStatus has no value 5")
 	}
-	m := tcNew(t, tcMsg(t, fd, "AdminUser"), "id", "u-1", "username", "bob", "status", 5)
+	m := tcNew(t, tcMsg(t, fd, "AdminUser"), "id", "u-1", "display_name", "Bob", "status", 5)
 	old := tcOld(t, files, fd, func(p *descriptorpb.FileDescriptorProto) {
 		tcDropEnumValues(p, "UserStatus", func(n int32) bool { return n <= 4 })
 	})
@@ -264,7 +265,7 @@ func TestTrustLegal_GetUserObligationsExistsWithFixedMessages(t *testing.T) {
 		"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus", "CancelOrder",
 		"ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
 		"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns", "CreateShipment",
-		"GetShipmentTracking", "HasCompletedOrder", "GetUserObligations"))
+		"GetShipmentTracking", "HasCompletedOrder", "GetUserObligations", "ListSellerCodFlags", "ResolveSellerCodFlag"))
 	tcShape(t, fd, "GetUserObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetUserObligationsResponse", map[string]string{
 		"open_buyer_orders": "1 int32", "open_seller_orders": "2 int32", "open_returns": "3 int32",
@@ -277,10 +278,12 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 	tcRPCs(t, fd, "PaymentService", tlRPCMap(
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
 		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
-		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts"))
+		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts", "ListPaymentMethods",
+		"StartPayment", "GetPaymentAttempt", "HandleProviderCallback", "CompleteMockPayment",
+		"ListProviderRefunds", "ResolveProviderRefund"))
 	tcShape(t, fd, "GetPayoutObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetPayoutObligationsResponse", map[string]string{
-		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32",
+		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32", "debt_balance": "4 int64",
 	})
 }
 
@@ -371,6 +374,7 @@ func TestTrustLegal_KycMessagesHaveFixedFields(t *testing.T) {
 	tcShape(t, fd, "KycSubmission", map[string]string{
 		"id": "1 string", "user_id": "2 string", "doc_type": "3 string", "status": "4 " + st,
 		"document_count": "5 int32", "reason_code": "6 string", "created_at": "7 " + idTS, "reviewed_at": "8 " + idTS,
+		"document_type": "9 enum:" + tlVer + "KycDocumentType", "reject_reason": "10 enum:" + tlVer + "KycRejectReason",
 	})
 	tcShape(t, fd, "GetKycDocumentUrlRequest", map[string]string{"submission_id": "1 string", "index": "2 int32"})
 	tcShape(t, fd, "GetKycDocumentUrlResponse", map[string]string{"url": "1 string", "expires_at": "2 " + idTS})
@@ -385,10 +389,15 @@ func TestTrustLegal_ExistingKycMessagesOnlyGainFields(t *testing.T) {
 	st := "enum:" + tlVer + "VerificationStatus"
 	tcShape(t, fd, "SubmitKycRequest", map[string]string{
 		"doc_type": "1 string", "doc_ref": "2 string", "additional_doc_refs": "3 repeated string",
+		"document_type": "4 enum:" + tlVer + "KycDocumentType",
 	})
-	tcShape(t, fd, "ReviewKycRequest", map[string]string{"id": "1 string", "decision": "2 string", "reason_code": "3 string"})
+	tcShape(t, fd, "ReviewKycRequest", map[string]string{
+		"id": "1 string", "decision": "2 string", "reason_code": "3 string",
+		"reject_reason": "4 enum:" + tlVer + "KycRejectReason",
+	})
 	tcShape(t, fd, "GetVerificationStatusResponse", map[string]string{
 		"status": "1 " + st, "badge": "2 bool", "reject_reason_code": "3 string",
+		"reject_reason": "4 enum:" + tlVer + "KycRejectReason",
 	})
 	tcShape(t, fd, "SubmitKycResponse", map[string]string{"id": "1 string", "status": "2 " + st})
 	tcShape(t, fd, "GetVerificationStatusRequest", map[string]string{"user_id": "1 string"})

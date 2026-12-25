@@ -14,6 +14,8 @@ type Referral struct {
 	RewardXU            int64         `env:"REFERRAL_REWARD_XU" default:"10000"`
 	DailyCap            int           `env:"REFERRAL_DAILY_CAP" default:"5"`
 	LifetimeCap         int           `env:"REFERRAL_LIFETIME_CAP" default:"50"`
+	HoldSameShopOrders  int           `env:"REFERRAL_HOLD_SAME_SHOP_ORDERS" default:"3"`
+	HoldSignupBurst     int           `env:"REFERRAL_HOLD_SIGNUP_BURST" default:"5"`
 	RedeemMaxAccountAge time.Duration `env:"REFERRAL_REDEEM_MAX_ACCOUNT_AGE" default:"168h"`
 	SweepInterval       time.Duration `env:"REFERRAL_RELEASE_SWEEP_INTERVAL" default:"1m"`
 	CapTimezone         string        `env:"REFERRAL_CAP_TIMEZONE" default:"Asia/Ho_Chi_Minh"`
@@ -22,8 +24,8 @@ type Referral struct {
 	EventsTopic         string        `env:"REFERRAL_EVENTS_TOPIC" default:"referral.events"`
 	IdentityGroup       string        `env:"REFERRAL_IDENTITY_CONSUMER_GROUP" default:"referral.identity"`
 	OrderGroup          string        `env:"REFERRAL_ORDER_CONSUMER_GROUP" default:"referral.order"`
-	IdentityDLQTopic    string        `env:"REFERRAL_IDENTITY_DLQ_TOPIC" default:"referral.identity.dlq"`
-	OrderDLQTopic       string        `env:"REFERRAL_ORDER_DLQ_TOPIC" default:"referral.order.dlq"`
+	IdentityDLQTopic    string        `env:"REFERRAL_IDENTITY_DLQ_TOPIC" default:"identity.events.referral-signup.dlq"`
+	OrderDLQTopic       string        `env:"REFERRAL_ORDER_DLQ_TOPIC" default:"order.events.referral.dlq"`
 	ErasureGroup        string        `env:"REFERRAL_ERASURE_CONSUMER_GROUP" default:"referral.erasure"`
 	ErasureDLQTopic     string        `env:"REFERRAL_ERASURE_DLQ_TOPIC" default:"identity.events.referral.dlq"`
 	LogKeyFPSecret      string        `env:"LOG_KEY_FP_SECRET"`
@@ -43,6 +45,12 @@ func (r Referral) Validate() error {
 	}
 	if r.LifetimeCap <= 0 {
 		errs = append(errs, errors.New("REFERRAL_LIFETIME_CAP must be > 0"))
+	}
+	if r.HoldSameShopOrders < 2 {
+		errs = append(errs, errors.New("REFERRAL_HOLD_SAME_SHOP_ORDERS must be > 1"))
+	}
+	if r.HoldSignupBurst < 2 {
+		errs = append(errs, errors.New("REFERRAL_HOLD_SIGNUP_BURST must be > 1"))
 	}
 	if r.RedeemMaxAccountAge <= 0 {
 		errs = append(errs, errors.New("REFERRAL_REDEEM_MAX_ACCOUNT_AGE must be > 0"))
@@ -96,8 +104,16 @@ type Settings struct {
 	OTel     sdkconfig.OTel
 	Kafka    sdkconfig.Kafka
 	Outbox   sdkconfig.Outbox
+	Audit    sdkconfig.Audit
 	Referral Referral
 	Erasure  Erasure
+}
+
+func (s Settings) Validate() error {
+	if strings.TrimSpace(s.Audit.Addr) == "" {
+		return errors.New("UPSTREAM_AUDIT_ADDR is required")
+	}
+	return nil
 }
 
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }

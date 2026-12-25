@@ -16,7 +16,7 @@ func TestGetActiveFlashSaleAnswersCampaignFields(t *testing.T) {
 	seeded, err := r.campaigns.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l1", VariantID: "v1", SalePrice: 499000, StockCap: 10, StockSold: 3, SellerID: "seller-1",
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, campaignRow)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

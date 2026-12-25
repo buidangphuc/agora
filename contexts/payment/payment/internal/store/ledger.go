@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Ledger entry types (mirrors WalletTransactionType, carried as strings on the wire).
+// Ledger entry types (the names of WalletTransactionType without the prefix).
 const (
 	LedgerTypeOrderSettlement = "ORDER_SETTLEMENT"
 	LedgerTypePayout          = "PAYOUT"
@@ -19,7 +19,7 @@ const (
 	LedgerTypeSubscriptionFee = "SUBSCRIPTION_FEE"
 )
 
-// Ledger entry statuses.
+// Ledger entry statuses (the names of WalletEntryStatus without the prefix).
 const (
 	LedgerStatusPending   = "PENDING"
 	LedgerStatusCompleted = "COMPLETED"

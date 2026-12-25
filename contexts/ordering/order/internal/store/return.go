@@ -40,16 +40,19 @@ const (
 	ReturnStatusSettledOutside ReturnStatus = 5
 )
 
+const ReturnClaimWindow = 7 * 24 * time.Hour
+
 type OrderReturn struct {
-	ID           string
-	OrderID      string
-	BuyerID      string
-	SellerID     string
-	Reason       string
-	RefundAmount int64
-	Status       ReturnStatus
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID              string
+	OrderID         string
+	BuyerID         string
+	SellerID        string
+	Reason          string
+	RefundAmount    int64
+	Status          ReturnStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	StatusChangedAt time.Time
 	// AutoApproveAt is when an unanswered PENDING return is approved by the sweep;
 	// nil when no auto-approve window is configured (or the return predates it).
 	AutoApproveAt *time.Time
@@ -113,9 +116,11 @@ type ReturnRepoOption func(*returnRepoConfig)
 type returnRepoConfig struct {
 	refundedOutbox     RefundOutboxBuilder
 	requestedOutbox    ReturnOutboxBuilder
+	settledOutbox      ReturnOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	autoApproveAfter   time.Duration
 	autoRefundAfter    time.Duration
+	codFlagRule        CodFlagRule
 }
 
 // WithReturnAutoApproveAfter stamps auto_approve_at = created + d on every return created.
@@ -139,6 +144,14 @@ func WithReturnOutbox(b RefundOutboxBuilder) ReturnRepoOption {
 // the same transaction as the insert.
 func WithReturnRequestedOutbox(b ReturnOutboxBuilder) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.requestedOutbox = b }
+}
+
+func WithReturnSettledOutbox(b ReturnOutboxBuilder) ReturnRepoOption {
+	return func(c *returnRepoConfig) { c.settledOutbox = b }
+}
+
+func WithCodFlagRule(rule CodFlagRule) ReturnRepoOption {
+	return func(c *returnRepoConfig) { c.codFlagRule = rule }
 }
 
 func newReturnRepoConfig(opts []ReturnRepoOption) returnRepoConfig {
@@ -171,25 +184,20 @@ func ReturnRemainder(requested, orderTotal, taken int64) (int64, error) {
 }
 
 type PostgresReturnRepository struct {
-	pool               *pgxpool.Pool
-	outbox             *outbox.Store
-	refundedOutbox     RefundOutboxBuilder
-	requestedOutbox    ReturnOutboxBuilder
-	listingSalesOutbox ListingSalesOutboxBuilder
-	autoApproveAfter   time.Duration
-	autoRefundAfter    time.Duration
+	pool   *pgxpool.Pool
+	outbox *outbox.Store
+	returnRepoConfig
 }
 
 func NewPostgresReturnRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...ReturnRepoOption) *PostgresReturnRepository {
-	cfg := newReturnRepoConfig(opts)
-	return &PostgresReturnRepository{pool: pool, outbox: ob, refundedOutbox: cfg.refundedOutbox, requestedOutbox: cfg.requestedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, autoApproveAfter: cfg.autoApproveAfter, autoRefundAfter: cfg.autoRefundAfter}
+	return &PostgresReturnRepository{pool: pool, outbox: ob, returnRepoConfig: newReturnRepoConfig(opts)}
 }
 
-const returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at`
+const returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at`
 
 func scanReturn(row pgx.Row, r *OrderReturn) error {
 	var statusInt int32
-	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt); err != nil {
+	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt); err != nil {
 		return err
 	}
 	r.Status = ReturnStatus(statusInt)
@@ -205,15 +213,16 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 	}
 	ret.CreatedAt = time.Now()
 	ret.UpdatedAt = ret.CreatedAt
+	ret.StatusChangedAt = ret.CreatedAt
 	ret.AutoApproveAt = stampAfter(ret.CreatedAt, autoApproveAfter)
 }
 
 const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`
 
 func (r *PostgresReturnRepository) CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error) {
 	PrepareReturn(&ret, r.autoApproveAfter)
-	if _, err := r.pool.Exec(ctx, insertReturnSQL, ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt, ret.AutoApproveAt, ret.AutoRefundAt); err != nil {
+	if _, err := r.pool.Exec(ctx, insertReturnSQL, ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt, ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt); err != nil {
 		return OrderReturn{}, fmt.Errorf("insert return request: %w", err)
 	}
 	return ret, nil
@@ -246,7 +255,7 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 		return OrderReturn{}, err
 	}
 	ret.RefundAmount = amount
-	if _, err := tx.Exec(ctx, insertReturnSQL, ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt, ret.AutoApproveAt, ret.AutoRefundAt); err != nil {
+	if _, err := tx.Exec(ctx, insertReturnSQL, ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt, ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt); err != nil {
 		return OrderReturn{}, fmt.Errorf("insert return request: %w", err)
 	}
 	if r.requestedOutbox != nil {
@@ -350,7 +359,7 @@ func (r *PostgresReturnRepository) listDue(ctx context.Context, q string, status
 	return res, rows.Err()
 }
 
-const moveReturnSQL = `UPDATE order_returns SET status = $3, updated_at = now(),
+const moveReturnSQL = `UPDATE order_returns SET status = $3, updated_at = now(), status_changed_at = now(),
 		auto_refund_at = CASE WHEN $3 = 2 THEN (
 			SELECT now() + make_interval(secs => $4::float8) FROM orders o
 			WHERE o.id = order_returns.order_id AND o.paid_at IS NOT NULL) END
@@ -372,6 +381,11 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	refunding := from == ReturnStatusApproved && to == ReturnStatusRefunded
 	var sale returnedSale
 	ending := to == ReturnStatusRefunded || to == ReturnStatusSettledOutside
+	if to == ReturnStatusSettledOutside && r.codFlagRule.enabled() {
+		if err := lockSellerOfReturn(ctx, tx, id); err != nil {
+			return OrderReturn{}, err
+		}
+	}
 	if ending {
 		var found bool
 		if sale, found, err = lockReturnOrder(ctx, tx, id); err != nil {
@@ -414,6 +428,11 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 			return OrderReturn{}, err
 		}
 	}
+	if to == ReturnStatusSettledOutside {
+		if err := r.afterSettledOutside(ctx, tx, ret, sale.currency); err != nil {
+			return OrderReturn{}, err
+		}
+	}
 	if ending && r.listingSalesOutbox != nil {
 		if refunded >= sale.goods {
 			if to == ReturnStatusSettledOutside {
@@ -430,6 +449,22 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return ret, nil
+}
+
+func (r *PostgresReturnRepository) afterSettledOutside(ctx context.Context, tx pgx.Tx, ret OrderReturn, currency string) error {
+	if r.settledOutbox != nil {
+		row, err := r.settledOutbox(ret, currency)
+		if err != nil {
+			return fmt.Errorf("build return settled outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return err
+		}
+	}
+	if !r.codFlagRule.enabled() {
+		return nil
+	}
+	return r.codFlagRule.raise(ctx, tx, ret.SellerID)
 }
 
 func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.Tx, ret OrderReturn, sale returnedSale, refunded int64) error {

@@ -125,17 +125,25 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 	return updated, nil
 }
 
-// CanEscalate reports whether a return can be escalated: it was rejected and its
-// order is either shipped, or completed with the return window still open.
+const approvedCashGrace = 3 * 24 * time.Hour
+
+// CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
+// shipped, inside the return window or fresh; a fresh settlement outside the system; and an
+// approved return of an order never paid online that the seller left open.
 func CanEscalate(ret store.OrderReturn, o store.Order, now time.Time) bool {
-	if ret.Status != store.ReturnStatusRejected {
-		return false
-	}
-	switch o.Status {
-	case store.OrderStatusShipped:
-		return true
-	case store.OrderStatusCompleted:
-		return o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt)
+	fresh := now.Before(ret.StatusChangedAt.Add(store.ReturnClaimWindow))
+	switch ret.Status {
+	case store.ReturnStatusSettledOutside:
+		return fresh
+	case store.ReturnStatusApproved:
+		return o.PaidAt == nil && !now.Before(ret.StatusChangedAt.Add(approvedCashGrace))
+	case store.ReturnStatusRejected:
+		switch o.Status {
+		case store.OrderStatusShipped:
+			return true
+		case store.OrderStatusCompleted:
+			return fresh || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
+		}
 	}
 	return false
 }

@@ -22,9 +22,6 @@ func TestEmptyCodeIssuesWelcome(t *testing.T) {
 	if v.Code == "" || strings.Contains(strings.ToLower(v.Code), "u1") {
 		t.Fatalf("voucher code %q is empty or derivable from the user id", v.Code)
 	}
-	if n := count(t, e.pool, `SELECT count(*) FROM promotion_outbox`); n != 0 {
-		t.Fatalf("outbox rows = %d, want 0 (no VoucherChanged for a NEW_USER voucher)", n)
-	}
 }
 
 func TestIssuedCodesAreUniquePerUser(t *testing.T) {

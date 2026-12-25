@@ -44,12 +44,14 @@ afterEach(() => {
 
 describe("createLabelerAction", () => {
   it("creates a labeler (Eval admin UI: A labeler account is created)", async () => {
-    const res = await createLabelerAction({ username: "lan.01" });
+    const res = await createLabelerAction({ identifier: "lan@example.com" });
     expect(createLabeler).toHaveBeenCalledTimes(1);
-    expect(createLabeler).toHaveBeenCalledWith({ username: "lan.01" });
+    expect(createLabeler).toHaveBeenCalledWith({
+      identifier: "lan@example.com",
+    });
     expect(res.ok).toBe(true);
     expect(res.ok && res.data).toEqual({
-      username: "lan.01",
+      identifier: "lan@example.com",
       oneTimePassword: SECRET,
     });
   });
@@ -63,7 +65,7 @@ describe("createLabelerAction", () => {
     const { revalidatePath } = await import("next/cache");
     const { redirect } = await import("next/navigation");
 
-    const res = await createLabelerAction({ username: "lan.01" });
+    const res = await createLabelerAction({ identifier: "lan@example.com" });
     expect(res.ok).toBe(true);
 
     expect(setItem).not.toHaveBeenCalled();
@@ -79,93 +81,92 @@ describe("createLabelerAction", () => {
     );
 
     vi.mocked(createLabeler).mockClear();
-    const second = await createLabelerAction({ username: "lan.01" });
+    const second = await createLabelerAction({ identifier: "lan@example.com" });
     expect(createLabeler).toHaveBeenCalledTimes(1);
     expect(second.ok && second.data.oneTimePassword).toBe(SECRET);
   });
 
-  it("rejects a duplicate username (Eval admin UI: A duplicate username is rejected)", async () => {
+  it("rejects a duplicate identifier (Eval admin UI: A duplicate username is rejected)", async () => {
     vi.mocked(createLabeler).mockResolvedValue({ status: "already_exists" });
-    const res = await createLabelerAction({ username: "lan.01" });
+    const res = await createLabelerAction({ identifier: "lan@example.com" });
     expect(res.ok).toBe(false);
     expect(JSON.stringify(res)).toContain("Tài khoản đã tồn tại");
     expect(JSON.stringify(res)).not.toContain(SECRET);
     expect(res).not.toHaveProperty("data");
   });
 
-  it("refuses an invalid username (Eval admin UI: An invalid username is refused)", async () => {
-    for (const username of [
+  it("refuses an invalid identifier (Eval admin UI: An invalid username is refused)", async () => {
+    for (const identifier of [
       "",
       "   ",
       "ab",
-      "a".repeat(65),
+      "labeler.one",
       "Bad Name!",
       "UPPER",
       "tên.việt",
     ]) {
-      const res = await createLabelerAction({ username });
+      const res = await createLabelerAction({ identifier });
       expect(res.ok).toBe(false);
-      expect(fieldsOf(res)).toContain("username");
+      expect(fieldsOf(res)).toContain("identifier");
     }
     expect(createLabeler).not.toHaveBeenCalled();
   });
 
-  it("refuses a non-string username (Eval admin UI: An invalid username is refused)", async () => {
+  it("refuses a non-string identifier (Eval admin UI: An invalid username is refused)", async () => {
     const res = await createLabelerAction({
-      username: undefined,
-    } as unknown as { username: string });
+      identifier: undefined,
+    } as unknown as { identifier: string });
     expect(res.ok).toBe(false);
-    expect(fieldsOf(res)).toContain("username");
+    expect(fieldsOf(res)).toContain("identifier");
     expect(createLabeler).not.toHaveBeenCalled();
   });
 
-  it("accepts usernames of 3 and 64 (Eval admin UI: Username length boundaries are accepted)", async () => {
-    const min = "a.-";
-    const max = `${"a".repeat(30)}0._-${"z".repeat(30)}`;
-    expect(max.length).toBe(64);
-    const r1 = await createLabelerAction({ username: min });
-    const r2 = await createLabelerAction({ username: max });
+  it("accepts a phone number and an email address (Eval admin UI: Username length boundaries are accepted)", async () => {
+    const phone = "0912 345 678";
+    const email = "lan@example.com";
+    const r1 = await createLabelerAction({ identifier: phone });
+    const r2 = await createLabelerAction({ identifier: email });
     expect(r1.ok).toBe(true);
     expect(r2.ok).toBe(true);
     expect(createLabeler).toHaveBeenCalledTimes(2);
-    expect(createLabeler).toHaveBeenNthCalledWith(1, { username: min });
-    expect(createLabeler).toHaveBeenNthCalledWith(2, { username: max });
+    expect(createLabeler).toHaveBeenNthCalledWith(1, { identifier: phone });
+    expect(createLabeler).toHaveBeenNthCalledWith(2, { identifier: email });
   });
 
   it("maps invalid argument and unavailable (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
     vi.mocked(createLabeler).mockResolvedValue({
       status: "invalid",
-      field: "username",
+      field: "identifier",
     });
-    const inv = await createLabelerAction({ username: "lan.01" });
+    const inv = await createLabelerAction({ identifier: "lan@example.com" });
     expect(inv.ok).toBe(false);
-    expect(fieldsOf(inv)).toContain("username");
+    expect(fieldsOf(inv)).toContain("identifier");
     expect(JSON.stringify(inv)).not.toContain(SECRET);
 
     vi.mocked(createLabeler).mockResolvedValue({ status: "unavailable" });
-    const down = await createLabelerAction({ username: "lan.01" });
+    const down = await createLabelerAction({ identifier: "lan@example.com" });
     expect(down.ok).toBe(false);
     expect(fieldsOf(down)).toEqual([]);
     expect(down.ok === false && down.error.length).toBeGreaterThan(0);
     expect(JSON.stringify(down)).not.toContain(SECRET);
 
     vi.mocked(createLabeler).mockRejectedValue(new Error("boom"));
-    const thrown = await createLabelerAction({ username: "lan.01" });
+    const thrown = await createLabelerAction({ identifier: "lan@example.com" });
     expect(thrown.ok).toBe(false);
   });
 
   it("refuses non-admin accounts (Eval admin UI: A labeler cannot create labelers)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(labeler);
-    const res = await createLabelerAction({ username: "lan.01" });
+    const res = await createLabelerAction({ identifier: "lan@example.com" });
     expect(res.ok).toBe(false);
     expect(createLabeler).not.toHaveBeenCalled();
   });
 
   it("redirects an anonymous caller to login (Eval admin UI: A labeler cannot create labelers)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
-    await expect(createLabelerAction({ username: "lan.01" })).rejects.toThrow(
-      "NEXT_REDIRECT",
-    );
+    await expect(
+      createLabelerAction({ identifier: "lan@example.com" }),
+    ).rejects.toThrow("NEXT_REDIRECT");
     expect(createLabeler).not.toHaveBeenCalled();
   });
 });

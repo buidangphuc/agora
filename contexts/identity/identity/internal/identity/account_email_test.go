@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -86,9 +87,9 @@ func (e *mailEnv) requested(t *testing.T) [][]byte {
 
 func (e *mailEnv) register(t *testing.T, name, email string) string {
 	t.Helper()
-	res, err := e.svc.RegisterWithEmail(context.Background(), name, mailPassword, "buyer", "", "", "", email)
+	res, err := e.svc.RegisterAccount(context.Background(), identity.NewAccount{Phone: storetest.Phone(name), Password: mailPassword, Role: "buyer", Email: email})
 	if err != nil {
-		t.Fatalf("RegisterWithEmail(%s): %v", name, err)
+		t.Fatalf("Register(%s): %v", name, err)
 	}
 	return res.UserID
 }
@@ -129,7 +130,10 @@ func TestRegisterWithEmailWritesOneMailAndOneEventWithoutTheAddress(t *testing.T
 			version = "v1"
 			e.svc.WithLegalVersions([]string{version}, []string{version})
 		}
-		res, err := e.svc.RegisterWithEmail(context.Background(), "an", mailPassword, "buyer", "AB12", version, version, "  An.Nguyen@Example.COM ")
+		res, err := e.svc.RegisterAccount(context.Background(), identity.NewAccount{
+			Phone: storetest.Phone("an"), Password: mailPassword, Role: "buyer", ReferralCode: "AB12",
+			TermsVersion: version, PrivacyVersion: version, Email: "  An.Nguyen@Example.COM ",
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -233,7 +237,7 @@ func TestInvalidEmailWritesNothing(t *testing.T) {
 	id := e.register(t, "an", "")
 	users := e.count(t, `SELECT count(*) FROM users`)
 	for name, in := range invalidEmails {
-		if _, err := e.svc.RegisterWithEmail(context.Background(), "binh", mailPassword, "buyer", "", "", "", in); !errors.Is(err, identity.ErrInvalidInput) {
+		if _, err := e.svc.RegisterAccount(context.Background(), identity.NewAccount{Phone: storetest.Phone("binh"), Password: mailPassword, Role: "buyer", Email: in}); !errors.Is(err, identity.ErrInvalidInput) {
 			t.Errorf("%s: register err = %v, want invalid input", name, err)
 		}
 		if _, err := e.svc.SetMyEmail(context.Background(), id, in, mailPassword); !errors.Is(err, identity.ErrInvalidInput) {

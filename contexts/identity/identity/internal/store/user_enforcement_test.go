@@ -43,7 +43,7 @@ const (
 
 type enfUsers interface {
 	store.UserRepository
-	ListUsers(ctx context.Context, query, status, cursor string, limit int) ([]store.User, string, error)
+	ListUsers(ctx context.Context, f store.UserFilter, cursor string, limit int) ([]store.User, string, error)
 	SetStatus(ctx context.Context, userID, status, reason string, until, now time.Time, revoke store.EnqueueFn, changed store.StatusEnqueueFn) (store.StatusResult, error)
 	LiftExpiredSuspension(ctx context.Context, userID string, now time.Time, changed store.StatusEnqueueFn) (bool, error)
 }
@@ -118,7 +118,7 @@ func (e enfEnv) seedUser(ctx context.Context, t *testing.T, id, username string,
 	if roles == nil {
 		roles = []string{"buyer"}
 	}
-	u, err := e.users.Create(ctx, store.User{ID: id, Username: username, PasswordHash: "x", Roles: roles})
+	u, err := e.users.Create(ctx, store.User{ID: id, Phone: storetest.Phone(username), DisplayName: username, PasswordHash: "x", Roles: roles})
 	if err != nil {
 		t.Fatalf("seed user %s: %v", id, err)
 	}
@@ -580,7 +580,7 @@ func seedNamed(t *testing.T, e enfEnv, prefix string, names ...string) {
 func usernames(us []store.User) []string {
 	out := make([]string, len(us))
 	for i, u := range us {
-		out[i] = u.Username
+		out[i] = u.DisplayName
 	}
 	return out
 }
@@ -601,7 +601,7 @@ func equalStrings(a, b []string) bool {
 func TestListUsersPrefix(t *testing.T) {
 	forEachEnv(t, func(t *testing.T, e enfEnv) {
 		seedNamed(t, e, "px", "tran.c", "nguyen.b", "nguyen.a")
-		got, next, err := e.users.ListUsers(context.Background(), "nguyen", "", "", 20)
+		got, next, err := e.users.ListUsers(context.Background(), store.UserFilter{Query: "Nguyen"}, "", 20)
 		if err != nil {
 			t.Fatalf("ListUsers: %v", err)
 		}
@@ -618,11 +618,11 @@ func TestListUsersPrefix(t *testing.T) {
 func TestListUsersExactID(t *testing.T) {
 	forEachEnv(t, func(t *testing.T, e enfEnv) {
 		seedNamed(t, e, "id", "zeta.one", "zeta.two", "zeta.three")
-		got, _, err := e.users.ListUsers(context.Background(), "ue-id-1", "", "", 20)
+		got, _, err := e.users.ListUsers(context.Background(), store.UserFilter{Query: "ue-id-1"}, "", 20)
 		if err != nil {
 			t.Fatalf("ListUsers: %v", err)
 		}
-		if len(got) != 1 || got[0].ID != "ue-id-1" || got[0].Username != "zeta.two" {
+		if len(got) != 1 || got[0].ID != "ue-id-1" || got[0].DisplayName != "zeta.two" {
 			t.Errorf("users = %+v, want exactly ue-id-1", got)
 		}
 	})
@@ -643,16 +643,16 @@ func TestListUsersStatusFilter(t *testing.T) {
 				t.Fatalf("suspend %s: %v", id, err)
 			}
 		}
-		got, _, err := e.users.ListUsers(ctx, "sf-", store.StatusSuspended, "", 20)
+		got, _, err := e.users.ListUsers(ctx, store.UserFilter{Query: "sf-", Status: store.StatusSuspended}, "", 20)
 		if err != nil {
 			t.Fatalf("ListUsers: %v", err)
 		}
-		if want := []string{"sf-user03", "sf-user07"}; !equalStrings(usernames(got), want) {
+		if want := []string{"sf-user07", "sf-user03"}; !equalStrings(usernames(got), want) {
 			t.Fatalf("users = %v, want %v", usernames(got), want)
 		}
 		for _, u := range got {
 			if u.Status != store.StatusSuspended || u.StatusReason != "scam" || !u.StatusUntil.Equal(until) {
-				t.Errorf("user %s = %+v, want suspended/scam/until", u.Username, u)
+				t.Errorf("user %s = %+v, want suspended/scam/until", u.ID, u)
 			}
 		}
 	})
@@ -670,9 +670,9 @@ func TestListUsersEscapesLikeWildcards(t *testing.T) {
 			{"_", []string{"_und"}},
 			{`a\`, []string{`a\bs`}},
 			{"a_c", nil},
-			{"a%", nil}, // literal "a%" matches no username
+			{"a%", nil}, // literal "a%" matches no name
 		} {
-			got, _, err := e.users.ListUsers(context.Background(), tc.q, "", "", 20)
+			got, _, err := e.users.ListUsers(context.Background(), store.UserFilter{Query: tc.q}, "", 20)
 			if err != nil {
 				t.Fatalf("query %q failed: %v", tc.q, err)
 			}
@@ -692,22 +692,22 @@ func TestListUsersPaging(t *testing.T) {
 		for i := 0; i < 101; i++ {
 			e.seedUser(t.Context(), t, fmt.Sprintf("ue-pg-%03d", i), fmt.Sprintf("pg-user%03d", i))
 		}
-		p1, c1, err := e.users.ListUsers(ctx, "pg-", "", "", 100)
+		p1, c1, err := e.users.ListUsers(ctx, store.UserFilter{Query: "pg-"}, "", 100)
 		if err != nil || len(p1) != 100 || c1 == "" {
 			t.Fatalf("page 1: n=%d cursor=%q err=%v, want 100 and a cursor", len(p1), c1, err)
 		}
-		p2, c2, err := e.users.ListUsers(ctx, "pg-", "", c1, 100)
+		p2, c2, err := e.users.ListUsers(ctx, store.UserFilter{Query: "pg-"}, c1, 100)
 		if err != nil || len(p2) != 1 || c2 != "" {
 			t.Fatalf("page 2: n=%d cursor=%q err=%v, want 1 and no cursor", len(p2), c2, err)
 		}
-		if p2[0].Username != "pg-user100" || p1[99].Username != "pg-user099" {
-			t.Errorf("page boundary = %s | %s, want pg-user099 | pg-user100", p1[99].Username, p2[0].Username)
+		if p2[0].DisplayName != "pg-user000" || p1[99].DisplayName != "pg-user001" {
+			t.Errorf("page boundary = %s | %s, want pg-user001 | pg-user000", p1[99].DisplayName, p2[0].DisplayName)
 		}
-		p3, c3, err := e.users.ListUsers(ctx, "pg-", "", "", 500)
+		p3, c3, err := e.users.ListUsers(ctx, store.UserFilter{Query: "pg-"}, "", 500)
 		if err != nil || len(p3) != 100 || c3 == "" {
 			t.Fatalf("clamped page: n=%d cursor=%q err=%v, want 100 and a cursor", len(p3), c3, err)
 		}
-		p4, _, err := e.users.ListUsers(ctx, "pg-", "", "", 0)
+		p4, _, err := e.users.ListUsers(ctx, store.UserFilter{Query: "pg-"}, "", 0)
 		if err != nil || len(p4) != 20 {
 			t.Fatalf("default page: n=%d err=%v, want 20", len(p4), err)
 		}

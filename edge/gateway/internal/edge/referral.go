@@ -83,3 +83,35 @@ func (f *ReferralForwarder) ListReferralRewards(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *ReferralForwarder) ListHeldRewards(
+	ctx context.Context,
+	req *connect.Request[referralv1.ListHeldRewardsRequest],
+) (*connect.Response[referralv1.ListHeldRewardsResponse], error) {
+	var out *referralv1.ListHeldRewardsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListHeldRewards(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *ReferralForwarder) ResolveHeldReward(
+	ctx context.Context,
+	req *connect.Request[referralv1.ResolveHeldRewardRequest],
+) (*connect.Response[referralv1.ResolveHeldRewardResponse], error) {
+	var out *referralv1.ResolveHeldRewardResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ResolveHeldReward(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}

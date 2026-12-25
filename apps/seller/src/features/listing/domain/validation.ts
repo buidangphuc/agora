@@ -1,3 +1,6 @@
+import type { ViewVariantOption } from "@fe-platform/contract/views/listings";
+import { OPTION_MESSAGES, variantOptionErrors } from "./variantOptions";
+
 /**
  * Listing field rules shared by the form (blur/submit) and saveListingAction,
  * so the inline message and the server message are the same text.
@@ -8,6 +11,7 @@ export type SellField =
   | "stock"
   | "stockDelta"
   | "categoryId"
+  | "variantOptions"
   | "variantPrice"
   | "variantStock";
 export type FieldErrors = Partial<Record<SellField, string>>;
@@ -18,7 +22,11 @@ export interface ListingFields {
   stock: number;
   stockDelta?: number;
   categoryId: string;
-  variants?: { price?: number; stock?: number }[];
+  variants?: {
+    options?: ViewVariantOption[];
+    price?: number;
+    stock?: number;
+  }[];
 }
 
 export const FIELD_MESSAGES: Record<SellField, string> = {
@@ -27,6 +35,7 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   stock: "Tồn kho không hợp lệ.",
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
+  variantOptions: OPTION_MESSAGES.missing,
   variantPrice: "Giá phân loại không hợp lệ.",
   variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
 };
@@ -57,20 +66,24 @@ export function variantStockError(stock?: number): string | undefined {
     : FIELD_MESSAGES.variantStock;
 }
 
+export function listingPriceError(price: number): string | undefined {
+  if (!Number.isSafeInteger(price) || price <= 0) return FIELD_MESSAGES.price;
+  return price > MAX_PRICE ? PRICE_OVER_MESSAGE : undefined;
+}
+
+export function listingStockError(stock: number): string | undefined {
+  if (!Number.isInteger(stock) || stock < 0) return FIELD_MESSAGES.stock;
+  return stock > MAX_STOCK ? STOCK_MAX_MESSAGE : undefined;
+}
+
 /** Errors for the required fields: title, whole price > 0, stock >= 0, category. */
 export function validateListingFields(f: ListingFields): FieldErrors {
   const errors: FieldErrors = {};
   if (!f.title.trim()) errors.title = FIELD_MESSAGES.title;
-  if (!Number.isSafeInteger(f.price) || f.price <= 0) {
-    errors.price = FIELD_MESSAGES.price;
-  } else if (f.price > MAX_PRICE) {
-    errors.price = PRICE_OVER_MESSAGE;
-  }
-  if (!Number.isInteger(f.stock) || f.stock < 0) {
-    errors.stock = FIELD_MESSAGES.stock;
-  } else if (f.stock > MAX_STOCK) {
-    errors.stock = STOCK_MAX_MESSAGE;
-  }
+  const priceError = listingPriceError(f.price);
+  if (priceError) errors.price = priceError;
+  const stockError = listingStockError(f.stock);
+  if (stockError) errors.stock = stockError;
   if (f.stockDelta !== undefined) {
     if (!Number.isInteger(f.stockDelta)) {
       errors.stockDelta = FIELD_MESSAGES.stockDelta;
@@ -86,8 +99,12 @@ export function validateListingFields(f: ListingFields): FieldErrors {
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;
   for (const v of f.variants ?? []) {
+    const [option] = Object.values(
+      variantOptionErrors(v.options, f.categoryId),
+    );
     const price = variantPriceError(v.price);
     const stock = variantStockError(v.stock);
+    if (option) errors.variantOptions ??= option;
     if (price) errors.variantPrice ??= price;
     if (stock) errors.variantStock ??= stock;
   }

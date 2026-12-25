@@ -247,3 +247,13 @@ is in stock. A variant that the document does not hold SHALL NOT be created by a
 - **WHEN** an older ListingChanged with a new title and stock 5 for V1 is applied
 - **THEN** the listing has the new title, and V1 still has stock 0 and is not in stock
 - **VERIFIED BY**: `contexts/catalog/search/internal/index/event_order_property_integration_test.go` `TestIT_Stock_LateEventNeverLosesOrRollsBackAVariantStock`
+
+### Requirement: The live stock lookup checks the caller before the request
+
+`GetListingStock` SHALL check the caller before it validates the request, so a refused caller learns nothing about what a valid request looks like.
+
+#### Scenario: A refused caller learns nothing about the request
+
+- **WHEN** an anonymous caller calls `GetListingStock` with no ids
+- **THEN** the call fails with `unauthenticated`, not with `invalid_argument`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockChecksTheCallerFirst`

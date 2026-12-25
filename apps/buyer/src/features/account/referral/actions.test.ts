@@ -1,50 +1,30 @@
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import {
-  createReferralCode,
-  getMyReferral,
-  redeemReferral,
-} from "@/lib/gateway/referral";
-import { createShareLink } from "@/lib/gateway/sharing";
+import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
+import { createShareLink, deleteShareLink } from "@/lib/gateway/sharing";
 
 import {
   createReferralInviteLinkAction,
-  ensureReferralCodeAction,
+  deleteShareLinkAction,
   redeemReferralAction,
 } from "./actions";
 
 vi.mock("@/lib/gateway/referral", () => ({
-  createReferralCode: vi.fn(),
   getMyReferral: vi.fn(),
   redeemReferral: vi.fn(),
 }));
-vi.mock("@/lib/gateway/sharing", () => ({ createShareLink: vi.fn() }));
+vi.mock("@/lib/gateway/sharing", () => ({
+  createShareLink: vi.fn(),
+  deleteShareLink: vi.fn(),
+}));
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
 
 beforeEach(() => vi.clearAllMocks());
-
-describe("ensureReferralCodeAction", () => {
-  it("returns the new code and revalidates the referral page", async () => {
-    vi.mocked(createReferralCode).mockResolvedValue("ABC123");
-    await expect(ensureReferralCodeAction()).resolves.toEqual({
-      ok: true,
-      data: { code: "ABC123" },
-    });
-    expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
-  });
-
-  it("resolves with { ok: false, error } on a gateway error", async () => {
-    vi.mocked(createReferralCode).mockRejectedValue(new Error("down"));
-    await expect(ensureReferralCodeAction()).resolves.toEqual({
-      ok: false,
-      error: GENERIC,
-    });
-  });
-});
 
 describe("redeemReferralAction", () => {
   it("rejects an empty code without calling the gateway", async () => {
@@ -85,10 +65,14 @@ describe("createReferralInviteLinkAction", () => {
       data: { shortCode: "sh0rt" },
     });
     expect(createShareLink).toHaveBeenCalledTimes(1);
-    expect(createShareLink).toHaveBeenCalledWith("referral", "ABC123", {
-      utm_source: "referral",
-      utm_medium: "invite",
-    });
+    expect(createShareLink).toHaveBeenCalledWith(
+      ShareTargetType.REFERRAL,
+      "ABC123",
+      {
+        utm_source: "referral",
+        utm_medium: "invite",
+      },
+    );
   });
 
   it("S3 resolves with the Vietnamese failure message when CreateShareLink fails", async () => {
@@ -177,5 +161,36 @@ describe("redeemReferralAction refusal and success", () => {
       ok: false,
       error: GENERIC,
     });
+  });
+});
+
+describe("deleteShareLinkAction", () => {
+  it("deletes the link once and refreshes the page", async () => {
+    vi.mocked(deleteShareLink).mockResolvedValue(undefined);
+    await expect(deleteShareLinkAction("Ab3dE9x")).resolves.toEqual({
+      ok: true,
+    });
+    expect(deleteShareLink).toHaveBeenCalledTimes(1);
+    expect(deleteShareLink).toHaveBeenCalledWith("Ab3dE9x");
+    expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
+  });
+
+  it("S29 turns a refused delete into a Vietnamese text", async () => {
+    for (const [code, error] of [
+      [Code.NotFound, "Link này không còn tồn tại."],
+      [
+        Code.FailedPrecondition,
+        "Không thể xóa link mời, vì bạn bè có thể đang dùng.",
+      ],
+      [Code.Unavailable, GENERIC],
+    ] as const) {
+      vi.mocked(deleteShareLink).mockRejectedValue(
+        new ConnectError("referral:50062 says no", code),
+      );
+      await expect(deleteShareLinkAction("Ab3dE9x")).resolves.toEqual({
+        ok: false,
+        error,
+      });
+    }
   });
 });

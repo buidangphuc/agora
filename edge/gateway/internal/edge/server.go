@@ -103,6 +103,9 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	sponsoredPath, sponsoredHandler := promotionv1connect.NewSponsoredServiceHandler(NewSponsoredForwarder(clients.Sponsored, e), opts)
 	mux.Handle(sponsoredPath, sponsoredHandler)
 
+	xuPath, xuHandler := promotionv1connect.NewXuServiceHandler(NewXuForwarder(clients.Xu, e), opts)
+	mux.Handle(xuPath, xuHandler)
+
 	analyticsQueryPath, analyticsQueryHandler := analyticsv1connect.NewAnalyticsQueryServiceHandler(NewAnalyticsQueryForwarder(clients.AnalyticsQuery, e), opts)
 	mux.Handle(analyticsQueryPath, analyticsQueryHandler)
 
@@ -149,6 +152,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 			promotionv1connect.FlashSaleServiceName,
 			promotionv1connect.SubscriptionServiceName,
 			promotionv1connect.SponsoredServiceName,
+			promotionv1connect.XuServiceName,
 			notificationv1connect.NotificationServiceName,
 			analyticsv1connect.AnalyticsQueryServiceName,
 			referralv1connect.ReferralServiceName,
@@ -172,13 +176,16 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	// `analytics.events` topic. Pure edge concern (validate → stamp principal →
 	// produce), the same class as auth resolution and rate limiting (Rule 2).
 	mux.Handle("POST /api/track", e.edgeHTTP(HandleTrack(e, analytics, logger), "POST /api/track", e.trackLimiter, logger))
+	callback := e.edgeHTTP(HandlePaymentCallback(e, clients.Payment), paymentCallbackRoute, e.callbackLimiter, logger)
+	mux.Handle("GET "+paymentCallbackRoute, callback)
+	mux.Handle("POST "+paymentCallbackRoute, callback)
 	mux.Handle("GET /api/session/principal", e.edgeHTTP(HandleSessionPrincipal(e), "GET /api/session/principal", e.limiter, logger))
 
 	// Real-time SSE Multiplexing & Cockpit Metrics (Golden Demo Spine).
 	// The cockpit handler is admin-gated; it queries Prometheus (fixed PromQL),
 	// the analytics service (admin RPCs) and Jaeger (fixed query) server-side and shapes
 	// the results — it never exposes raw upstream payloads to the browser.
-	mux.Handle("/api/events/live", e.edgeHTTP(NewSSEHandler(e, GlobalBroker, clients.Chat, logger), "/api/events/live", e.limiter, logger))
+	mux.Handle(liveEventsRoute, e.edgeHTTP(NewSSEHandler(e, GlobalBroker, clients.Chat, logger), liveEventsRoute, e.limiter, logger))
 	mux.Handle("/api/admin/metrics", e.edgeHTTP(NewCockpitHandler(e, cockpit, clients.AnalyticsQuery), "/api/admin/metrics", e.limiter, logger))
 
 	return mux

@@ -271,6 +271,21 @@ def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path)
     assert "-f infra/docker/migrations.Dockerfile --build-arg UNIT=contexts/growth/migrations " in locked[0][-1]
 
 
+def test_the_same_code_gives_the_same_image(monkeypatch, tmp_path):
+    units, seen = ae.unit_map(ROOT), []
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
+    monkeypatch.setattr(ae, "gen_stubs", lambda root, path: None)
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: ref)
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
+    deploy.build(tmp_path, ["audit"], "0123456789abcdef")
+    (script,) = [c[-1] for c in seen if c[0].endswith("buildlock.sh")]
+    assert all(c.startswith("docker build -q --provenance=false --build-arg SOURCE_DATE_EPOCH=0 -t ") for c in script.split(" && "))
+    assert "&& touch -t 197001010000 /out/*\n" in (ROOT / "infra/docker/go.Dockerfile").read_text()
+    build, final = (ROOT / RECIPE).read_text().split("\nFROM ")
+    assert build.rstrip().endswith("&& find /out -exec touch -t 197001010000 {} +")
+    assert [line for line in final.splitlines() if line.startswith("COPY ")] == ["COPY --from=build /out/ /"]
+
+
 @pytest.mark.parametrize("code,message", [(1, "tests failed: audit promotion"), (0, None)])
 def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, code, message):
     units, seen = ae.unit_map(ROOT), {}

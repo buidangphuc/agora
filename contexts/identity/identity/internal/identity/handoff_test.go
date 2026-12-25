@@ -159,7 +159,7 @@ type hoEnv struct {
 func newHoEnv(t *testing.T, status string) hoEnv {
 	t.Helper()
 	users := storetest.NewInMemoryUserRepository()
-	if _, err := users.Create(context.Background(), store.User{ID: hoUser, Username: "minter", Roles: []string{"buyer"}, Status: status}); err != nil {
+	if _, err := users.Create(context.Background(), store.User{ID: hoUser, Phone: storetest.Phone("minter"), DisplayName: "Minter", Roles: []string{"buyer"}, Status: status}); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
 	repo := &hoRepo{}
@@ -503,7 +503,7 @@ type rdEnv struct {
 func newRdEnv(t *testing.T) rdEnv {
 	t.Helper()
 	base := storetest.NewInMemoryUserRepository()
-	if _, err := base.Create(context.Background(), store.User{ID: hoUser, Username: "minter", Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
+	if _, err := base.Create(context.Background(), store.User{ID: hoUser, Phone: storetest.Phone("minter"), DisplayName: "Minter", Roles: []string{"buyer"}, Status: store.StatusActive}); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
 	users := &rdUsers{InMemoryUserRepository: base}
@@ -600,8 +600,8 @@ func TestRedeemOpensNewSession(t *testing.T) {
 	if res.Token == "" || res.RefreshToken == "" {
 		t.Fatalf("missing tokens: access %t refresh %t", res.Token != "", res.RefreshToken != "")
 	}
-	if res.UserID != hoUser || res.Username != "minter" {
-		t.Errorf("identity = %q/%q", res.UserID, res.Username)
+	if res.UserID != hoUser || res.DisplayName != "Minter" {
+		t.Errorf("identity = %q/%q", res.UserID, res.DisplayName)
 	}
 	sid, _ := jwtClaims(t, res.Token)
 	if sid == "" || sid == e.srcSID {
@@ -941,8 +941,8 @@ func TestPeekReturnsUsername(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Peek %d: %v", i, err)
 		}
-		if res.Username != "minter" {
-			t.Errorf("username = %q, want minter", res.Username)
+		if res.AccountLabel != "Minter" {
+			t.Errorf("label = %q, want Minter", res.AccountLabel)
 		}
 		if want := hoNow.Add(60 * time.Second); !res.ExpiresAt.Equal(want) {
 			t.Errorf("ExpiresAt = %v, want %v", res.ExpiresAt, want)

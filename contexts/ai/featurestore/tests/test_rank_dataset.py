@@ -117,6 +117,6 @@ def test_manifest_and_lock(dirs, env, settings):
 
 
 def test_the_als_dataset_declares_no_columns(settings):
-    als = {x.key: x for x in registry.load_datasets(settings.registry_dir)}["als_interactions@v3"]
+    als = {x.key: x for x in registry.load_datasets(settings.registry_dir)}["als_interactions@v4"]
     assert als.columns is None
-    assert registry.read_lock(settings.registry_dir)["als_interactions@v3"] == als.sha256
+    assert registry.read_lock(settings.registry_dir)["als_interactions@v4"] == als.sha256

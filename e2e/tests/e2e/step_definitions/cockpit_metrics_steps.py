@@ -123,7 +123,13 @@ def buyer_places_and_pays(world: World, qty: int, price: int) -> None:
         title=f"[E2E] Cockpit order {uuid.uuid4().hex[:8]}", price=price, stock=qty + 5
     )
     seed_listing(world, listing, seller)
-    create_order_via_api(world, buyer, listing.listing_id, quantity=qty)
+    create_order_via_api(
+        world,
+        buyer,
+        listing.listing_id,
+        quantity=qty,
+        payment_method="PAYMENT_METHOD_MOCK_BANK",
+    )
     order_id = world.state.order_id
     world.service_factory.set_token(buyer.token)
     world.service_factory.payment.mock_pay(order_id, qty * price, success=True)

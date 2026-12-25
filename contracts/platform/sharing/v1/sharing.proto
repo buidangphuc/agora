@@ -3,11 +3,23 @@ syntax = "proto3";
 // Short shareable links with UTM tracking and Open Graph preview metadata.
 package platform.sharing.v1;
 
+import "google/protobuf/timestamp.proto";
+import "platform/common/v1/common.proto";
+
 service SharingService {
-  // Create a short link pointing at a target (listing, storefront, etc.).
+  // Create a short link pointing at a target, or return the link that the same
+  // creator already has for this target and these utm pairs. Callers without a
+  // principal share one link per target and utm. An UNSPECIFIED or unknown target_kind
+  // is INVALID_ARGUMENT.
   rpc CreateShareLink(CreateShareLinkRequest) returns (CreateShareLinkResponse);
   // Resolve a short code back to its target plus OG metadata for previews.
   rpc ResolveShareLink(ResolveShareLinkRequest) returns (ResolveShareLinkResponse);
+  // The caller's own links, newest first. UNAUTHENTICATED without a principal.
+  rpc ListMyShareLinks(ListMyShareLinksRequest) returns (ListMyShareLinksResponse);
+  // Delete an own link; its code stops resolving. NOT_FOUND for an unknown code
+  // and for a code of another user, FAILED_PRECONDITION for a REFERRAL link,
+  // because invites were already sent.
+  rpc DeleteShareLink(DeleteShareLinkRequest) returns (DeleteShareLinkResponse);
 }
 
 // Open Graph preview metadata for rich unfurling.
@@ -17,11 +29,22 @@ message OgMeta {
   string image_url = 3;
 }
 
+enum ShareTargetType {
+  SHARE_TARGET_TYPE_UNSPECIFIED = 0;
+  SHARE_TARGET_TYPE_LISTING = 1;
+  SHARE_TARGET_TYPE_SHOP = 2;
+  SHARE_TARGET_TYPE_SELLER = 3;
+  // target_id is a referral code.
+  SHARE_TARGET_TYPE_REFERRAL = 4;
+}
+
 message CreateShareLinkRequest {
-  string target_type = 1; // e.g. "listing", "storefront"
+  // Never read: use target_kind.
+  string target_type = 1 [deprecated = true];
   string target_id = 2;
   // UTM parameters to stamp on the resolved destination.
   map<string, string> utm = 3;
+  ShareTargetType target_kind = 4;
 }
 
 message CreateShareLinkResponse {
@@ -33,10 +56,35 @@ message ResolveShareLinkRequest {
 }
 
 message ResolveShareLinkResponse {
-  string target_type = 1;
+  // Never set: use target_kind.
+  string target_type = 1 [deprecated = true];
   string target_id = 2;
   map<string, string> utm = 3;
   OgMeta og_meta = 4;
   // Total resolves of this short link (incremented by this call).
   int64 click_count = 5;
+  ShareTargetType target_kind = 6;
 }
+
+message MyShareLink {
+  string short_code = 1;
+  ShareTargetType target_kind = 2;
+  string target_id = 3;
+  int64 click_count = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message ListMyShareLinksRequest {
+  platform.common.v1.PageRequest page = 1;
+}
+
+message ListMyShareLinksResponse {
+  repeated MyShareLink links = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message DeleteShareLinkRequest {
+  string short_code = 1;
+}
+
+message DeleteShareLinkResponse {}

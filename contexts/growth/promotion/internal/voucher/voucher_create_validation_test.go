@@ -23,7 +23,7 @@ func runCreateCases(t *testing.T, cases []createCase) {
 	for _, shop := range []bool{false, true} {
 		for i, tc := range cases {
 			w := &recordingAuditWriter{}
-			svc, mem, events := newAuditedVoucherSvc(t, w, &callLog{})
+			svc, mem := newAuditedVoucherSvc(t, w, &callLog{})
 			p := platformParams("VAL")
 			if shop {
 				p = shopAdminParams("VAL")
@@ -37,9 +37,6 @@ func runCreateCases(t *testing.T, cases []createCase) {
 				assertVoucherAbsent(t, mem, "VAL")
 				if n := len(w.got()); n != 0 {
 					t.Fatalf("shop=%v case %d (%s): audit events = %d, want 0", shop, i, tc.name, n)
-				}
-				if events.count() != 0 {
-					t.Fatalf("shop=%v case %d (%s): outbox rows = %d, want 0", shop, i, tc.name, events.count())
 				}
 				continue
 			}
@@ -119,7 +116,7 @@ func TestCreateVoucherRefusesNegativeMaxDiscount(t *testing.T) {
 }
 
 func TestCreateVoucherInvalidTermsBeforeDuplicateCheck(t *testing.T) {
-	svc, _, _ := newVoucherSvc(t)
+	svc, _ := newVoucherSvc(t)
 	if _, err := svc.CreateVoucher(t.Context(), platformParams("DUPV")); err != nil {
 		t.Fatal(err)
 	}

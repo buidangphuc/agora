@@ -11,18 +11,18 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
+import {
+  REPORT_REASONS,
+  moderationReasonText,
+} from "@fe-platform/contract/views/moderation";
 import { reportListingAction } from "./reportActions";
 
 const LABEL = "Báo cáo tin đăng";
 
-const REASONS = [
-  { value: "prohibited_item", label: "Hàng cấm" },
-  { value: "counterfeit", label: "Hàng giả" },
-  { value: "scam", label: "Lừa đảo" },
-  { value: "misleading", label: "Thông tin gây hiểu lầm" },
-  { value: "inappropriate", label: "Nội dung không phù hợp" },
-  { value: "other", label: "Khác" },
-];
+const REASONS = REPORT_REASONS.map((reason) => ({
+  value: String(reason),
+  label: moderationReasonText(reason),
+}));
 
 const linkClass =
   "inline-flex min-h-touch items-center text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary";
@@ -64,7 +64,7 @@ export function ReportListingButton({
     }
     setError("");
     const result = await run(() =>
-      reportListingAction(listingId, reason, note),
+      reportListingAction(listingId, Number(reason), note),
     );
     if (!result.ok) return;
     const res = result.value;

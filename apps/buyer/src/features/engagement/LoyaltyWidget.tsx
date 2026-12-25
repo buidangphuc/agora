@@ -1,42 +1,44 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import type { ViewLoyalty } from "@/lib/gateway/engagement";
+import { formatXu } from "@/components/ui/format";
+import type { ViewXu } from "@/lib/gateway/xu";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { checkInAction } from "./actions";
 
-/**
- * Thin daily check-in ("Điểm danh") widget: shows the streak + coin balance and
- * a check-in button wired to engagement through the gateway. Styling to be
- * revamped later.
- */
-export function LoyaltyWidget({ initial }: { initial: ViewLoyalty }) {
-  const [streak, setStreak] = useState(initial.streak);
-  const [coins, setCoins] = useState(initial.coinBalance);
-  const [earned, setEarned] = useState<number | null>(null);
+/** Daily check-in ("Điểm danh"): streak, xu balance and the next expiry. */
+export function LoyaltyWidget({ initial }: { initial: ViewXu | null }) {
+  const [account, setAccount] = useState(
+    initial && { streak: initial.streak, balance: initial.balance },
+  );
+  const [earned, setEarned] = useState(0);
   const [pending, start] = useTransition();
   const toast = useToast();
 
   function checkIn() {
     start(async () => {
       const res = await checkInAction();
-      if (res.ok && res.result) {
-        setStreak(res.result.streak);
-        setCoins(res.result.coinBalance);
-        setEarned(res.result.coinsEarned);
-        const s = res.result.streak;
-        trackEcommerce(
-          "daily_check_in",
-          Number.isInteger(s) && s > 0
-            ? { properties: { streak: String(s) } }
-            : {},
-        );
-        toast.success(`✓ Điểm danh thành công! +${res.result.coinsEarned} xu`);
-      } else {
+      if (!res.ok || !res.result) {
         toast.error(res.message || "Có lỗi xảy ra.");
+        return;
       }
+      const { streak, balance, earned } = res.result;
+      setAccount({ streak, balance });
+      setEarned(earned);
+      if (earned === 0) {
+        toast.info("Hôm nay bạn đã điểm danh rồi.");
+        return;
+      }
+      trackEcommerce(
+        "daily_check_in",
+        Number.isInteger(streak) && streak > 0
+          ? { properties: { streak: String(streak) } }
+          : {},
+      );
+      toast.success(`✓ Điểm danh thành công! +${formatXu(earned)}`);
     });
   }
 
@@ -44,15 +46,31 @@ export function LoyaltyWidget({ initial }: { initial: ViewLoyalty }) {
     <section className="flex items-center justify-between gap-3 rounded-xs border border-border-warning-subtle bg-surface-warning px-4 py-3 shadow-card">
       <div className="flex items-center gap-3 text-sm">
         <span className="text-2xl">🪙</span>
-        <div>
-          <p className="font-bold text-text-warning">Điểm danh nhận xu</p>
-          <p className="text-xs text-text-warning">
-            Chuỗi ngày: <strong>{streak}</strong> · Số dư:{" "}
-            <strong>{coins.toLocaleString("vi-VN")} xu</strong>
-            {earned !== null && (
-              <span className="ml-1 text-text-success">(+{earned})</span>
-            )}
+        <div className="text-xs text-text-warning">
+          <p className="text-sm font-bold">
+            <Link href="/account/xu" className="hover:underline">
+              Điểm danh nhận xu
+            </Link>
           </p>
+          {account ? (
+            <p>
+              Chuỗi ngày: <strong>{account.streak}</strong> · Số dư:{" "}
+              <strong>{formatXu(account.balance)}</strong>
+              {earned > 0 && (
+                <span className="ml-1 text-text-success">
+                  (+{earned.toLocaleString("vi-VN")})
+                </span>
+              )}
+            </p>
+          ) : (
+            <p>Chưa tải được số xu</p>
+          )}
+          {initial && initial.nextExpiryXu > 0 ? (
+            <p>
+              {formatXu(initial.nextExpiryXu)} hết hạn ngày{" "}
+              {initial.nextExpiryDate}
+            </p>
+          ) : null}
         </div>
       </div>
       <button

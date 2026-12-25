@@ -129,6 +129,7 @@ func TestCreateShareLinkRecordsCreator(t *testing.T) {
 }
 
 type fakeRepo struct {
+	sharelink.Repository
 	mu       sync.Mutex
 	links    map[string]*sharelink.ShareLink
 	attempts int
@@ -214,7 +215,7 @@ func (r *fakeRepo) stored() int {
 func TestCreateRejectsTargetTypeOutsideAllowList(t *testing.T) {
 	repo := newFakeRepo()
 	svc := sharelink.NewService(repo)
-	for _, tt := range []string{"evil", "Listing", "listing "} {
+	for _, tt := range []string{"evil", "Listing", "listing ", "storefront"} {
 		_, err := svc.CreateShareLink(context.Background(), "", tt, "l1", nil)
 		if !errors.Is(err, sharelink.ErrInvalidTargetType) {
 			t.Fatalf("target_type %q: err = %v, want ErrInvalidTargetType", tt, err)
@@ -238,6 +239,9 @@ func TestCreateAcceptsEveryAllowedTargetType(t *testing.T) {
 		got, err := svc.ResolveShareLink(context.Background(), created.ShortCode)
 		if err != nil || got.TargetType != tt {
 			t.Fatalf("%s: resolved %+v err=%v", tt, got, err)
+		}
+		if preview := got.OgTitle + got.OgDescription; strings.Contains(preview, tt) {
+			t.Errorf("%s: the preview text %q holds the machine word", tt, preview)
 		}
 	}
 }

@@ -71,7 +71,11 @@ describe("middleware refresh", () => {
       req({ session: jwt(nowSec() - 60), refresh: "R1" }),
     );
     expect(refreshSession).toHaveBeenCalledTimes(1);
-    expect(refreshSession).toHaveBeenCalledWith("R1", expect.anything());
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      expect.anything(),
+      expect.any(String),
+    );
     const access = res.cookies.get("seller_session");
     const refresh = res.cookies.get("seller_refresh");
     expect(access?.value).toBe(NEW_ACCESS);
@@ -231,7 +235,7 @@ describe("middleware refresh", () => {
     refreshSession.mockResolvedValue(ok());
     await middleware(req({ session: jwt(nowSec() - 60), refresh: "R1" }));
     expect(refreshSession.mock.calls[0]?.[0]).toBe("R1");
-    expect(refreshSession.mock.calls[0]).toHaveLength(2);
+    expect(refreshSession.mock.calls[0]).toHaveLength(3);
   });
 
   it("S19: empty refresh_token sets only session and keeps agora_refresh", async () => {
@@ -450,10 +454,14 @@ describe("middleware client context (frontend-session-client-context)", () => {
       }),
     );
     expect(refreshSession).toHaveBeenCalledTimes(1);
-    expect(refreshSession).toHaveBeenCalledWith("R1", {
-      ip: "203.0.113.9",
-      userAgent: "AgoraTest/2",
-    });
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      {
+        ip: "203.0.113.9",
+        userAgent: "AgoraTest/2",
+      },
+      expect.any(String),
+    );
   });
 
   it("Session client context: spoofed leftmost X-Forwarded-For is ignored on middleware refresh (permission)", async () => {
@@ -468,16 +476,20 @@ describe("middleware client context (frontend-session-client-context)", () => {
         },
       }),
     );
-    expect(refreshSession).toHaveBeenCalledWith("R1", {
-      ip: "198.51.100.4",
-      userAgent: "AgoraTest/2",
-    });
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      {
+        ip: "198.51.100.4",
+        userAgent: "AgoraTest/2",
+      },
+      expect.any(String),
+    );
   });
 
   it("Session client context: missing headers still refresh with an empty context (boundary)", async () => {
     refreshSession.mockResolvedValue(ok());
     const res = await middleware(req({ refresh: "R1" }));
-    expect(refreshSession).toHaveBeenCalledWith("R1", {});
+    expect(refreshSession).toHaveBeenCalledWith("R1", {}, expect.any(String));
     expect(res.cookies.get("seller_session")?.value).toBe(NEW_ACCESS);
   });
 
@@ -495,10 +507,14 @@ describe("middleware client context (frontend-session-client-context)", () => {
         },
       }),
     );
-    expect(refreshSession).toHaveBeenCalledWith("R1", {
-      ip: "203.0.113.9",
-      userAgent: "AgoraTest/2",
-    });
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      {
+        ip: "203.0.113.9",
+        userAgent: "AgoraTest/2",
+      },
+      expect.any(String),
+    );
     expect(isDeleted(res, "seller_session")).toBe(true);
     expect(isDeleted(res, "seller_refresh")).toBe(true);
   });
@@ -517,13 +533,35 @@ describe("middleware client context (frontend-session-client-context)", () => {
         },
       }),
     );
-    expect(refreshSession).toHaveBeenCalledWith("R1", {
-      ip: "203.0.113.9",
-      userAgent: "AgoraTest/2",
-    });
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      {
+        ip: "203.0.113.9",
+        userAgent: "AgoraTest/2",
+      },
+      expect.any(String),
+    );
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(forwarded(res, "cookie") ?? "seller_refresh=R1").toContain(
       "seller_refresh=R1",
     );
+  });
+});
+
+describe("request id", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("the log line, the forwarded header and the refresh call hold one request id", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const headers = { "x-request-id": "chosen-by-browser" };
+    refreshSession.mockResolvedValue(ok());
+    const res = await middleware(
+      req({ session: jwt(nowSec() - 60), refresh: "R1", headers }),
+    );
+    const id = refreshSession.mock.calls[0]?.[2];
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(res.headers.get("x-middleware-request-x-request-id")).toBe(id);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]?.[0]).toMatch(new RegExp(` request_id=${id}$`));
   });
 });

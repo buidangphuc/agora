@@ -302,6 +302,22 @@ features:
         - "edge/gateway/internal/app/cockpit_jaeger_test.go::TestServedRequestAppearsInRecentTraces"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: observability.the-admin-access-log-holds-no-query
+    title: "The admin access log holds no query"
+    persona: admin
+    priority: P2
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an operator opens a page of `/admin` with a query"
+      - "Then the access log line holds the path and not the query"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.test.ts::the access log holds the path without the query"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ops.cockpit-empty-state
     title: Missing data renders as an empty state
     persona: admin
@@ -733,6 +749,58 @@ features:
         - "apps/admin/src/features/admin/ReportsView.test.tsx::labels a removed listing (Moderation UI: Removed listing is labelled)"
         - "apps/admin/src/features/eval/LabelTask.test.tsx::replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-report-reasons-can-be-given
+    title: "Typed values: A moderator can give the reason of a report"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A moderator can give the reason of a report (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the shared lists of report reasons and decision reasons are compared"
+      - "Then every report reason is a decision reason, scam included, and only the reason of the server is missing from the decisions"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::lets a moderator give every reason a report can have"
+        - "packages/web/contract/src/views/typed-sets.test.ts::keeps only the reason of the server out of the moderation choices"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-labels-cover-the-enums
+    title: "Typed values: Every value has its own label"
+    persona: admin
+    priority: P2
+    summary: "Typed values: Every value has its own label (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the shared label functions receive every named value of their enum"
+      - "Then each has its own Vietnamese text"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::has its own Vietnamese text for every value of the contract"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-unknown-value-shows-no-code
+    title: "Typed values: An unknown value shows no code"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown value shows no code (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When a label function receives a number that this build does not know"
+      - "Then it answers the generic text and not the number"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::shows a value that this build does not know as unknown"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.a-name-outside-the-catalogue-is-refused
     title: "A name outside the catalogue is refused"
@@ -3030,6 +3098,73 @@ features:
     status: automated
     covered_by: "admin/review_moderation.feature::Review moderation: An admin hides a review of a reported listing"
 
+  - id: admin-moderation-ui.review-moderation-an-admin-shows-a-hidden-review-again
+    title: "Review moderation: An admin shows a hidden review again"
+    persona: admin
+    priority: P1
+    summary: "End-to-end scenario of change review-unhide."
+    entry_route: /admin/reviews
+    services: [admin]
+    acceptance:
+      - "When a listing has verified reviews of 5, 3 and 1 stars, and an admin hides the 1-star review and shows it again from \"Đã ẩn\""
+      - "Then the hidden view is empty, the product page shows the three reviews and the average 3.0 of 3, and the audit log holds one review.unhide event with the reason"
+    tags: [admin, e2e]
+    status: automated
+    covered_by: "admin/review_moderation.feature::Review moderation: An admin shows a hidden review again"
+
+  - id: admin-moderation-ui.review-moderation-the-hidden-view-shows-when-and-why
+    title: "Review moderation: The hidden view shows when and why"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "When an admin opens ?view=hidden for a listing"
+      - "Then the hidden reviews are listed with time and reason, \"Hiện lại\" replaces \"Ẩn\", and the page links keep the view"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::lists the hidden reviews with the time and the reason"
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::reads the hidden reviews in the hidden view"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: admin-moderation-ui.review-moderation-showing-again-needs-a-reason
+    title: "Review moderation: Showing again needs a reason"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "When the reason is empty or has 501 characters"
+      - "Then the dialog shows \"Vui lòng nhập lý do hiện lại.\" or \"Lý do hiện lại tối đa 500 ký tự.\" and no call is made"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::does not show a review again without a reason"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses to show again without a valid reason"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: admin-moderation-ui.review-moderation-a-failed-or-forbidden-unhide-keeps-the-review-hidden
+    title: "Review moderation: A failed or forbidden unhide keeps the review hidden"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "When the caller has no admin scope, or the gateway refuses or is down"
+      - "Then the action answers with its own text, does not log the reason, and the dialog stays open"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/reviewActions.test.ts::answers a failed unhide with its own text"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
   - id: admin-review-moderation.the-hide-dialog-needs-a-reason
     title: "Review moderation: The hide dialog needs a reason"
     persona: admin
@@ -3886,6 +4021,57 @@ features:
     status: not-testable
     notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > is single-flight"
 
+  - id: frontend.cod-claims-the-tab-lists-the-open-flags
+    title: "COD claims: The tab lists the open flags"
+    persona: admin
+    priority: P2
+    summary: "COD claims: The tab lists the open flags (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the tab"
+      - "Then each row shows the seller, \"5 / 24\", \"21%\", the returns and the link to the user"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/CodFlagsView.test.tsx::shows the counts, the share, the returns and the link to the seller"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.cod-claims-a-note-is-required
+    title: "COD claims: A note is required"
+    persona: admin
+    priority: P2
+    summary: "COD claims: A note is required (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin confirms a decision without a note"
+      - "Then the dialog shows \"Vui lòng nhập ghi chú.\" and nothing is sent"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/CodFlagsView.test.tsx::asks for a note before it sends a decision"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.cod-claims-a-failed-list-shows-a-retry-text
+    title: "COD claims: A failed list shows a retry text"
+    persona: admin
+    priority: P2
+    summary: "COD claims: A failed list shows a retry text (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the gateway does not answer"
+      - "Then the tabs stay and the page shows \"Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau.\""
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cases/codFlags.test.tsx::keeps the tabs and shows the retry text when the list fails"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.admin-isolation.buyer-app-has-no-admin-route
     title: "Admin isolation: /admin on the buyer app is not found"
     persona: guest
@@ -4060,7 +4246,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab last and links it (KYC queue: Tab appears next to the existing tabs)"
+        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab after the queue and links it (KYC queue: Tab appears next to the existing tabs)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-oldest-first
@@ -4369,7 +4555,7 @@ features:
       exercised: [verification.v1.ListKycSubmissions, verification.v1.GetKycDocumentUrl, verification.v1.ReviewKyc]
     acceptance:
       - "When an admin clicks \"Từ chối\", picks \"Giấy tờ không đọc được\" and confirms"
-      - "Then `ReviewKyc` is called with decision `reject` and `reason_code` `document_unreadable`, a toast \"Đã từ chối hồ sơ xác minh.\" shows, and the `REJECTED` filter lists the row with that reason code"
+      - "Then `ReviewKyc` is called with decision `reject` and `reject_reason` `DOCUMENT_UNREADABLE`, a toast \"Đã từ chối hồ sơ xác minh.\" shows, and the `REJECTED` filter lists the row with \"Giấy tờ không đọc được\""
     tags: [admin, kyc_queue]
     status: automated
     covered_by: "admin/kyc_queue.feature::KYC queue: Reject with a reason code"
@@ -4943,7 +5129,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::renders all four panels"
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::renders every panel"
       contract:
         - "contexts/analytics/analytics/internal/rpc/reports_test.go::TestReports_NonAdminDenied"
         - "apps/admin/src/features/admin/insights/insights.contract.test.tsx::the four panels render generated responses"
@@ -5018,6 +5204,57 @@ features:
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` `serialized output has no token or upstream text`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
+
+  - id: admin-insights.account-numbers-the-rate-needs-20-answers
+    title: "Account numbers: The rate needs 20 answers"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (admin-insights-panels)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    acceptance:
+      - "When 15 users accepted and 4 refused, and then 15 accepted and 5 refused"
+      - "Then the panel shows the counts without a rate first, and then \"75.0%\""
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/AccountsPanel.test.tsx::shows the rate from 20 answers on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-insights.account-numbers-the-panel-without-numbers
+    title: "Account numbers: The panel without numbers"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (admin-insights-panels)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    acceptance:
+      - "When `GetAccountStats` fails"
+      - "Then the panel shows \"Tạm thời không có số liệu\" and no number, and the other panels stay"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/AccountsPanel.test.tsx::an outage shows a message without numbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-insights.account-numbers-the-cohort-stands-next-to-the-real-sign-ups
+    title: "Account numbers: The cohort stands next to the real sign-ups"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (admin-insights-panels)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    acceptance:
+      - "When a cohort of 40 stands in a week with 50 new accounts, another in a week with 0, and `GetAccountStats` fails in a second case"
+      - "Then the first row shows 50 and \"80.0%\", the second 0 and \"—\", and in the second case both columns show \"—\" while the cohorts stay"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/RetentionPanel.test.tsx::shows new accounts and the share that analytics sees"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.insights-non-admin
     title: "Non-admin sees the 403 result and none of the insight panels"
@@ -5859,7 +6096,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/eval/labelerActions.test.ts::rejects a duplicate username"
+        - "apps/admin/src/features/eval/labelerActions.test.ts::rejects a duplicate identifier"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: labeling-ui.an-anonymous-visitor-is-redirected-to-login
@@ -6058,4 +6295,157 @@ features:
       unit:
         - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.failed-and-unmatched-money-is-listed
+    title: "Refund tab: failed and unmatched money is listed"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When the list holds a FAILED refund of an order and a returned second payment"
+      - "Then both show their reason and status, and only the FAILED one offers a decision"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::lists failed and unmatched money and offers a decision only on a failed one"
+        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists the failed refunds by default and forwards the filter"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.paying-by-hand-needs-a-note
+    title: "Refund tab: paying by hand needs a note"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When an admin confirms \"Đã trả thủ công\" with an empty note, and then with \"CK 123\""
+      - "Then the first shows an error and sends nothing, the second records the payment"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::needs a note to record a payment by hand"
+        - "apps/admin/src/features/admin/refundActions.test.ts::needs a valid note to record a payment by hand"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.an-outage-claims-nothing
+    title: "Refund tab: an outage claims nothing"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When the decision fails because the provider or the audit log does not answer"
+      - "Then the dialog stays open with the error and the list is not read again"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::keeps the dialog open with the error when nothing changed"
+        - "apps/admin/src/features/admin/refundActions.test.ts::claims nothing when the answer is"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.a-caller-without-the-admin-scope-sees-nothing
+    title: "Refund tab: a caller without the admin scope sees nothing"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When a signed-in user without the scope `admin`, or a guest, opens the tab"
+      - "Then the page shows that an admin is needed, or goes to the login, and no refund is read"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists nothing without the admin scope or a session"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.the-tab-lists-held-rewards-with-signals-in-words
+    title: "Admin referral review: The tab lists held rewards with signals in words"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: The tab lists held rewards with signals in words (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the tab with one waiting reward that has two signals"
+      - "Then the row shows both signals in Vietnamese, the ids, the amounts, and links to both users"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::lists a held reward with its signals in words and links to both users"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.a-decision-needs-a-note
+    title: "Admin referral review: A decision needs a note"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: A decision needs a note (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens \"Hủy thưởng\" and confirms without a note, and then with one"
+      - "Then nothing is sent the first time and the decision VOID is sent once with the note the second time"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::sends a decision only with a note"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.decided-rewards-have-no-buttons
+    title: "Admin referral review: Decided rewards have no buttons"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: Decided rewards have no buttons (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the filter of voided rewards"
+      - "Then the rows show the decision and the note and offer no decision button"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::shows the decision of a voided reward and no button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.refusals-read-in-vietnamese
+    title: "Admin referral review: Refusals read in Vietnamese"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: Refusals read in Vietnamese (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the resolve is refused as already decided, or audit is unavailable"
+      - "Then the admin reads a Vietnamese text for each and no backend text"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/referralRewardActions.test.ts::turns each refusal into a Vietnamese text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.the-page-needs-the-admin-scope-and-survives-a-failed-read
+    title: "Admin referral review: The page needs the admin scope and survives a failed read"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: The page needs the admin scope and survives a failed read (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When a signed-in user without `admin` opens the tab, and an admin opens it while the read fails"
+      - "Then the first gets the 403 screen without a call, and the second the tabs with an error text"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::refuses a user without the admin scope"
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the tabs when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."

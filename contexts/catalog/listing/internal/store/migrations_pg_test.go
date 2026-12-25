@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 2 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 2 and clean", v)
+	if v := readVersion(t, pool); v.version != 4 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 4 and clean", v)
 	}
 
 	type column struct {
@@ -134,6 +134,8 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	if want := []string{
 		"0001_init.down.sql", "0001_init.up.sql",
 		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
+		"0003_variant_options.down.sql", "0003_variant_options.up.sql",
+		"0004_offer_update_results.down.sql", "0004_offer_update_results.up.sql",
 	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
@@ -148,6 +150,11 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 		if _, err := pool.Exec(t.Context(), string(down)); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+	}
+	runDown("0004_offer_update_results.down.sql")
+	runDown("0003_variant_options.down.sql")
+	if _, err := pool.Exec(t.Context(), `SELECT options FROM listing_variants`); err == nil {
+		t.Error("the column options remains after its down migration")
 	}
 	runDown("0002_newest_first_index.down.sql")
 	if _, ok := listingIndexDef(t, pool, "listings_status_newest_idx"); ok {

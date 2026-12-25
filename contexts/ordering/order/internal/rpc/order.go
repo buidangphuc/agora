@@ -316,9 +316,10 @@ func toWireOrder(o store.Order) *orderv1.Order {
 			RecipientName: o.ShippingAddress.RecipientName,
 			Phone:         o.ShippingAddress.Phone,
 			Street:        o.ShippingAddress.Street,
-			Ward:          o.ShippingAddress.Ward,
-			District:      o.ShippingAddress.District,
-			City:          o.ShippingAddress.City,
+			Province:      identityv1.Province(o.ShippingAddress.Province),
+			WardCode:      o.ShippingAddress.WardCode,
+			ProvinceName:  o.ShippingAddress.ProvinceName,
+			WardName:      o.ShippingAddress.WardName,
 			IsDefault:     o.ShippingAddress.IsDefault,
 		},
 		Items:                  items,
@@ -330,6 +331,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		CheckoutId:             o.CheckoutID,
 		PlatformVoucherCode:    o.PlatformVoucherCode,
 		PlatformDiscountAmount: o.PlatformDiscountAmount,
+		XuAmount:               o.XuAmount,
 	}
 }
 

@@ -13,7 +13,7 @@ MODEL_FORMAT = "agora-gbdt/1"
 OBJECTIVE = "lambdarank"
 EVAL_PROTOCOL = "temporal-lists-v1"
 
-# The seven item_popularity@v2 features in registry order, then the attribute view's price.
+# The seven item_popularity@v3 features in registry order, then the attribute view's price.
 RANKING_FEATURES: tuple[str, ...] = (
     "item_popularity.views_7d",
     "item_popularity.clicks_7d",
@@ -26,7 +26,7 @@ RANKING_FEATURES: tuple[str, ...] = (
 )
 
 # Registry version of each view the features come from (the online keys are fs:<view>:v<version>:<id>).
-FEATURE_VIEWS: dict[str, int] = {"item_popularity": 2, "item_attributes": 1}
+FEATURE_VIEWS: dict[str, int] = {"item_popularity": 3, "item_attributes": 1}
 
 # The slot serving replaces with the nearline position-debiased CTR when usable; the trainer mirrors it.
 CTR_FEATURE = "item_popularity.ctr_7d"

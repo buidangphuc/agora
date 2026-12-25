@@ -10,6 +10,7 @@ const clients = {
   },
   address: { createAddress: vi.fn() },
   order: { createOrder: vi.fn() },
+  payment: { listPaymentMethods: vi.fn() },
 };
 
 vi.mock("../../../lib/clients", () => ({
@@ -41,6 +42,9 @@ const form = (o: Record<string, string>) => {
 beforeEach(() => {
   for (const g of Object.values(clients))
     for (const fn of Object.values(g)) fn.mockReset();
+  clients.payment.listPaymentMethods.mockResolvedValue({
+    methods: [PaymentMethod.COD],
+  });
 });
 
 describe("addToCart", () => {
@@ -108,13 +112,19 @@ describe("checkout actions", () => {
           recipientName: "An",
           phone: "0900",
           street: "1 Main",
-          city: "HCM",
+          province: "79",
+          wardCode: "26740",
           isDefault: "on",
         }),
       ),
     ).rejects.toThrow("NEXT_REDIRECT:/shop/checkout?address=a9");
     expect(clients.address.createAddress).toHaveBeenCalledWith(
-      expect.objectContaining({ recipientName: "An", isDefault: true }),
+      expect.objectContaining({
+        recipientName: "An",
+        province: 79,
+        wardCode: "26740",
+        isDefault: true,
+      }),
     );
   });
 
@@ -146,8 +156,23 @@ describe("checkout actions", () => {
     clients.order.createOrder.mockRejectedValue(
       new ApiError("invalid", "cart is empty"),
     );
-    await expect(placeOrder(form({ addressId: "a1" }))).rejects.toThrow(
-      "NEXT_REDIRECT:/shop/checkout?address=a1&error=invalid",
-    );
+    await expect(
+      placeOrder(
+        form({ addressId: "a1", paymentMethod: String(PaymentMethod.COD) }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/shop/checkout?address=a1&error=invalid");
+    expect(clients.order.createOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a payment method the server does not list", async () => {
+    await expect(
+      placeOrder(
+        form({
+          addressId: "a1",
+          paymentMethod: String(PaymentMethod.MOCK_MOMO),
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/shop/checkout?address=a1&error=invalid");
+    expect(clients.order.createOrder).not.toHaveBeenCalled();
   });
 });

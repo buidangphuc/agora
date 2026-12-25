@@ -20,8 +20,6 @@ seller ─▶ listing ──one transaction──▶ PostgreSQL (listing_db)
 ```
 
 `listing` sends two event types on `listing.events`: `ListingChanged` (create, update, delete) and `ListingStockChanged`.
-The indexer also handles `ListingBaseInfoChanged`, `ListingPricingChanged` and `ListingStatusChanged`, which nothing
-publishes today.
 
 The `search` indexer (group `search.indexer`) also consumes `order.events` (`platform.order.v1.ListingSalesChanged`, key `listing_id`, from `order`) and `engagement.events` (`platform.engagement.v1.ListingRatingChanged`, key `listing_id`, from `engagement`) to project `sold_count`, `rating_avg` and `review_count` into OpenSearch.
 
@@ -43,14 +41,13 @@ the cluster. The value of every record is an `EventEnvelope`.
 | Topic | Producer | Consumer group and its dead-letter topic |
 |---|---|---|
 | `listing.events` | `listing` | `search.indexer` (`search-indexer.listing.events.dlq`), `engagement.feed` and `notification.listing` (both `listing.events.dlq`), `analytics.listing-attrs` (`listing.events.analytics.dlq`) |
-| `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`referral.order.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
+| `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`order.events.referral.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
 | `payment.events` | `payment` | `order.payment` (`payment.events.dlq`) |
 | `engagement.events` | `engagement` | `order.dispute` (`engagement.events.order.dlq`), `search.indexer` (`search-indexer.engagement.events.dlq`), `analytics.engagement` (`engagement.events.analytics.dlq`) |
-| `referral.events` | `referral` | `promotion.referral` (`referral.events.promotion.dlq`) |
+| `referral.events` | `referral` | `promotion.referral` (`referral.events.promotion.dlq`), `notification.referral` (`referral.events.notification.dlq`) |
 | `chat.events` | `chat` | `notification.chat` (`chat.events.dlq`) |
-| `identity.events` | `identity` | one erasure group per service that holds user data (`identity.events.<service>.dlq`), `listing.identity` (`identity.events.dlq`), `promotion.identity` (`identity.events.promotion.dlq`), `referral.identity` (`referral.identity.dlq`), and the gateway, which reads the topic without a group to fill its list of revoked sessions |
+| `identity.events` | `identity` | one erasure group per service that holds user data (`identity.events.<service>.dlq`), `listing.identity` (`identity.events.dlq`), `promotion.identity` (`identity.events.promotion.dlq`), `referral.identity` (`identity.events.referral-signup.dlq`), and the gateway, which reads the topic without a group to fill its list of revoked sessions |
 | `analytics.events` | `gateway` | `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`), `recsys.nearline` |
-| `promotion.events` | `promotion` | none |
 
 Event types per topic: the Events section of the producer's README and of CONTEXT_MAP.md.
 

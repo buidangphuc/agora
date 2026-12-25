@@ -33,6 +33,8 @@ and search); `next_cursor` is the next page number as a string. A message that a
 has: merge by message id, as the buyer app does.
 
 Consumes: `platform.listing.v1.ListingService/GetListing` from `listing` (`UPSTREAM_LISTING_ADDR`),
+`platform.identity.v1.PublicProfileService/GetPublicProfiles` from `identity` (`UPSTREAM_IDENTITY_ADDR`) for the display name
+of the sender (300 ms, as `service-chat` with scope `identity.read`; without a name the message says "Người dùng"),
 only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.
 The client connects lazily and is not a readiness check: a `listing` outage fails only thread
 creation. Threads stored before the owner check (some with an empty `listing_id`) stay readable
@@ -54,8 +56,8 @@ How it is published (ADR-0002, outbox pattern as in ADR-0009):
    envelope bytes to Kafka, waits for the ack and marks them `published`.
 3. On failure the row is retried with exponential backoff (1s doubling, capped at 5m) and no attempt
    limit. Only an error that is permanent for the record (for example too large) parks it with `status='failed'`;
-   it then blocks later events of the same thread until an operator resets it, for example
-   `UPDATE chat_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL WHERE status='failed'`.
+   it then blocks later events of the same thread until an operator requeues it with
+   `packages/go/cmd/outbox-requeue -table chat_outbox_events` (`docs/runbooks/alerts.md`, "OutboxRowsParked").
 
 Delivery is **at-least-once**. `event_id` is deterministic (`events.ChatMessageEventID`, a
 UUIDv5 of the message id), so consumers dedupe on it. Per-thread order holds because the key
@@ -63,8 +65,9 @@ is `thread_id` and a row is published only after every older row of its thread (
 
 The relayer is the `packages/go` outbox relayer and always runs with the server; rows are written by `Store.EnqueueTx` in the message transaction.
 
-Known consumer: `notification` (group `notification.chat`, dead-letter topic
-`chat.events.dlq`), which creates a CHAT notification for the recipient.
+Known consumers: `notification` (group `notification.chat`, dead-letter topic
+`chat.events.dlq`), which creates a CHAT notification for the recipient, and `gateway` (no group),
+which tells the open live room of the thread.
 
 ## 3. Data
 
@@ -96,6 +99,7 @@ Loaded by the `packages/go` config (`internal/config/config.go`); `.env.example`
 | `ENV`, `LOG_LEVEL`, `LOG_JSON` | Runtime and logging |
 | `DATABASE_URL`, `DB_MAX_CONNS` | Postgres (`chat_db`) |
 | `UPSTREAM_LISTING_ADDR` | `listing` gRPC address (required, no default) |
+| `UPSTREAM_IDENTITY_ADDR` | `identity` gRPC address (required, no default) |
 | `KAFKA_BROKERS` | Comma-separated seeds; default `localhost:9092`, required in staging and prod |
 | `KAFKA_CHAT_TOPIC` | Event topic, default `chat.events` |
 | `IDENTITY_EVENTS_TOPIC` | Erasure source topic, default `identity.events` |
@@ -116,7 +120,7 @@ and `redpanda` services must be available from the compose files:
 docker compose up -d --build chat
 ```
 
-Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR` and `ENV`.
+Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `ENV`.
 
 Standalone: run `make migrate UNIT=contexts/messaging/chat` against a reachable `chat_db` with a `DATABASE_URL` of the login `chat_migrator`, copy `.env.example` to `.env` and
 export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go (1.26) and `buf`
@@ -124,7 +128,7 @@ run on the host, per the root `AGENTS.md`.
 
 ## 6. Build, test and lint
 
-The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. There is no repo-local CI config here.
+The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`.
 
 | Task | Command |
 |---|---|
@@ -136,8 +140,8 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` in this directory declares 97 features: 3 `automated`, covered by the feature files in
-  `e2e/tests/e2e/features/chat/`, and 94 `not-testable`, covered by the tests their entries list.
+- `FEATURES.yaml` in this directory declares 108 features: 4 `automated`, covered by the feature files in
+  `e2e/tests/e2e/features/chat/`, and 104 `not-testable`, covered by the tests their entries list.
 - Gates: `make -C e2e features-check` (manifest and coverage) and
   `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change has a
   green e2e).
@@ -158,10 +162,7 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 
 - Sellers cannot write their own quick replies.
 - `SendMessage` does not check that the `listing_id` of a listing card names a real listing.
-- Live chat push is not wired end to end. `gateway` has an SSE broker with a
-  `chat:{thread}` room, but it does not consume `chat.events` and nothing publishes into that
-  room; only `notification` consumes the topic.
-- Parked (`failed`) outbox rows have no command or alert rule, only an ERROR log and the `outbox.rows` gauge; recovery is manual SQL.
+- The live push covers the open conversation only: the thread list and the unread counts change on a page load.
 - `StreamChat` is an unimplemented seed RPC in this service.
 
 ## 10. Links

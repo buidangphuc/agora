@@ -15,6 +15,7 @@ import agora_env as ae
 import gitea
 
 PLATFORM = "platform"
+SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
 NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**"]
 
@@ -112,7 +113,7 @@ def build(root, services, commit):
     recipes.update({image: ("migrations.Dockerfile", os.path.dirname(units[service].migrations)) for service, image in migrations.items()})
     refs = {image: f"{image}:{commit[:12]}" for image in recipes}
     print(f"deploy: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[image], "-f", f"infra/docker/{recipe}",
+    script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", refs[image], "-f", f"infra/docker/{recipe}",
                                      "--build-arg", f"UNIT={path}", "."]) for image, (recipe, path) in recipes.items())
     ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
     tags = {image: ae.push_image(ref, image) for image, ref in refs.items()}

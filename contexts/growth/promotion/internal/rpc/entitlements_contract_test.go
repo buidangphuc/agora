@@ -1,14 +1,24 @@
 package rpc_test
 
 import (
-	"strconv"
 	"testing"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 func TestEntitlementsOfEveryPlanCarryTheLimitsTheListingServiceReads(t *testing.T) {
+	count := func(n int64) *promotionv1.PlanAllowance { return &promotionv1.PlanAllowance{Count: n} }
+	want := map[int32]*promotionv1.PlanLimits{
+		store.PlanTierFree: {MaxListings: count(10), FeaturedListings: count(0), Analytics: promotionv1.PlanAnalytics_PLAN_ANALYTICS_BASIC},
+		store.PlanTierPro:  {MaxListings: count(100), FeaturedListings: count(5), Analytics: promotionv1.PlanAnalytics_PLAN_ANALYTICS_ADVANCED},
+		store.PlanTierPremium: {
+			MaxListings: &promotionv1.PlanAllowance{Unlimited: true}, FeaturedListings: count(50),
+			Analytics: promotionv1.PlanAnalytics_PLAN_ANALYTICS_ADVANCED, PrioritySupport: true,
+		},
+	}
 	for _, plan := range store.DefaultPlans() {
 		t.Run(plan.ID, func(t *testing.T) {
 			r := startRig(t, rigOpts{})
@@ -24,11 +34,8 @@ func TestEntitlementsOfEveryPlanCarryTheLimitsTheListingServiceReads(t *testing.
 			if resp.GetPlan() != promotionv1.PlanTier(plan.Tier) {
 				t.Fatalf("plan = %v, want tier %d", resp.GetPlan(), plan.Tier)
 			}
-			for _, key := range []string{"max_listings", "featured_listings"} {
-				raw, ok := resp.GetLimits()[key]
-				if n, err := strconv.ParseInt(raw, 10, 64); !ok || err != nil || n < -1 {
-					t.Errorf("limit %s = %q (present %v), want an integer of at least -1", key, raw, ok)
-				}
+			if !proto.Equal(resp.GetPlanLimits(), want[plan.Tier]) {
+				t.Errorf("plan_limits = %v, want %v", resp.GetPlanLimits(), want[plan.Tier])
 			}
 		})
 	}

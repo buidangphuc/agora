@@ -28,7 +28,7 @@ type fakePromotion struct {
 
 	discount   int64
 	valid      bool
-	reason     string
+	refusal    promotionv1.VoucherRefusal
 	reserveErr error
 	releaseErr error
 	onRelease  func()
@@ -46,7 +46,7 @@ func (f *fakePromotion) ValidateAndReserve(_ context.Context, in *promotionv1.Va
 	}
 	f.reservedIDs[in.GetReservationId()]++
 	if !f.valid {
-		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: f.reason}, nil
+		return &promotionv1.ValidateAndReserveResponse{Valid: false, Refusal: f.refusal}, nil
 	}
 	scope := promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM
 	if in.GetSellerId() != "" {
@@ -157,7 +157,7 @@ func TestCreateOrders_NoVoucher_Unchanged(t *testing.T) {
 }
 
 // An invalid/expired voucher rejects the whole checkout with ErrVoucherRejected
-// (carrying the promotion reason) and releases the stock reserved so far — the
+// (carrying the promotion refusal) and releases the stock reserved so far — the
 // voucher is never silently dropped.
 func TestCreateOrders_InvalidVoucher_RejectedAndStockReleased(t *testing.T) {
 	ctx := context.Background()
@@ -167,7 +167,7 @@ func TestCreateOrders_InvalidVoucher_RejectedAndStockReleased(t *testing.T) {
 	cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: 1, SellerID: "s1", UnitPrice: 100000}}}
 	promo := newFakePromotion(0)
 	promo.valid = false
-	promo.reason = "voucher expired"
+	promo.refusal = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED
 
 	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil,
 		order.WithSagaRepository(saga), order.WithPromotionClient(promo))
@@ -179,8 +179,8 @@ func TestCreateOrders_InvalidVoucher_RejectedAndStockReleased(t *testing.T) {
 	if !errors.Is(err, order.ErrVoucherRejected) {
 		t.Fatalf("expected ErrVoucherRejected, got %v", err)
 	}
-	if !strings.Contains(err.Error(), "voucher expired") {
-		t.Fatalf("expected promotion reason in error, got %q", err.Error())
+	if !strings.Contains(err.Error(), "voucher rejected: expired") {
+		t.Fatalf("expected promotion refusal in error, got %q", err.Error())
 	}
 	if orderRepo.count() != 0 {
 		t.Fatalf("no order should be created for a rejected voucher, got %d", orderRepo.count())

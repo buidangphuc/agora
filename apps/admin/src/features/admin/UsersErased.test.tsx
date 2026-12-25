@@ -9,7 +9,8 @@ import { Users } from "./Users";
 
 const user = (id: string, status: AdminUserView["status"]): AdminUserView => ({
   id,
-  username: `name-${id}`,
+  displayName: `name-${id}`,
+  loginHint: "",
   roles: ["buyer"],
   status,
   statusReason: "",

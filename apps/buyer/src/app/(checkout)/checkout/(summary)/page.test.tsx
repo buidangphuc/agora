@@ -1,5 +1,6 @@
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ import type {
   ViewCheckoutPreview,
 } from "@/lib/gateway/orders";
 import { calculateShippingFee, previewCheckout } from "@/lib/gateway/orders";
+import { listPaymentMethods } from "@/lib/gateway/payment";
 import {
   listMyVouchers,
   listVouchers,
@@ -52,6 +54,7 @@ vi.mock("@/lib/gateway/orders", () => ({
   calculateShippingFee: vi.fn(),
   previewCheckout: vi.fn(),
 }));
+vi.mock("@/lib/gateway/payment", () => ({ listPaymentMethods: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
   listMyVouchers: vi.fn(),
   listVouchers: vi.fn(),
@@ -66,16 +69,21 @@ vi.mock("@/features/address/AddressModal", () => ({
 }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
-function addr(id: string, city: string, isDefault = false): ViewAddress {
+function addr(
+  id: string,
+  provinceName: string,
+  isDefault = false,
+): ViewAddress {
   return {
     id,
     userId: "u1",
     recipientName: `Người ${id}`,
     phone: "0900000000",
     street: "1 Đường A",
-    ward: "",
-    district: "",
-    city,
+    province: provinceName === "Hà Nội" ? 1 : 48,
+    provinceName,
+    wardCode: provinceName === "Hà Nội" ? "00004" : "20242",
+    wardName: "Phường A",
     isDefault,
   };
 }
@@ -182,11 +190,17 @@ beforeEach(() => {
     addr("a2", "Hồ Chí Minh", true),
   ]);
   setPreview(preview());
+  vi.mocked(listPaymentMethods).mockResolvedValue([
+    PaymentMethod.COD,
+    PaymentMethod.MOCK_MOMO,
+    PaymentMethod.MOCK_BANK,
+    PaymentMethod.MOCK_CARD,
+  ]);
   vi.mocked(listVouchers).mockResolvedValue([]);
   vi.mocked(listMyVouchers).mockResolvedValue({ ok: true, vouchers: [] });
   vi.mocked(previewVoucher).mockResolvedValue({
     valid: false,
-    reason: "",
+    refusal: VoucherRefusal.UNSPECIFIED,
     discountAmount: 0,
     voucherId: "",
   });
@@ -502,9 +516,10 @@ describe("/checkout groups and totals from the preview", () => {
           recipientName: "Người Preview",
           phone: "0911111111",
           street: "99 Phố Preview",
-          ward: "",
-          district: "",
-          city: "Đà Nẵng",
+          province: 48,
+          provinceName: "Đà Nẵng",
+          wardCode: "20242",
+          wardName: "Phường A",
         },
       }),
     );
@@ -527,6 +542,66 @@ describe("/checkout groups and totals from the preview", () => {
         }),
       }),
     );
+  });
+});
+
+describe("/checkout payment methods", () => {
+  const radios = () =>
+    screen.getAllByRole("radio").map((r) => r.getAttribute("value"));
+
+  it("offers only the payment methods the payment service lists", async () => {
+    vi.mocked(listPaymentMethods).mockResolvedValue([
+      PaymentMethod.COD,
+      PaymentMethod.MOCK_BANK,
+    ]);
+    await go({ step: "payment", addr: "a1" });
+    expect(radios()).toEqual([
+      String(PaymentMethod.COD),
+      String(PaymentMethod.MOCK_BANK),
+    ]);
+  });
+
+  it("confirms with cash on delivery when the chosen method is not offered", async () => {
+    vi.mocked(listPaymentMethods).mockResolvedValue([PaymentMethod.COD]);
+    const { checkoutAction } = await import("@/features/order/actions");
+    vi.mocked(checkoutAction).mockResolvedValue({ ok: false, error: "x" });
+    await go({
+      step: "confirm",
+      addr: "a1",
+      pay: String(PaymentMethod.MOCK_MOMO),
+    });
+    expect(
+      screen.getByText("Thanh toán khi nhận hàng (COD)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Phương thức thanh toán đã chọn hiện không khả dụng/),
+    ).toBeInTheDocument();
+    const { setupUser } = await import("@/test/user");
+    await setupUser().click(
+      screen.getAllByRole("button", { name: "Đặt hàng" })[0] as HTMLElement,
+    );
+    expect(checkoutAction).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentMethod: PaymentMethod.COD }),
+    );
+  });
+
+  it("says nothing on the confirm step for a method that is offered", async () => {
+    await go({
+      step: "confirm",
+      addr: "a1",
+      pay: String(PaymentMethod.MOCK_MOMO),
+    });
+    expect(screen.getByText(/Ví điện tử MoMo/)).toBeInTheDocument();
+    expect(screen.queryByText(/hiện không khả dụng/)).toBeNull();
+  });
+
+  it("offers cash on delivery only when the methods cannot be read", async () => {
+    vi.mocked(listPaymentMethods).mockResolvedValue(null);
+    await go({ step: "payment", addr: "a1" });
+    expect(radios()).toEqual([String(PaymentMethod.COD)]);
+    expect(
+      screen.getByText(/Thanh toán trực tuyến hiện không khả dụng/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -797,7 +872,7 @@ describe("/checkout scoped vouchers", () => {
             scope: CheckoutVoucherScope.SHOP,
             sellerId: "s1",
             valid: true,
-            reason: "",
+            refusal: VoucherRefusal.UNSPECIFIED,
             discountAmount: 30000,
           },
           {
@@ -805,7 +880,7 @@ describe("/checkout scoped vouchers", () => {
             scope: CheckoutVoucherScope.PLATFORM,
             sellerId: "",
             valid: true,
-            reason: "",
+            refusal: VoucherRefusal.UNSPECIFIED,
             discountAmount: 5000,
           },
         ],
@@ -862,7 +937,7 @@ describe("/checkout scoped vouchers", () => {
             scope: CheckoutVoucherScope.SHOP,
             sellerId: "s2",
             valid: false,
-            reason: "voucher belongs to another shop",
+            refusal: VoucherRefusal.WRONG_SELLER,
             discountAmount: 0,
           },
         ],
@@ -875,11 +950,11 @@ describe("/checkout scoped vouchers", () => {
     await go({ step: "payment", addr: "a1", sv: "s2:SHOPA10" });
     const b = screen.getByTestId("shop-voucher-s2");
     expect(
-      within(b).getByText("voucher belongs to another shop"),
+      within(b).getByText("Mã giảm giá không áp dụng cho shop này."),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("shop-voucher-s1")).queryByText(
-        "voucher belongs to another shop",
+        "Mã giảm giá không áp dụng cho shop này.",
       ),
     ).toBeNull();
     expect(screen.getByTestId("shop-discount-s2").textContent?.trim()).toBe(
@@ -951,7 +1026,7 @@ describe("/checkout payment step own vouchers", () => {
             scope: CheckoutVoucherScope.PLATFORM,
             sellerId: "",
             valid: false,
-            reason: "below minimum spend",
+            refusal: VoucherRefusal.BELOW_MIN_SPEND,
             discountAmount: 0,
           },
         ],
@@ -960,7 +1035,7 @@ describe("/checkout payment step own vouchers", () => {
     await go({ step: "payment", addr: "a2", pv: "WELCOME50" });
     expect(
       within(screen.getByTestId("platform-voucher")).getByText(
-        "below minimum spend",
+        "Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -1059,7 +1134,7 @@ describe("/checkout accessibility", () => {
             sellerId: "",
             applied: false,
             discountAmount: 0,
-            reason: "Voucher không tồn tại",
+            refusal: VoucherRefusal.CODE_NOT_FOUND,
           } as never,
         ],
       }),

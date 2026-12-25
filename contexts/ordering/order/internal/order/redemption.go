@@ -9,6 +9,7 @@ import (
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // PromotionClient is the slice of the promotion service's VoucherService the checkout
@@ -24,7 +25,7 @@ type PromotionClient interface {
 
 // ErrVoucherRejected is returned when the promotion service declines a voucher
 // (expired, below min-spend, quota exhausted). The handler maps it to
-// codes.FailedPrecondition with the promotion-supplied reason — an invalid voucher
+// codes.FailedPrecondition with the refusal of promotion — an invalid voucher
 // is never silently dropped, and the order is not created at full price.
 var ErrVoucherRejected = errors.New("voucher rejected")
 
@@ -52,11 +53,9 @@ func (s *OrderService) releaseVoucher(ctx context.Context, reservationID string)
 	}
 }
 
-const (
-	voucherReasonUnavailable = "vouchers unavailable"
-	voucherReasonNotApplies  = "voucher does not apply to this checkout"
-	voucherReasonWrongSlot   = "voucher cannot be used in this slot"
-)
+func voucherRejected(refusal promotionv1.VoucherRefusal) error {
+	return fmt.Errorf("%w: %s", ErrVoucherRejected, enumtext.Of(refusal))
+}
 
 type shopVoucherSlot struct {
 	sellerID string
@@ -80,7 +79,7 @@ type voucherResolveInput struct {
 type voucherOutcome struct {
 	code          string
 	valid         bool
-	reason        string
+	refusal       promotionv1.VoucherRefusal
 	discount      int64
 	scope         orderv1.CheckoutVoucherScope
 	reservationID string
@@ -110,12 +109,12 @@ func (s *OrderService) resolveVouchers(ctx context.Context, in voucherResolveInp
 			continue
 		}
 		if s.promo == nil {
-			out.shops[sl.sellerID] = voucherOutcome{code: sl.code, reason: voucherReasonUnavailable}
+			out.shops[sl.sellerID] = voucherOutcome{code: sl.code, refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_UNAVAILABLE}
 			continue
 		}
 		sub, ok := subtotals[sl.sellerID]
 		if !ok {
-			out.shops[sl.sellerID] = voucherOutcome{code: sl.code, reason: voucherReasonNotApplies}
+			out.shops[sl.sellerID] = voucherOutcome{code: sl.code, refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_IN_CHECKOUT}
 			continue
 		}
 		resID := in.shopReservationID(sl.sellerID)
@@ -132,7 +131,7 @@ func (s *OrderService) resolveVouchers(ctx context.Context, in voucherResolveInp
 
 	if platformCode != "" {
 		if s.promo == nil {
-			out.platform = voucherOutcome{code: platformCode, reason: voucherReasonUnavailable}
+			out.platform = voucherOutcome{code: platformCode, refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_UNAVAILABLE}
 			return out, nil
 		}
 		o, err := s.routeVoucher(ctx, in.buyerID, platformCode, in.platformReservationID, total, "", orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_PLATFORM)
@@ -161,10 +160,7 @@ func (s *OrderService) routeVoucher(ctx context.Context, buyerID, code, reservat
 		return o, fmt.Errorf("%w: validate voucher: %w", ErrPromotionUnavailable, err)
 	}
 	if !resp.GetValid() {
-		o.reason = resp.GetReason()
-		if o.reason == "" {
-			o.reason = "voucher is not valid"
-		}
+		o.refusal = resp.GetRefusal()
 		return o, nil
 	}
 	var got orderv1.CheckoutVoucherScope
@@ -177,7 +173,7 @@ func (s *OrderService) routeVoucher(ctx context.Context, buyerID, code, reservat
 	wrongSeller := want == orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_SHOP && resp.GetSellerId() != "" && resp.GetSellerId() != sellerID
 	if got != want || wrongSeller {
 		s.releaseVoucher(ctx, reservationID)
-		o.reason = voucherReasonWrongSlot
+		o.refusal = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SLOT
 		return o, nil
 	}
 	o.valid = true

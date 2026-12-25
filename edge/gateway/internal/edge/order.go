@@ -168,6 +168,38 @@ func (f *OrderForwarder) ForceFailSaga(
 	return connect.NewResponse(out), nil
 }
 
+func (f *OrderForwarder) ListSellerCodFlags(
+	ctx context.Context,
+	req *connect.Request[orderv1.ListSellerCodFlagsRequest],
+) (*connect.Response[orderv1.ListSellerCodFlagsResponse], error) {
+	var out *orderv1.ListSellerCodFlagsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListSellerCodFlags(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) ResolveSellerCodFlag(
+	ctx context.Context,
+	req *connect.Request[orderv1.ResolveSellerCodFlagRequest],
+) (*connect.Response[orderv1.ResolveSellerCodFlagResponse], error) {
+	var out *orderv1.ResolveSellerCodFlagResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ResolveSellerCodFlag(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── RMA Returns ──
 
 func (f *OrderForwarder) CreateReturnRequest(

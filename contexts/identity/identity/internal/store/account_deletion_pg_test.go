@@ -3,7 +3,6 @@ package store_test
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -12,8 +11,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )
-
-var deletedName = regexp.MustCompile(`^deleted_[0-9a-f]{16}$`)
 
 func execAll(t testing.TB, pool *pgxpool.Pool, q string, args ...any) {
 	t.Helper()
@@ -33,12 +30,12 @@ func intOf(t testing.TB, pool *pgxpool.Pool, q string, args ...any) int {
 
 func seedUser(t testing.TB, pool *pgxpool.Pool, id string, roles string) {
 	t.Helper()
-	execAll(t, pool, `INSERT INTO users (id, username, password_hash, roles) VALUES ($1, $1, 'hash', `+roles+`)`, id)
+	execAll(t, pool, `INSERT INTO users (id, phone, password_hash, roles) VALUES ($1, $1, 'hash', `+roles+`)`, id)
 }
 
 func seedFootprint(t testing.TB, pool *pgxpool.Pool, id string) {
 	t.Helper()
-	execAll(t, pool, `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ($1, $2, 'n', 'p', 's', 'c')`, "addr-"+id, id)
+	execAll(t, pool, `INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, province_code, ward_code) VALUES ($1, $2, 'n', 'p', 's', 79, '26740')`, "addr-"+id, id)
 	execAll(t, pool, `INSERT INTO sessions (id, user_id) VALUES ($1, $2)`, "sess-"+id, id)
 	execAll(t, pool, `INSERT INTO login_history (id, user_id, ip) VALUES ($1, $2, '1.1.1.1')`, "lh-"+id, id)
 	execAll(t, pool, `INSERT INTO handoff_codes (code_hash, user_id, source_sid, target_app, expires_at) VALUES (decode(md5($1), 'hex'), $1, 's', 'seller', now() + interval '1 hour')`, id)
@@ -134,14 +131,14 @@ func TestEraseDueErasesDueAccount(t *testing.T) {
 		t.Errorf("roles captured before clearing = %v", gotRoles)
 	}
 
-	var username, hash, status string
+	var personal, hash, status string
 	var roles []string
 	var req, after *time.Time
-	if err := pool.QueryRow(ctx, `SELECT username, password_hash, status, roles, deletion_requested_at, erase_after FROM users WHERE id = 'u-due'`).Scan(&username, &hash, &status, &roles, &req, &after); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT concat(phone, email, pending_email, display_name), password_hash, status, roles, deletion_requested_at, erase_after FROM users WHERE id = 'u-due'`).Scan(&personal, &hash, &status, &roles, &req, &after); err != nil {
 		t.Fatalf("read user: %v", err)
 	}
-	if !deletedName.MatchString(username) || hash != "" || status != "deleted" || len(roles) != 0 || req != nil || after != nil {
-		t.Fatalf("erased row = %q %q %q %v %v %v", username, hash, status, roles, req, after)
+	if personal != "" || hash != "" || status != "deleted" || len(roles) != 0 || req != nil || after != nil {
+		t.Fatalf("erased row = %q %q %q %v %v %v", personal, hash, status, roles, req, after)
 	}
 	for _, tbl := range []string{"user_addresses", "sessions", "login_history", "handoff_codes", "password_reset_tokens"} {
 		if n := intOf(t, pool, `SELECT count(*) FROM `+tbl+` WHERE user_id = 'u-due'`); n != 0 {
@@ -214,7 +211,7 @@ func TestEraseDueIgnoresNotYetDue(t *testing.T) {
 	if res.Erased != 0 {
 		t.Fatalf("erased = %d, want 0", res.Erased)
 	}
-	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-future' AND username = 'u-future' AND status = 'active' AND erase_after IS NOT NULL`); n != 1 {
+	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-future' AND phone = 'u-future' AND status = 'active' AND erase_after IS NOT NULL`); n != 1 {
 		t.Fatal("not-yet-due account changed")
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM user_addresses WHERE user_id = 'u-future'`); n != 1 {
@@ -244,7 +241,7 @@ func TestEraseDueIgnoresCancelledAccount(t *testing.T) {
 	if res.Erased != 0 {
 		t.Fatalf("erased = %d, want 0", res.Erased)
 	}
-	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-cancel' AND username = 'u-cancel' AND status = 'active'`); n != 1 {
+	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-cancel' AND phone = 'u-cancel' AND status = 'active'`); n != 1 {
 		t.Fatal("cancelled account changed")
 	}
 }
@@ -262,7 +259,7 @@ func TestEraseDueIsIdempotent(t *testing.T) {
 		t.Fatalf("first sweep = %+v, %v", first, err)
 	}
 	var name string
-	if err := pool.QueryRow(ctx, `SELECT username FROM users WHERE id = 'u-idem'`).Scan(&name); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT concat(phone, password_hash) FROM users WHERE id = 'u-idem'`).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
 	second, err := eraseDue(ctx, repo, base.Add(time.Hour), 100, userErasedEnqueue(""))
@@ -270,8 +267,8 @@ func TestEraseDueIsIdempotent(t *testing.T) {
 		t.Fatalf("second sweep = %+v, %v", second, err)
 	}
 	var again string
-	if err := pool.QueryRow(ctx, `SELECT username FROM users WHERE id = 'u-idem'`).Scan(&again); err != nil || again != name {
-		t.Fatalf("username changed on second sweep: %q -> %q", name, again)
+	if err := pool.QueryRow(ctx, `SELECT concat(phone, password_hash) FROM users WHERE id = 'u-idem'`).Scan(&again); err != nil || again != name {
+		t.Fatalf("the account changed on the second sweep: %q -> %q", name, again)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE event_type = 'UserErased' AND aggregate_id = 'u-idem'`); n != 1 {
 		t.Fatalf("UserErased rows = %d, want exactly 1", n)
@@ -299,7 +296,7 @@ func TestEraseDueOneFailureDoesNotStopBatch(t *testing.T) {
 	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE status = 'deleted' AND id IN ('u-b1','u-b3')`); n != 2 {
 		t.Fatal("healthy accounts must be erased")
 	}
-	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-b2' AND status = 'active' AND username = 'u-b2' AND erase_after IS NOT NULL`); n != 1 {
+	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-b2' AND status = 'active' AND phone = 'u-b2' AND erase_after IS NOT NULL`); n != 1 {
 		t.Fatal("failing account must stay due and intact")
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM user_addresses WHERE user_id = 'u-b2'`); n != 1 {
@@ -355,15 +352,15 @@ func TestErasedUsernameIsNotFoundByLookup(t *testing.T) {
 	if _, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue("")); err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
-	if _, err := repo.GetByUsername(ctx, "u-name"); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("GetByUsername(former) err = %v, want ErrNotFound", err)
+	if _, err := repo.GetByLogin(ctx, store.LoginID{Phone: "u-name"}); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("GetByLogin(former) err = %v, want ErrNotFound", err)
 	}
 	u, err := repo.GetByID(ctx, "u-name")
-	if err != nil || !deletedName.MatchString(u.Username) || u.Status != store.StatusDeleted {
+	if err != nil || u.Phone != "" || u.Status != store.StatusDeleted {
 		t.Fatalf("GetByID after erasure = %+v, %v", u, err)
 	}
-	if _, err := repo.Create(ctx, store.User{ID: "u-reuse", Username: "u-name", PasswordHash: "h", Roles: []string{"buyer"}}); err != nil {
-		t.Fatalf("create with the former username: %v", err)
+	if _, err := repo.Create(ctx, store.User{ID: "u-reuse", Phone: "u-name", PasswordHash: "h", Roles: []string{"buyer"}}); err != nil {
+		t.Fatalf("create with the former phone number: %v", err)
 	}
 }
 

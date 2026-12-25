@@ -64,7 +64,7 @@ func engSettings(port int, url, brokers string) config.Settings {
 			ConsumerGroup: "engagement.feed",
 			EventsTopic:   "engagement.events",
 		},
-		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1"},
+		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1", IdentityAddr: "127.0.0.1:1"},
 		Reports:  config.Reports{RetentionDays: retentionDays, SweepInterval: time.Hour},
 	}
 }

@@ -120,7 +120,7 @@ type hangingPromotion struct {
 	entered chan struct{}
 }
 
-func (h *hangingPromotion) SweepOwedFlashReleases(ctx context.Context, _ time.Time) error {
+func (h *hangingPromotion) SweepOwedReleases(ctx context.Context, _ time.Time) error {
 	close(h.entered)
 	<-ctx.Done()
 	return ctx.Err()
@@ -129,7 +129,7 @@ func (h *hangingPromotion) SweepOwedFlashReleases(ctx context.Context, _ time.Ti
 func TestHangingFlashReleasePassDoesNotHoldUpTheStockSweep(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	h := &hangingPromotion{flakyReservations: &flakyReservations{released: make(chan int)}, entered: make(chan struct{})}
-	flash, err := flashReleaseSweep(h, time.Millisecond, quietLogger())
+	flash, err := owedReleaseSweep(h, time.Millisecond, quietLogger())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,8 +167,8 @@ func TestSweepComponentsRefuseNonPositiveInterval(t *testing.T) {
 	if _, err := lifecycleSweep(&fakeSweeper{calls: make(chan time.Time, 1)}, 0, quietLogger()); err == nil {
 		t.Error("lifecycleSweep accepted a zero interval")
 	}
-	if _, err := flashReleaseSweep(&hangingPromotion{}, 0, quietLogger()); err == nil {
-		t.Error("flashReleaseSweep accepted a zero interval")
+	if _, err := owedReleaseSweep(&hangingPromotion{}, 0, quietLogger()); err == nil {
+		t.Error("owedReleaseSweep accepted a zero interval")
 	}
 	if _, err := reservationSweep(&flakyReservations{released: make(chan int, 1)}, 0, quietLogger()); err == nil {
 		t.Error("reservationSweep accepted a zero interval")

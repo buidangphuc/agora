@@ -45,7 +45,7 @@ func newObligationsRig(t *testing.T) *obligationsRig {
 	}
 	svc, err := payment.NewService(
 		store.NewPostgresPaymentRepository(pool), store.NewPostgresWalletRepository(pool),
-		&mockOrderClient{}, discardLogger(), store.NewPgTxWriter(pool, ob),
+		&mockOrderClient{}, discardLogger(), store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob),
 		store.NewPostgresLedgerRepository(pool), store.NewPostgresSettlementLedger(pool),
 		payment.WithPayoutHold(hold), payment.WithProvider(fixtureProvider()))
 	if err != nil {

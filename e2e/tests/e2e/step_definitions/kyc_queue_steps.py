@@ -293,5 +293,5 @@ def seller_status(world: World, name: str, status: str) -> None:
 def gateway_rejected(world: World, name: str, reason: str) -> None:
     found = _find(_admin_token(world), "REJECTED", _sub(world, name))
     assert found is not None, "submission is not in the REJECTED list"
-    assert found.get("reasonCode") == reason, found
+    assert found.get("rejectReason") == f"KYC_REJECT_REASON_{reason.upper()}", found
     assert found.get("status") == REJECTED, found

@@ -12,7 +12,7 @@ type HandoffTarget = "buyer" | "seller";
 
 export interface HandoffHandlerDeps {
   origin: string;
-  peek: (code: string) => Promise<{ username: string }>;
+  peek: (code: string) => Promise<{ accountLabel: string }>;
   redeem: (code: string) => Promise<{
     token: string;
     refreshToken?: string;
@@ -58,7 +58,7 @@ function redirectTo(location: string): Response {
   return new Response(null, { status: 303, headers: h });
 }
 
-function confirmationPage(username: string, code: string, next: string) {
+function confirmationPage(accountLabel: string, code: string, next: string) {
   const h = baseHeaders("same-origin");
   h.set("content-type", "text/html; charset=utf-8");
   h.set(
@@ -66,7 +66,7 @@ function confirmationPage(username: string, code: string, next: string) {
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
   );
   h.set("x-frame-options", "DENY");
-  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="same-origin"><meta name="robots" content="noindex"><title>Xác nhận đăng nhập</title></head><body><main><h1>Tiếp tục với tài khoản ${escapeHtml(truncate(username))}?</h1><form action="${HANDOFF_PATH}" method="post"><input type="hidden" name="code" value="${escapeHtml(code)}"><input type="hidden" name="next" value="${escapeHtml(next)}"><button type="submit">Tiếp tục</button></form></main></body></html>`;
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="same-origin"><meta name="robots" content="noindex"><title>Xác nhận đăng nhập</title></head><body><main><h1>Tiếp tục với tài khoản ${escapeHtml(truncate(accountLabel))}?</h1><form action="${HANDOFF_PATH}" method="post"><input type="hidden" name="code" value="${escapeHtml(code)}"><input type="hidden" name="next" value="${escapeHtml(next)}"><button type="submit">Tiếp tục</button></form></main></body></html>`;
   return new Response(html, { status: 200, headers: h });
 }
 
@@ -104,8 +104,8 @@ export function createHandoffHandler(
     const next = safeNext(url.searchParams.get("next"));
     if (!validCode(code)) return redirectTo(loginUrl(next));
     try {
-      const { username } = await deps.peek(code);
-      return confirmationPage(username, code, next);
+      const { accountLabel } = await deps.peek(code);
+      return confirmationPage(accountLabel, code, next);
     } catch {
       return redirectTo(loginUrl(next));
     }

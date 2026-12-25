@@ -20,6 +20,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
@@ -95,9 +96,9 @@ func newReportFixture(t *testing.T) *reportFixture {
 	return &reportFixture{h: h, repo: repo, audit: audit, logs: logs}
 }
 
-func (f *reportFixture) create(ctx context.Context, target, reason, note string) (*engagementv1.CreateReportResponse, error) {
+func (f *reportFixture) create(ctx context.Context, target string, reason listingv1.ModerationReason, note string) (*engagementv1.CreateReportResponse, error) {
 	return f.h.CreateReport(ctx, &engagementv1.CreateReportRequest{
-		TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: target, ReasonCode: reason, Note: note,
+		TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: target, Reason: reason, Note: note,
 	})
 }
 
@@ -133,13 +134,13 @@ func newListingID() string { return uuid.NewString() }
 func TestCreateReportStoresOpenReport(t *testing.T) { // LR Listing reports: Buyer reports a listing
 	f := newReportFixture(t)
 	l := newListingID()
-	res, err := f.create(userCtx("buyer-1"), l, "counterfeit", "hàng nhái")
+	res, err := f.create(userCtx("buyer-1"), l, listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT, "hàng nhái")
 	if err != nil {
 		t.Fatalf("CreateReport: %v", err)
 	}
 	r := res.GetReport()
 	if r.GetStatus() != engagementv1.ReportStatus_REPORT_STATUS_OPEN || r.GetReporterId() != "buyer-1" ||
-		r.GetCreatedAt() == nil || r.GetTargetId() != l || r.GetReasonCode() != "counterfeit" || r.GetNote() != "hàng nhái" {
+		r.GetCreatedAt() == nil || r.GetTargetId() != l || r.GetReason() != listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT || r.GetNote() != "hàng nhái" {
 		t.Fatalf("report = %v", r)
 	}
 	if rows := f.rows(t); len(rows) != 1 {
@@ -151,7 +152,7 @@ func TestCreateReportAnonymousUnauthenticated(t *testing.T) { // LR Listing repo
 	f := newReportFixture(t)
 	for name, ctx := range map[string]context.Context{"no principal": context.Background(), "anonymous principal": anonCtx()} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := f.create(ctx, newListingID(), "scam", ""); status.Code(err) != codes.Unauthenticated {
+			if _, err := f.create(ctx, newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, ""); status.Code(err) != codes.Unauthenticated {
 				t.Fatalf("want Unauthenticated, got %v", err)
 			}
 		})
@@ -164,7 +165,7 @@ func TestCreateReportAnonymousUnauthenticated(t *testing.T) { // LR Listing repo
 func TestCreateReportMissingWriteScopeDenied(t *testing.T) { // LR Listing reports: Caller without the write scope is denied
 	f := newReportFixture(t)
 	ctx := principalCtx("buyer-1", auth.TypeUser, "engagement:read")
-	if _, err := f.create(ctx, newListingID(), "scam", ""); status.Code(err) != codes.PermissionDenied {
+	if _, err := f.create(ctx, newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, ""); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("want PermissionDenied, got %v", err)
 	}
 	if n := len(f.rows(t)); n != 0 {
@@ -176,7 +177,7 @@ func TestCreateReportOwnListingRefused(t *testing.T) { // LR Listing reports: Se
 	f := newReportFixture(t)
 	l := newListingID()
 	f.repo.SeedSellerListing("seller-1", l)
-	if _, err := f.create(userCtx("seller-1"), l, "scam", ""); status.Code(err) != codes.FailedPrecondition {
+	if _, err := f.create(userCtx("seller-1"), l, listingv1.ModerationReason_MODERATION_REASON_SCAM, ""); status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("want FailedPrecondition, got %v", err)
 	}
 	if n := len(f.rows(t)); n != 0 {
@@ -186,8 +187,10 @@ func TestCreateReportOwnListingRefused(t *testing.T) { // LR Listing reports: Se
 
 func TestCreateReportUnknownReasonInvalidArgument(t *testing.T) { // LR Listing reports: Unknown reason code is rejected
 	f := newReportFixture(t)
-	if _, err := f.create(userCtx("buyer-1"), newListingID(), "spam", ""); status.Code(err) != codes.InvalidArgument {
-		t.Fatalf("want InvalidArgument, got %v", err)
+	for _, reason := range []listingv1.ModerationReason{0, 99, -1, listingv1.ModerationReason_MODERATION_REASON_DUPLICATE, listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT} {
+		if _, err := f.create(userCtx("buyer-1"), newListingID(), reason, ""); status.Code(err) != codes.InvalidArgument {
+			t.Errorf("%s: want InvalidArgument, got %v", reason, err)
+		}
 	}
 	if n := len(f.rows(t)); n != 0 {
 		t.Fatalf("rows stored: %d", n)
@@ -198,9 +201,9 @@ func TestCreateReportTargetValidation(t *testing.T) { // LR Listing reports: Tar
 	f := newReportFixture(t)
 	ctx := userCtx("buyer-1")
 	reqs := map[string]*engagementv1.CreateReportRequest{
-		"unspecified type": {TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_UNSPECIFIED, TargetId: newListingID(), ReasonCode: "scam"},
-		"bad uuid":         {TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: "not-a-uuid", ReasonCode: "scam"},
-		"empty id":         {TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: "", ReasonCode: "scam"},
+		"unspecified type": {TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_UNSPECIFIED, TargetId: newListingID(), Reason: listingv1.ModerationReason_MODERATION_REASON_SCAM},
+		"bad uuid":         {TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: "not-a-uuid", Reason: listingv1.ModerationReason_MODERATION_REASON_SCAM},
+		"empty id":         {TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: "", Reason: listingv1.ModerationReason_MODERATION_REASON_SCAM},
 	}
 	for name, req := range reqs {
 		t.Run(name, func(t *testing.T) {
@@ -217,13 +220,13 @@ func TestCreateReportTargetValidation(t *testing.T) { // LR Listing reports: Tar
 func TestCreateReportNoteLengthBoundary(t *testing.T) { // LR Listing reports: Note length boundary
 	f := newReportFixture(t)
 	ctx := userCtx("buyer-1")
-	if _, err := f.create(ctx, newListingID(), "scam", strings.Repeat("a", 500)); err != nil {
+	if _, err := f.create(ctx, newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, strings.Repeat("a", 500)); err != nil {
 		t.Fatalf("500 chars: %v", err)
 	}
-	if _, err := f.create(ctx, newListingID(), "scam", strings.Repeat("a", 501)); status.Code(err) != codes.InvalidArgument {
+	if _, err := f.create(ctx, newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, strings.Repeat("a", 501)); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("501 chars: want InvalidArgument, got %v", err)
 	}
-	if _, err := f.create(ctx, newListingID(), "scam", strings.Repeat("ạ", 500)); err != nil {
+	if _, err := f.create(ctx, newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, strings.Repeat("ạ", 500)); err != nil {
 		t.Fatalf("500 runes (1500 bytes): %v", err)
 	}
 	if n := len(f.rows(t)); n != 2 {
@@ -233,7 +236,7 @@ func TestCreateReportNoteLengthBoundary(t *testing.T) { // LR Listing reports: N
 
 func TestCreateReportUnknownListingAccepted(t *testing.T) { // LR Listing reports: Report of an unknown listing is accepted
 	f := newReportFixture(t)
-	res, err := f.create(userCtx("buyer-1"), newListingID(), "other", "")
+	res, err := f.create(userCtx("buyer-1"), newListingID(), listingv1.ModerationReason_MODERATION_REASON_OTHER, "")
 	if err != nil || res.GetReport().GetStatus() != engagementv1.ReportStatus_REPORT_STATUS_OPEN {
 		t.Fatalf("res=%v err=%v", res, err)
 	}
@@ -244,7 +247,7 @@ func TestCreateReportOpenCapResourceExhausted(t *testing.T) { // LR Listing repo
 	for i := 0; i < 20; i++ {
 		f.repo.SeedReport(store.Report{ID: fmt.Sprintf("seed-%d", i), TargetID: newListingID(), ReporterID: "buyer-1", Status: store.ReportStatusOpen})
 	}
-	if _, err := f.create(userCtx("buyer-1"), newListingID(), "scam", ""); status.Code(err) != codes.ResourceExhausted {
+	if _, err := f.create(userCtx("buyer-1"), newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, ""); status.Code(err) != codes.ResourceExhausted {
 		t.Fatalf("want ResourceExhausted, got %v", err)
 	}
 }
@@ -253,7 +256,7 @@ func TestCreateReportNoteNotLogged(t *testing.T) { // LR Listing reports: Report
 	const secret = "my phone is 0900000000"
 	f := newReportFixture(t)
 	f.repo.createErr = errors.New("db down")
-	_, err := f.create(userCtx("buyer-1"), newListingID(), "scam", secret)
+	_, err := f.create(userCtx("buyer-1"), newListingID(), listingv1.ModerationReason_MODERATION_REASON_SCAM, secret)
 	if status.Code(err) != codes.Internal {
 		t.Fatalf("want Internal, got %v", err)
 	}

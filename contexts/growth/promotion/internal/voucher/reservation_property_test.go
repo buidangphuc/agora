@@ -13,8 +13,8 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const holdLifetime = 15 * time.Minute
@@ -59,18 +59,18 @@ func (m *holdsModel) ofBuyer(buyer string) int64 {
 	return m.count(func(h *modelHold) bool { return h.buyer == buyer && (h.state == "committed" || m.live(h)) })
 }
 
-func (m *holdsModel) reserve(id, buyer string, discount int64) (valid bool, reason string, amount int64) {
+func (m *holdsModel) reserve(id, buyer string, discount int64) (valid bool, refusal promotionv1.VoucherRefusal, amount int64) {
 	if h, ok := m.holds[id]; ok {
-		return h.state != "released", "reservation already released", h.discount
+		return h.state != "released", promotionv1.VoucherRefusal_VOUCHER_REFUSAL_RESERVATION_RELEASED, h.discount
 	}
 	if m.perUser > 0 && m.ofBuyer(buyer) >= m.perUser {
-		return false, voucher.ReasonPerUser, 0
+		return false, promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT, 0
 	}
 	if m.quota > 0 && m.committed()+m.liveHolds() >= m.quota {
-		return false, voucher.ReasonQuota, 0
+		return false, promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED, 0
 	}
 	m.holds[id] = &modelHold{buyer: buyer, discount: discount, expires: m.now.Add(holdLifetime), state: "held"}
-	return true, "", discount
+	return true, 0, discount
 }
 
 func (m *holdsModel) commit(id string) bool {
@@ -125,8 +125,6 @@ func checkHolds(t *testing.T, svc *voucher.Service, vouchers store.VoucherReposi
 		v, err := vouchers.Create(ctx, store.Voucher{
 			Code: code, Scope: 2, DiscountType: 1, DiscountValue: 10, Quota: m.quota, PerUserLimit: int32(m.perUser),
 			Kind: store.VoucherKindStandard, Active: true, StartsAt: holdsT0.Add(-time.Hour), EndsAt: holdsT0.AddDate(10, 0, 0),
-		}, func(v store.Voucher) (outbox.Row, error) {
-			return outbox.Row{EventID: "ev-" + v.ID, AggregateType: "voucher", AggregateID: v.ID, EventType: "platform.promotion.v1.VoucherChanged", Payload: []byte("x"), Topic: "promotion.events"}, nil
 		})
 		if err != nil {
 			t.Fatalf("create voucher: %v", err)
@@ -144,9 +142,9 @@ func checkHolds(t *testing.T, svc *voucher.Service, vouchers store.VoucherReposi
 			if err != nil {
 				t.Fatalf("reserve %s: %v", id, err)
 			}
-			valid, reason, amount := m.reserve(id, buyer, subtotal/10)
-			if got.Valid != valid || (valid && got.DiscountAmount != amount) || (!valid && got.Reason != reason) {
-				t.Fatalf("reserve %s for %s = %+v, want valid=%v reason=%q discount=%d", id, buyer, got, valid, reason, amount)
+			valid, refusal, amount := m.reserve(id, buyer, subtotal/10)
+			if got.Valid != valid || (valid && got.DiscountAmount != amount) || (!valid && got.Refusal != refusal) {
+				t.Fatalf("reserve %s for %s = %+v, want valid=%v refusal=%s discount=%d", id, buyer, got, valid, refusal, amount)
 			}
 		}
 		bind := func(t *rapid.T, id, order string) {
@@ -226,8 +224,7 @@ func checkHolds(t *testing.T, svc *voucher.Service, vouchers store.VoucherReposi
 func TestHoldsNeverExceedQuotaOrPerUserLimit(t *testing.T) {
 	vouchers := storefake.NewInMemoryVoucherRepository()
 	reservations := storefake.NewInMemoryReservationRepositoryWithVouchers(vouchers)
-	noEvent := func(context.Context, store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }
-	checkHolds(t, voucher.New(vouchers, reservations, auditx.NewGate(discardAudit{}, nil), noEvent, nil), vouchers, reservations)
+	checkHolds(t, voucher.New(vouchers, reservations, auditx.NewGate(discardAudit{}, nil), nil), vouchers, reservations)
 }
 
 func TestPostgresHoldsNeverExceedQuotaOrPerUserLimit(t *testing.T) {

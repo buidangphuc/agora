@@ -17,7 +17,7 @@ func lateRegistration(r store.ReferralRepository, event, user, code string) erro
 
 func lateOrder(r store.ReferralRepository, event, order, buyer string) error {
 	return r.ApplyOrderCompleted(context.Background(), store.OrderCompletedInput{
-		EventID: event, OrderID: order, BuyerID: buyer, CompletedAt: t0, ReleaseAt: t0.Add(time.Hour), At: t0, RewardXU: 10000, LifetimeCap: 50,
+		EventID: event, OrderID: order, BuyerID: buyer, CompletedAt: t0, ReleaseAt: t0.Add(time.Hour), At: t0, OrderTotal: paidOrder, RewardXU: 10000, LifetimeCap: 50,
 	})
 }
 

@@ -3,6 +3,7 @@ package rpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 
 	"google.golang.org/grpc/codes"
@@ -12,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/subscription"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 type SubscriptionHandler struct {
@@ -68,7 +70,20 @@ func (h *SubscriptionHandler) GetEntitlements(ctx context.Context, req *promotio
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
-	return &promotionv1.GetEntitlementsResponse{Plan: promotionv1.PlanTier(tier), Limits: limits}, nil
+	analytics, ok := enumtext.Parse[promotionv1.PlanAnalytics](limits.Analytics)
+	if !ok {
+		return nil, fail(ctx, h.logger, fmt.Errorf("plan tier %d has the unknown analytics level %q", tier, limits.Analytics))
+	}
+	return &promotionv1.GetEntitlementsResponse{Plan: promotionv1.PlanTier(tier), PlanLimits: &promotionv1.PlanLimits{
+		MaxListings:      allowanceToProto(limits.MaxListings),
+		FeaturedListings: allowanceToProto(limits.FeaturedListings),
+		Analytics:        analytics,
+		PrioritySupport:  limits.PrioritySupport,
+	}}, nil
+}
+
+func allowanceToProto(a store.PlanAllowance) *promotionv1.PlanAllowance {
+	return &promotionv1.PlanAllowance{Unlimited: a.Unlimited, Count: a.Count}
 }
 
 func (h *SubscriptionHandler) GetMySubscription(ctx context.Context, _ *promotionv1.GetMySubscriptionRequest) (*promotionv1.GetMySubscriptionResponse, error) {
