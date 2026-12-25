@@ -371,6 +371,7 @@ func TestTrustLegal_KycMessagesHaveFixedFields(t *testing.T) {
 	tcShape(t, fd, "KycSubmission", map[string]string{
 		"id": "1 string", "user_id": "2 string", "doc_type": "3 string", "status": "4 " + st,
 		"document_count": "5 int32", "reason_code": "6 string", "created_at": "7 " + idTS, "reviewed_at": "8 " + idTS,
+		"document_type": "9 enum:" + tlVer + "KycDocumentType", "reject_reason": "10 enum:" + tlVer + "KycRejectReason",
 	})
 	tcShape(t, fd, "GetKycDocumentUrlRequest", map[string]string{"submission_id": "1 string", "index": "2 int32"})
 	tcShape(t, fd, "GetKycDocumentUrlResponse", map[string]string{"url": "1 string", "expires_at": "2 " + idTS})
@@ -385,10 +386,15 @@ func TestTrustLegal_ExistingKycMessagesOnlyGainFields(t *testing.T) {
 	st := "enum:" + tlVer + "VerificationStatus"
 	tcShape(t, fd, "SubmitKycRequest", map[string]string{
 		"doc_type": "1 string", "doc_ref": "2 string", "additional_doc_refs": "3 repeated string",
+		"document_type": "4 enum:" + tlVer + "KycDocumentType",
 	})
-	tcShape(t, fd, "ReviewKycRequest", map[string]string{"id": "1 string", "decision": "2 string", "reason_code": "3 string"})
+	tcShape(t, fd, "ReviewKycRequest", map[string]string{
+		"id": "1 string", "decision": "2 string", "reason_code": "3 string",
+		"reject_reason": "4 enum:" + tlVer + "KycRejectReason",
+	})
 	tcShape(t, fd, "GetVerificationStatusResponse", map[string]string{
 		"status": "1 " + st, "badge": "2 bool", "reject_reason_code": "3 string",
+		"reject_reason": "4 enum:" + tlVer + "KycRejectReason",
 	})
 	tcShape(t, fd, "SubmitKycResponse", map[string]string{"id": "1 string", "status": "2 " + st})
 	tcShape(t, fd, "GetVerificationStatusRequest", map[string]string{"user_id": "1 string"})

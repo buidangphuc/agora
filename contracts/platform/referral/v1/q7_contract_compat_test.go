@@ -993,7 +993,7 @@ func TestQ7_ServerOwnedVoucherFieldsAreDocumented(t *testing.T) {
 func TestQ7_VoucherRefusalReasonsAreDocumented(t *testing.T) {
 	f := loadFile(t, promotionFile)
 	c, ok := f.rpcComment(t, "VoucherService", "ValidateAndReserve")
-	err := checkKeys(c, ok, "VOUCHER_NOT_ELIGIBLE", "VOUCHER_PER_USER_LIMIT", "valid=false", "UNAVAILABLE",
+	err := checkKeys(c, ok, "VOUCHER_REFUSAL_NOT_ELIGIBLE", "VOUCHER_REFUSAL_PER_USER_LIMIT", "valid=false", "UNAVAILABLE",
 		"any other buyer", "single use", "completed order")
 	if err != nil {
 		t.Error(err)
