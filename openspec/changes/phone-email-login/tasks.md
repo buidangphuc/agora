@@ -4,7 +4,7 @@
 - [ ] 1.2 [e2e] capability: auth scenario: `Login back-off: The gateway slows a guesser down`
 - [ ] 1.3 [e2e] capability: login-enforcement scenario: `Login enforcement: A suspended seller is back after the sweep without a login`
 - [ ] 1.4 [e2e] capability: user-display-name scenario: `Display name: A buyer sets a name that others see`
-- [ ] 1.5 [e2e] `unique_username()` returns a unique phone number; the helpers, page objects and test data send the new fields
+- [ ] 1.5 `unique_username()` returns a unique phone number; the helpers, page objects and test data send the new fields
 
 ## 2. Contract
 

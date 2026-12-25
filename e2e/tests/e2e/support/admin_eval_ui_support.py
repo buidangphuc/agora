@@ -48,7 +48,7 @@ def bag(world: World) -> dict[str, Any]:
 
 
 def labeler_username() -> str:
-    return f"lbl-{uuid.uuid4().hex[:12]}"
+    return f"lbl-{uuid.uuid4().hex[:12]}@example.com"
 
 
 def admin_token(world: World) -> str:
@@ -58,7 +58,7 @@ def admin_token(world: World) -> str:
 
 
 def create_labeler(admin_tok: str, username: str) -> str:
-    resp = s.post(ACCOUNT_ADMIN + "CreateLabeler", {"username": username}, admin_tok)
+    resp = s.post(ACCOUNT_ADMIN + "CreateLabeler", {"identifier": username}, admin_tok)
     assert resp.status_code == 200, f"CreateLabeler {resp.status_code}: {resp.text[:300]}"
     password = resp.json()["oneTimePassword"]
     assert ONE_TIME_PASSWORD.match(
@@ -68,7 +68,7 @@ def create_labeler(admin_tok: str, username: str) -> str:
 
 
 def login(username: str, password: str) -> httpx.Response:
-    return s.post(ep.AUTH_LOGIN, {"username": username, "password": password})
+    return s.post(ep.AUTH_LOGIN, {"identifier": username, "password": password})
 
 
 def login_result(username: str, password: str) -> dict[str, Any]:
