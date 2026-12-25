@@ -221,7 +221,7 @@ func (h *VoucherHandler) ValidateAndReserve(ctx context.Context, req *promotionv
 	}
 	return &promotionv1.ValidateAndReserveResponse{
 		Valid:          res.Valid,
-		Reason:         res.Reason,
+		Refusal:        res.Refusal,
 		DiscountAmount: res.DiscountAmount,
 		VoucherId:      res.VoucherID,
 		Scope:          promotionv1.VoucherScope(res.Scope),

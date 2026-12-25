@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
@@ -83,7 +82,8 @@ func addPerUserMeta(meta map[string]string, hasLimit bool, limit int32, newUserO
 }
 
 func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (store.Voucher, error) {
-	if strings.TrimSpace(p.Code) == "" {
+	p.Code = normalizeCode(p.Code)
+	if p.Code == "" {
 		return store.Voucher{}, ErrInvalidVoucher
 	}
 	if err := checkPerUserLimit(p.PerUserLimit); err != nil {
@@ -92,13 +92,13 @@ func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (sto
 	if err := checkTerms(p); err != nil {
 		return store.Voucher{}, err
 	}
-	if _, err := s.vouchers.GetByCode(ctx, strings.TrimSpace(p.Code)); err == nil {
+	if _, err := s.vouchers.GetByCode(ctx, p.Code); err == nil {
 		return store.Voucher{}, store.ErrDuplicateCode
 	} else if !errors.Is(err, store.ErrVoucherNotFound) {
 		return store.Voucher{}, err
 	}
 	v := store.Voucher{
-		Code:          strings.TrimSpace(p.Code),
+		Code:          p.Code,
 		Scope:         p.Scope,
 		SellerID:      p.SellerID,
 		DiscountType:  p.DiscountType,
