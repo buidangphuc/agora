@@ -23,7 +23,8 @@ HISTORY = ("plans", "metrics", "openspec/changes/archive", "docs/adr", "packages
            "docs/frontend/experiments", ".gitleaksignore")
 FORMER_NAMES = ("tools/asdlc/units.py", "e2e/scripts/spec_sync.py", "tools/asdlc/tests/test_baseline.py", "e2e/scripts/tests/test_spec_sync_ext.py")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
-CALLERS = {"identity": {"eval", "notification", "ai"}, "eval": {"ai"}}
+EXTRA_DEAD_LETTERS = {"analytics": "identity.events.analytics-relay.dlq", "referral": "identity.events.referral-signup.dlq"}
+CALLERS = {"identity": {"eval", "notification", "ai", "chat", "engagement"}, "eval": {"ai"}}
 
 
 def documents(path: str) -> list[dict]:
@@ -88,7 +89,7 @@ def test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id(uid
     groups = re.findall(r'GROUP" default:"([^"]+)"', code)
     assert [g for g in groups if not g.startswith(f"{uid}.")] == []
     dead_letters = set(re.findall(r'"(identity\.events\.[a-z.-]+\.dlq)"', code))
-    assert dead_letters <= {f"identity.events.{uid}.dlq", *(["identity.events.analytics-relay.dlq"] if uid == "analytics" else [])}
+    assert dead_letters <= {f"identity.events.{uid}.dlq", EXTRA_DEAD_LETTERS.get(uid)}
 
 
 @pytest.mark.parametrize("uid", GO)
