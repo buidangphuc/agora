@@ -113,9 +113,9 @@ def figures_reach(nof, revenue, units, orders):
     while got != want and time.monotonic() < deadline:
         time.sleep(1)
         got = _figures(nof)
-    assert got == want, (
-        f"(revenue, units, orders) is {got} after {FIGURES_WAIT_S:.0f}s, want {want}"
-    )
+    assert (
+        got == want
+    ), f"(revenue, units, orders) is {got} after {FIGURES_WAIT_S:.0f}s, want {want}"
 
 
 @when("the seller opens the revenue by day of the last 7 days")

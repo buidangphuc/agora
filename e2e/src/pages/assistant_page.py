@@ -24,7 +24,9 @@ class AssistantPage(BasePage):
 
     @property
     def thumbs_up(self) -> Locator:
-        return self.page.get_by_role("button", name=re.compile(r"^(thumbs?[- ]?up|hữu ích|👍)$", re.I))
+        return self.page.get_by_role(
+            "button", name=re.compile(r"^(thumbs?[- ]?up|hữu ích|👍)$", re.I)
+        )
 
     @property
     def thumbs_down(self) -> Locator:
