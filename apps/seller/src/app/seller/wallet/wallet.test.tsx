@@ -34,7 +34,7 @@ vi.mock("@/features/seller/actions", () => ({
   requestPayoutAction: vi.fn(),
 }));
 
-function entry(id: string, type: string, amount: number) {
+function entry(id: string, type: WalletTransactionType, amount: number) {
   return {
     id,
     sellerId: "seller-1",

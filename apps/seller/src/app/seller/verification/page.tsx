@@ -48,7 +48,7 @@ export default async function SellerVerificationPage(props: {
       ) : (
         <VerificationPanel
           status={view.status}
-          rejectReasonCode={view.rejectReasonCode}
+          rejectReason={view.rejectReason}
         />
       )}
     </>

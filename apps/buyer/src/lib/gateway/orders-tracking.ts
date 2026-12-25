@@ -10,7 +10,11 @@ export type {
   ViewShipmentCheckpoint,
 } from "@fe-platform/contract/views/orders";
 
-import { type SagaStep } from "@fe-platform/contract/platform/order/v1/order_pb";
+import type {
+  SagaStep,
+  SagaStepKind,
+  SagaStepStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { gateway } from "./orders-shared.js";
 
 // ---------------------------------------------------------------------------
@@ -18,16 +22,16 @@ import { gateway } from "./orders-shared.js";
 // ---------------------------------------------------------------------------
 
 export interface ViewSagaStep {
-  name: string;
-  status: string;
+  kind: SagaStepKind;
+  status: SagaStepStatus;
   detail: string;
   timestamp: string;
 }
 
 function mapSagaStep(s: SagaStep): ViewSagaStep {
   return {
-    name: s.name,
-    status: s.status,
+    kind: s.kind,
+    status: s.stepStatus,
     detail: s.detail,
     timestamp: fmtTs(s.timestamp),
   };

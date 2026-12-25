@@ -3,7 +3,11 @@ import "server-only";
 import { createPromiseClient } from "@connectrpc/connect";
 
 import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
-import type { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import type {
+  KycDocumentType,
+  KycRejectReason,
+  VerificationStatus,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
@@ -11,7 +15,7 @@ import { getToken } from "./session.js";
 export interface ViewVerificationStatus {
   status: VerificationStatus;
   badge: boolean;
-  rejectReasonCode: string;
+  rejectReason: KycRejectReason;
 }
 
 export interface ViewKycUpload {
@@ -31,7 +35,7 @@ export async function getVerificationStatus(
   return {
     status: res.status,
     badge: res.badge,
-    rejectReasonCode: res.rejectReasonCode,
+    rejectReason: res.rejectReason,
   };
 }
 
@@ -47,9 +51,9 @@ export async function createKycUploadUrl(
 }
 
 export async function submitKyc(
-  docType: string,
+  documentType: KycDocumentType,
   docRef: string,
   additionalDocRefs: string[],
 ) {
-  return verification().submitKyc({ docType, docRef, additionalDocRefs });
+  return verification().submitKyc({ documentType, docRef, additionalDocRefs });
 }

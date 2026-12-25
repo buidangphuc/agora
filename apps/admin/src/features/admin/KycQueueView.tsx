@@ -2,6 +2,11 @@
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import {
+  kycDocumentTypeText,
+  kycRejectReasonText,
+} from "@fe-platform/contract/views/kyc";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -41,7 +46,11 @@ const COLUMNS: TableColumn<KycSubmissionView>[] = [
       </span>
     ),
   },
-  { key: "doc", title: "Loại giấy tờ", render: (it) => it.docType },
+  {
+    key: "doc",
+    title: "Loại giấy tờ",
+    render: (it) => kycDocumentTypeText(it.documentType),
+  },
   {
     key: "created",
     title: "Gửi lúc",
@@ -57,8 +66,10 @@ const COLUMNS: TableColumn<KycSubmissionView>[] = [
     render: (it) => (
       <span className="text-sm">
         {STATUS_LABELS[it.status]}
-        {it.reasonCode ? (
-          <span className="block text-text-secondary">{it.reasonCode}</span>
+        {it.rejectReason !== KycRejectReason.UNSPECIFIED ? (
+          <span className="block text-text-secondary">
+            {kycRejectReasonText(it.rejectReason)}
+          </span>
         ) : null}
       </span>
     ),

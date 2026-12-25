@@ -1,5 +1,6 @@
 "use client";
 
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
@@ -18,7 +19,12 @@ export function ModerationRowControls({ item }: { item: QueueItem }) {
   async function approve() {
     if (pending) return;
     const result = await run(() =>
-      moderateListingAction(item.id, "approve", "", ""),
+      moderateListingAction(
+        item.id,
+        "approve",
+        ModerationReason.UNSPECIFIED,
+        "",
+      ),
     );
     if (!result.ok) return;
     const res = result.value;

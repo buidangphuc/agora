@@ -68,8 +68,8 @@ describe("reportListingAction", () => {
   });
 
   // Scenario: Moderation UI: Submit a report with reason and note
-  it("trims reason and note and allows an empty note", async () => {
-    await reportListingAction("l1", "  scam ", "  ghi chú \n");
+  it("trims the note and allows an empty note", async () => {
+    await reportListingAction("l1", ModerationReason.SCAM, "  ghi chú \n");
     expect(createReport).toHaveBeenCalledWith(
       "l1",
       ModerationReason.SCAM,
@@ -83,8 +83,18 @@ describe("reportListingAction", () => {
   });
 
   // Scenario: Moderation UI: Reason is required
-  it.each(["", "   "])("blocks reason %j locally", async (reason) => {
-    const res = await reportListingAction("l1", reason, "x");
+  it.each([
+    ModerationReason.UNSPECIFIED,
+    ModerationReason.DUPLICATE,
+    ModerationReason.SELLER_ENFORCEMENT,
+    99,
+    "scam",
+  ])("blocks reason %j locally", async (reason) => {
+    const res = await reportListingAction(
+      "l1",
+      reason as ModerationReason,
+      "x",
+    );
     expect(res).toEqual({ ok: false, error: "Vui lòng chọn lý do." });
     expect(createReport).not.toHaveBeenCalled();
   });

@@ -3,6 +3,7 @@ import {
   type Bundle,
   type Listing,
   ListingStatus,
+  type ModerationReason,
 } from "../generated/platform/listing/v1/listing_pb";
 
 export interface ViewCategory {
@@ -26,7 +27,7 @@ export interface ViewVariant {
 
 /** Seller-safe moderation outcome; screen flags are deliberately absent. */
 export interface ViewModeration {
-  reasonCode: string;
+  reason: ModerationReason;
   note: string;
   decidedAt: string;
 }
@@ -101,7 +102,7 @@ export function mapListing(
     variants,
     moderation: l.moderation
       ? {
-          reasonCode: l.moderation.reasonCode,
+          reason: l.moderation.reason,
           note: l.moderation.note,
           decidedAt: l.moderation.decidedAt
             ? new Date(

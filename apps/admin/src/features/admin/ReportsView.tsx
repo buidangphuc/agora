@@ -1,5 +1,6 @@
 "use client";
 
+import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import NextLink from "next/link";
 
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -10,7 +11,7 @@ import type { CasesStatus } from "./domain/casesParams";
 export interface ReportItem {
   id: string;
   listingId: string;
-  reasonCode: string;
+  reason: ModerationReason;
   note: string;
   reporterId: string;
   status: "open" | "actioned" | "dismissed";

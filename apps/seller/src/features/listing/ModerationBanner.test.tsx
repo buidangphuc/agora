@@ -1,3 +1,4 @@
+import type { ViewModeration } from "@/lib/gateway/listings";
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +41,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-function listing(status: string, moderation?: Record<string, string>) {
+function listing(status: string, moderation?: ViewModeration) {
   return {
     id: "l1000000000",
     title: "Phone",
@@ -57,7 +58,7 @@ function listing(status: string, moderation?: Record<string, string>) {
   };
 }
 
-async function open(status: string, moderation?: Record<string, string>) {
+async function open(status: string, moderation?: ViewModeration) {
   vi.mocked(getListing).mockResolvedValue(listing(status, moderation) as never);
   const ui = await SellerEditPage({ params: Promise.resolve({ id: "l1" }) });
   return render(ui as never);

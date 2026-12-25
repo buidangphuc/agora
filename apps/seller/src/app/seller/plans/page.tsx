@@ -81,9 +81,12 @@ export default async function SellerPlansPage() {
                       <p className="text-2xl font-bold text-action-primary">
                         {formatPrice(plan.price)} / {plan.termDays} ngày
                       </p>
-                      {current && entitlements.limits.max_listings && (
+                      {current && entitlements.maxListings && (
                         <p className="text-sm text-text-secondary">
-                          Số tin tối đa: {entitlements.limits.max_listings}
+                          Số tin tối đa:{" "}
+                          {entitlements.maxListings.unlimited
+                            ? "Không giới hạn"
+                            : entitlements.maxListings.count}
                         </p>
                       )}
                       {paidCurrent && sub && (

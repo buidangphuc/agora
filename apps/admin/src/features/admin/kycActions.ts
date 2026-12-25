@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { getKycDocumentUrl, reviewKyc } from "@/lib/gateway/kyc";
 import { getPrincipal } from "@/lib/gateway/session";
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import { KYC_REJECT_REASONS } from "@fe-platform/contract/views/kyc";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-
-import { isKycReasonCode } from "./domain/kycReasons";
 
 export type ViewKycDocumentResult =
   | { ok: true; url: string; expiresAt: string }
@@ -74,17 +74,21 @@ export async function reviewKycAction(
 
   const id = field(formData, "submissionId").trim();
   const decision = field(formData, "decision");
-  const reason = field(formData, "reason").trim();
+  const reason = Number(field(formData, "reason")) as KycRejectReason;
   if (!id || (decision !== "approve" && decision !== "reject")) {
     return { ok: false, error: BAD_INPUT };
   }
-  if (decision === "reject" && !isKycReasonCode(reason)) {
+  if (decision === "reject" && !KYC_REJECT_REASONS.includes(reason)) {
     return { ok: false, error: BAD_INPUT };
   }
 
   let res: Awaited<ReturnType<typeof reviewKyc>>;
   try {
-    res = await reviewKyc(id, decision, decision === "approve" ? "" : reason);
+    res = await reviewKyc(
+      id,
+      decision,
+      decision === "approve" ? KycRejectReason.UNSPECIFIED : reason,
+    );
   } catch {
     res = { status: "unavailable" };
   }

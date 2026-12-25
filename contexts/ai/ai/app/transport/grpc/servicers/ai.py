@@ -31,6 +31,7 @@ from app.modules.business.tag_classifier.schemas import (
 )
 from app.modules.business.tag_classifier.service import TagClassifierService
 from app.transport.grpc._pb.platform.ai.v1 import ai_pb2, ai_pb2_grpc
+from app.transport.grpc._pb.platform.listing.v1 import listing_pb2
 from app.transport.grpc.context import current_principal, ensure_scopes
 from app.transport.grpc.errors import map_errors
 from app.transport.grpc.registry import GrpcServiceRegistration
@@ -314,7 +315,13 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
             else ai_pb2.SCREEN_VERDICT_ALLOW
         )
         return ai_pb2.ScreenListingResponse(
-            verdict=verdict, labels=list(result.labels), backend=result.backend
+            verdict=verdict,
+            reasons=[
+                listing_pb2.ModerationReason.Value(f"MODERATION_REASON_{r.upper()}")
+                for r in result.reasons
+            ],
+            unreadable=result.unreadable,
+            backend=result.backend,
         )
 
 

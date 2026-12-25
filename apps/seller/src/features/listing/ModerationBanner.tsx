@@ -1,13 +1,12 @@
 import type { ViewModeration } from "@/lib/gateway/listings";
+import { moderationReasonText } from "@fe-platform/contract/views/moderation";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
-
-import { reasonLabel } from "./domain/reasonLabels";
 
 const HELD_TEXT =
   "Tin đăng đang tạm ẩn vì tài khoản của bạn bị hạn chế. Tin sẽ hiển thị lại khi tài khoản được khôi phục.";
 
 function decision(prefix: string, m?: ViewModeration): string {
-  const reason = m?.reasonCode ? reasonLabel(m.reasonCode) : "";
+  const reason = m ? moderationReasonText(m.reason) : "";
   const note = m?.note?.trim() ?? "";
   return [reason ? `${prefix}: ${reason}.` : `${prefix}.`, note]
     .filter(Boolean)

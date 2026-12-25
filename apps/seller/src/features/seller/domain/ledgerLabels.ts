@@ -1,16 +1,34 @@
-const LEDGER_TYPE_LABELS: Record<string, string> = {
-  ORDER_SETTLEMENT: "Thanh toán đơn hàng",
-  PAYOUT: "Rút tiền",
-  REFUND_DEDUCTION: "Hoàn tiền cho người mua",
-  COMMISSION: "Phí hoa hồng",
-  COMMISSION_REVERSAL: "Hoàn phí hoa hồng",
-  SUBSCRIPTION_FEE: "Phí gói người bán",
-  AD_SPEND: "Chi phí quảng cáo",
+import {
+  WalletEntryStatus,
+  WalletTransactionType,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+
+const UNKNOWN = "Không xác định";
+
+const TYPE_LABELS: Record<WalletTransactionType, string> = {
+  [WalletTransactionType.UNSPECIFIED]: UNKNOWN,
+  [WalletTransactionType.ORDER_SETTLEMENT]: "Thanh toán đơn hàng",
+  [WalletTransactionType.PAYOUT]: "Rút tiền",
+  [WalletTransactionType.REFUND_DEDUCTION]: "Hoàn tiền cho người mua",
+  [WalletTransactionType.COMMISSION]: "Phí hoa hồng",
+  [WalletTransactionType.COMMISSION_REVERSAL]: "Hoàn phí hoa hồng",
+  [WalletTransactionType.SUBSCRIPTION_FEE]: "Phí gói người bán",
+  [WalletTransactionType.AD_SPEND]: "Chi phí quảng cáo",
+  [WalletTransactionType.PLATFORM_VOUCHER_CLAWBACK]:
+    "Thu hồi hỗ trợ mã giảm giá sàn",
 };
 
-export function ledgerTypeLabel(type: string): string {
-  if (!type) return "—";
-  return Object.hasOwn(LEDGER_TYPE_LABELS, type)
-    ? LEDGER_TYPE_LABELS[type]
-    : type;
+const STATUS_LABELS: Record<WalletEntryStatus, string> = {
+  [WalletEntryStatus.UNSPECIFIED]: UNKNOWN,
+  [WalletEntryStatus.PENDING]: "Đang xử lý",
+  [WalletEntryStatus.COMPLETED]: "Hoàn tất",
+  [WalletEntryStatus.REJECTED]: "Bị từ chối",
+};
+
+export function ledgerTypeLabel(type: WalletTransactionType): string {
+  return TYPE_LABELS[type] ?? UNKNOWN;
+}
+
+export function ledgerStatusLabel(status: WalletEntryStatus): string {
+  return STATUS_LABELS[status] ?? UNKNOWN;
 }
