@@ -1,3 +1,4 @@
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import {
   fireEvent,
   render,
@@ -10,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMyReferral, listReferralRewards } from "@/lib/gateway/referral";
 import { getPrincipal } from "@/lib/gateway/session";
+import { listMyShareLinks } from "@/lib/gateway/sharing";
 import { setupUser } from "@/test/user";
 
 const toast = vi.hoisted(() => ({
@@ -31,13 +33,16 @@ vi.mock("@/lib/gateway/referral", () => ({
   getMyReferral: vi.fn(),
   listReferralRewards: vi.fn(),
 }));
+vi.mock("@/lib/gateway/sharing", () => ({ listMyShareLinks: vi.fn() }));
 vi.mock("@/features/account/referral/actions", () => ({
+  deleteShareLinkAction: vi.fn(),
   redeemReferralAction: vi.fn(),
   createReferralInviteLinkAction: vi.fn(),
 }));
 
 import {
   createReferralInviteLinkAction,
+  deleteShareLinkAction,
   redeemReferralAction,
 } from "@/features/account/referral/actions";
 import ReferralPage from "./page";
@@ -53,6 +58,7 @@ beforeEach(() => {
     releasedXu: 0,
   });
   vi.mocked(listReferralRewards).mockResolvedValue([]);
+  vi.mocked(listMyShareLinks).mockResolvedValue({ links: [], nextCursor: "" });
 });
 
 describe("/account/referral", () => {
@@ -336,5 +342,104 @@ describe("/account/referral xu totals and statuses", () => {
         "Chỉ nhập được trong 7 ngày đầu và khi bạn chưa có đơn hoàn thành.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("/account/referral shared links", () => {
+  const links = [
+    {
+      shortCode: "Ab3dE9x",
+      target: ShareTargetType.LISTING,
+      targetId: "l1",
+      clickCount: 4,
+      createdAt: "01/12/2026",
+    },
+    {
+      shortCode: "inv1te0",
+      target: ShareTargetType.REFERRAL,
+      targetId: "REFA",
+      clickCount: 2,
+      createdAt: "02/12/2026",
+    },
+  ];
+  const rowOf = (code: string) =>
+    screen.getByText(`/s/${code}`).closest("tr") as HTMLElement;
+
+  it("S27 lists the shared links and offers no delete for an invite", async () => {
+    vi.mocked(listMyShareLinks).mockResolvedValue({ links, nextCursor: "20" });
+    render(
+      await ReferralPage({ searchParams: Promise.resolve({ links: "10" }) }),
+    );
+    expect(listMyShareLinks).toHaveBeenCalledWith("10");
+    const shared = within(rowOf("Ab3dE9x"));
+    expect(shared.getByRole("link", { name: "Sản phẩm" })).toHaveAttribute(
+      "href",
+      "/listing/l1",
+    );
+    expect(shared.getByText("4")).toBeVisible();
+    expect(shared.getByRole("button", { name: "Xóa link" })).toBeVisible();
+    const invite = within(rowOf("inv1te0"));
+    expect(invite.getByText("Lời mời")).toBeVisible();
+    expect(invite.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
+      "href",
+      "/account/referral?links=20",
+    );
+  });
+
+  it("S28 deletes a link only after the dialog is confirmed", async () => {
+    const user = setupUser();
+    vi.mocked(listMyShareLinks).mockResolvedValue({ links, nextCursor: "" });
+    vi.mocked(deleteShareLinkAction).mockResolvedValue({ ok: true });
+    render(await ReferralPage());
+    const open = () =>
+      user.click(
+        within(rowOf("Ab3dE9x")).getByRole("button", { name: "Xóa link" }),
+      );
+    await open();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Hủy" }),
+    );
+    expect(deleteShareLinkAction).not.toHaveBeenCalled();
+    await open();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Xác nhận xóa",
+      }),
+    );
+    expect(deleteShareLinkAction).toHaveBeenCalledTimes(1);
+    expect(deleteShareLinkAction).toHaveBeenCalledWith("Ab3dE9x");
+    expect(toast.success).toHaveBeenCalledWith("Đã xóa link.");
+  });
+
+  it("S29 shows why a delete was refused", async () => {
+    const user = setupUser();
+    vi.mocked(listMyShareLinks).mockResolvedValue({ links, nextCursor: "" });
+    vi.mocked(deleteShareLinkAction).mockResolvedValue({
+      ok: false,
+      error: "Link này không còn tồn tại.",
+    });
+    render(await ReferralPage());
+    await user.click(screen.getByRole("button", { name: "Xóa link" }));
+    await user.click(screen.getByRole("button", { name: "Xác nhận xóa" }));
+    expect(toast.error).toHaveBeenCalledWith("Link này không còn tồn tại.");
+  });
+
+  it("S30 shows the rest of the page when the links cannot be read", async () => {
+    vi.mocked(listMyShareLinks).mockResolvedValue(null);
+    vi.mocked(getMyReferral).mockResolvedValue(baseReferral);
+    const { unmount } = render(await ReferralPage());
+    expect(
+      screen.getByText("Không tải được link đã chia sẻ. Vui lòng thử lại sau."),
+    ).toBeVisible();
+    expect(screen.getByTestId("referral-code")).toHaveTextContent("ABC123");
+    unmount();
+
+    vi.mocked(listMyShareLinks).mockResolvedValue({
+      links: [],
+      nextCursor: "",
+    });
+    render(await ReferralPage());
+    expect(screen.getByText("Bạn chưa chia sẻ link nào.")).toBeVisible();
   });
 });
