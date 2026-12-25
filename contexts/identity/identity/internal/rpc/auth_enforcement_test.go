@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +31,7 @@ func TestLoginRefusalLeaksNothing(t *testing.T) {
 	ah := rpc.NewAuthHandler(e.svc)
 	var msgs []string
 	for _, name := range []string{"banned_user", "susp_user"} {
-		_, err := ah.Login(context.Background(), &identityv1.LoginRequest{Username: name, Password: "password123"})
+		_, err := ah.Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone(name), Password: "password123"})
 		st, ok := status.FromError(err)
 		if !ok || st.Code() != codes.PermissionDenied {
 			t.Fatalf("%s: err = %v, want PermissionDenied", name, err)

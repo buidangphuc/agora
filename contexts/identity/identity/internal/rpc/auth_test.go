@@ -95,16 +95,16 @@ func TestChangePassword_PrincipalGate(t *testing.T) {
 	h := rpc.NewAuthHandler(svc)
 	bg := context.Background()
 
-	victim, err := h.Register(bg, &identityv1.RegisterRequest{Username: "victim", Password: "victimpass1", Role: "buyer"})
+	victim, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone("victim"), Password: "victimpass1", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	attacker, err := h.Register(bg, &identityv1.RegisterRequest{Username: "attacker", Password: "attackerpass1", Role: "buyer"})
+	attacker, err := h.Register(bg, &identityv1.RegisterRequest{Phone: storetest.Phone("attacker"), Password: "attackerpass1", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	victimLogin := func(pw string) error {
-		_, err := h.Login(bg, &identityv1.LoginRequest{Username: "victim", Password: pw})
+		_, err := h.Login(bg, &identityv1.LoginRequest{Identifier: storetest.Phone("victim"), Password: pw})
 		return err
 	}
 
@@ -166,34 +166,34 @@ func TestAuthHandler(t *testing.T) {
 
 	t.Run("Register handler", func(t *testing.T) {
 		res, err := h.Register(ctx, &identityv1.RegisterRequest{
-			Username: "handler_user",
+			Phone:    storetest.Phone("handler_user"),
 			Password: "password123",
 			Role:     "buyer",
 		})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if res.Result.Username != "handler_user" {
-			t.Errorf("expected handler_user, got %s", res.Result.Username)
+		if res.Result.GetPrincipal().GetId() == "" {
+			t.Error("no user id")
 		}
 	})
 
 	t.Run("Login handler", func(t *testing.T) {
 		res, err := h.Login(ctx, &identityv1.LoginRequest{
-			Username: "handler_user",
-			Password: "password123",
+			Identifier: storetest.Phone("handler_user"),
+			Password:   "password123",
 		})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if res.Result.Username != "handler_user" {
-			t.Errorf("expected handler_user, got %s", res.Result.Username)
+		if res.Result.GetPrincipal().GetId() == "" {
+			t.Error("no user id")
 		}
 	})
 
 	t.Run("ChangePassword handler", func(t *testing.T) {
 		reg, err := h.Register(ctx, &identityv1.RegisterRequest{
-			Username: "cp_handler_user",
+			Phone:    storetest.Phone("cp_handler_user"),
 			Password: "oldpassword123",
 			Role:     "buyer",
 		})
@@ -214,20 +214,20 @@ func TestAuthHandler(t *testing.T) {
 
 		// Login with new password
 		loginRes, err := h.Login(ctx, &identityv1.LoginRequest{
-			Username: "cp_handler_user",
-			Password: "newpassword456",
+			Identifier: storetest.Phone("cp_handler_user"),
+			Password:   "newpassword456",
 		})
 		if err != nil {
 			t.Fatalf("unexpected error logging in with new password: %v", err)
 		}
-		if loginRes.Result.Username != "cp_handler_user" {
-			t.Errorf("expected cp_handler_user, got %s", loginRes.Result.Username)
+		if loginRes.Result.GetPrincipal().GetId() == "" {
+			t.Error("no user id")
 		}
 	})
 
 	t.Run("ResetPassword handler", func(t *testing.T) {
 		registered, err := h.Register(ctx, &identityv1.RegisterRequest{
-			Username: "reset_handler_user",
+			Phone:    storetest.Phone("reset_handler_user"),
 			Password: "initialpassword123",
 			Role:     "buyer",
 		})
@@ -248,14 +248,14 @@ func TestAuthHandler(t *testing.T) {
 
 		// Login with new password
 		loginRes, err := h.Login(ctx, &identityv1.LoginRequest{
-			Username: "reset_handler_user",
-			Password: "newlyresetpassword999",
+			Identifier: storetest.Phone("reset_handler_user"),
+			Password:   "newlyresetpassword999",
 		})
 		if err != nil {
 			t.Fatalf("unexpected error logging in with new password: %v", err)
 		}
-		if loginRes.Result.Username != "reset_handler_user" {
-			t.Errorf("expected reset_handler_user, got %s", loginRes.Result.Username)
+		if loginRes.Result.GetPrincipal().GetId() == "" {
+			t.Error("no user id")
 		}
 	})
 }
@@ -279,16 +279,16 @@ func TestChangePasswordRevokesOtherSessionsKeepsCaller(t *testing.T) {
 	users.AttachSessions(sess)
 	h := rpc.NewAuthHandler(newSvc(t, users, sess))
 	ctx := context.Background()
-	reg, err := h.Register(ctx, &identityv1.RegisterRequest{Username: "multi", Password: "password123", Role: "buyer"})
+	reg, err := h.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("multi"), Password: "password123", Role: "buyer"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	uid := reg.GetResult().GetPrincipal().GetId()
-	b, err := h.Login(ctx, &identityv1.LoginRequest{Username: "multi", Password: "password123"})
+	b, err := h.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("multi"), Password: "password123"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := h.Login(ctx, &identityv1.LoginRequest{Username: "multi", Password: "password123"})
+	c, err := h.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("multi"), Password: "password123"})
 	if err != nil {
 		t.Fatal(err)
 	}

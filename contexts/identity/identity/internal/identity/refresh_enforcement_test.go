@@ -138,7 +138,7 @@ func newSellerRefreshEnv(t *testing.T) *refreshEnv {
 		clock: &fakeClock{t: t0},
 	}
 	e.svc = newSvc(t, e.users, e.sess).WithClock(e.clock.Now)
-	res, err := e.svc.Register(context.Background(), "sally", "password123", "seller")
+	res, err := e.svc.Register(context.Background(), storetest.Phone("sally"), "password123", "seller")
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

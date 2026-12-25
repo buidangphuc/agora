@@ -186,6 +186,7 @@ func TestAccountEmailRPCClasses(t *testing.T) {
 		"AuthService/ResetPassword":           {public: true},
 		"AuthService/SetMyEmail":              {userOnly: true},
 		"AuthService/ResendEmailVerification": {userOnly: true},
+		"AuthService/UpdateMyProfile":         {userOnly: true},
 		"AccountMailService/IssueAccountMail": {},
 	} {
 		if got := authz.IsPublicRPC(prefix + rpc); got != want.public {

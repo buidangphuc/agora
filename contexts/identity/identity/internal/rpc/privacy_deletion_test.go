@@ -16,6 +16,7 @@ package rpc_test
 import (
 	"context"
 	"errors"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"regexp"
 	"strings"
 	"sync"
@@ -69,7 +70,7 @@ func (r *delRepo) GetByID(_ context.Context, id string) (store.User, error) {
 	if _, ok := r.sessions[id]; !ok {
 		return store.User{}, store.ErrNotFound
 	}
-	return store.User{ID: id, Username: "name-" + id, PasswordHash: r.hash, Status: store.StatusActive}, nil
+	return store.User{ID: id, Phone: storetest.Phone("name-" + id), PasswordHash: r.hash, Status: store.StatusActive}, nil
 }
 
 func (r *delRepo) ScheduleDeletion(_ context.Context, userID, checkedHash, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
