@@ -108,22 +108,22 @@ def identity_container() -> str:
     return stack.container_name("identity")
 
 
-def write_export(rows_: list[dict], name: str | None = None) -> Path:
+def write_export(rows_: list[dict]) -> Path:
     import duckdb
 
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
-    path = EXPORT_DIR / (name or f"ai_events_{uuid.uuid4().hex[:8]}.parquet")
+    path = EXPORT_DIR / "tracking_events.parquet"
     con = duckdb.connect()
     con.execute(
-        "CREATE TABLE ev (event_type VARCHAR, action VARCHAR, session_id VARCHAR, principal_id VARCHAR, "
-        "impression_id VARCHAR, event_ts TIMESTAMP)"
+        "CREATE TABLE ev (event_type VARCHAR, placement_id VARCHAR, session_id VARCHAR, principal_id VARCHAR, "
+        "impression_id VARCHAR, occurred_at TIMESTAMP)"
     )
     for row in rows_:
         con.execute(
             "INSERT INTO ev VALUES (?, ?, ?, ?, ?, ?)",
             [
-                "EVENT_TYPE_AI_INTERACTION",
-                row["action"],
+                row["event_type"],
+                "assistant.suggestions",
                 row.get("session_id", "e2e-session"),
                 row["principal_id"],
                 row["impression_id"],
