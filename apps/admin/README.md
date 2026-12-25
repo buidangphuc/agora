@@ -84,7 +84,7 @@ Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `buil
 ## 4. Spec and verification
 
 - OpenSpec changes (in `openspec/changes/archive/`) `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `admin-insights-panels`, `admin-kyc-queue`, `eval-admin-labeling-ui`, `admin-payout-queue`, `admin-review-moderation`.
-- Feature manifest: `FEATURES.yaml` in this directory (370 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (371 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C e2e features-check`.
 - E2E: admin page objects set `base_url_setting = "admin_base_url"` (`ADMIN_BASE_URL`, default `http://localhost:3002`) and seed the `admin_session` cookie (`e2e/tests/e2e/flows/auth_flow.py`).
 
 ## 5. Known gaps

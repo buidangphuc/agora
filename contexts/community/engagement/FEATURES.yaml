@@ -5316,6 +5316,23 @@ features:
         - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseDeletesFavouritesFollowsReportsAndVotes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: engagement.cue-the-favourite-and-helpful-counts-stay
+    title: "The favourite and helpful counts stay"
+    persona: buyer
+    priority: P1
+    summary: "The favourite and helpful counts stay (change limits-and-erased-labels)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a `UserErased` event is consumed, twice, for one of two users who both favoured a listing and marked a review as helpful"
+      - "Then the favourite count of the listing and the helpful count of the review stay 2, and only the favourite and the vote of the other user are left"
+    tags: [user-erasure, engagement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_counts_pg_test.go::TestEraseKeepsTheFavouriteAndHelpfulCounts"
+    notes: "limits-and-erased-labels (engagement-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.cue-an-erased-seller-loses-their-followers
     title: "An erased seller loses their followers"
     persona: buyer

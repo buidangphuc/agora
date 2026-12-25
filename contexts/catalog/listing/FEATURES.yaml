@@ -5558,6 +5558,46 @@ features:
         - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingStockAndVariantPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
+  - id: listing.stock-edits.a-variant-price-above-the-maximum-is-refused
+    title: "A variant price above the maximum is refused"
+    persona: seller
+    priority: P1
+    kind: invariant
+    summary: "A variant price above the maximum is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a seller creates a listing, or the owner or an admin updates one, with a variant of price 1000000000001, and then with price 1000000000000"
+      - "Then the first call fails `INVALID_ARGUMENT` and writes nothing, and the second stores the price"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_limits_test.go::TestCreateListingVariantPriceMaximum"
+        - "contexts/catalog/listing/internal/rpc/variant_limits_test.go::TestUpdateListingVariantPriceMaximum"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-variant-stock-stops-at-the-maximum
+    title: "A variant stock stops at the maximum"
+    persona: seller
+    priority: P1
+    summary: "A variant stock stops at the maximum (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner sends a variant delta that would make the stock 2147483648, and then one that makes it 2147483647"
+      - "Then the first call fails `INVALID_ARGUMENT` and changes nothing, and the second stores 2147483647"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_stock_limit_test.go::TestUpdateListingVariantStockMaximum"
+      integration:
+        - "contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go::TestVariantStockMaximum_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"
     persona: seller
