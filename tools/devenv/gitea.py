@@ -29,6 +29,7 @@ LOCAL_HOST = re.compile(r"(127\.0\.0\.1|localhost)(:\d+)?")
 USER = "ci"
 REPOS = ("gitops", "agora")
 ONLY_IN_GITEA = ("envs/e2e/initiatives/*", "envs/*/releases")
+STATE_IN_GITEA = "envs/*/state.yaml"
 NOT_PUBLISHED = shutil.ignore_patterns(".DS_Store", "__pycache__", ".pytest_cache")
 WRITE_TRIES = 5
 
@@ -111,6 +112,7 @@ def publish(root=ROOT):
     def replace_tree(tree):
         with tempfile.TemporaryDirectory() as scratch:
             kept = [p.relative_to(tree) for pattern in ONLY_IN_GITEA for p in tree.glob(pattern) if p.is_dir()]
+            states = {p.relative_to(tree): p.read_text() for p in tree.glob(STATE_IN_GITEA)}
             for name in kept:
                 shutil.copytree(tree / name, Path(scratch) / name)
             for entry in tree.iterdir():
@@ -124,6 +126,9 @@ def publish(root=ROOT):
             for name in kept:
                 shutil.rmtree(tree / name, ignore_errors=True)
                 shutil.copytree(Path(scratch) / name, tree / name)
+            for name, state in states.items():
+                if (tree / name).exists():
+                    (tree / name).write_text(state)
 
     head = run(["git", "rev-parse", "--short", "HEAD"], check=False, cwd=root).stdout.strip() or "local"
     changed = write(f"gitops: publish {head}", replace_tree)

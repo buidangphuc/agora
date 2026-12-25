@@ -1,6 +1,6 @@
 # Runbook: rollback
 
-Scope: a context in an environment on kind; today that is `dev`. A release is one file in the local Gitea, so a rollback is a commit there and nothing has to be reverted in this repository.
+Scope: a context in an environment on kind, `dev` or `staging` (write that name instead of `dev` below). A release is one file in the local Gitea, so a rollback is a commit there and nothing has to be reverted in this repository.
 
 ## One-line rollback
 ```bash
@@ -12,6 +12,7 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 - When only the SQL differs from the release before, the command stops and changes nothing: a rollback does not undo SQL. Release a fix.
 - After a rollback the automatic run leaves the context alone until a later merge changes it. The form `deploy` releases it at once.
 - A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails.
+- A rollback in an environment that is off switches it on first. It is refused while the release `platform` there is not healthy.
 - Do not use `kubectl rollout undo`: ArgoCD reverts it (selfHeal).
 - A release from before the environment template cannot run any more: its commit has no environment folder to render, and the oldest ones also ask for old Secret names. Remove those release files once (`infra/cluster/README.md`, "Release files from before the template").
 

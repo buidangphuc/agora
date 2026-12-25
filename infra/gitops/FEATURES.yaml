@@ -667,7 +667,7 @@ features:
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
       - "When `infra/gitops` is published from a checkout whose tree has uncommitted changes"
-      - "Then Gitea has the working tree of `infra/gitops`, files deleted there are gone, and the commits, the index and the remote of the checkout are unchanged"
+      - "Then Gitea has the working tree of `infra/gitops` apart from what publishing keeps, files deleted there are gone, and the commits, the index and the remote of the checkout are unchanged"
     tags: [ops]
     status: not-testable
     tests:
@@ -1597,8 +1597,8 @@ features:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the workflows `deploy` and `rollback` are read"
-      - "Then only their first job cancels the automatic run, the release job always runs and belongs to no group, and the last job is an automatic run"
+      - "When the workflows `deploy`, `rollback` and `switch` are read"
+      - "Then only their first job cancels the automatic run, the job that does the work always runs and belongs to no group, and the last job is an automatic run"
     tags: [ops]
     status: not-testable
     tests:
@@ -1616,8 +1616,8 @@ features:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the lists of a form are compared with the settings of the environment"
-      - "Then they are equal, and no error can come from a field, because it reaches the command as an environment variable"
+      - "When the lists of a form are compared with the settings of the environments"
+      - "Then they are equal to all environments and to every context that runs in one of them, and no error can come from a field, because it reaches the command as an environment variable"
     tags: [ops]
     status: not-testable
     tests:
@@ -4174,7 +4174,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_compat.py::test_equal_contracts_pass"
+        - "tools/asdlc/tests/test_compat.py::test_equal_contracts_are_accepted"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a4b-unrelated-change
@@ -4355,4 +4355,544 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_compat.py::test_every_package_has_the_providers_that_serve_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-publishing-keeps-the-state-of-an-environment
+    title: "Publishing keeps the state of an environment"
+    persona: admin
+    priority: P1
+    summary: "Publishing keeps the state of an environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the state in Gitea differs from the one of the repository, and the repository is published"
+      - "Then the state in Gitea stays, a new environment gets the value of the repository, and the state of a folder that the repository no longer has is removed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_publishing_keeps_the_state_of_an_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-switch-does-not-count-as-a-setting
+    title: "A switch does not count as a setting"
+    persona: admin
+    priority: P1
+    summary: "A switch does not count as a setting"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an environment is switched between two releases without a change of the settings"
+      - "Then both releases name the same commit of the settings"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_switch_does_not_count_as_a_setting"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-on-waits-until-everything-is-healthy
+    title: "Switching on waits until everything is healthy"
+    persona: admin
+    priority: P1
+    summary: "Switching on waits until everything is healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an environment is switched on"
+      - "Then one commit changes the state, the command waits for the stores and every released service, and it fails with the name of one that does not get healthy"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_on_waits_until_everything_is_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-off-waits-until-no-pod-runs
+    title: "Switching off waits until no pod runs"
+    persona: admin
+    priority: P1
+    summary: "Switching off waits until no pod runs"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an environment is switched off"
+      - "Then the command waits until every Application is synced as off and no pod runs, pods of finished Jobs do not count, and it fails with the name of a pod that does not stop"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_waits_until_no_pod_runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-off-is-refused-while-a-release-is-pending
+    title: "Switching off is refused while a release is pending"
+    persona: admin
+    priority: P1
+    summary: "Switching off is refused while a release is pending"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When one release of the environment is `pending`"
+      - "Then switching off fails, names the context, and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_is_refused_while_a_release_is_pending"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-wrong-switch-changes-nothing
+    title: "A wrong switch changes nothing"
+    persona: admin
+    priority: P1
+    summary: "A wrong switch changes nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment is unknown, or the switch is combined with a context or a rollback"
+      - "Then the command fails and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_wrong_switch_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-switches-its-environment-on-first
+    title: "A release switches its environment on first"
+    persona: admin
+    priority: P1
+    summary: "A release switches its environment on first"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a context is deployed or rolled back in an environment that is off"
+      - "Then the state is committed, then the stores get healthy, and only then the release is written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_switches_its_environment_on_and_waits_for_the_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-stores-that-do-not-start-stop-the-release
+    title: "Stores that do not start stop the release"
+    persona: admin
+    priority: P1
+    summary: "Stores that do not start stop the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment was off and its stores do not get healthy"
+      - "Then the run fails with the reason, and no release is written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_stores_that_do_not_start_stop_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-is-not-healthy-while-its-environment-is-off
+    title: "A release is not healthy while its environment is off"
+    persona: admin
+    priority: P1
+    summary: "A release is not healthy while its environment is off"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the Application of a release is Synced and Healthy with `running` false"
+      - "Then the release does not count as done"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_is_not_healthy_while_its_environment_is_off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-into-an-environment-that-was-switched-off-is-not-written
+    title: "A release into an environment that was switched off is not written"
+    persona: admin
+    priority: P1
+    summary: "A release into an environment that was switched off is not written"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When somebody switches the environment off after the run looked at it"
+      - "Then the write of the release fails, and nothing is committed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_is_not_written_into_an_environment_that_is_off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-an-automatic-run-leaves-an-environment-that-is-off-alone
+    title: "An automatic run leaves an environment that is off alone"
+    persona: admin
+    priority: P1
+    summary: "An automatic run leaves an environment that is off alone"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a merge changed a context and the environment is off"
+      - "Then the automatic run says so, ends without an error and releases nothing, and the first run after the switch releases the change"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_leaves_an_environment_that_is_off_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-staging-is-strict
+    title: "Staging is strict"
+    persona: admin
+    priority: P1
+    summary: "Staging is strict"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the services of `staging` are rendered"
+      - "Then they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_seed_and_no_mock_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-the-stores-of-an-environment-keep-their-data-on-claims
+    title: "The stores of an environment keep their data on claims"
+    persona: admin
+    priority: P1
+    summary: "The stores of an environment keep their data on claims"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the stores of each environment are rendered"
+      - "Then each one mounts a claim of its own manifest, and none keeps data in a volume of the pod"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_the_stores_of_an_environment_keep_their_data_on_claims"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-pod-uses-only-secrets-of-its-own-environment
+    title: "A pod uses only Secrets of its own environment"
+    persona: admin
+    priority: P1
+    summary: "A pod uses only Secrets of its own environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the services and stores of every environment are rendered, and the Secrets of every environment are generated"
+      - "Then every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_pod_uses_only_secrets_of_its_own_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-staging-shares-no-secret-with-dev
+    title: "Staging shares no secret with dev"
+    persona: admin
+    priority: P1
+    summary: "Staging shares no secret with dev"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the secrets script runs for `dev` and for `staging`"
+      - "Then no value of `staging` equals a value of `dev`, and `staging` has no key of the seed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_shares_no_secret_with_dev"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-staging-is-never-released-automatically
+    title: "Staging is never released automatically"
+    persona: admin
+    priority: P1
+    summary: "Staging is never released automatically"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a `ci.yaml` says `auto` for `staging`, or an automatic run is started for it"
+      - "Then both are refused, and nothing is released"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_staging_is_never_released_automatically"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-every-environment-has-the-settings-its-services-require
+    title: "Every environment has the settings its services require"
+    persona: admin
+    priority: P1
+    summary: "Every environment has the settings its services require"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the code of every Go service of every environment is compared with its settings"
+      - "Then no key is missing, and the settings that the check reads are those that the chart renders"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_every_environment_has_the_settings_its_services_require"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-missing-setting-is-named
+    title: "A missing setting is named"
+    persona: admin
+    priority: P1
+    summary: "A missing setting is named"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the gateway of `staging` reads no Secret, or an address that `identity` requires is removed or empty"
+      - "Then the check names exactly that key"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_missing_setting_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-key-of-the-strict-mode-counts-only-in-a-strict-environment
+    title: "A key of the strict mode counts only in a strict environment"
+    persona: admin
+    priority: P1
+    summary: "A key of the strict mode counts only in a strict environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the gateway has no `LOG_KEY_FP_SECRET`"
+      - "Then it is missing in `staging` and not in `dev`, which has a local default"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_key_of_the_strict_mode_counts_only_in_a_strict_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-no-settings-file-holds-a-value-of-a-secret-key
+    title: "No settings file holds a value of a secret key"
+    persona: admin
+    priority: P1
+    summary: "No settings file holds a value of a secret key"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When every settings file of services and environments is read"
+      - "Then none sets a secret key, or a key that `secrets.keys` or `secrets.extraKeys` names"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_config_agreement.py::test_no_settings_file_holds_a_value_of_a_secret_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-missing-setting-stops-the-release
+    title: "A missing setting stops the release"
+    persona: admin
+    priority: P1
+    summary: "A missing setting stops the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a context is released and one of its services misses a key"
+      - "Then the run names the service and the key, and no Secret, test, build or commit is made"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_missing_setting_stops_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-context-is-refused-while-the-stores-are-not-healthy
+    title: "A context is refused while the stores are not healthy"
+    persona: admin
+    priority: P1
+    summary: "A context is refused while the stores are not healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the stores were never released, they are not Healthy, or their `pending` release does not get healthy"
+      - "Then a deploy and a rollback of a context fail with the reason, and nothing is tested, built or written"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_context_is_refused_while_the_stores_are_not_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-the-switch-form-offers-every-environment
+    title: "The switch form offers every environment"
+    persona: admin
+    priority: P1
+    summary: "The switch form offers every environment"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the form `switch` is read"
+      - "Then it offers all environments, the values on and off as text, and passes both to `deploy.py` as environment variables"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_the_switch_form_offers_every_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-switching-off-is-refused-until-a-restore-is-done
+    title: "Switching off is refused until a restore is done"
+    persona: admin
+    priority: P1
+    summary: "Switching off is refused until a restore is done"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a release failed and the last healthy one is written back"
+      - "Then the restored release is `pending` and switching off is refused until it runs, and it stays `pending` when it does not get healthy"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_switching_off_is_refused_until_a_restore_is_done"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-release-waits-for-stores-that-somebody-else-switched-on
+    title: "A release waits for stores that somebody else switched on"
+    persona: admin
+    priority: P1
+    summary: "A release waits for stores that somebody else switched on"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment was off when a deploy started, and somebody switched it on during the tests"
+      - "Then the deploy waits for the stores before it writes the release, and writes none when they do not get healthy"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_waits_for_stores_that_somebody_else_switched_on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-an-automatic-run-does-not-switch-an-environment-on-again
+    title: "An automatic run does not switch an environment on again"
+    persona: admin
+    priority: P1
+    summary: "An automatic run does not switch an environment on again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When somebody switches the environment off while an automatic run tests a context"
+      - "Then the environment stays off, neither this context nor a later one is released, and the run ends without an error"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_does_not_switch_an_environment_on_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a7-a-pending-release-of-the-stores-counts-when-they-are-healthy
+    title: "A pending release of the stores counts when they are healthy"
+    persona: admin
+    priority: P1
+    summary: "A pending release of the stores counts when they are healthy"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a cancelled run left the release `platform` as `pending`, and its stores are Healthy or get so in time"
+      - "Then a rollback of a context is done"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_pending_release_of_the_stores_counts_when_they_are_healthy"
     notes: "VERIFIED BY the tests above; no e2e scenario."

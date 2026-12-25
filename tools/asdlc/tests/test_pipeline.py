@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -6,7 +7,7 @@ import pytest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_deploy import PATHS, ROOT, bare, commits, edit, git, release, save, steps, tags, world  # noqa: E402, F401
+from test_deploy import PATHS, ROOT, bare, commits, edit, git, release, save, state, steps, tags, turn, world  # noqa: E402, F401
 
 import deploy  # noqa: E402
 import gitea  # noqa: E402
@@ -114,7 +115,7 @@ def test_an_interrupted_release_is_started_again(repo, monkeypatch):
     edit(repo, "audit", "2")
     settle = deploy.settle
 
-    def stopped(env, docs, timeout):
+    def stopped(env, docs, timeout, on=True):
         raise KeyboardInterrupt
 
     monkeypatch.setattr(deploy, "settle", stopped)
@@ -140,6 +141,85 @@ def test_a_version_that_is_not_from_main_is_replaced(repo):
     git(repo, "checkout", "-q", "main")
     assert auto(repo) == ["audit"]
     assert tags(repo, "audit") == {"audit": "sha-audit-1"}
+
+
+def test_an_automatic_run_leaves_an_environment_that_is_off_alone(repo, steps, capsys):  # noqa: F811
+    auto(repo)
+    edit(repo, "audit", "2")
+    turn("false")
+    waited = steps["waited"]
+    assert auto(repo) == []
+    assert "dev is off" in capsys.readouterr().out
+    assert steps["waited"] == waited
+    turn("true")
+    assert auto(repo) == ["audit"]
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_an_automatic_run_does_not_switch_an_environment_on_again(repo, steps, monkeypatch, capsys, last):  # noqa: F811
+    auto(repo)
+    edit(repo, "audit", "2")
+    if not last:
+        edit(repo, "promotion", "2")
+    tested = []
+
+    def tests(root, services):
+        tested.append(services)
+        turn("false")
+
+    monkeypatch.setattr(deploy, "test_units", tests)
+    capsys.readouterr()
+    assert auto(repo) == []
+    out = capsys.readouterr().out
+    assert "dev is off" in out and "switched on" not in out and "pipeline: done" not in out
+    assert (state(repo), tested, tags(repo, "audit")) == ({"running": False}, [["audit"]], {"audit": "sha-audit-1"})
+
+
+def test_an_automatic_run_ends_when_the_environment_goes_off_between_two_contexts(repo, steps, monkeypatch):  # noqa: F811
+    auto(repo)
+    edit(repo, "audit", "2")
+    edit(repo, "promotion", "2")
+    release_one = deploy.deploy
+
+    def then_off(*args, **kw):
+        release_one(*args, **kw)
+        turn("false")
+
+    monkeypatch.setattr(deploy, "deploy", then_off)
+    tested = len(steps["tested"])
+    assert auto(repo) == ["audit"]
+    assert (state(repo), len(steps["tested"])) == ({"running": False}, tested + 1)
+
+
+def test_a_failure_before_the_environment_goes_off_is_still_an_error(repo, monkeypatch):
+    auto(repo)
+    edit(repo, "audit", "2")
+    edit(repo, "promotion", "2")
+
+    def tests(root, services):
+        turn("false")
+        raise SystemExit("deploy: tests failed: audit")
+
+    monkeypatch.setattr(deploy, "test_units", tests)
+    with pytest.raises(SystemExit, match="not released: audit"):
+        pipeline.auto("dev", repo)
+    assert state(repo) == {"running": False}
+
+
+def test_staging_is_never_released_automatically(repo):
+    shutil.copytree(repo / "infra/gitops/envs/dev", repo / "infra/gitops/envs/staging")
+    for name in CI:
+        ci(repo, name, "environments: { dev: { deploy: auto }, staging: { deploy: manual } }\n")
+    save(repo)
+    assert pipeline.errors(repo) == []
+    before = commits(repo)
+    with pytest.raises(SystemExit, match="staging is released by the form only"):
+        pipeline.auto("staging", repo)
+    assert commits(repo) == before
+    ci(repo, "growth", "environments: { dev: { deploy: auto }, staging: { deploy: auto } }\n")
+    save(repo)
+    (found,) = pipeline.errors(repo)
+    assert "contexts/growth/ci.yaml" in found and "staging" in found and "manual" in found
 
 
 def test_one_failing_context_does_not_stop_the_others(repo, monkeypatch):
@@ -227,7 +307,7 @@ def workflow(name):
 
 
 def test_a_job_works_in_the_same_folder_each_time():
-    for name in ("release", "deploy", "rollback"):
+    for name in ("release", "deploy", "rollback", "switch"):
         _, data = workflow(name)
         assert data["env"]["CHECKOUT"] == ".local/share/agora-ci/checkouts/${{ gitea.repository }}"
         for job in data["jobs"].values():
@@ -248,7 +328,7 @@ def test_a_merge_starts_one_automatic_run():
     assert not [name for name in pipeline.contexts(ROOT, "dev") if name in (WORKFLOWS / "release.yaml").read_text()]
 
 
-@pytest.mark.parametrize("name", ["deploy", "rollback"])
+@pytest.mark.parametrize("name", ["deploy", "rollback", "switch"])
 def test_a_form_stops_the_automatic_run_and_is_never_lost(name):
     on, data = workflow(name)
     assert list(on) == ["workflow_dispatch"] and "concurrency" not in data
@@ -264,9 +344,21 @@ def test_a_form_stops_the_automatic_run_and_is_never_lost(name):
 def test_a_form_offers_exactly_the_contexts_of_the_environment(name):
     on, data = workflow(name)
     inputs = on["workflow_dispatch"]["inputs"]
-    assert inputs["environment"]["options"] == ["dev"]
-    assert sorted(inputs["context"]["options"]) == sorted(["platform", *pipeline.contexts(ROOT, "dev")])
+    assert inputs["environment"]["options"] == pipeline.environments(ROOT) == ["dev", "staging"]
+    assert inputs["environment"]["default"] == "dev"
+    assert sorted(inputs["context"]["options"]) == sorted({"platform", *(c for env in pipeline.environments(ROOT) for c in pipeline.contexts(ROOT, env))})
     assert {i["type"] for i in inputs.values()} == {"choice"}
     run = data["jobs"]["release"]
     assert "${{ inputs" not in commands(run)
     assert '"$ENVIRONMENT" "$CONTEXT"' in commands(run)
+
+
+def test_the_switch_form_offers_every_environment():
+    on, data = workflow("switch")
+    inputs = on["workflow_dispatch"]["inputs"]
+    assert {name: (i["type"], i["required"], i["options"]) for name, i in inputs.items()} == {
+        "environment": ("choice", True, pipeline.environments(ROOT)), "state": ("choice", True, ["on", "off"])}
+    run = data["jobs"]["switch"]
+    assert run["env"] == {"ENVIRONMENT": "${{ inputs.environment }}", "STATE": "${{ inputs.state }}"}
+    assert "${{ inputs" not in commands(run)
+    assert 'deploy.py "$ENVIRONMENT" --running "$STATE"' in commands(run)

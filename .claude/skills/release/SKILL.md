@@ -3,7 +3,7 @@ name: release
 description: Release a built and reviewed change through the local GitOps plane (ASDLC v2 phase 8): gates green, deploy.py releases the context to dev, ArgoCD sync, health check, rollback path. Use after the Feature gate when the user says "release", "deploy to dev", "ship it", or after initiative-build converges. Needs the kind stack up; never runs against a stack that is not approved for this session.
 ---
 
-Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull. `dev` is the only environment: there is no staging and no prod.
+Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull. The environments are `dev` and `staging` (off at first, by hand only, built from `main` until promotion exists); there is no prod.
 
 ## Steps (stop at the first red; each line is `step -> check`)
 1. Gates green -> every entry of the `feature-reviewer` table passes; `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`) and the full-stack e2e (`agora_env.py e2e`) are green; working tree committed (a release names a commit). Say which checks were run.

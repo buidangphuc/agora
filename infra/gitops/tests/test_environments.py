@@ -3,13 +3,17 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from test_deploy_go_sdk_v1_manifests import DB_SERVICES, ROOT, WORKSPACE, baseline, env_of, migration_image, of_kind, yq_docs, yq_json
+from test_deploy_go_sdk_v1_manifests import DB_SERVICES, ROOT, UNITS, WORKSPACE, baseline, env_of, migration_image, of_kind, yq_docs, yq_json
 from test_deploy_go_sdk_v1_manifests import SERVICES as CHART_SERVICES
 from test_dev_environment import CLUSTER, DATABASE_KEYS, FakeCluster
+
+sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
+import required_settings  # noqa: E402
 
 ENVS = ROOT / "envs"
 ENVIRONMENTS = sorted(p.name for p in ENVS.iterdir() if p.is_dir() and p.name != "e2e")
@@ -205,6 +209,69 @@ class Isolation(unittest.TestCase):
             self.assertLessEqual({"postgres", "redpanda"}, deployed)
 
 
+class Staging(unittest.TestCase):
+    def test_staging_is_strict_and_has_no_seed_and_no_mock_data(self):
+        self.assertEqual(set(services_of("staging")), set(services_of("dev")) - {"admin"})
+        self.assertEqual(stores_of("staging"), stores_of("dev"))
+        self.assertEqual(yq_json((ENVS / "staging/state.yaml").read_text()), {"running": False})
+        for name in services_of("staging"):
+            with self.subTest(service=name):
+                for doc in of_kind(service("staging", name), "Deployment", "Job"):
+                    for container in doc["spec"]["template"]["spec"]["containers"]:
+                        env = env_of(container)
+                        self.assertEqual(env["ENV"], "staging")
+                        self.assertFalse({"MOCK_DATA", "GRPC_REFLECTION_ENABLED", *SEED} & set(env))
+
+    def test_the_stores_of_an_environment_keep_their_data_on_claims(self):
+        for env in ENVIRONMENTS:
+            docs = stores(env)
+            claims = {d["metadata"]["name"] for d in of_kind(docs, "PersistentVolumeClaim")}
+            for store in of_kind(docs, "Deployment", "StatefulSet"):
+                with self.subTest(env=env, store=store["metadata"]["name"]):
+                    volumes = store["spec"]["template"]["spec"].get("volumes") or []
+                    used = {v["persistentVolumeClaim"]["claimName"] for v in volumes if "persistentVolumeClaim" in v}
+                    self.assertTrue(used)
+                    self.assertLessEqual(used, claims)
+                    self.assertEqual([v["name"] for v in volumes if "emptyDir" in v or "hostPath" in v], [])
+
+
+class RequiredSettings(unittest.TestCase):
+    def missing(self, env, name, root=WORKSPACE):
+        return required_settings.missing(root, UNITS[name]["path"], env, name)
+
+    def changed(self, folder, env, name, values):
+        root = Path(folder)
+        for path in ("infra/gitops/services", "infra/gitops/envs", "packages/go/pkg/config", f"{UNITS[name]['path']}/internal/config"):
+            shutil.copytree(WORKSPACE / path, root / path)
+        (root / f"infra/gitops/envs/{env}/services/{name}.yaml").write_text(json.dumps(values))
+        return self.missing(env, name, root)
+
+    def test_every_environment_has_the_settings_its_services_require(self):
+        for env in ENVIRONMENTS:
+            for name in services_of(env):
+                with self.subTest(env=env, service=name):
+                    if UNITS[name]["kind"] == "go":
+                        self.assertEqual(self.missing(env, name), [])
+                    container = of_kind(service(env, name), "Deployment")[0]["spec"]["template"]["spec"]["containers"][0]
+                    plain, secret = required_settings.given(WORKSPACE, env, name)
+                    self.assertEqual({k: str(v) for k, v in plain.items()}, env_of(container))
+                    self.assertEqual(bool(secret), "envFrom" in container)
+
+    def test_a_missing_setting_is_named(self):
+        cases = [("gateway", {}, ["LOG_KEY_FP_SECRET"]),
+                 ("identity", {"secrets": {"enabled": True}, "env": {"UPSTREAM_AUDIT_ADDR": None}}, ["UPSTREAM_AUDIT_ADDR"]),
+                 ("identity", {"secrets": {"enabled": True}, "env": {"UPSTREAM_AUDIT_ADDR": " "}}, ["UPSTREAM_AUDIT_ADDR"]),
+                 ("promotion", {"secrets": {"enabled": True, "keys": ["DATABASE_URL"]}}, ["ERASURE_TOMBSTONE_SECRET"])]
+        for name, values, want in cases:
+            with self.subTest(service=name, values=values), tempfile.TemporaryDirectory() as tmp:
+                self.assertEqual(self.changed(tmp, "staging", name, values), want)
+
+    def test_a_key_of_the_strict_mode_counts_only_in_a_strict_environment(self):
+        for env, want in (("dev", []), ("staging", ["LOG_KEY_FP_SECRET"])):
+            with self.subTest(env=env), tempfile.TemporaryDirectory() as tmp:
+                self.assertEqual(self.changed(tmp, env, "gateway", {}), want)
+
+
 class Secrets(unittest.TestCase):
     def copy(self, folder):
         root = Path(folder) / "copy"
@@ -270,6 +337,39 @@ class Secrets(unittest.TestCase):
             dev, other = cluster.secrets("agora-dev"), cluster.secrets("agora-other")
         self.assertEqual(set(dev), set(other))
         self.assertEqual([k for k in dev if dev[k] == other[k]], ["identity-env/SEED_ADMIN_ENABLED"])
+
+    def generated(self, *envs):
+        with tempfile.TemporaryDirectory() as tmp:
+            cluster = FakeCluster(tmp)
+            for env in envs:
+                res = cluster.run("env-secrets.sh", env)
+                self.assertEqual(res.returncode, 0, res.stderr)
+            return [cluster.secrets(f"agora-{env}") for env in envs]
+
+    def test_staging_shares_no_secret_with_dev(self):
+        dev, staging = self.generated("dev", "staging")
+        self.assertIn("gateway-env/LOG_KEY_FP_SECRET", staging)
+        self.assertEqual({k for k in staging if k.rpartition("/")[2] in SEED}, set())
+        self.assertEqual(set(dev.values()) & set(staging.values()), set())
+        self.assertEqual(staging["identity-env/JWT_KID"], "staging")
+
+    def test_a_pod_uses_only_secrets_of_its_own_environment(self):
+        def named(node):
+            if isinstance(node, list):
+                return set().union(*map(named, node))
+            if not isinstance(node, dict):
+                return set()
+            own = {node[key]["name"] for key in ("secretRef", "secretKeyRef") if key in node}
+            return own | ({node["secretName"]} if "secretName" in node else set()) | set().union(*map(named, node.values()))
+
+        for env, secrets in zip(ENVIRONMENTS, self.generated(*ENVIRONMENTS)):
+            exist = {name.partition("/")[0] for name in secrets}
+            with self.subTest(env=env):
+                docs = [d for name in services_of(env) for d in service(env, name)] + stores(env)
+                self.assertEqual({d["metadata"].get("namespace", f"agora-{env}") for d in docs}, {f"agora-{env}"})
+                self.assertFalse([d["kind"] for d in docs if "Role" in d["kind"] or d["kind"] in ("Secret", "Namespace")])
+                self.assertIn("postgres-passwords", named(docs))
+                self.assertLessEqual(named(docs), exist)
 
     def test_a_key_that_nobody_can_generate_is_named(self):
         with tempfile.TemporaryDirectory() as tmp:

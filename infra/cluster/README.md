@@ -46,7 +46,7 @@ Gitea runs outside the cluster, so its history survives `cluster-down` and it wo
 starts it and is the only program that writes to it (`write` retries when another write was faster).
 
 - `ci/gitops` is the desired state that ArgoCD reads. `gitops-push` replaces it with `infra/gitops`, except the preview files
-  (`envs/e2e/initiatives/<id>/`) and the release files (`envs/<env>/releases/`), which exist only in Gitea.
+  (`envs/e2e/initiatives/<id>/`) and the release files (`envs/<env>/releases/`), which exist only in Gitea, and the state of an environment (`envs/<env>/state.yaml`).
 - `ci/agora` is a copy of `main` of GitHub. A poller copies it every minute, only forward. Workflows are in `.gitea/workflows`.
 - `ci-up` needs `gitea-runner` (`brew install gitea-runner`) and the toolchains of the gate on `PATH`. It installs two launchd agents,
   `local.agora.gitea-runner` and `local.agora.gitea-mirror`; run it again after a toolchain moved to another directory. State and logs: `~/.local/share/agora-ci`.
@@ -54,7 +54,7 @@ starts it and is the only program that writes to it (`write` retries when anothe
   (user `ci`, `~/.config/agora/gitea-password`) and never enters the cluster.
 
 ## Releases per context
-An environment is a folder `infra/gitops/envs/<env>/` and runs in the namespace `agora-<env>` with its own Postgres and Redpanda. `dev` is the only one so far. Each context has one release file, `envs/<env>/releases/<context>.yaml`,
+An environment is a folder `infra/gitops/envs/<env>/` and runs in the namespace `agora-<env>` with its own Postgres and Redpanda. There are two: `dev`, and `staging`, which is off at first. Each context has one release file, `envs/<env>/releases/<context>.yaml`,
 which exists only in Gitea: the commit of the code, the image tags of each service, the commit of the chart and settings (`configRevision`), and the status.
 
 ```bash
@@ -82,26 +82,58 @@ differs from the release before, the command stops and changes nothing: release 
 | `values.yaml` | `ENV`. What all environments share is in `envs/common.yaml` |
 | `services/<svc>.yaml` | One file per service that runs there: host, Secret, addresses of a web app (`build`) |
 
-To add one: copy the folder, change `ENV`, the hosts and the addresses, leave out the `SEED_ADMIN_*` keys, add the environment to the `ci.yaml` of its contexts and to both forms, then `make -C infra/cluster cluster-up`
+To add one: copy the folder of `staging`, change `ENV`, the hosts and the addresses, leave out the `SEED_ADMIN_*` keys, add the environment to the `ci.yaml` of its contexts (`manual`) and to the three forms, then `make -C infra/cluster cluster-up`
 or a deploy. No ApplicationSet and no script changes.
-
-ArgoCD reads `state.yaml` at the head of `ci/gitops`, and chart and settings at the commit of the release, so a changed state needs no release. Publishing still writes the state of the repository, so change it
-there; a switch that lives only in Gitea comes with A7. `deploy.py` does not look at the state yet: a release to an environment that is off is called healthy without a pod.
 
 Every host is https only, with the self-signed certificate of ingress-nginx: a browser asks once for each host. The first admin of `dev` is `admin`, for `https://admin.dev.localtest.me`; its password is generated:
 `kubectl -n agora-dev get secret identity-env -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d`.
 
 A web app is built for one environment, because its `NEXT_PUBLIC_*` addresses are part of the build. `deploy.py` takes them from `build` in the settings, stops when one has no value, and builds the app again when that file changed.
 
+### On and off
+`envs/<env>/state.yaml` in `ci/gitops` is the only switch. The file in this repository is only the first value: publishing keeps the one in Gitea, so change it with the form `switch` or with
+
+```bash
+e2e/.venv/bin/python tools/devenv/deploy.py staging --running on
+e2e/.venv/bin/python tools/devenv/deploy.py staging --running off
+```
+
+ArgoCD reads the file at the head of `ci/gitops`, and chart and settings at the commit of the release, so a switch needs no release. The command commits the file and waits: `on` until the stores and all released
+services are Healthy, `off` until no pod runs. Claims, Secrets and release files stay. Never scale by hand: ArgoCD reverts it.
+
+- `off` is refused while a release there is `pending`. A first release that failed, a rollback or a restore that did not get healthy, and one that was cut off all stay `pending`: release the context again, or fix it, before you switch off.
+- The form can be refused right after a merge: its first job stops a running automatic run, and the release this run was writing stays `pending`. The last job of the form finishes it; then start the form again.
+- A deploy or a rollback to an environment that is off switches it on, after its tests and builds, and waits for the stores. The environment stays on; switch it off yourself.
+- An automatic run does nothing while `dev` is off, and it stops without an error when `dev` is switched off between its releases or during its tests. It never switches `dev` on. The form `switch` starts one at its end, which makes up for what was missed.
+
+### Staging
+`staging` runs the stores and services of `dev` without the admin app, with `ENV=staging`: the services refuse development fallbacks. Its host is `https://api.staging.localtest.me`. It has its own generated Secrets and
+signing key, no first admin and no mock data. The first release, in this order:
+
+```bash
+e2e/.venv/bin/python tools/devenv/deploy.py staging platform audit growth identity edge
+```
+
+- **Until promotion exists (A8 of the plan), a deploy to `staging` tests and builds from `main`, with the same code path as `dev`.** So it can get a version that never ran in `dev`.
+- Only the forms and this command release there. `pipeline.py` refuses `deploy: auto` for `staging` in a `ci.yaml`, and an automatic run for it.
+- The form offers `admin` for `staging` too, because one list serves all environments; that run stops with `admin has no settings in envs/staging/services`.
+- The environments are separate by address, not by network: there is no NetworkPolicy. A pod of `dev` can reach the Postgres of `staging`, which asks for a password, and also its gRPC ports and its Redpanda, which has no authentication.
+- How much memory both environments need together is not measured yet. Switch `staging` off when you do not use it, and before an e2e run.
+
+### What stops a deploy before its tests
+- A setting that the code of a Go service requires and the environment does not give: `gateway needs LOG_KEY_FP_SECRET`. `tools/devenv/required_settings.py` reads the settings code; keys that only the strict mode requires count only with a strict `ENV`.
+- The stores are not healthy in the environment: release `platform` first. When its release is `pending`, for example after a cancelled run, a deploy or a rollback waits for the stores and goes on when they are Healthy.
+- A key of a Secret that cannot be generated, a missing address of a web app, or uncommitted changes.
+
 ### After a merge
 The workflow `release` of `ci/agora` starts after each merge, or by hand. `tools/devenv/pipeline.py auto dev` releases, one after another, every context whose code or settings changed
 since the newest commit that was tried. If the cluster is off it does nothing; start `release` by hand when it runs again.
 
 - `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`, `apps/admin/ci.yaml`) says `auto` or `manual`. A `manual` context moves only by a form.
-- Forms, in `http://localhost:3030/ci/agora/actions` as user `ci`: `deploy` and `rollback`, each with a context and an environment. A form stops a running automatic run, works on `main`, and starts an
-  automatic run at the end. Forms run in the order they were started. A form that had to wait can be shown as cancelled although it released: only its first job, which stops the automatic run, was replaced. Look at the job `release`.
+- Forms, in `http://localhost:3030/ci/agora/actions` as user `ci`: `deploy` and `rollback`, each with a context and an environment, and `switch` with an environment and `on` or `off`. A form stops a running automatic run, works on `main`, and starts an
+  automatic run at the end. Forms run in the order they were started. A form that had to wait can be shown as cancelled although it released: only its first job, which stops the automatic run, was replaced. Look at the job `release` (`switch` in the form `switch`).
 - A context that failed to get healthy stays as it is until a commit changes it; after a rollback, until a commit that is merged later changes it. The form `deploy` releases it at once. A failed test or build is tried again by every run.
-- A cancelled run stops its tests and builds. The release it was writing stays `pending`, and the next automatic run does it again.
+- A cancelled run stops its tests and builds. The release it was writing stays `pending`, and the next automatic run does it again. A rollback or a restore that was cut off is not repeated: use a form.
 - Docker needs more than 5 GB of free disk. Below that the Redpanda of the tests refuses writes, and the run fails with `produce to ...: context deadline exceeded`.
 - `pipeline.py check`, part of the `repo` job of the gate, refuses a wrong `ci.yaml` and a context that uses code of another one.
 

@@ -5,6 +5,7 @@ of the service (secrets.keys) or from an ENV of its image. local-only-keys.yaml 
 Run: python -m pytest infra/gitops/tests/test_config_agreement.py -q   (from the repo root)
 """
 import re
+import sys
 import unittest
 
 from test_deploy_go_sdk_v1_manifests import (
@@ -12,6 +13,7 @@ from test_deploy_go_sdk_v1_manifests import (
     GO_SERVICES,
     ROOT,
     SERVICES,
+    UNITS,
     WORKSPACE,
     baseline,
     shared_values,
@@ -20,46 +22,23 @@ from test_deploy_go_sdk_v1_manifests import (
     yq_json,
 )
 
+sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
+import required_settings  # noqa: E402
+from required_settings import KEPT_DEFAULTS  # noqa: E402
+
 COMPOSE_FILES = ("infra/compose/services.yaml", "compose.yaml")
 TOPICS = WORKSPACE / "infra/compose/topics.txt"
 SHARED_IMAGE = WORKSPACE / "infra/docker/go.Dockerfile"
-SDK_CONFIG = WORKSPACE / "packages/go/pkg/config/groups.go"
-STRUCT = re.compile(r"(?ms)^type (\w+) struct \{\n(.*?)^\}")
-FIELD = re.compile(r'`env:"([A-Z0-9_]+)([^"]*)"(?:\s+default:"([^"]*)")?')
-KEPT_DEFAULTS = re.compile(r"^(UPSTREAM_\w+_ADDR|PROMETHEUS_URL|JAEGER_\w+_URL)$")
 SECRET_KEYS = {"DATABASE_URL", "ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID", "REFRESH_TOKEN_HMAC_SECRET",
                "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "AUTH_API_KEYS"}
 
 
 def go_settings(svc):
-    code = (unit_dir(svc) / "internal/config/config.go").read_text()
-    sdk = SDK_CONFIG.read_text()
-    structs = {name: (body, code) for name, body in STRUCT.findall(code)}
-    structs.update({f"sdkconfig.{name}": (body, sdk) for name, body in STRUCT.findall(sdk)})
-    fields, seen, todo = {}, set(), ["Settings"]
-    while todo:
-        name = todo.pop()
-        if name in seen or name not in structs:
-            continue
-        seen.add(name)
-        body, source = structs[name]
-        for line in body.splitlines():
-            field = FIELD.search(line)
-            if field:
-                key, options, default = field.groups()
-                fields[key] = (default or "", options, source)
-            else:
-                todo += re.findall(r"^\s*(?:\w+\s+)?((?:sdkconfig\.)?[A-Z]\w*)\s*$", line.split("//")[0])
-    return fields
+    return required_settings.go_settings(WORKSPACE, UNITS[svc]["path"])
 
 
 def required_keys(svc):
-    found = set()
-    for key, (default, options, source) in go_settings(svc).items():
-        named = re.search(rf'(?<!Getenv\()"{key}"[,)}}:]|{key} is required', source)
-        if "required" in options or KEPT_DEFAULTS.match(key) and key.startswith("UPSTREAM_") or named and not default:
-            found.add(key)
-    return found
+    return required_settings.required_keys(WORKSPACE, UNITS[svc]["path"], strict=True)
 
 
 def code_defaults(svc):
@@ -167,6 +146,19 @@ class Settings(unittest.TestCase):
                     migrates = {"DATABASE_URL"} if (baseline(svc).get("migrate") or {}).get("enabled") else set()
                     self.assertLessEqual(secret_keys(svc), set(go_settings(svc)) | migrates)
                 self.assertEqual(sorted(SECRET_KEYS & set(baseline(svc).get("env") or {})), [])
+
+    def test_no_settings_file_holds_a_value_of_a_secret_key(self):
+        def set_keys(values):
+            return set(values.get("env") or {}) | set((values.get("global") or {}).get("env") or {}) | set(values.get("build") or {})
+
+        files = [*(ROOT / "services").glob("*.yaml"), *(ROOT / "envs").rglob("*.yaml")]
+        self.assertGreater(len(files), len(SERVICES) + 5)
+        values = {path: yq_json(path.read_text()) for path in files}
+        named = {key for v in values.values() for part in ("keys", "extraKeys") for key in (v.get("secrets") or {}).get(part) or []}
+        self.assertLessEqual({"SEED_ADMIN_PASSWORD", "JWT_PRIVATE_KEY"}, named)
+        for path, found in values.items():
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                self.assertEqual(sorted((SECRET_KEYS | named) & set_keys(found)), [])
 
 
 def topics_created(text):

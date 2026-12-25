@@ -250,3 +250,23 @@ def test_a_missing_program_is_named(calls, tools, missing):
         gitea.runner_install()
     assert not [c for c, _ in calls if "register" in c]
     assert not gitea.AGENTS.exists()
+
+
+def test_publishing_keeps_the_state_of_an_environment(hosted):
+    root, bare = hosted / "agora", hosted / "gitops.git"
+    envs = root / "infra/gitops/envs"
+    for env in ("dev", "gone"):
+        (envs / env).mkdir(parents=True)
+        (envs / env / "state.yaml").write_text("running: true\n")
+        (envs / env / "values.yaml").write_text("a: 1\n")
+    gitea.publish(root)
+    gitea.write("off", lambda tree: [(tree / f"envs/{env}/state.yaml").write_text("running: false\n") for env in ("dev", "gone")])
+    (envs / "dev/values.yaml").write_text("a: 2\n")
+    (envs / "staging").mkdir()
+    (envs / "staging/state.yaml").write_text("running: false\n")
+    for name in ("state.yaml", "values.yaml"):
+        (envs / "gone" / name).unlink()
+    gitea.publish(root)
+    assert git(bare, "show", "main:envs/dev/state.yaml") == "running: false"
+    assert git(bare, "show", "main:envs/dev/values.yaml") == "a: 2"
+    assert files(bare) == {"envs/dev/state.yaml", "envs/dev/values.yaml", "envs/staging/state.yaml"}

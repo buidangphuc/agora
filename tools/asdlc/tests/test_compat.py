@@ -76,7 +76,7 @@ def test_a_provider_before_its_caller_is_refused_and_the_caller_is_named(repo):
     assert pairs(found) == {("gateway", "audit", ("audit",), "edge"), ("promotion", "audit", ("audit",), "growth")}
 
 
-def test_equal_contracts_pass(repo):
+def test_equal_contracts_are_accepted(repo):
     old = head(repo)
     write(repo, "contracts/platform/referral/v1/referral_test.go", "new test")
     new = write(repo, "edge/gateway/main.go", "new code")

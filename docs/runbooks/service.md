@@ -3,7 +3,7 @@
 For every service of the chart (`infra/gitops/services/*.yaml`). Set the service first; the names of all of them are the ids in `units.yaml`:
 
 ```bash
-SVC=identity; NS=agora-dev      # NS=e2e-<id> for a preview
+SVC=identity; NS=agora-dev      # NS=agora-staging, or NS=e2e-<id> for a preview
 ```
 
 | | |
@@ -14,6 +14,8 @@ SVC=identity; NS=agora-dev      # NS=e2e-<id> for a preview
 | Logs | `kubectl -n $NS logs deploy/$SVC --tail=200` |
 
 ## Triage
+
+No pod at all in `agora-<env>`: the environment is off. `envs/<env>/state.yaml` in `ci/gitops` says so; `deploy.py <env> --running on` starts it.
 
 1. `kubectl -n $NS get pods -l app=$SVC`, then `kubectl -n $NS describe pod -l app=$SVC | tail -30`: probe failures, OOMKilled, image pull.
    `CreateContainerConfigError` means a missing Secret `$SVC-env`: run `infra/cluster/env-secrets.sh <env>`, which creates the missing ones.

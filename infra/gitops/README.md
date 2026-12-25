@@ -5,7 +5,7 @@ cluster (auto-sync, prune, self-heal on every Application). It is the **deployme
 only**. There is no business code, no service, no proto and no database owned here. It
 holds ApplicationSets, one generic Helm chart, per-env values and raw platform
 manifests. It is not a deployed service; it is read by ArgoCD in the local kind cluster
-(`infra/cluster/`). Two things run there: the environment `dev` and the e2e previews. There is no staging and no prod.
+(`infra/cluster/`). Two things run there: the environments `dev` and `staging`, and the e2e previews. There is no prod.
 
 ## Layout
 
@@ -13,13 +13,13 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 |---|---|
 | `preview/` | E2E preview ApplicationSets (namespace `e2e-<id>` per initiative), watched by `infra/cluster/argocd/preview-root-app.yaml` only. |
 | `services/<svc>.yaml` | **The one settings file of a service** deployed by the chart: ports, probes, sizing, env, policy callers, ingress. No `ENV`, broker address, image repository or value equal to a code default. |
-| `envs/<env>/` | **One environment per folder**: `stores.yaml` (the stores it runs), `state.yaml` (`running`), `values.yaml` (`ENV`) and `services/<svc>.yaml` (one file per service that runs there). `dev` is the only one so far. |
+| `envs/<env>/` | **One environment per folder**: `stores.yaml` (the stores it runs), `state.yaml` (`running`), `values.yaml` (`ENV`) and `services/<svc>.yaml` (one file per service that runs there). There are `dev` and `staging`; `staging` has no admin app and runs with `ENV=staging`. |
 | `envs/common.yaml`, `envs/e2e.yaml` | What all environments share, and what the previews use: registry, `KAFKA_BROKERS`, policy switches. |
-| `envs/e2e/initiatives/`, `envs/<env>/releases/` | Preview and release files, written to the local Gitea only. |
+| `envs/e2e/initiatives/`, `envs/<env>/releases/` | Preview and release files, written to the local Gitea only. `envs/<env>/state.yaml` holds only the first value here; the one in Gitea is the switch. |
 | `chart/` | The **only** Helm chart of the services. Renders Deployment, migrate Job, Service, Ingress, NetworkPolicy, and HPA or KEDA ScaledObject (no environment turns autoscaling on, and no cluster has KEDA). `running: false` renders 0 replicas, no Job and no autoscaler. The knob surface is `chart/values.yaml`. A new service is not a new chart. |
 | `environments/` | The two ApplicationSets of all environments: they read `state.yaml` and the release files in Gitea at `main`, and pin chart and settings to the commit named in the release (`infra/cluster/README.md` "Releases per context"). |
 | `platform/` | Raw manifests: the stores (`postgres`, `infra`) and folders that are kept but that **nothing deploys** (machine learning, data, monitoring). `platform/README.md` says which. The small chart beside them renders the stores of an environment from the same files. |
-| `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and the key names of the Secrets agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
+| `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and the key names of the Secrets agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_environments.py` (every environment is complete, separate from the others, and has each setting its services require), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
 
 The root Applications are in `infra/cluster/argocd/`: `environments-root-app.yaml` watches `environments/`, `preview-root-app.yaml` watches `preview/`. Gitea (`http://localhost:3030`, repo
 `ci/gitops`) is started by `tools/devenv/gitea.py`; Applications read it in-cluster at
@@ -87,7 +87,7 @@ With `secrets.enabled: true` the container reads the Secret `<svc>-env` of its o
 `secrets.keys` in `services/<svc>.yaml` names the keys the Secret holds; `test_config_agreement.py` compares them with the code.
 
 - Environments: `infra/cluster/env-secrets.sh <env>` creates the Secrets before the first sync and before each release. It calls `db-secrets.sh` and adds every other key that `secrets.keys` of the service and `secrets.extraKeys` of the environment name, with a random `ERASURE_TOMBSTONE_SECRET`, `LOG_KEY_FP_SECRET`
-  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key whose id is the name of the environment, and stops with the names of the keys it cannot generate. Only `dev` names `SEED_ADMIN_*`, for the login to the admin app; no manifest holds a value of them. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`.
+  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key whose id is the name of the environment, and stops with the names of the keys it cannot generate. Only `dev` names `SEED_ADMIN_*`, for the login to the admin app; no manifest holds a value of them. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`; in `staging` it reads `gateway-env`, because the strict mode has no default.
 - Previews: `agora_env.py preview up` calls `db-secrets.sh` for `e2e-<id>`. A service without a database reads no Secret there; the keys that are not of the database come from the preview file.
 
 `platform/postgres` reads the passwords from `postgres-passwords`. It runs the same bootstrap as `infra/compose/postgres-init` (a test compares the two) when its data folder is empty, and the Job

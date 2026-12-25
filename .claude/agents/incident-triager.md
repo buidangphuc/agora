@@ -12,7 +12,7 @@ Allowed Bash: `kubectl get|describe|logs|top|events`, `kubectl -n argocd get app
 Forbidden: `kubectl apply|delete|scale|patch|edit|rollout|exec|cp`, `tools/devenv/deploy.py`, `make -C infra/cluster ...` (except `status`), any `git` write, editing files. Proposing a mutating command is fine; running it is not. Redact secrets and tokens from anything you quote.
 
 ## Inputs
-alert name or symptom, service, environment (namespace `agora-dev`, or `e2e-<id>` for a preview), time window.
+alert name or symptom, service, environment (namespace `agora-dev` or `agora-staging`, or `e2e-<id>` for a preview; no pod at all means that `envs/<env>/state.yaml` in `ci/gitops` is off), time window.
 
 ## Procedure
 1. Scope: `kubectl -n <ns> get pods,deploy,jobs -o wide`; `kubectl -n argocd get applications -o wide` (Synced/Healthy?).

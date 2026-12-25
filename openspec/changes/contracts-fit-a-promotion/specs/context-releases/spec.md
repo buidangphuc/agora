@@ -22,7 +22,7 @@ It SHALL NOT add a context by itself.
 
 - **WHEN** only code or tests differ between the two commits
 - **THEN** nothing is refused
-- **VERIFIED BY**: `tools/asdlc/tests/test_compat.py` `test_equal_contracts_pass`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compat.py` `test_equal_contracts_are_accepted`
 
 #### Scenario: A change that the moved context does not use passes
 

@@ -11,6 +11,7 @@ import deploy
 import gitea
 
 MODES = ("auto", "manual")
+AUTOMATIC = ("dev",)
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
 QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
 BORROWED = {
@@ -60,6 +61,8 @@ def ci_errors(root, name, needed):
             found.append(f"{path}: {name} has no settings in environment {env}")
         elif not isinstance(entry, dict) or set(entry) != {"deploy"} or entry["deploy"] not in MODES:
             found.append(f"{path}: {env} is {entry}; use deploy: {' or '.join(MODES)}")
+        elif entry["deploy"] == "auto" and env not in AUTOMATIC:
+            found.append(f"{path}: {env} accepts only deploy: manual")
     return found + [f"{path}: environment {env} is missing" for env in needed if env not in data["environments"]]
 
 
@@ -125,22 +128,37 @@ def due(root, env, name, names, docs):
     return bool(names) and bool(deploy.changed_services(root, env, names, {"commit": newest, "services": [{"name": s} for s in names]}))
 
 
+def is_on(env):
+    return gitea.read(lambda tree: deploy.is_on(tree, env))
+
+
 def auto(env, root=ae.REPO):
+    if env not in AUTOMATIC:
+        sys.exit(f"pipeline: {env} is released by the form only")
     if not deploy.running():
         print(f"pipeline: {env} does not run on this machine; nothing is released")
         return
     if wrong := errors(root):
         sys.exit("pipeline: " + "\n".join(wrong))
+    if not is_on(env):
+        print(f"pipeline: {env} is off; nothing is released")
+        return
     known = {deploy.PLATFORM: [], **services(root, env)}
     wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)))])
-    failed = []
+    failed, off = [], False
     for name in wanted:
         if mode(root, name, env) == "manual":
             print(f"pipeline: {name} waits for the form")
             continue
+        if off := not is_on(env):
+            break
         print(f"pipeline: releasing {name}", flush=True)
         try:
-            deploy.deploy(env, [name], root)
+            deploy.deploy(env, [name], root, may_switch=False)
+        except deploy.EnvironmentOff as e:
+            print(e, flush=True)
+            off = True
+            break
         except SystemExit as e:
             print(e, flush=True)
             failed.append(name)
@@ -148,6 +166,9 @@ def auto(env, root=ae.REPO):
                 break
     if failed:
         sys.exit(f"pipeline: not released: {' '.join(failed)}")
+    if off:
+        print(f"pipeline: {env} is off; nothing more is released")
+        return
     print("pipeline: done" if wanted else "pipeline: nothing changed")
 
 

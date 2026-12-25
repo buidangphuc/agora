@@ -11,7 +11,7 @@ on:
         type: choice
         required: true
         default: dev
-        options: [dev]
+        options: [dev, staging]
 
 env:
   CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}
