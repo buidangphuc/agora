@@ -23,7 +23,7 @@ Route groups and page-level gates:
 
 | Group | Routes | Gate |
 |---|---|---|
-| `(shop)` public | `/`, `/search`, `/listing/[id]`, `/shop/[id]`, `/vouchers`, `/s/[code]` (share-link redirect; referral links set the `agora_ref` cookie and go to `/register?ref=`), `/login`, `/register`, `/verify-email`, `/cart`, `/assistant`, `/[slug]` legal pages (`(legal)/[slug]`, one per `content/legal/*.md`: `dieu-khoan-su-dung`, `chinh-sach-bao-mat`, `dieu-khoan-nguoi-ban`, `chinh-sach-doi-tra`, `giai-quyet-khieu-nai`, `hang-cam-kinh-doanh`, `quy-che-hoat-dong`; any other slug is `notFound()`) | no page-level redirect (the gateway still scopes the data) |
+| `(shop)` public | `/`, `/search`, `/listing/[id]`, `/shop/[id]`, `/vouchers`, `/s/[code]` (share-link redirect; referral links set the `agora_ref` cookie and go to `/register?ref=`), `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/cart`, `/assistant`, `/[slug]` legal pages (`(legal)/[slug]`, one per `content/legal/*.md`: `dieu-khoan-su-dung`, `chinh-sach-bao-mat`, `dieu-khoan-nguoi-ban`, `chinh-sach-doi-tra`, `giai-quyet-khieu-nai`, `hang-cam-kinh-doanh`, `quy-che-hoat-dong`; any other slug is `notFound()`) | no page-level redirect (the gateway still scopes the data) |
 | `(shop)` signed-in | `/favorites`, `/chat`, `/notifications`, `/account/{orders,orders/[id],addresses,following,referral,security,privacy}` | redirect to `/login` without a session |
 | `(shop)` | `/chat/[id]` | redirects to `/chat?thread=<id>` |
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
@@ -40,6 +40,8 @@ Generated services in use (`@fe-platform/contract/platform/*`, from `contracts`)
 Order list: `/account/orders` marks an order "Đặt cùng lúc với đơn khác" when another order on the shown page has the same `checkout_id` (`src/features/order/OrderList.tsx`).
 
 Account email: the sign-up form requires an address (`validateEmail` in `@fe-platform/session/credentials` holds the rules of `identity`). `/account/security` shows the confirmed and the pending address, changes it with the current password and sends the link again (`src/features/account/EmailBlock.tsx`). The mailed link opens `/verify-email#token=...`: the page removes the fragment from the address, keeps the token in memory and calls the public `ConfirmEmail` without the session only when the user presses the button.
+
+Forgotten password: both login pages link to `/forgot-password`, which calls the public `RequestPasswordReset` and shows the same confirmation for every username. `src/app/(shop)/forgot-password/field.ts` is the only place with the name and the label of its field. The mailed link opens `/reset-password#token=...`, which removes the fragment as `/verify-email` does (`src/features/auth/useFragmentToken.ts`) and posts the token with the new password; success leads to `/login` without a session.
 
 Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date, and `date-time-usage.test.ts` does the same for the shared mappers in `@fe-platform/contract`. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
 
@@ -130,7 +132,7 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 
 ## 7. Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (988 features: 83 `automated`, 899 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
+- Feature manifest: `FEATURES.yaml` (993 features: 84 `automated`, 903 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
 - E2E: `e2e` (pytest-bdd + Playwright) drives `buyer:3000` through the gateway `:8080`. Gates: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then e2e, then `npm run check`, per the root README's ASDLC.
 

@@ -6721,6 +6721,25 @@ features:
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `apps/seller/src/features/auth/LoginForm.test.tsx` `sends a visitor without an account to the buyer app's register page`. Unit level; no e2e scenario."
 
+  - id: account.password-reset-the-seller-login-links-to-the-request-screen
+    title: "Password reset: The seller login links to the request screen"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /login
+    services: [seller]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a seller opens the seller `/login` page"
+      - "Then \"Quên mật khẩu?\" links to `/forgot-password` on the buyer app"
+    tags: [seller, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/auth/LoginForm.test.tsx::sends a seller who forgot the password to the buyer app"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-framing-policy.framing-seller-pages-forbid-framing
     title: "Framing: Seller pages forbid framing"
     persona: seller

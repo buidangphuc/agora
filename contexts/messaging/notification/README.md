@@ -5,7 +5,7 @@ back-in-stock alert subscriptions, and per-user notification preferences. It als
 Kafka consumers that turn domain events into inbox notifications, and a fourth that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
-It also delivers account mails (the link that confirms an email address) through a sender port. The only
+It also delivers account mails (the links that confirm an email address and reset a password) through a sender port. The only
 adapter is the mock `mail`, which writes to the table `mock_mails`; no real email, push or SMS exists.
 
 ## Contract
@@ -172,7 +172,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (153 features: 6 `automated`, 147 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (154 features: 6 `automated`, 148 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
@@ -187,7 +187,7 @@ to exist.
 
 ## Known gaps
 
-- **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending.
+- **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending and nobody can reset a password.
 - **No digest delivery.** `digest_freq` is stored and `BundleDigest` (`internal/prefs`) / `ListUsersByDigestFreq`
   exist, but nothing calls them: no scheduler runs and no digest notification is ever produced.
 - **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.

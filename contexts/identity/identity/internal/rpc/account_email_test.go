@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -28,11 +29,12 @@ import (
 const emailPassword = "correct-password"
 
 type emailEnv struct {
-	pool  *pgxpool.Pool
-	auth  *rpc.AuthHandler
-	mail  *rpc.AccountMailHandler
-	logs  *bytes.Buffer
-	clock atomic.Pointer[time.Time]
+	pool   *pgxpool.Pool
+	auth   *rpc.AuthHandler
+	mail   *rpc.AccountMailHandler
+	resets *identity.PasswordResets
+	logs   *bytes.Buffer
+	clock  atomic.Pointer[time.Time]
 }
 
 func newEmailEnv(t *testing.T) *emailEnv {
@@ -54,7 +56,8 @@ func newEmailEnv(t *testing.T) *emailEnv {
 		WithClock(func() time.Time { return *e.clock.Load() }).
 		WithAccountMail(users)
 	logger := slog.New(slog.NewTextHandler(e.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	e.auth = rpc.NewAuthHandler(svc).WithLogger(logger)
+	e.resets = identity.NewPasswordResets(users, logger).WithClock(func() time.Time { return *e.clock.Load() })
+	e.auth = rpc.NewAuthHandler(svc).WithLogger(logger).WithPasswordResets(e.resets)
 	e.mail = rpc.NewAccountMailHandler(svc, logger)
 	return e
 }

@@ -2105,6 +2105,23 @@ features:
         - "contexts/messaging/notification/internal/mail/template_test.go::TestVerifyEmailTemplate"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.password-reset-the-reset-text-holds-the-link-and-no-user-supplied-text
+    title: "Password reset: The reset text holds the link and no user-supplied text"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a reset mail is rendered"
+      - "Then it has a Vietnamese subject, the link of the reset page with the token in the fragment, the expiry in Vietnam time and the notes about the single use, the latest mail, the sign-out and an unwanted mail, and it does not contain the address or a user name"
+    tags: [password-reset, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/mail/template_test.go::TestResetPasswordTemplate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.account-email-failures-name-the-mail-id-and-not-the-address-or-the-token
     title: "Account email: Failures name the mail id and not the address or the token"
     persona: buyer
