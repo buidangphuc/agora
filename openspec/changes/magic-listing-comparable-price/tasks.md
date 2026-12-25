@@ -12,5 +12,5 @@
 
 ## 3. Verification
 
-- [ ] 3.1 pytest, contract tests, vitest, `tsc` and lint of the touched files
+- [x] 3.1 pytest, contract tests, vitest, `tsc` and lint of the touched files
 - [ ] 3.2 e2e `test_magic_listing.py` in the common run
