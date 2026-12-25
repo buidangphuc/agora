@@ -113,7 +113,7 @@ type Page = () => Promise<React.JSX.Element>;
 const SHELL_PAGES: [string, Page][] = [
   ["/account/addresses", () => AddressesPage() as never],
   ["/account/security", () => SecurityPage({}) as never],
-  ["/account/referral", () => ReferralPage() as never],
+  ["/account/referral", () => ReferralPage({}) as never],
   ["/account/following", () => FollowingPage({}) as never],
 ];
 

@@ -63,14 +63,14 @@ beforeEach(() => {
 
 describe("/account/referral", () => {
   it("links to the xu account", async () => {
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(
       screen.getByRole("link", { name: "Xem số dư và lịch sử xu" }),
     ).toHaveAttribute("href", "/account/xu");
   });
 
   it("S19 shows Empty when there are no rewards", async () => {
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(screen.getByText("Chưa có phần thưởng nào.")).toBeInTheDocument();
   });
 
@@ -92,7 +92,7 @@ describe("/account/referral", () => {
         releaseAt: "",
       },
     ]);
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(screen.getByTestId("referral-code")).toHaveTextContent("ABC123");
     expect(screen.getByRole("button", { name: "Sao chép" })).toBeVisible();
     expect(
@@ -106,7 +106,7 @@ describe("/account/referral", () => {
   });
 
   it("without a code shows the text and no button that creates one", async () => {
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(screen.getByText("Bạn chưa có mã giới thiệu.")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Tạo mã giới thiệu" }),
@@ -119,7 +119,7 @@ describe("/account/referral", () => {
       ok: false,
       error: "Mã giới thiệu không hợp lệ.",
     });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     const input = screen.getByLabelText("Mã của bạn bè");
     const submit = screen.getByRole("button", { name: "Nhập mã" });
     expect(submit).toBeDisabled();
@@ -135,7 +135,7 @@ describe("/account/referral", () => {
   it("S24 a valid redeem clears the field and toasts success", async () => {
     const user = setupUser();
     vi.mocked(redeemReferralAction).mockResolvedValue({ ok: true });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     const input = screen.getByLabelText("Mã của bạn bè");
     await user.type(input, "GOOD");
     await user.click(screen.getByRole("button", { name: "Nhập mã" }));
@@ -169,7 +169,7 @@ describe("/account/referral invite link", () => {
       ok: true,
       data: { shortCode: "sh0rt" },
     });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Đã sao chép link mời."),
@@ -180,7 +180,7 @@ describe("/account/referral invite link", () => {
   });
 
   it("S2 renders the invite button disabled and offers no generate-code when there is no code", async () => {
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     const share = screen.getByRole("button", { name: "Chia sẻ link mời" });
     expect(share).toBeDisabled();
     expect(
@@ -197,7 +197,7 @@ describe("/account/referral invite link", () => {
       ok: false,
       error: "Không tạo được link mời. Vui lòng thử lại.",
     });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -214,7 +214,7 @@ describe("/account/referral invite link", () => {
     vi.mocked(createReferralInviteLinkAction).mockRejectedValue(
       new Error("boom"),
     );
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     fireEvent.click(screen.getByRole("button", { name: "Chia sẻ link mời" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -226,7 +226,7 @@ describe("/account/referral invite link", () => {
 
   it("S4 redirects a guest to login and renders no code, link or totals", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
-    await expect(ReferralPage()).rejects.toThrow("NEXT_REDIRECT");
+    await expect(ReferralPage({})).rejects.toThrow("NEXT_REDIRECT");
     expect(redirect).toHaveBeenCalledWith(
       "/login?returnUrl=%2Faccount%2Freferral",
     );
@@ -242,7 +242,7 @@ describe("/account/referral xu totals and statuses", () => {
       pendingXu: 10000,
       releasedXu: 20000,
     });
-    const { container } = render(await ReferralPage());
+    const { container } = render(await ReferralPage({}));
     expect(screen.getByText("Xu đang chờ")).toBeInTheDocument();
     expect(screen.getByText("Xu đã nhận")).toBeInTheDocument();
     expect(screen.getByText("10.000 xu")).toBeInTheDocument();
@@ -274,7 +274,7 @@ describe("/account/referral xu totals and statuses", () => {
         releaseAt: "",
       },
     ]);
-    const { container } = render(await ReferralPage());
+    const { container } = render(await ReferralPage({}));
 
     const pending = screen.getByText("Thưởng chờ").closest("li") as HTMLElement;
     expect(within(pending).getByText("Đang chờ")).toBeInTheDocument();
@@ -306,7 +306,7 @@ describe("/account/referral xu totals and statuses", () => {
         releaseAt: "20/11/2026",
       },
     ]);
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     const held = screen
       .getByText("Thưởng giữ lại")
       .closest("li") as HTMLElement;
@@ -316,7 +316,7 @@ describe("/account/referral xu totals and statuses", () => {
   });
 
   it("S19 renders 0 xu twice and the empty text when nothing is earned", async () => {
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(screen.getAllByText("0 xu")).toHaveLength(2);
     expect(screen.getByText("Chưa có phần thưởng nào.")).toBeInTheDocument();
   });
@@ -328,7 +328,7 @@ describe("/account/referral xu totals and statuses", () => {
       releasedXu: 20000,
     });
     vi.mocked(listReferralRewards).mockResolvedValue([]);
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(screen.getByTestId("referral-code")).toHaveTextContent("ABC123");
     expect(screen.getByText("10.000 xu")).toBeInTheDocument();
     expect(screen.getByText("20.000 xu")).toBeInTheDocument();
@@ -336,7 +336,7 @@ describe("/account/referral xu totals and statuses", () => {
   });
 
   it("S22 shows the 7-day rule under the redeem field", async () => {
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(
       screen.getByText(
         "Chỉ nhập được trong 7 ngày đầu và khi bạn chưa có đơn hoàn thành.",
@@ -391,7 +391,7 @@ describe("/account/referral shared links", () => {
     const user = setupUser();
     vi.mocked(listMyShareLinks).mockResolvedValue({ links, nextCursor: "" });
     vi.mocked(deleteShareLinkAction).mockResolvedValue({ ok: true });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     const open = () =>
       user.click(
         within(rowOf("Ab3dE9x")).getByRole("button", { name: "Xóa link" }),
@@ -419,7 +419,7 @@ describe("/account/referral shared links", () => {
       ok: false,
       error: "Link này không còn tồn tại.",
     });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     await user.click(screen.getByRole("button", { name: "Xóa link" }));
     await user.click(screen.getByRole("button", { name: "Xác nhận xóa" }));
     expect(toast.error).toHaveBeenCalledWith("Link này không còn tồn tại.");
@@ -428,7 +428,7 @@ describe("/account/referral shared links", () => {
   it("S30 shows the rest of the page when the links cannot be read", async () => {
     vi.mocked(listMyShareLinks).mockResolvedValue(null);
     vi.mocked(getMyReferral).mockResolvedValue(baseReferral);
-    const { unmount } = render(await ReferralPage());
+    const { unmount } = render(await ReferralPage({}));
     expect(
       screen.getByText("Không tải được link đã chia sẻ. Vui lòng thử lại sau."),
     ).toBeVisible();
@@ -439,7 +439,7 @@ describe("/account/referral shared links", () => {
       links: [],
       nextCursor: "",
     });
-    render(await ReferralPage());
+    render(await ReferralPage({}));
     expect(screen.getByText("Bạn chưa chia sẻ link nào.")).toBeVisible();
   });
 });

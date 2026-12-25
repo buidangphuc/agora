@@ -41,7 +41,7 @@ export default async function ReferralPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
-} = {}) {
+}) {
   if (!getPrincipal()) redirectGuestToLogin("/account/referral");
 
   const cursor = (await searchParams)?.links;
