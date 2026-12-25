@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +15,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
