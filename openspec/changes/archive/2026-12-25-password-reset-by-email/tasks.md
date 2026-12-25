@@ -33,4 +33,4 @@
 ## 7. Verification
 
 - [x] 7.1 `openspec validate password-reset-by-email --strict` and `spec_sync.py password-reset-by-email --strict`
-- [ ] 7.2 The two e2e scenarios green on a feature env
+- [x] 7.2 The two e2e scenarios green on a feature env

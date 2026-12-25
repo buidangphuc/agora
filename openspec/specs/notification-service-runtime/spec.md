@@ -434,7 +434,7 @@ A notification SHALL get the id `noti_` followed by a full 36-character UUID and
 
 ### Requirement: Account mails are delivered by a consumer group of their own
 
-`notification` SHALL consume `identity.events` in the group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP` (default `notification.account-mail`) with the dead-letter topic `identity.events.notification-mail.dlq`, apart from the erasure group. For an `AccountMailRequested` event it SHALL call `AccountMailService.IssueAccountMail` on `UPSTREAM_IDENTITY_ADDR` as `service-notification` with the scope `identity.mail` only, within 2 s, render the Vietnamese text of the purpose and hand it to the mail sender. It SHALL ignore every other event type, acknowledge a mail that `identity` calls not deliverable (`FAILED_PRECONDITION`) without sending, dead-letter a malformed event at once, and retry any other failure within the retry budget. The link SHALL be `BUYER_APP_URL` plus `/verify-email#token=<token>`. The text SHALL contain no user-supplied text and SHALL say that only the latest mail works. Logs, errors and dead-letter records SHALL contain the mail id and neither the address nor the token.
+`notification` SHALL consume `identity.events` in the group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP` (default `notification.account-mail`) with the dead-letter topic `identity.events.notification-mail.dlq`, apart from the erasure group. For an `AccountMailRequested` event it SHALL call `AccountMailService.IssueAccountMail` on `UPSTREAM_IDENTITY_ADDR` as `service-notification` with the scope `identity.mail` only, within 2 s, render the Vietnamese text of the purpose and hand it to the mail sender. It SHALL ignore every other event type, acknowledge a mail that `identity` calls not deliverable (`FAILED_PRECONDITION`) without sending, dead-letter a malformed event at once, and retry any other failure within the retry budget. The link SHALL be `BUYER_APP_URL` plus `/verify-email#token=<token>` for `VERIFY_EMAIL` and plus `/reset-password#token=<token>` for `RESET_PASSWORD`. No text SHALL contain user-supplied text. The verification text SHALL say that only the latest mail works, and the reset text that the link works once, that the latest mail is the one to use and that the new password signs out every device. Logs, errors and dead-letter records SHALL contain the mail id and neither the address nor the token.
 
 #### Scenario: Account email: A mail request becomes one mail with a link
 - **WHEN** the service runs against Postgres, Redpanda and an `identity` server and an `AccountMailRequested` event is produced
@@ -481,6 +481,11 @@ A notification SHALL get the id `noti_` followed by a full 36-character UUID and
 - **THEN** the error and every log line contain the mail id and contain neither the address nor the token
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/account_mail_test.go` `TestAccountMailFailureLeaksNothing`
 
+#### Scenario: Password reset: The reset text holds the link and no user-supplied text
+- **WHEN** a reset mail is rendered
+- **THEN** it has a Vietnamese subject, the link of the reset page with the token in the fragment, the expiry in Vietnam time and the notes about the single use, the latest mail, the sign-out and an unwanted mail, and it does not contain the address or a user name
+- **VERIFIED BY**: `contexts/messaging/notification/internal/mail/template_test.go` `TestResetPasswordTemplate`
+
 ### Requirement: Mail goes to a mock table until a real sender exists
 
 `MOCK_DATA=mail` SHALL select a sender that writes the mail to the table `mock_mails`. Without it the service SHALL have no live sender: a mail SHALL fail with a permanent error and be dead-lettered. A strict ENV SHALL refuse `MOCK_DATA`. The service SHALL delete `mock_mails` rows older than 24 hours at start and every hour. `BUYER_APP_URL` (default `http://localhost:3000`) SHALL be an absolute http or https address without a query or fragment, and https in a strict ENV.
@@ -509,3 +514,61 @@ A notification SHALL get the id `noti_` followed by a full 36-character UUID and
 - **WHEN** `BUYER_APP_URL` is relative, has a query or a fragment, or is http in a strict ENV
 - **THEN** `Load` returns an error that names `BUYER_APP_URL`
 - **VERIFIED BY**: `contexts/messaging/notification/internal/config/config_test.go` `TestBuyerAppURLRules`
+
+### Requirement: A seller is told about each moderation decision once
+
+For a `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` whose `moderation.decided_at` is newer than the stored one of
+that listing, `notification` SHALL store that time in `listing_decision_seen` and SHALL create one `SYSTEM` notification for
+`seller_id`, in the same transaction, with a link to `/seller/<listing id>/edit`. A rejection or a ban SHALL name the reason. A decision
+with the reason `seller_enforcement` SHALL be stored and SHALL NOT create a notification. Any other change of the listing SHALL NOT
+create one. A decision without a `seller_id` SHALL be neither stored nor told. Notification preferences SHALL NOT be read, as for the low-stock notice. The stored time SHALL be deleted with the listing.
+
+#### Scenario: Moderation: A banned listing sends its seller one notice
+- **WHEN** an admin bans a listing with a reason code
+- **THEN** the seller has exactly one `SYSTEM` notification with the text of the reason and a link to `/seller/<listing id>/edit`
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/listing_moderation.feature` `Moderation: A banned listing sends its seller one notice`; `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestEachDecisionSendsTheSellerOneNotice`
+
+#### Scenario: Decision notice: Approval, rejection and ban have their own text
+- **WHEN** a `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` and a first `decided_at` is consumed, for every reason code of the moderation
+- **THEN** the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestEachDecisionSendsTheSellerOneNotice`
+
+#### Scenario: Decision notice: The same decision is told once
+- **WHEN** the event of a ban is delivered twice, comes again under another event id, comes again with a new price, and an older decision comes late
+- **THEN** the seller has exactly one notice
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestADecisionIsToldOnce`
+
+#### Scenario: Decision notice: Every newer decision is told
+- **WHEN** a listing is rejected, edited, approved, edited and banned
+- **THEN** the seller has three notices, in that order, and none for the edits
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestEveryNewerDecisionIsTold`
+
+#### Scenario: Decision notice: A change without a decision sends nothing
+- **WHEN** a listing is published without a moderation, held and released with its seller, or decided with the reason `seller_enforcement`
+- **THEN** no notification is created
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestChangesWithoutADecisionSendNoNotice`
+
+#### Scenario: Decision notice: A decision without a seller is not seen
+- **WHEN** the event of a ban has no `seller_id`
+- **THEN** no notification is created and no row of `listing_decision_seen` is stored
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestADecisionWithoutASellerIsNotSeen`
+
+#### Scenario: Decision notice: A hold after a decision repeats nothing
+- **WHEN** an approved listing is held with its seller and then released
+- **THEN** the seller still has the one notice of the approval
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestAHoldAfterADecisionRepeatsNothing`
+
+#### Scenario: Decision notice: A deleted listing drops its seen decision
+- **WHEN** the listing of a told decision is deleted
+- **THEN** no row of `listing_decision_seen` is left for it and no notification is added
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestADeletedListingDropsItsSeenDecision`
+
+#### Scenario: Decision notice: A failed notice is sent on redelivery
+- **WHEN** storing the notification fails and the event is delivered again
+- **THEN** the first delivery leaves no seen decision and the second creates exactly one notice
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestAFailedNoticeIsSentOnRedelivery`
+
+#### Scenario: Decision notice: The events of listing are understood
+- **WHEN** each `ListingChanged` of the event file that `listing` proves it sends is consumed
+- **THEN** only the approved, the rejected and the banned listing create a notice, one each
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestOnlyDecisionsOfTheSharedListingEventsSendANotice`

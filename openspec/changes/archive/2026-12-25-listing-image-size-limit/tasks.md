@@ -24,4 +24,4 @@
 ## 6. Verification
 
 - [x] 6.1 Suites of the units and the local gate
-- [ ] 6.2 The e2e scenario on the integrated stack
+- [x] 6.2 The e2e scenario on the integrated stack
