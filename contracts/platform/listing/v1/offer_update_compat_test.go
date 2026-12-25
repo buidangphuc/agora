@@ -4,9 +4,9 @@ import "testing"
 
 func TestBatchUpdateOffersContract(t *testing.T) {
 	fd, _ := tcFile(t, listingProto)
-	tcShape(t, fd, "BatchUpdateOffersRequest", map[string]string{"idempotency_key": "1 string", "updates": "2 repeated platform.listing.v1.OfferUpdate"})
+	tcShape(t, fd, "BatchUpdateOffersRequest", map[string]string{"idempotency_key": "1 string", "updates": "2 repeated message:platform.listing.v1.OfferUpdate"})
 	tcShape(t, fd, "OfferUpdate", map[string]string{
-		"listing_id": "1 string", "variant_id": "2 string", "price": "3 platform.listing.v1.PriceChange", "stock": "4 platform.listing.v1.StockChange",
+		"listing_id": "1 string", "variant_id": "2 string", "price": "3 message:platform.listing.v1.PriceChange", "stock": "4 message:platform.listing.v1.StockChange",
 	})
 	tcShape(t, fd, "PriceChange", map[string]string{"price": "1 int64", "expected_price": "2 int64"})
 	tcShape(t, fd, "StockChange", map[string]string{"delta": "1 int32", "expected_stock": "2 int32"})
