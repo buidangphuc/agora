@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 // InMemoryAdCampaignRepository is the DB-less backend used when
@@ -15,6 +16,7 @@ type InMemoryAdCampaignRepository struct {
 	mu        sync.RWMutex
 	campaigns map[string]store.AdCampaign // keyed by id
 	tokens    map[string]*fakeImpression
+	clickDays map[string]bool
 }
 
 type fakeImpression struct {
@@ -25,7 +27,7 @@ type fakeImpression struct {
 }
 
 func NewInMemoryAdCampaignRepository() *InMemoryAdCampaignRepository {
-	return &InMemoryAdCampaignRepository{campaigns: make(map[string]store.AdCampaign), tokens: make(map[string]*fakeImpression)}
+	return &InMemoryAdCampaignRepository{campaigns: make(map[string]store.AdCampaign), tokens: make(map[string]*fakeImpression), clickDays: make(map[string]bool)}
 }
 
 func (r *InMemoryAdCampaignRepository) Create(_ context.Context, c store.AdCampaign) (store.AdCampaign, error) {
@@ -172,14 +174,20 @@ func (r *InMemoryAdCampaignRepository) RecordClick(_ context.Context, token, pri
 	if c.Status != store.AdCampaignStatusActive || c.Budget-c.Spent < c.Bid {
 		return res, nil
 	}
-	c.Spent += c.Bid
-	c.Clicks++
-	if c.Budget-c.Spent < c.Bid {
-		c.Status = store.AdCampaignStatusPausedBudget
+	day := c.ID + "|" + principalID + "|" + vntime.Day(now).Format(time.DateOnly)
+	if principalID == "" || r.clickDays[day] {
+		c.UnbilledClicks++
+	} else {
+		r.clickDays[day] = true
+		res.Charged = true
+		c.Spent += c.Bid
+		c.Clicks++
+		if c.Budget-c.Spent < c.Bid {
+			c.Status = store.AdCampaignStatusPausedBudget
+		}
 	}
 	r.campaigns[c.ID] = c
 	imp.clicked = true
-	res.Charged = true
 	return res, nil
 }
 

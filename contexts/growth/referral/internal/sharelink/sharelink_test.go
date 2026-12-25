@@ -129,6 +129,7 @@ func TestCreateShareLinkRecordsCreator(t *testing.T) {
 }
 
 type fakeRepo struct {
+	sharelink.Repository
 	mu       sync.Mutex
 	links    map[string]*sharelink.ShareLink
 	attempts int

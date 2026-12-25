@@ -100,8 +100,10 @@ export async function WelcomePanel() {
   const bannerDismissed = jar.get(BANNER_COOKIE) !== undefined;
   const checklistDismissed = jar.get(CHECKLIST_COOKIE) !== undefined;
 
-  const [age, mine, followed, addresses, orders] = await Promise.all([
-    withTimeout(getAccountAgeMs(), null),
+  const age = await withTimeout(getAccountAgeMs(), null);
+  if (age === null || age >= WINDOW_MS) return null;
+
+  const [mine, followed, addresses, orders] = await Promise.all([
     withTimeout<Awaited<ReturnType<typeof listMyVouchers>>>(listMyVouchers(), {
       ok: false,
     }),
@@ -109,8 +111,6 @@ export async function WelcomePanel() {
     withTimeout<unknown[] | null>(listAddresses(), null),
     withTimeout<{ status: OrderStatus }[] | null>(listBuyerOrders(), null),
   ]);
-
-  if (age === null || age >= WINDOW_MS) return null;
 
   let showBanner = false;
   let voucher: ViewVoucher | undefined;

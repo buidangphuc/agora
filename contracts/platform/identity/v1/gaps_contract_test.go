@@ -53,7 +53,7 @@ func TestGapsContract_HandoffRPCs(t *testing.T) {
 }
 
 // Scenario: BecomeSeller and event exist
-func TestGapsContract_BecomeSellerAndEvent(t *testing.T) {
+func TestGapsContract_BecomeSellerWithoutEvent(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	sd := fd.Services().ByName("AuthService")
 	if sd == nil {
@@ -70,9 +70,9 @@ func TestGapsContract_BecomeSellerAndEvent(t *testing.T) {
 	tcEnum(t, fd, "HandoffApp", map[string]int{
 		"HANDOFF_APP_UNSPECIFIED": 0, "HANDOFF_APP_BUYER": 1, "HANDOFF_APP_SELLER": 2,
 	})
-	tcShape(t, fd, "UserRoleGranted", map[string]string{
-		"user_id": "1 string", "role": "2 string", "granted_at": "3 " + idTS,
-	})
+	if fd.Messages().ByName("UserRoleGranted") != nil {
+		t.Error("the contract still has the event UserRoleGranted, which nobody reads")
+	}
 }
 
 // Scenario: Unspecified target is the zero value

@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
@@ -70,9 +69,8 @@ func (u VoucherUpdate) ChangesPerUser() bool {
 
 // VoucherRepository is the persistence seam for vouchers.
 type VoucherRepository interface {
-	// Create inserts a new voucher and its outbox row in one transaction. A blank ID
-	// is filled with a generated one before event is called with the stored voucher.
-	Create(ctx context.Context, v Voucher, event func(Voucher) (outbox.Row, error)) (Voucher, error)
+	// Create inserts a new voucher. A blank ID is filled with a generated one.
+	Create(ctx context.Context, v Voucher) (Voucher, error)
 	// GetByCode looks a voucher up by its unique code (ErrVoucherNotFound on miss).
 	GetByCode(ctx context.Context, code string) (Voucher, error)
 	// GetByID looks a voucher up by surrogate id (ErrVoucherNotFound on miss).
@@ -97,12 +95,11 @@ type VoucherRepository interface {
 // PostgresVoucherRepository persists vouchers in promotion_db.
 type PostgresVoucherRepository struct {
 	pool            *pgxpool.Pool
-	outbox          *outbox.Store
 	tombstoneSecret string
 }
 
-func NewPostgresVoucherRepository(pool *pgxpool.Pool, ob *outbox.Store) *PostgresVoucherRepository {
-	return &PostgresVoucherRepository{pool: pool, outbox: ob}
+func NewPostgresVoucherRepository(pool *pgxpool.Pool) *PostgresVoucherRepository {
+	return &PostgresVoucherRepository{pool: pool}
 }
 
 func (r *PostgresVoucherRepository) WithTombstoneSecret(secret string) *PostgresVoucherRepository {
@@ -134,7 +131,7 @@ func scanVoucher(row pgx.Row, v *Voucher) error {
 	return nil
 }
 
-func (r *PostgresVoucherRepository) Create(ctx context.Context, v Voucher, event func(Voucher) (outbox.Row, error)) (Voucher, error) {
+func (r *PostgresVoucherRepository) Create(ctx context.Context, v Voucher) (Voucher, error) {
 	if v.ID == "" {
 		v.ID = NewID()
 	}
@@ -159,11 +156,7 @@ func (r *PostgresVoucherRepository) Create(ctx context.Context, v Voucher, event
 			}
 			return fmt.Errorf("insert voucher: %w", err)
 		}
-		row, err := event(v)
-		if err != nil {
-			return err
-		}
-		return r.outbox.EnqueueTx(ctx, tx, row)
+		return nil
 	})
 	if err != nil {
 		return Voucher{}, err

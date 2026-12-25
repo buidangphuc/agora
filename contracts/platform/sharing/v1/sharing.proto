@@ -3,12 +3,23 @@ syntax = "proto3";
 // Short shareable links with UTM tracking and Open Graph preview metadata.
 package platform.sharing.v1;
 
+import "google/protobuf/timestamp.proto";
+import "platform/common/v1/common.proto";
+
 service SharingService {
-  // Create a short link pointing at a target. An UNSPECIFIED or unknown target_kind
+  // Create a short link pointing at a target, or return the link that the same
+  // creator already has for this target and these utm pairs. Callers without a
+  // principal share one link per target and utm. An UNSPECIFIED or unknown target_kind
   // is INVALID_ARGUMENT.
   rpc CreateShareLink(CreateShareLinkRequest) returns (CreateShareLinkResponse);
   // Resolve a short code back to its target plus OG metadata for previews.
   rpc ResolveShareLink(ResolveShareLinkRequest) returns (ResolveShareLinkResponse);
+  // The caller's own links, newest first. UNAUTHENTICATED without a principal.
+  rpc ListMyShareLinks(ListMyShareLinksRequest) returns (ListMyShareLinksResponse);
+  // Delete an own link; its code stops resolving. NOT_FOUND for an unknown code
+  // and for a code of another user, FAILED_PRECONDITION for a REFERRAL link,
+  // because invites were already sent.
+  rpc DeleteShareLink(DeleteShareLinkRequest) returns (DeleteShareLinkResponse);
 }
 
 // Open Graph preview metadata for rich unfurling.
@@ -54,3 +65,26 @@ message ResolveShareLinkResponse {
   int64 click_count = 5;
   ShareTargetType target_kind = 6;
 }
+
+message MyShareLink {
+  string short_code = 1;
+  ShareTargetType target_kind = 2;
+  string target_id = 3;
+  int64 click_count = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message ListMyShareLinksRequest {
+  platform.common.v1.PageRequest page = 1;
+}
+
+message ListMyShareLinksResponse {
+  repeated MyShareLink links = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message DeleteShareLinkRequest {
+  string short_code = 1;
+}
+
+message DeleteShareLinkResponse {}

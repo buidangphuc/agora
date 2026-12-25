@@ -257,16 +257,17 @@ func TestSweepPurgesProcessedEventsOlderThanSevenDays(t *testing.T) {
 	}
 	f.sweep(t, t0)
 
+	earlier := t0.Add(-30 * 24 * time.Hour)
 	for _, id := range []string{"old", "fresh"} {
-		err := f.repo.ApplyUserRegistered(ctx, store.UserRegisteredInput{EventID: id, UserID: "u-" + id, RegisteredAt: t0, At: t0, LifetimeCap: 50})
+		err := f.repo.ApplyUserRegistered(ctx, store.UserRegisteredInput{EventID: id, UserID: "u-" + id, RegisteredAt: earlier, At: t0, LifetimeCap: 50})
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	if at, _ := f.repo.RegisteredAt(ctx, "u-old"); !at.Equal(t0) {
+	if at, _ := f.repo.RegisteredAt(ctx, "u-old"); !at.Equal(earlier) {
 		t.Fatalf("old event was still deduplicated after the purge: registered_at = %v", at)
 	}
-	if at, _ := f.repo.RegisteredAt(ctx, "u-fresh"); at.Equal(t0) {
+	if at, _ := f.repo.RegisteredAt(ctx, "u-fresh"); at.Equal(earlier) {
 		t.Fatalf("fresh event was purged: registered_at moved to %v", at)
 	}
 }

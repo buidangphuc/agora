@@ -102,7 +102,7 @@ func runBackfillCampaignSellers(ctx context.Context) error {
 	defer func() { _ = listings.Close() }()
 
 	ctx = sdkupstream.WithServicePrincipal(ctx, backfillServicePrincipal, backfillListingScope)
-	sum, err := BackfillCampaignSellers(ctx, store.NewPostgresFlashSaleRepository(pool, nil), listings)
+	sum, err := BackfillCampaignSellers(ctx, store.NewPostgresFlashSaleRepository(pool), listings)
 	if err != nil {
 		return err
 	}

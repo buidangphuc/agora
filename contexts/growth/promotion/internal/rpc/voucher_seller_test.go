@@ -31,7 +31,7 @@ func (r *sellerVoucherRig) seed(t *testing.T, code, seller string, scope int32, 
 		Code: code, Scope: scope, SellerID: seller, DiscountType: 1, DiscountValue: 10,
 		MinSpend: 1000, MaxDiscount: 500, Quota: 7,
 		StartsAt: now.Add(-2 * time.Hour), EndsAt: ends,
-	}, voucherRow)
+	})
 	if err != nil {
 		t.Fatalf("seed %s: %v", code, err)
 	}

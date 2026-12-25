@@ -42,12 +42,6 @@ var (
 	quotedContractName = regexp.MustCompile(`["'](platform\.[a-z_]+\.v\d+\.[A-Za-z]\w*)["']`)
 )
 
-var definedButNeverProduced = []string{
-	"platform.listing.v1.ListingBaseInfoChanged",
-	"platform.listing.v1.ListingPricingChanged",
-	"platform.listing.v1.ListingStatusChanged",
-}
-
 var consumedOverKafka = map[string][]string{
 	"contexts/ai/ai": {
 		"platform.identity.v1.UserErased",
@@ -268,14 +262,9 @@ func TestEveryEventTypeInCodeNamesAContractMessageWithAProducer(t *testing.T) {
 				t.Errorf("%s uses the event type %s, which is not a message", unit, name)
 				continue
 			}
-			if len(producers[name]) == 0 && !slices.Contains(definedButNeverProduced, name) {
+			if len(producers[name]) == 0 {
 				t.Errorf("%s uses the event type %s, which no service produces", unit, name)
 			}
-		}
-	}
-	for _, name := range definedButNeverProduced {
-		if units := producers[name]; len(units) != 0 {
-			t.Errorf("%s is listed as never produced but %v produces it", name, units)
 		}
 	}
 	for unit, names := range consumedOverKafka {

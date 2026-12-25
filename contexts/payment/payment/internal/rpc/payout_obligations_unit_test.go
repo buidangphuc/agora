@@ -41,7 +41,7 @@ var obligationsNow = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
 func newObligationsHandler(t *testing.T, ledger store.LedgerRepository) *rpc.Handler {
 	t.Helper()
 	s := newStores()
-	svc, err := payment.NewService(s.payments, s.wallets, &mockOrderClient{}, discardLogger(), s.writer, ledger, s.settlement,
+	svc, err := payment.NewService(s.payments, s.wallets, &mockOrderClient{}, discardLogger(), s.writer, s.attempts, ledger, s.settlement,
 		payment.WithPayoutHold(hold), payment.WithClock(func() time.Time { return obligationsNow }))
 	if err != nil {
 		t.Fatal(err)

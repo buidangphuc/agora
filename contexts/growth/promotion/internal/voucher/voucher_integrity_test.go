@@ -177,7 +177,7 @@ func (failingIncrement) IncrementUsed(context.Context, string, int64) error { re
 func TestCommitRollsBackWhenIncrementFails(t *testing.T) {
 	vrepo := storefake.NewInMemoryVoucherRepository()
 	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(failingIncrement{vrepo})
-	svc := New(failingIncrement{vrepo}, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil)
+	svc := New(failingIncrement{vrepo}, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
 	svc.nowFn = func() time.Time { return userT0 }
 	e := &userEnv{svc: svc, vrepo: vrepo, rrepo: rrepo, orders: &fakeOrders{}}
 	e.quotaVoucher(t, "RB1", 5, 0)

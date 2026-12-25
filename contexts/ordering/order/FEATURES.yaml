@@ -9939,7 +9939,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a `UserRegistered` or `UserRoleGranted` event for U is consumed"
+      - "When a `UserRegistered` or `SessionRevoked` event for U is consumed"
       - "Then no order, return or cart row changes"
     tags: [order, user-erasure, unit]
     status: not-testable

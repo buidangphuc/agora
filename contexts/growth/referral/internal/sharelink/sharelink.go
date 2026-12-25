@@ -79,6 +79,7 @@ var (
 	ErrShareLinkNotFound = errors.New("share link not found")
 	ErrShortCodeExists   = errors.New("short code already exists")
 	ErrUserErased        = errors.New("user is erased")
+	ErrInviteLink        = errors.New("an invite link cannot be deleted")
 )
 
 type ShareLink struct {
@@ -92,11 +93,14 @@ type ShareLink struct {
 	OgImageURL    string
 	ClickCount    int64
 	CreatedAt     time.Time
+	DedupeKey     string
 }
 
 type Repository interface {
 	Create(ctx context.Context, link *ShareLink) (*ShareLink, error)
 	Resolve(ctx context.Context, shortCode string) (*ShareLink, error)
+	ListByCreator(ctx context.Context, userID string, limit, offset int) ([]*ShareLink, error)
+	Delete(ctx context.Context, userID, shortCode string) error
 }
 
 const (
@@ -122,7 +126,8 @@ func NewService(repo Repository) *Service {
 }
 
 // CreateShareLink mints a short code for the given target, stamps the UTM map and
-// a synthesized OG preview, and stores it. target_type/target_id are required;
+// a synthesized OG preview, and stores it, or returns the link that the same creator
+// already has for this target and UTM map. target_type/target_id are required;
 // utm may be nil (stored as empty). createdBy is the authenticated principal id
 // ("" for anonymous callers); the link itself is a public artifact.
 func (s *Service) CreateShareLink(ctx context.Context, createdBy, targetType, targetID string, utm map[string]string) (*ShareLink, error) {
@@ -134,6 +139,7 @@ func (s *Service) CreateShareLink(ctx context.Context, createdBy, targetType, ta
 		utm = map[string]string{}
 	}
 	title, desc, image := defaultOgMeta(targetType, targetID)
+	key := DedupeKey(createdBy, targetType, targetID, utm)
 	var lastErr error
 	for attempt := 0; attempt < createMaxAttempts; attempt++ {
 		code, err := s.randCode()
@@ -149,6 +155,7 @@ func (s *Service) CreateShareLink(ctx context.Context, createdBy, targetType, ta
 			OgTitle:       title,
 			OgDescription: desc,
 			OgImageURL:    image,
+			DedupeKey:     key,
 		}
 		stored, err := s.repo.Create(ctx, link)
 		if errors.Is(err, ErrShortCodeExists) {

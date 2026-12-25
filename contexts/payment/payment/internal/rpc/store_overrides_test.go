@@ -25,7 +25,7 @@ func (s *stores) handlerWith(t *testing.T, o storeOverrides) *rpc.Handler {
 	if o.settlement == nil {
 		o.settlement = s.settlement
 	}
-	svc, err := payment.NewService(s.payRepo, o.wallets, &mockOrderClient{}, discardLogger(), s.writer, o.ledger, o.settlement)
+	svc, err := payment.NewService(s.payRepo, o.wallets, &mockOrderClient{}, discardLogger(), s.writer, s.attempts, o.ledger, o.settlement)
 	if err != nil {
 		t.Fatal(err)
 	}

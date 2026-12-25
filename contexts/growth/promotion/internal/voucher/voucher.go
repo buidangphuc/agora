@@ -12,7 +12,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // Discount type / scope enum values (mirror platform.promotion.v1 without importing
@@ -52,7 +51,6 @@ type Service struct {
 	vouchers     store.VoucherRepository
 	reservations store.ReservationRepository
 	audit        *auditx.Gate
-	event        func(context.Context, store.Voucher) (outbox.Row, error)
 	logger       *slog.Logger
 	nowFn        func() time.Time
 	orders       OrderClient
@@ -63,7 +61,6 @@ func New(
 	vouchers store.VoucherRepository,
 	reservations store.ReservationRepository,
 	audit *auditx.Gate,
-	event func(context.Context, store.Voucher) (outbox.Row, error),
 	logger *slog.Logger,
 ) *Service {
 	if logger == nil {
@@ -73,7 +70,6 @@ func New(
 		vouchers:     vouchers,
 		reservations: reservations,
 		audit:        audit,
-		event:        event,
 		logger:       logger,
 		nowFn:        time.Now,
 		holdTTL:      defaultHoldTTL,

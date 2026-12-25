@@ -699,26 +699,22 @@ features:
         - "contexts/catalog/search/internal/index/tombstone_integration_test.go::TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: search.srm-a-newer-status-event-does-not-revive-a-deleted-listing
-    title: "A newer status event does not revive a deleted listing"
+  - id: search.srm-an-event-of-an-unknown-type-deletes-nothing
+    title: "An event of an unknown type deletes nothing"
     persona: buyer
     priority: P1
-    summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
+    summary: "An event of an unknown type deletes nothing (change drop-unproduced-listing-events)"
     entry_route: /search
-    services: [search, gateway, listing]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [search.v1.SearchListings]
+    services: [search]
     acceptance:
-      - "Given a listing deleted through the gateway"
-      - "When a `ListingStatusChanged` with status PUBLISHED and an `occurred_at` after the delete is published to `listing.events`"
-      - "Then after the search indexer has consumed past that event, `SearchListings` for its title does not return it"
+      - "Given a published listing in the read-model"
+      - "When an event of a type that `listing` does not send, for example `platform.listing.v1.ListingStatusChanged`, names that listing"
+      - "Then the event is acknowledged and the document does not change"
     tags: [buyer, search]
     status: not-testable
     tests:
-      integration:
-        - "contexts/catalog/search/internal/index/tombstone_integration_test.go::TestIT_Tombstone_PartialUpdateIsNoopAtAnyVersion"
+      unit:
+        - "contexts/catalog/search/internal/events/listing_tape_test.go::TestListingEventTape"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.srm-a-stock-event-for-a-deleted-listing-is-ignored
@@ -1770,30 +1766,6 @@ features:
         - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerSweepsPendingVectorsOnItsInterval"
       unit:
         - "contexts/catalog/search/internal/config/config_test.go::TestVectorSweepIntervalDefaultsAndRefusesInvalid"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: search.hrp-fine-grained-price-or-status-update-preserves-existing-embedding
-    title: "Fine-grained price or status update preserves existing embedding"
-    persona: seller
-    priority: P1
-    summary: "A ListingPricingChanged updates the price and leaves the vector alone."
-    entry_route: /search
-    services: [search, gateway, listing, modelserve]
-    preconditions:
-      login: seller
-    api:
-      exercised: [search.v1.SearchListings]
-    acceptance:
-      - "Given a published listing whose read-model document is embedded"
-      - "When a ListingPricingChanged with a new price and a newer occurred_at is published to listing.events"
-      - "Then the document shows the new price and the same embedding, still not vector_pending"
-    tags: [buyer, search, hybrid]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_PricingChangePreservesEmbedding"
-      unit:
-        - "contexts/catalog/search/internal/index/opensearch_test.go::TestPartialUpdate_NoUpsertUsesVersionGuardScript"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-replaying-listing-events-generates-dense-embeddings
@@ -4030,6 +4002,22 @@ features:
     tests:
       unit:
         - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockPrincipals"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.lsl-a-refused-caller-learns-nothing-about-the-request
+    title: "A refused caller learns nothing about the request"
+    persona: buyer
+    priority: P2
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When an anonymous caller calls `GetListingStock` with no ids"
+      - "Then the call fails with `unauthenticated`, not with `invalid_argument`"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockChecksTheCallerFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.lsl-the-gateway-does-not-expose-the-lookup

@@ -94,8 +94,7 @@ func newUpdateEnv(t *testing.T) updateEnv {
 	}
 	aw := &recordingAuditWriter{log: log}
 	ls := &updListings{price: 100000}
-	events := &eventLog{}
-	svc := New(repo, nil, newFlags(t, flagProvider(true)), ls, auditx.NewGate(aw, nil), events.build, nil)
+	svc := New(repo, nil, newFlags(t, flagProvider(true)), ls, auditx.NewGate(aw, nil), nil)
 	svc.nowFn = (&fakeClock{t: svcT0}).now
 	return updateEnv{svc: svc, repo: repo, audit: aw, log: log, listings: ls}
 }
@@ -104,7 +103,7 @@ func (e updateEnv) seed(t *testing.T, startsAt, endsAt time.Time) store.FlashSal
 	t.Helper()
 	c, err := e.repo.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l1", SalePrice: 80000, StockCap: 10, StartsAt: startsAt, EndsAt: endsAt,
-	}, noEvent)
+	})
 	if err != nil {
 		t.Fatalf("seed: %v", err)
 	}

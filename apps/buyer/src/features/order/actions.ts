@@ -19,7 +19,6 @@ import {
   createOrder,
   createReturnRequest,
 } from "@/lib/gateway/orders";
-import { processMockPayment } from "@/lib/gateway/payment";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
@@ -152,21 +151,6 @@ export async function reorderAction(
     return ok({ totalItems: cart.totalItems });
   } catch (err: unknown) {
     return fail(buyerOrderError(err));
-  }
-}
-
-export async function processMockPaymentAction(
-  transactionId: string,
-  simulateSuccess: boolean,
-): Promise<ActionResult<{ message: string }>> {
-  try {
-    const res = await processMockPayment(transactionId, simulateSuccess);
-    revalidatePath("/account/orders");
-    return res.success
-      ? ok({ message: res.message })
-      : fail(res.message || "Thanh toán thất bại.");
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 

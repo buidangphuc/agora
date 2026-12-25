@@ -11,6 +11,7 @@ from src.api.services import PaymentService
 from src.constants import timeouts
 from tests.e2e.step_definitions.d2_checkout_steps import slow_actions
 from tests.e2e.support import d2_support as d2
+from tests.e2e.support.mock_provider_ui import open_mock_provider, outcome_button
 from tests.e2e.support.world import World
 
 
@@ -18,7 +19,7 @@ from tests.e2e.support.world import World
 def order_awaiting_payment(world: World) -> None:
     d2.seed_buyer(world)
     shop = d2.seed_shop(price=300000)
-    # The pay page offers the simulator only to an online-pay order; a COD order shows
+    # The pay page offers a payment only to an online-pay order; a COD order shows
     # its COD result (frontend-order-lifecycle, "Payment deadline and retry").
     order_id = d2.place_order(world, shop, payment_method="PAYMENT_METHOD_MOCK_MOMO")
     res = PaymentService(token=world.state.extra["d2_buyer"].token).create_payment(order_id)
@@ -33,12 +34,14 @@ def open_payment_page(world: World) -> None:
     )
 
 
+@when("the buyer goes on to the mock provider")
+def go_to_provider(world: World) -> None:
+    open_mock_provider(world.page)
+
+
 @when(parsers.parse('the buyer presses "{label}" while the payment server is slow'))
 def press_simulator(world: World, label: str) -> None:
-    page = world.page
-    button = page.get_by_role("button", name=label)
-    expect(button).to_be_enabled(timeout=timeouts.NAVIGATION)
-    page.wait_for_timeout(500)
+    button = outcome_button(world.page, label)
     slow_actions(world, 1.5)
     button.click()
 

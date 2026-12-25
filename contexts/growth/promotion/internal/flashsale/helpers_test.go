@@ -12,44 +12,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 )
-
-type eventLog struct {
-	mu        sync.Mutex
-	campaigns []store.FlashSaleCampaign
-	rows      []outbox.Row
-	reqIDs    []string
-	err       error
-}
-
-func (l *eventLog) build(ctx context.Context, c store.FlashSaleCampaign) (outbox.Row, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.err != nil {
-		return outbox.Row{}, l.err
-	}
-	row := outbox.Row{
-		EventID:       "evt-" + c.ID,
-		AggregateType: "flash_sale",
-		AggregateID:   c.ID,
-		EventType:     "platform.promotion.v1.FlashSaleChanged",
-	}
-	l.campaigns = append(l.campaigns, c)
-	l.rows = append(l.rows, row)
-	l.reqIDs = append(l.reqIDs, reqctx.RequestID(ctx))
-	return row, nil
-}
-
-func (l *eventLog) count() int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.rows)
-}
 
 type callLog struct {
 	mu    sync.Mutex
@@ -138,5 +103,3 @@ func newFlags(t *testing.T, p openfeature.FeatureProvider) flags.Evaluator {
 	}
 	return c
 }
-
-func noEvent(store.FlashSaleCampaign) (outbox.Row, error) { return outbox.Row{}, nil }
