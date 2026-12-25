@@ -5097,6 +5097,86 @@ features:
         - "edge/gateway/internal/edge/payment_methods_test.go::TestListPaymentMethodsIsRetriedAsARead"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: provider-callback-edge.the-request-reaches-payment-as-it-came
+    title: "Provider callback edge: the request reaches payment as it came"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [gateway, payment]
+    acceptance:
+      - "When a provider posts a signed query, a signature header and a body, and the request also carries a cookie, a token and principal headers"
+      - "Then payment receives the query, header and body unchanged, without cookie and token, from `service-gateway`, and the provider gets the answer that payment built"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_callback_test.go::TestAProviderCallbackReachesPaymentAsItCame"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: provider-callback-edge.the-route-fails-closed
+    title: "Provider callback edge: the route fails closed"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [gateway, payment]
+    acceptance:
+      - "When the body is larger than 64 KiB, the provider is unknown, or payment fails"
+      - "Then the answers are 413 without a call to payment, 404, and 503 without the cause"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_callback_test.go::TestAProviderCallbackFailsClosed"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: provider-callback-edge.the-route-has-its-own-limit
+    title: "Provider callback edge: the route has its own limit"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [gateway, payment]
+    acceptance:
+      - "When callbacks from one address use up their limit"
+      - "Then the next callback answers 429 and the same address can still use the other routes"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_callback_test.go::TestProviderCallbacksHaveTheirOwnLimit"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: provider-callback-edge.the-internal-call-is-not-routed
+    title: "Provider callback edge: the internal call is not routed"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [gateway, payment]
+    acceptance:
+      - "When an anonymous caller, a buyer or an admin calls `PaymentService/HandleProviderCallback` through the gateway"
+      - "Then the call is not forwarded to payment"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: provider-callback-log.no-query-header-or-body
+    title: "Provider callback log: no query, header or body"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [gateway]
+    acceptance:
+      - "When a callback with secrets in the query, a header and the body is handled"
+      - "Then the log names `/api/payments/callback/{provider}` and contains none of the three values"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_callback_test.go::TestAProviderCallbackReachesPaymentAsItCame"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
   - id: edge.clv-room-gets-hint
     title: "A participant with an open room gets the hint"
     persona: buyer
