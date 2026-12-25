@@ -2,18 +2,26 @@
 
 `deploy.py` ended with `migration of audit failed: database audit_db is dirty at version 2`. golang-migrate sets the dirty mark before it runs a file and removes it after that, so
 file `0002` was refused, or its Job was stopped in the middle. The old pods still run. Until the mark is gone, every release and rollback of this context is refused before its tests. Nothing repairs it: you decide.
-The steps below were not tried on the cluster yet.
+The steps under "Look" and "Reset a database of dev" were tried on kind on 2026-12-25; "Keep the data" was not.
+
+**Do not switch the environment off while one of its databases is dirty.** After `restored` the release is healthy, so `--running off` is accepted without a warning. `--running on` then starts the migration Job before the pods, the Job stops at the dirty mark, and the service stays without a pod. `deploy.py` does not name the database there.
+Already off? Run `--running on`: the stores and the other services start, and the command ends with an error for this one. Then follow this runbook. After the mark is gone, start a sync with the third command under "Reset a database of dev", with the name of the environment. This way back was not tried.
 
 ## Look
 ```bash
 ENV=dev; SVC=audit; DB=audit_db      # DB is `db` of the unit in units.yaml
 kubectl -n agora-$ENV exec deploy/postgres -- psql -U postgres -d $DB -c 'SELECT version, dirty FROM public.schema_migrations'
+kubectl -n agora-$ENV logs deploy/postgres
 kubectl -n agora-$ENV get job $SVC-migrate
 kubectl -n agora-$ENV logs job/$SVC-migrate --all-pods
 ```
-The error is in the log of the first pod; later pods say only `Dirty database version 2`. ArgoCD deletes the Job when it starts a new one, and also when the end of the run said that the context was
-`removed`. Then only the log of Postgres still has the error: `kubectl -n agora-$ENV logs deploy/postgres`. The log repeats SQL of the file: do not copy it into a ticket. `Running` means that the
-migration still works: wait.
+The log of Postgres has the SQL error, as long as its pod was not replaced. It repeats SQL of the file: do not copy it into a ticket.
+
+The last two commands usually fail with `NotFound` after the run ended: when the context was `restored` or `removed`, the Job is gone with its pods. It is still there in two cases:
+
+- `deploy.py` still waits. The error is in the log of the first pod; later pods say only `Dirty database version 2`. ArgoCD starts the Job again a few times and deletes the one before it, so soon only that line is left.
+  `Running` without that line means that the migration still works: wait.
+- ArgoCD had given up by itself before `deploy.py` stopped. Then the Job of its last try stays, also after `restored`. It does nothing any more, and the next sync that migrates replaces it.
 
 Then compare the database with the file `contexts/<context>/migrations/<unit>/0002_*.up.sql` (`\d` in `psql`):
 
@@ -31,7 +39,7 @@ kubectl -n agora-dev exec deploy/postgres -- psql -U postgres -c "DROP DATABASE 
 kubectl -n agora-dev exec deploy/postgres -- sh /docker-entrypoint-initdb.d/init.sh
 kubectl -n argocd patch application dev-$SVC --type merge -p '{"operation":{"sync":{}}}'
 ```
-The second command creates what is missing, roles and the empty database, and changes nothing else. The third one runs the migrations of the current release from the start.
+The second command creates what is missing, roles and the empty database, and changes nothing else. The third one runs the migrations of the current release from the start, within seconds, and the pod of the service keeps running.
 
 Run the third command only when the end of the failed run said that this context was `restored`. After `no healthy release to restore`, `NOT restored` or `removed`, stop after the second one: the current release is still the
 broken one, or there is none, and the same SQL would make the database dirty again. An empty database counts as clean, so the release of the fix is accepted.

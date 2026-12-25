@@ -11,7 +11,7 @@ reported without its database and version. This is package A8 of `plans/context-
   `platform` of `staging` is still released from `main`, in a call of its own. One table in the code, `PROMOTED_FROM`, says which environment gets its releases from which one.
 - Before a promotion or a rollback in such an environment the contracts are compared. All refusals are in one message, with the call that names the missing contexts too. `dev` is not compared.
 - A failed migration is reported with its database and version, in every environment. While a database is dirty, a release or rollback of its context is refused before the tests. Nothing repairs it.
-- `deploy.py` does not cut off a migration that still runs when its waiting time ends.
+- `deploy.py` does not cut off a migration that still runs when its waiting time ends. A repeated try that only finds the database dirty does not count as running.
 - The forms `deploy` and `rollback` have a text field for further contexts.
 
 ## Capabilities
@@ -56,5 +56,5 @@ Commit ids, image tags and the version numbers of databases. No personal data.
 | Asset | Threat | Mitigation |
 |---|---|---|
 | Shell of the runner | A context name with shell code in the text field | The field reaches the command as an environment variable in quotes, and `deploy.py` accepts only known contexts |
-| Logs | The SQL of a migration or a password is printed | The log of the Job is not read; only version and dirty mark are read, over the local socket of the Postgres pod |
+| Logs | The SQL of a migration or a password is printed | Version and dirty mark are read over the local socket of the Postgres pod. The end of the log of an active Job is only searched for one fixed text; neither is printed |
 | Data of an environment | A tool resets a dirty database and applies SQL twice | Nothing writes to the database; the owner decides with the runbook |

@@ -29,11 +29,19 @@
 
 ## 7. Proof on kind
 
-- [ ] 7.1 `growth` moves alone from `dev` to `staging` with the same tags; no other pod of `staging` restarts
-- [ ] 7.2 `edge` before `growth` with a changed contract of `referral` is refused and names `growth`; both together are one commit
-- [ ] 7.3 A migration with wrong SQL stops, names database and version, the old pods still answer, and the restore gets healthy without starting the old migration Job
-- [ ] 7.4 The next deploy of that context is refused before its tests; after the reset of the runbook and a fix it is healthy
-- [ ] 7.5 A migration of more than 240 seconds is not cut off
+- [x] 7.1 `growth` moves alone from `dev` to `staging` with the same tags; no other pod of `staging` restarts
+  Evidence: 2026-12-25, 29 s, tags and `configRevision` of `dev`, only the pods of `promotion` and `referral` are new.
+- [x] 7.2 `edge` before `growth` with a changed contract of `referral` is refused and names `growth`; both together are one commit
+  Evidence: 2026-12-25, each of the two alone was refused with the name of the other and without a commit; both together were one commit, healthy in 32 s.
+- [x] 7.3 A migration with wrong SQL stops, names database and version, the old pods still answer, and the restore gets healthy without starting the old migration Job
+  Evidence: 2026-12-25, `database audit_db is dirty at version 4 ... audit restored`; the old pod was ready and answered all the time, and no migration Job started after the restore.
+- [x] 7.4 The next deploy of that context is refused before its tests; after the reset of the runbook and a fix it is healthy
+  Evidence: 2026-12-25, refused in 2 s; the three commands of the runbook worked as written, and the fix was healthy at version 4.
+- [x] 7.5 A migration of more than 240 seconds is not cut off
+  Evidence: 2026-12-25, a migration with `pg_sleep(330)` ran in one Job, `still runs, waiting longer`, healthy after 430 s with the tests.
 - [ ] 7.6 The form `deploy` with `edge` and `growth` in the text field promotes both; a wrong name is refused
-- [ ] 7.7 A rollback in `staging` leaves `dev` as it is
-- [ ] 7.8 A failed group with a context that is new in `staging`: the others come back, and ArgoCD deletes the Applications and pods of the new one
+  Open: the form was not tried, because the workflows of this branch are not on the `main` of `ci/agora` yet. The command it runs is proven: `--further="growth"` promotes both, a wrong name is refused with the known names.
+- [x] 7.7 A rollback in `staging` leaves `dev` as it is
+  Evidence: 2026-12-25, `growth` back in 26 s with the newest migration image kept; Applications and pods of `dev` identical.
+- [x] 7.8 A failed group with a context that is new in `staging`: the others come back, and ArgoCD deletes the Applications and pods of the new one
+  Evidence: 2026-12-25, `audit` and `growth` restored in one commit; Application, pod and Service of the gateway deleted. It took 1025 s, because refused tries counted as running; the fix for that has a unit test and did not run on a cluster.

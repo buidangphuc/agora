@@ -110,6 +110,7 @@ as one commit. `dev` SHALL NOT be compared, because an automatic run releases it
 When a service of a release does not get healthy, `deploy.py` SHALL read version and dirty mark of its database before it writes the last healthy release back, and SHALL name a dirty database with its version, say that nothing repairs it
 and name the runbook. Before a release, a promotion or a rollback, in every environment, a dirty database of a service of the call SHALL stop the run with the same message, before the tests; in an environment that was off, as soon
 as its stores run. An answer that cannot be read SHALL NOT count as clean. `deploy.py` SHALL only read, and SHALL print neither SQL nor a credential nor the answer of Postgres. It SHALL NOT stop a migration Job that runs within its own time limit.
+A Job whose log says that the database was already dirty SHALL NOT count as running, because it is a repeated try that was refused. A log that cannot be read SHALL count as running.
 
 #### Scenario: A failed migration names its database and version
 
@@ -158,6 +159,12 @@ as its stores run. An answer that cannot be read SHALL NOT count as clean. `depl
 - **WHEN** the waiting time of `deploy.py` ends while a migration Job still runs
 - **THEN** it waits longer, up to the time limit of the Job, and stops the sync only after that
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_running_migration_is_not_cut_off`
+
+#### Scenario: A migration that is refused again does not run
+
+- **WHEN** the waiting time of `deploy.py` ends while a migration Job is active, and its log says that the database is already dirty
+- **THEN** the Job does not count as running and is not waited for; an active Job whose log is empty or holds anything else still counts
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_migration_that_is_refused_again_does_not_run`
 
 #### Scenario: A migration may run as long as its Job
 

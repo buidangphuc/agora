@@ -52,7 +52,7 @@ The image is `<global.registry>/agora-<name>:<images.agora-<name>>` unless a ser
 
 With `migrate.enabled` the chart renders the PreSync Job `<svc>-migrate`. It runs `<global.registry>/<migrate.image>`, the migration image of the context, with the name of the service as
 its argument. An init container waits until Postgres answers. The tag is `migrate.tag`, else the tag of that image in `images`, else `defaultTag`. The Job has its own ServiceAccount and reads only the Secret `<svc>-migrate`; rendering fails
-without `secrets.enabled`. No pod of a service and no Job mounts a token of the cluster.
+without `secrets.enabled`. Neither a pod of a service, nor a migrate Job, nor Postgres mounts a token of the cluster. The stores of `platform/infra`, such as Redpanda and its Job `redpanda-init`, still mount the one of the ServiceAccount `default`, which may not read the Secrets.
 
 The Deployment carries the migration tag in the annotation `agora/migrations`. ArgoCD ignores hooks when it compares, so without the annotation a release with only new SQL would look
 unchanged and the Job would not run. The annotation is not on the pod template, so no pod restarts.
@@ -91,9 +91,9 @@ With `secrets.enabled: true` the container reads the Secret `<svc>-env` of its o
 - Previews: `agora_env.py preview up` calls `db-secrets.sh` for `e2e-<id>`. A service without a database reads no Secret there; the keys that are not of the database come from the preview file.
 
 `platform/postgres` reads the passwords from `postgres-passwords`. It runs the same bootstrap as `infra/compose/postgres-init` (a test compares the two) when its data folder is empty, and the Job
-`postgres-users` runs it again after each sync, which also sets the passwords again. The data is on the claim `postgres-data` (not yet tried on a cluster). When the claim is deleted, Postgres starts with empty databases,
+`postgres-users` runs it again after each sync, which also sets the passwords again. The data is on the claim `postgres-data` and survives a new pod. When the claim is deleted, Postgres starts with empty databases,
 nothing migrates them by itself, and the services still show Synced and Healthy. Start a sync of each service with a database; it runs the migrate Job again:
-`kubectl -n argocd patch application <env>-<svc> --type merge -p '{"operation":{"sync":{}}}'` (not yet tried on a cluster).
+`kubectl -n argocd patch application <env>-<svc> --type merge -p '{"operation":{"sync":{}}}'`. In `dev`, delete the pod of `identity` after that: it creates the first admin only when it starts.
 For a new unit run `db-secrets.sh` first: the bootstrap stops when a password is missing.
 
 ## Cluster up and down

@@ -3917,6 +3917,26 @@ features:
         - "tools/asdlc/tests/test_deploy.py::test_an_sql_change_releases_a_new_migration_image"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gitops.a8-the-same-code-gives-the-same-image
+    title: "The same code gives the same image"
+    persona: admin
+    priority: P1
+    summary: "The same code gives the same image"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a Go service is built again and only SQL, or nothing, has changed"
+      - "Then its image has the same tag as before"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_same_code_gives_the_same_image"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.a6-a-release-waits-for-its-migration-image
     title: "A release waits for its migration image"
     persona: admin
@@ -5315,6 +5335,26 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_running_migration_is_not_cut_off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a8-a-migration-that-is-refused-again-does-not-run
+    title: "A migration that is refused again does not run"
+    persona: admin
+    priority: P1
+    summary: "A migration that is refused again does not run"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked cluster answers."
+    acceptance:
+      - "When the waiting time of `deploy.py` ends while a migration Job is active, and its log says that the database is already dirty"
+      - "Then the Job does not count as running and is not waited for; an active Job whose log is empty or holds anything else still counts"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_migration_that_is_refused_again_does_not_run"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a8-a-migration-may-run-as-long-as-its-job

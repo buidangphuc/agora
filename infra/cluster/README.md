@@ -102,6 +102,7 @@ ArgoCD reads the file at the head of `ci/gitops`, and chart and settings at the 
 services are Healthy, `off` until no pod runs. Claims, Secrets and release files stay. Never scale by hand: ArgoCD reverts it.
 
 - `off` is refused while a release there is `pending`. A first release that failed, a rollback or a restore that did not get healthy, and one that was cut off all stay `pending`: release the context again, or fix it, before you switch off.
+- Do not switch off while a database there is dirty, also when the context was `restored`: nothing refuses it, and after `on` that service gets no pod until the mark is gone (`docs/runbooks/failed-migration.md`).
 - The form can be refused right after a merge: its first job stops a running automatic run, and the release this run was writing stays `pending`. The last job of the form finishes it; then start the form again.
 - A deploy or a rollback to an environment that is off switches it on, after its tests and builds, and waits for the stores. The environment stays on; switch it off yourself.
 - An automatic run does nothing while `dev` is off, and it stops without an error when `dev` is switched off between its releases or during its tests. It never switches `dev` on. The form `switch` starts one at its end, which makes up for what was missed.
@@ -125,7 +126,8 @@ e2e/.venv/bin/python tools/devenv/deploy.py staging audit growth identity edge
 - Only the forms and this command release there. `pipeline.py` refuses `deploy: auto` for `staging` in a `ci.yaml`, and an automatic run for it.
 - The form offers `admin` for `staging` too, because one list serves all environments; that run stops with `admin has no settings in envs/staging/services`.
 - The environments are separate by address, not by network: there is no NetworkPolicy. A pod of `dev` can reach the Postgres of `staging`, which asks for a password, and also its gRPC ports and its Redpanda, which has no authentication.
-- How much memory both environments need together is not measured yet. Switch `staging` off when you do not use it, and before an e2e run.
+- Memory of the kind node, idle (2026-12-25): 2.0 GiB with `dev`, 2.5 GiB with both, 2.1 GiB with `staging` off. Both can stay on. A full e2e on compose does not fit beside the cluster: run `make -C infra/cluster cluster-down` first.
+  That deletes the databases and the generated Secrets of `dev` and `staging` for good. After `cluster-up` ArgoCD runs the releases again from their files in Gitea, with empty databases and new passwords. Stopping only the kind node was not tried as a way to keep the data.
 
 ### When contracts do not fit
 Before a promotion, and before a rollback in `staging`, `tools/devenv/compat.py` compares the `.proto` files of each direct call between a context that moves and one that stays. Example:

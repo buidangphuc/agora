@@ -308,6 +308,18 @@ def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path)
     assert "-f infra/docker/migrations.Dockerfile --build-arg UNIT=contexts/growth/migrations " in locked[0][-1]
 
 
+def test_the_same_code_gives_the_same_image(monkeypatch, tmp_path):
+    units, seen = ae.unit_map(ROOT), []
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
+    monkeypatch.setattr(ae, "gen_stubs", lambda root, path: None)
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: ref)
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
+    deploy.build(tmp_path, ["audit"], "0123456789abcdef", {})
+    (script,) = [c[-1] for c in seen if c[0].endswith("buildlock.sh")]
+    assert all(c.startswith("docker build -q --provenance=false --build-arg SOURCE_DATE_EPOCH=0 -t ") for c in script.split(" && "))
+    assert "&& touch -t 197001010000 /out/*\n" in (ROOT / "infra/docker/go.Dockerfile").read_text()
+
+
 @pytest.mark.parametrize("services,jobs", [(["audit", "promotion"], ["go"]), (["admin"], ["web"]), (["audit", "admin"], ["go", "web"])])
 @pytest.mark.parametrize("code", [1, 0])
 def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, services, jobs, code):
@@ -385,7 +397,7 @@ def test_a_web_app_is_built_with_the_addresses_of_its_environment(world, monkeyp
     assert built["admin"] == {"tag": "sha-agora-admin", "migrateTag": "sha-agora-admin"}
     (script,) = [c[-1] for c in seen if c[0].endswith("buildlock.sh")]
     (command,) = [c for c in script.split(" && ") if "agora-admin:" in c]
-    assert command == ("docker build -q -t agora-admin:0123456789ab -f apps/admin/Dockerfile --build-arg NEXT_PUBLIC_APP_ENV=dev "
+    assert command == ("docker build -q --provenance=false --build-arg SOURCE_DATE_EPOCH=0 -t agora-admin:0123456789ab -f apps/admin/Dockerfile --build-arg NEXT_PUBLIC_APP_ENV=dev "
                        "--build-arg 'NEXT_PUBLIC_GATEWAY_URL=https://api.dev.localtest.me/a b' .")
     assert "NEXT_PUBLIC" not in script.replace(command, "")
     assert stubs == [PATHS["promotion"], "apps/admin"]
@@ -1232,6 +1244,20 @@ def test_a_running_migration_is_not_cut_off(cluster, monkeypatch):
     monkeypatch.setattr(deploy, "MIGRATION_SECONDS", 0.05)
     assert "audit" in deploy.wait("dev", AUDIT, 0.01)
     assert len(cluster["patches"]) == 1
+
+
+@pytest.mark.parametrize("active,log,wanted", [
+    (1, "", True),
+    (1, "[pod/a/migrate] stopped before the end", True),
+    (1, "[pod/a/migrate] relation x does not exist\n[pod/b/migrate] migrate up: Dirty database version 2. Fix and force version.", False),
+    (0, "", False)])
+def test_a_migration_that_is_refused_again_does_not_run(monkeypatch, active, log, wanted):
+    def kube(*args, **kw):
+        out = json.dumps({"status": {"active": active}}) if "get" in args else log
+        return subprocess.CompletedProcess(args, 0, out, "")
+
+    monkeypatch.setattr(ae, "kube", kube)
+    assert deploy.migrating("dev", "audit") is wanted
 
 
 def test_a_migration_may_run_as_long_as_its_job():

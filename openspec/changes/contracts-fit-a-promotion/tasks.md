@@ -23,7 +23,7 @@ Done in `staging-gets-what-ran-in-dev`.
 
 ## 4. Wiring of a failed migration
 
-Done in `staging-gets-what-ran-in-dev`, except 4.7. Read in the code, not run on a cluster. Before it, `problem()` returns the text of ArgoCD, `<sync status>: <message>`, cut at 200 characters. `report()` puts `<env>-<service>` before
+Done in `staging-gets-what-ran-in-dev`. Before it, `problem()` returns the text of ArgoCD, `<sync status>: <message>`, cut at 200 characters. `report()` puts `<env>-<service>` before
 it. No line names the database or the version. The log of the first pod holds the SQL error without the version; the pods after it say only `Dirty database version N`.
 The time limit of `deploy.py` is 240 seconds and the one of the Job is 600, so the wait can also end while the Job still runs.
 
@@ -37,7 +37,8 @@ The time limit of `deploy.py` is 240 seconds and the one of the Job is 600, so t
   depends on the texts `OutOfSync` and `Unknown` today; use `dirty` for it
 - [x] 4.5 [unit] `NOT restored` must not hide the message of 4.2
 - [x] 4.6 No reset and no `repairTo`. Do not print the log of the Job, because it repeats the SQL of the file. The runbook says how the owner resets a database of `dev`
-- [ ] 4.7 Proof on kind: a migration with wrong SQL stops, names database and version, and the old pods still answer
+- [x] 4.7 Proof on kind: a migration with wrong SQL stops, names database and version, and the old pods still answer
+  Evidence: 2026-12-25, `audit_db` named as dirty at version 4, the old pod ready all the time; see 7.3 of `staging-gets-what-ran-in-dev`.
 
 ## Trial
 

@@ -5,7 +5,7 @@ Status: part A and B1 approved by the owner on 2026-12-24. Base: `origin/main` e
 **The approval covers part A and B1** (the platform), with Gitea Actions in place of GitHub Actions and kind as the cluster. The rest of B, C and D is the direction; each gets its own plan after A5.
 **Owner decisions of 2026-12-25:** the old `marketplace` stack goes before A3, with Vault and External Secrets, so each environment has its own generated Kubernetes
 Secrets; compose keeps fixed local passwords but gets the three database roles; A4b in its small form (section 3); the ML, data and monitoring manifests stay, marked as deployed by nothing.
-Counts come from a static survey of that commit; nothing was run on a cluster. Section 10 lists what is still unproven.
+Counts come from a static survey of that commit. A3, A4b, A6, A7 and A8 ran on kind on 2026-12-25; section 10 has the numbers and what is still unproven.
 
 ## 1. Goal
 
@@ -231,7 +231,7 @@ only from `main`.
 - No Vault on the laptop. A script creates the Secrets of an environment once and never prints or commits a value.
 - **`staging` can be switched on and off through Git.** `envs/staging/state.yaml` says `running: true` or `false`; ArgoCD scales the environment, volumes stay. The
   script commits it and never scales by itself, because ArgoCD would undo that. A deploy to `staging` switches it on; the form `switch` and
-  `deploy.py <env> --running on|off` do the same by hand, for `dev` too. An e2e run does not switch it off yet: do that by hand. Rules for A7: the file is the only switch; off means no running pods, while volumes, secrets and
+  `deploy.py <env> --running on|off` do the same by hand, for `dev` too. An e2e run does not switch it off, and a full one needs the whole cluster gone: run `make -C infra/cluster cluster-down` by hand, which deletes the data of the environments. Rules for A7: the file is the only switch; off means no running pods, while volumes, secrets and
   release files stay; a deploy waits until the stores are ready before the migration Jobs start; it is never switched off while a release there is `pending`. Sharing OpenSearch or Redpanda between environments is not an option: it breaks goal 2.
 - `ai` ignores `ENV` and has no staging mode, so in staging it would silently run with development rules. It gets one.
 
@@ -325,13 +325,13 @@ Each is one OpenSpec change and one draft PR.
 | A1 | Base: Gitea 1.26+ outside kind, repositories `ci/agora` and `ci/gitops`, runner, poller, one writer; `cluster-down` keeps Gitea and the registry | M | A push starts a workflow; after cluster down and up the same releases become healthy without a build; publishing keeps release files; `preview up` still works |
 | A2 | `dev` as a small environment of its own (`agora-dev`, own stores, no Vault, no ML): release files with `configRevision`, `deploy.py` that pushes images and writes them; first contexts `audit`, `growth`, `identity`, `edge`. **Built 2026-12-24.** Web apps, https, mock payment and search follow with their contexts | M | A release restarts only its context; a changed setting on `main` changes nothing until a deploy; a broken image leaves the old pod serving and does not block the next release; a new cluster returns to the same versions |
 | A4 | `deploy.py` from a commit: test and build what changed, `pending` and `healthy`, restore after a failure, `--rollback`, own tag for the migration Job. **Built 2026-12-24.** Go services | L | A change in one service tests, builds and restarts only that one; a failing test stops the run; a version that never gets ready is replaced by the healthy one; a rollback across a migration keeps the newest schema, and the next release works |
-| A4b | Small form: a promotion is refused when a called context has different contracts, or both go as one group; a failed migration stops and names database and version. **Built 2026-12-25** with A8, not yet tried on kind: the check runs for a promotion and a rollback in `staging`, not for `dev`; the runbook is `docs/runbooks/failed-migration.md` | S | A caller before its provider is refused with the provider named; the group goes together; a failed migration names its database and version |
+| A4b | Small form: a promotion is refused when a called context has different contracts, or both go as one group; a failed migration stops and names database and version. **Built 2026-12-25** with A8 and proven on kind: the check runs for a promotion and a rollback in `staging`, not for `dev`; the runbook is `docs/runbooks/failed-migration.md` | S | A caller before its provider is refused with the provider named; the group goes together; a failed migration names its database and version |
 | A5 | Main CI, `ci.yaml` per context, the independence check, automatic `dev`, the forms `deploy` and `rollback`. **Built 2026-12-25** in the small form: contexts are released one by one, without "include required contexts" (A4b), and `ci.yaml` knows only `dev` and `deploy` until A6 and B1 | M | A merge appears in `dev`; a `ci.yaml` that uses another context is refused; a context set to `manual` waits for the form; a second merge during a deploy is not lost; a rollback during a long automatic run starts at once, and the automatic run is made up for; a broken build leaves the old version running and the run red |
 | A2b | Remove the old cluster stack: `marketplace` Applications, Vault, External Secrets, canary, backup job, edge-only staging. **Built 2026-12-25** | M | Every service renders as before apart from the Secret name; no live file names a deleted one |
-| A3 | Migrations leave the service (section 3). **Built 2026-12-25**, not yet run on a cluster: three roles per database, own image, Job, credential and ServiceAccount; generated passwords; SQL check; the same in compose. 13 units. Changes the specs `deploy-runtime` and `go-root-module`, amends ADR-0016 | L | As the service role, `DROP TABLE` and a write to the version table are refused in every database; all store tests pass as the service role; the service image holds no SQL; a service pod cannot read the migration credential; full e2e is green |
-| A6 | Environment as a template: own namespace and stores, no hard-coded `marketplace`, seller and admin apps. **Built 2026-12-25** for `dev` with the admin app, not yet tried on kind; seller and buyer follow with their contexts | L | `dev` runs from the template; no rendered manifest names another namespace; the admin app accepts the seeded login |
-| A7 | `staging` as the second copy: volumes, own secrets, `ENV=staging`, required-settings check. **Built 2026-12-25** in the small form, not yet tried on kind: the switch, the services of `dev` without the admin app, `manual` only. The staging mode of `ai` waits until `ai` runs in an environment. The proof uses a registered user, because ordering is not in `dev` | L | An order of `dev` is absent in `staging`; deleting the Postgres pod keeps data; `dev` cannot read a staging secret; a missing setting is named before anything is deployed; a commit to `state.yaml` switches it off and on and keeps its data; switching off during a `pending` release is refused |
-| A8 | Promotion to `staging`. **Built 2026-12-25** in the small form, not yet tried on kind: by the form or the command only, with the commit, images, migrations and settings revision that are healthy in `dev`; no smoke scenario and no web app. `growth` and `edge` replace `ordering` in the proof, because it is not in `dev` | M | `ordering` moves alone; a caller before its provider is refused with the provider named; two contexts that need each other go together; the staging web pages call only staging hosts |
+| A3 | Migrations leave the service (section 3). **Built 2026-12-25** and proven on kind, where the refusals were tried for `identity` only; the full e2e is still open: three roles per database, own image, Job, credential and ServiceAccount; generated passwords; SQL check; the same in compose. 13 units. Changes the specs `deploy-runtime` and `go-root-module`, amends ADR-0016 | L | As the service role, `DROP TABLE` and a write to the version table are refused in every database; all store tests pass as the service role; the service image holds no SQL; a service pod cannot read the migration credential; full e2e is green |
+| A6 | Environment as a template: own namespace and stores, no hard-coded `marketplace`, seller and admin apps. **Built 2026-12-25** for `dev` with the admin app and proven on kind; a small preview works beside it, the full one was not tried. Seller and buyer follow with their contexts | L | `dev` runs from the template; no rendered manifest names another namespace; the admin app accepts the seeded login |
+| A7 | `staging` as the second copy: volumes, own secrets, `ENV=staging`, required-settings check. **Built 2026-12-25** in the small form and proven on kind, except the form `switch` in Gitea (its command is proven): the switch, the services of `dev` without the admin app, `manual` only. The staging mode of `ai` waits until `ai` runs in an environment. The proof uses a registered user, because ordering is not in `dev` | L | An order of `dev` is absent in `staging`; deleting the Postgres pod keeps data; `dev` cannot read a staging secret; a missing setting is named before anything is deployed; a commit to `state.yaml` switches it off and on and keeps its data; switching off during a `pending` release is refused |
+| A8 | Promotion to `staging`. **Built 2026-12-25** in the small form and proven on kind by the command; the form with `further` was not tried in Gitea: by the form or the command only, with the commit, images, migrations and settings revision that are healthy in `dev`; no smoke scenario and no web app. `growth` and `edge` replace `ordering` in the proof, because it is not in `dev` | M | `ordering` moves alone; a caller before its provider is refused with the provider named; two contexts that need each other go together; the staging web pages call only staging hosts |
 | **B. Tests** | | | |
 | B1 | E2e cluster map, runner option, hidden conflicts fixed | M | Every scenario in one cluster; `ordering` passes twice in a row in an environment with only its services |
 | B2 | Clusters pass alone; their result is needed for `staging`; until then `staging` accepts only `manual` | L | Each required cluster is green on its own; promotion without a green result is refused |
@@ -363,13 +363,15 @@ Until A3 is done, the service still owns its database in `dev`; there is no real
 
 | Point | Handling |
 |---|---|
-| Memory: Docker has 12.6 GB. `dev`, `staging`, ArgoCD and an e2e cluster may not fit together | Measured in A2 for one environment. If two do not fit: `staging` is switched on and off by a commit to `envs/staging/state.yaml` that ArgoCD carries out, never by a direct scale (rules in section 4), and e2e runs while it is off |
-| Memory of two environments (A7) is unknown | The first run on kind measures it, see "Memory to measure" below |
+| Memory: Docker has 12.6 GB. `dev`, `staging`, ArgoCD and an e2e run may not fit together | Measured on 2026-12-25, see below: both environments fit, a full e2e beside the cluster does not. Run `cluster-down` before a full e2e; the data of the environments is lost. `staging` is switched by a commit to `envs/staging/state.yaml`, never by a direct scale (section 4) |
+| The forms `deploy`, `rollback` and `switch` with their new fields did not run in Gitea | Only their commands ran. Try them after the merge, when the workflows are on the `main` of `ci/agora` |
+| The full preview beside `dev`, and the full e2e after A3, did not run | Open in the tasks of A6 and A3 |
+| Switching off while a database is dirty is accepted, and after `on` that service gets no pod | Open: `switch()` in `deploy.py` does not check for it. The runbook and `infra/cluster/README.md` warn; the owner decides about a check |
 | The laptop sleeps, or the cluster is off | The poller catches up later; a deploy stopped half way stays `pending` and the next run finishes or restores it |
 | Host-mode runner under launchd: access to Docker and toolchains | First step of A1. If it fails, the same script runs from a terminal |
-| Equal code gives an equal image id | First step of A4; otherwise the binary hash |
+| Equal code gives an equal image id | Not by itself: Docker wrote the build time into the image, so new SQL alone restarted the service. Fixed on 2026-12-25 for Go services: no provenance record and fixed times; two builds without a cache give the same id |
 | Rollback failure across a migration was read in the library, not run | A4 proves it with a real second migration |
-| golang-migrate acting as the owner role through its connection is likely, not confirmed | First step of A3, on one unit; `audit` is the pilot. Otherwise the role is set on the migrator login |
+| golang-migrate acts as the owner role through its connection | Shown on kind: the tables belong to `<unit>_owner` |
 | A missing grant shows only at run time | Store tests run as the service role from A3 on |
 | Test duration after a change in shared code is unknown | Measured in A4; tests may move to after the deploy to `dev` for shared changes |
 | Cluster assignment of scenarios was made from paths and declared services | B1 and B2 correct it by running |
@@ -378,19 +380,33 @@ Until A3 is done, the service still owns its database in `dev`; there is no real
 | A name search is enough to tell which RPCs and fields a caller uses | A4 tries it on real older commits; a wrong hit only deploys more than needed |
 | ArgoCD reading chart and settings at an older commit of the same repository | First step of A2, with two contexts on different commits |
 
-### Memory to measure
+### Measured on kind (2026-12-25)
 
-Nothing below was run. By the limits in the manifests one environment needs at most 1.25 GiB for the five services (256 MiB each) and 256 MiB for the admin app of `dev`. Postgres and Redpanda have no limit;
-Redpanda starts with `--memory=1G`. ArgoCD, ingress-nginx and the control plane come on top. The first run on kind records, with `docker stats --no-stream` of the kind node and `docker info` for the total:
+Memory of the kind node (`docker stats`), a short time after each step and without load:
 
-1. The cluster with ArgoCD and no environment.
-2. `dev` on with all its contexts healthy: idle for 10 minutes, and the highest value during one deploy of `growth` (the build runs in the same Docker).
-3. `dev` and `staging` on: idle for 10 minutes, the highest value while `staging` starts, and during one deploy to `staging`.
-4. `staging` off again: the value must return close to 2, which shows that the switch frees the memory.
-5. The share of each store and of the biggest services (`crictl stats` in the node). From this follow the limits of Postgres and Redpanda, which have none today.
-6. With 3 running: restarts and `OOMKilled` pods in both namespaces, and the free disk of Docker.
+| State | Node | Pods of the environments |
+|---|---|---|
+| Cluster with ArgoCD, no environment | 1.45 GiB | |
+| `dev` on | 1.9 to 2.0 GiB | 440 MiB: Redpanda 253, admin 72, Postgres 63, the five Go services 6 to 15 each |
+| `dev` and `staging` on | 2.53 GiB | `staging` 363 MiB |
+| `staging` off again | 2.14 GiB | |
+| `dev` and a small preview | 2.50 GiB | |
 
-Both may stay on when 3 leaves 2 GB of Docker's memory free during a deploy. Otherwise `staging` is on only while it is used. An e2e run always needs it off.
+Both environments may stay on. **A full e2e does not fit beside the cluster**: when a compose stack of 41 containers started, the Docker VM had 391 MB free and a load of 43, both sides got timeouts, and pods and the control plane
+of kind restarted. Run `make -C infra/cluster cluster-down` before a full e2e: the data of the environments is lost, the releases come back from Gitea with `cluster-up`.
+
+| Step | Time |
+|---|---|
+| `make cluster-up` | 2 min |
+| First release of five contexts to `dev`, tests included | 15 min 36 s, of these about 11 min tests |
+| Release of `growth`; of `growth` and `edge`; of `audit` with only new SQL | 250 s; 376 s; 93 s |
+| First promotion of the stores; of four contexts | 39 s; 43 s |
+| Promotion of `growth`; of `edge` and `growth` | 29 s; 32 s |
+| Rollback of `growth` in `staging` | 26 s |
+| Switch `staging` off; on | 4 s; 43 s |
+| Release with wrong SQL until the old version is back, tests included | 297 s |
+
+Not measured: the highest value during a build or a deploy, 10 minutes of idle time, and the free disk. Postgres and Redpanda still have no memory limit.
 
 ## 11. Later, on a real cloud
 

@@ -23,9 +23,11 @@ import required_settings
 PLATFORM = "platform"
 PROMOTED_FROM = {"staging": "dev"}
 MIGRATION_SECONDS = 600
+REFUSED_AS_DIRTY = "Dirty database version"
 MIGRATION_QUERY = "SELECT version, dirty FROM public.schema_migrations"
 OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbooks/failed-migration.md"
 RELEASED = ("go", "web")
+SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
 ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)")
 NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**", ":(exclude,glob)envs/*/state.yaml"]
@@ -197,7 +199,7 @@ def build(root, services, commit, addresses):
                     for service, image in migrations.items()})
     refs = {image: f"{image}:{commit[:12]}" for image in recipes}
     print(f"deploy: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[image], *how, "."]) for image, how in recipes.items())
+    script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", refs[image], *how, "."]) for image, how in recipes.items())
     ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
     tags = {image: ae.push_image(ref, image) for image, ref in refs.items()}
     ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
@@ -234,7 +236,9 @@ def stop_sync(env, name):
 
 def migrating(env, service):
     res = ae.kube("-n", f"agora-{env}", "get", "job", f"{service}-migrate", "-o", "json", check=False)
-    return res.returncode == 0 and bool(json.loads(res.stdout).get("status", {}).get("active"))
+    if res.returncode != 0 or not json.loads(res.stdout).get("status", {}).get("active"):
+        return False
+    return REFUSED_AS_DIRTY not in ae.kube("-n", f"agora-{env}", "logs", f"job/{service}-migrate", "--all-pods", "--tail=5", check=False).stdout
 
 
 def migration_state(env, database):

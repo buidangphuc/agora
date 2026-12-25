@@ -20,7 +20,11 @@
 
 ## 5. Proof on kind
 
-- [ ] 5.1 Two environment folders give two sets of Applications; a commit to one `state.yaml` changes only `running` of that environment, at the same `configRevision`
-- [ ] 5.2 `make cluster-up` and a release of `platform audit growth identity edge admin`; Postgres keeps its data after its pod is deleted
-- [ ] 5.3 `https://admin.dev.localtest.me` accepts the generated admin
+- [x] 5.1 Two environment folders give two sets of Applications; a commit to one `state.yaml` changes only `running` of that environment, at the same `configRevision`
+  Evidence: 2026-12-25, a trial branch of `ci/gitops` gave 4 Applications for `dev` and 3 for `staging`; one flip of `state.yaml` changed only `running` of the 3, at the same `configRevision`.
+- [x] 5.2 `make cluster-up` and a release of `platform audit growth identity edge admin`; Postgres keeps its data after its pod is deleted
+  Evidence: 2026-12-25, `cluster-up` in 2 min, the release in 15 min 36 s, all 8 Applications Healthy; after the Postgres pod was deleted the same user logged in.
+- [x] 5.3 `https://admin.dev.localtest.me` accepts the generated admin
+  Evidence: 2026-12-25, the generated password opens `/admin/cockpit` (200), a wrong one is refused.
 - [ ] 5.4 A preview still works beside `dev`
+  Open: the small form works: 6 Applications Healthy in 59 s beside `dev`, whose pods did not change. The full preview (search, web app, AI services) and its smoke run were not tried, because their local images were not on the machine.

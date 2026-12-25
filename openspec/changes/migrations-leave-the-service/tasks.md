@@ -32,6 +32,8 @@
 
 ## 6. Proof
 
-- [ ] 6.1 Release on kind, after the old release files are removed: roles, separate credential, SQL-only release, failing migration, restart of Postgres and the
+- [x] 6.1 Release on kind, after the old release files are removed: roles, separate credential, SQL-only release, failing migration, restart of Postgres and the
   requested sync of `infra/gitops/README.md` that migrates again
+  Evidence: 2026-12-25, every service logs in as `<svc>_app`; `identity_app`, the only login tested for it, is refused DDL, `schema_migrations`, `SET ROLE` and a table of `audit_db`; no pod of a service holds the migrator login; new SQL alone restarted no pod (after the image fix); a failed migration left the old pod running; Postgres kept its data, and with an empty claim the requested syncs migrated again.
 - [ ] 6.2 Full e2e on a fresh compose environment
+  Open: the full e2e did not run with this change yet.
