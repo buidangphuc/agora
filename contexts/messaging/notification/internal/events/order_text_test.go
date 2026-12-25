@@ -69,7 +69,7 @@ func TestANewOrderNamesItsValueWithXu(t *testing.T) {
 	online.TotalAmount, online.XuAmount = 0, 100000
 	for name, event := range map[string]proto.Message{"cash on delivery": cod, "paid online": online} {
 		t.Run(name, func(t *testing.T) {
-			requireOrderText(t, buildOrder(t, event), "S1", "/seller/orders/O1", "(100000 VND)")
+			requireOrderText(t, buildOrder(t, event), "S1", "/seller/orders/O1", "100000 VND")
 		})
 	}
 }

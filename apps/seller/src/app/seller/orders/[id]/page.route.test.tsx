@@ -47,6 +47,8 @@ function order(id: string, recipientName: string) {
     status: OrderStatus.PAID,
     statusText: "Đã thanh toán",
     totalAmount: 250000,
+    xuAmount: 0,
+    orderValue: 250000,
     itemsSubtotal: 250000,
     shippingFee: 0,
     paymentMethod: PaymentMethod.COD,

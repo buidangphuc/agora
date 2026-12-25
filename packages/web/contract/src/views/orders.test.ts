@@ -54,7 +54,10 @@ describe("order view", () => {
   });
 
   it("maps the xu of an order and its value", () => {
-    expect(mapOrder(order())).toMatchObject({ xuAmount: 0, orderValue: 120000 });
+    expect(mapOrder(order())).toMatchObject({
+      xuAmount: 0,
+      orderValue: 120000,
+    });
     const free = order({
       totalAmount: 0n,
       xuAmount: 120000n,

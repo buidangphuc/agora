@@ -79,6 +79,8 @@ function orderRow(
     statusText: "Chờ xử lý",
     recipientName: "An",
     totalAmount: 250000,
+    xuAmount: 0,
+    orderValue: 250000,
     createdAt: "01/10/2026",
   };
 }
