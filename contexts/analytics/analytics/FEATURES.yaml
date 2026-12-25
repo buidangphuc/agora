@@ -7316,3 +7316,79 @@ features:
       unit:
         - "contexts/analytics/analytics/internal/app/relay_test.go::TestRelayReadinessFollowsKafka"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: analytics.bulk-append-large-table
+    title: "A batch on a large table stays inside the write bound"
+    persona: guest
+    priority: P2
+    summary: "A batch on a large table stays inside the write bound (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch of 500 new tracking records and a batch of 500 new order facts are written to tables of 1,000,000 rows"
+      - "Then each write completes in under 5 s and adds 500 rows"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchOnALargeTableStaysInsideTheWriteBound"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.bulk-append-first-row-wins
+    title: "The first of two rows with one event id is stored"
+    persona: guest
+    priority: P2
+    summary: "The first of two rows with one event id is stored (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch holds event e1 twice with different listings, and e0, which is already stored"
+      - "Then the table holds the stored e0 unchanged and the first e1, and for tracking duplicates_skipped increases by 2"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchKeepsTheFirstRowOfAnEventID"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.bulk-append-failure-stores-nothing
+    title: "A failure in the middle of a batch stores nothing"
+    persona: guest
+    priority: P2
+    summary: "A failure in the middle of a batch stores nothing (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the second row of a batch cannot be inserted"
+      - "Then the write returns an error, the table and the duplicate counter are unchanged, and the same batch is stored once the cause is gone"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchFailureInTheMiddleStoresNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.bulk-append-late-erased-event
+    title: "A late event of an erased user is stored once under the pseudonym"
+    persona: guest
+    priority: P2
+    summary: "A late event of an erased user is stored once under the pseudonym (capability analytics-service-runtime)"
+    entry_route: "/"
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch holds a late tracking event of an erased user twice, and is delivered again"
+      - "Then the table holds one row for it, with the pseudonym in place of the user, session and anonymous ids and no properties or GA client id"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchStoresALateEventOfAnErasedUserOnceUnderThePseudonym"
+    notes: "VERIFIED BY the test above; no e2e scenario."
