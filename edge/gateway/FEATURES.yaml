@@ -2949,6 +2949,70 @@ features:
     status: not-testable
     notes: "VERIFIED BY gateway `internal/edge` `TestEdgeRequestLineKeepsFields`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
+  - id: observability.two-upstream-calls-of-one-request-share-one-trace
+    title: "Two upstream calls of one request share one trace"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When one request needs two upstream calls"
+      - "Then one server span holds the request id, and both upstream spans are in its trace"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestOneRequestWithTwoUpstreamCallsIsOneTrace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.a-client-cannot-choose-the-trace-id
+    title: "A client cannot choose the trace id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a client sends a `traceparent` header"
+      - "Then the server span has another trace id and no parent"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestClientTraceparentIsNotAdopted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-live-event-stream-has-no-server-span-and-a-chat-stream-has-one
+    title: "The live event stream has no server span and a chat stream has one"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a client opens and closes a live room and finishes one `StreamChat`"
+      - "Then only `StreamChat` has a span, exported after the stream ends"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestLiveRoomHasNoSpanAndAChatStreamHasOne"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.no-raw-user-id-in-spans-or-logs
+    title: "No raw user id in spans or logs"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a signed-in user makes a request"
+      - "Then no exported span and no log line holds the raw user id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestSpansAndLogsHoldNoRawUserID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.sdk-a-token-never-reaches-the-logs
     title: "A token never reaches the logs"
     persona: admin

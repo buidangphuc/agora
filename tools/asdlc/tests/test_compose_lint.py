@@ -94,6 +94,14 @@ def test_a_plain_up_starts_no_observability_or_langfuse_service():
     assert {n for n, s in infra.items() if s.get("profiles") == ["langfuse"]} == LANGFUSE
 
 
+def test_ai_can_export_spans_and_does_not_by_default():
+    ai = services(SERVICES)["ai"]
+    assert "otel" in ai["build"]["args"]["UV_EXTRAS"].split()
+    env = dict(item.split("=", 1) for item in ai["environment"])
+    assert env["OTEL_EXPORTER_OTLP_ENDPOINT"] == "${AI_OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+    assert env["OTEL_SERVICE_NAME"] == "ai"
+
+
 def test_a_plain_up_is_complete_on_its_own():
     every = {**services(INFRA), **services(SERVICES)}
     default = {name: svc for name, svc in every.items() if not svc.get("profiles")}

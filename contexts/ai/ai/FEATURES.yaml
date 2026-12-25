@@ -909,6 +909,54 @@ features:
         - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_adapters.py::test_outbound_calls_carry_the_request_id_of_the_served_call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: observability.the-ai-service-joins-the-trace-of-its-caller
+    title: "The AI service joins the trace of its caller"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When a unary and a streaming call reach `ai` with a `traceparent`"
+      - "Then each has one server span with the trace id of the caller and the request id, and a health call has none"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_grpc_tracing.py::test_rpc_spans_join_the_trace_of_the_caller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.telemetry-of-the-ai-service-is-off-without-an-endpoint
+    title: "Telemetry of the AI service is off without an endpoint"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When `ai` starts without a telemetry endpoint"
+      - "Then its gRPC server loads no OpenTelemetry module and starts no span"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_grpc_tracing.py::test_without_an_endpoint_no_telemetry_module_is_loaded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-local-stack-can-export-the-spans-of-the-ai-service
+    title: "The local stack can export the spans of the AI service"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the compose file is read"
+      - "Then the image of `ai` holds the `otel` extra, and its endpoint is empty by default"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_lint.py::test_ai_can_export_spans_and_does_not_by_default"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.llf-langfuse-without-a-pseudonym-key-refuses-to-start
     title: "Langfuse without a pseudonym key refuses to start"
     persona: admin
