@@ -10,8 +10,10 @@ import { ConsentForm } from "@/features/privacy/ConsentForm";
 import { ConsentHistory } from "@/features/privacy/ConsentHistory";
 import { DeletionCard } from "@/features/privacy/DeletionCard";
 import { ExportButton } from "@/features/privacy/ExportButton";
+import { XuLossNote } from "@/features/privacy/XuLossNote";
 import { getDeletionStatus, listConsents } from "@/lib/gateway/privacy";
 import { getPrincipal } from "@/lib/gateway/session";
+import { getMyXu } from "@/lib/gateway/xu";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
@@ -48,9 +50,10 @@ export default async function PrivacyPage(props: {
   const searchParams = await props.searchParams;
   if (!getPrincipal()) redirectGuestToLogin("/account/privacy", searchParams);
 
-  const [consents, deletion] = await Promise.all([
+  const [consents, deletion, xu] = await Promise.all([
     settle(() => listConsents()),
     settle(getDeletionStatus),
+    settle(getMyXu),
   ]);
   const { rows, page } = paginate(
     consents.data?.records ?? [],
@@ -111,7 +114,10 @@ export default async function PrivacyPage(props: {
           {deletion.failed ? (
             <ReadError what="trạng thái xóa tài khoản" />
           ) : (
-            <DeletionCard status={deletion.data} />
+            <div className="space-y-3">
+              <XuLossNote balance={xu.data?.balance ?? null} />
+              <DeletionCard status={deletion.data} />
+            </div>
           )}
         </CardContent>
       </Card>

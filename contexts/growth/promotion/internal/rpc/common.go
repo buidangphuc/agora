@@ -262,9 +262,10 @@ func subscriptionStatusToProto(s string) promotionv1.SubscriptionStatus {
 	}
 }
 
-func Register(srv *grpc.Server, v *VoucherHandler, f *FlashSaleHandler, s *SubscriptionHandler, a *SponsoredHandler) {
+func Register(srv *grpc.Server, v *VoucherHandler, f *FlashSaleHandler, s *SubscriptionHandler, a *SponsoredHandler, x *XuHandler) {
 	promotionv1.RegisterVoucherServiceServer(srv, v)
 	promotionv1.RegisterFlashSaleServiceServer(srv, f)
 	promotionv1.RegisterSubscriptionServiceServer(srv, s)
 	promotionv1.RegisterSponsoredServiceServer(srv, a)
+	promotionv1.RegisterXuServiceServer(srv, x)
 }

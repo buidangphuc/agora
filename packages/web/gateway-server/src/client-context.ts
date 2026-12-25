@@ -60,6 +60,14 @@ export function clientContextFrom(
   return out;
 }
 
+export async function ambientRequestId(): Promise<string | undefined> {
+  try {
+    return (await headers()).get("x-request-id")?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function ambientClientIp(
   env: Record<string, string | undefined> = process.env,
 ): Promise<string | undefined> {

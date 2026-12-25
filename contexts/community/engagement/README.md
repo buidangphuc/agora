@@ -2,7 +2,7 @@
 
 Community, trust and post-order engagement service (Go, gRPC). It owns `engagement_db` (Postgres, Rule 3: nobody else connects to it) and serves `platform.engagement.v1.EngagementService` on `:50054`.
 
-Bounded context: favorites, listing view/favorite stats and recently-viewed history, reviews and ratings (listing and shop level), wishlist collections, product Q&A, order disputes, seller follows, and loyalty daily check-in. Deployed: yes, in the root compose (`engagement` plus the one-shot `engagement-migrate`). Reached only through `gateway`.
+Bounded context: favorites, listing view/favorite stats and recently-viewed history, reviews and ratings (listing and shop level), wishlist collections, product Q&A, order disputes, and seller follows. Deployed: yes, in the root compose (`engagement` plus the one-shot `engagement-migrate`). Reached only through `gateway`.
 
 ---
 
@@ -35,8 +35,6 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
-| `CheckIn` | `engagement:write` | Idempotent per calendar day in Vietnam (`packages/go/pkg/vntime`); advances streak, awards 10 coins. |
-| `GetLoyalty` | `engagement:read` | |
 
 Verified purchase (`CreateReview`): an empty `order_id` is `InvalidArgument`. The service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). A review is accepted only when the order's `buyer_id` equals the caller, its status is `ORDER_STATUS_COMPLETED` and it contains the listing; otherwise the call is `FailedPrecondition`. A failed upstream call is `Unavailable` (logged as a warning) and nothing is saved. Every new review has `verified_purchase = true` and the order's `seller_id`.
 
@@ -49,7 +47,7 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 - `ListingChanged` with a `PUBLISHED` listing (created or updated): upsert `(seller_id, listing_id)`. `created_at` is the envelope's `occurred_at` and is kept on redelivery and later updates, so editing a listing does not bump it in the feed. A listing has one owning seller.
 - `ListingChanged` `DELETED`, or any non-published status; and `ListingStatusChanged` to a non-published status: remove the row. `ListingStatusChanged` to `PUBLISHED` is ignored (it carries no seller id; the matching `ListingChanged` upserts).
 - Delivery is at-least-once with idempotent writes. A failing record is retried with backoff for a 25 s budget (one record per poll), then parked on `<topic>.dlq`; if it cannot be parked the service exits without committing. A record without a listing id, or published without a seller id, takes the same path; an undecodable envelope or payload is parked at once.
-- Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their helpful votes, favorites, follows (as follower and as followed seller), reports, collections, view history, check-ins and loyalty account; idempotent. `listing_stats.favorite_count` and `reviews.helpful_count` stay as they were. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
+- Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their helpful votes, favorites, follows (as follower and as followed seller), reports, collections and view history; idempotent. `listing_stats.favorite_count` and `reviews.helpful_count` stay as they were. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
 - A new consumer group starts from the earliest offset, which backfills the feed. The consumer runs inside the server process (`cmd/server`), not as a separate binary. Consumer logs carry keys as `key_fp` (HMAC with `LOG_KEY_FP_SECRET`), never raw ids. `internal/events` holds the envelope builder and the listing and identity handlers.
 
 ## 3. Layout and data
@@ -67,7 +65,6 @@ Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `int
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
-| `loyalty_accounts`, `checkins` | loyalty coins and daily check-ins |
 | `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK, `0002_report_reasons`) |
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
@@ -93,6 +90,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `KAFKA_BROKERS` | `localhost:9092` | Comma-separated seed brokers (root compose: `redpanda:9092`); required in staging and prod |
 | `LOG_KEY_FP_SECRET` | local default | Required in staging and prod. HMAC secret for the `key_fp` log fields |
 | `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address (root compose: `order:50055`) |
+| `UPSTREAM_IDENTITY_ADDR` | required | `identity` gRPC address: `CreateReview` stores the display name of the author (`GetPublicProfiles`, 300 ms, scope `identity.read`); without a name the review says "Người mua" |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
 | `KAFKA_CONSUMER_GROUP` | `engagement.feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
@@ -144,14 +142,14 @@ Set `KAFKA_BROKERS=localhost:19092`, the host port of the local Redpanda. `UPSTR
 | `make check-env UNIT=contexts/community/engagement` | `.env.example` drift test only |
 | `make migrate UNIT=contexts/community/engagement`, `make run UNIT=contexts/community/engagement` | See above |
 
-This repo has no CI workflow of its own; `make check UNIT=contexts/community/engagement` is the gate. Go 1.26 (root `go.mod`, ADR-0023); the image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/community/engagement`.
+The gate is `make check UNIT=contexts/community/engagement`. Go 1.26 (root `go.mod`, ADR-0023); the image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/community/engagement`.
 
 ## 7. Spec and verification
 
 - `FEATURES.yaml` in this directory lists 386 features (11 `automated`, 375 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/` (`engagement/` and `security/dispute_access.feature`).
 - Verify coverage from the repo root: `make -C e2e features-check`, and for a change `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
-- Follows, loyalty and recently-viewed are covered by the unit and Postgres tests in `internal/rpc` and `internal/store`; the follow feed also has an e2e scenario (`engagement/follow_feed.feature`).
+- Follows and recently-viewed are covered by the unit and Postgres tests in `internal/rpc` and `internal/store`; the follow feed also has an e2e scenario (`engagement/follow_feed.feature`).
 
 ## 8. Gotchas
 

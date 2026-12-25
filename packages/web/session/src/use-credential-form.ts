@@ -6,23 +6,26 @@ import type {
   CredentialErrors,
   CredentialField,
   CredentialState,
+  CredentialValues,
   RegisterValues,
 } from "./credentials";
 
 /**
- * Client-side state shared by the login and register forms: uncontrolled username
- * (restored from the server result after a failed attempt) and password
+ * Client-side state shared by the login and register forms: uncontrolled text
+ * fields (restored from the server result after a failed attempt) and password
  * (cleared), validation on submit and on blur, field help from the server, and
- * focus on the first invalid control. Both inputs stay uncontrolled so React
+ * focus on the first invalid control. The inputs stay uncontrolled so React
  * hydration never overwrites what the user typed before the page was
  * interactive.
  */
 export function useCredentialForm(
   state: CredentialState,
-  validate: (values: RegisterValues) => CredentialErrors,
+  validate: (values: RegisterValues & CredentialValues) => CredentialErrors,
 ) {
   const [errors, setErrors] = useState<CredentialErrors>({});
-  const usernameRef = useRef<HTMLInputElement>(null);
+  const identifierRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const displayNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
@@ -33,17 +36,21 @@ export function useCredentialForm(
     if (state.ok || !state.error) return;
     setErrors(state.fields ?? {});
     if (passwordRef.current) passwordRef.current.value = "";
-    if (usernameRef.current && state.username !== undefined) {
-      usernameRef.current.value = state.username;
-    }
-    if (emailRef.current && state.email !== undefined) {
-      emailRef.current.value = state.email;
+    for (const [ref, typed] of [
+      [identifierRef, state.identifier],
+      [phoneRef, state.phone],
+      [displayNameRef, state.displayName],
+      [emailRef, state.email],
+    ] as const) {
+      if (ref.current && typed !== undefined) ref.current.value = typed;
     }
   }, [state]);
 
-  function values(): RegisterValues {
+  function values(): RegisterValues & CredentialValues {
     return {
-      username: usernameRef.current?.value ?? "",
+      identifier: identifierRef.current?.value ?? "",
+      phone: phoneRef.current?.value ?? "",
+      displayName: displayNameRef.current?.value ?? "",
       email: emailRef.current?.value ?? "",
       password: passwordRef.current?.value ?? "",
       acceptTerms: termsRef.current?.checked ?? false,
@@ -57,16 +64,16 @@ export function useCredentialForm(
     if (Object.keys(found).length === 0) return;
     // Stops the form action: no request is sent.
     event.preventDefault();
-    (found.username
-      ? usernameRef
-      : found.email
-        ? emailRef
-        : found.password
-          ? passwordRef
-          : found.acceptTerms
-            ? termsRef
-            : privacyRef
-    ).current?.focus();
+    const inOrder = [
+      [found.identifier, identifierRef],
+      [found.phone, phoneRef],
+      [found.displayName, displayNameRef],
+      [found.email, emailRef],
+      [found.password, passwordRef],
+      [found.acceptTerms, termsRef],
+      [found.acceptPrivacy, privacyRef],
+    ] as const;
+    inOrder.find(([error]) => error)?.[1].current?.focus();
   }
 
   function onBlur(field: CredentialField) {
@@ -80,7 +87,9 @@ export function useCredentialForm(
 
   return {
     errors,
-    usernameRef,
+    identifierRef,
+    phoneRef,
+    displayNameRef,
     emailRef,
     passwordRef,
     termsRef,

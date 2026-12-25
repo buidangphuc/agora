@@ -28,7 +28,7 @@ func newResetEnv(t *testing.T) *resetEnv {
 	users.AttachSessions(sess)
 	e := &resetEnv{users: users, sess: sess, clock: &fakeClock{t: t0}}
 	e.svc = newSvc(t, users, sess).WithClock(e.clock.Now)
-	res, err := e.svc.Register(context.Background(), "carol", "password123", "buyer")
+	res, err := e.svc.Register(context.Background(), storetest.Phone("carol"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestResetPassword_UsedTokenRefused(t *testing.T) {
 	if err := e.svc.ResetPassword(ctx, tok, "otherpass2"); !errors.Is(err, identity.ErrTokenAlreadyUsed) {
 		t.Fatalf("second use = %v, want ErrTokenAlreadyUsed", err)
 	}
-	if _, err := e.svc.Login(ctx, "carol", "freshpass1"); err != nil {
+	if _, err := e.svc.Login(ctx, storetest.Phone("carol"), "freshpass1"); err != nil {
 		t.Fatalf("password changed by the refused call: %v", err)
 	}
 }
@@ -103,7 +103,7 @@ func TestResetPassword_UnknownTokenChangesNothing(t *testing.T) {
 	if err := e.svc.ResetPassword(ctx, "never-issued", "freshpass1"); !errors.Is(err, identity.ErrInvalidToken) {
 		t.Fatalf("err = %v, want ErrInvalidToken", err)
 	}
-	if _, err := e.svc.Login(ctx, "carol", "password123"); err != nil {
+	if _, err := e.svc.Login(ctx, storetest.Phone("carol"), "password123"); err != nil {
 		t.Fatalf("password changed: %v", err)
 	}
 	if len(e.liveSessions(t)) != before+1 || e.revokedRows() != 0 {
@@ -134,14 +134,14 @@ func TestResetPassword_LongPasswordKeepsToken(t *testing.T) {
 	if err := e.svc.ResetPassword(ctx, tok, longest); err != nil {
 		t.Fatalf("72 bytes: %v", err)
 	}
-	if _, err := e.svc.Login(ctx, "carol", longest); err != nil {
+	if _, err := e.svc.Login(ctx, storetest.Phone("carol"), longest); err != nil {
 		t.Fatalf("login with 72 bytes: %v", err)
 	}
 }
 
 func TestChangePassword_WrongOldPasswordRevokesNothing(t *testing.T) {
 	e := newResetEnv(t)
-	if _, err := e.svc.Login(context.Background(), "carol", "password123"); err != nil {
+	if _, err := e.svc.Login(context.Background(), storetest.Phone("carol"), "password123"); err != nil {
 		t.Fatal(err)
 	}
 	err := e.svc.ChangePassword(context.Background(), e.uid, "", "wrong-old", "newpass456")
@@ -158,7 +158,7 @@ func TestChangePassword_WrongOldPasswordRevokesNothing(t *testing.T) {
 
 func TestChangePassword_NoCallerSessionRevokesAll(t *testing.T) {
 	e := newResetEnv(t)
-	if _, err := e.svc.Login(context.Background(), "carol", "password123"); err != nil {
+	if _, err := e.svc.Login(context.Background(), storetest.Phone("carol"), "password123"); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.svc.ChangePassword(context.Background(), e.uid, "", "password123", "newpass456"); err != nil {

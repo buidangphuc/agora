@@ -48,7 +48,7 @@ func newExportRepo(t testing.TB) (*store.PostgresExportRepository, func(q string
 }
 
 func seedExportUser(exec func(string, ...any), id string) {
-	exec(`INSERT INTO users (id, username, password_hash, roles, status_reason) VALUES ($1, $1, 'pw-hash-secret', '{buyer}', 'status-reason-secret')`, id)
+	exec(`INSERT INTO users (id, phone, password_hash, roles, status_reason) VALUES ($1, $1, 'pw-hash-secret', '{buyer}', 'status-reason-secret')`, id)
 }
 
 // Scenario: E1 Export lists every identity-held record of the caller
@@ -74,7 +74,7 @@ func TestExportStoreE1ListsAllRecordsNewestFirst(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	if got.Account.UserID != "u-e1" || got.Account.Username != "u-e1" || got.Account.Status != store.StatusActive {
+	if got.Account.UserID != "u-e1" || got.Account.Phone != "u-e1" || got.Account.Status != store.StatusActive {
 		t.Fatalf("account = %+v", got.Account)
 	}
 	if len(got.Account.Roles) != 1 || got.Account.Roles[0] != "buyer" || got.Account.CreatedAt.IsZero() {
@@ -282,7 +282,7 @@ func TestExportStoreE13ErrorReturnsZeroExport(t *testing.T) {
 // Scenario: E13 connectivity failure returns an error and no data
 func TestExportStoreE13ClosedPoolFails(t *testing.T) {
 	pool := latestPool(t)
-	execAll(t, pool, `INSERT INTO users (id, username, password_hash, roles) VALUES ('u-c', 'u-c', 'x', '{buyer}')`)
+	execAll(t, pool, `INSERT INTO users (id, phone, password_hash, roles) VALUES ('u-c', 'u-c', 'x', '{buyer}')`)
 	repo := store.NewPostgresExportRepository(pool)
 	pool.Close()
 	got, err := repo.ExportUserData(context.Background(), "u-c")

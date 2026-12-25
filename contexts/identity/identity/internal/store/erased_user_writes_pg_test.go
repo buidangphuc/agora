@@ -23,7 +23,7 @@ func TestAWriteThatWaitsForTheErasureStoresNothing_Postgres(t *testing.T) {
 			return err
 		}, `SELECT count(*) FROM user_addresses WHERE user_id = $1`},
 		{"password reset mail", func(ctx context.Context, pool *pgxpool.Pool) error {
-			return store.NewPostgresUserRepository(pool).CreateResetMail(ctx, user, resetMail("m", base), resetCap)
+			return store.NewPostgresUserRepository(pool).CreateResetMail(ctx, store.LoginID{Phone: user}, resetMail("m", base), resetCap)
 		}, `SELECT count(*) FROM account_mails WHERE user_id = $1`},
 		{"hand-off code", func(ctx context.Context, pool *pgxpool.Pool) error {
 			return store.NewPostgresHandoffRepository(pool).InsertHandoffCode(ctx, newCode("c", user, handoffSeller, base.Add(time.Minute)), handoffCap, base, nil)

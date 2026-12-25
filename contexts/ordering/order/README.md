@@ -312,7 +312,7 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 ## Known gaps
 
 - `CalculateShippingFee` is unauthenticated.
-- `order.write` is not enforced; for users, authorization is only the id and admin-scope checks above. Principal metadata is trusted as forwarded.
+- Accepted: the scope `order.read` is for service principals only, and no role holds an `order.write` scope. For users, authorization is only the ownership and admin-scope checks above. Principal metadata is trusted as forwarded.
 - `reserveStock` (`internal/order/saga.go`) reports every `ReserveStock` failure as `OUT_OF_STOCK`, so a `listing` outage reads as short stock to the buyer.
 - A failed `PaymentSettled` leaves the order PENDING until the lifecycle sweeper cancels it at `payment_due_at` (`PAYMENT_EXPIRED`).
 

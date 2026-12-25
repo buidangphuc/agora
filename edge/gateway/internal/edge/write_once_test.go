@@ -42,7 +42,6 @@ var repeatableReads = []string{
 	"platform.engagement.v1.EngagementService/GetDispute",
 	"platform.engagement.v1.EngagementService/GetListingRatingSummary",
 	"platform.engagement.v1.EngagementService/GetListingStats",
-	"platform.engagement.v1.EngagementService/GetLoyalty",
 	"platform.engagement.v1.EngagementService/GetRecentlyViewed",
 	"platform.engagement.v1.EngagementService/GetShopRatingSummary",
 	"platform.engagement.v1.EngagementService/IsFavorite",
@@ -114,8 +113,12 @@ var repeatableReads = []string{
 	"platform.promotion.v1.VoucherService/ListMyShopVouchers",
 	"platform.promotion.v1.VoucherService/ListMyVouchers",
 	"platform.promotion.v1.VoucherService/ListVouchers",
+	"platform.promotion.v1.XuService/GetMyXu",
+	"platform.promotion.v1.XuService/GetXuLiability",
+	"platform.promotion.v1.XuService/ListMyXuEntries",
 	"platform.recommendation.v1.RecommendationService/Recommend",
 	"platform.referral.v1.ReferralService/GetMyReferral",
+	"platform.referral.v1.ReferralService/ListHeldRewards",
 	"platform.referral.v1.ReferralService/ListReferralRewards",
 	"platform.search.v1.SearchService/ListSavedSearches",
 	"platform.search.v1.SearchService/RunSavedSearch",
@@ -145,6 +148,7 @@ var moneyAndStockWrites = []string{
 	"platform.promotion.v1.SubscriptionService/Subscribe",
 	"platform.promotion.v1.VoucherService/ValidateAndReserve",
 	"platform.referral.v1.ReferralService/RedeemReferral",
+	"platform.referral.v1.ReferralService/ResolveHeldReward",
 }
 
 type downUpstream struct {

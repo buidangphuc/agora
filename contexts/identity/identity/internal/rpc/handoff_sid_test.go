@@ -26,11 +26,11 @@ func newTwoSessionEnv(t *testing.T) (hsEnv, string) {
 	logs := &hsBuf{}
 	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	svc := newSvcWith(t, storetest.NewInMemoryUserRepository(), storetest.NewInMemorySessionRepository(), nopAudit{}, logger).WithHandoff(repo)
-	reg, err := svc.Register(context.Background(), "alice", "password123", "buyer")
+	reg, err := svc.Register(context.Background(), storetest.Phone("alice"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	second, err := svc.Login(context.Background(), "alice", "password123")
+	second, err := svc.Login(context.Background(), storetest.Phone("alice"), "password123")
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}

@@ -83,7 +83,7 @@ func (f *fixture) invitee(t testing.TB, _, code, referee, order string, releaseA
 	}
 	err = f.repo.ApplyOrderCompleted(ctx, store.OrderCompletedInput{
 		EventID: "oc-" + order, OrderID: order, BuyerID: referee, CompletedAt: t0.Add(-time.Hour),
-		ReleaseAt: releaseAt, At: t0.Add(-time.Hour), RewardXU: 10000, LifetimeCap: 1000,
+		ReleaseAt: releaseAt, At: t0.Add(-time.Hour), OrderTotal: 500000, RewardXU: 10000, LifetimeCap: 1000,
 	})
 	if err != nil {
 		t.Fatalf("order %s: %v", order, err)

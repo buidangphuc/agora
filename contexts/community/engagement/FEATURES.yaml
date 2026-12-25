@@ -5199,6 +5199,23 @@ features:
     covered_by: "engagement/user_erasure.feature::A review keeps rating and text under an anonymised author"
     notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_a_review_keeps_rating_and_text_under_an_anonymised_author)."
 
+  - id: engagement.display-name-a-review-carries-the-name-of-its-author
+    title: "Display name: A review carries the name of its author"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (user-display-name)."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a review is written by a user with a name, by one without, and while `identity` does not answer"
+      - "Then the review shows the name in the first case and \"Người mua\" in the others, and is stored each time"
+    tags: [phone-email-login, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/review_name_test.go::TestCreateReviewStoresTheDisplayName"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.cue-a-question-and-its-answers-keep-their-text-under-an-anonymised-author
     title: "A question and its answers keep their text under an anonymised author"
     persona: buyer
@@ -5368,59 +5385,21 @@ features:
         - "contexts/community/engagement/internal/app/app_test.go::TestErasureIsReachableOnlyThroughTheIdentityTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: engagement.check-in-once-per-vietnam-morning
-    title: "Vietnam day: A second check-in of one Vietnam morning earns no coins"
+  - id: engagement.cue-collections-and-history-are-deleted
+    title: "Collections and history are deleted"
     persona: buyer
     priority: P1
-    summary: "Vietnam day: A second check-in of one Vietnam morning earns no coins (change vietnam-business-day)"
-    entry_route: "/"
-    services: [engagement]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When a buyer checks in at 2026-09-03T23:30:00Z and at 2026-09-04T00:30:00Z, 06:30 and 07:30 of one day in Vietnam"
-      - "Then the second check-in earns 0 coins, the streak does not change from 1 and the stored date is 2026-09-04"
-    tags: [engagement, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/community/engagement/internal/rpc/loyalty_test.go::TestCheckInCountsOncePerVietnamDay"
-    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
-
-  - id: engagement.check-in-streak-over-vietnam-midnight
-    title: "Vietnam day: The streak continues over midnight in Vietnam"
-    persona: buyer
-    priority: P1
-    summary: "Vietnam day: The streak continues over midnight in Vietnam (change vietnam-business-day)"
-    entry_route: "/"
-    services: [engagement]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When a buyer checks in at 2026-09-04T16:59:00Z and at 2026-09-04T17:00:00Z"
-      - "Then both check-ins earn coins and the streak is 2"
-    tags: [engagement, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/community/engagement/internal/rpc/loyalty_test.go::TestCheckInStreakContinuesOverVietnamMidnight"
-    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
-
-  - id: engagement.cue-collections-history-check-ins-and-loyalty-are-deleted
-    title: "Collections, history, check-ins and loyalty are deleted"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change content-user-erasure (engagement-user-erasure): Collections, history, check-ins and loyalty are deleted"
+    summary: "Scenario of change content-user-erasure (engagement-user-erasure): Collections and history are deleted"
     entry_route: /
     services: [engagement]
     acceptance:
-      - "When a `UserErased` event is consumed for a user with a collection of 2 items, 5 viewed listings, 3 check-ins and a loyalty account"
-      - "Then zero rows keyed by that user remain in `collections`, `collection_items`, `view_history`, `checkins` and `loyalty_accounts`"
+      - "When a `UserErased` event is consumed for a user with a collection of 2 items and 5 viewed listings"
+      - "Then zero rows keyed by that user remain in `collections`, `collection_items` and `view_history`"
     tags: [user-erasure, engagement]
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseDeletesCollectionsHistoryCheckinsAndLoyalty"
+        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseDeletesCollectionsAndHistory"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-reports-about-the-erased-user-s-content-stay-open
@@ -5449,7 +5428,7 @@ features:
     services: [engagement]
     acceptance:
       - "When a `UserErased` event with an empty `user_id` is consumed"
-      - "Then it is rejected to the DLQ and no favourite, follow, report or loyalty row of any user is deleted"
+      - "Then it is rejected to the DLQ and no favourite, follow or report row of any user is deleted"
     tags: [user-erasure, engagement, unit]
     status: not-testable
     notes: "VERIFIED BY contexts/community/engagement/internal/events/identity_test.go TestIdentityEmptyUserIDDeletesNothing. Not producible black box: needs a database fault, a unit-level handler or log capture."

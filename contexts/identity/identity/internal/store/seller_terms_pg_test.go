@@ -31,7 +31,7 @@ func TestSellerTermsColumnsStoreVersionAndTime(t *testing.T) {
 	ctx := context.Background()
 	pool := latestPool(t)
 	at := time.Date(2026, 11, 4, 9, 30, 15, 0, time.UTC)
-	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash, seller_terms_version, seller_terms_accepted_at)
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash, seller_terms_version, seller_terms_accepted_at)
 		VALUES ('u-st1','u-st1','x',$1,$2)`, "V1", at); err != nil {
 		t.Fatalf("insert: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestSellerTermsColumnsStoreVersionAndTime(t *testing.T) {
 func TestSellerTermsColumnsDefaultNull(t *testing.T) {
 	ctx := context.Background()
 	pool := latestPool(t)
-	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ('u-st0','u-st0','x')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash) VALUES ('u-st0','u-st0','x')`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	var v *string

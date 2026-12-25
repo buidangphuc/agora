@@ -35,33 +35,17 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 
 ## Questions for the DPO and legal
 
-Ask them in one round. The behaviour described is what runs today, unless the line says "planned". An answer that changes it becomes an OpenSpec change.
+All questions are in one Vietnamese document that the owner sends: [docs/legal/cau-hoi-dpo-phap-che.md](docs/legal/cau-hoi-dpo-phap-che.md). The proof of each statement is in the [check table](docs/legal/cau-hoi-dpo-phap-che.check.md), which is not sent. A new question goes into these two files, not here. Read the check table again before the document is sent. An answer that changes the behaviour becomes an OpenSpec change.
 
-| Id | Question | Owner | Trigger |
+| Questions | Group | Backlog ids | What follows the answer |
 |---|---|---|---|
-| P1-07, P2-TL-LEGALTEXT, S-67 | Supply the seven legal texts, the operator details (company name, registration number, address, ministry notice) and the consent wording for KYC documents. Input for the writer: the cookie list (P1-09.4) and the purpose of GA4. All are placeholders. A new text also needs a new version, changed in the files and the build arguments together. | Legal | The owner plans a public launch. |
-| P1-15 | Supply the list of prohibited goods. The listing filter (`terms.txt`) and the legal page must use the same list. The filter has a small list of our own today. | Legal | The owner plans a public launch. |
-| P2-TL-LAW.1 | Which law applies, Decree 13/2023 or the 2026 data protection law, and what is the deadline to answer a user's request? The 72 hours in our notes were never checked. An account is erased after a 48-hour cancel window. | Legal | The owner plans a public launch. |
-| P2-TL-LAW.2 | Events of visitors who refused or gave no consent are still stored, without the GA client id, and counted in total reports. May we do that, or must collection stop? | DPO | The owner plans a public launch. |
-| P2-TL-LAW.3 | Withdrawing consent does not delete the events collected before. Only account deletion treats those. Is that enough? | DPO | The owner plans a public launch. |
-| P2-TL-LAW.4 | Account deletion treats each store differently. Does each case count as erasure? (a) Warehouse events and order facts get a random name. (b) Reviews, questions, answers and disputes get the fixed id `erased`; the text of reviews, questions and answers stays. (c) Chat blanks the text and name of the user's messages, but messages and threads keep the original user id. (d) Orders, returns, payouts, the wallet ledger, vouchers and their use, seller plans, campaigns, consent records, referrals and referral rewards keep the original user id; address, phone, return reason and bank account are masked. Also, how long may we keep the hashed mark that a user was erased? | DPO | The owner plans a public launch. |
-| P2-TL-LAW.5 | How many years must orders, the ledger, payouts and consent records be kept after an account is deleted? And how long may chat and referral records stay? All these rows keep the original user id, and there is no limit today. | Legal | The owner plans a public launch. |
-| P2-TL-LAW.6 | KYC documents: verified ones are kept while the account exists and deleted with it, rejected or replaced ones are deleted after 90 days. Is that right, or must verified ones be kept longer? | DPO | The owner plans a public launch. |
-| P2-TL-LAW.7 | Must we log it when a user exports their data? We do not. | DPO | The owner plans a public launch. |
-| P2-TL-LAW.8 | Old training files and model artifacts keep the original id of an erased user. May they stay, and for how long? | DPO | The owner plans a public launch. |
-| P2-TL-IMAGES | Images of an erased seller's listings stay in storage. Must they be deleted? If so, the listing service deletes them when it erases the seller. | DPO | The owner plans a public launch. |
-| P1-10 | Audit records keep user ids and free-text reasons after account deletion, with no time limit. Confirm that they stay and give a period. A purge job follows the answer. | DPO | The owner plans a public launch. |
-| X-46 | If a feature run is refused, the recommendation data of an erased user can stay online for up to 48 hours. Is that acceptable? A stricter rule needs a spec change and a small code change. | DPO | The owner plans a public launch. |
-| P1-09.1 | Confirm the retention periods: raw tracking events and GA4 sessions 13 months, tracking and listing records that cannot be decoded 7 days (kept as they came, so they may hold personal data), sessions 30 days after they end, login history 180 days, listing reports 2 years, stock and voucher holds 30 days, ad impressions without a buyer id 30 days. Lapsed seller plans have no limit yet; we proposed 12 months. | DPO | The owner plans a public launch. |
-| P1-09.2 | Records that cannot be processed go to error topics for 7 days and can hold personal data, for example a buyer id. Is that acceptable? | DPO | The owner plans a public launch. |
-| P1-09.3 | May we send purchases to Google Analytics, outside Vietnam, for buyers who accepted analytics? A withdrawal can reach the sender a short time after a purchase. | DPO | Real GA4 keys are requested. |
-| P1-09.4 | Do these cookies count as strictly necessary: login (`session`, `agora_refresh`, 30 days), sign-up signal (`agora_auth_evt`, 60 seconds), referral code (`agora_ref`, 7 days)? They are set without asking. | DPO | The owner plans a public launch. |
-| P1-09.5 | Basis for keeping who invited whom, the referral code in events and the owner of a personal voucher, used to limit fraud. | DPO | The owner plans a public launch. |
-| P1-09.6 | Basis for the records of suspensions, bans and disputes, which hold notes written by an admin. | DPO | The owner plans a public launch. |
-| P1-09.7 | Basis for the IP address and device in the session list, for hashed user ids in logs, and for admin ids on campaign records. | DPO | The owner plans a public launch. |
-| P1-09.8 | Assistant quality: retention of labels on real conversations (90 days), scores that rate each labeller, and buyer votes linked to analytics consent. Conversations go to Langfuse once a real model answers. | DPO | A real language model is to answer buyers, or people are to label real conversations. |
-| P1-09.9 | Reviews hidden by an admin can remain in training files built before that. May they stay until the next build? | DPO | The owner plans a public launch. |
-| P1-09.10 | The product page reads the city of the buyer's default address to show the shipping fee. It is not stored. Is a notice needed? | DPO | The owner plans a public launch. |
-| P1-09.11 | Basis and privacy text for the account email address, used for verification and password reset (planned). | DPO | A real email sender is to be connected. |
-| P1-09.12 | Admin reports on experiments and retention show groups of any size. Is a minimum group size needed? | DPO | Real users appear in these reports. |
-| P1-09.13 | A seller can print the name, phone and address of up to 50 buyers on packing slips. Is a rule for keeping or logging them needed? | DPO | The owner plans a public launch. |
+| PL-1, PL-4 | Law, deadlines, years to keep transactions | P2-TL-LAW.1, P2-TL-LAW.5 | A notice when an erasure is put off; purge jobs for orders, ledger, payouts, consents, chat and referrals |
+| PL-2 | Seven legal texts, operator details, KYC consent | P1-07, P2-TL-LEGALTEXT, S-67 | The texts with a new version in the files and the build arguments together; a stored KYC consent |
+| PL-3 | Prohibited goods | P1-15 | One list for `terms.txt` and the legal page |
+| PL-5 to PL-8 | Xu and discounts paid by the platform | none | The programme text; the limits of xu at checkout (K8b to K8f); tax documents |
+| DL-1 to DL-4 | Consent and tracking | P2-TL-LAW.2, P2-TL-LAW.3, P1-09.4, P1-09.10 | Which ids and events stay without consent; which cookies ask first |
+| DL-5 to DL-9 | Erasure | P2-TL-LAW.4, P2-TL-IMAGES, X-46, P2-TL-LAW.8, P1-09.9 | Other ids in the kept rows, deletion of images, an end for training files |
+| DL-10 to DL-15 | Retention and basis | P1-09.1, P1-09.2, P1-09.5, P1-09.11, P2-TL-LAW.7 | Purge jobs for the data without a limit; a record of exports; which fraud signals are allowed |
+| DL-16 | Identity documents | P2-TL-LAW.6 | The retention of accepted and unreviewed documents |
+| DL-17, DL-18 | Data to others and abroad | P1-09.3, P1-09.8 | Real GA4 keys; a real language model and labels on real conversations |
+| DL-19 to DL-23 | Access by staff and sellers | P1-10, P1-09.6, P1-09.7, P1-09.12, P1-09.13 | A purge of the audit log, a minimum group size, rules for packing slips |

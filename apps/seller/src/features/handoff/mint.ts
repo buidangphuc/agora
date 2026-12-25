@@ -22,12 +22,12 @@ export async function mintHandoffCode(
 export async function peekHandoffCode(
   code: string,
   target: Target,
-): Promise<{ username: string }> {
+): Promise<{ accountLabel: string }> {
   const res = await makeClients().auth.peekHandoffCode({
     code,
     targetApp: handoffApp(target),
   });
-  return { username: res.username };
+  return { accountLabel: res.accountLabel };
 }
 
 export async function redeemHandoffCode(code: string, target: Target) {

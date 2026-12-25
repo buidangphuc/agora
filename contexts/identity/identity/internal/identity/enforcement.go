@@ -17,6 +17,8 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
+const reasonSuspensionExpired = "suspension_expired"
+
 // ErrStatusPrecondition: self target, admin target or erased account.
 var ErrStatusPrecondition = errors.New("status precondition failed")
 
@@ -151,7 +153,7 @@ func (s *AuthService) liftIfExpired(ctx context.Context, u store.User) (store.Us
 	if !ok {
 		return u, errors.New("user repository does not support suspension lift")
 	}
-	_, err := sw.LiftExpiredSuspension(ctx, u.ID, now, s.statusEvent(ctx, "suspension_expired"))
+	_, err := sw.LiftExpiredSuspension(ctx, u.ID, now, s.statusEvent(ctx, reasonSuspensionExpired))
 	if err != nil {
 		return u, fmt.Errorf("lift suspension: %w", err)
 	}

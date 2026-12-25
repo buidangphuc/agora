@@ -16,23 +16,29 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 )
 
 type resetMails struct {
 	mu     sync.Mutex
 	asked  []string
+	names  sync.Map
 	limits []store.MailCap
-	fail   func(username string, attempt int) error
+	fail   func(name string, attempt int) error
 	hold   chan struct{}
 }
 
-func (r *resetMails) CreateResetMail(ctx context.Context, username string, _ store.NewAccountMail, limit store.MailCap) error {
+func (r *resetMails) CreateResetMail(ctx context.Context, login store.LoginID, _ store.NewAccountMail, limit store.MailCap) error {
+	asked := login.Email
+	if name, ok := r.names.Load(login.Phone); ok {
+		asked, _ = name.(string)
+	}
 	r.mu.Lock()
-	r.asked = append(r.asked, username)
+	r.asked = append(r.asked, asked)
 	r.limits = append(r.limits, limit)
 	attempt := 0
 	for _, name := range r.asked {
-		if name == username {
+		if name == asked {
 			attempt++
 		}
 	}
@@ -45,7 +51,7 @@ func (r *resetMails) CreateResetMail(ctx context.Context, username string, _ sto
 		}
 	}
 	if r.fail != nil {
-		return r.fail(username, attempt)
+		return r.fail(asked, attempt)
 	}
 	return nil
 }
@@ -119,7 +125,8 @@ func (q *resetQueue) start(t *testing.T) {
 func (q *resetQueue) ask(t *testing.T, names ...string) {
 	t.Helper()
 	for _, name := range names {
-		if err := q.Request(context.Background(), name); err != nil {
+		q.mails.names.Store(storetest.Phone(name), name)
+		if err := q.Request(context.Background(), storetest.Phone(name)); err != nil {
 			t.Fatalf("Request(%s): %v", name, err)
 		}
 	}
@@ -134,9 +141,14 @@ func TestPasswordResetRequestValidatesTheUsername(t *testing.T) {
 		}
 	}
 	longest := strings.Repeat("x", 256)
-	q.ask(t, longest, "  carol ")
+	for _, accepted := range []string{longest, "  Carol@Example.com "} {
+		if err := q.Request(context.Background(), accepted); err != nil {
+			t.Fatalf("%d bytes: %v", len(accepted), err)
+		}
+	}
+	q.ask(t, "dave")
 	q.start(t)
-	q.mails.waitFor(t, longest, "carol")
+	q.mails.waitFor(t, "", "carol@example.com", "dave")
 	if got := q.mails.limits[0]; got != (store.MailCap{Window: time.Hour, Max: 3}) {
 		t.Errorf("cap = %+v, want 3 per hour", got)
 	}
@@ -199,7 +211,7 @@ func TestPasswordResetWorkerDropsAfterTheLastRetry(t *testing.T) {
 	mails.waitFor(t, append(slices.Repeat([]string{"carol-7f3a"}, 8), "dave-7f3a")...)
 	_ = q.stop()
 	if logs := q.logs.String(); strings.Contains(logs, "7f3a") || !strings.Contains(logs, "dropped=1") {
-		t.Errorf("logs = %s, want the count of dropped requests and no username", logs)
+		t.Errorf("logs = %s, want the count of dropped requests and no identifier", logs)
 	}
 }
 

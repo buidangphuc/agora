@@ -41,7 +41,7 @@ func newAddressBooks(t *testing.T) addressBooks {
 	t.Cleanup(pool.Close)
 	b := addressBooks{pool: pool, handler: rpc.NewAddressHandler(store.NewPostgresAddressRepository(pool), nil)}
 	for _, id := range []string{addrCaller, addrOwner} {
-		if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ($1, $1, 'hash')`, id); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash) VALUES ($1, $1, 'hash')`, id); err != nil {
 			t.Fatalf("seed user: %v", err)
 		}
 	}

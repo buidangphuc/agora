@@ -94,9 +94,10 @@ func (e *Edge) edgeHTTP(next http.Handler, route string, lim *rateLimiter, logge
 		rid := sanitizeRequestID(strings.TrimSpace(r.Header.Get("X-Request-Id")))
 		w.Header().Set("X-Request-Id", rid)
 		attempts := &attemptCounter{}
-		ctx := withAttempts(withRequestID(r.Context(), rid), attempts)
-		r = r.WithContext(ctx)
 		rec := &statusRecorder{ResponseWriter: w}
+		ctx, endSpan := startRouteSpan(withAttempts(withRequestID(r.Context(), rid), attempts), route, rec)
+		defer endSpan()
+		r = r.WithContext(ctx)
 
 		// Identify the caller for the bucket key and the log line. A verified
 		// user is keyed by id; everyone else (including an invalid token, which

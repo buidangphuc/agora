@@ -29,9 +29,9 @@ func (h *Handler) CreateReview(
 	}
 
 	uid := userID(ctx)
-	userName := "Người mua"
-	if len(uid) > 6 {
-		userName = "User " + uid[:6]
+	userName := h.names.DisplayName(ctx, uid)
+	if userName == "" {
+		userName = "Người mua"
 	}
 
 	rev, err := h.reviewSvc.CreateReview(ctx, req.GetListingId(), uid, userName, req.GetOrderId(), req.GetRating(), req.GetComment(), req.GetMediaUrls())

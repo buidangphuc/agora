@@ -45,7 +45,7 @@ func TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes(t *testing.T) 
 	order := func(value []byte) { testkit.Produce(t, brokers, "order.events", "orders", value) }
 	completed := func(buyer string, windowEnds time.Time) []byte {
 		return envelopeBytes(t, "oc-"+buyer, "platform.order.v1.OrderCompleted", &orderv1.OrderCompleted{
-			OrderId: "o-" + buyer, BuyerId: buyer, CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnds),
+			OrderId: "o-" + buyer, BuyerId: buyer, TotalAmount: 500000, CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnds),
 		})
 	}
 	past, future := time.Now().Add(-time.Minute), time.Now().Add(24*time.Hour)

@@ -3,7 +3,7 @@ package referral
 import (
 	"strconv"
 
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
@@ -12,13 +12,8 @@ const (
 	maxPageSize     = 100
 )
 
-func decodePage(req *referralv1.ListReferralRewardsRequest) (limit, offset int) {
-	size := 0
-	if p := req.GetPage(); p != nil {
-		size = int(p.GetPageSize())
-		offset = decodeCursor(p.GetCursor())
-	}
-	return pagination.Clamp(size, defaultPageSize, maxPageSize), offset
+func decodePage(p *commonv1.PageRequest) (limit, offset int) {
+	return pagination.Clamp(int(p.GetPageSize()), defaultPageSize, maxPageSize), decodeCursor(p.GetCursor())
 }
 
 func encodeCursor(offset int) string {

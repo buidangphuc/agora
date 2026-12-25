@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -12,7 +13,7 @@ func (e *accEnv) seedStatus(status string) string {
 	e.t.Helper()
 	id := "u-status-" + status
 	if _, err := e.users.Create(context.Background(), store.User{
-		ID: id, Username: id, PasswordHash: "x", Roles: []string{"buyer"}, Status: status,
+		ID: id, Phone: storetest.Phone(id), DisplayName: id, PasswordHash: "x", Roles: []string{"buyer"}, Status: status,
 	}); err != nil {
 		e.t.Fatalf("seed %s user: %v", status, err)
 	}

@@ -28,7 +28,7 @@ def _token_for(username: str, role: str) -> str:
 
 @pytest.fixture(scope="module")
 def buyer_token() -> str:
-    return _token_for("buyer1", "buyer")
+    return _token_for("0900000141", "buyer")
 
 
 @pytest.fixture

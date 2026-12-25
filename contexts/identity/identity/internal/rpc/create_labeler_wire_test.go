@@ -30,21 +30,15 @@ func labelerCtxWith(principalType, scopes string) (context.Context, context.Canc
 	)), cancel
 }
 
-func countUsers(t *testing.T, c identityv1.AccountAdminServiceClient, username string) int {
+func countUsers(t *testing.T, c identityv1.AccountAdminServiceClient, name string) int {
 	t.Helper()
 	ctx, cancel := mdCtx("admin")
 	defer cancel()
-	resp, err := c.ListUsers(ctx, &identityv1.ListUsersRequest{Query: username})
+	resp, err := c.ListUsers(ctx, &identityv1.ListUsersRequest{Query: storetest.Phone(name)})
 	if err != nil {
 		t.Fatalf("ListUsers: %v", err)
 	}
-	n := 0
-	for _, u := range resp.GetUsers() {
-		if u.GetUsername() == username {
-			n++
-		}
-	}
-	return n
+	return len(resp.GetUsers())
 }
 
 // Admin creates a labeler (over gRPC with scope admin)
@@ -52,7 +46,7 @@ func TestCreateLabelerRPC_AdminCreatesLabeler(t *testing.T) {
 	c := startAdminServer(t)
 	ctx, cancel := mdCtx("admin")
 	defer cancel()
-	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "labeler.one"})
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("labeler.one")})
 	if err != nil {
 		t.Fatalf("CreateLabeler: %v", err)
 	}
@@ -79,7 +73,7 @@ func TestCreateLabelerRPC_BuyerSellerLabelerDenied(t *testing.T) {
 			c := startAdminServer(t)
 			ctx, cancel := mdCtx(scopes)
 			defer cancel()
-			_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "denied.user"})
+			_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("denied.user")})
 			if status.Code(err) != codes.PermissionDenied {
 				t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
 			}
@@ -95,7 +89,7 @@ func TestCreateLabelerRPC_UserPrincipalWithoutAdminDenied(t *testing.T) {
 	c := startAdminServer(t)
 	ctx, cancel := labelerCtxWith("user", "")
 	defer cancel()
-	_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "nouser.admin"})
+	_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("nouser.admin")})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
 	}
@@ -109,7 +103,7 @@ func TestCreateLabelerRPC_AnonymousUnauthenticated(t *testing.T) {
 	c := startAdminServer(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "anon.user"})
+	_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("anon.user")})
 	if status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("code = %v (%v), want Unauthenticated", status.Code(err), err)
 	}
@@ -123,10 +117,10 @@ func TestCreateLabelerRPC_DuplicateUsernameAlreadyExists(t *testing.T) {
 	c := startAdminServer(t)
 	ctx, cancel := mdCtx("admin")
 	defer cancel()
-	if _, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "dup.user"}); err != nil {
+	if _, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("dup.user")}); err != nil {
 		t.Fatalf("first CreateLabeler: %v", err)
 	}
-	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "dup.user"})
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("dup.user")})
 	if status.Code(err) != codes.AlreadyExists {
 		t.Fatalf("code = %v (%v), want AlreadyExists", status.Code(err), err)
 	}
@@ -144,9 +138,9 @@ func TestCreateLabelerRPC_InvalidInputInvalidArgument(t *testing.T) {
 	ctx, cancel := mdCtx("admin")
 	defer cancel()
 	for _, name := range []string{"", "Bad Name", "ab"} {
-		_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: name})
+		_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: name})
 		if status.Code(err) != codes.InvalidArgument {
-			t.Fatalf("username %q: code = %v (%v), want InvalidArgument", name, status.Code(err), err)
+			t.Fatalf("identifier %q: code = %v (%v), want InvalidArgument", name, status.Code(err), err)
 		}
 	}
 }
@@ -165,7 +159,7 @@ func TestCreateLabelerRPC_ServerLogsOmitOneTimePassword(t *testing.T) {
 
 	ctx, cancel := mdCtx("admin")
 	defer cancel()
-	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "quiet.labeler"})
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("quiet.labeler")})
 	if err != nil {
 		t.Fatalf("CreateLabeler: %v", err)
 	}

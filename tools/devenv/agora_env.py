@@ -876,7 +876,7 @@ def cmd_e2e_env(a):
 
 
 def login_seconds(url):
-    body = json.dumps({"username": f"ready-{uuid.uuid4().hex}", "password": "not-a-real-password"}).encode()
+    body = json.dumps({"identifier": f"ready-{uuid.uuid4().hex}", "password": "not-a-real-password"}).encode()
     req = urllib.request.Request(f"{url}/{LOGIN_RPC}", data=body, method="POST", headers={"Content-Type": "application/json"})
     t0 = time.monotonic()
     try:

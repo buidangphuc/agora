@@ -25,6 +25,7 @@ const (
 	typeUserRegistered = "platform.identity.v1.UserRegistered"
 	typeAttributed     = "platform.referral.v1.ReferralAttributed"
 	typeRejected       = "platform.referral.v1.ReferralRejected"
+	typeRewardReleased = "platform.referral.v1.ReferralRewardReleased"
 
 	verdictAttributed = "attributed"
 	verdictRejected   = "rejected"
@@ -193,6 +194,8 @@ func NewReferralHandler(pool *pgxpool.Pool, cfg Config) consume.Handler {
 				return err
 			}
 			referee, verdict = ev.GetRefereeId(), verdictRejected
+		case typeRewardReleased:
+			return bookReward(ctx, pool, cfg, env)
 		default:
 			return nil
 		}

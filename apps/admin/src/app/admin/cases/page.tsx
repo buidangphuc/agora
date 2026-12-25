@@ -9,6 +9,7 @@ import {
 } from "@/features/admin/DisputeCasesPanel";
 import { KycQueueView } from "@/features/admin/KycQueueView";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
+import { ReferralRewardsView } from "@/features/admin/ReferralRewardsView";
 import { ReportsView } from "@/features/admin/ReportsView";
 import {
   type CasesTab,
@@ -16,10 +17,12 @@ import {
   parseKycStatus,
 } from "@/features/admin/domain/casesParams";
 import { parseCodFlagStatus } from "@/features/admin/domain/codFlagParams";
+import { parseRewardStatus } from "@/features/admin/domain/referralRewardParams";
 import { listCodFlags } from "@/lib/gateway/codFlags";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
+import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { listReports } from "@/lib/gateway/reports";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -84,6 +87,11 @@ function DisputesTabs() {
     {
       label: "Xác minh người bán",
       href: "/admin/cases?tab=kyc",
+      active: false,
+    },
+    {
+      label: "Thưởng giới thiệu",
+      href: "/admin/cases?tab=referral",
       active: false,
     },
     { label: "Hoàn tiền COD", href: "/admin/cases?tab=cod", active: false },
@@ -233,6 +241,34 @@ export default async function CasesPage({
           items={result.items}
           nextCursor={result.nextCursor}
           status={kycStatus}
+        />
+      </>
+    );
+  }
+
+  if (tab === "referral") {
+    const rewardStatus = parseRewardStatus(sp.status);
+    const result = await listHeldRewards(rewardStatus, cursor);
+    if (result.status === "unauthenticated") {
+      redirectGuestToLogin("/admin/cases", sp);
+      return null;
+    }
+    if (result.status === "forbidden") return denied;
+    if (result.status !== "ok") {
+      return (
+        <Unavailable
+          tab="referral"
+          message="Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau."
+        />
+      );
+    }
+    return (
+      <>
+        <AdminCasesTabs active="referral" />
+        <ReferralRewardsView
+          rows={result.rows}
+          nextCursor={result.nextCursor}
+          status={rewardStatus}
         />
       </>
     );

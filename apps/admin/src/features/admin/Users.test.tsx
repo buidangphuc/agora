@@ -21,7 +21,7 @@ import { setUserStatusAction } from "./userActions";
 
 // Contract under test (implementer creates src/features/admin/UsersView.tsx):
 //   <Users users nextCursor filters selfId error? />
-//   users: AdminUserView[] (id, username, roles, status, statusReason,
+//   users: AdminUserView[] (id, displayName, loginHint, roles, status, statusReason,
 //          statusUntil ISO "" if none)
 //   nextCursor: string ("" = last page)
 //   filters: { query: string; status: UserStatus | undefined; cursor: string }
@@ -34,7 +34,8 @@ afterEach(cleanup);
 
 const user = (over: Partial<AdminUserView> = {}): AdminUserView => ({
   id: "u-1",
-  username: "an01",
+  displayName: "An",
+  loginHint: "••••••678",
   roles: ["seller", "buyer"],
   status: "suspended",
   statusReason: "fraud",
@@ -53,7 +54,8 @@ describe("UsersView", () => {
   it("renders one row with status and local until (Users UI: Rows show the user columns)", () => {
     render(<Users {...base} />);
     for (const h of [
-      "Tên đăng nhập",
+      "Tên hiển thị",
+      "Đăng nhập",
       "ID",
       "Vai trò",
       "Trạng thái",
@@ -63,11 +65,11 @@ describe("UsersView", () => {
     ]) {
       expect(screen.getByRole("columnheader", { name: h })).toBeInTheDocument();
     }
-    expect(screen.getAllByRole("columnheader")).toHaveLength(7);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(8);
     const rows = screen.getAllByTestId("users-row");
     expect(rows).toHaveLength(1);
     const text = rows[0].textContent ?? "";
-    expect(text).toContain("an01");
+    expect(text).toContain("An••••••678u-1");
     expect(text).toContain("u-1");
     expect(text).toContain("seller, buyer");
     expect(text).toContain("Tạm khóa");
@@ -85,9 +87,9 @@ describe("UsersView", () => {
     const form = screen.getByTestId("users-search");
     expect(form.getAttribute("method")?.toLowerCase()).toBe("get");
     expect(form.getAttribute("action")).toBe("/admin/users");
-    expect(within(form).getByLabelText("Tên đăng nhập hoặc ID")).toHaveValue(
-      "an01",
-    );
+    expect(
+      within(form).getByLabelText("Số điện thoại, email, tên hiển thị hoặc ID"),
+    ).toHaveValue("an01");
     expect(within(form).getByLabelText("Trạng thái")).toHaveValue("banned");
     expect(
       within(form).getByRole("button", { name: "Tìm" }),
@@ -134,7 +136,7 @@ describe("UsersView", () => {
   it("renders markup as text (Users UI: Markup in a username is shown as text)", () => {
     const evil = "<img src=x onerror=alert(1)>";
     const { container } = render(
-      <Users {...base} users={[user({ username: evil })]} />,
+      <Users {...base} users={[user({ displayName: evil })]} />,
     );
     expect(screen.getAllByTestId("users-row")[0].textContent).toContain(evil);
     expect(container.querySelectorAll("img")).toHaveLength(0);
@@ -161,9 +163,13 @@ describe("UsersView", () => {
         {...base}
         selfId="admin-1"
         users={[
-          user({ id: "admin-1", username: "me", roles: ["admin"] }),
-          user({ id: "admin-2", username: "other", roles: ["admin", "buyer"] }),
-          user({ id: "u-3", username: "plain", roles: ["buyer"] }),
+          user({ id: "admin-1", displayName: "me", roles: ["admin"] }),
+          user({
+            id: "admin-2",
+            displayName: "other",
+            roles: ["admin", "buyer"],
+          }),
+          user({ id: "u-3", displayName: "plain", roles: ["buyer"] }),
         ]}
       />,
     );

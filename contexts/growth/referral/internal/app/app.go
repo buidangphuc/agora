@@ -9,6 +9,7 @@ import (
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
@@ -25,6 +26,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/upstream"
 )
 
 const (
@@ -77,9 +79,20 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		RedeemMaxAccountAge: s.Referral.RedeemMaxAccountAge,
 		SweepInterval:       s.Referral.SweepInterval,
 		CapLocation:         capLocation,
+		Hold:                store.HoldLimits{SameShopOrders: s.Referral.HoldSameShopOrders, SignupBurst: s.Referral.HoldSignupBurst},
 	}
 
-	h, err := rpc.NewHandler(referral.NewService(repo, referral.WithConfig(cfg)), logger)
+	auditConn, err := auditx.Dial(s.Audit, "service-"+serviceName, "audit.write")
+	if err != nil {
+		return fmt.Errorf("audit: %w", err)
+	}
+	if auditConn == nil {
+		return errors.New("audit: UPSTREAM_AUDIT_ADDR is required")
+	}
+	stack.Push(func(context.Context) error { return auditConn.Close() })
+	gate := auditx.NewGate(upstream.NewAuditWriter(auditConn), logger)
+
+	h, err := rpc.NewHandler(referral.NewService(repo, referral.WithConfig(cfg), referral.WithAudit(gate)), logger)
 	if err != nil {
 		return err
 	}
