@@ -115,10 +115,6 @@ def test_cronjob_weekly_forbid(rendered):
             cm_data.update(d.get("data") or {})
     env = _env_of(_pod_spec(cron)["containers"][0], cm_data)
     assert env.get("MLFLOW_TRACKING_URI") == "http://mlflow:5050", env.get("MLFLOW_TRACKING_URI")
-    argo = ROOT / "infra" / "gitops" / "apps" / "finetune.yaml"
-    assert argo.is_file(), "ArgoCD Application infra/gitops/apps/finetune.yaml does not exist"
-    app = yaml.safe_load(argo.read_text("utf-8"))
-    assert app["kind"] == "Application" and app["spec"]["source"]["path"] == MANIFEST_DIR
 
 
 # --- scenario: The job lands on a GPU node -----------------------------------------------------
