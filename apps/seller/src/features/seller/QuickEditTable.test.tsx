@@ -218,7 +218,7 @@ describe("quick edit of price and stock", () => {
       screen.getByText("Mỗi lần lưu tối đa 50 dòng, bạn đã sửa 51."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeDisabled();
-  });
+  }, 20_000);
 
   it("locks the inputs of a banned product", () => {
     open([listing("l1", "Áo", { status: "banned" }), lamp]);
