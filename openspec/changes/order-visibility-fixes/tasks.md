@@ -8,6 +8,7 @@
 - [x] 2.2 Late shipment read and once-only stamp with the outbox row, on Postgres and in the fake
 - [x] 2.3 The pass in the lifecycle sweep, wired in the service
 - [x] 2.4 README and FEATURES.yaml
+- [x] 2.5 `order-receipt-completion`: a passed ship-by date writes the reminder and nothing else
 
 ## 3. Notification
 

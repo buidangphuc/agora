@@ -4951,18 +4951,21 @@ features:
         - "contexts/ordering/order/internal/store/order_completion_test.go::TestOrderCompletion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.receipt-a-passed-ship-by-changes-nothing
-    title: "Order receipt: A passed ship_by changes nothing"
+  - id: order.receipt-a-passed-ship-by-only-reminds-the-seller
+    title: "Order receipt: A passed ship_by only reminds the seller"
     persona: buyer
     priority: P2
-    summary: "Unit-verified scenario of change order-receipt-completion."
+    summary: "Scenario of change order-receipt-completion, changed by order-visibility-fixes."
     entry_route: /
     services: [order]
     acceptance:
-      - "Order receipt: A passed ship_by changes nothing"
+      - "Order receipt: A passed ship_by only reminds the seller"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestPassedShipByDoesNotChangeOrder`. Not producible end to end through the gateway (unit level)."
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestPassedShipByDoesNotChangeOrder"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: order.receipt-a-changed-config-does-not-move-an-existing-ship-by
     title: "Order receipt: A changed config does not move an existing ship_by"

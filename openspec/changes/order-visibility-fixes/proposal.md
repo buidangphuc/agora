@@ -23,6 +23,7 @@ none
 ### Modified Capabilities
 - `buyer-notifications`: the text of the shipped notification.
 - `order-lifecycle-guards`: the late shipment pass.
+- `order-receipt-completion`: a passed ship-by date still leaves the order as it is, but it now reminds the seller.
 - `order-lifecycle-contract`: the new event.
 - `notification-order-work`: the notification to the seller.
 - `ui-seller`, `ui-orders`: bundle lines and the shared checkout.
