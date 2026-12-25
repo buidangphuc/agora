@@ -1,5 +1,5 @@
-import { Link } from "@fe-platform/ui/adapters/Link";
 import type { ReactNode } from "react";
+import { Link } from "./Link";
 
 type Variant = "primary" | "outline" | "ghost";
 

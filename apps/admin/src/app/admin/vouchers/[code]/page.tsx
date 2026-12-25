@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { VoucherActions } from "@/features/vouchers/VoucherActions";
 import { VoucherDetails } from "@/features/vouchers/VoucherDetails";
 import {
@@ -15,6 +14,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

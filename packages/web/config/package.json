@@ -6,6 +6,7 @@
   "exports": {
     "./next": "./src/next.mjs",
     "./postcss": "./src/postcss.mjs",
+    "./shop.css": "./src/shop.css",
     "./tailwind": "./src/tailwind.ts",
     "./test-user": "./src/test-user.ts",
     "./vitest": "./src/vitest.mjs",

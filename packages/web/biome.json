@@ -1,4 +1,16 @@
 {
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-  "extends": ["./config/biome.base.json"]
+  "extends": ["./config/biome.base.json"],
+  "overrides": [
+    {
+      "include": ["config/src/shop.css"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnknownFunction": "off"
+          }
+        }
+      }
+    }
+  ]
 }

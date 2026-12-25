@@ -1,4 +1,4 @@
-import { Button, Card, Link, Select } from "@fe-platform/ui";
+import { Button, Card, Image, Link, Select } from "@fe-platform/ui";
 import { Page } from "../../../../components/Page";
 import { errorMessage } from "../../../../lib/guard";
 import { gatewayClients, loadProduct } from "../../../../lib/products";
@@ -20,12 +20,21 @@ export default async function ProductPage({
   return (
     <Page title={product.title}>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-        <div
-          aria-hidden="true"
-          className="flex aspect-square items-center justify-center rounded-3xl border border-border-subtle bg-surface-muted text-4xl text-text-secondary"
-        >
-          {product.title.charAt(0)}
-        </div>
+        {product.imageUrl ? (
+          <Image
+            src={product.imageUrl}
+            alt={product.title}
+            aspect="square"
+            loading="eager"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex aspect-square items-center justify-center rounded-3xl border border-border-subtle bg-surface-muted text-4xl text-text-secondary"
+          >
+            {product.title.charAt(0)}
+          </div>
+        )}
         <div className="md:sticky md:top-6 md:self-start">
           <Card>
             <div className="flex flex-col gap-6">

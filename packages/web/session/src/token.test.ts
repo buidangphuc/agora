@@ -27,6 +27,13 @@ describe("decodePrincipal and hasScopes", () => {
     expect(decodePrincipal("bad")).toBeNull();
   });
 
+  it("reads a Vietnamese name as UTF-8", () => {
+    expect(decodePrincipal(jwt({ name: "Nguyễn Văn Ánh" }))?.name).toBe(
+      "Nguyễn Văn Ánh",
+    );
+    expect(decodePrincipal("a.b.c")).toBeNull();
+  });
+
   it("reads the restricted status and ignores any other value", () => {
     expect(decodePrincipal(jwt({ status: "restricted" }))?.status).toBe(
       "restricted",
