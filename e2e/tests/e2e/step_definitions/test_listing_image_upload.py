@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import os
-import uuid
 
 import httpx
 from pytest_bdd import given, scenarios, then, when
 
 from src.api.services import ListingService
+from src.utils import data as fake
 from tests.e2e.support import kyc_documents_support as storage
 from tests.e2e.support.world import World
 
@@ -26,9 +26,7 @@ def _x(world: World) -> dict:
 
 @given("a seller with an upload URL for a small image")
 def seller_with_upload_url(world: World) -> None:
-    token = world.service_factory.auth.register(
-        f"e2e_seller_{uuid.uuid4().hex[:10]}", PASSWORD, role="seller"
-    )
+    token = world.service_factory.auth.register(fake.unique_username(), PASSWORD, role="seller")
     st = _x(world)
     st["img_svc"] = ListingService(token=token)
     st["img_body"] = os.urandom(IMAGE_BYTES)

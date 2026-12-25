@@ -1,6 +1,6 @@
 export const ACCOUNT_FIELD = {
-  name: "username",
-  label: "Tên đăng nhập",
-  placeholder: "Nhập username của bạn",
-  missing: "Vui lòng nhập tên đăng nhập.",
+  name: "identifier",
+  label: "Số điện thoại hoặc email",
+  placeholder: "0912 345 678 hoặc ten@example.com",
+  missing: "Vui lòng nhập số điện thoại hoặc email.",
 } as const;

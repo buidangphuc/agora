@@ -14,6 +14,7 @@ import httpx
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from src.api.services import NotificationService
+from src.utils import data as fake
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
@@ -92,9 +93,7 @@ def _cleanup(world: World, listing_id: str) -> None:
 # ── Givens ───────────────────────────────────────────────────────────────
 @given("a seller for moderation checks")
 def seller(world: World) -> None:
-    token = world.service_factory.auth.register(
-        f"e2e_seller_{uuid.uuid4().hex[:10]}", PASSWORD, role="seller"
-    )
+    token = world.service_factory.auth.register(fake.unique_username(), PASSWORD, role="seller")
     st = _x(world)
     st["mod_seller"] = token
     st["mod_seller_id"] = s.subject(token)

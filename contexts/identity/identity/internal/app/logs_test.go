@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"testing"
 	"time"
@@ -38,7 +39,7 @@ func registerBuyer(t *testing.T, r *running, username string) (userID string, re
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	reg, err := identityv1.NewAuthServiceClient(r.conn).Register(ctx, &identityv1.RegisterRequest{Username: username, Password: testPassword, Role: "buyer"})
+	reg, err := identityv1.NewAuthServiceClient(r.conn).Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone(username), Password: testPassword, Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -125,7 +126,7 @@ func TestSecretsNeverReachLogsOrSpans(t *testing.T) {
 	r1 := reg.GetRefreshToken()
 	secrets["refresh token 1"] = r1
 
-	login, err := auth.Login(ctx, &identityv1.LoginRequest{Username: "frank", Password: testPassword})
+	login, err := auth.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("frank"), Password: testPassword})
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}
@@ -199,7 +200,7 @@ func mailedResetToken(ctx context.Context, t *testing.T, r *running, url, userID
 	if _, err := pool.Exec(ctx, `UPDATE users SET email = 'frank@example.com', email_verified_at = now() WHERE id = $1`, userID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := identityv1.NewAuthServiceClient(r.conn).RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: username}); err != nil {
+	if _, err := identityv1.NewAuthServiceClient(r.conn).RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Identifier: storetest.Phone(username)}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
 	}
 	var mailID string
@@ -235,7 +236,7 @@ func TestRegisterLogsCarryNoRawIdentifiers(t *testing.T) {
 	defer cancel()
 	auth := identityv1.NewAuthServiceClient(r.conn)
 	const username, firstCode, secondCode = "lograw-qz7xk9", "LOGD1QZ", "LOGD2WV"
-	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Username: username, Password: testPassword, Role: "buyer", ReferralCode: firstCode})
+	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone(username), Password: testPassword, Role: "buyer", ReferralCode: firstCode})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -243,7 +244,7 @@ func TestRegisterLogsCarryNoRawIdentifiers(t *testing.T) {
 	if userID == "" {
 		t.Fatal("no user id")
 	}
-	if _, err := auth.Register(ctx, &identityv1.RegisterRequest{Username: username, Password: testPassword, Role: "buyer", ReferralCode: secondCode}); status.Code(err) != codes.AlreadyExists {
+	if _, err := auth.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone(username), Password: testPassword, Role: "buyer", ReferralCode: secondCode}); status.Code(err) != codes.AlreadyExists {
 		t.Fatalf("duplicate Register = %v, want AlreadyExists", err)
 	}
 
@@ -254,7 +255,7 @@ func TestRegisterLogsCarryNoRawIdentifiers(t *testing.T) {
 			t.Fatalf("captured logs lack %q; the capture is not working", want)
 		}
 	}
-	for name, raw := range map[string]string{"user id": userID, "username": username, "referral code": firstCode, "failed call's referral code": secondCode} {
+	for name, raw := range map[string]string{"user id": userID, "phone number": storetest.Phone(username), "referral code": firstCode, "failed call's referral code": secondCode} {
 		if strings.Contains(text, raw) {
 			t.Errorf("a captured log line carries the %s", name)
 		}

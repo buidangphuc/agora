@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 const (
 	defaultSweepBatchSize = 500
 	mailRetention         = 24 * time.Hour
+	throttleRetention     = 24 * time.Hour
 )
 
 // SessionSweeperConfig controls retention windows and the sweep cadence.
@@ -28,6 +30,8 @@ type SweepResult struct {
 	HandoffCodes int
 	AccountMails int
 	ResetTokens  int
+	Throttles    int
+	Suspensions  int
 }
 
 type HandoffPurger interface {
@@ -39,13 +43,25 @@ type MailPurger interface {
 	PurgeResetTokens(ctx context.Context, before time.Time, limit int) (int, error)
 }
 
-// SessionSweeper periodically purges ended sessions, old login history and expired one-time tokens.
+type ThrottlePurger interface {
+	PurgeLoginThrottle(ctx context.Context, before time.Time, limit int) (int, error)
+}
+
+type SuspensionLifter interface {
+	LiftExpiredSuspensions(ctx context.Context, now time.Time, batch int) (int, error)
+}
+
+// SessionSweeper periodically lifts expired suspensions and purges ended sessions, old login
+// history, expired one-time tokens and old back-off rows.
 type SessionSweeper struct {
 	repo    store.SessionRepository
 	cfg     SessionSweeperConfig
 	logger  *slog.Logger
 	handoff HandoffPurger
 	mails   MailPurger
+
+	throttles ThrottlePurger
+	lifter    SuspensionLifter
 }
 
 func (s *SessionSweeper) WithHandoffPurger(p HandoffPurger) *SessionSweeper {
@@ -55,6 +71,16 @@ func (s *SessionSweeper) WithHandoffPurger(p HandoffPurger) *SessionSweeper {
 
 func (s *SessionSweeper) WithMailPurger(p MailPurger) *SessionSweeper {
 	s.mails = p
+	return s
+}
+
+func (s *SessionSweeper) WithThrottlePurger(p ThrottlePurger) *SessionSweeper {
+	s.throttles = p
+	return s
+}
+
+func (s *SessionSweeper) WithSuspensionLifter(l SuspensionLifter) *SessionSweeper {
+	s.lifter = l
 	return s
 }
 
@@ -68,9 +94,20 @@ func NewSessionSweeper(repo store.SessionRepository, cfg SessionSweeperConfig, l
 	return &SessionSweeper{repo: repo, cfg: cfg, logger: logger}
 }
 
-// SweepOnce purges in batches until a short batch is returned. On error it returns the
-// counts purged so far together with the error.
+// SweepOnce lifts expired suspensions, then purges in batches until a short batch is returned. On
+// error it returns the counts so far together with the error; a failed lift does not stop the purge.
 func (s *SessionSweeper) SweepOnce(ctx context.Context, now time.Time) (SweepResult, error) {
+	var lifted int
+	var liftErr error
+	if s.lifter != nil {
+		lifted, liftErr = s.lifter.LiftExpiredSuspensions(ctx, now, s.cfg.BatchSize)
+	}
+	res, err := s.purge(ctx, now)
+	res.Suspensions = lifted
+	return res, errors.Join(liftErr, err)
+}
+
+func (s *SessionSweeper) purge(ctx context.Context, now time.Time) (SweepResult, error) {
 	var res SweepResult
 	for {
 		n, err := s.repo.PurgeSessions(ctx, now, s.cfg.SessionRetention, s.cfg.BatchSize)
@@ -114,6 +151,11 @@ func (s *SessionSweeper) SweepOnce(ctx context.Context, now time.Time) (SweepRes
 			return res, err
 		}
 	}
+	if s.throttles != nil {
+		if err := s.drain(ctx, now.Add(-throttleRetention), &res.Throttles, s.throttles.PurgeLoginThrottle); err != nil {
+			return res, err
+		}
+	}
 	return res, nil
 }
 
@@ -136,11 +178,12 @@ func (s *SessionSweeper) Tick(ctx context.Context) error {
 		return ctx.Err()
 	case err != nil:
 		s.logger.WarnContext(ctx, "session retention sweep failed; will retry",
-			"sessions_purged", res.Sessions, "login_events_purged", res.LoginEvents)
+			"sessions_purged", res.Sessions, "login_events_purged", res.LoginEvents, "suspensions_lifted", res.Suspensions)
 	case res != SweepResult{}:
 		s.logger.InfoContext(ctx, "session retention sweep done",
 			"sessions_purged", res.Sessions, "login_events_purged", res.LoginEvents, "handoff_codes_purged", res.HandoffCodes,
-			"account_mails_purged", res.AccountMails, "reset_tokens_purged", res.ResetTokens)
+			"account_mails_purged", res.AccountMails, "reset_tokens_purged", res.ResetTokens,
+			"login_throttles_purged", res.Throttles, "suspensions_lifted", res.Suspensions)
 	}
 	return nil
 }

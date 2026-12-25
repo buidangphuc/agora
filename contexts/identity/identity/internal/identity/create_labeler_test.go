@@ -77,7 +77,7 @@ func TestCreateLabelerSuccessWritesOneAuditEntry(t *testing.T) { // scenario: A 
 	svc, users := labelerEnv(t, aud)
 	ctx := context.Background()
 
-	id, otp, err := svc.CreateLabeler(ctx, "admin-1", "lab.one")
+	id, otp, err := svc.CreateLabeler(ctx, "admin-1", storetest.Phone("lab.one"))
 	if err != nil {
 		t.Fatalf("CreateLabeler: %v", err)
 	}
@@ -92,7 +92,7 @@ func TestCreateLabelerSuccessWritesOneAuditEntry(t *testing.T) { // scenario: A 
 	if ev.Action != "labeler.create" || ev.TargetType != "user" || ev.ActorID != "admin-1" || ev.TargetID != id {
 		t.Fatalf("event = %+v, want labeler.create/user/admin-1/%s", ev, id)
 	}
-	u, err := users.GetByUsername(ctx, "lab.one")
+	u, err := users.GetByLogin(ctx, storetest.Login("lab.one"))
 	if err != nil {
 		t.Fatalf("GetByUsername: %v", err)
 	}
@@ -107,11 +107,11 @@ func TestCreateLabelerSuccessWritesOneAuditEntry(t *testing.T) { // scenario: A 
 func TestCreateLabelerOneTimePasswordShapeAndUniqueness(t *testing.T) { // scenario: The one-time password has the pinned shape
 	svc, _ := labelerEnv(t, &recAudit{})
 	ctx := context.Background()
-	_, a, err := svc.CreateLabeler(ctx, "admin-1", "lab.a")
+	_, a, err := svc.CreateLabeler(ctx, "admin-1", storetest.Phone("lab.a"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, b, err := svc.CreateLabeler(ctx, "admin-1", "lab.b")
+	_, b, err := svc.CreateLabeler(ctx, "admin-1", storetest.Phone("lab.b"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestCreateLabelerOneTimePasswordShapeAndUniqueness(t *testing.T) { // scena
 func TestCreateLabelerAuditHoldsNoSecret(t *testing.T) { // scenario: The audit entry holds no secret
 	aud := &recAudit{}
 	svc, users := labelerEnv(t, aud)
-	id, otp, err := svc.CreateLabeler(context.Background(), "admin-1", "lab.sec")
+	id, otp, err := svc.CreateLabeler(context.Background(), "admin-1", storetest.Phone("lab.sec"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,14 +147,14 @@ func TestCreateLabelerAuditHoldsNoSecret(t *testing.T) { // scenario: The audit 
 func TestCreateLabelerAuditDownRefusesCreation(t *testing.T) { // scenario: Audit store down refuses the creation
 	aud := &recAudit{err: errors.New("audit down")}
 	svc, users := labelerEnv(t, aud)
-	id, otp, err := svc.CreateLabeler(context.Background(), "admin-1", "lab.down")
+	id, otp, err := svc.CreateLabeler(context.Background(), "admin-1", storetest.Phone("lab.down"))
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("err = %v, want Unavailable", err)
 	}
 	if id != "" || otp != "" {
 		t.Fatalf("id=%q otp=%q, want empty", id, otp)
 	}
-	if _, err := users.GetByUsername(context.Background(), "lab.down"); !errors.Is(err, store.ErrNotFound) {
+	if _, err := users.GetByLogin(context.Background(), storetest.Login("lab.down")); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("user must not exist, err = %v", err)
 	}
 }
@@ -163,10 +163,10 @@ func TestCreateLabelerDuplicateWritesNoNewAuditEntry(t *testing.T) { // scenario
 	aud := &recAudit{}
 	svc, users := labelerEnv(t, aud)
 	ctx := context.Background()
-	if _, err := users.Create(ctx, store.User{ID: "u1", Username: "taken", PasswordHash: "orig", Roles: []string{"buyer"}}); err != nil {
+	if _, err := users.Create(ctx, store.User{ID: "u1", Phone: storetest.Phone("taken"), PasswordHash: "orig", Roles: []string{"buyer"}}); err != nil {
 		t.Fatal(err)
 	}
-	id, otp, err := svc.CreateLabeler(ctx, "admin-1", "taken")
+	id, otp, err := svc.CreateLabeler(ctx, "admin-1", storetest.Phone("taken"))
 	if !errors.Is(err, store.ErrConflict) {
 		t.Fatalf("err = %v, want store.ErrConflict", err)
 	}
@@ -176,14 +176,14 @@ func TestCreateLabelerDuplicateWritesNoNewAuditEntry(t *testing.T) { // scenario
 	if n := len(aud.all()); n != 0 {
 		t.Fatalf("audit events = %d, want 0 for a rejected duplicate", n)
 	}
-	u, _ := users.GetByUsername(ctx, "taken")
+	u, _ := users.GetByLogin(ctx, storetest.Login("taken"))
 	if u.ID != "u1" || u.PasswordHash != "orig" || len(u.Roles) != 1 || u.Roles[0] != "buyer" {
 		t.Fatalf("existing account changed: %+v", u)
 	}
 }
 
 func TestCreateLabelerInvalidInputWritesNoAuditAndNoAccount(t *testing.T) { // scenario: Invalid input / A rejected call writes no audit entry
-	for _, name := range []string{"", "Bad Name", "ab", strings.Repeat("a", 65), "UPPER", "sp ace", "semi;colon"} {
+	for _, name := range []string{"", "Bad Name", "ab", "labeler.one", "0212345678", "no-domain@", "+1 202 555 0100"} {
 		aud := &recAudit{}
 		svc, users := labelerEnv(t, aud)
 		id, otp, err := svc.CreateLabeler(context.Background(), "admin-1", name)
@@ -196,22 +196,32 @@ func TestCreateLabelerInvalidInputWritesNoAuditAndNoAccount(t *testing.T) { // s
 		if n := len(aud.all()); n != 0 {
 			t.Fatalf("%q: audit events = %d, want 0", name, n)
 		}
-		if _, err := users.GetByUsername(context.Background(), name); !errors.Is(err, store.ErrNotFound) {
-			t.Fatalf("%q: account exists or wrong err %v", name, err)
+		if all, _, err := users.ListUsers(context.Background(), store.UserFilter{}, "", 0); err != nil || len(all) != 0 {
+			t.Fatalf("%q: accounts = %v, %v, want none", name, all, err)
 		}
 	}
 }
 
 func TestCreateLabelerBoundaryUsernameLengths(t *testing.T) { // scenario: Boundary username length
-	svc, _ := labelerEnv(t, &recAudit{})
+	svc, users := labelerEnv(t, &recAudit{})
 	ctx := context.Background()
-	for _, name := range []string{"abc", strings.Repeat("a", 64), "a.b_c-9"} {
-		if _, _, err := svc.CreateLabeler(ctx, "admin-1", name); err != nil {
-			t.Fatalf("%q: %v", name, err)
+	label := strings.Repeat("b", 59) + "."
+	address := func(n int) string {
+		domain := strings.Repeat(label, 3)
+		return strings.Repeat("a", 64) + "@" + domain + strings.Repeat("c", n-65-len(domain)-3) + ".vn"
+	}
+	for _, login := range []string{"0912 345 678", address(254)} {
+		id, _, err := svc.CreateLabeler(ctx, "admin-1", login)
+		if err != nil {
+			t.Fatalf("%d bytes: %v", len(login), err)
+		}
+		u, err := users.GetByID(ctx, id)
+		if err != nil || (u.Email != "") == u.EmailVerifiedAt.IsZero() || (u.Phone != "") == (u.Email != "") {
+			t.Fatalf("account = %+v, %v, want a number or a confirmed address", u, err)
 		}
 	}
-	if _, _, err := svc.CreateLabeler(ctx, "admin-1", strings.Repeat("a", 65)); !errors.Is(err, identity.ErrInvalidInput) {
-		t.Fatalf("65 chars: err = %v, want ErrInvalidInput", err)
+	if _, _, err := svc.CreateLabeler(ctx, "admin-1", address(255)); !errors.Is(err, identity.ErrInvalidInput) {
+		t.Fatalf("255 characters: err = %v, want ErrInvalidInput", err)
 	}
 }
 
@@ -228,7 +238,7 @@ func TestCreateLabelerDoesNotLogOneTimePassword(t *testing.T) { // scenario: The
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, otp, err := svc.CreateLabeler(context.Background(), "admin-1", "lab.log")
+	_, otp, err := svc.CreateLabeler(context.Background(), "admin-1", storetest.Phone("lab.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +253,7 @@ func TestCreateLabelerDoesNotLogOneTimePassword(t *testing.T) { // scenario: The
 func TestCreateLabelerWritesNoConsentRowsAndNoUserRegistered(t *testing.T) { // scenario: No terms or consent rows and no UserRegistered event
 	svc, users := labelerEnv(t, &recAudit{})
 	svc.WithLegalVersions([]string{"2026-11"}, []string{"2026-11"})
-	id, _, err := svc.CreateLabeler(context.Background(), "admin-1", "lab.quiet")
+	id, _, err := svc.CreateLabeler(context.Background(), "admin-1", storetest.Phone("lab.quiet"))
 	if err != nil {
 		t.Fatal(err)
 	}

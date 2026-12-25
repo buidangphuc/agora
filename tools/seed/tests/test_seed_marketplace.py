@@ -45,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         method = self.path.rsplit("/", 1)[-1]
         user = self.headers.get("Authorization", "").removeprefix("bearer token-")
         if method == "Login":
-            return self.reply({"token": f"token-{request['username']}"})
+            return self.reply({"token": f"token-{request['identifier']}"})
         if method == "GetVerificationStatus":
             state = "VERIFIED" if user in self.server.verified else "NOT_SUBMITTED"
             return self.reply({"status": f"VERIFICATION_STATUS_{state}"})
@@ -87,7 +87,7 @@ def seed(platform, per_shop):
         "GATEWAY_URL": url,
         "KYC_S3_ENDPOINT": url,
         "PER_SHOP": str(per_shop),
-        "ADMIN_USERNAME": "admin",
+        "ADMIN_EMAIL": "admin",
     }
     try:
         return subprocess.run(["bash", str(SEED)], env=env, capture_output=True, text=True, timeout=120, check=False)
@@ -100,7 +100,7 @@ def test_marketplace_seed_leaves_the_demo_shops_verified():
     platform = Platform()
     result = seed(platform, 1)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert platform.verified == {"shop_thanhly", "shop_dienmay", "shop_thoitrang"}, result.stdout
+    assert platform.verified == {"0900000131", "0900000132", "0900000133"}, result.stdout
 
 
 def test_marketplace_seed_leaves_no_listing_waiting_for_review():

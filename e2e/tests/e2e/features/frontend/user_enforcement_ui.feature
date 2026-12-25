@@ -8,7 +8,7 @@ Feature: Admin users page in the browser (frontend-user-enforcement)
     Given a freshly registered buyer for the users page
     And an admin is logged in
     When the admin opens the users page
-    And the admin searches for that buyer's username
+    And the admin searches for that buyer's phone number
     And the admin submits "Cấm" with reason "abuse" and no end time
     Then the buyer's row reads "Cấm"
     And the gateway reports the buyer as "banned"

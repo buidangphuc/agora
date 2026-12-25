@@ -96,7 +96,7 @@ func newRefreshEnv(t *testing.T) *refreshEnv {
 		clock: &fakeClock{t: t0},
 	}
 	e.svc = newSvc(t, e.users, e.sess).WithClock(e.clock.Now)
-	res, err := e.svc.Register(context.Background(), "alice", "password123", "buyer")
+	res, err := e.svc.RegisterAccount(context.Background(), identity.NewAccount{Phone: storetest.Phone("alice"), Password: "password123", Role: "buyer", DisplayName: "Alice"})
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -212,7 +212,7 @@ func near(got, want time.Time) bool {
 
 func TestLoginIssuesRefreshToken(t *testing.T) { // scenario: Login returns a refresh token
 	e := newRefreshEnv(t)
-	res, err := e.svc.Login(context.Background(), "alice", "password123")
+	res, err := e.svc.Login(context.Background(), storetest.Phone("alice"), "password123")
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -250,7 +250,7 @@ func TestRegisterIssuesRefreshToken(t *testing.T) { // scenario: Register return
 
 func TestFailedLoginCreatesNoSession(t *testing.T) { // scenario: Failed login issues nothing
 	e := newRefreshEnv(t)
-	if _, err := e.svc.Login(context.Background(), "alice", "wrong-password"); !errors.Is(err, identity.ErrInvalidCredentials) {
+	if _, err := e.svc.Login(context.Background(), storetest.Phone("alice"), "wrong-password"); !errors.Is(err, identity.ErrInvalidCredentials) {
 		t.Fatalf("want ErrInvalidCredentials, got %v", err)
 	}
 	items, _ := e.sess.ListSessions(context.Background(), e.uid)
@@ -278,7 +278,7 @@ func TestRefreshRotatesAndKeepsSid(t *testing.T) { // scenario: Successful rotat
 	if !res.RefreshExpiresAt.Equal(e.clock.Now().Add(30 * 24 * time.Hour)) {
 		t.Fatalf("refresh_expires_at = %v", res.RefreshExpiresAt)
 	}
-	if res.UserID != e.uid || res.Username != "alice" || res.Type != "user" {
+	if res.UserID != e.uid || res.DisplayName != "Alice" || res.Type != "user" {
 		t.Fatalf("identity wrong: %+v", res)
 	}
 	s := e.sessionRow(t.Context(), t, e.uid)
@@ -339,7 +339,7 @@ func TestRefreshRederivesScopes(t *testing.T) { // scenario: Scopes follow curre
 
 func TestRefreshBindsToOwningSession(t *testing.T) { // scenario: A token resolves only to its owning session
 	e := newRefreshEnv(t)
-	b, err := e.svc.Register(context.Background(), "bob", "password123", "seller")
+	b, err := e.svc.Register(context.Background(), storetest.Phone("bob"), "password123", "seller")
 	if err != nil {
 		t.Fatal(err)
 	}

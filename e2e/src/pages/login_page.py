@@ -1,4 +1,4 @@
-"""Login page (`/login`). Form fields `#username`, `#password`; submit "Đăng nhập"."""
+"""Login page (`/login`). Form fields `#identifier`, `#password`; submit "Đăng nhập"."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ class LoginPage(BasePage):
     name = "login"
 
     @property
-    def username_input(self) -> Locator:
-        return self.page.locator("#username")
+    def identifier_input(self) -> Locator:
+        return self.page.locator("#identifier")
 
     @property
     def password_input(self) -> Locator:
@@ -39,12 +39,12 @@ class LoginPage(BasePage):
         return self.page.get_by_role("alert").filter(has_text="không chính xác")
 
     def is_displayed(self) -> bool:
-        return self.username_input.is_visible()
+        return self.identifier_input.is_visible()
 
     def login(self, username: str, password: str) -> None:
         wait_streamed(self.page)
         # Wait for hydration: a fill or submit before it is lost or posts natively.
         self.wait_until_interactive(self.submit_button)
-        self.username_input.fill(username)
+        self.identifier_input.fill(username)
         self.password_input.fill(password)
         self.submit_button.click()

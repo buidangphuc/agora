@@ -1,9 +1,9 @@
 import json
 import os
 import re
+import secrets
 import struct
 import time
-import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
@@ -44,9 +44,8 @@ def _gateway_post(client: httpx.Client, step: str, path: str, **kwargs) -> httpx
 
 
 def register_buyer(client: httpx.Client) -> str:
-    username = f"exp_buyer_{uuid.uuid4().hex[:10]}"
     body = {
-        "username": username,
+        "phone": f"09{secrets.randbelow(10**8):08d}",
         "password": TEST_PASSWORD,
         "role": "buyer",
         "termsVersion": os.environ.get("E2E_LEGAL_TERMS_VERSION", "2026-11"),

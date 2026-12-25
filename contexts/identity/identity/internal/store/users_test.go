@@ -16,7 +16,7 @@ func TestInMemoryUserRepository(t *testing.T) {
 	// 1. Create user
 	u := store.User{
 		ID:           "u123",
-		Username:     "test_repo_user",
+		Phone:        storetest.Phone("test_repo_user"),
 		PasswordHash: "oldhash",
 		Roles:        []string{"buyer"},
 	}
@@ -35,9 +35,9 @@ func TestInMemoryUserRepository(t *testing.T) {
 	}
 
 	// 3. GetByUsername
-	byName, err := repo.GetByUsername(ctx, "test_repo_user")
+	byName, err := repo.GetByLogin(ctx, storetest.Login("test_repo_user"))
 	if err != nil {
-		t.Fatalf("unexpected error get by username: %v", err)
+		t.Fatalf("unexpected error get by login: %v", err)
 	}
 	if byName.ID != "u123" {
 		t.Errorf("expected u123, got %s", byName.ID)
@@ -48,8 +48,8 @@ func TestInMemoryUserRepository(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error get by id: %v", err)
 	}
-	if byID.Username != "test_repo_user" {
-		t.Errorf("expected test_repo_user, got %s", byID.Username)
+	if byID.Phone != storetest.Phone("test_repo_user") {
+		t.Errorf("phone = %s", byID.Phone)
 	}
 
 	// 5. UpdatePassword

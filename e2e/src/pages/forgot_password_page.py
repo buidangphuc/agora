@@ -1,4 +1,4 @@
-"""Page that asks for a reset link (`/forgot-password`). Field `#username`.
+"""Page that asks for a reset link (`/forgot-password`). Field `#identifier`.
 
 It shows one confirmation whether or not the account exists.
 """
@@ -16,8 +16,8 @@ class ForgotPasswordPage(BasePage):
     name = "forgot password"
 
     @property
-    def username_input(self) -> Locator:
-        return self.page.locator("#username")
+    def identifier_input(self) -> Locator:
+        return self.page.locator("#identifier")
 
     @property
     def submit_button(self) -> Locator:
@@ -29,8 +29,8 @@ class ForgotPasswordPage(BasePage):
 
     def request_link(self, username: str) -> None:
         self.wait_until_interactive(self.submit_button)
-        self.username_input.fill(username)
+        self.identifier_input.fill(username)
         self.submit_button.click()
 
     def is_displayed(self) -> bool:
-        return self.username_input.is_visible()
+        return self.identifier_input.is_visible()

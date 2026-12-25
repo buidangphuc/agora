@@ -3,6 +3,7 @@ package identity_test
 import (
 	"context"
 	"errors"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
 	"time"
 
@@ -58,12 +59,12 @@ func TestChangePasswordThatCheckedAReplacedPasswordIsRefused_Postgres(t *testing
 	pool := identityPool(t)
 	users, sessions := store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool)
 	owner := newSvc(t, users, sessions)
-	registered, err := owner.Register(ctx, "alice", "old-password", "buyer")
+	registered, err := owner.Register(ctx, storetest.Phone("alice"), "old-password", "buyer")
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
 	kept, _ := tokenPayload(t, registered.Token)["sid"].(string)
-	stolen, err := owner.Login(ctx, "alice", "old-password")
+	stolen, err := owner.Login(ctx, storetest.Phone("alice"), "old-password")
 	if err != nil {
 		t.Fatalf("second session: %v", err)
 	}
@@ -78,7 +79,7 @@ func TestChangePasswordThatCheckedAReplacedPasswordIsRefused_Postgres(t *testing
 		t.Errorf("change with the replaced password = %v, want ErrPasswordMismatch", err)
 	}
 
-	if _, err := owner.Login(ctx, "alice", "owner-password"); err != nil {
+	if _, err := owner.Login(ctx, storetest.Phone("alice"), "owner-password"); err != nil {
 		t.Errorf("login with the owner's new password: %v", err)
 	}
 	var live bool
@@ -94,7 +95,7 @@ func TestChangePasswordOfAnAccountErasedMeanwhileStoresNoHash_Postgres(t *testin
 	ctx := context.Background()
 	pool := identityPool(t)
 	users, sessions := store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool)
-	registered, err := newSvc(t, users, sessions).Register(ctx, "alice", "old-password", "buyer")
+	registered, err := newSvc(t, users, sessions).Register(ctx, storetest.Phone("alice"), "old-password", "buyer")
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

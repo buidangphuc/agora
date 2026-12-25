@@ -36,7 +36,7 @@ except ImportError:
 
 DEFAULT_GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://localhost:8080")
 DEFAULT_PASSWORD = "pass123"
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@agora.test")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin-dev-password-123")
 
 CATEGORIES = [
@@ -51,6 +51,7 @@ SELLERS_DATA = [
     {
         "id": "seller-dmx",
         "username": "dien_may_xanh",
+        "phone": "0900000101",
         "shop_name": "Điện Máy Xanh Official Store",
         "email": "dienmayxanh@official.vn",
         "category": "cat-appliances",
@@ -59,6 +60,7 @@ SELLERS_DATA = [
     {
         "id": "seller-coolmate",
         "username": "coolmate_official",
+        "phone": "0900000102",
         "shop_name": "Coolmate Official Store",
         "email": "support@coolmate.me",
         "category": "cat-fashion",
@@ -67,6 +69,7 @@ SELLERS_DATA = [
     {
         "id": "seller-anker",
         "username": "anker_flagship",
+        "phone": "0900000103",
         "shop_name": "Anker Flagship Store VN",
         "email": "anker.flagship@anker.vn",
         "category": "cat-electronics",
@@ -75,6 +78,7 @@ SELLERS_DATA = [
     {
         "id": "seller-locknlock",
         "username": "locknlock_vietnam",
+        "phone": "0900000104",
         "shop_name": "Lock&Lock Vietnam Official",
         "email": "cs@locknlock.vn",
         "category": "cat-home",
@@ -83,6 +87,7 @@ SELLERS_DATA = [
     {
         "id": "seller-nike",
         "username": "nike_vietnam_store",
+        "phone": "0900000105",
         "shop_name": "Nike Vietnam Store",
         "email": "contact@nike.vn",
         "category": "cat-sports",
@@ -1181,12 +1186,13 @@ class MarketplaceSeeder:
         print(f"⚠️ Gateway at {self.client.base_url} is not currently responding. Running in standalone / mock seed mode.")
         return False
 
-    def auth_user(self, username: str, role: str) -> Tuple[Optional[str], Optional[str]]:
+    def auth_user(self, username: str, phone: str, name: str, role: str) -> Tuple[Optional[str], Optional[str]]:
         # 1. Register
         self.client.post(
             "/platform.identity.v1.AuthService/Register",
             {
-                "username": username,
+                "phone": phone,
+                "displayName": name,
                 "password": DEFAULT_PASSWORD,
                 "role": role,
                 "termsVersion": os.getenv("LEGAL_TERMS_VERSION", "2026-11"),
@@ -1196,7 +1202,7 @@ class MarketplaceSeeder:
         # 2. Login
         code, res = self.client.post(
             "/platform.identity.v1.AuthService/Login",
-            {"username": username, "password": DEFAULT_PASSWORD},
+            {"identifier": phone, "password": DEFAULT_PASSWORD},
         )
         token = None
         user_id = None
@@ -1219,12 +1225,12 @@ class MarketplaceSeeder:
     def seed_sellers(self):
         print("\n🏪 [1/6] Seeding 5 Realistic Seller Shops & Submitting KYC Verification...")
         for s in SELLERS_DATA:
-            token, uid = self.auth_user(s["username"], "seller")
+            token, uid = self.auth_user(s["username"], s["phone"], s["shop_name"], "seller")
             self.seller_tokens[s["username"]] = token
             self.seller_user_ids[s["username"]] = uid
 
             self.verify_seller(s["username"], token, s["kyc"]["doc_type"])
-            print(f"  ✓ Seller: {s['shop_name']} (@{s['username']}) - KYC verified [{s['kyc']['doc_type']}]")
+            print(f"  ✓ Seller: {s['shop_name']} ({s['phone']}) - KYC verified [{s['kyc']['doc_type']}]")
 
     def verify_seller(self, username: str, token: str, doc_type: str):
         svc = "/platform.verification.v1.VerificationService"
@@ -1260,7 +1266,7 @@ class MarketplaceSeeder:
             return
         code, admin_res = self.client.post(
             "/platform.identity.v1.AuthService/Login",
-            {"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+            {"identifier": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
         )
         admin_token = admin_res.get("result", admin_res).get("token") if isinstance(admin_res, dict) else None
         self.client.post(f"{svc}/ReviewKyc", {"id": sub_id, "decision": "approve"}, token=admin_token)
@@ -1268,7 +1274,7 @@ class MarketplaceSeeder:
     def seed_buyers(self):
         print("\n👤 [2/6] Seeding 10 Buyer Accounts with Authentic Shipping Addresses...")
         for b in BUYERS_DATA:
-            token, uid = self.auth_user(b["username"], "buyer")
+            token, uid = self.auth_user(b["username"], b["phone"], b["name"], "buyer")
             self.buyer_tokens[b["username"]] = token
             self.buyer_user_ids[b["username"]] = uid
 
@@ -1287,7 +1293,7 @@ class MarketplaceSeeder:
                 addr_payload,
                 token=token,
             )
-            print(f"  ✓ Buyer: {b['name']} (@{b['username']}) - {b['street']}, {b['district']}, {b['city']}")
+            print(f"  ✓ Buyer: {b['name']} ({b['phone']}) - {b['street']}, {b['district']}, {b['city']}")
 
     def seed_products(self):
         print(f"\n📦 [3/6] Seeding {len(PRODUCTS_CATALOG)} High-Quality Products Across 5 Categories...")

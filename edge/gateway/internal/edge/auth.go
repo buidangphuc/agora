@@ -224,6 +224,26 @@ func (f *AuthForwarder) ResendEmailVerification(
 	return connect.NewResponse(out), nil
 }
 
+func (f *AuthForwarder) UpdateMyProfile(
+	ctx context.Context,
+	req *connect.Request[identityv1.UpdateMyProfileRequest],
+) (*connect.Response[identityv1.UpdateMyProfileResponse], error) {
+	p, ok := principalFrom(ctx)
+	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	var out *identityv1.UpdateMyProfileResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.UpdateMyProfile(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *AuthForwarder) ConfirmEmail(
 	ctx context.Context,
 	req *connect.Request[identityv1.ConfirmEmailRequest],

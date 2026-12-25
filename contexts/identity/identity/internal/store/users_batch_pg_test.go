@@ -15,7 +15,7 @@ func TestGetByIDs_Postgres(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM users WHERE id IN ('u-batch-1','u-batch-2')`); err != nil {
 		t.Fatalf("reset: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id, display_name, password_hash) VALUES
 		('u-batch-1','batch-one','x'), ('u-batch-2','batch-two','x')`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
@@ -25,7 +25,7 @@ func TestGetByIDs_Postgres(t *testing.T) {
 	}
 	names := map[string]string{}
 	for _, u := range got {
-		names[u.ID] = u.Username
+		names[u.ID] = u.DisplayName
 		if u.PasswordHash != "" {
 			t.Fatalf("password hash must not be loaded")
 		}
