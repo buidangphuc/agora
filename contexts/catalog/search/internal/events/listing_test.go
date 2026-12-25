@@ -21,16 +21,14 @@ import (
 )
 
 type mockIndex struct {
-	lastUpsertDoc  index.ListingDoc
-	lastPartialDoc map[string]interface{}
-	lastPartialID  string
-	lastDeleteID   string
-	lastDeleteVer  int64
-	deletes        int
-	stockCalls     []stockCall
-	salesCalls     []salesCall
-	ratingCalls    []ratingCall
-	updateErr      error
+	lastUpsertDoc index.ListingDoc
+	lastDeleteID  string
+	lastDeleteVer int64
+	deletes       int
+	stockCalls    []stockCall
+	salesCalls    []salesCall
+	ratingCalls   []ratingCall
+	updateErr     error
 }
 
 type salesCall struct {
@@ -78,12 +76,6 @@ func (m *mockIndex) Ping(context.Context) error          { return nil }
 func (m *mockIndex) EnsureIndex(_ context.Context) error { return nil }
 func (m *mockIndex) Upsert(_ context.Context, doc index.ListingDoc) error {
 	m.lastUpsertDoc = doc
-	return nil
-}
-
-func (m *mockIndex) PartialUpdate(_ context.Context, id string, partialDoc map[string]interface{}) error {
-	m.lastPartialID = id
-	m.lastPartialDoc = partialDoc
 	return nil
 }
 

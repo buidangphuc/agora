@@ -42,10 +42,6 @@ func (f *tapeIndex) Upsert(_ context.Context, doc index.ListingDoc) error {
 	return f.note("upsert", doc)
 }
 
-func (f *tapeIndex) PartialUpdate(_ context.Context, id string, fields map[string]interface{}) error {
-	return f.note("partial", id, fields)
-}
-
 func (f *tapeIndex) Delete(_ context.Context, id string, version int64) error {
 	return f.note("delete", id, version)
 }

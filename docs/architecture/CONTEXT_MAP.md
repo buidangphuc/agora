@@ -91,8 +91,6 @@ Two facts follow:
 One side is missing for these event types:
 
 - `UserRoleGranted`, `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
-- `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
-  handled and have no producer.
 
 ## Relationships
 

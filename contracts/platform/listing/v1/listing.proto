@@ -533,35 +533,10 @@ enum ChangeType {
   CHANGE_TYPE_DELETED = 3;
 }
 
-// ListingChanged is the monolithic domain event emitted on write (kept for backward compatibility).
+// ListingChanged is emitted on every write of a listing except a stock reservation.
 message ListingChanged {
   Listing listing = 1;
   ChangeType change_type = 2;
-}
-
-// ListingBaseInfoChanged is emitted when core metadata changes (title, description, category, images).
-message ListingBaseInfoChanged {
-  string listing_id = 1;
-  string title = 2;
-  string description = 3;
-  string category_id = 4;
-  repeated string image_keys = 5;
-  string seller_id = 6;
-  ListingStatus status = 7;
-  ChangeType change_type = 8;
-}
-
-// ListingPricingChanged is emitted when base price or promotional/discount pricing values change.
-// Promotion team triggers campaign values (flash sale, seasonal discounts, coupons), domain holds the pricing values.
-message ListingPricingChanged {
-  string listing_id = 1;
-  int64 original_price = 2; // Giá niêm yết gốc
-  int64 promotional_price = 3; // Giá sau khi áp dụng khuyến mãi / flash sale (nếu có)
-  string currency = 4;
-  int32 discount_rate = 5; // % giảm giá, ví dụ: 25 (%)
-  bool is_on_sale = 6; // true nếu đang trong đợt sale / giảm giá
-  string promotion_type = 7; // e.g. "FLASH_SALE", "MEGA_SALE", "DIRECT_DISCOUNT"
-  string campaign_id = 8; // ID chiến dịch do Promotion Team cấp
 }
 
 // ListingStockChanged is emitted when inventory levels change (purchases, reservations, restock).
@@ -570,11 +545,3 @@ message ListingStockChanged {
   int32 stock = 2;
   repeated Variant variants = 3;
 }
-
-// ListingStatusChanged is emitted when publication/moderation status changes.
-message ListingStatusChanged {
-  string listing_id = 1;
-  ListingStatus status = 2;
-}
-
-

@@ -100,7 +100,7 @@ principal `service-search`, scope `ai.classify`, 2 s deadline; required). The qu
 
 | Direction | Topic | Type | Key |
 |---|---|---|---|
-| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `search.indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
+| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `search.indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingStockChanged`; other types are ignored | not used by the handler |
 | Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
 | Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
 | Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `search.erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
@@ -119,10 +119,9 @@ Handling (`internal/events/listing.go`):
   search never returns; the listing upsert merges its values and clears `pending_at`. An event not newer than a
   tombstone is ignored; a newer one is kept on the tombstone as pending. The sweep also deletes documents with no
   `status` and a `pending_at` older than `TOMBSTONE_TTL`, never a document that has a `status`.
-- Deletes (`ListingChanged` / `ListingBaseInfoChanged` DELETED, `ListingStatusChanged` REJECTED)
-  write a tombstone `{id, status: deleted, version, tombstoned_at}`. A `ListingChanged` at or
+- Deletes (`ListingChanged` DELETED) write a tombstone `{id, status: deleted, version, tombstoned_at}`. A `ListingChanged` at or
   before the tombstone's version (or with no `occurred_at`) is ignored; a newer one replaces it.
-  Partial and stock updates never touch a tombstone. `status=deleted` is hidden by the
+  Stock updates never touch a tombstone. `status=deleted` is hidden by the
   published-only default and rejected as a filter.
 - `ListingChanged`: upsert, or delete when `CHANGE_TYPE_DELETED`. Title and description are
   embedded synchronously; on embed failure the document is indexed with `vector_pending=true`.
@@ -144,10 +143,6 @@ Handling (`internal/events/listing.go`):
   decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
   `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
   without `changed_at`.
-- `ListingBaseInfoChanged`: partial update of title, description, category, seller, status, and
-  re-embed; delete on `CHANGE_TYPE_DELETED`.
-- `ListingPricingChanged`: partial update of `price` (promotional price if on sale) and `currency`.
-- `ListingStatusChanged`: delete on `REJECTED`, otherwise partial update of `status`.
 - Offsets are committed only after a record is handled or parked. Each consumer polls one record
   at a time and retries it with exponential backoff (100 ms base, 30 s cap) for at most 25 s
   from its first failure (`RetryBudget` of `packages/go`), then the DLQ. If the DLQ write fails the
