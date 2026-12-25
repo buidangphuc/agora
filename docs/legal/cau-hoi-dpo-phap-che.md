@@ -461,9 +461,9 @@ Ngoài ra:
 
 Phần thưởng có dấu hiệu bất thường (xem DL-13) bị giữ lại. Quản trị viên xem mã tài khoản của người mời và người được mời, đơn hàng, shop, giá trị đơn và dấu hiệu, rồi quyết định trả hoặc hủy và có thể viết ghi chú.
 
-Mã mời cũng đi kèm thông tin đăng ký gửi giữa các phần của hệ thống. Có giới hạn: chỉ tính khi nhập mã trong 7 ngày đầu, tối đa 5 thưởng mỗi ngày và 50 thưởng cho cả đời tài khoản. Sau khi một trong hai người xóa tài khoản, quan hệ mời và phần thưởng vẫn còn.
+Mã mời cũng đi kèm thông tin đăng ký gửi giữa các phần của hệ thống. Có giới hạn: chỉ tính khi nhập mã trong 7 ngày đầu, tối đa 5 thưởng mỗi ngày và 50 thưởng cho cả đời tài khoản. Sau khi một trong hai người xóa tài khoản, quan hệ mời và phần thưởng vẫn còn. Link mời của người đã xóa cũng còn, kèm mã mời, dù mã không dùng được nữa; qua quan hệ mời, mã này vẫn dẫn về mã tài khoản cũ.
 
-**Câu hỏi:** Căn cứ nào cho phép lưu các dữ liệu này để chống gian lận? Người mời thấy số người đã mời và từng khoản thưởng, không thấy tên, nhưng có thể đoán ra ai đã mua hàng. Có phải báo trước cho người được mời không?
+**Câu hỏi:** Căn cứ nào cho phép lưu các dữ liệu này để chống gian lận? Người mời thấy số người đã mời và từng khoản thưởng, không thấy tên, nhưng có thể đoán ra ai đã mua hàng. Có phải báo trước cho người được mời không? Link mời của người đã xóa tài khoản có phải xóa không?
 
 **Lựa chọn:** (a) giữ và nêu rõ trong Chính sách bảo mật; (b) như (a) và thêm một câu ngay trên màn hình đăng ký có mã mời; (c) chỉ giữ đến khi thưởng được trả, khi đó giới hạn trọn đời khó áp dụng.
 

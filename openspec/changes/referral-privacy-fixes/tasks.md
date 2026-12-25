@@ -6,7 +6,7 @@
 ## 2. Fix
 
 - [x] 2.1 Red test: shop links of other people after the erasure of the seller
-- [ ] 2.2 Delete them in the erasure, README, `FEATURES.yaml`
+- [x] 2.2 Delete them in the erasure, README, `FEATURES.yaml`
 
 ## 3. Common run
 
