@@ -135,7 +135,7 @@ func rawObj(t *testing.T, doc map[string]json.RawMessage, key string) map[string
 // Scenario: E1 Export lists every identity-held record of the caller
 func TestExportMyDataListsAllRecords(t *testing.T) {
 	e := baseExport("u-1")
-	e.Addresses = []store.Address{{ID: "a-1", UserID: "u-1", City: "Hanoi"}, {ID: "a-2", UserID: "u-1", City: "Hue"}}
+	e.Addresses = []store.Address{{ID: "a-1", UserID: "u-1", Province: 79, WardCode: "26740"}, {ID: "a-2", UserID: "u-1", Province: 79, WardCode: "26740"}}
 	e.Sessions = []store.Session{{ID: "s-1", CreatedAt: exportT0}, {ID: "s-2", CreatedAt: exportT0}, {ID: "s-3", CreatedAt: exportT0}}
 	e.LoginHistory = loginEvents(5, 10)
 	for i := 0; i < 4; i++ {
@@ -153,6 +153,9 @@ func TestExportMyDataListsAllRecords(t *testing.T) {
 	}
 	if got := rawObj(t, doc, "account")["user_id"]; got != "u-1" {
 		t.Errorf("account.user_id = %v", got)
+	}
+	if a := rawArr(t, doc, "addresses")[0]; a["province_code"] != "79" || a["province"] != "Hồ Chí Minh" || a["ward_code"] != "26740" || a["ward"] != "Phường Sài Gòn" {
+		t.Errorf("address = %v, want codes and names of its units", a)
 	}
 	var ver int
 	if err := json.Unmarshal(doc["schema_version"], &ver); err != nil || ver != 1 {

@@ -10,7 +10,7 @@ import (
 )
 
 func drawQuoteInput(t *rapid.T, maxSubtotal int64) quoteInput {
-	in := quoteInput{city: quoteCity}
+	in := quoteInput{province: quoteProvince}
 	var total int64
 	for i := range rapid.IntRange(1, 20).Draw(t, "shops") {
 		subtotal := rapid.Int64Range(0, maxSubtotal).Draw(t, "subtotal")

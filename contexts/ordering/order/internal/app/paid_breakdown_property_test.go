@@ -102,8 +102,8 @@ func (c *shopCart) placeOrders(t *rapid.T) []store.Order {
 	for _, l := range c.lines {
 		shops = append(shops, &orderv1.ShopVoucher{SellerId: l.SellerID, Code: l.SellerID})
 	}
-	city := rapid.SampledFrom([]string{"Hà Nội", "Đà Nẵng"}).Draw(t, "city")
-	placed, err := svc.CreateOrdersFromCart(context.Background(), "buyer", store.Address{City: city}, nil, 2, "", order.WithVouchers(shops, "PLATFORM"))
+	province := rapid.SampledFrom([]int32{1, 48}).Draw(t, "province")
+	placed, err := svc.CreateOrdersFromCart(context.Background(), "buyer", store.Address{Province: province}, nil, 2, "", order.WithVouchers(shops, "PLATFORM"))
 	if err != nil {
 		t.Fatal(err)
 	}

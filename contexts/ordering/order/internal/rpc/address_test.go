@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -36,11 +37,11 @@ func (f *fakeAddrClient) ListAddresses(_ context.Context, _ *identityv1.ListAddr
 }
 
 func addrA() *identityv1.Address {
-	return &identityv1.Address{Id: "addr_A", UserId: "buyer_1", RecipientName: "An", Phone: "0900000001", Street: "1 A St", Ward: "W1", District: "D1", City: "Hà Nội", IsDefault: true}
+	return &identityv1.Address{Id: "addr_A", UserId: "buyer_1", RecipientName: "An", Phone: "0900000001", Street: "1 A St", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", ProvinceName: "Hà Nội", WardName: "Phường Ba Đình", IsDefault: true}
 }
 
 func addrB() *identityv1.Address {
-	return &identityv1.Address{Id: "addr_B", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Ward: "W2", District: "D2", City: "Đà Nẵng"}
+	return &identityv1.Address{Id: "addr_B", UserId: "buyer_1", RecipientName: "Binh", Phone: "0900000002", Street: "2 B St", Province: identityv1.Province_PROVINCE_DA_NANG, WardCode: "20242", ProvinceName: "Đà Nẵng", WardName: "Phường Hải Châu"}
 }
 
 func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient) (*rpc.OrderHandler, *upstreamtest.Domain, store.CartRepository, *fake.InMemoryOrderRepository) {
@@ -126,12 +127,16 @@ func TestCreateOrderNoDefaultAddressRefused(t *testing.T) {
 	assertRefusedNothingReserved(t, err, codes.FailedPrecondition, "address not found", domain, carts, orders)
 }
 
-func TestCreateOrderEmptyCityAddressRefused(t *testing.T) {
+func TestCreateOrderAddressWithoutUnitsRefused(t *testing.T) {
 	// Scenario: Address and ETA: An address with an empty city is refused
-	for name, city := range map[string]string{"empty": "", "blank": "   "} {
+	for name, clear := range map[string]func(*identityv1.Address){
+		"no province":      func(a *identityv1.Address) { a.Province = 0 },
+		"unknown province": func(a *identityv1.Address) { a.Province = 2 },
+		"no ward":          func(a *identityv1.Address) { a.WardCode = "" },
+	} {
 		t.Run(name, func(t *testing.T) {
 			a := addrA()
-			a.City = city
+			clear(a)
 			h, domain, carts, orders := addressCheckout(t, &fakeAddrClient{addrs: []*identityv1.Address{a}})
 			_, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{})
 			assertRefusedNothingReserved(t, err, codes.FailedPrecondition, "address not found", domain, carts, orders)
@@ -160,7 +165,7 @@ func TestCreateOrderNonUserNoAddressLookup(t *testing.T) {
 }
 
 func confirmedOf(a *identityv1.Address) *identityv1.Address {
-	return &identityv1.Address{Id: a.GetId(), UserId: a.GetUserId(), RecipientName: a.GetRecipientName(), Phone: a.GetPhone(), Street: a.GetStreet(), Ward: a.GetWard(), District: a.GetDistrict(), City: a.GetCity(), IsDefault: a.GetIsDefault()}
+	return &identityv1.Address{Id: a.GetId(), UserId: a.GetUserId(), RecipientName: a.GetRecipientName(), Phone: a.GetPhone(), Street: a.GetStreet(), Province: a.GetProvince(), WardCode: a.GetWardCode(), IsDefault: a.GetIsDefault()}
 }
 
 func TestCreateOrderConfirmedAddressMatches(t *testing.T) {
@@ -170,8 +175,8 @@ func TestCreateOrderConfirmedAddressMatches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := resp.GetOrders()[0].GetShippingAddress(); got.GetId() != "addr_B" || got.GetStreet() != "2 B St" {
-		t.Fatalf("want address B snapshot, got %v", got)
+	if got := resp.GetOrders()[0].GetShippingAddress(); !proto.Equal(got, addrB()) {
+		t.Fatalf("want address B snapshot with codes and names, got %v", got)
 	}
 }
 
@@ -179,7 +184,7 @@ func TestCreateOrderEditedAddressRefused(t *testing.T) {
 	// Scenario: Address and ETA: An address edited after confirm is refused
 	h, domain, carts, orders := addressCheckout(t, &fakeAddrClient{addrs: []*identityv1.Address{addrA(), addrB()}})
 	c := confirmedOf(addrB())
-	c.City = "Hà Nội"
+	c.Province = identityv1.Province_PROVINCE_HA_NOI
 	_, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{AddressId: "addr_B", ConfirmedAddress: c})
 	assertRefusedNothingReserved(t, err, codes.FailedPrecondition, "address changed", domain, carts, orders)
 }
@@ -190,9 +195,8 @@ func TestCreateOrderEachAddressFieldChangeRefused(t *testing.T) {
 		"recipient_name": func(a *identityv1.Address) { a.RecipientName += "x" },
 		"phone":          func(a *identityv1.Address) { a.Phone += "1" },
 		"street":         func(a *identityv1.Address) { a.Street += "x" },
-		"ward":           func(a *identityv1.Address) { a.Ward += "x" },
-		"district":       func(a *identityv1.Address) { a.District += "x" },
-		"city":           func(a *identityv1.Address) { a.City += "x" },
+		"province":       func(a *identityv1.Address) { a.Province = identityv1.Province_PROVINCE_HUE },
+		"ward_code":      func(a *identityv1.Address) { a.WardCode = "20257" },
 	}
 	for name, mut := range mutators {
 		t.Run(name, func(t *testing.T) {
@@ -211,6 +215,7 @@ func TestCreateOrderConfirmedAddressIgnoresMetadata(t *testing.T) {
 	c := confirmedOf(addrB())
 	c.IsDefault = true
 	c.UserId = ""
+	c.ProvinceName, c.WardName = "Da Nang", ""
 	if _, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{AddressId: "addr_B", ConfirmedAddress: c}); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +246,7 @@ func TestCreateOrderAddressRefusalLogsIDOnly(t *testing.T) {
 	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil)
 	h := newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA(), addrB()}}, logger)
 	c := confirmedOf(addrB())
-	c.City = "Hà Nội"
+	c.Province = identityv1.Province_PROVINCE_HA_NOI
 	_, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{AddressId: "addr_B", ConfirmedAddress: c})
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("want FailedPrecondition, got %v", err)

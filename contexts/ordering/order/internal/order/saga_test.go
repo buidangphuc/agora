@@ -202,7 +202,7 @@ func (c *fakeCartRepo) RemoveItems(_ context.Context, _ string, ids []string) er
 	return c.removeErr
 }
 
-func addr() store.Address { return store.Address{City: "Hà Nội"} }
+func addr() store.Address { return store.Address{Province: 1, WardCode: "00004"} }
 
 // the listing service reports insufficient stock as Success=false with no transport error; checkout
 // must treat that as a failed hold, not create an order that oversells the listing.

@@ -297,7 +297,7 @@ func TestCheckoutContract_QuoteIsDocumentedAsBuyerOnly(t *testing.T) {
 func addressVals() map[string]any {
 	return map[string]any{
 		"id": "a-1", "user_id": "u-1", "recipient_name": "Nguyen Van A", "phone": "0900000000",
-		"street": "1 Le Loi", "ward": "Ben Nghe", "district": "1", "city": "HCM", "is_default": true,
+		"street": "1 Le Loi", "province": "PROVINCE_HO_CHI_MINH", "ward_code": "26740", "ward_name": "Phường Sài Gòn", "province_name": "Hồ Chí Minh", "is_default": true,
 	}
 }
 
@@ -428,7 +428,7 @@ func TestCheckoutContract_AddressFailuresAreDocumentedAsFailClosed(t *testing.T)
 	)
 	if err := checkNorm(all, ok, "empty address_id means the default address", "FAILED_PRECONDITION",
 		`"address not found"`, "no first-address fallback", `"address changed"`,
-		"recipient_name", "phone", "street", "ward", "district", "city",
+		"recipient_name", "phone", "street", "province", "ward_code",
 		"UNAVAILABLE", "nothing is reserved"); err != nil {
 		t.Error(err)
 	}
@@ -457,6 +457,16 @@ func TestCheckoutContract_ShippingResponseFieldsAreFixed(t *testing.T) {
 	c, ok := msgFieldComment(t, f, "CalculateShippingFeeResponse", "estimated_delivery_at")
 	if err := checkNorm(c, ok, "now + estimated_delivery_days"); err != nil {
 		t.Error(err)
+	}
+}
+
+// Scenario: Checkout contract: The fee request has a province and no city
+func TestShippingFeeRequestNamesAProvince(t *testing.T) {
+	f := loadCheckoutSet(t).file(t, orderFile)
+	m, _ := f.message(t, "CalculateShippingFeeRequest")
+	requireFields(t, m, []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province")}, 0)
+	if !reflect.DeepEqual(m.ReservedName, []string{"city"}) {
+		t.Errorf("reserved names %v, want city", m.ReservedName)
 	}
 }
 
@@ -554,7 +564,7 @@ func TestCheckoutContract_ExistingOrderMessagesAreUntouched(t *testing.T) {
 		{"GetOrderRequest", []wf{str("id", 1)}},
 		{"ListBuyerOrdersRequest", []wf{enm("status_filter", 1, orderPkg+"OrderStatus")}},
 		{"CancelOrderRequest", []wf{str("id", 1), str("reason", 2), enm("reason_code", 3, cancelReasonT)}},
-		{"CalculateShippingFeeRequest", []wf{str("city", 1), i64("items_subtotal", 2)}},
+		{"CalculateShippingFeeRequest", []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province")}},
 		{"OrderPaidEvent", []wf{
 			str("order_id", 1), str("buyer_id", 2),
 			{"items", 3, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"},

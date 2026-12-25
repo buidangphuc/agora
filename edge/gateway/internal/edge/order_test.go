@@ -21,6 +21,7 @@ import (
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 )
@@ -53,14 +54,14 @@ func TestOrderForwarderCalculateShippingFee(t *testing.T) {
 	up := &feeOrder{resp: &orderv1.CalculateShippingFeeResponse{ShippingFee: 20000, IsFreeShipping: false}}
 	c := feeClient(t, up)
 
-	res, err := c.CalculateShippingFee(context.Background(), connect.NewRequest(&orderv1.CalculateShippingFeeRequest{City: "Hà Nội", ItemsSubtotal: 350000}))
+	res, err := c.CalculateShippingFee(context.Background(), connect.NewRequest(&orderv1.CalculateShippingFeeRequest{Province: identityv1.Province_PROVINCE_HA_NOI, ItemsSubtotal: 350000}))
 	if err != nil {
 		t.Fatalf("CalculateShippingFee: %v (code %v)", err, connect.CodeOf(err))
 	}
 	if res.Msg.GetShippingFee() != 20000 || res.Msg.GetIsFreeShipping() {
 		t.Fatalf("response not passed through: %v", res.Msg)
 	}
-	if up.calls != 1 || up.got.GetCity() != "Hà Nội" || up.got.GetItemsSubtotal() != 350000 {
+	if up.calls != 1 || up.got.GetProvince() != identityv1.Province_PROVINCE_HA_NOI || up.got.GetItemsSubtotal() != 350000 {
 		t.Fatalf("order client got calls=%d req=%v", up.calls, up.got)
 	}
 }
@@ -70,7 +71,7 @@ func TestOrderForwarderCalculateShippingFeeError(t *testing.T) {
 	up := &feeOrder{err: status.Error(codes.Unavailable, "dial tcp db-internal-7:5432: refused")}
 	c := feeClient(t, up)
 
-	res, err := c.CalculateShippingFee(context.Background(), connect.NewRequest(&orderv1.CalculateShippingFeeRequest{City: "Hà Nội", ItemsSubtotal: 350000}))
+	res, err := c.CalculateShippingFee(context.Background(), connect.NewRequest(&orderv1.CalculateShippingFeeRequest{Province: identityv1.Province_PROVINCE_HA_NOI, ItemsSubtotal: 350000}))
 	var ce *connect.Error
 	if !errors.As(err, &ce) || ce.Code() != connect.CodeUnavailable {
 		t.Fatalf("want connect unavailable, got %v", err)
@@ -88,7 +89,7 @@ func TestOrderForwarderCalculateShippingFeeAnonymous(t *testing.T) {
 	up := &feeOrder{resp: &orderv1.CalculateShippingFeeResponse{ShippingFee: 35000}}
 	c := feeClient(t, up)
 
-	res, err := c.CalculateShippingFee(context.Background(), connect.NewRequest(&orderv1.CalculateShippingFeeRequest{City: "Cần Thơ", ItemsSubtotal: 100000}))
+	res, err := c.CalculateShippingFee(context.Background(), connect.NewRequest(&orderv1.CalculateShippingFeeRequest{Province: identityv1.Province_PROVINCE_CAN_THO, ItemsSubtotal: 100000}))
 	if err != nil {
 		code := connect.CodeOf(err)
 		if code == connect.CodeUnauthenticated || code == connect.CodePermissionDenied {
