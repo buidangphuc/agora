@@ -63,9 +63,6 @@ def _save_address(token: str) -> None:
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city="Ha Noi",
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
         is_default=True,
     )
 

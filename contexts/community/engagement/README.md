@@ -17,7 +17,8 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `RecordView` | public (anonymous allowed) | Increments `view_count`; writes `view_history` only when a user id is present. |
 | `GetListingStats` | public | |
 | `GetRecentlyViewed` | none (self-scoped) | Anonymous callers get an empty list, no error. |
-| `CreateReview` | `engagement:write` | Rating 1-5. `order_id` is required and the purchase must verify: see below. One verified review per (order, listing), else `AlreadyExists`. |
+| `CreateReview` | `engagement:write` | Rating 1-5. `order_id` is required and the purchase must verify: see below. One verified review per (order, listing), else `AlreadyExists`. A comment with a phone number, a link, an email address or a word of `internal/textcheck/words.txt` is `InvalidArgument` with the reason `REVIEW_TEXT_REFUSED` (domain `engagement`); the text is never logged. No RPC changes a posted review. |
+| `ReplyToReview` | `engagement:write` | One final reply of 1 to 500 characters by the seller stored on the review (`PermissionDenied` for others and for a review without a seller), with the same text check. Unknown or hidden review `NotFound`, second reply `AlreadyExists`. `ListReviews` returns it as `reply`. |
 | `ListReviews`, `GetListingRatingSummary`, `GetShopRatingSummary` | public | Shop summary aggregates by the denormalised `reviews.seller_id`. |
 | `MarkReviewHelpful` | `engagement:write` | Idempotent per `(review_id, user_id)`. |
 | `CreateCollection`, `AddToCollection`, `RemoveFromCollection` | `engagement:write` | |
@@ -31,6 +32,8 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ListOrderDisputes` | `engagement:read` | The order's disputes, newest first. Callable by the order's buyer, the order's seller or an admin (others `PermissionDenied`); empty `order_id` is `InvalidArgument`. |
 | `ListDisputes` | `admin` | Oldest first, optional status filter (unspecified means all). A read, not audited. |
 | `HideReview` | `admin` | Hides a review (audited first; idempotent). Hidden reviews drop out of listings and ratings. |
+| `UnhideReview` | `admin` | Shows a hidden review again, with a reason (audited first as `review.unhide`; idempotent). |
+| `ListHiddenReviews` | `admin` | Hidden reviews of one listing, latest hide first, with time and reason; not who hid them. |
 | `CreateReport` | authenticated, `engagement:write` | Reports a listing with a `listing.v1.ModerationReason` (not `DUPLICATE` or `SELLER_ENFORCEMENT`); idempotent per (reporter, target) while `OPEN`; 20 `OPEN` reports per reporter cap. |
 | `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
@@ -42,12 +45,13 @@ Consumes: `order` `GetOrder` and `GetReturnRequest` (gRPC), called as the servic
 
 ## 2. Events
 
-Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden`, `DisputeResolved`; no free text) to `engagement.events` through a transactional outbox (`engagement_outbox_events`) and the SDK `outbox` relayer that publishes in `seq` order, keyed by listing id (seller id for follows); an hourly job owned by `internal/app` deletes published rows older than 7 days; an idempotent no-op writes no fact (an already-hidden `HideReview` writes no `ReviewHidden`). `DisputeResolved` (dispute id, order id, `return_id`, status, `ruling`, resolver id, resolved time) is written in the same transaction as the move to `RESOLVED` or `REJECTED`, keyed by dispute id. Deploy order for `ReviewHidden`: deploy `analytics` before `engagement`, so the consumer understands the fact before it is published. Consumes `listing.events` (`platform.events.v1.EventEnvelope`) with the SDK `consume` loop; the consumer and relayer always run (no enable flags, Kafka and Postgres are required); it is the only writer of `seller_listings` (the follow-feed source). `platform.engagement.v1.ListingRatingChanged` (key = listing id, no principal in the envelope; average rating and count of verified, visible reviews) is written in the same transaction as every `CreateReview` and every `HideReview` that hides a review, under a per-listing advisory lock (`pg_advisory_xact_lock`), so summaries for one listing are enqueued in commit order; an already-hidden `HideReview` writes none. `search` consumes it (indexer group `search.indexer`) to project `rating_avg` and `review_count`.
+Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden`, `ReviewUnhidden`, `DisputeResolved`; no free text) to `engagement.events` through a transactional outbox (`engagement_outbox_events`) and the SDK `outbox` relayer that publishes in `seq` order, keyed by listing id (seller id for follows); an hourly job owned by `internal/app` deletes published rows older than 7 days; an idempotent no-op writes no fact (an already-hidden `HideReview` writes no `ReviewHidden`, an `UnhideReview` of a visible review no `ReviewUnhidden`). `DisputeResolved` (dispute id, order id, `return_id`, status, `ruling`, resolver id, resolved time) is written in the same transaction as the move to `RESOLVED` or `REJECTED`, keyed by dispute id. Deploy order for `ReviewHidden` and `ReviewUnhidden`: deploy `analytics` before `engagement`, so the consumer understands the fact before it is published. Consumes `listing.events` (`platform.events.v1.EventEnvelope`) with the SDK `consume` loop; the consumer and relayer always run (no enable flags, Kafka and Postgres are required); it is the only writer of `seller_listings` (the follow-feed source). `platform.engagement.v1.ListingRatingChanged` (key = listing id, no principal in the envelope; average rating and count of verified, visible reviews) is written in the same transaction as every `CreateReview` and every `HideReview` or `UnhideReview` that changes a review, under a per-listing advisory lock (`pg_advisory_xact_lock`), so summaries for one listing are enqueued in commit order; an already-hidden `HideReview` writes none. `search` consumes it (indexer group `search.indexer`) to project `rating_avg` and `review_count`.
 
 - `ListingChanged` with a `PUBLISHED` listing (created or updated): upsert `(seller_id, listing_id)`. `created_at` is the envelope's `occurred_at` and is kept on redelivery and later updates, so editing a listing does not bump it in the feed. A listing has one owning seller.
 - `ListingChanged` `DELETED`, or any non-published status: remove the row. Every other type is ignored.
+- An event older than the last applied one of its listing changes nothing, so a replay cannot bring a deleted listing back. An event without `occurred_at` counts only while no time is stored.
 - Delivery is at-least-once with idempotent writes. A failing record is retried with backoff for a 25 s budget (one record per poll), then parked on `<topic>.dlq`; if it cannot be parked the service exits without committing. A record without a listing id, or published without a seller id, takes the same path; an undecodable envelope or payload is parked at once.
-- Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their helpful votes, favorites, follows (as follower and as followed seller), reports, collections and view history; idempotent. `listing_stats.favorite_count` and `reviews.helpful_count` stay as they were. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
+- Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their review replies as a seller, helpful votes, favorites, follows (as follower and as followed seller), reports, collections and view history; idempotent. `listing_stats.favorite_count` and `reviews.helpful_count` stay as they were. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
 - A new consumer group starts from the earliest offset, which backfills the feed. The consumer runs inside the server process (`cmd/server`), not as a separate binary. Consumer logs carry keys as `key_fp` (HMAC with `LOG_KEY_FP_SECRET`), never raw ids. `internal/events` holds the envelope builder and the listing and identity handlers.
 
 ## 3. Layout and data
@@ -60,11 +64,13 @@ Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `int
 |---|---|
 | `favorites`, `listing_stats` | favourites and per-listing counters |
 | `reviews`, `review_helpful_votes` | reviews (media, seller, helpful count, `hidden_at`, `hidden_by`, `hide_reason`); at most one verified review per (order, listing) |
+| `review_replies` | the one reply of the seller per review (`0004_review_replies`) |
 | `product_questions`, `product_answers` | product Q&A |
 | `disputes` | order disputes with `return_id` and `ruling` |
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
+| `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged (`0005_seller_listing_events`) |
 | `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK, `0002_report_reasons`) |
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
@@ -91,7 +97,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `LOG_KEY_FP_SECRET` | local default | Required in staging and prod. HMAC secret for the `key_fp` log fields |
 | `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address (root compose: `order:50055`) |
 | `UPSTREAM_IDENTITY_ADDR` | required | `identity` gRPC address: `CreateReview` stores the display name of the author (`GetPublicProfiles`, 300 ms, scope `identity.read`); without a name the review says "Người mua" |
-| `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
+| `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `UnhideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
 | `KAFKA_CONSUMER_GROUP` | `engagement.feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
 | `ENGAGEMENT_EVENTS_TOPIC` | `engagement.events` | Topic the outbox relayer publishes facts to |
@@ -161,7 +167,7 @@ The gate is `make check UNIT=contexts/community/engagement`. Go 1.26 (root `go.m
 
 ## 9. Known gaps
 
-- **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`. A stale redelivery of an old `PUBLISHED` event after a `DELETED` can re-add a listing (events for one listing are keyed together, so this needs a replay or rebalance race).
+- **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`.
 - **Dispute creation fails closed.** `CreateDispute` verifies the order, its buyer and its seller against `order` (fails closed with `UNAVAILABLE` when `order` is down).
 - **Review display name is synthetic.** `CreateReview` sets `user_name` to `"User " + first 6 chars of id` (or `Người mua` for ids of 6 characters or fewer).
 

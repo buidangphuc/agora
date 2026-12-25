@@ -27,6 +27,12 @@ service EngagementService {
   rpc GetListingRatingSummary(GetListingRatingSummaryRequest) returns (GetListingRatingSummaryResponse);
   rpc MarkReviewHelpful(MarkReviewHelpfulRequest) returns (MarkReviewHelpfulResponse);
   rpc GetShopRatingSummary(GetShopRatingSummaryRequest) returns (GetShopRatingSummaryResponse);
+  // ReplyToReview stores the one reply of the seller to a review. It cannot be changed later.
+  // Needs engagement:write; the caller must be the seller stored on the review (PermissionDenied
+  // otherwise, also when the review has none). InvalidArgument for an empty review_id, a body that is
+  // empty or longer than 500 characters after trim, or a refused text (reason REVIEW_TEXT_REFUSED,
+  // domain engagement). NotFound for an unknown or hidden review. AlreadyExists for a second reply.
+  rpc ReplyToReview(ReplyToReviewRequest) returns (ReplyToReviewResponse);
   // HideReview hides a review so it no longer appears in listings or ratings.
   // admin-only: Unauthenticated for anonymous callers, PermissionDenied for
   // authenticated non-admin callers. The actor is taken from the auth context,
@@ -37,6 +43,13 @@ service EngagementService {
   // audit sink is unavailable; the review is left visible. Internal when the
   // hide fails after the audit write.
   rpc HideReview(HideReviewRequest) returns (HideReviewResponse);
+  // UnhideReview shows a hidden review again, in listings and in ratings.
+  // Same callers, limits and errors as HideReview. Idempotent: a visible review
+  // returns OK and is not audited. Unavailable leaves the review hidden.
+  rpc UnhideReview(UnhideReviewRequest) returns (UnhideReviewResponse);
+  // ListHiddenReviews lists the hidden reviews of one listing, latest hide first.
+  // admin-only, like HideReview. It does not say who hid a review.
+  rpc ListHiddenReviews(ListHiddenReviewsRequest) returns (ListHiddenReviewsResponse);
 
   // ── Wishlist Collections (named lists on top of favorites) ──
   rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
@@ -178,6 +191,22 @@ message Review {
   repeated string media_urls = 9;   // review photos
   int64 helpful_count = 10;         // number of users who marked this helpful
   bool verified_purchase = 11;      // true for every review created after q2; false = legacy, excluded from ratings
+  ReviewReply reply = 12;           // unset when the seller has not replied
+}
+
+// The final reply of the seller to a review.
+message ReviewReply {
+  string body = 1;
+  google.protobuf.Timestamp created_at = 2;
+}
+
+message ReplyToReviewRequest {
+  string review_id = 1;
+  string body = 2;
+}
+
+message ReplyToReviewResponse {
+  ReviewReply reply = 1;
 }
 
 message RatingBreakdown {
@@ -191,6 +220,8 @@ message RatingBreakdown {
 message CreateReviewRequest {
   string listing_id = 1;
   int32 rating = 2; // 1-5
+  // InvalidArgument with reason REVIEW_TEXT_REFUSED (domain engagement) when it holds a phone number,
+  // a link, an email address or a banned word.
   string comment = 3;
   // required: a COMPLETED order of the caller containing listing_id
   // (empty: InvalidArgument; ineligible: FailedPrecondition; duplicate for the
@@ -250,6 +281,29 @@ message HideReviewRequest {
 }
 
 message HideReviewResponse {}
+
+message UnhideReviewRequest {
+  string review_id = 1;
+  string reason = 2;
+}
+
+message UnhideReviewResponse {}
+
+message ListHiddenReviewsRequest {
+  string listing_id = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message HiddenReview {
+  Review review = 1;
+  google.protobuf.Timestamp hidden_at = 2;
+  string reason = 3;
+}
+
+message ListHiddenReviewsResponse {
+  repeated HiddenReview reviews = 1;
+  platform.common.v1.PageResponse page = 2;
+}
 
 // ── Wishlist Collection Messages ──
 

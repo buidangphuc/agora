@@ -58,7 +58,7 @@ func asUser(id string) context.Context {
 func (b addressBooks) create(t *testing.T, user, street string, isDefault bool) string {
 	t.Helper()
 	res, err := b.handler.CreateAddress(asUser(user), &identityv1.CreateAddressRequest{
-		RecipientName: "Recipient", Phone: "0912345678", Street: street, City: "Ha Noi", IsDefault: isDefault,
+		RecipientName: "Recipient", Phone: "0912345678", Street: street, Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", IsDefault: isDefault,
 	})
 	if err != nil {
 		t.Fatalf("CreateAddress: %v", err)
@@ -107,7 +107,7 @@ func TestUpdateAddressOfAnotherUserIsNotFoundAndChangesNothing(t *testing.T) {
 	b := newAddressBooks(t)
 	b.refusesAndChangesNothing(t, func(ctx context.Context) (any, bool, error) {
 		res, err := b.handler.UpdateAddress(ctx, &identityv1.UpdateAddressRequest{
-			Id: b.ownerSecond, RecipientName: "Changed", Phone: "0987654321", Street: "9 Kim Ma", City: "Hue", IsDefault: true,
+			Id: b.ownerSecond, RecipientName: "Changed", Phone: "0987654321", Street: "9 Kim Ma", Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", IsDefault: true,
 		})
 		return res, res == nil, err
 	})

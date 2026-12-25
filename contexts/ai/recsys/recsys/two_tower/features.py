@@ -1,6 +1,6 @@
 """Tower inputs from the featurestore's offline snapshots (governed, versioned, point in time).
 
-The towers read ``item_popularity@v2`` and ``user_activity@v3`` snapshots written by
+The towers read ``item_popularity@v3`` and ``user_activity@v3`` snapshots written by
 ``python -m featurestore materialize`` to ``<offline dir>/<view>/v<n>/as_of=<YYYYMMDDTHHMMSSZ>.parquet``
 (the entity column is ``listing_id`` / ``user_key``). The job mounts that offline dir read-only, like the
 dataset. The latest ``as_of`` in the directory is used, or an explicit file; with none the run refuses to
@@ -115,7 +115,7 @@ def _num(row: dict[str, Any], key: str) -> float:
 
 
 def item_features(row: dict[str, Any], attributes: dict[str, Any] | None = None) -> dict[str, Any]:
-    """ItemTower inputs from an ``item_popularity@v2`` row (``{}`` for a listing with no engagement row)
+    """ItemTower inputs from an ``item_popularity@v3`` row (``{}`` for a listing with no engagement row)
     and, when given, its ``item_attributes@v1`` row (``category_id``, ``price``). Without the attribute
     row those two are left out and the tower reads them as 0."""
     engagement = (

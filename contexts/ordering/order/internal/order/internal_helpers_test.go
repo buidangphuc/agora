@@ -56,6 +56,7 @@ func internalSvc(t testing.TB, opts ...OrderServiceOption) *OrderService {
 		WithSagaRepository(fake.NewInMemorySagaRepository()),
 		WithPromotionClient(internalIdlePromotion{}),
 		WithOrderFlashSaleClient(internalIdleFlash{}),
+		WithXuClient(internalIdleXu{}),
 		WithOrderShipper(fake.NewInMemoryOrderRepository()),
 	}, opts...)
 	svc, err := NewOrderService(nil, nil, fake.NewInMemoryReturnRepository(), fake.NewInMemoryShipmentRepository(),
@@ -69,3 +70,5 @@ func internalSvc(t testing.TB, opts ...OrderServiceOption) *OrderService {
 func (internalIdlePromotion) BindReservation(context.Context, *promotionv1.BindReservationRequest, ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle")
 }
+
+type internalIdleXu struct{ XuClient }

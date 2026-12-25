@@ -5,35 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
-
-func isMajorCity(city string) bool {
-	cityUpper := strings.ToUpper(city)
-	return strings.Contains(cityUpper, "HỒ CHÍ MINH") || strings.Contains(cityUpper, "HCM") || strings.Contains(cityUpper, "HÀ NỘI") || strings.Contains(cityUpper, "HN")
-}
-
-func (s *OrderService) CalculateShippingFee(city string, itemsSubtotal int64) (int64, bool, string, int32, time.Time) {
-	days := int32(4)
-	if isMajorCity(city) {
-		days = 2
-	}
-	eta := s.now().Add(time.Duration(days) * 24 * time.Hour)
-	if itemsSubtotal >= 500000 {
-		return 0, true, "Miễn phí vận chuyển cho đơn hàng từ 500.000 VND", days, eta
-	}
-	if isMajorCity(city) {
-		return 20000, false, "Phí vận chuyển nội thành (20.000 VND)", days, eta
-	}
-	return 35000, false, "Phí vận chuyển toàn quốc (35.000 VND)", days, eta
-}
 
 func (s *OrderService) CreateOrdersFromCart(
 	ctx context.Context,
@@ -110,6 +90,8 @@ func (s *OrderService) CreateOrdersFromCart(
 		flash:         flash,
 		expiresAt:     time.Now().Add(s.reservationTTL),
 		groups:        groupBySeller(itemsToCheckout),
+		xuAmount:      cfg.xuAmount,
+		expectedTotal: cfg.expectedTotal,
 	})
 }
 
@@ -215,11 +197,14 @@ type checkoutState struct {
 	slots         *voucherSlots
 	flash         map[string]flashLine
 	expiresAt     time.Time
+	xuAmount      int64
+	expectedTotal *int64
 
 	groups       []*sellerGroup
 	voucherHolds []string
 	resolved     resolvedVouchers
 	quoted       map[string]quoteGroup
+	xuHeld       bool
 	created      []store.Order
 }
 
@@ -232,11 +217,13 @@ var checkoutSteps = []checkoutStep{
 	{"reserve_groups", (*OrderService).reserveGroups},
 	{"resolve_vouchers", (*OrderService).resolveCheckoutVouchers},
 	{"quote", (*OrderService).quoteGroups},
+	{"hold_xu", (*OrderService).holdCheckoutXu},
 	{"record_flash_holds", (*OrderService).recordCheckoutFlashHolds},
 	{"commit_flash", (*OrderService).commitCheckoutFlash},
 	{"commit_stock", (*OrderService).commitCheckoutStock},
 	{"record_voucher_holds", (*OrderService).recordCheckoutVoucherHolds},
 	{"bind_vouchers", (*OrderService).bindCheckoutVouchers},
+	{"bind_xu", (*OrderService).bindCheckoutXu},
 	{"place_orders", (*OrderService).placeOrders},
 }
 
@@ -261,7 +248,7 @@ func (s *OrderService) runCheckout(ctx context.Context, c *checkoutState) ([]sto
 		s.logger.WarnContext(ctx, "checkout step failed", "saga_id", c.sagaID, "step", step.name, "err", err)
 		if !errors.Is(err, ErrPlacementUnknown) {
 			flash := s.releaseFlashHolds(ctx, c.sagaID, c.groups)
-			s.failAndCompensate(ctx, c.sagaID, c.keyed, flash, c.voucherHolds...)
+			s.failAndCompensate(ctx, c.sagaID, c.keyed, c.xuHeld, flash, c.voucherHolds...)
 		}
 		return nil, err
 	}
@@ -341,7 +328,17 @@ func (s *OrderService) quoteGroups(_ context.Context, c *checkoutState) error {
 		}
 		inputs = append(inputs, in)
 	}
-	quote := s.quoteCheckout(quoteInput{city: c.address.City, platformDiscount: c.resolved.platform.discount, groups: inputs})
+	in := quoteInput{province: identityv1.Province(c.address.Province), platformDiscount: c.resolved.platform.discount, groups: inputs}
+	quote := s.quoteCheckout(in)
+	if c.xuAmount > quote.totalAmount {
+		return fmt.Errorf("%w: more xu than the orders cost", ErrXuAmountChanged)
+	}
+	if in.xuAmount = c.xuAmount; in.xuAmount > 0 {
+		quote = s.quoteCheckout(in)
+	}
+	if c.expectedTotal != nil && *c.expectedTotal != quote.totalAmount {
+		return fmt.Errorf("%w: another total than the buyer was shown", ErrXuAmountChanged)
+	}
 	c.quoted = make(map[string]quoteGroup, len(quote.groups))
 	for _, g := range quote.groups {
 		c.quoted[g.sellerID] = g
@@ -449,6 +446,7 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 				CheckoutID:             c.sagaID,
 				PlatformVoucherCode:    c.resolved.platform.code,
 				PlatformDiscountAmount: qg.platformDiscount,
+				XuAmount:               qg.xuAmount,
 			},
 			ReservationIDs: resIDs,
 		})

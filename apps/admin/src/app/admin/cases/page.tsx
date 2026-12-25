@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminCasesTabs } from "@/features/admin/AdminCasesTabs";
+import { CodFlagsView } from "@/features/admin/CodFlagsView";
 import {
   DisputeCasesPanel,
   type DisputeFilter,
@@ -15,7 +16,9 @@ import {
   parseCasesParams,
   parseKycStatus,
 } from "@/features/admin/domain/casesParams";
+import { parseCodFlagStatus } from "@/features/admin/domain/codFlagParams";
 import { parseRewardStatus } from "@/features/admin/domain/referralRewardParams";
+import { listCodFlags } from "@/lib/gateway/codFlags";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
@@ -91,6 +94,7 @@ function DisputesTabs() {
       href: "/admin/cases?tab=referral",
       active: false,
     },
+    { label: "Hoàn tiền COD", href: "/admin/cases?tab=cod", active: false },
   ];
   return (
     <nav aria-label="Hồ sơ cần xử lý" className="flex gap-4 border-b">
@@ -181,6 +185,34 @@ export default async function CasesPage({
           nextCursor={list.nextCursor}
           status={filter}
           detail={detail && detail.status === "ok" ? detail.dispute : undefined}
+        />
+      </>
+    );
+  }
+
+  if (tab === "cod") {
+    const flagStatus = parseCodFlagStatus(sp.status);
+    const result = await listCodFlags(flagStatus, cursor);
+    if (result.status === "unauthenticated") {
+      redirectGuestToLogin("/admin/cases", sp);
+      return null;
+    }
+    if (result.status === "forbidden") return denied;
+    if (result.status !== "ok") {
+      return (
+        <Unavailable
+          tab="cod"
+          message="Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau."
+        />
+      );
+    }
+    return (
+      <>
+        <AdminCasesTabs active="cod" />
+        <CodFlagsView
+          rows={result.rows}
+          nextCursor={result.nextCursor}
+          status={flagStatus}
         />
       </>
     );

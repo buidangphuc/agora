@@ -61,6 +61,10 @@ their own copy with it.
 | `recommendation-tiers.json` | `ai` (candidate ladder), `analytics` (fallback share) |
 | `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
 
+`contracts/admin-units` holds the provinces and wards of Vietnam, those of today and those before 2025-07-01 (its README names the
+sources). Go units read it through the Go package in that folder, the apps through `@fe-platform/contract/admin-units`. The enum
+`platform.identity.v1.Province` has the same codes; a test compares them.
+
 `contracts/variant-options/options.json` is different: it is not test data. It holds the colours and sizes a seller can choose, their
 labels and their categories. `listing` and `search` read it through the Go package in that folder, the apps through
 `@fe-platform/contract/variant-options`. A change of the list is a change of this file. A removed value makes a stored variant

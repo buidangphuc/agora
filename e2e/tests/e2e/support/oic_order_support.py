@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
+from src.api.services import address_units
 from src.constants import legal_versions as legal
 from src.utils import data as fake
 
@@ -196,9 +197,7 @@ def ensure_address(w: OicWorld, buyer: Actor) -> None:
             "recipientName": "Nguyen Van A",
             "phone": "0912345678",
             "street": "29 Lieu Giai",
-            "city": "Ha Noi",
-            "ward": "Phuong Lieu Giai",
-            "district": "Quan Ba Dinh",
+            **address_units(),
             "isDefault": True,
         },
     )

@@ -30,8 +30,7 @@ none
 ## Impact
 
 `contracts/platform/{payment,audit}/v1` (additive), `contexts/payment/payment` (migration `0005_provider_refunds`, setting
-`PAYMENT_REFUND_MAX_WAIT`), `packages/go/pkg/auditx`, `edge/gateway`, `apps/admin`, `apps/buyer`, `packages/web/contract`, the e2e overlay. The
-open change `referral-review` names the size of the audit catalogue; its number follows.
+`PAYMENT_REFUND_MAX_WAIT`), `packages/go/pkg/auditx`, `edge/gateway`, `apps/admin`, `apps/buyer`, `packages/web/contract`, the e2e overlay.
 
 ## Non-goals
 

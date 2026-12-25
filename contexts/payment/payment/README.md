@@ -234,11 +234,7 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-<<<<<<< HEAD
 The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, and `0005_provider_refunds`. Compose applies them
-=======
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue` (the index of `ListPayouts` on status, request time and id) and `0003_ledger_status` (the CHECK of the entry status). Compose applies them
->>>>>>> next/backlog
 with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 
@@ -399,7 +395,7 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (405 features: 29 `automated`, 376 `not-testable`), including
+- Feature manifest: `FEATURES.yaml` (406 features: 29 `automated`, 377 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `e2e`.
 - Verify e2e coverage with `make -C e2e features-check`, and for an OpenSpec change with

@@ -96,6 +96,31 @@ func TestEngagementFactFromEnvelopeReviewHidden(t *testing.T) {
 	})
 }
 
+func TestEngagementFactFromEnvelopeReviewUnhidden(t *testing.T) {
+	unhiddenAt := time.Date(2026, 12, 25, 8, 30, 0, 0, time.UTC)
+	for name, c := range map[string]struct {
+		at   *timestamppb.Timestamp
+		want time.Time
+	}{
+		"payload time":  {timestamppb.New(unhiddenAt), unhiddenAt},
+		"envelope time": {nil, engAt},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := events.EngagementFactFromEnvelope(engEnvelope(t, "evt-u", "platform.engagement.v1.ReviewUnhidden",
+				&engagementv1.ReviewUnhidden{ReviewId: "r1", ListingId: "l1", UnhiddenAt: c.at}))
+			require.NoError(t, err)
+			assert.Equal(t, warehouse.EngagementFactRecord{
+				EventID: "evt-u", Fact: "review_unhidden", ReviewID: "r1", ListingID: "l1", OccurredAt: c.want,
+			}, *got)
+		})
+	}
+	b, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "bad", Type: "platform.engagement.v1.ReviewUnhidden", Payload: []byte{0xff, 0xff}})
+	require.NoError(t, err)
+	_, err = events.EngagementFactFromEnvelope(b)
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, events.ErrUnknownEngagementType)
+}
+
 func TestReviewHiddenOccurredAtFallback(t *testing.T) {
 	got, err := events.EngagementFactFromEnvelope(engEnvelope(t, "evt-h2", events.ReviewHiddenEventType,
 		&engagementv1.ReviewHidden{ReviewId: "r2", ListingId: "l2"}))

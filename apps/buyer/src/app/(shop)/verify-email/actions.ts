@@ -3,8 +3,9 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { confirmEmail } from "@/lib/gateway/account";
+import { errorReason } from "@fe-platform/contract/errors";
 
-export type ConfirmOutcome = "confirmed" | "invalid" | "failed";
+import type { ConfirmOutcome } from "./outcome";
 
 export async function confirmEmailAction(
   token: string,
@@ -13,6 +14,7 @@ export async function confirmEmailAction(
     await confirmEmail(token);
     return "confirmed";
   } catch (err) {
+    if (errorReason(err, "identity") === "EMAIL_TAKEN") return "taken";
     return err instanceof ConnectError && err.code === Code.InvalidArgument
       ? "invalid"
       : "failed";

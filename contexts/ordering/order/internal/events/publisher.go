@@ -28,3 +28,5 @@ const OrderCompletedEventType = "platform.order.v1.OrderCompleted"
 
 // OrderEventsTopic is the Kafka topic for order lifecycle events.
 const OrderEventsTopic = "order.events"
+
+const ReturnSettledOutsideEventType = "platform.order.v1.ReturnSettledOutside"

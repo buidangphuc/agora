@@ -43,7 +43,7 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | `PrivacyService.CancelAccountDeletion` | `RequireUser`; clears a pending deletion, `FAILED_PRECONDITION` when none is pending; admin callers audited as `account.deletion_cancel` (`internal/rpc/privacy.go:199`). |
 | `PrivacyService.GetAccountDeletionStatus` | `RequireUser`; returns `pending` and `erase_after` (`internal/rpc/privacy.go:222`). |
 | `PrivacyService.ExportMyData` | `RequireUser`; returns a JSON document (account, addresses, sessions, login history, consents) as bytes; login history then sessions are halved and flagged `truncated` while it exceeds the size cap; DB network errors are `UNAVAILABLE` (`internal/rpc/export.go:147`). |
-| `AddressService.List/Create/Update/Delete/SetDefault` | `RequireUser`; every query is scoped to the caller's id. A change of the default address locks the user row, so a user has at most one default. An erased account is `NOT_FOUND`. |
+| `AddressService.List/Create/Update/Delete/SetDefault` | `RequireUser`; every query is scoped to the caller's id. `INVALID_ARGUMENT` for an unknown province and for a ward that is not in the province; the names in the answer come from `contracts/admin-units`. A change of the default address locks the user row, so a user has at most one default. An erased account is `NOT_FOUND`. |
 | `SessionService.ListSessions`, `ListLoginHistory` | `RequireUser`; scoped to the caller. History page size default 20, max 100, cursor is a numeric offset. |
 | `SessionService.RevokeSession` | `RequireUser`; only the caller's own session (`NOT_FOUND` otherwise). Writes a `SessionRevoked` outbox row in the same transaction. |
 | `PublicProfileService.GetPublicProfiles` | Service principal (`PRINCIPAL_TYPE_SERVICE`) with scope `identity.read` only; otherwise `PERMISSION_DENIED`. Max 100 ids (`InvalidArgument` above). Returns `{user_id, display_name}` where the display name is empty when the user has none; never a phone number or an address. Held by `service-notification`, `service-engagement` and `service-chat`. |
@@ -85,11 +85,7 @@ Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used b
 | Direction | Topic | Type | Key |
 |---|---|---|---|
 | Produces | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.SessionRevoked` in an `EventEnvelope` | user id |
-<<<<<<< HEAD
-| Produces | `identity.events` | `platform.identity.v1.UserStatusChanged` in an `EventEnvelope` (on every `SetUserStatus` call, and with reason `suspension_expired` when an expired suspension is lifted at login, hand-off mint or hand-off redeem) | user id |
-=======
 | Produces | `identity.events` | `platform.identity.v1.UserStatusChanged` in an `EventEnvelope` (on every `SetUserStatus` call, and with reason `suspension_expired` when an expired suspension is lifted at login, hand-off mint, hand-off redeem or by the session sweeper) | user id |
->>>>>>> next/backlog
 | Produces | `identity.events` | `platform.identity.v1.UserRegistered` in an `EventEnvelope` (one per successful `Register`, same transaction as the user row; payload `user_id`, `referral_code` (empty when none), `registered_at`; the seed admin emits none; relay logs hash `referral_code`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserErased` in an `EventEnvelope` (one per account the erasure sweeper erases, same transaction; payload `user_id`, `roles`, `erased_at`; internal only; `internal/identity/erasure_sweeper.go:18`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.AccountMailRequested` in an `EventEnvelope` (one per requested mail, same transaction as the `account_mails` row; payload `mail_id`, `purpose`; never an address or a token) | user id |
@@ -112,7 +108,7 @@ Database `identity_db`. Migrations in `internal/store/migrations` (golang-migrat
 | `users` | id, `phone` (E.164, unique; empty for an admin or labeler with an address), `display_name`, `password_hash`, `roles[]`, `created_at`; `status` (`active`, `restricted`, `suspended`, `banned`, `deleted`), `status_reason`, `status_until`, `status_changed_at`; `seller_terms_version`, `seller_terms_accepted_at`; `deletion_requested_at`, `erase_after`; `must_change_password` (default `false`; set only by `CreateLabeler`); `email` with `email_verified_at` (the confirmed address, unique without case), `pending_email` |
 | `login_throttle` | PK = HMAC of the normalised login under a key derived from `REFRESH_TOKEN_HMAC_SECRET`; `failures`, `last_failed_at`, `blocked_until` |
 | `account_mails` | id, user id, purpose (`VERIFY_EMAIL`, `RESET_PASSWORD`), SHA-256 token hash (confirmation links only), `created_at`, `expires_at`, `used_at`; never an address. A disabled mail has no hash and `expires_at = created_at` |
-| `user_addresses` | shipping address book |
+| `user_addresses` | shipping address book; `province_code` and `ward_code` are the official codes of `contracts/admin-units` |
 | `password_reset_tokens` | PK = SHA-256 token hash, user id, `mail_id` (unique: one token per reset mail), `expires_at`, `used` |
 | `sessions` | device, IP, `refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at`, `revoked`, `revoked_at` |
 | `session_used_refresh_tokens` | PK = SHA-256 token hash, session id, `used_at`: refresh tokens two or more rotations old, deleted with their session |

@@ -90,7 +90,7 @@ func TestUserNeverHasMoreThanOneDefaultAddress_Property(t *testing.T) {
 			return u, books[u], rapid.SampledFrom(books[u].ids).Draw(t, "address")
 		}
 		body := func(id, user string, isDefault bool) store.Address {
-			return store.Address{ID: id, UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", City: "HCM", IsDefault: isDefault}
+			return store.Address{ID: id, UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", Province: 79, WardCode: "26740", IsDefault: isDefault}
 		}
 
 		create := func(t *rapid.T) {

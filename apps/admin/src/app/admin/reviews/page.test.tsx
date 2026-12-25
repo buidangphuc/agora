@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { listReviews } from "@/lib/gateway/reviews";
+import { listHiddenReviews, listReviews } from "@/lib/gateway/reviews";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import ReviewsPage from "./page";
 
@@ -14,6 +14,8 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/reviews", () => ({
   listReviews: vi.fn(),
   hideReview: vi.fn(),
+  listHiddenReviews: vi.fn(),
+  unhideReview: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -63,6 +65,31 @@ describe("ReviewsPage", () => {
     expect(screen.getByText("Hàng kém")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ẩn" })).toBeEnabled();
     expect(screen.queryByText(EMPTY)).toBeNull();
+  });
+
+  it("reads the hidden reviews in the hidden view", async () => {
+    vi.mocked(listHiddenReviews).mockResolvedValue({
+      status: "ok",
+      items: [
+        {
+          id: "r1",
+          author: "Lan",
+          rating: 1,
+          comment: "Mua ngay tại shop khác",
+          photos: [],
+          verified: true,
+          createdAt: "2026-12-01T17:30:00.000Z",
+          hiddenAt: "2026-12-25T03:00:00.000Z",
+          hideReason: "Spam quảng cáo",
+        },
+      ],
+      total: 1,
+      page: 1,
+    });
+    await open({ listing: "l-1", view: "hidden" });
+    expect(listHiddenReviews).toHaveBeenCalledWith("l-1", 1);
+    expect(listReviews).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Hiện lại" })).toBeEnabled();
   });
 
   it("asks for a listing id before it reads anything", async () => {

@@ -5066,7 +5066,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHoChiMinhTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-ha-noi-is-delivered-in-2-days
@@ -5082,7 +5082,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAHaNoiTwoDays`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-any-other-city-is-delivered-in-4-days
@@ -5098,8 +5098,42 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/major_city_test.go::TestEverySpellingOfAMajorCityGetsTheCityFeeAndTwoDays"
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
     notes: "VERIFIED BY order `internal/order` `TestShippingETAOtherCityFourDays`. Not producible end to end through the gateway (unit level)."
+
+  - id: order.units-address-and-eta-every-province-has-its-fee
+    title: "Address and ETA: Every province has its fee"
+    persona: buyer
+    priority: P1
+    summary: "Address and ETA: Every province has its fee (change address-administrative-units)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the fee of a subtotal of 499999 is calculated for each of the 34 provinces of the data"
+      - "Then Hà Nội and Hồ Chí Minh cost 20000 with 2 days, and the other 32 cost 35000 with 4 days"
+    tags: [buyer, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeOfEveryProvince"
+    notes: "address-administrative-units (order-address-eta): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.units-checkout-contract-the-fee-request-has-a-province-and-no-city
+    title: "Checkout contract: The fee request has a province and no city"
+    persona: buyer
+    priority: P1
+    summary: "Checkout contract: The fee request has a province and no city (change address-administrative-units)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `CalculateShippingFeeRequest`"
+      - "Then its fields are `items_subtotal` = 2 and `province` = 3 with the enum `platform.identity.v1.Province`, and number 1 and the name `city` are not usable"
+    tags: [buyer, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/checkout_compat_test.go::TestShippingFeeRequestNamesAProvince"
+    notes: "address-administrative-units (checkout-contract): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.address-eta-the-delivery-date-is-a-calendar-date-in-asia-ho-chi-minh
     title: "Address and ETA: The delivery date is a calendar date in Asia/Ho_Chi_Minh"
@@ -5138,7 +5172,7 @@ features:
       - "Address and ETA: An empty city gets no delivery date"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCalculateShippingFeeEmptyCityNoETA`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/rpc` `TestCalculateShippingFeeWithoutProvinceNoETA`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-fee-amounts-are-unchanged
     title: "Address and ETA: Fee amounts are unchanged"
@@ -5247,7 +5281,7 @@ features:
       - "Address and ETA: An address with an empty city is refused"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCreateOrderEmptyCityAddressRefused`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/rpc` `TestCreateOrderAddressWithoutUnitsRefused`. Not producible end to end through the gateway (unit level)."
 
   - id: order.address-eta-another-buyer-s-address-id-is-refused
     title: "Address and ETA: Another buyer's address id is refused"
@@ -5515,7 +5549,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewQuotesOnlyAnAddressWithACity"
+        - "contexts/ordering/order/internal/order/preview_edges_test.go::TestPreviewQuotesOnlyAnAddressWithUnits"
     notes: "VERIFIED BY order `internal/rpc` `TestPreviewCheckoutUnknownAddressFailedPrecondition`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-with-addresses-but-no-default-is-refused
     title: "Multishop checkout: Preview with addresses but no default is refused"
@@ -9830,7 +9864,7 @@ features:
     acceptance:
       - "Given buyer U has 3 orders with recipient \"Nguyễn Văn A\", phone \"0901234567\" and a street address, one return with reason \"Hàng bị vỡ\", and 2 cart items"
       - "When a `UserErased` event for U is consumed"
-      - "Then all 3 orders read recipient name, phone, street, ward, district and city \"Đã xóa\", the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before"
+      - "Then all 3 orders read recipient name, phone, street, ward name and province name \"Đã xóa\" and have no unit code, the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before"
     tags: [order, user-erasure]
     status: automated
     covered_by: "order/user_erasure.feature::ORD-1 Buyer contact data is masked and accounting data is kept"
@@ -10627,6 +10661,201 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`. Service-level only, no e2e scenario."
+
+  - id: order.order-multishop-checkout.voucher-share-cap-an-oversized-voucher-pair-keeps-the-breakdown-of-the-order
+    title: "Voucher share cap: An oversized voucher pair keeps the breakdown of the order"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a shop voucher and a platform voucher each cover the whole subtotal of an order, the order is placed and its `OrderPaidEvent` is built"
+      - "Then items_subtotal + shipping_fee - discount_amount equals total_amount 0, and the event carries items, fee, shop and platform discount"
+    tags: [voucher-share-cap]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_share_cap_test.go::TestAnOversizedVoucherPairKeepsTheBreakdown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-multishop-checkout.voucher-share-cap-a-preview-without-an-address-adds-up
+    title: "Voucher share cap: A preview without an address adds up"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer without an address previews a shop group with a shop voucher and a platform voucher that together exceed its items"
+      - "Then the group shows shipping_fee 0, total_amount 0 and a platform share of items_subtotal - shop discount"
+    tags: [voucher-share-cap]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_share_cap_test.go::TestAPreviewWithoutAnAddressCapsTheShareWithoutAFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-9-the-split-is-exact-for-every-checkout
+    title: "XUH-9 The split is exact for every checkout"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When any X from 0 to the total is split over 1 to 20 orders of up to 10,000,000,000,000 dong"
+      - "Then the shares sum to X, none exceeds its order, and X equal to the total leaves 0 for every order"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_split_test.go::TestXuSplitIsExactAndNeverExceedsAnOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-11-a-failure-after-any-step-gives-the-xu-back
+    title: "XUH-11 A failure after any step gives the xu back"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout with xu fails at the hold, at the bind or at the placement, or its answer to the hold is lost"
+      - "Then no order exists, the balance is whole and the saga holds nothing"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestAFailedCheckoutGivesItsXuBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-12-an-unknown-placement-keeps-the-xu
+    title: "XUH-12 An unknown placement keeps the xu"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the placement fails and the orders cannot be looked up"
+      - "Then `ReleaseXu` is not called and the saga stays `PENDING` with `xu_held`"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestAnUnknownPlacementReleasesNoXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-13-a-release-that-promotion-misses-waits-for-the-sweep
+    title: "XUH-13 A release that promotion misses waits for the sweep"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When `promotion` is down while the xu of failed checkouts are released, and answers again later"
+      - "Then the sagas stay `PENDING`, a sweep tick makes one call while it is down, and the next tick settles them"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestTheStaleSagaSweepReturnsXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-14-amounts-that-do-not-fit-are-refused
+    title: "XUH-14 Amounts that do not fit are refused"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer asks for more xu than the balance, more xu than the total, another expected total, or -1 xu"
+      - "Then the answers are `XU_SHORT`, `XU_AMOUNT_CHANGED`, `XU_AMOUNT_CHANGED` and `INVALID_ARGUMENT`, and stock and xu are not held"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestXuAmountsThatDoNotFitAreRefused"
+        - "contexts/ordering/order/internal/rpc/xu_test.go::TestXuRefusalsCarryTheirReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-15-a-repeated-key-places-nothing-twice
+    title: "XUH-15 A repeated key places nothing twice"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a checkout with xu is sent twice with one idempotency key"
+      - "Then both answers name the same orders and the xu are taken once"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestARepeatedCheckoutTakesXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-16-every-unpaid-ending-returns-the-xu-of-its-order
+    title: "XUH-16 Every unpaid ending returns the xu of its order"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When an unpaid order with xu is cancelled by its buyer, by the payment deadline, by an admin or because its seller is banned, and a cash-on-delivery order is cancelled"
+      - "Then the order returns its xu once, the other order of the checkout keeps its xu, and nothing is owed after the sweep"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestEveryUnpaidEndingReturnsTheXuOfItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-17-a-paid-order-does-not-owe-xu-by-the-cancel
+    title: "XUH-17 A paid order does not owe xu by the cancel"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a paid order with xu, and an unpaid order without xu, are cancelled"
+      - "Then `xu_release_owed` is false for both and `ReleaseXu` is not called"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestACancelWithoutUnpaidXuOwesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-18-the-preview-works-without-promotion
+    title: "XUH-18 The preview works without promotion"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When a buyer with 5000 xu previews an order of 22000 dong with 9000 xu, and again while the balance cannot be read"
+      - "Then the first shows 5000 usable xu and 17000 dong, the second 22000 dong with `xu_available` false, and nothing is held"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/xu_checkout_test.go::TestThePreviewShowsXuAndHoldsNone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-19-the-stored-order-and-its-event-carry-the-xu
+    title: "XUH-19 The stored order and its event carry the xu"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When an order with 400 xu is placed and read back"
+      - "Then the order and its `OrderPlaced` have `xu_amount` 400, and items + fee - discount - xu equals `total_amount`"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestAPlacedOrderCarriesItsXu"
+      unit:
+        - "contracts/platform/order/v1/xu_contract_test.go::TestTheOrderContractNamesXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.runtime-integrity.an-anonymous-caller-is-unauthenticated
     title: "An anonymous caller is unauthenticated"
@@ -11659,3 +11888,379 @@ features:
         - "contexts/messaging/notification/internal/events/order_test.go::TestReturnRefundedNotifiesBuyer"
         - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-late-rejection-can-be-disputed-after-the-window
+    title: "COD claims: A late rejection can be disputed after the window"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A late rejection can be disputed after the window (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return was REJECTED 6 days ago and the return window of its completed order has closed"
+      - "Then `can_escalate` is true, and false from the seventh day on"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-settlement-outside-the-system-can-be-disputed-for-7-days
+    title: "COD claims: A settlement outside the system can be disputed for 7 days"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A settlement outside the system can be disputed for 7 days (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is SETTLED_OUTSIDE for 6 days, then for 8 days"
+      - "Then `can_escalate` is true, then false, and `GetReturnRequest` and `ListOrderReturns` give the same answer"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+        - "contexts/ordering/order/internal/rpc/cod_claims_test.go::TestAFreshSettlementOutsideCanBeDisputed"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-an-approved-cash-return-left-open-can-be-disputed-after-3-days
+    title: "COD claims: An approved cash return left open can be disputed after 3 days"
+    persona: seller
+    priority: P2
+    summary: "COD claims: An approved cash return left open can be disputed after 3 days (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of an order never paid online is APPROVED for 2 days, then for 4 days, and one of an order paid online for 4 days"
+      - "Then `can_escalate` is false, then true, and false for the order paid online"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-every-status-change-restarts-the-clock
+    title: "COD claims: Every status change restarts the clock"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Every status change restarts the clock (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is approved, rejected and approved again"
+      - "Then `status_changed_at` moves with each change"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestEveryMoveStampsTheTimeOfTheStatus"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-erasing-a-seller-removes-the-flags
+    title: "COD claims: Erasing a seller removes the flags"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Erasing a seller removes the flags (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `UserErased` event arrives for a seller with an open and a resolved flag"
+      - "Then no flag of that seller is left and the flags of other sellers are unchanged"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestErasingASellerRemovesTheFlags"
+    notes: "cod-refund-abuse (order-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-fresh-settlement-keeps-the-seller
+    title: "COD claims: A fresh settlement keeps the seller"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A fresh settlement keeps the seller (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is SETTLED_OUTSIDE for 6 days, then for 8 days"
+      - "Then `open_returns` of the seller is 1, then 0, and the buyer reads 0 both times"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestAFreshSettlementIsAnObligationOfTheSeller"
+    notes: "cod-refund-abuse (order-user-obligations): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-settlement-outside-is-announced-once
+    title: "COD claims: A settlement outside is announced once"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A settlement outside is announced once (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When two callers move the same `APPROVED` cash return to `SETTLED_OUTSIDE` at the same time"
+      - "Then one wins, one `ReturnSettledOutside` row exists, and the loser wrote nothing"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestASettlementOutsideIsAnnouncedOnce"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestSettledOutsideEnvelopeMatchesContract"
+    notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-flag-needs-enough-orders
+    title: "COD claims: The flag needs enough orders"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The flag needs enough orders (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller has settled 4 of 4 delivered cash orders"
+      - "Then no flag exists"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestTheFlagNeedsEnoughOrdersAndAHighShare"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-flag-needs-a-high-share
+    title: "COD claims: The flag needs a high share"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The flag needs a high share (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller settles the fifth of 25 delivered cash orders, and another the fifth of 24"
+      - "Then the first has no flag and the second has one OPEN flag with the counts 5 and 24"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestTheFlagNeedsEnoughOrdersAndAHighShare"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-several-returns-of-one-order-count-once
+    title: "COD claims: Several returns of one order count once"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Several returns of one order count once (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller settles five partial returns of one order"
+      - "Then the settled count is 1 and no flag exists"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestPartialReturnsOfOneOrderCountOnce"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-settled-orders-that-were-never-completed-count-as-delivered
+    title: "COD claims: Settled orders that were never completed count as delivered"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Settled orders that were never completed count as delivered (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller settles returns of five orders that are still SHIPPED"
+      - "Then the flag has the counts 5 and 5"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestSettledOrdersStillShippedCountAsDelivered"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-two-settlements-at-once-leave-one-flag
+    title: "COD claims: Two settlements at once leave one flag"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Two settlements at once leave one flag (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller with 3 settled orders settles two more at the same time"
+      - "Then one OPEN flag exists and its settled count is 5"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestTwoSettlementsAtOnceLeaveOneFlag"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-resolved-flag-restarts-the-count
+    title: "COD claims: A resolved flag restarts the count"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A resolved flag restarts the count (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin dismissed the flag and the seller settles one more order"
+      - "Then no new flag exists"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAResolvedFlagRestartsTheCount"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-callers-without-both-admin-scopes-are-refused
+    title: "COD claims: Callers without both admin scopes are refused"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Callers without both admin scopes are refused (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an anonymous caller, a seller and an admin without `order.admin` call both RPCs"
+      - "Then the first gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and nothing is audited"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestSellerFlagsNeedBothAdminScopes"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-admin-sees-the-counts-and-the-returns
+    title: "COD claims: The admin sees the counts and the returns"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The admin sees the counts and the returns (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin lists the OPEN flags page by page"
+      - "Then every flag appears once, oldest first, with its counts and the latest returns of its seller"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestAdminListsTheFlagsWithTheReturns"
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestFlagsArePagedOldestFirst"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-resolve-is-audited-first
+    title: "COD claims: A resolve is audited first"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A resolve is audited first (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin resolves a flag, and then another while `audit` is down"
+      - "Then the first is closed after one audit entry, and the second fails `UNAVAILABLE` and stays OPEN"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestResolveIsAuditedFirst"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-closed-flag-cannot-be-resolved-again
+    title: "COD claims: A closed flag cannot be resolved again"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A closed flag cannot be resolved again (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin resolves a flag that another admin closed"
+      - "Then the call fails `FAILED_PRECONDITION` with `COD_FLAG_NOT_OPEN` and writes no audit entry"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestAClosedFlagIsRefused"
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestOnlyOneResolveWins"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-an-invalid-resolve-is-refused
+    title: "COD claims: An invalid resolve is refused"
+    persona: seller
+    priority: P2
+    summary: "COD claims: An invalid resolve is refused (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin sends no outcome, a blank note or a note of 501 characters"
+      - "Then the call fails `INVALID_ARGUMENT` and the flag stays OPEN"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestAnInvalidResolveIsRefused"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-an-invalid-threshold-stops-the-start
+    title: "COD claims: An invalid threshold stops the start"
+    persona: seller
+    priority: P2
+    summary: "COD claims: An invalid threshold stops the start (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the service starts with a window of `0s`, a minimum of 0 or a percentage of 101"
+      - "Then the start fails and names the key"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/cod_flag_test.go::TestInvalidFlagThresholdStopsTheStart"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-defaults-apply
+    title: "COD claims: The defaults apply"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The defaults apply (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When no key is set"
+      - "Then the window is 720 hours, the minimum 5 and the percentage 20"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/cod_flag_test.go::TestFlagThresholdDefaults"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-disputed-settlement-reaches-the-admin-end-to-end
+    title: "COD claims: A disputed settlement reaches the admin end to end"
+    persona: admin
+    priority: P1
+    summary: "COD claims: A disputed settlement reaches the admin end to end (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [order, engagement, gateway, buyer, admin]
+    api:
+      exercised: [order.v1.UpdateReturnStatus, engagement.v1.CreateDispute, identity.v1.SetUserStatus]
+    acceptance:
+      - "When a seller settles a cash return, the buyer reports that no money came, and the admin opens the case and suspends the seller"
+      - "Then the case shows the order, and the seller is suspended"
+    tags: [cod-refund-claims]
+    status: automated
+    covered_by: "order/cod_refund_claims.feature::COD claims: A disputed settlement reaches the admin end to end"
+
+  - id: order.cod-claims-five-settlements-raise-a-flag-end-to-end
+    title: "COD claims: Five settlements raise a flag end to end"
+    persona: admin
+    priority: P1
+    summary: "COD claims: Five settlements raise a flag end to end (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [order, engagement, gateway, buyer, admin]
+    api:
+      exercised: [order.v1.UpdateReturnStatus, order.v1.ListSellerCodFlags, order.v1.ResolveSellerCodFlag]
+    acceptance:
+      - "When a seller settles the cash returns of five orders, and an admin lists the flags and dismisses the one of the seller"
+      - "Then the flag shows 5 settled orders and leaves the open list"
+    tags: [cod-refund-claims]
+    status: automated
+    covered_by: "order/cod_refund_claims.feature::COD claims: Five settlements raise a flag end to end"

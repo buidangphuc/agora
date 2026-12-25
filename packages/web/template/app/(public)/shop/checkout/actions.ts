@@ -23,9 +23,8 @@ export async function createAddress(formData: FormData): Promise<void> {
       recipientName: text("recipientName"),
       phone: text("phone"),
       street: text("street"),
-      ward: text("ward"),
-      district: text("district"),
-      city: text("city"),
+      province: Number(text("province")) || 0,
+      wardCode: text("wardCode"),
       isDefault: formData.get("isDefault") !== null,
     }),
   );

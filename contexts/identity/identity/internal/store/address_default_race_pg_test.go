@@ -34,7 +34,7 @@ func TestConcurrentAddressCreatesLeaveExactlyOneDefault_Postgres(t *testing.T) {
 			done := make(chan error, 2)
 			for range 2 {
 				go func() {
-					_, err := repo.Create(ctx, store.Address{UserID: "u-two", RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", City: "HCM", IsDefault: tc.isDefault})
+					_, err := repo.Create(ctx, store.Address{UserID: "u-two", RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", Province: 79, WardCode: "26740", IsDefault: tc.isDefault})
 					done <- err
 				}()
 			}
@@ -68,7 +68,7 @@ func TestConcurrentAddressCreatesLeaveExactlyOneDefault_Postgres(t *testing.T) {
 
 func TestMakingAnAddressDefaultDuringACreateLeavesExactlyOneDefault_Postgres(t *testing.T) {
 	address := func(id string, isDefault bool) store.Address {
-		return store.Address{ID: id, UserID: "u-two", RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", City: "HCM", IsDefault: isDefault}
+		return store.Address{ID: id, UserID: "u-two", RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", Province: 79, WardCode: "26740", IsDefault: isDefault}
 	}
 	for name, makeDefault := range map[string]func(context.Context, *store.PostgresAddressRepository) error{
 		"set default": func(ctx context.Context, repo *store.PostgresAddressRepository) error {

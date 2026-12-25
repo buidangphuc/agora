@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./action-result": "./src/action-result.ts",
+    "./admin-units": "./src/admin-units.ts",
     "./date-time": "./src/date-time.ts",
     "./errors": "./src/errors.ts",
     "./order-errors": "./src/order-errors.ts",

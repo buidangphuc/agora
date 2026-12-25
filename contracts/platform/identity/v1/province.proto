@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package platform.identity.v1;
+
+// Province is a province-level unit of Vietnam since 2025-07-01. The number is
+// the official code (Decision 19/2025/QD-TTg, annex I), and
+// contracts/admin-units/units.json holds the names and the wards. A name has no
+// unit type, because a type can change while the code stays.
+enum Province {
+  PROVINCE_UNSPECIFIED = 0;
+  PROVINCE_HA_NOI = 1;
+  PROVINCE_CAO_BANG = 4;
+  PROVINCE_TUYEN_QUANG = 8;
+  PROVINCE_DIEN_BIEN = 11;
+  PROVINCE_LAI_CHAU = 12;
+  PROVINCE_SON_LA = 14;
+  PROVINCE_LAO_CAI = 15;
+  PROVINCE_THAI_NGUYEN = 19;
+  PROVINCE_LANG_SON = 20;
+  PROVINCE_QUANG_NINH = 22;
+  PROVINCE_BAC_NINH = 24;
+  PROVINCE_PHU_THO = 25;
+  PROVINCE_HAI_PHONG = 31;
+  PROVINCE_HUNG_YEN = 33;
+  PROVINCE_NINH_BINH = 37;
+  PROVINCE_THANH_HOA = 38;
+  PROVINCE_NGHE_AN = 40;
+  PROVINCE_HA_TINH = 42;
+  PROVINCE_QUANG_TRI = 44;
+  PROVINCE_HUE = 46;
+  PROVINCE_DA_NANG = 48;
+  PROVINCE_QUANG_NGAI = 51;
+  PROVINCE_GIA_LAI = 52;
+  PROVINCE_KHANH_HOA = 56;
+  PROVINCE_DAK_LAK = 66;
+  PROVINCE_LAM_DONG = 68;
+  PROVINCE_DONG_NAI = 75;
+  PROVINCE_HO_CHI_MINH = 79;
+  PROVINCE_TAY_NINH = 80;
+  PROVINCE_DONG_THAP = 82;
+  PROVINCE_VINH_LONG = 86;
+  PROVINCE_AN_GIANG = 91;
+  PROVINCE_CAN_THO = 92;
+  PROVINCE_CA_MAU = 96;
+}

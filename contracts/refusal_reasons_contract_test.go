@@ -220,10 +220,11 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 }
 
 var refusingServices = map[string]string{
-	"identity": "../contexts/identity/identity",
-	"listing":  "../contexts/catalog/listing",
-	"order":    "../contexts/ordering/order",
-	"payment":  "../contexts/payment/payment",
+	"engagement": "../contexts/community/engagement",
+	"identity":   "../contexts/identity/identity",
+	"listing":    "../contexts/catalog/listing",
+	"order":      "../contexts/ordering/order",
+	"payment":    "../contexts/payment/payment",
 }
 
 func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {

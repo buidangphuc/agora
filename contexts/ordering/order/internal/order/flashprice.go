@@ -310,7 +310,7 @@ func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
 // order (a failure is logged and never fails the cancel; releasing a hold that
 // never existed is a no-op in the promotion service). The claim marked the order as owing
 // the release; the mark is cleared only when every release succeeded, otherwise
-// SweepOwedFlashReleases repeats it.
+// SweepOwedReleases repeats it.
 func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.Order) {
 	_ = s.settleOrderFlashHolds(context.WithoutCancel(ctx), order, never)
 }
@@ -361,30 +361,38 @@ func isPromotionDown(err error) bool {
 	return errors.Is(err, context.DeadlineExceeded)
 }
 
-func (s *OrderService) SweepOwedFlashReleases(ctx context.Context, now time.Time) error {
-	s.owedFlashMu.Lock()
-	defer s.owedFlashMu.Unlock()
+func (s *OrderService) SweepOwedReleases(ctx context.Context, now time.Time) error {
+	s.owedMu.Lock()
+	defer s.owedMu.Unlock()
 	cancelledBefore := now.Add(-s.releaseCfg.timeout)
+	promotionDown, err := s.sweepOwedFlashReleases(ctx, cancelledBefore)
+	if promotionDown || ctx.Err() != nil {
+		return err
+	}
+	return errors.Join(err, s.sweepOwedXuReleases(ctx, cancelledBefore))
+}
+
+func (s *OrderService) sweepOwedFlashReleases(ctx context.Context, cancelledBefore time.Time) (promotionDown bool, err error) {
 	page, err := s.orderRepo.ListFlashReleaseOwed(ctx, cancelledBefore, s.owedFlashAfter, lifecycleBatch)
-	if err == nil && len(page) == 0 && s.owedFlashAfter != (store.FlashReleaseCursor{}) {
-		s.owedFlashAfter = store.FlashReleaseCursor{}
+	if err == nil && len(page) == 0 && s.owedFlashAfter != (store.OwedReleaseCursor{}) {
+		s.owedFlashAfter = store.OwedReleaseCursor{}
 		page, err = s.orderRepo.ListFlashReleaseOwed(ctx, cancelledBefore, s.owedFlashAfter, lifecycleBatch)
 	}
 	if err != nil {
-		return fmt.Errorf("find cancelled orders owing a flash release: %w", err)
+		return false, fmt.Errorf("find cancelled orders owing a flash release: %w", err)
 	}
 	for _, o := range page {
 		if ctx.Err() != nil {
-			return nil
+			return false, nil
 		}
 		err := s.settleOrderFlashHolds(ctx, o, isPromotionDown)
-		s.owedFlashAfter = store.FlashReleaseCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
+		s.owedFlashAfter = store.OwedReleaseCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
 		if err != nil && isPromotionDown(err) {
-			return nil
+			return true, nil
 		}
 	}
 	if len(page) < lifecycleBatch {
-		s.owedFlashAfter = store.FlashReleaseCursor{}
+		s.owedFlashAfter = store.OwedReleaseCursor{}
 	}
-	return nil
+	return false, nil
 }

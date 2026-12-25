@@ -97,8 +97,8 @@ func TestAddressService_CRUD_And_Default(t *testing.T) {
 		RecipientName: "Nguyen Van A",
 		Phone:         "0901234567",
 		Street:        "123 Nguyen Hue",
-		District:      "Quan 1",
-		City:          "TP Ho Chi Minh",
+		Province:      identityv1.Province_PROVINCE_HA_NOI,
+		WardCode:      "00004",
 		IsDefault:     false,
 	})
 	if err != nil {
@@ -113,8 +113,8 @@ func TestAddressService_CRUD_And_Default(t *testing.T) {
 		RecipientName: "Nguyen Van A (VP)",
 		Phone:         "0909888777",
 		Street:        "456 Le Loi",
-		District:      "Quan 1",
-		City:          "TP Ho Chi Minh",
+		Province:      identityv1.Province_PROVINCE_HA_NOI,
+		WardCode:      "00004",
 		IsDefault:     true,
 	})
 	if err != nil {

@@ -41,11 +41,15 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure,   // analytics-experiment-reports
 		auditv1connect.AuditServiceQueryAuditLogProcedure,
 		engagementv1connect.EngagementServiceResolveDisputeProcedure,
-		engagementv1connect.EngagementServiceListDisputesProcedure,  // engagement-dispute-escalation
-		engagementv1connect.EngagementServiceHideReviewProcedure,    // HideReview is admin-gated
+		engagementv1connect.EngagementServiceListDisputesProcedure, // engagement-dispute-escalation
+		engagementv1connect.EngagementServiceHideReviewProcedure,   // HideReview is admin-gated
+		engagementv1connect.EngagementServiceUnhideReviewProcedure,
+		engagementv1connect.EngagementServiceListHiddenReviewsProcedure,
 		engagementv1connect.EngagementServiceListReportsProcedure,   // listing reports
 		engagementv1connect.EngagementServiceResolveReportProcedure, // listing reports
 		orderv1connect.OrderServiceForceFailSagaProcedure,
+		orderv1connect.OrderServiceListSellerCodFlagsProcedure,
+		orderv1connect.OrderServiceResolveSellerCodFlagProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure,

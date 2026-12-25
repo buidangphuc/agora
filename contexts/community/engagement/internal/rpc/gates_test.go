@@ -43,6 +43,12 @@ func allCalls() []rpcCall {
 		{"HideReview", gateAdmin, func(h *rpc.Handler, c context.Context) error {
 			return e(h.HideReview(c, &engagementv1.HideReviewRequest{ReviewId: "r-1", Reason: "spam"}))
 		}},
+		{"UnhideReview", gateAdmin, func(h *rpc.Handler, c context.Context) error {
+			return e(h.UnhideReview(c, &engagementv1.UnhideReviewRequest{ReviewId: "r-1", Reason: "wrong hide"}))
+		}},
+		{"ListHiddenReviews", gateAdmin, func(h *rpc.Handler, c context.Context) error {
+			return e(h.ListHiddenReviews(c, &engagementv1.ListHiddenReviewsRequest{ListingId: "l-1"}))
+		}},
 		{"ResolveDispute", gateAdmin, func(h *rpc.Handler, c context.Context) error {
 			return e(h.ResolveDispute(c, &engagementv1.ResolveDisputeRequest{DisputeId: "d-1", Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED}))
 		}},
@@ -70,6 +76,9 @@ func allCalls() []rpcCall {
 		}},
 		{"CreateReview", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.CreateReview(c, createReviewReq("l-1", "order-1", 5)))
+		}},
+		{"ReplyToReview", gateWrite, func(h *rpc.Handler, c context.Context) error {
+			return e(h.ReplyToReview(c, &engagementv1.ReplyToReviewRequest{ReviewId: "r-1", Body: "Cảm ơn"}))
 		}},
 		{"MarkReviewHelpful", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.MarkReviewHelpful(c, &engagementv1.MarkReviewHelpfulRequest{ReviewId: "r-1"}))
@@ -207,8 +216,8 @@ var anonymousCallers = map[string]func() context.Context{
 
 // Scenario: Engagement SDK: Anonymous caller is unauthenticated on admin RPCs
 func TestAdminRpcsRejectAnonymous(t *testing.T) {
-	if n := len(callsOf(gateAdmin)); n != 5 {
-		t.Fatalf("admin table has %d RPCs, want 5", n)
+	if n := len(callsOf(gateAdmin)); n != 7 {
+		t.Fatalf("admin table has %d RPCs, want 7", n)
 	}
 	for who, mk := range anonymousCallers {
 		for _, c := range callsOf(gateAdmin) {
@@ -227,7 +236,11 @@ func TestAdminRpcsRejectAnonymous(t *testing.T) {
 func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 	ctx := principalCtx("u-1", auth.TypeUser, "user")
 	invalid := map[string]func(h *rpc.Handler) error{
-		"HideReview":     func(h *rpc.Handler) error { return e(h.HideReview(ctx, &engagementv1.HideReviewRequest{})) },
+		"HideReview":   func(h *rpc.Handler) error { return e(h.HideReview(ctx, &engagementv1.HideReviewRequest{})) },
+		"UnhideReview": func(h *rpc.Handler) error { return e(h.UnhideReview(ctx, &engagementv1.UnhideReviewRequest{})) },
+		"ListHiddenReviews": func(h *rpc.Handler) error {
+			return e(h.ListHiddenReviews(ctx, &engagementv1.ListHiddenReviewsRequest{Page: &commonv1.PageRequest{Cursor: "abc"}}))
+		},
 		"ResolveDispute": func(h *rpc.Handler) error { return e(h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{})) },
 		"ListDisputes": func(h *rpc.Handler) error {
 			return e(h.ListDisputes(ctx, &engagementv1.ListDisputesRequest{Page: &commonv1.PageRequest{Cursor: "%%%"}}))
@@ -237,8 +250,8 @@ func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 		},
 		"ResolveReport": func(h *rpc.Handler) error { return e(h.ResolveReport(ctx, &engagementv1.ResolveReportRequest{})) },
 	}
-	if len(invalid) != 5 {
-		t.Fatalf("want 5 admin RPCs, have %d", len(invalid))
+	if len(invalid) != 7 {
+		t.Fatalf("want 7 admin RPCs, have %d", len(invalid))
 	}
 	for name, call := range invalid {
 		t.Run(name, func(t *testing.T) {
@@ -253,8 +266,8 @@ func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 
 // Scenario: Engagement SDK: Read scope alone cannot write
 func TestEngagementScopesAreEnforced(t *testing.T) {
-	if len(callsOf(gateWrite)) != 13 || len(callsOf(gateRead)) != 9 {
-		t.Fatalf("table has %d write and %d read RPCs, want 13 and 9", len(callsOf(gateWrite)), len(callsOf(gateRead)))
+	if len(callsOf(gateWrite)) != 14 || len(callsOf(gateRead)) != 9 {
+		t.Fatalf("table has %d write and %d read RPCs, want 14 and 9", len(callsOf(gateWrite)), len(callsOf(gateRead)))
 	}
 	cases := []struct {
 		gate gate
@@ -320,8 +333,8 @@ func TestPublicRpcsServeAnonymousCallers(t *testing.T) {
 // Scenario: Engagement SDK: Every RPC has a classified gate
 func TestEveryRpcHasItsGate(t *testing.T) {
 	methods := engagementv1.EngagementService_ServiceDesc.Methods
-	if len(methods) != 34 {
-		t.Fatalf("descriptor has %d methods, want 34", len(methods))
+	if len(methods) != 37 {
+		t.Fatalf("descriptor has %d methods, want 37", len(methods))
 	}
 	classified := map[string]gate{}
 	for _, c := range allCalls() {
@@ -353,8 +366,8 @@ func TestEveryRpcHasItsGate(t *testing.T) {
 			t.Fatalf("%s is gated (%s) but an anonymous call returned %v", m.MethodName, g, err)
 		}
 	}
-	if counts[gateAdmin] != 5 || counts[gateWrite] != 13 || counts[gateRead] != 9 || counts[gatePublic] != 7 {
-		t.Fatalf("gate counts = %v, want 5/13/9/7", counts)
+	if counts[gateAdmin] != 7 || counts[gateWrite] != 14 || counts[gateRead] != 9 || counts[gatePublic] != 7 {
+		t.Fatalf("gate counts = %v, want 7/14/9/7", counts)
 	}
 }
 

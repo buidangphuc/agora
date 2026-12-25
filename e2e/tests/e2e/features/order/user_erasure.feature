@@ -10,7 +10,7 @@ Feature: order erases a user's contact data on UserErased
     And a buyer "U" with 3 orders, one return with reason "Hàng bị vỡ" and 2 cart items
     And a buyer "W" with 3 orders, one return with reason "Hàng bị vỡ" and 2 cart items
     When a UserErased event for "U" is consumed
-    Then every order of "U" reads recipient name, phone, street, ward, district and city "Đã xóa"
+    Then every order of "U" reads recipient name, phone, street, ward and province "Đã xóa"
     And the return reason of "U" reads "Đã xóa"
     And "U" has 0 cart items
     And the order ids, buyer, seller, totals, items and status of "U" are unchanged

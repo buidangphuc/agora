@@ -13,19 +13,24 @@ import (
 )
 
 type adModel struct {
-	bid, budget, clicks int64
-	status              int32
-	charged             map[string]bool
+	bid, budget, clicks, unbilled int64
+	status                        int32
+	used, billed                  map[string]bool
 }
 
 func (m *adModel) canPay() bool { return m.bid*(m.clicks+1) <= m.budget }
 
-func (m *adModel) click(token string, billable bool) bool {
-	if !billable || m.charged[token] || m.status != store.AdCampaignStatusActive {
+func (m *adModel) click(token, by string, countable bool) bool {
+	if !countable || m.used[token] || m.status != store.AdCampaignStatusActive {
 		return false
 	}
+	m.used[token] = true
+	if by == "" || m.billed[by] {
+		m.unbilled++
+		return false
+	}
+	m.billed[by] = true
 	m.clicks++
-	m.charged[token] = true
 	if !m.canPay() {
 		m.status = store.AdCampaignStatusPausedBudget
 	}
@@ -45,13 +50,13 @@ func (m *adModel) resume() error {
 func checkAdBudget(t *testing.T, repo store.AdCampaignRepository) {
 	t.Helper()
 	ctx := t.Context()
-	run := 0
+	run, now := 0, time.Now()
 	rapid.Check(t, func(rt *rapid.T) {
 		run++
 		bid := rapid.Int64Range(1, 1000).Draw(rt, "bid")
 		m := &adModel{
 			bid: bid, budget: rapid.Int64Range(bid, 5*bid).Draw(rt, "budget"),
-			status: store.AdCampaignStatusActive, charged: map[string]bool{},
+			status: store.AdCampaignStatusActive, used: map[string]bool{}, billed: map[string]bool{},
 		}
 		seller, category := fmt.Sprintf("seller-%d", run), fmt.Sprintf("category-%d", run)
 		ad, err := repo.Create(ctx, store.AdCampaign{
@@ -61,13 +66,13 @@ func checkAdBudget(t *testing.T, repo store.AdCampaignRepository) {
 			rt.Fatalf("create campaign: %v", err)
 		}
 		var tokens []string
-		click := func(rt *rapid.T, by string, at time.Time, billable bool) {
+		click := func(rt *rapid.T, by string, at time.Time, countable bool) {
 			if len(tokens) == 0 {
 				return
 			}
 			token := rapid.SampledFrom(tokens).Draw(rt, "token")
 			got, err := repo.RecordClick(ctx, token, by, at)
-			if want := m.click(token, billable); err != nil || got.Charged != want || got.ListingID != ad.ListingID {
+			if want := m.click(token, by, countable); err != nil || got.Charged != want || got.ListingID != ad.ListingID {
 				rt.Fatalf("click %s by %q = %+v, %v; want charged %v", token, by, got, err, want)
 			}
 		}
@@ -90,10 +95,10 @@ func checkAdBudget(t *testing.T, repo store.AdCampaignRepository) {
 			"serve":       serve,
 			"serve again": serve,
 			"click": func(rt *rapid.T) {
-				click(rt, rapid.SampledFrom([]string{"", "buyer-1"}).Draw(rt, "by"), time.Now(), true)
+				click(rt, rapid.SampledFrom([]string{"", "buyer-1", "buyer-2", "buyer-3", "buyer-4", "buyer-5"}).Draw(rt, "by"), now, true)
 			},
-			"own click":     func(rt *rapid.T) { click(rt, seller, time.Now(), false) },
-			"expired click": func(rt *rapid.T) { click(rt, "buyer-1", time.Now().Add(store.ImpressionTTL+time.Hour), false) },
+			"own click":     func(rt *rapid.T) { click(rt, seller, now, false) },
+			"expired click": func(rt *rapid.T) { click(rt, "buyer-1", now.Add(store.ImpressionTTL+time.Hour), false) },
 			"pause": func(rt *rapid.T) {
 				got, err := repo.Pause(ctx, ad.ID, seller)
 				m.status = store.AdCampaignStatusPaused
@@ -114,6 +119,9 @@ func checkAdBudget(t *testing.T, repo store.AdCampaignRepository) {
 				}
 				if got.Clicks != m.clicks || got.Spent != m.bid*m.clicks || got.Status != m.status {
 					rt.Fatalf("clicks %d spent %d status %d, want clicks %d at bid %d and status %d", got.Clicks, got.Spent, got.Status, m.clicks, m.bid, m.status)
+				}
+				if got.UnbilledClicks != m.unbilled {
+					rt.Fatalf("unbilled clicks %d, want %d", got.UnbilledClicks, m.unbilled)
 				}
 				if got.Spent > m.budget {
 					rt.Fatalf("spent %d exceeds the budget %d", got.Spent, m.budget)

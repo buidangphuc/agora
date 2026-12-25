@@ -9,6 +9,7 @@ import { ErrorInfo } from "@fe-platform/contract/errors";
 
 import { changePasswordAction } from "@/features/auth/changePasswordActions";
 
+import { resolveCodFlagAction } from "./codFlagActions";
 import { completePayoutAction } from "./payoutActions";
 import { retryRefundAction } from "./refundActions";
 
@@ -56,6 +57,15 @@ async function refundText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function flagText(err: ConnectError) {
+  const resolveSellerCodFlag = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    order: { resolveSellerCodFlag },
+  } as never);
+  const res = await resolveCodFlagAction("f1", "DISMISSED", "ghi chú");
+  return res.ok ? "" : res.error;
+}
+
 async function passwordText(err: ConnectError) {
   const changePassword = vi.fn().mockRejectedValue(err);
   vi.mocked(makeClients).mockReturnValue({
@@ -71,15 +81,16 @@ async function passwordText(err: ConnectError) {
 
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   payment: payoutText,
+  order: flagText,
   identity: passwordText,
 };
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to an admin", () => {
-  it("come from the payment service and identity", () => {
+  it("come from the payment service, the order service and identity", () => {
     expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set(["payment", "identity"]),
+      new Set(["payment", "order", "identity"]),
     );
   });
 

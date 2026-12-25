@@ -282,7 +282,7 @@ func (w *stockWorld) cancel(t *rapid.T) {
 
 func (w *stockWorld) sweepAll(ctx context.Context, at time.Time) {
 	_, _ = w.svc.SweepExpiredReservations(ctx, at)
-	_ = w.svc.SweepOwedFlashReleases(ctx, at)
+	_ = w.svc.SweepOwedReleases(ctx, at)
 }
 
 func (w *stockWorld) sweep(t *rapid.T) {
