@@ -8,13 +8,14 @@ Flow: `merge -> deploy.py (test, build, push, release file) -> ArgoCD -> healthy
 |---|---|
 | Cluster | `make -C infra/cluster cluster-up` |
 | Release a context | `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` (`platform` is the release of the stores) |
+| Promote to `staging` | `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` writes what is healthy in `dev`; it tests and builds nothing |
 | Release what a merge changed | `e2e/.venv/bin/python tools/devenv/pipeline.py auto dev`, or the workflow `release` |
 | Switch an environment on or off | `e2e/.venv/bin/python tools/devenv/deploy.py <env> --running on\|off`, or the form `switch` |
 | Status | `make -C infra/cluster status` |
 | Smoke | `curl -k https://api.dev.localtest.me/healthz`; the `@smoke` scenarios run on a preview: `agora_env.py preview e2e <id>` |
 | Rollback | `e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback` |
 
-`dev` runs with `ENV=local`, `staging` with `ENV=staging`. `staging` is off at first; a deploy switches it on. Until promotion exists it gets its version from `main`, like `dev`. There is no prod.
+`dev` runs with `ENV=local`, `staging` with `ENV=staging`. `staging` is off at first; a deploy switches it on. It gets only releases that are healthy in `dev`; its stores (`platform`) come from `main`. There is no prod.
 
 ## Tagging rules
 The tag is a content tag, `sha-<12 hex of the image id>`. The release file in `ci/gitops` holds the tag of each service, the commit of the code and the commit of the settings.
@@ -25,4 +26,4 @@ The tag is a content tag, `sha-<12 hex of the image id>`. The release file in `c
 - The first outbox rollout of a service: `docs/runbooks/outbox-first-rollout.md`.
 
 ## Runbooks
-`docs/runbooks/service.md` (every service of the chart), `rollback.md` (drill + Drill log), `alerts.md`. Agent: `.claude/agents/incident-triager.md` (read-only). Skill: `.claude/skills/release/SKILL.md`.
+`docs/runbooks/service.md` (every service of the chart), `rollback.md` (drill + Drill log), `failed-migration.md`, `alerts.md`. Agent: `.claude/agents/incident-triager.md` (read-only). Skill: `.claude/skills/release/SKILL.md`.

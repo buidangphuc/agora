@@ -163,6 +163,14 @@ def test_a_write_without_a_change_makes_no_commit(hosted):
     assert git(hosted / "gitops.git", "rev-parse", "main") == before
 
 
+def test_no_git_process_outlives_the_scratch_copy(hosted, monkeypatch):
+    trace = hosted / "trace"
+    git(hosted / "gitops.git", "config", "receive.autogc", "false")
+    monkeypatch.setenv("GIT_TRACE", str(trace))
+    gitea.write("new", lambda tree: (tree / "new.yaml").write_text("new"))
+    assert "git push" in trace.read_text() and "maintenance run" not in trace.read_text()
+
+
 @pytest.mark.parametrize("host", ["github.com", "10.0.0.5:3030", "127.0.0.1.example.com:3030", "localhost@example.com"])
 def test_a_foreign_host_is_refused(monkeypatch, calls, host):
     monkeypatch.setenv("GITEA_HOST", host)

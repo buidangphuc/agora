@@ -90,7 +90,7 @@ def write(message, change, repo="gitops"):
             run(["git", "add", "-A"], cwd=tree)
             if run(["git", "status", "--porcelain"], cwd=tree).stdout == "":
                 return False
-            run(["git", "-c", "user.name=ci", "-c", "user.email=ci@local", "commit", "-q", "-m", message], cwd=tree)
+            run(["git", "-c", "user.name=ci", "-c", "user.email=ci@local", "-c", "maintenance.auto=false", "commit", "-q", "-m", message], cwd=tree)
             pushed = run(["git", "push", "-q", "origin", "HEAD:refs/heads/main"], check=False, env=env, cwd=tree)
             if pushed.returncode == 0:
                 return True

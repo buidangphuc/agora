@@ -347,10 +347,12 @@ def test_a_form_offers_exactly_the_contexts_of_the_environment(name):
     assert inputs["environment"]["options"] == pipeline.environments(ROOT) == ["dev", "staging"]
     assert inputs["environment"]["default"] == "dev"
     assert sorted(inputs["context"]["options"]) == sorted({"platform", *(c for env in pipeline.environments(ROOT) for c in pipeline.contexts(ROOT, env))})
-    assert {i["type"] for i in inputs.values()} == {"choice"}
+    assert {name: i["type"] for name, i in inputs.items()} == {"context": "choice", "further": "string", "environment": "choice"}
+    assert not inputs["further"]["required"]
     run = data["jobs"]["release"]
+    assert run["env"] == {"CONTEXT": "${{ inputs.context }}", "FURTHER": "${{ inputs.further }}", "ENVIRONMENT": "${{ inputs.environment }}"}
     assert "${{ inputs" not in commands(run)
-    assert '"$ENVIRONMENT" "$CONTEXT"' in commands(run)
+    assert 'deploy.py "$ENVIRONMENT" "$CONTEXT" --further="$FURTHER"' in commands(run)
 
 
 def test_the_switch_form_offers_every_environment():

@@ -1,5 +1,5 @@
 name: deploy
-run-name: "deploy ${{ inputs.context }} in ${{ inputs.environment }}"
+run-name: "deploy ${{ inputs.context }} ${{ inputs.further }} in ${{ inputs.environment }}"
 on:
   workflow_dispatch:
     inputs:
@@ -7,6 +7,10 @@ on:
         type: choice
         required: true
         options: [audit, growth, identity, edge, admin, platform]
+      further:
+        type: string
+        required: false
+        description: more contexts for the same call, with spaces between them
       environment:
         type: choice
         required: true
@@ -32,6 +36,7 @@ jobs:
     timeout-minutes: 180
     env:
       CONTEXT: ${{ inputs.context }}
+      FURTHER: ${{ inputs.further }}
       ENVIRONMENT: ${{ inputs.environment }}
     steps:
       - name: check out main
@@ -46,7 +51,7 @@ jobs:
       - name: deploy
         run: |
           cd ~/"$CHECKOUT"
-          uv run --no-project --with pyyaml python tools/devenv/deploy.py "$ENVIRONMENT" "$CONTEXT"
+          uv run --no-project --with pyyaml python tools/devenv/deploy.py "$ENVIRONMENT" "$CONTEXT" --further="$FURTHER"
 
   automatic:
     needs: release

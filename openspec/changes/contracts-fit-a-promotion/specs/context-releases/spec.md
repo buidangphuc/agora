@@ -2,8 +2,8 @@
 
 ### Requirement: Contracts are compared before a context moves alone
 
-`tools/devenv/compat.py` SHALL compare, for contexts that move to given commits, each direct call of `units.yaml` between a moved context and a context that runs in the
-environment. It SHALL refuse the pair when a `.proto` file of a package that the provider serves, or of `platform/common`, differs between the two commits, and SHALL name the context to add.
+`tools/devenv/compat.py` SHALL compare, for contexts that move to given commits, each direct call between a moved context and a context that runs in the
+environment. The calls and services of a context SHALL be those of `units.yaml` at the commit of that context, not of the checkout. It SHALL refuse the pair when a `.proto` file of a package that the provider serves, or of `platform/common`, differs between the two commits, and SHALL name the context to add.
 It SHALL NOT add a context by itself. Comments, spaces and line breaks SHALL NOT count as a difference.
 
 #### Scenario: A caller before its provider is refused
@@ -68,9 +68,15 @@ It SHALL NOT add a context by itself. Comments, spaces and line breaks SHALL NOT
 
 #### Scenario: An unknown context is an error
 
-- **WHEN** a name is no context of `units.yaml`
+- **WHEN** a name is no context of `units.yaml` at its commit
 - **THEN** the check fails and names it
 - **VERIFIED BY**: `tools/asdlc/tests/test_compat.py` `test_an_unknown_context_is_an_error`
+
+#### Scenario: The calls of the moved versions count
+
+- **WHEN** the checkout no longer has a call, or the contracts of its provider, but the version of the caller still makes it
+- **THEN** the pair is refused, and a caller at a commit without the call is not compared
+- **VERIFIED BY**: `tools/asdlc/tests/test_compat.py` `test_the_calls_of_the_moved_versions_count`
 
 #### Scenario: Contexts have the names of the release files
 

@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "asdlc"))
 import units  # noqa: E402
 
@@ -41,9 +43,19 @@ def contracts(unit_map):
     return f"{unit_map.path('proto')}/platform"
 
 
-def packages(unit_map, unit_id):
-    folder = unit_map.root / contracts(unit_map)
-    return tuple(p for p in (unit_id, *ALSO_SERVES.get(unit_id, ())) if (folder / p).is_dir())
+def packages(unit_id, exists):
+    return tuple(p for p in (unit_id, *ALSO_SERVES.get(unit_id, ())) if exists(p))
+
+
+def has(root, commit, path):
+    return git(root, "cat-file", "-e", f"{commit}:{path}").returncode == 0
+
+
+def map_at(root, commit):
+    try:
+        return units.UnitMap(yaml.safe_load(git(root, "show", f"{commit}:{units.MAP}").stdout), root)
+    except (yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
+        sys.exit(f"compat: {units.MAP} of commit {commit} cannot be read: {type(e).__name__}")
 
 
 def words(root, commit, path):
@@ -60,21 +72,21 @@ def differing(root, folder, names, old, new):
 
 
 def refusals(root, unit_map, services, moved, running):
-    folder, commits = contracts(unit_map), {**running, **moved}
-    released = unit_map.of_kind(*units.SERVICE_KINDS)
-    place = {u.id: context_of(unit_map, u) for u in released}
+    folder, commits, present = contracts(unit_map), {**running, **moved}, []
     for context, commit in commits.items():
-        if context not in place.values():
-            sys.exit(f"compat: unknown context {context}")
-        if git(root, "cat-file", "-e", f"{commit}:{folder}").returncode != 0:
+        if not has(root, commit, folder):
             sys.exit(f"compat: commit {commit} of {context} has no contracts here; fetch it first")
-    present = {u.id for u in released if place[u.id] in commits and (u.name or u.id) in services}
+        then = map_at(root, commit)
+        found = [u for u in then.of_kind(*units.SERVICE_KINDS) if context_of(then, u) == context]
+        if not found:
+            sys.exit(f"compat: unknown context {context}")
+        present += [(context, u) for u in found if (u.name or u.id) in services]
     found = []
-    for caller in (u for u in released if u.id in present):
-        for provider in (p for p in caller.calls if p in present):
-            ends = (place[caller.id], place[provider])
-            old, new = commits[ends[0]], commits[ends[1]]
-            served = packages(unit_map, provider)
+    for home, caller in present:
+        for place, provider in ((c, u.id) for c, u in present if u.id in caller.calls):
+            ends = (home, place)
+            old, new = commits[home], commits[place]
+            served = packages(provider, lambda p, pair=(old, new): any(has(root, c, f"{folder}/{p}") for c in pair))
             if not served or old == new or not moved.keys() & set(ends):
                 continue
             if changed := differing(root, folder, (*served, SHARED), old, new):

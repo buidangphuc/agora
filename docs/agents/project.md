@@ -33,7 +33,7 @@
 - Outside the gate: full-stack e2e, live-cluster checks, anything needing real secrets.
 
 - Local CI platform (`make -C infra/cluster ci-up`): Gitea on `http://localhost:3030`, a runner for `ci/agora` and a poller of GitHub `main`; `tools/devenv/gitea.py` is the only writer of `ci/gitops` (`infra/cluster/README.md` "CI").
-- Environments (GitOps, a folder in `infra/gitops/envs`, one release file per context): `make -C infra/cluster cluster-up`, then `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...`; `staging` is the second one and off at first, `deploy.py <env> --running on|off` switches (`infra/cluster/README.md` "Releases per context").
+- Environments (GitOps, a folder in `infra/gitops/envs`, one release file per context): `make -C infra/cluster cluster-up`, then `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...`; `staging` is the second one, off at first, and gets only what is healthy in `dev` (`deploy.py staging <context>...`); `deploy.py <env> --running on|off` switches (`infra/cluster/README.md` "Releases per context").
 
 ## Tracker
 <!-- read by: to-tickets -->

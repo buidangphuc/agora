@@ -21,6 +21,7 @@ No pod at all in `agora-<env>`: the environment is off. `envs/<env>/state.yaml` 
    `CreateContainerConfigError` means a missing Secret `$SVC-env`: run `infra/cluster/env-secrets.sh <env>`, which creates the missing ones.
    New pods do not appear at all: look at the migration Job, which runs first with the Secret `$SVC-migrate`: `kubectl -n $NS get job $SVC-migrate` and
    `kubectl -n $NS logs job/$SVC-migrate`. The same script creates a missing `$SVC-migrate`. The old pods keep running while the Job fails.
+   `Dirty database version N` in its log: [failed-migration.md](failed-migration.md).
 2. `kubectl -n $NS logs deploy/$SVC --tail=200`: look for errors of a dependency.
 3. Check the dependencies before the service: its `*_ADDR` upstreams in the settings file, `redpanda`, `postgres` when the unit has a `db`,
    and for `ai` also `valkey` and `qdrant`. `kubectl -n $NS get pods`.

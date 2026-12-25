@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools/devenv"))
@@ -25,6 +26,7 @@ def repo(tmp_path):
     git(tmp_path, "init", "-q", "-b", "main")
     for package in ("audit", "chat", "common", "events", "identity", "listing", "order", "payment", "promotion", "recommendation", "referral", "sharing"):
         put(tmp_path, f"contracts/platform/{package}/v1/{package}.proto", "1")
+    put(tmp_path, "units.yaml", (ROOT / "units.yaml").read_text())
     save(tmp_path)
     return tmp_path
 
@@ -167,6 +169,20 @@ def test_an_added_or_deleted_file_is_another_contract(repo):
     assert check(repo, {"edge": new}, {"growth": old}) and check(repo, {"edge": old}, {"growth": new})
 
 
+def test_the_calls_of_the_moved_versions_count(repo):
+    old = head(repo)
+    new = change(repo, "referral")
+    units = yaml.safe_load((repo / "units.yaml").read_text())
+    del units["units"]["gateway"]["calls"]["referral"]
+    later = write(repo, "units.yaml", yaml.safe_dump(units))
+    without = compat.units.load(repo)
+    assert pairs(compat.refusals(repo, without, SERVICES, {"edge": new}, {"growth": old})) == {("gateway", "referral", ("referral",), "growth")}
+    assert compat.refusals(repo, without, SERVICES, {"growth": old}, {"edge": later}) == []
+    git(repo, "rm", "-q", "-r", "contracts/platform/referral")
+    save(repo)
+    assert pairs(compat.refusals(repo, without, SERVICES, {"growth": new}, {"edge": old})) == {("gateway", "referral", ("referral",), "edge")}
+
+
 def test_contexts_have_the_names_of_the_release_files():
     names = {compat.context_of(UNITS, u) for u in UNITS.of_kind(*compat.units.SERVICE_KINDS)}
     assert names == set(deploy.releases(ROOT))
@@ -183,7 +199,7 @@ def test_every_package_has_the_providers_that_serve_it():
                     in_code.setdefault(served[name], set()).add(unit.id)
     in_module = {}
     for unit in UNITS.units:
-        for package in compat.packages(UNITS, unit):
+        for package in compat.packages(unit, lambda package: (folder / package).is_dir()):
             in_module.setdefault(package, set()).add(unit)
     assert in_module == in_code
     assert set(in_module) | {"common", "events"} == {p.name for p in folder.iterdir() if p.is_dir()}

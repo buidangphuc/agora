@@ -65,7 +65,7 @@ curl -k https://api.dev.localtest.me/healthz
 
 `deploy.py` works from a commit: it adds the generated Secrets that are missing and stops when a key cannot be generated, tests and builds the services of the context whose code changed since their last healthy release, publishes
 `infra/gitops`, writes the release files as one commit and waits until ArgoCD runs exactly that version. If a service does not get healthy it writes the
-last healthy release back and fails. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
+last healthy release back and fails. A migration Job that still runs is waited for, up to its own limit of 600 seconds. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py dev growth --rollback
@@ -108,19 +108,43 @@ services are Healthy, `off` until no pod runs. Claims, Secrets and release files
 
 ### Staging
 `staging` runs the stores and services of `dev` without the admin app, with `ENV=staging`: the services refuse development fallbacks. Its host is `https://api.staging.localtest.me`. It has its own generated Secrets and
-signing key, no first admin and no mock data. The first release, in this order:
+signing key, no first admin and no mock data. It gets only what is healthy in `dev`. The first release, in this order:
 
 ```bash
-e2e/.venv/bin/python tools/devenv/deploy.py staging platform audit growth identity edge
+e2e/.venv/bin/python tools/devenv/deploy.py staging platform
+e2e/.venv/bin/python tools/devenv/deploy.py staging audit growth identity edge
 ```
 
-- **Until promotion exists (A8 of the plan), a deploy to `staging` tests and builds from `main`, with the same code path as `dev`.** So it can get a version that never ran in `dev`.
+- **A deploy of contexts to `staging` is a promotion.** It writes the newest healthy release of `dev`, with the same commit, image tags, migration tags and `configRevision`. It tests and builds nothing. `PROMOTED_FROM` in `deploy.py` says which environment gets
+  its releases from which one. When a service does not get healthy, the last healthy releases of all contexts of the call come back.
+  A context that was never healthy there is removed in the same commit: ArgoCD deletes its pods, its database stays. `dev` does the same for contexts that are released together.
+- The settings of `staging` are those of the promoted commit, because the release in `dev` pinned the settings of all environments. A setting that you change on `main` reaches `staging` after a new release of the context in `dev`, also when only `staging` uses it. A refusal for a missing setting names both steps.
+- `platform` is released from `main`, in a call of its own. A web app cannot be promoted: its addresses are compiled in.
+- The commit of the release in `dev` must be in your checkout (`git fetch`).
+- After a rollback in `dev` that did not get healthy, a promotion of that context is refused, because the newest healthy release is the one you left. Release a good version in `dev` first.
 - Only the forms and this command release there. `pipeline.py` refuses `deploy: auto` for `staging` in a `ci.yaml`, and an automatic run for it.
 - The form offers `admin` for `staging` too, because one list serves all environments; that run stops with `admin has no settings in envs/staging/services`.
 - The environments are separate by address, not by network: there is no NetworkPolicy. A pod of `dev` can reach the Postgres of `staging`, which asks for a password, and also its gRPC ports and its Redpanda, which has no authentication.
 - How much memory both environments need together is not measured yet. Switch `staging` off when you do not use it, and before an e2e run.
 
+### When contracts do not fit
+Before a promotion, and before a rollback in `staging`, `tools/devenv/compat.py` compares the `.proto` files of each direct call between a context that moves and one that stays. Example:
+
+```
+deploy: nothing was released to staging, the contracts do not fit: gateway calls referral, but platform/referral differs between 1a2b3c4d5 and 6f7a8b9c0: add growth;
+name them in one call: deploy.py staging edge growth
+```
+
+- Any difference except comments and spaces counts, so it refuses more often than needed. It never adds a context by itself: run the call it names, or put `growth` into the field `further` of the form. The group is one commit and comes back as one.
+- `release them in dev in one call first` means that the contexts of the call run in `dev` at different commits: run the call it names, then promote again.
+- A rollback names the contexts that must go back too. Each one goes to its own release before the current one, so the group can still not fit: then release a fix through `dev`.
+- `the release of edge is pending in staging` means that an earlier call was cut off or did not get healthy. Run the call it names, so that the group is finished or restored together.
+- The calls come from `units.yaml` at the commit of each context, not from your checkout.
+- `dev` is not compared, because its automatic run releases contexts one after another. Events between contexts are not compared.
+
 ### What stops a deploy before its tests
+- A dirty database: `migration of audit failed: database audit_db is dirty at version 2`. An earlier migration failed, and nothing repairs it. Look at it and decide: `docs/runbooks/failed-migration.md`. A promotion and a rollback stop too.
+  In an environment that is off this is found only after the tests, when the stores run.
 - A setting that the code of a Go service requires and the environment does not give: `gateway needs LOG_KEY_FP_SECRET`. `tools/devenv/required_settings.py` reads the settings code; keys that only the strict mode requires count only with a strict `ENV`.
 - The stores are not healthy in the environment: release `platform` first. When its release is `pending`, for example after a cancelled run, a deploy or a rollback waits for the stores and goes on when they are Healthy.
 - A key of a Secret that cannot be generated, a missing address of a web app, or uncommitted changes.
@@ -130,7 +154,7 @@ The workflow `release` of `ci/agora` starts after each merge, or by hand. `tools
 since the newest commit that was tried. If the cluster is off it does nothing; start `release` by hand when it runs again.
 
 - `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`, `apps/admin/ci.yaml`) says `auto` or `manual`. A `manual` context moves only by a form.
-- Forms, in `http://localhost:3030/ci/agora/actions` as user `ci`: `deploy` and `rollback`, each with a context and an environment, and `switch` with an environment and `on` or `off`. A form stops a running automatic run, works on `main`, and starts an
+- Forms, in `http://localhost:3030/ci/agora/actions` as user `ci`: `deploy` and `rollback`, each with a context, an environment and a text `further` for more contexts of the same call, and `switch` with an environment and `on` or `off`. A form stops a running automatic run, works on `main`, and starts an
   automatic run at the end. Forms run in the order they were started. A form that had to wait can be shown as cancelled although it released: only its first job, which stops the automatic run, was replaced. Look at the job `release` (`switch` in the form `switch`).
 - A context that failed to get healthy stays as it is until a commit changes it; after a rollback, until a commit that is merged later changes it. The form `deploy` releases it at once. A failed test or build is tried again by every run.
 - A cancelled run stops its tests and builds. The release it was writing stays `pending`, and the next automatic run does it again. A rollback or a restore that was cut off is not repeated: use a form.

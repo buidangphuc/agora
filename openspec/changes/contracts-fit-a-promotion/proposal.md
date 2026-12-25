@@ -9,7 +9,7 @@ half of package A4b of `plans/context-deploy/plan.md` in its small form.
 
 - New module `tools/devenv/compat.py`. For contexts that move to a commit it looks at every direct call to or from a context that runs in the environment, and
   refuses the pair when the contracts of the provider differ between the two commits. It names the context to add.
-- Nothing calls the module yet. `tasks.md` lists what the wiring package adds to `deploy.py`, also for a migration that fails.
+- The change `staging-gets-what-ran-in-dev` calls the module from `deploy.py` and adds the message for a migration that fails.
 
 ## Capabilities
 
