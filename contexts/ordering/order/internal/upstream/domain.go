@@ -28,6 +28,7 @@ const (
 type Clients struct {
 	conns   []*grpc.ClientConn
 	Listing DomainClient
+	Stock   ReservationReader
 	Address identityv1.AddressServiceClient
 	Voucher promotionv1.VoucherServiceClient
 	Flash   promotionv1.FlashSaleServiceClient
@@ -57,7 +58,9 @@ func DialAll(s config.Settings) (*Clients, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Listing = NewServiceStockClient(listingv1.NewListingServiceClient(domainConn))
+	listing := listingv1.NewListingServiceClient(domainConn)
+	c.Listing = NewServiceStockClient(listing)
+	c.Stock = reservationReader{listing}
 	c.Address = identityv1.NewAddressServiceClient(identityConn)
 	c.Voucher = NewServicePromotionClient(promotionv1.NewVoucherServiceClient(promotionConn))
 	c.Flash = NewServiceFlashClient(promotionv1.NewFlashSaleServiceClient(promotionConn))
@@ -79,6 +82,18 @@ type DomainClient interface {
 	// CommitReservation makes an active reservation permanent in the listing service so its
 	// TTL sweep never restores the stock of a placed order.
 	CommitReservation(ctx context.Context, req *listingv1.CommitReservationRequest, opts ...grpc.CallOption) (*listingv1.CommitReservationResponse, error)
+}
+
+type ReservationReader interface {
+	BatchGetReservations(ctx context.Context, req *listingv1.BatchGetReservationsRequest, opts ...grpc.CallOption) (*listingv1.BatchGetReservationsResponse, error)
+}
+
+type reservationReader struct {
+	listing listingv1.ListingServiceClient
+}
+
+func (r reservationReader) BatchGetReservations(ctx context.Context, req *listingv1.BatchGetReservationsRequest, opts ...grpc.CallOption) (*listingv1.BatchGetReservationsResponse, error) {
+	return r.listing.BatchGetReservations(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, stockServiceScope), req, opts...)
 }
 
 // BundleClient is the bundle read of the listing service's ListingService. The stock client returned by

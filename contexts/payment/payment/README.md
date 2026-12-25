@@ -53,7 +53,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 `RefundPayment` and in `GetPayment` for non-buyer callers. The settlement credit makes no call: seller and amount come from the event and
 the own transaction. The
 `GetOrder` call does not forward the caller's principal: `internal/upstream/order.go` sends the service principal
-`service-payment` (type `service`, scope `order.read`), which `order`'s `GetOrder` requires. Each upstream call is bounded by the SDK 2 s timeout. Audit writes go through `internal/upstream/audit.go` (SDK `auditx`).
+`service-payment` (type `service`, scopes `order.read` for `GetOrder` and `order.internal.read` for `ListOrderMoney`). Each upstream call is bounded by the SDK 2 s timeout. Audit writes go through `internal/upstream/audit.go` (SDK `auditx`).
 
 ## Events
 
@@ -90,6 +90,13 @@ ADR-0025. `internal/payment/provider.go` is the port (`Start`, `VerifyCallback`,
 
 `ProcessMockPayment` runs the same path: one attempt for one payment and one signed callback. It reads the order first, so that nobody pays for a
 cancelled order there.
+
+### Nightly comparison (`internal/reconcile`)
+
+Every night at 02:30 Vietnam time one replica compares the last 3 days with the orders (`OrderService.ListOrderMoney`) by six rules:
+`order_payment`, `payment_order`, `return_refund`, `settlement_entry`, `refund_entry`, `payout_entry`. Cash-on-delivery orders are left out.
+A difference is open when two runs at least 15 minutes apart saw it. The job reports and never repairs. `server reconcile -from <day> -to <day>`
+checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_success`; see `docs/runbooks/reconciliation.md`.
 
 ### Seller settlement credit (`internal/settlement`)
 
@@ -240,8 +247,8 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, and `0006_xu`, the xu of a payment and the refund of 0. Compose applies them
-with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
+The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, `0006_xu`, the xu of a payment and the refund of 0,
+and `0007_reconciliation`, the tables of the nightly comparison. Compose applies them with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 
 | Table | Holds | Used by |
@@ -254,6 +261,7 @@ The service never migrates at startup.
 | `payment_attempts`, `payment_attempt_items` | one try to pay and the payments it covers; `next_check_at` is NULL once the provider is not asked any more | `StartPayment`, `GetPaymentAttempt`, sweep |
 | `provider_receipts` | received money, primary key `(provider, provider_txn_id)`, `RECEIVED` until it is applied, then `DONE`. `payment_transactions.settled_provider*` names the receipt that paid an order | callbacks, sweep |
 | `unmatched_money` | received money that settled no order, with its reason | callbacks, sweep |
+| `reconciliation_items`, `reconciliation_runs` | differences of the nightly comparison with first and last sighting, and the successful runs | nightly job, `server reconcile` |
 | `provider_refunds` | money that goes back through the provider: `REQUESTED`, `SENT`, `SUCCEEDED`, `FAILED`, the tries and the decision of an admin | `ApplyRefund`, receipts, sweep, admin RPCs |
 | `mock_provider_payments`, `mock_provider_refunds` | what was paid and refunded at the mock provider; written by the mock adapter only | mock adapter |
 | `seller_wallets`, `wallet_transactions` | nothing; no longer read or written | none |
@@ -390,7 +398,7 @@ make check UNIT=contexts/payment/payment              # vet, lint, race tests, .
 cd contexts/payment/payment && GO_SDK_REQUIRE_DOCKER=1 go test -race ./... -count=1   # Postgres-backed tests start a container; a skip fails
 ```
 
-Layout (ADR-0016): `cmd/server` (`server` and `server migrate up`), `internal/app` (composition root),
+Layout (ADR-0016): `cmd/server` (`server`, `server migrate up` and `server reconcile`), `internal/app` (composition root),
 `internal/config`, `internal/rpc` (gRPC handlers), `internal/payment` (domain service), `internal/settlement`
 (order-event consumer handler), `internal/store` (Postgres stores; `internal/store/fake` for tests),
 `internal/upstream` (order, audit and verification clients), `internal/events` (envelope builder and the `UserErased`

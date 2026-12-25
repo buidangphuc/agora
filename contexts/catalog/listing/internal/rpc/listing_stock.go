@@ -98,6 +98,37 @@ func (h *ListingHandler) CommitReservation(
 	return &listingv1.CommitReservationResponse{}, nil
 }
 
+const maxReservationIDs = 200
+
+var reservationStatuses = map[string]listingv1.ReservationStatus{
+	"active":    listingv1.ReservationStatus_RESERVATION_STATUS_ACTIVE,
+	"committed": listingv1.ReservationStatus_RESERVATION_STATUS_COMMITTED,
+	"released":  listingv1.ReservationStatus_RESERVATION_STATUS_RELEASED,
+}
+
+func (h *ListingHandler) BatchGetReservations(
+	ctx context.Context,
+	req *listingv1.BatchGetReservationsRequest,
+) (*listingv1.BatchGetReservationsResponse, error) {
+	if _, err := auth.RequireService(ctx, "listing.write"); err != nil {
+		return nil, err
+	}
+	if n := len(req.GetReservationIds()); n == 0 || n > maxReservationIDs {
+		return nil, status.Error(codes.InvalidArgument, "reservation_ids must name 1 to 200 reservations")
+	}
+	states, err := h.svc.ReservationStates(ctx, req.GetReservationIds())
+	if err != nil {
+		return nil, fail(ctx, err)
+	}
+	resp := &listingv1.BatchGetReservationsResponse{}
+	for _, s := range states {
+		resp.Reservations = append(resp.Reservations, &listingv1.ReservationState{
+			ReservationId: s.ID, Status: reservationStatuses[s.Status], Quantity: s.Quantity,
+		})
+	}
+	return resp, nil
+}
+
 // NewStockEventBuilder returns the store.StockEventBuilder that turns a
 // stock snapshot into a ListingStockChanged outbox row. The repository calls it
 // INSIDE the reserve / release / sweep transaction, so the row commits (or rolls

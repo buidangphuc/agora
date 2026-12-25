@@ -51,14 +51,15 @@ func migrateUp(ctx context.Context) error {
 }
 
 func main() {
-	if len(os.Args) > 1 && (len(os.Args) != 3 || os.Args[1] != "migrate" || os.Args[2] != "up") {
-		fmt.Fprintln(os.Stderr, "usage: server [migrate up]")
+	reconcile := len(os.Args) > 1 && os.Args[1] == "reconcile"
+	if len(os.Args) > 1 && !reconcile && (len(os.Args) != 3 || os.Args[1] != "migrate" || os.Args[2] != "up") {
+		fmt.Fprintln(os.Stderr, "usage: server [migrate up | reconcile -from YYYY-MM-DD -to YYYY-MM-DD]")
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if len(os.Args) == 3 {
+	if len(os.Args) == 3 && !reconcile {
 		if err := migrateUp(ctx); err != nil {
 			stop()
 			log.Fatal(err)
@@ -69,6 +70,13 @@ func main() {
 	if err != nil {
 		stop()
 		log.Fatal(err)
+	}
+	if reconcile {
+		if err := app.Reconcile(ctx, s, os.Args[2:], os.Stdout); err != nil {
+			stop()
+			log.Fatal(err)
+		}
+		return
 	}
 	if err := app.Run(ctx, s); err != nil {
 		stop()

@@ -317,3 +317,22 @@ func (r *PostgresListingRepository) CommitReservation(ctx context.Context, reser
 		return fmt.Errorf("commit reservation %q: unexpected status %q", reservationID, st)
 	}
 }
+
+// ReservationState is the ledger row of one reservation.
+type ReservationState struct {
+	ID       string
+	Status   string
+	Quantity int32
+}
+
+func (r *PostgresListingRepository) ReservationStates(ctx context.Context, ids []string) ([]ReservationState, error) {
+	rows, err := r.pool.Query(ctx, `SELECT reservation_id, status, quantity FROM reservations WHERE reservation_id = ANY($1) ORDER BY reservation_id`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("read reservations: %w", err)
+	}
+	states, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ReservationState])
+	if err != nil {
+		return nil, fmt.Errorf("read reservations: %w", err)
+	}
+	return states, nil
+}

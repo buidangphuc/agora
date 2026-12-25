@@ -420,6 +420,10 @@ func (s *ListingService) CommitReservation(ctx context.Context, reservationID st
 	return s.repo.CommitReservation(ctx, reservationID)
 }
 
+func (s *ListingService) ReservationStates(ctx context.Context, ids []string) ([]store.ReservationState, error) {
+	return s.repo.ReservationStates(ctx, ids)
+}
+
 func isSellerStatus(s string) bool { return s == "draft" || s == "published" }
 
 // createStatus lets a seller create only DRAFT or PUBLISHED; anything else is DRAFT.
