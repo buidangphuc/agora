@@ -11,6 +11,10 @@ import { isUsableToken } from "./token";
 export const CODE_UNAUTHENTICATED = 16;
 export const CODE_PERMISSION_DENIED = 7;
 
+const REQUEST_ID_HEADER = "x-request-id";
+
+export const newRequestId = (): string => crypto.randomUUID();
+
 export interface RefreshResult {
   token: string;
   refreshToken?: string;
@@ -22,7 +26,11 @@ export interface ClientContext {
 }
 
 export interface SessionMiddlewareDeps {
-  refresh(refreshToken: string, client?: ClientContext): Promise<RefreshResult>;
+  refresh(
+    refreshToken: string,
+    client: ClientContext | undefined,
+    requestId: string,
+  ): Promise<RefreshResult>;
   clientContext?(headers: Headers): ClientContext;
   pathnameHeader?: string;
 }
@@ -57,8 +65,10 @@ export function createSessionMiddleware(
 ) {
   return async function sessionMiddleware(
     req: NextRequest,
+    requestId: string = newRequestId(),
   ): Promise<NextResponse> {
     const headers = new Headers(req.headers);
+    headers.set(REQUEST_ID_HEADER, requestId);
     if (deps.pathnameHeader) {
       headers.set(
         deps.pathnameHeader,
@@ -99,6 +109,7 @@ export function createSessionMiddleware(
       const result = await deps.refresh(
         refreshToken,
         deps.clientContext?.(req.headers),
+        requestId,
       );
       if (!result.token) return clearBoth();
       const set: Record<string, string> = { [names.access]: result.token };
