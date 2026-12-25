@@ -49,9 +49,15 @@ async def test_rpc_spans_join_the_trace_of_the_caller(spans: InMemorySpanExporte
 
     finished = spans.get_finished_spans()
     assert [s.name for s in finished] == ["t.Svc/Echo", "t.Svc/Stream"]
-    assert {f"{s.context.trace_id:032x}" for s in finished} == {TRACE_ID}
+    assert [s.context and f"{s.context.trace_id:032x}" for s in finished] == [
+        TRACE_ID,
+        TRACE_ID,
+    ]
     assert {s.kind for s in finished} == {SpanKind.SERVER}
-    assert {s.attributes["request_id"] for s in finished} == {"req-7"}
+    assert [(s.attributes or {}).get("request_id") for s in finished] == [
+        "req-7",
+        "req-7",
+    ]
     assert "raw-user-7" not in "".join(s.to_json() for s in finished)
 
 
