@@ -196,9 +196,8 @@ describe("KycQueueView", () => {
 describe("KycQueueView with a document that changed after the submission", () => {
   const changed = {
     ok: false as const,
-    error:
-      "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi. Chỉ có thể từ chối hồ sơ này.",
-    documentChanged: true,
+    error: "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.",
+    documentChanged: true as const,
   };
   const rowOf = (user: string) =>
     within(screen.getByText(user).closest("tr") as HTMLElement);
@@ -217,7 +216,9 @@ describe("KycQueueView with a document that changed after the submission", () =>
       fireEvent.click(rowOf("u-a").getByRole("button", { name: button }));
 
       const alerts = await screen.findAllByRole("alert");
-      expect(alerts.map((a) => a.textContent)).toEqual([changed.error]);
+      expect(alerts.map((a) => a.textContent)).toEqual([
+        `${changed.error} Chỉ có thể từ chối hồ sơ này.`,
+      ]);
       expect(rowOf("u-a").getByRole("alert")).toBe(alerts[0]);
       expect(rowOf("u-a").queryByRole("button", { name: "Duyệt" })).toBeNull();
       expect(screen.queryByRole("link", { name: "Mở tài liệu" })).toBeNull();
@@ -230,6 +231,14 @@ describe("KycQueueView with a document that changed after the submission", () =>
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     },
   );
+
+  it("KYC queue: A replaced document leaves only the rejection - a decided row shows the change and offers no decision", async () => {
+    vi.mocked(viewKycDocumentAction).mockResolvedValue(changed);
+    view([row({ status: "VERIFIED" })], { status: "VERIFIED" });
+    fireEvent.click(screen.getByRole("button", { name: "Xem tài liệu 1" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(changed.error);
+    expect(screen.queryByRole("button", { name: "Từ chối" })).toBeNull();
+  });
 });
 
 describe("KycQueueView accessibility", () => {

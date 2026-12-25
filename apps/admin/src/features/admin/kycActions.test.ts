@@ -38,8 +38,7 @@ const AUDIT_DOWN =
 const SELF =
   "Bạn không thể xử lý hồ sơ của chính mình hoặc không có quyền thực hiện thao tác này.";
 const DECIDED = "Hồ sơ đã được xử lý hoặc không còn ở trạng thái chờ.";
-const DOC_CHANGED =
-  "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi. Chỉ có thể từ chối hồ sơ này.";
+const DOC_CHANGED = "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.";
 const REVIEW_DOWN = "Không xử lý được hồ sơ. Vui lòng thử lại sau.";
 
 function form(fields: Record<string, string>): FormData {
