@@ -42,10 +42,10 @@ All questions are in one Vietnamese document that the owner sends: [docs/legal/c
 | PL-1, PL-4 | Law, deadlines, years to keep transactions | P2-TL-LAW.1, P2-TL-LAW.5 | A notice when an erasure is put off; purge jobs for orders, ledger, payouts, consents, chat and referrals |
 | PL-2 | Seven legal texts, operator details, KYC consent | P1-07, P2-TL-LEGALTEXT, S-67 | The texts with a new version in the files and the build arguments together; a stored KYC consent |
 | PL-3 | Prohibited goods | P1-15 | One list for `terms.txt` and the legal page |
-| PL-5 to PL-8 | Xu and discounts paid by the platform | none | The programme text; the limits of K8a to K8f; tax documents |
+| PL-5 to PL-8 | Xu and discounts paid by the platform | none | The programme text; the limits of xu at checkout (K8b to K8f); tax documents |
 | DL-1 to DL-4 | Consent and tracking | P2-TL-LAW.2, P2-TL-LAW.3, P1-09.4, P1-09.10 | Which ids and events stay without consent; which cookies ask first |
 | DL-5 to DL-9 | Erasure | P2-TL-LAW.4, P2-TL-IMAGES, X-46, P2-TL-LAW.8, P1-09.9 | Other ids in the kept rows, deletion of images, an end for training files |
-| DL-10 to DL-15 | Retention and basis | P1-09.1, P1-09.2, P1-09.5, P1-09.11, P2-TL-LAW.7 | Purge jobs for the data without a limit; a record of exports; signals for K7 |
+| DL-10 to DL-15 | Retention and basis | P1-09.1, P1-09.2, P1-09.5, P1-09.11, P2-TL-LAW.7 | Purge jobs for the data without a limit; a record of exports; which fraud signals are allowed |
 | DL-16 | Identity documents | P2-TL-LAW.6 | The retention of accepted and unreviewed documents |
 | DL-17, DL-18 | Data to others and abroad | P1-09.3, P1-09.8 | Real GA4 keys; a real language model and labels on real conversations |
 | DL-19 to DL-23 | Access by staff and sellers | P1-10, P1-09.6, P1-09.7, P1-09.12, P1-09.13 | A purge of the audit log, a minimum group size, rules for packing slips |

@@ -137,7 +137,7 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 | Yêu cầu rút tiền | Số tiền, trạng thái, ngân hàng nào. Số tài khoản và tên chủ tài khoản ngân hàng đã bị thay. |
 | Lịch sử đồng ý | Đồng ý hoặc từ chối việc gì, phiên bản nào, lúc nào |
 | Tin nhắn | Cuộc trò chuyện và thời gian; nội dung và tên người gửi của người đã xóa đã bị thay |
-| Giới thiệu bạn bè | Ai mời ai, mã mời, phần thưởng |
+| Giới thiệu bạn bè | Ai mời ai, mã mời, phần thưởng, đơn hàng liên quan, ghi chú của quản trị viên khi duyệt thưởng |
 
 **Câu hỏi**
 
@@ -159,12 +159,11 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 
 ### PL-5. Thể lệ chương trình xu (mức B: trước khi cho dùng xu để trả tiền)
 
-**Hiện nay:** Người mua điểm danh mỗi ngày nhận 10 xu. Xu chưa dùng được vào việc gì và không hết hạn. Người mời bạn thành công được ghi nhận phần thưởng 10.000 xu, nhưng phần này chưa cộng vào số dư xu.
+**Hiện nay:** Người mua điểm danh mỗi ngày nhận 200 xu. Mời bạn thành công nhận 10.000 xu. Cả hai cộng vào một số dư, và mỗi khoản có hạn dùng 12 tháng (PL-6). Xu **chưa dùng được** vào việc gì.
 
 **Dự định đã được chủ dự án quyết định, đang xây dựng**
 
 - 1 xu trừ được 1 đồng khi thanh toán. Sàn trả phần này, người bán vẫn nhận đủ tiền. Xu không đổi được thành tiền mặt.
-- Điểm danh nhận 200 xu mỗi ngày; mời bạn thành công nhận 10.000 xu.
 - Chỉ tài khoản đã có ít nhất một đơn hoàn tất, trong đó có phần trả bằng tiền, mới được dùng xu.
 - Khi hủy hoặc trả hàng, phần trả bằng xu được hoàn bằng xu, phần trả bằng tiền được hoàn bằng tiền.
 
@@ -184,15 +183,15 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 
 ### PL-6. Xu hết hạn sau 12 tháng và mất khi xóa tài khoản (mức B)
 
-**Hiện nay:** Xu không hết hạn. Khi xóa tài khoản, số dư xu bị xóa cùng. Màn hình xóa tài khoản không nói đến điều này.
+**Hiện nay:** Mỗi khoản xu hết hạn vào cuối ngày, 12 tháng sau ngày nhận. Trang "Xu của tôi" hiện ngày và số xu hết hạn gần nhất. Hệ thống không gửi thông báo trước khi hết hạn. Khi xóa tài khoản, số xu còn lại mất, và trang xóa tài khoản báo rõ số xu sẽ mất.
 
-**Dự định:** Mỗi khoản xu hết hạn 12 tháng sau ngày nhận, khoản cũ dùng trước. Nếu xu đã hết hạn trong lúc đơn hàng đang xử lý rồi đơn bị hủy, xu được trả lại một lần với hạn 30 ngày. Khi xóa tài khoản, số xu còn lại mất, và màn hình xóa sẽ báo rõ mất bao nhiêu xu.
+**Dự định:** Khi dùng xu, khoản cũ được dùng trước. Nếu xu đã hết hạn trong lúc đơn hàng đang xử lý rồi đơn bị hủy, xu được trả lại một lần với hạn 30 ngày.
 
 **Câu hỏi:** Có được đặt thời hạn 12 tháng không? Có phải báo trước khi xu sắp hết hạn không, trước bao lâu và bằng cách nào? Người dùng mất xu khi tự xóa tài khoản có được không, hay phải cho dùng hết hoặc bồi hoàn?
 
 **Lựa chọn**
 
-- (a) Hiện ngày hết hạn trên trang tài khoản và cảnh báo khi xóa tài khoản, theo dự định.
+- (a) Hiện ngày hết hạn trên trang tài khoản và cảnh báo khi xóa tài khoản, như hiện nay.
 - (b) Như (a), thêm thông báo chủ động trước ngày hết hạn. Phải làm thêm thông báo.
 
 **Đề xuất:** (a). **Trong lúc chờ:** chưa áp dụng thời hạn cho người dùng thật.
@@ -203,13 +202,13 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 
 ### PL-7. Lưu lịch sử xu bao lâu (mức B)
 
-**Hiện nay:** Hệ thống chỉ lưu số dư, số ngày điểm danh liên tiếp và các ngày đã điểm danh. Tất cả bị xóa khi xóa tài khoản. Phần thưởng giới thiệu bạn bè lưu riêng và không bị xóa (xem PL-4).
+**Hiện nay:** Có sổ ghi từng lần nhận xu và từng lần xu hết hạn, cùng số ngày điểm danh liên tiếp. Sổ không có thời hạn khi tài khoản còn hoạt động, và bị xóa cùng tài khoản. Hồ sơ phần thưởng giới thiệu bạn bè lưu riêng và không bị xóa (xem PL-4).
 
-**Dự định:** Có sổ ghi từng lần nhận, dùng, hoàn và hết hạn. Khi xóa tài khoản, sổ này bị xóa. Phần xu đã dùng trong một đơn hàng vẫn còn trên đơn hàng đó.
+**Dự định:** Sổ ghi thêm từng lần dùng và hoàn xu. Phần xu đã dùng trong một đơn hàng vẫn còn trên đơn hàng đó.
 
 **Câu hỏi:** Sổ xu có được coi là chứng từ phải lưu không? Nếu có thì lưu bao lâu, kể cả sau khi xóa tài khoản? Nếu không, sổ của tài khoản đang hoạt động có cần thời hạn không?
 
-**Lựa chọn:** (a) xóa sổ cùng tài khoản, theo dự định; (b) giữ sổ theo thời hạn của đơn hàng ở PL-4.
+**Lựa chọn:** (a) xóa sổ cùng tài khoản, như hiện nay; (b) giữ sổ theo thời hạn của đơn hàng ở PL-4.
 
 **Đề xuất:** (a), trừ khi sổ xu phải lưu như chứng từ. **Trong lúc chờ:** giữ cách làm hiện nay.
 
@@ -328,7 +327,7 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 
 | Cách xử lý | Dữ liệu |
 |---|---|
-| **Xóa hẳn** | Email, mật khẩu, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập; giỏ hàng; thông báo; sản phẩm yêu thích, bộ sưu tập, shop theo dõi, lịch sử xem, điểm danh và xu; báo cáo vi phạm do người đó gửi; tìm kiếm đã lưu; giấy tờ xác minh; tin đăng và trang shop; mã mời; gợi ý sản phẩm; hội thoại tạm với trợ lý |
+| **Xóa hẳn** | Email, số điện thoại đăng nhập, tên hiển thị, mật khẩu, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập; giỏ hàng; thông báo; sản phẩm yêu thích, bộ sưu tập, shop theo dõi, lịch sử xem, điểm danh và xu; báo cáo vi phạm do người đó gửi; tìm kiếm đã lưu; giấy tờ xác minh; tin đăng và trang shop; mã mời; gợi ý sản phẩm; hội thoại tạm với trợ lý |
 | **Thay mã tài khoản bằng một tên ngẫu nhiên** | Lượt xem, nhấp, tìm kiếm và số liệu đơn hàng trong kho số liệu |
 | **Thay mã tài khoản bằng chữ chung "erased" (đã xóa)** | Đánh giá, câu hỏi, câu trả lời: **nội dung, số sao và liên kết ảnh vẫn hiển thị**. Khiếu nại: nếu người đó là bên khiếu nại thì lý do và bằng chứng bị xóa; phần kết luận do quản trị viên viết vẫn còn. |
 | **Xóa nội dung, giữ mã tài khoản ban đầu** | Tin nhắn: nội dung và tên người gửi bị thay, cuộc trò chuyện còn. Đơn hàng, trả hàng, rút tiền: xem PL-4. |
@@ -457,7 +456,11 @@ Ngoài ra:
 
 #### DL-12. Dữ liệu giới thiệu bạn bè và mã giảm giá cá nhân (mức C)
 
-**Hiện nay:** Để trả thưởng đúng và hạn chế gian lận, hệ thống lưu: ai mời ai, mã mời đã dùng, phần thưởng, và mã giảm giá cá nhân thuộc về ai. Hệ thống cũng lưu ngày đăng ký và ngày hoàn tất đơn đầu tiên của **mọi** tài khoản, kể cả người không được ai mời. Mã mời cũng đi kèm thông tin đăng ký gửi giữa các phần của hệ thống. Có giới hạn: chỉ tính khi nhập mã trong 7 ngày đầu, tối đa 5 thưởng mỗi ngày và 50 thưởng cho cả đời tài khoản. Sau khi một trong hai người xóa tài khoản, quan hệ mời và phần thưởng vẫn còn.
+**Hiện nay:** Để trả thưởng đúng và hạn chế gian lận, hệ thống lưu: ai mời ai, mã mời đã dùng, phần thưởng, và mã giảm giá cá nhân thuộc về ai. Hệ thống cũng lưu ngày đăng ký và ngày hoàn tất đơn đầu tiên của **mọi** tài khoản, kể cả người không được ai mời.
+
+Phần thưởng có dấu hiệu bất thường (xem DL-13) bị giữ lại. Quản trị viên xem mã tài khoản của người mời và người được mời, đơn hàng, shop, giá trị đơn và dấu hiệu, rồi quyết định trả hoặc hủy và có thể viết ghi chú.
+
+Mã mời cũng đi kèm thông tin đăng ký gửi giữa các phần của hệ thống. Có giới hạn: chỉ tính khi nhập mã trong 7 ngày đầu, tối đa 5 thưởng mỗi ngày và 50 thưởng cho cả đời tài khoản. Sau khi một trong hai người xóa tài khoản, quan hệ mời và phần thưởng vẫn còn.
 
 **Câu hỏi:** Căn cứ nào cho phép lưu các dữ liệu này để chống gian lận? Người mời thấy số người đã mời và từng khoản thưởng, không thấy tên, nhưng có thể đoán ra ai đã mua hàng. Có phải báo trước cho người được mời không?
 
@@ -471,7 +474,7 @@ Ngoài ra:
 
 #### DL-13. Dùng địa chỉ hoặc thiết bị chung làm dấu hiệu gian lận (mức B: trước khi làm chức năng)
 
-**Hiện nay:** Hệ thống **không** so sánh địa chỉ giao hàng, thiết bị, số điện thoại hay địa chỉ mạng (IP) giữa các tài khoản. Phần kiểm tra thưởng giới thiệu đang xây dựng chỉ dùng dữ liệu đã có: mua ở shop của chính người mời, nhiều người được mời cùng mua một shop, nhiều tài khoản đăng ký trong thời gian ngắn, giá trị đơn thấp hơn tiền thưởng. Trường hợp nghi ngờ do quản trị viên quyết định.
+**Hiện nay:** Hệ thống **không** so sánh địa chỉ giao hàng, thiết bị, số điện thoại hay địa chỉ mạng (IP) giữa các tài khoản. Phần kiểm tra thưởng giới thiệu chỉ dùng bốn dấu hiệu từ dữ liệu đã có: mua ở shop của chính người mời; từ 3 người được mời trở lên cùng mua một shop; từ 5 người được mời trở lên đăng ký trong 24 giờ; giá trị đơn thấp hơn phần thưởng. Trường hợp nghi ngờ do quản trị viên quyết định.
 
 **Câu hỏi:** Có được dùng việc hai tài khoản trùng địa chỉ giao hàng, thiết bị, số điện thoại hoặc địa chỉ mạng làm dấu hiệu nghi ngờ không? Người trong một gia đình cũng thường trùng các thông tin này.
 
@@ -487,21 +490,19 @@ Ngoài ra:
 
 &nbsp;
 
-#### DL-14. Email của tài khoản (mức B: trước khi gửi email thật)
+#### DL-14. Số điện thoại và email của tài khoản (mức B: trước khi gửi email thật)
 
-**Hiện nay:** Màn hình đăng ký của người mua yêu cầu email. Email dùng cho hai việc: xác nhận địa chỉ (liên kết có hạn 24 giờ) và đặt lại mật khẩu (liên kết có hạn 15 phút). Đăng nhập vẫn dùng tên đăng nhập. Chưa kết nối dịch vụ gửi email thật: thư thử được lưu trong hệ thống 24 giờ rồi xóa. Email bị xóa khi xóa tài khoản và có trong tệp tải dữ liệu.
-
-**Dự định:** Cho đăng nhập bằng số điện thoại hoặc email đã xác nhận, và thêm tên hiển thị.
+**Hiện nay:** Màn hình đăng ký yêu cầu số điện thoại di động và email; tên hiển thị thì tùy chọn. Người dùng đăng nhập bằng số điện thoại hoặc bằng email đã xác nhận. **Số điện thoại không được kiểm tra** xem có đúng là của người đăng ký không. Email dùng cho đăng nhập, xác nhận địa chỉ (liên kết có hạn 24 giờ) và đặt lại mật khẩu (liên kết có hạn 15 phút). Chưa kết nối dịch vụ gửi email thật: thư thử được lưu trong hệ thống 24 giờ rồi xóa. Số điện thoại, email và tên hiển thị bị xóa khi xóa tài khoản và có trong tệp tải dữ liệu.
 
 **Câu hỏi**
 
-1. Căn cứ nào cho việc bắt buộc email, và phải viết gì trong Chính sách bảo mật?
+1. Căn cứ nào cho việc bắt buộc cả số điện thoại và email, và phải viết gì trong Chính sách bảo mật?
 2. Khi chọn dịch vụ gửi email, nhất là dịch vụ đặt ở nước ngoài, cần điều kiện gì?
-3. Nếu dùng số điện thoại để đăng nhập thì cần thêm gì?
+3. Có phải xác nhận số điện thoại là của người đăng ký không? Nếu ai đó đăng ký bằng số của người khác thì xử lý thế nào?
 
-**Lựa chọn:** (a) email chỉ dùng cho hai việc trên, thư quảng cáo hoặc nhắc nhở phải hỏi đồng ý riêng; (b) như (a) nhưng email không bắt buộc, khi đó người không có email không tự lấy lại được mật khẩu.
+**Lựa chọn:** (a) chỉ dùng số điện thoại và email cho các việc trên, thư quảng cáo hoặc nhắc nhở phải hỏi đồng ý riêng; (b) như (a) nhưng email không bắt buộc, khi đó người không có email không tự lấy lại được mật khẩu; (c) như (a), và xác nhận số điện thoại bằng tin nhắn, cần thuê dịch vụ gửi tin.
 
-**Đề xuất:** (a). **Trong lúc chờ:** không gửi email thật.
+**Đề xuất:** (a), và làm (c) nếu anh/chị yêu cầu. **Trong lúc chờ:** không gửi email thật.
 
 **Trả lời:**
 
@@ -511,7 +512,7 @@ Ngoài ra:
 
 **Hiện nay**
 
-- Tệp tải về có: thông tin tài khoản, email, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập, lịch sử đồng ý, trạng thái yêu cầu xóa.
+- Tệp tải về có: thông tin tài khoản, số điện thoại, email, tên hiển thị, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập, lịch sử đồng ý, trạng thái yêu cầu xóa.
 - Tệp **không có**: đơn hàng, tin nhắn, đánh giá, lượt xem, giấy tờ xác minh, ví và rút tiền, giới thiệu bạn bè, xu.
 - Việc tải không được ghi vào nhật ký quản trị. Nhật ký kỹ thuật chỉ có số lượng bản ghi, không có nội dung.
 - Người đã đăng nhập tải được ngay, không phải nhập lại mật khẩu.
@@ -642,6 +643,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 **Hiện nay**
 
 - Khi hạn chế, tạm khóa hoặc cấm một tài khoản, hệ thống lưu trạng thái, mã lý do và thời hạn trên tài khoản. Ghi chú tự do của quản trị viên nằm trong nhật ký (DL-19).
+- Tài khoản bị tạm khóa tự mở lại khi hết hạn.
 - Khiếu nại lưu: hai bên, lý do và bằng chứng của người khiếu nại, kết luận do quản trị viên viết.
 - Khi xóa tài khoản, trạng thái và mã lý do khóa trên tài khoản bị xóa; nhật ký thì còn. Khiếu nại được xử lý như ở DL-5.
 - Người bị tạm khóa hoặc bị cấm không đăng nhập được, nên **không tự tải hoặc xóa dữ liệu của mình được**. Hiện chưa có cách khác để họ gửi yêu cầu.
@@ -661,10 +663,11 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 **Hiện nay**
 
 - Mỗi phiên đăng nhập lưu địa chỉ mạng (IP) và tên trình duyệt hoặc thiết bị, để người dùng thấy ai đang đăng nhập và tự đăng xuất từ xa. Phiên được xóa 30 ngày sau khi kết thúc. Lịch sử đăng nhập, gồm cả lần sai mật khẩu, giữ 180 ngày.
+- Để làm chậm việc đoán mật khẩu, hệ thống đếm số lần sai theo dấu băm của số điện thoại hoặc email đã nhập. Bộ đếm được xóa 24 giờ sau lần sai cuối, hoặc khi đăng nhập đúng.
 - Nhật ký kỹ thuật dùng dấu băm thay cho mã tài khoản.
 - Nhật ký kỹ thuật có ghi **câu hỏi của người mua cho trợ lý** và **tin nhắn của người mua** mà hệ thống dùng để gợi ý câu trả lời cho người bán, sau khi che email, số điện thoại, số thẻ và số giấy tờ.
 - Khi quản trị viên tạo chương trình giảm giá chớp nhoáng, mã tài khoản của họ được giữ 24 giờ để tránh tạo trùng, và nằm trong nhật ký quản trị (DL-19).
-- Chưa có thời hạn chung cho nhật ký kỹ thuật, vì chưa có môi trường thật.
+- Chưa có thời hạn cho nhật ký kỹ thuật của môi trường thật. Công cụ xem nhật ký trên máy của người phát triển giữ 24 giờ.
 
 **Câu hỏi:** Căn cứ và thời hạn cho từng loại trên là gì? Dấu băm có được coi là dữ liệu cá nhân không? Có được ghi câu hỏi và tin nhắn của người mua vào nhật ký kỹ thuật không?
 
@@ -714,7 +717,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 
 | Của ai | Dữ liệu | Dùng để làm gì |
 |---|---|---|
-| Mọi tài khoản | Tên đăng nhập, mật khẩu (lưu dạng không đọc ngược được), email, vai trò | Đăng nhập, lấy lại mật khẩu |
+| Mọi tài khoản | Số điện thoại, email, tên hiển thị, mật khẩu (lưu dạng không đọc ngược được), vai trò | Đăng nhập, lấy lại mật khẩu |
 | Mọi tài khoản | Địa chỉ mạng, thiết bị, thời điểm đăng nhập | Bảo mật tài khoản |
 | Mọi tài khoản | Lịch sử đồng ý và phiên bản điều khoản | Chứng minh đã đồng ý |
 | Người mua | Người nhận, số điện thoại, địa chỉ | Giao hàng, tính phí giao hàng |
@@ -726,8 +729,9 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 | Người bán | Ảnh giấy tờ, kết quả xác minh | Cho phép rút tiền |
 | Người bán | Tài khoản ngân hàng, sổ ví | Chi trả tiền bán hàng |
 | Người mời và người được mời | Quan hệ mời, phần thưởng | Trả thưởng, chống gian lận |
+| Người mua | Điểm danh, số xu, sổ xu | Chương trình điểm thưởng |
 
-Tên hiển thị cạnh đánh giá và tin nhắn hiện là chữ "User" cộng sáu ký tự đầu của mã tài khoản.
+Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng tự đặt. Người không đặt tên thì hiện "Người mua" hoặc "Người dùng".
 
 ### 4.2. Thời hạn lưu hiện nay
 
@@ -739,6 +743,7 @@ Tên hiển thị cạnh đánh giá và tin nhắn hiện là chữ "User" cộ
 | Phiên đăng nhập | 30 ngày sau khi kết thúc |
 | Lịch sử đăng nhập | 180 ngày |
 | Thư xác nhận và đặt lại mật khẩu | 24 giờ sau khi liên kết hết hạn |
+| Bộ đếm số lần đăng nhập sai | 24 giờ sau lần sai cuối |
 | Báo cáo vi phạm đã xử lý | Sau 2 năm: gỡ mã người báo cáo và ghi chú của họ; phần còn lại giữ không thời hạn |
 | Giữ chỗ mã giảm giá đã hủy hoặc hết hạn | 30 ngày |
 | Giữ chỗ hàng giảm giá chớp nhoáng đã hủy hoặc hết hạn (không có mã người mua) | 30 ngày |
@@ -753,7 +758,7 @@ Tên hiển thị cạnh đánh giá và tin nhắn hiện là chữ "User" cộ
 | Lần dùng mã giảm giá, giữ hàng khi đặt đơn | **Chưa có thời hạn** |
 | Tin nhắn, thông báo, lịch sử xem sản phẩm | **Chưa có thời hạn** |
 | Gói dịch vụ người bán đã hết hạn, chiến dịch quảng cáo | **Chưa có thời hạn** |
-| Giới thiệu bạn bè, lịch sử đồng ý, khiếu nại | **Chưa có thời hạn** |
+| Giới thiệu bạn bè, sổ xu, lịch sử đồng ý, khiếu nại | **Chưa có thời hạn** |
 | Nhật ký quản trị | **Chưa có thời hạn** |
 | Tệp huấn luyện hệ thống gợi ý | **Chưa có thời hạn** |
 | Dấu băm của tài khoản đã xóa | **Chưa có thời hạn** |
