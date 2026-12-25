@@ -51,6 +51,19 @@ func TestConsumer_IgnoresOrderShipped(t *testing.T) {
 	}
 }
 
+func TestConsumer_IgnoresOrderShipReminder(t *testing.T) {
+	f := newFixture(t)
+	f.paid(t, "o1", 100)
+	dlq := feed(t, f, rec{Key: "o1-late", Value: envelope(t, "platform.order.v1.OrderShipReminder", "late-o1",
+		&orderv1.OrderShipReminder{OrderId: "o1", SellerId: "s1"})})
+	if len(f.entries(t, "s1")) != 0 || len(dlq.parked()) != 0 {
+		t.Fatalf("OrderShipReminder must be ignored: ledger %+v dlq %v", f.entries(t, "s1"), dlq.parked())
+	}
+	if n := dlq.loop.attemptsOf("o1-late"); n != 1 {
+		t.Fatalf("OrderShipReminder attempts = %d, want 1", n)
+	}
+}
+
 func TestConsumer_MultiSellerOrderIsPermanent(t *testing.T) {
 	f := newFixture(t)
 	f.paid(t, "o-mixed", 100)

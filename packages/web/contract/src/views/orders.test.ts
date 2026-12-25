@@ -101,6 +101,21 @@ describe("order view", () => {
     expect(mapOrder(order({ paidAt: at(1_700_000_000) })).paidAt).not.toBe("");
   });
 
+  it("Order visibility: ViewOrderItem carries the bundle id and discount", () => {
+    const view = mapOrder(
+      order({
+        items: [
+          { id: "it1", bundleId: "bundle-1", bundleDiscount: 30000n },
+          { id: "it2" },
+        ],
+      }),
+    );
+    expect(view.items).toMatchObject([
+      { id: "it1", bundleId: "bundle-1", bundleDiscount: 30000 },
+      { id: "it2", bundleId: "", bundleDiscount: 0 },
+    ]);
+  });
+
   it("Checkout coherence: ViewOrder carries checkout id and platform voucher fields", () => {
     expect(
       mapOrder(

@@ -22,6 +22,7 @@ const (
 	evOrderPlaced     = "platform.order.v1.OrderPlaced"
 	evOrderPaid       = "platform.order.v1.OrderPaidEvent"
 	evOrderReminder   = "platform.order.v1.OrderPaymentReminder"
+	evShipReminder    = "platform.order.v1.OrderShipReminder"
 	evOrderCancelled  = "platform.order.v1.OrderCancelled"
 	evOrderCompleted  = "platform.order.v1.OrderCompleted"
 	evReturnRequested = "platform.order.v1.ReturnRequested"
@@ -45,6 +46,8 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			msg = &orderv1.OrderPaidEvent{}
 		case evOrderReminder:
 			msg = &orderv1.OrderPaymentReminder{}
+		case evShipReminder:
+			msg = &orderv1.OrderShipReminder{}
 		case evOrderCancelled:
 			msg = &orderv1.OrderCancelled{}
 		case evOrderCompleted:
@@ -94,8 +97,11 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if carrier == "" {
 			carrier = "đơn vị vận chuyển"
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier,
-			"Mã vận đơn: "+e.GetTrackingCode(), "/account/orders/"+e.GetOrderId()), nil
+		body := "Đơn " + e.GetOrderId() + " đã được người bán gửi đi"
+		if code := strings.TrimSpace(e.GetTrackingCode()); code != "" {
+			body = "Mã vận đơn: " + code
+		}
+		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier, body, "/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderPlaced:
 		if e.GetPaymentMethod() != paymentv1.PaymentMethod_PAYMENT_METHOD_COD {
 			return nil, nil
@@ -117,6 +123,15 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 			fmt.Sprintf("Đơn %s (%d %s) cần thanh toán trước %s", e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(),
 				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
 			"/checkout/pay/"+e.GetOrderId()), nil
+	case *orderv1.OrderShipReminder:
+		if e.GetSellerId() == "" {
+			return skip("OrderShipReminder")
+		}
+		body := "Đơn " + e.GetOrderId() + " chưa được gửi"
+		if e.GetShipBy() != nil {
+			body += ". Hạn gửi hàng: " + formatVN(e.GetShipBy(), "15:04 02/01/2006")
+		}
+		return orderNotification(e.GetSellerId(), "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderCancelled:
 		title, body := cancelText(e)
 		if title == "" {

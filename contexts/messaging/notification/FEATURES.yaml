@@ -173,7 +173,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-shipped
-    title: Shipping an order notifies the buyer
+    title: Shipping the order notifies the buyer
     persona: buyer
     priority: P1
     summary: When the seller creates a shipment, the buyer gets one ORDER notification naming the carrier and tracking code and linking to the order.
@@ -352,8 +352,25 @@ features:
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstreamYieldsEmpty"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.a-shipment-without-a-tracking-code-names-the-order-instead
+    title: "A shipment without a tracking code names the order instead"
+    persona: buyer
+    priority: P2
+    summary: "A shipment without a tracking code names the order instead (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipped` event with an empty or blank tracking code is consumed"
+      - "Then the body of the buyer's notification names the order, is not empty and does not contain \"Mã vận đơn\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShippedOrderWithoutATrackingCodeNamesTheOrderInstead"
+    notes: "order-visibility-fixes (buyer-notifications): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.order-shipped-atomic
-    title: The OrderShipped event is written with the shipment
+    title: The shipment event is written with the shipment
     persona: buyer
     priority: P1
     summary: A CreateShipment the service rejects stores no shipment and notifies no one (the mid-transaction rollback is covered by order's Postgres test).
@@ -373,6 +390,8 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
+      integration:
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_OutboxSameTransaction_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-analytics-ignores-shipped
@@ -438,6 +457,117 @@ features:
       integration:
         - "contexts/messaging/notification/internal/app/broker_test.go::TestOrderAndListingTopicsEachReachTheirOwnHandler"
     covered_by: "notification/order_work.feature::Order work: A paid online order reaches the seller feed once end to end"
+
+  - id: notification.order-work.a-late-shipment-notifies-the-seller-only
+    title: "Order work: A late shipment notifies the seller only"
+    persona: seller
+    priority: P2
+    summary: "Order work: A late shipment notifies the seller only (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event for order \"O1\" of seller \"S1\" is delivered twice"
+      - "Then seller \"S1\" has exactly one notification titled \"Đơn hàng đã quá hạn gửi\" with link_url `/seller/orders/O1`, and nobody else has one"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-late-shipment-shows-its-ship-by-time-in-vietnam-time
+    title: "Order work: A late shipment shows its ship-by time in Vietnam time"
+    persona: seller
+    priority: P2
+    summary: "Order work: A late shipment shows its ship-by time in Vietnam time (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` with `ship_by` 2026-11-02T17:00:00Z is consumed, and another one without `ship_by`"
+      - "Then the first body contains \"00:00 03/11/2026\" and the second contains no date"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShipReminderNamesTheOrderAndItsShipByTime"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-ship-reminder-without-seller-id-is-skipped
+    title: "Order work: A ship reminder without seller_id is skipped"
+    persona: seller
+    priority: P2
+    summary: "Order work: A ship reminder without seller_id is skipped (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event with an empty `seller_id` is consumed"
+      - "Then no notification is created, the handler returns no error and one warning without a user id is logged"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-seller-disabling-order-notifications-receives-no-ship-reminder
+    title: "Order work: A seller disabling ORDER notifications receives no ship reminder"
+    persona: seller
+    priority: P2
+    summary: "Order work: A seller disabling ORDER notifications receives no ship reminder (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event is consumed for a seller whose preferences set the ORDER type off"
+      - "Then no notification is created"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrder_DisabledPreferenceSkips"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.payment-and-analytics-skip-the-ship-reminder
+    title: "Order work: Payment and analytics skip the ship reminder"
+    persona: seller
+    priority: P2
+    summary: "Order work: Payment and analytics skip the ship reminder (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event is consumed by `payment` and by `analytics`"
+      - "Then no ledger entry and no order fact is written, and nothing is sent to a DLQ"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_test.go::TestOrderFactsSkipsOrderShipReminder"
+      integration:
+        - "contexts/payment/payment/internal/settlement/settlement_test.go::TestConsumer_IgnoresOrderShipReminder"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-late-seller-is-reminded-once-and-ships-without-a-tracking-code
+    title: "Order work: A late seller is reminded once and ships without a tracking code"
+    persona: seller
+    priority: P2
+    summary: "Order work: A late seller is reminded once and ships without a tracking code (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    preconditions:
+      login: seller
+    api:
+      exercised: [order.v1.CreateOrder, order.v1.UpdateOrderStatus, notification.v1.ListNotifications]
+    acceptance:
+      - "When the ship-by date of a cash-on-delivery order passes, two sweeps run, and the seller then ships the order without a tracking code"
+      - "Then the seller's `ListNotifications` returns exactly one \"Đơn hàng đã quá hạn gửi\" notification for the order, and none before the date"
+      - "And the buyer's list returns one shipped notification that does not mention a tracking code"
+    tags: [seller]
+    status: automated
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
+    covered_by: "notification/order_work.feature::Order work: A late seller is reminded once and ships without a tracking code"
 
   - id: notification.order-work.unpaid-buyer
     title: "Order work: An unpaid order reminds and then expires its buyer end to end"

@@ -305,6 +305,14 @@ func (*fakeOrderRepo) MarkReminderSent(context.Context, string, time.Time) (stor
 	return store.Order{}, nil
 }
 
+func (*fakeOrderRepo) FindLateShipments(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*fakeOrderRepo) MarkShipReminderSent(context.Context, string, time.Time) (store.Order, error) {
+	return store.Order{}, nil
+}
+
 func (*fakeOrderRepo) FindExpired(context.Context, time.Time, int) ([]store.Order, error) {
 	return nil, nil
 }
