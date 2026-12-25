@@ -143,7 +143,7 @@ Bulk ship and batch print SHALL work against the real gateway and order: shipped
 #### Scenario: Bulk ship: an order cancelled meanwhile fails only its row in the browser
 - **WHEN** a seller selects 3 PAID orders, one of them is cancelled by its buyer, and the seller confirms
 - **THEN** the cancelled order's row shows its failure reason and the other two orders become "Đang giao"
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_bulk_ship.feature` `Bulk ship: an order cancelled meanwhile fails only its row in the browser`
+- **VERIFIED BY**: `apps/seller/src/features/order/actions.test.ts` `one failure does not stop the others`; `apps/seller/src/features/seller/BulkShipModal.test.tsx` `Bulk ship: failed rows stay selected and shipped rows leave: failed rows stay selected`; `contexts/ordering/order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`; `contexts/ordering/order/internal/rpc/errors_test.go` `TestHandlerMappedErrorsUseStableMessages`
 
 #### Scenario: Bulk ship: batch print shows one slip per selected order in the browser
 - **WHEN** a seller selects 2 orders and clicks "In phiếu hàng loạt"
@@ -153,4 +153,4 @@ Bulk ship and batch print SHALL work against the real gateway and order: shipped
 #### Scenario: Bulk ship: another seller cannot ship or print a foreign order in the browser
 - **WHEN** seller B opens `/seller/orders/print?ids=` with an order id of seller A
 - **THEN** the page shows no slip and names the order in the "Không in được" notice
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_bulk_ship.feature` `Bulk ship: another seller cannot ship or print a foreign order in the browser`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/print/page.test.tsx` `unreadable order named not printed`; `contexts/ordering/order/internal/rpc/errors_test.go` `TestGetOrderStrangerPermissionDenied`; `apps/seller/src/features/order/actions.test.ts` `foreign order is denied per row`; `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_UpdateOrderStatus_Authz`

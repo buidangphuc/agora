@@ -14,10 +14,8 @@ Flipt REST shape (namespace/flag/create) is confirmed at apply time against the
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
@@ -64,13 +62,9 @@ def set_checkout_flag(enabled: bool) -> bool:
 
 EXPERIMENT_FLAG = "recs-home-feed-ranker"
 EXPERIMENT_SEGMENT = "recs-everyone"
-SEED_SCRIPT = Path(__file__).resolve().parents[4] / "contexts/ai/ai" / "scripts" / "seed_flipt_flags.py"
-FLIPT_CONTAINER_ENV = "FLIPT_CONTAINER"
-FLIPT_CONTAINER_DEFAULT = "agora-flipt-1"
-
-
-def flipt_container() -> str:
-    return os.getenv(FLIPT_CONTAINER_ENV, FLIPT_CONTAINER_DEFAULT)
+SEED_SCRIPT = (
+    Path(__file__).resolve().parents[4] / "contexts/ai/ai" / "scripts" / "seed_flipt_flags.py"
+)
 
 
 def run_seed_script() -> subprocess.CompletedProcess[str]:
@@ -119,7 +113,11 @@ def set_even_rollout(key: str = EXPERIMENT_FLAG) -> None:
     with _client() as client:
         client.post(
             f"{base}/segments",
-            json={"key": EXPERIMENT_SEGMENT, "name": EXPERIMENT_SEGMENT, "matchType": "ALL_MATCH_TYPE"},
+            json={
+                "key": EXPERIMENT_SEGMENT,
+                "name": EXPERIMENT_SEGMENT,
+                "matchType": "ALL_MATCH_TYPE",
+            },
         )
         for rule in client.get(f"{base}/flags/{key}/rules").json().get("rules", []):
             client.delete(f"{base}/flags/{key}/rules/{rule['id']}")
@@ -140,16 +138,3 @@ def restore_experiment_flag_disabled() -> None:
     """Teardown: the flag is back to its seeded state, disabled and without rules."""
     delete_flag()
     run_seed_script()
-
-
-def wait_flipt_healthy(timeout_s: float = 60.0) -> None:
-    deadline = time.monotonic() + timeout_s
-    while time.monotonic() < deadline:
-        try:
-            with _client() as client:
-                if client.get("/health").status_code == httpx.codes.OK:
-                    return
-        except httpx.HTTPError:
-            pass
-        time.sleep(1)
-    raise AssertionError("flipt did not become healthy again")

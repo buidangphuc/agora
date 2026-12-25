@@ -62,6 +62,7 @@ local copy of the orders array.
 - **WHEN** a buyer clicks "Mua lại" on an order
 - **THEN** the button shows a spinner with its width unchanged and is disabled, and on success a success toast
   appears and the buyer lands on `/cart`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `shows pending, then toasts and goes to the cart`, `packages/web/ui/src/ui.test.tsx` `keeps the label in layout under the spinner so the width does not change`, `contexts/ordering/order/internal/order/cart_test.go` `TestCartService_Reorder_ReAddsItems`, `contexts/ordering/order/internal/order/cart_test.go` `TestCartService_Reorder_NotYourOrder`, `contexts/ordering/order/internal/rpc/cart_reorder_test.go` `TestReorderReturnsTheCallersCart`, `apps/buyer/src/lib/gateway/cart.contract.test.ts` `reorder`
 
 #### Scenario: Reorder failure is reported and recoverable
 
@@ -94,6 +95,7 @@ or badges not present in the order, shipment or saga responses); a block with no
 
 - **WHEN** an order's seller has the display name "Cửa hàng Hoa Mai"
 - **THEN** the order row shows "Cửa hàng Hoa Mai" and not "Shop #"
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `shows the real shop display name`, `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `looks up shop names only for the visible orders`, `apps/buyer/src/lib/gateway/shops.test.ts` `makes one call for two sellers and maps names`, `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`, `apps/buyer/src/lib/gateway/shops.contract.test.ts` `shop names read a generated BatchGetStorefrontsResponse`
 
 #### Scenario: Empty shop name falls back
 
@@ -180,6 +182,7 @@ state and reload). When the order is CANCELLED the `Stepper` SHALL be replaced b
 - **THEN** the header shows the breadcrumb, order id, a "shipped" `OrderStatusBadge` and the total; the
   `Stepper` marks "Đang vận chuyển" with `aria-current="step"`; recipient and payment `Descriptions` and the
   items `Table` are visible; and the "Hành trình" tab is active
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `shows header, progress, descriptions, items and tabs for a shipped order`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `shows the breadcrumb link, the recipient and the payment figures`, `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps order statuses to tones`, `packages/web/contract/src/views/orders.test.ts` `maps amounts, the address and the default currency`
 
 #### Scenario: The active tab is held in the URL
 
@@ -198,6 +201,7 @@ state and reload). When the order is CANCELLED the `Stepper` SHALL be replaced b
 - **WHEN** a buyer confirms "Hủy đơn" in the detail `Modal`
 - **THEN** `cancelOrderAction` is called once with the order id, a success toast shows, and after revalidation
   the header badge reads "Đã hủy"
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `calls cancelOrderAction once, with a pending state, then closes and toasts`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `cancel calls cancelOrderAction once and the badge follows the revalidated order`, `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderWithoutReasonCode`, `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresChosenReason`, `apps/buyer/src/lib/gateway/orders.test.ts` `Order lifecycle: cancel sends the reason code with the label`
 
 ### Requirement: OrderTimeline renders checkpoints and the saga failure checkpoint
 
@@ -416,3 +420,12 @@ seller is banned.
 - **THEN** both show "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn."
 - **AND** only the paid order adds "Số tiền đã thanh toán sẽ được hoàn lại."
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `Seller ban: the order detail names a neutral reason - seller unavailable cancel`
+
+### Requirement: The order list shows which orders share a checkout
+
+An order row SHALL show the label "Đặt cùng lúc với đơn khác" when another order on the shown page of the list has the same `checkout_id`. An order without a `checkout_id`, or whose checkout has no other order on the page, SHALL have no label.
+
+#### Scenario: Order visibility: Orders of one checkout are labelled
+- **WHEN** the list shows two orders of one checkout, one order of another checkout and two orders without a checkout id
+- **THEN** the two orders of the shared checkout show the label and the other three do not
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `labels the orders that share a checkout and no other order`

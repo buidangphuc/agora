@@ -190,13 +190,30 @@ func (r *InMemorySagaRepository) UpdateReservationStatus(_ context.Context, id s
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
 	res, ok := r.store.reservations[id]
-	if !ok {
+	if !ok || status == store.ReservationStatusReserved && res.Status != store.ReservationStatusPending && res.Status != store.ReservationStatusReserved {
 		return store.ErrReservationNotFound
 	}
 	res.Status = status
 	res.UpdatedAt = time.Now()
 	r.store.reservations[id] = res
 	return nil
+}
+
+func (r *InMemorySagaRepository) ClaimRelease(_ context.Context, id string) (bool, error) {
+	r.store.mu.Lock()
+	defer r.store.mu.Unlock()
+	res, ok := r.store.reservations[id]
+	if !ok {
+		return false, nil
+	}
+	switch res.Status {
+	case store.ReservationStatusPending, store.ReservationStatusReserved, store.ReservationStatusReleaseFailed:
+		res.Status = store.ReservationStatusReleaseFailed
+		res.UpdatedAt = time.Now()
+		r.store.reservations[id] = res
+		return true, nil
+	}
+	return false, nil
 }
 
 func (r *InMemorySagaRepository) CommitReservation(_ context.Context, id, orderID string) error {

@@ -138,6 +138,8 @@ type fakeAlerts struct {
 	mu        sync.Mutex
 	subs      []*notificationv1.AlertSubscription
 	createErr error
+	deleteErr error
+	listErr   error
 	seq       int
 }
 
@@ -161,6 +163,9 @@ func (f *fakeAlerts) Create(_ context.Context, sub *notificationv1.AlertSubscrip
 func (f *fakeAlerts) Delete(_ context.Context, id, userID string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.deleteErr != nil {
+		return f.deleteErr
+	}
 	for i, s := range f.subs {
 		if s.Id == id && s.UserId == userID {
 			f.subs = append(f.subs[:i], f.subs[i+1:]...)
@@ -173,6 +178,9 @@ func (f *fakeAlerts) Delete(_ context.Context, id, userID string) error {
 func (f *fakeAlerts) ListByUser(_ context.Context, userID string) ([]*notificationv1.AlertSubscription, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.listErr != nil {
+		return nil, f.listErr
+	}
 	var out []*notificationv1.AlertSubscription
 	for _, s := range f.subs {
 		if s.UserId == userID {
@@ -192,11 +200,15 @@ type fakePrefs struct {
 	mu        sync.Mutex
 	byUser    map[string]*notificationv1.NotificationPrefs
 	upsertErr error
+	getErr    error
 }
 
 func (f *fakePrefs) Get(_ context.Context, userID string) (*notificationv1.NotificationPrefs, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.getErr != nil {
+		return nil, f.getErr
+	}
 	return f.byUser[userID], nil
 }
 

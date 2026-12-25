@@ -72,6 +72,12 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
                 onBlur={() => form.onBlur("password")}
               />
 
+              <p className="text-right text-sm">
+                <Link href={buyerAppUrl("/forgot-password")}>
+                  Quên mật khẩu?
+                </Link>
+              </p>
+
               {state.error && !form.hasFieldErrors && (
                 <Alert type="error" description={state.error} />
               )}

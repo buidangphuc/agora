@@ -33,6 +33,10 @@ func (s *Service) CreatePayment(
 	// 1. Fetch order details from the order service
 	orderResp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: orderID})
 	if err != nil {
+		switch status.Code(err) {
+		case codes.Unavailable, codes.DeadlineExceeded, codes.Canceled:
+			return store.PaymentTransaction{}, "", fmt.Errorf("%w: %w", ErrOrderServiceUnavailable, err)
+		}
 		return store.PaymentTransaction{}, "", fmt.Errorf("%w: %w", ErrOrderNotFound, err)
 	}
 	order := orderResp.GetOrder()

@@ -31,12 +31,17 @@ import {
   getUploadUrlAction,
   saveListingAction,
 } from "./actions";
+import { imageSizeError } from "./domain/image";
 import {
   FIELD_MESSAGES,
   type FieldErrors,
+  MAX_STOCK,
   NEGATIVE_RESULT_MESSAGE,
+  STOCK_OVER_MESSAGE,
   type SellField,
   validateListingFields,
+  variantPriceError,
+  variantStockError,
 } from "./domain/validation";
 
 const initialSellState: SellState = { ok: false, message: "" };
@@ -104,6 +109,7 @@ function toDelta(value: string): number {
 function deltaError(stock: number, delta: number): string | undefined {
   if (!Number.isInteger(delta)) return FIELD_MESSAGES.stockDelta;
   if (stock + delta < 0) return NEGATIVE_RESULT_MESSAGE;
+  if (stock + delta > MAX_STOCK) return STOCK_OVER_MESSAGE;
   return undefined;
 }
 
@@ -169,7 +175,9 @@ export function ListingForm({
   const [rows, setRows] = useState<VariantRow[]>(() =>
     toRows(Array.isArray(defaults.variants) ? defaults.variants : []),
   );
-  const variants = rows.map((r) => r.value);
+  const sentVariants = rows
+    .map((r) => r.value)
+    .filter((v) => v.name.trim() !== "");
   const [stockDelta, setStockDelta] = useState("");
   const [variantDeltas, setVariantDeltas] = useState<Record<string, string>>(
     {},
@@ -193,6 +201,7 @@ export function ListingForm({
     stock: toNumber(stock),
     stockDelta: isEdit ? toDelta(stockDelta) : undefined,
     categoryId,
+    variants: sentVariants,
   });
   const existingRows = rows.filter((r) => isEdit && r.value.id);
   const variantDeltaErrors: Record<string, string> = {};
@@ -247,6 +256,8 @@ export function ListingForm({
         stock: true,
         stockDelta: true,
         categoryId: true,
+        variantPrice: true,
+        variantStock: true,
       });
       setVariantDeltaTouched(true);
       return;
@@ -285,10 +296,9 @@ export function ListingForm({
           if (!file.type.startsWith("image/")) {
             throw new Error("Chỉ chấp nhận file hình ảnh.");
           }
-          if (file.size > 10 * 1024 * 1024) {
-            throw new Error("Kích thước file không vượt quá 10MB.");
-          }
-          const res = await getUploadUrlAction(file.type, file.name);
+          const sizeError = imageSizeError(file.size);
+          if (sizeError) throw new Error(sizeError);
+          const res = await getUploadUrlAction(file.type, file.size, file.name);
           if (!res.ok || !res.uploadUrl || !res.imageKey) {
             throw new Error(res.message || "Không xin được URL upload.");
           }
@@ -322,7 +332,6 @@ export function ListingForm({
   }
 
   const serverBanner = !state.ok && (state.error ?? state.message);
-  const sentVariants = variants.filter((v) => v.name.trim() !== "");
 
   // Created: a success Result replaces the form (no accidental re-submit).
   if (state.ok && !id) {
@@ -592,6 +601,12 @@ export function ListingForm({
                   label="Giá (₫)"
                   type="number"
                   min={0}
+                  error={
+                    touched.variantPrice && v.name.trim() !== ""
+                      ? variantPriceError(v.price)
+                      : undefined
+                  }
+                  onBlur={() => touch("variantPrice")}
                   value={v.price ?? ""}
                   onChange={(e) =>
                     patchVariant(key, {
@@ -632,6 +647,12 @@ export function ListingForm({
                     label="Kho"
                     type="number"
                     min={0}
+                    error={
+                      touched.variantStock && v.name.trim() !== ""
+                        ? variantStockError(v.stock)
+                        : undefined
+                    }
+                    onBlur={() => touch("variantStock")}
                     value={v.stock ?? ""}
                     onChange={(e) =>
                       patchVariant(key, {

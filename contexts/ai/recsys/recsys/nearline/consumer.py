@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from recsys.config import Settings
+from recsys.erased import UserErasedError
 from recsys.nearline.signals import NearlineSignalAggregator
 from recsys.nearline.wire import DecodeError, to_interaction
 
@@ -29,6 +30,7 @@ class Stats:
     ignored: int = 0  # not a nearline event, stale, or a redelivery
     undecodable: int = 0
     consent_denied: int = 0  # personalisation consent missing, denied or version 0
+    erased_user: int = 0
 
 
 class NearlineConsumer:
@@ -61,18 +63,25 @@ class NearlineConsumer:
             return
         if event is not None and not event.consent_granted:
             self.stats.consent_denied += 1
-        elif event is not None and self.aggregator.process_interaction(event):
+            return
+        try:
+            applied = event is not None and self.aggregator.process_interaction(event)
+        except UserErasedError:
+            self.stats.erased_user += 1
+            return
+        if applied:
             self.stats.applied += 1
         else:
             self.stats.ignored += 1
 
     def _log_counters(self) -> None:
         log.info(
-            "nearline counters: applied %d ignored %d consent_denied %d decode_errors %d",
+            "nearline counters: applied %d ignored %d consent_denied %d decode_errors %d erased_user %d",
             self.stats.applied,
             self.stats.ignored,
             self.stats.consent_denied,
             self.stats.undecodable,
+            self.stats.erased_user,
         )
 
     def _commit(self) -> None:

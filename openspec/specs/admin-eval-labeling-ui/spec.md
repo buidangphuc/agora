@@ -277,7 +277,7 @@ SHALL sign in again or refresh the session so the flag is false, and land on `/l
 - **VERIFIED BY**: `apps/admin/src/features/auth/firstLoginPassword.test.tsx` `refuses mismatched or reused password`
 
 #### Scenario: Eval admin UI: Identity errors show as field errors
-- **WHEN** `ChangePassword` answers `InvalidArgument` for the password policy (new password of 3 characters), or for a wrong old password
+- **WHEN** `ChangePassword` answers `InvalidArgument` for the password policy (new password of 3 characters), or `PermissionDenied` with the reason `CURRENT_PASSWORD_WRONG`
 - **THEN** the form shows a field error on the new password field in the first case and on the old password field in the second, stays on the step, and the session remains restricted
 - **VERIFIED BY**: `apps/admin/src/features/auth/firstLoginPassword.test.tsx` `shows identity errors as field errors`
 
@@ -292,6 +292,6 @@ SHALL sign in again or refresh the session so the flag is false, and land on `/l
 - **VERIFIED BY**: `apps/admin/src/features/auth/firstLoginPassword.test.tsx` `accepts a password of minimum length`
 
 #### Scenario: Eval admin UI: A restricted session cannot change another user's password
-- **WHEN** a restricted session submits the change-password action with a user id other than its own, or identity answers `PermissionDenied`
+- **WHEN** a restricted session submits the change-password action with a user id other than its own, or identity answers `PermissionDenied` without a reason
 - **THEN** the action returns the forbidden result, the session stays restricted and the first case calls `ChangePassword` 0 times (the UI always sends the session's own user id)
 - **VERIFIED BY**: `apps/admin/src/features/auth/firstLoginPassword.test.tsx` `never changes another user's password`

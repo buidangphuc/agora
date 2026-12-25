@@ -21,17 +21,18 @@ export interface ReportView {
   reasonCode: string;
   note: string;
   reporterId: string;
-  status: ReportStatusName;
+  status: ReportStatusName | "unknown";
   /** ISO-8601 UTC. */
   createdAt: string;
   resolutionNote: string;
 }
 
-function statusName(s: ReportStatus): ReportStatusName {
-  if (s === ReportStatus.ACTIONED) return "actioned";
-  if (s === ReportStatus.DISMISSED) return "dismissed";
-  return "open";
-}
+const STATUS_NAMES: Record<ReportStatus, ReportView["status"]> = {
+  [ReportStatus.UNSPECIFIED]: "unknown",
+  [ReportStatus.OPEN]: "open",
+  [ReportStatus.ACTIONED]: "actioned",
+  [ReportStatus.DISMISSED]: "dismissed",
+};
 
 export function mapReport(r: Report): ReportView {
   return {
@@ -40,7 +41,7 @@ export function mapReport(r: Report): ReportView {
     reasonCode: r.reasonCode,
     note: r.note,
     reporterId: r.reporterId,
-    status: statusName(r.status),
+    status: STATUS_NAMES[r.status] ?? "unknown",
     createdAt: r.createdAt?.toDate().toISOString() ?? "",
     resolutionNote: r.resolutionNote,
   };

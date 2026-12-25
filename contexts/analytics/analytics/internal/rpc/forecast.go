@@ -16,6 +16,8 @@ import (
 const (
 	defaultForecastHorizon = 14
 	maxForecastHorizon     = 28
+	defaultServiceLevel    = 0.95
+	minServiceLevel        = 0.90
 )
 
 var forecastIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
@@ -39,6 +41,13 @@ func (s *Handler) GetDemandForecast(ctx context.Context, req *analyticsv1.GetDem
 	}
 	if horizon > maxForecastHorizon {
 		horizon = maxForecastHorizon
+	}
+	serviceLevel := req.GetServiceLevel()
+	if serviceLevel == 0 {
+		serviceLevel = defaultServiceLevel
+	}
+	if !(serviceLevel >= minServiceLevel) {
+		return nil, status.Error(codes.InvalidArgument, "service_level must be at least 0.90")
 	}
 
 	if s.forecasts == nil {
@@ -65,23 +74,19 @@ func (s *Handler) GetDemandForecast(ctx context.Context, req *analyticsv1.GetDem
 	if leadTime <= 0 {
 		leadTime = 3
 	}
-	serviceLevel := req.GetServiceLevel()
-	if serviceLevel <= 0.0 {
-		serviceLevel = 0.95
-	}
-	z := 1.65
+	z := 1.28
 	if serviceLevel >= 0.99 {
 		z = 2.33
-	} else if serviceLevel >= 0.90 && serviceLevel < 0.95 {
-		z = 1.28
+	} else if serviceLevel >= 0.95 {
+		z = 1.65
 	}
 
 	var leadDemandP50 float64
 	var sumSpread float64
-	nDays := len(res.DailyForecast)
+	nDays := len(stored.Points)
 	for i := 0; i < leadTime && i < nDays; i++ {
-		leadDemandP50 += res.DailyForecast[i].P50
-		sumSpread += (res.DailyForecast[i].P90 - res.DailyForecast[i].P50)
+		leadDemandP50 += stored.Points[i].P50
+		sumSpread += (stored.Points[i].P90 - stored.Points[i].P50)
 	}
 	avgSpread := 1.0
 	if leadTime > 0 && nDays > 0 {

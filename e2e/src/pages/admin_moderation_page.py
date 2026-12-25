@@ -13,7 +13,6 @@ from playwright.sync_api import Locator, Page
 from src.constants import timeouts
 from src.core.base_page import BasePage
 
-FORBIDDEN_TITLE = "Không có quyền"
 EMPTY_QUEUE = "Hàng chờ trống"
 EMPTY_REPORTS = "Không có báo cáo nào"
 NEXT_LINK = "Trang sau"
@@ -35,10 +34,6 @@ class AdminModerationPage(BasePage):
         return self.page.get_by_role("table")
 
     @property
-    def forbidden(self) -> Locator:
-        return self.page.get_by_text(FORBIDDEN_TITLE)
-
-    @property
     def content_or_empty(self) -> Locator:
         """A rendered queue / report list: the table or one of the two empty texts."""
         return (
@@ -50,7 +45,9 @@ class AdminModerationPage(BasePage):
     @property
     def dialog(self) -> Locator:
         # Exclude the cookie-consent banner, which is also role=dialog.
-        return self.page.get_by_role("dialog").filter(has_not_text=re.compile("Cookie preferences|Tùy chọn cookie"))
+        return self.page.get_by_role("dialog").filter(
+            has_not_text=re.compile("Cookie preferences|Tùy chọn cookie")
+        )
 
     def rows_of(self, text: str) -> Locator:
         return self.page.locator("tbody tr").filter(has_text=text)

@@ -9,18 +9,22 @@ Lets a user request and cancel the deletion of their account, blocks it while ob
 
 `PrivacyService.RequestAccountDeletion` SHALL accept a USER principal only, take the user id from the principal,
 verify `password` against the stored hash, check open obligations, and then set `deletion_requested_at` to now and
-`erase_after` to now plus the cancel window (48 h by default). The system SHALL reject an anonymous caller with
+`erase_after` to now plus the cancel window (48 h by default). The transaction that schedules the deletion SHALL lock the user
+row and compare the stored password hash with the one that the password was checked against. When the hash differs the call SHALL
+fail like a wrong password, and SHALL schedule nothing and revoke no session, also when a deletion is already pending. The system SHALL reject an anonymous caller with
 `UNAUTHENTICATED` and a service principal with `PERMISSION_DENIED`.
 
 #### Scenario: Buyer with no obligations schedules deletion
 
 - **WHEN** a signed-in buyer with no open orders, returns, balance or payouts calls `RequestAccountDeletion` with the correct password
 - **THEN** the response carries `erase_after` equal to the request time plus 48 h (within 5 s) and `GetAccountDeletionStatus` returns `pending = true` with the same `erase_after`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionBuyerWithNoObligationsSchedules`
 
 #### Scenario: Wrong password schedules nothing
 
 - **WHEN** a signed-in user calls `RequestAccountDeletion` with a wrong password
 - **THEN** the call fails `PERMISSION_DENIED`, `deletion_requested_at` stays null and no obligation RPC is called
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionWrongPasswordSchedulesNothing`
 
 #### Scenario: Empty password is rejected
 
@@ -32,6 +36,7 @@ verify `password` against the stored hash, check open obligations, and then set 
 
 - **WHEN** a caller without a token calls `RequestAccountDeletion` through the gateway
 - **THEN** the call fails `UNAUTHENTICATED` and no row changes
+- **VERIFIED BY**: `edge/gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
 
 #### Scenario: Service principal is denied
 
@@ -44,6 +49,12 @@ verify `password` against the stored hash, check open obligations, and then set 
 - **WHEN** a user with deletion already pending calls `RequestAccountDeletion` again with the correct password
 - **THEN** the response returns the original `erase_after` unchanged
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionRepeatedKeepsFirstDeadline`, `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestScheduleDeletionKeepsFirstDeadline`
+
+#### Scenario: A password replaced during the deletion request refuses it
+
+- **WHEN** a `ChangePassword` of the same user commits between the password check of a `RequestAccountDeletion` and its write
+- **THEN** the call fails with the same error as a wrong password, a pending deletion is neither created nor changed, and the session that changed the password stays active
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/account_deletion_password_race_pg_test.go` `TestDeletionRequestThatCheckedAReplacedPasswordIsRefused_Postgres`
 
 ### Requirement: Open obligations block deletion
 
@@ -350,3 +361,36 @@ The erasure transaction SHALL clear `email`, `pending_email` and `email_verified
 - **WHEN** one of two users with a confirmed address, a pending address and an open mail is erased
 - **THEN** the three columns of the erased user are null, no mail row of that user exists, and the other user is not changed
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/account_mail_pg_test.go` `TestEraseOneRemovesTheEmailAddress`
+
+### Requirement: No session starts after the erasure
+
+The session insert of `Login` and `RedeemHandoffCode` SHALL read the status of the user under the row lock (`FOR SHARE`) and SHALL insert nothing when it is `deleted`. The caller SHALL get the answer for an unknown username or an unknown code, and `Login` SHALL NOT record the attempt in the login history.
+
+#### Scenario: A login that overlaps the erasure gets no session
+- **WHEN** an erasure commits between the password check of a `Login` and its session insert
+- **THEN** the login fails with the same code and message as an unknown username, no session or token is issued and no login history is recorded
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/login_erased_race_test.go` `TestLoginToAnAccountErasedMeanwhileFailsLikeUnknownAndRecordsNothing`, `contexts/identity/identity/internal/store/session_erased_user_pg_test.go` `TestNoSessionIsCreatedForAnErasedUser_Postgres`
+
+#### Scenario: A hand-off redeem that overlaps the erasure gets no session
+- **WHEN** an erasure commits while a `RedeemHandoffCode` waits for the user row, or before its session insert
+- **THEN** the call fails with the same code and message as an unknown code and no session or token is issued
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/login_erased_race_test.go` `TestRedeemForAnAccountErasedMeanwhileIsRefused`, `contexts/identity/identity/internal/identity/redeem_lock_order_pg_test.go` `TestRedeemThatWaitsForTheErasureAnswersLikeAnUnknownCode_Postgres`
+
+### Requirement: No call stores data for an erased account
+
+Every call that stores data for an existing user SHALL lock the user row before any other row of that user and SHALL store nothing when the status is `deleted`: `CreateAddress`, `UpdateAddress` and `SetDefaultAddress` when they change the default, `RecordConsent`, `CreateHandoffCode`, `RequestAccountDeletion`, `ChangePassword`, the login history and the reset mails. The caller SHALL get `NOT_FOUND`, except that a reset request of the worker SHALL end like one for an unknown username and a login whose history entry is not stored SHALL keep its own answer.
+
+#### Scenario: A write that waits for the erasure stores nothing
+- **WHEN** an address, a consent, a hand-off code, a password reset mail, a login history entry or a new deletion request of a user is written while the erasure of that user commits
+- **THEN** the write is refused as not found and no row or deletion date is stored for the erased account
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/erased_user_writes_pg_test.go` `TestAWriteThatWaitsForTheErasureStoresNothing_Postgres`
+
+#### Scenario: A consent for an erased account is not found
+- **WHEN** a session that is still accepted calls `RecordConsent` after the erasure
+- **THEN** the call returns `NOT_FOUND`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_erased_consent_test.go` `TestRecordConsentOfAnErasedAccountIsNotFound`
+
+#### Scenario: A password change that overlaps the erasure stores no hash
+- **WHEN** an erasure commits between the password check of `ChangePassword` and its update
+- **THEN** the call returns `NOT_FOUND` and the password hash of the account stays empty
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/change_password_race_pg_test.go` `TestChangePasswordOfAnAccountErasedMeanwhileStoresNoHash_Postgres`

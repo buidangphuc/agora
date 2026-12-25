@@ -105,8 +105,8 @@ func (s *AuthService) Mint(ctx context.Context, sourceSID string, target identit
 	}
 	ev := auditx.Event{
 		ActorID:    u.ID,
-		Action:     "auth.handoff_mint",
-		TargetType: "user",
+		Action:     auditx.ActionAuthHandoffMint,
+		TargetType: auditx.TargetUser,
 		TargetID:   u.ID,
 		Metadata:   map[string]string{"target_app": target.String()},
 	}
@@ -171,8 +171,8 @@ func (s *AuthService) Redeem(ctx context.Context, code string, target identityv1
 		}
 		ev := auditx.Event{
 			ActorID:    c.UserID,
-			Action:     "auth.handoff_redeem",
-			TargetType: "user",
+			Action:     auditx.ActionAuthHandoffRedeem,
+			TargetType: auditx.TargetUser,
 			TargetID:   c.UserID,
 			Metadata:   map[string]string{"target_app": target.String(), "result": "ok"},
 		}
@@ -186,7 +186,8 @@ func (s *AuthService) Redeem(ctx context.Context, code string, target identityv1
 		})
 	})
 	if err != nil {
-		if errors.Is(err, store.ErrHandoffInvalid) || errors.Is(err, errHandoffRejected) {
+		if errors.Is(err, store.ErrHandoffInvalid) || errors.Is(err, errHandoffRejected) ||
+			errors.Is(err, store.ErrPasswordChanged) || errors.Is(err, store.ErrUserErased) {
 			return AuthResult{}, errHandoffUnauthenticated()
 		}
 		return AuthResult{}, err

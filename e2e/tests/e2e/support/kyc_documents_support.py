@@ -32,7 +32,6 @@ DLQ_TOPIC = "identity.events.verification.dlq"
 IDENTITY_TOPIC = "identity.events"
 USER_ERASED_TYPE = "platform.identity.v1.UserErased"
 PASSWORD = "Sup3r-secret-pass!"
-MIB = 1024 * 1024
 
 
 def s3_endpoint() -> str:
@@ -85,11 +84,6 @@ def http_put(url: str, body: bytes, content_type: str) -> httpx.Response:
     return httpx.put(target, content=body, headers=headers, timeout=60)
 
 
-def http_get(url: str) -> httpx.Response:
-    target, headers = reach(url)
-    return httpx.get(target, headers=headers, timeout=60)
-
-
 def jwt_sub(token: str) -> str:
     payload = token.split(".")[1]
     payload += "=" * (-len(payload) % 4)
@@ -98,10 +92,6 @@ def jwt_sub(token: str) -> str:
 
 def parse_ts(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-
-def seconds_ahead(value: str) -> float:
-    return (parse_ts(value) - datetime.now(timezone.utc)).total_seconds()
 
 
 def register(world, role: str = "seller") -> tuple[str, str]:
@@ -163,6 +153,19 @@ def upload_doc(
     return grant["docRef"], body
 
 
+def submit_keeping_url(svc, doc_type: str = "national_id") -> tuple[str, str, int]:
+    """Submit one uploaded JPEG; returns (submission id, its still valid upload URL, its size)."""
+    body = os.urandom(2048)
+    resp = svc.create_kyc_upload_url_response("image/jpeg", len(body))
+    assert resp.status_code == 200, f"CreateKycUploadUrl failed: {resp.status_code} {resp.text}"
+    grant = resp.json()
+    put = http_put(grant["uploadUrl"], body, "image/jpeg")
+    assert put.is_success, f"PUT to the upload URL failed: {put.status_code} {put.text}"
+    sent = svc.submit_kyc_response(doc_type, grant["docRef"])
+    assert sent.status_code == 200, f"SubmitKyc failed: {sent.status_code} {sent.text}"
+    return sent.json()["id"], grant["uploadUrl"], len(body)
+
+
 def submit_with_uploads(
     svc, docs: int = 1, doc_type: str = "national_id"
 ) -> tuple[str, list[str], list[bytes]]:
@@ -187,32 +190,6 @@ def poll(predicate, timeout_s: float, what: str, interval_s: float = 2.0):
         if time.monotonic() >= deadline:
             raise AssertionError(f"timed out after {timeout_s:.0f}s waiting for {what}")
         time.sleep(interval_s)
-
-
-def verification_container() -> str:
-    return os.getenv("VERIFICATION_CONTAINER", "agora-verification-1")
-
-
-def _reachable_through_gateway() -> bool:
-    resp = httpx.post(
-        f"{get_settings().gateway_url}/platform.verification.v1.VerificationService/GetPublicBadges",
-        json={"userIds": [str(uuid.uuid4())]},
-        timeout=30,
-    )
-    return resp.status_code == httpx.codes.OK
-
-
-def trigger_sweep() -> None:
-    from tests.e2e.support import apr_support as apr
-    from tests.e2e.support import pear_edge_support as pe
-
-    apr.dc("restart", "verification")
-    pe.wait_healthy(verification_container(), 120)
-    poll(_reachable_through_gateway, 60, "the gateway to reach verification again", 1.0)
-
-
-def sweep_wait_s() -> float:
-    return float(os.getenv("KYC_SWEEP_WAIT_S", "150"))
 
 
 def erasure_wait_s() -> float:

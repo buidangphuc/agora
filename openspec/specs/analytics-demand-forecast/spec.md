@@ -15,7 +15,7 @@ Defines how `analytics` serves `GetDemandForecast` from the nightly forecast in 
 
 - **WHEN** a seller calls `GetDemandForecast` for a listing whose key holds 14 days of p10/p50/p90, model_version `seasonal_naive_v1` and generated_at 2026-11-13T02:45Z
 - **THEN** the response has 14 `daily_forecasts` equal to the stored points, `model_version = seasonal_naive_v1`, `generated_at = 2026-11-13T02:45Z` and `is_cold_start = false`
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/forecast_serving.feature` `A forecast key is served as written`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastServedAsWritten`; `contexts/analytics/analytics/internal/forecaststore/forecaststore_test.go` `TestGetDecodesStoredPayload_AForecastKeyIsServedAsWritten`; `contexts/analytics/forecast/tests/test_payload_contract.py` `test_listing_payload_matches_the_shared_golden`; `contexts/analytics/analytics/internal/forecaststore/contract_test.go` `TestGetDecodesTheForecastJobGolden`
 
 #### Scenario: The horizon truncates and never pads
 
@@ -93,7 +93,7 @@ SHALL return gRPC `UNAVAILABLE` with no forecast fields.
 
 - **WHEN** 200 sequential `GetDemandForecast` calls hit a stored key on the local stack
 - **THEN** the p95 call latency is at most 30 ms
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/forecast_serving.feature` `A read stays within the latency budget`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/forecaststore/forecaststore_test.go` `TestGetHonoursReadTimeout_AReadStaysWithinTheLatencyBudget`; `contexts/analytics/analytics/internal/rpc/forecast_latency_test.go` `TestGetDemandForecastP95Within30ms`
 
 ### Requirement: The cluster reads the forecast store the job writes
 
@@ -104,3 +104,19 @@ In the cluster, `FORECAST_REDIS_URL` of `analytics` SHALL equal `REDIS_URL` of t
 - **WHEN** the manifests of `analytics` and of the forecast job are read
 - **THEN** both name the same Redis address and database, and the check fails for an `analytics` manifest without it
 - **VERIFIED BY**: `infra/gitops/tests/test_cluster_smoke.py` `test_analytics_reads_the_store_the_forecast_job_writes`
+
+### Requirement: The service level is at least 0.90
+
+`GetDemandForecast` SHALL refuse a `service_level` below 0.90, or one that is not a number, with `INVALID_ARGUMENT` before any Redis read. An unset level (0) SHALL mean 0.95. The safety factor SHALL be 1.28 from 0.90, 1.65 from 0.95 and 2.33 from 0.99, so it never falls when the level rises.
+
+#### Scenario: A service level below 0.90 is refused
+
+- **WHEN** a seller calls `GetDemandForecast` with a `service_level` of 0.8999, 0.5, -0.95 or NaN, and then with 0.90 and with 0
+- **THEN** the first four fail `INVALID_ARGUMENT` with "service_level must be at least 0.90" and read nothing from Redis, 0.90 uses the factor 1.28 and 0 uses 1.65
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_service_level_test.go` `TestServiceLevelBelowTheMinimumIsRefusedWithoutRedisRead`
+
+#### Scenario: The safety factor never falls when the service level rises
+
+- **WHEN** two service levels from 0.90 to 1 are compared on the same forecast
+- **THEN** the higher level has a safety factor at least as high as the lower one
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_service_level_test.go` `TestSafetyFactorNeverFallsOverTheServiceLevelsThatAreAccepted`

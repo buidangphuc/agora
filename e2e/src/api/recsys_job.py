@@ -1,6 +1,6 @@
-"""Host side of the recsys-auto-train e2e: run the job in its image, read Redis, stop MLflow.
+"""Host side of the recsys-auto-train e2e: reset the serving state, run the chain, read Redis.
 
-The job image is started with `docker run` on the stack network with recsys_job_runner.py mounted
+The reset runs in the job image, started with `docker run` on the stack network with recsys_job_runner.py mounted
 as its program (see that file). Redis is read with `docker exec <redis> redis-cli` (the host venv
 has no redis client). Nothing here imports recsys code.
 
@@ -52,42 +52,8 @@ def qdrant_url() -> str:
     return os.getenv("QDRANT_URL", "http://localhost:6333").rstrip("/")
 
 
-@dataclass(frozen=True)
-class JobResult:
-    exit_code: int
-    duration_s: float
-    log: str
-
-    @property
-    def started_spark(self) -> bool:
-        # The JVM gateway announces itself on stderr as soon as a Spark session starts.
-        markers = ("Setting default log level", "SparkContext", "Using Spark's default log4j")
-        return any(m in self.log for m in markers)
-
-
-def job_action(
-    dataset: str = "better_b",
-    *,
-    age_hours: float = 0,
-    env: dict[str, str | None] | None = None,
-    command: str | None = None,
-) -> dict:
-    """One `python -m recsys` run; MLFLOW_TRACKING_URI defaults to the stack's MLflow."""
-    merged: dict[str, str | None] = {"MLFLOW_TRACKING_URI": MLFLOW_IN_STACK, **(env or {})}
-    return {
-        "op": "job",
-        "dataset": dataset,
-        "age_hours": age_hours,
-        "env": merged,
-        "command": command,
-    }
-
-
-RESET = {"op": "reset"}
-
-
-def run_actions(actions: list[dict], *, buyer_id: str = "") -> list[JobResult]:
-    """Run the actions in one throwaway container; returns one JobResult per `job` action."""
+def reset_serving() -> None:
+    """Forget every generation and the Redis registry, in one throwaway job container."""
     settings = get_settings()
     work = Path(tempfile.mkdtemp(prefix="recsys-rat-"))
     try:
@@ -99,14 +65,12 @@ def run_actions(actions: list[dict], *, buyer_id: str = "") -> list[JobResult]:
         )
         shutil.copy(_DRIVER.with_name("feature_views.py"), work / "feature_views.py")
         plan = {
-            # keys read when driver.py is imported
             "namespace": "e2e_recsys_rat",
             "redis_db": 0,
             "live": True,
-            "buyer_id": buyer_id,
+            "buyer_id": "",
             "events": [],
             "runs": [],
-            "actions": actions,
         }
         (work / "plan.json").write_text(json.dumps(plan))
         work.chmod(0o777)  # the job image runs as uid 1001
@@ -134,14 +98,8 @@ def run_actions(actions: list[dict], *, buyer_id: str = "") -> list[JobResult]:
             check=False,
         )
         assert proc.returncode == 0, f"recsys runner failed:\n{(proc.stdout + proc.stderr)[-3000:]}"
-        result = json.loads((work / "result.json").read_text())
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return [
-        JobResult(r["exit_code"], r["duration_s"], r["log"])
-        for r in result["results"]
-        if r["op"] == "job"
-    ]
 
 
 # ── Redis reads (docker exec redis-cli) ───────────────────────────────────
@@ -209,6 +167,7 @@ def start_mlflow(registry: MlflowRegistry | None = None) -> None:
 
 # ── the nightly chain on the compose stack (jobs profile) ─────────────────
 EARLY_STEP = "featurestore@early"
+CHAIN_JOB_ENV = {"TOP_N": "5"}
 
 
 @dataclass(frozen=True)
@@ -242,8 +201,12 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
 
     `job_env` adds `-e` flags to the recsys job only; the nightly-chain scenario passes none so
     that the compose file's own wiring (MLFLOW_TRACKING_URI, ENABLE_*) is what is under test.
+    TOP_N is always set: a test stack has fewer items than the default list length, every list would
+    hold the whole catalogue, and the structural gate rejects equal lists.
     """
-    flags = [part for k, v in (job_env or {}).items() for part in ("-e", f"{k}={v}")]
+    flags = [
+        part for k, v in {**CHAIN_JOB_ENV, **(job_env or {})}.items() for part in ("-e", f"{k}={v}")
+    ]
     # The gbdt stage joins impressions to the feature snapshot taken BEFORE them (point in time),
     # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now.
     early = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -313,9 +276,9 @@ def exported_event_rows() -> int:
 def wait_events_exported(timeout_s: float = 480.0) -> None:
     deadline = time.monotonic() + timeout_s
     while exported_event_rows() == 0:
-        assert time.monotonic() < deadline, (
-            "[recsys] the analytics Parquet export has no tracking events; the restore has no data to train on"
-        )
+        assert (
+            time.monotonic() < deadline
+        ), "[recsys] the analytics Parquet export has no tracking events; the restore has no data to train on"
         time.sleep(15)
 
 
@@ -326,7 +289,7 @@ def restore_real_generation(wrapper: str) -> None:
     `recsys-als` champion the real dataset's candidate is promotable and becomes the champion.
     """
     wait_events_exported()
-    run_actions([RESET])
+    reset_serving()
     MlflowRegistry().reset_registry()
     runs = compose_chain(wrapper, job_env={"MLFLOW_TRACKING_URI": MLFLOW_IN_STACK})
     failed = [r for r in runs if not r.succeeded]

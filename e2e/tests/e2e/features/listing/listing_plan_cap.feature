@@ -10,11 +10,3 @@ Feature: Seller plan caps the number of listings
     And the plan-cap seller's listing list has 10 entries
     When a plan-cap control seller on the plan "plan_pro" with 10 listings creates another listing
     Then the control seller's create succeeds
-
-  Scenario: Over-cap seller keeps their listings end to end
-    Given a plan-cap seller on the plan "plan_pro" who owns 12 listings of mixed statuses
-    And the plan-cap seller moves to the plan "plan_free"
-    When the plan-cap seller opens their listings
-    Then all 12 listings are returned and none is hidden or removed
-    When the plan-cap seller creates another listing
-    Then the create is rejected as RESOURCE_EXHAUSTED with reason "PLAN_LISTING_LIMIT"

@@ -136,12 +136,14 @@ func (s *AuthService) ConfirmEmail(ctx context.Context, token string) error {
 }
 
 func (s *AuthService) newVerifyMail(ctx context.Context) store.NewAccountMail {
-	now := s.clock()
-	requestID := requestIDFromCtx(ctx)
+	return newAccountMail(s.clock(), verifyMailTTL, requestIDFromCtx(ctx))
+}
+
+func newAccountMail(now time.Time, ttl time.Duration, requestID string) store.NewAccountMail {
 	return store.NewAccountMail{
 		ID:        uuid.NewString(),
 		CreatedAt: now,
-		ExpiresAt: now.Add(verifyMailTTL),
+		ExpiresAt: now.Add(ttl),
 		Enqueue: func(m store.AccountMailRequest) (store.OutboxRow, error) {
 			eventID := uuid.NewString()
 			principal := &commonv1.Principal{Id: m.UserID, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER}

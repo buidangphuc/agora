@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
+
 from src.constants import gateway_endpoints as ep
 from src.models import Listing
 
@@ -82,6 +84,14 @@ class ListingService(BaseService):
     def delete_listing(self, listing_id: str) -> dict[str, Any]:
         return self.post("/platform.listing.v1.ListingService/DeleteListing", {"id": listing_id})
 
+    def image_upload_url_response(self, content_type: str, size_bytes: int) -> httpx.Response:
+        """GetImageUploadUrl without raising on 4xx: the upload scenario asserts the refusal."""
+        return self.send(
+            "POST",
+            ep.LISTING_IMAGE_UPLOAD_URL,
+            json_body={"contentType": content_type, "sizeBytes": size_bytes},
+        )
+
     def list_categories(self) -> list[dict]:
         data = self.post(ep.LISTING_CATEGORIES, {})
         result = data.get("result") or data
@@ -103,22 +113,10 @@ class ListingService(BaseService):
         data = self.post(ep.LISTING_GET_STOREFRONT, {"sellerId": seller_id})
         return data.get("storefront") or {}
 
-    def batch_get_storefronts(self, seller_ids: list[str]) -> dict[str, str]:
-        """BatchGetStorefronts -> {sellerId: displayName} (unknown sellers omitted)."""
-        data = self.post(ep.LISTING_BATCH_GET_STOREFRONTS, {"sellerIds": seller_ids})
-        return {s.get("sellerId", ""): s.get("displayName", "") for s in data.get("shops", [])}
-
     def upsert_full_storefront(self, storefront: dict[str, Any]) -> dict[str, Any]:
         """UpsertStorefront with a complete proto-JSON storefront body (seller token)."""
         data = self.post(ep.LISTING_UPSERT_STOREFRONT, {"storefront": storefront})
         return data.get("storefront") or {}
-
-    def get_image_upload_url(self, content_type: str, filename: str) -> dict[str, Any]:
-        """GetImageUploadUrl -> {uploadUrl, imageKey, publicUrl} (seller token)."""
-        return self.post(
-            ep.LISTING_GET_IMAGE_UPLOAD_URL,
-            {"contentType": content_type, "filename": filename},
-        )
 
     def set_listing_status(self, listing_id: str, status: str) -> dict[str, Any]:
         return self.update_listing(listing_id, status=_STATUS_ENUM.get(status, status))

@@ -16,6 +16,7 @@ The system SHALL let an admin deactivate a voucher so that no new reservation is
 #### Scenario: V1a next reservation is refused
 - **WHEN** `ValidateAndReserve` is called for SALE10 after the stop
 - **THEN** the system SHALL return `valid=false, reason=inactive`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_inactive_test.go` `TestValidateAndReserve_V1a_inactiveRefusedWithReason`, `TestValidateAndReserve_V1b_inactiveCreatesNoHold`; `edge/gateway/internal/edge/promotion_admin_test.go` `TestV6_AdminDeactivateVoucherForwarded`; `contexts/growth/promotion/internal/rpc/voucher_admin_test.go` `TestDeactivateVoucherReturnsInactiveWithTimestamp_V1`
 
 #### Scenario: V1b no hold is created
 - **WHEN** `ValidateAndReserve` is refused with `inactive`
@@ -399,14 +400,16 @@ The documentation SHALL no longer list gaps G9, G10 and G11.
 #### Scenario: V34 gaps removed
 - **WHEN** a reader opens `docs/frontend/gaps.md` after this change
 - **THEN** the file SHALL contain no row whose id is G9, G10 or G11
+- **VERIFIED BY**: `tools/asdlc/tests/test_frontend_gaps_doc.py` `test_closed_gaps_stay_closed`
 
 #### Scenario: V35 other gaps untouched
 - **WHEN** a reader compares `docs/frontend/gaps.md` on the branch with the base this change is applied to
 - **THEN** rows G9, G10 and G11 are removed, no row is added, and every remaining row is byte-identical to the base, without any other change
+- **VERIFIED BY**: `tools/asdlc/tests/test_frontend_gaps_doc.py` `test_gaps_table_is_well_formed`
 
 ### Requirement: CreateVoucher refuses invalid terms
 
-`CreateVoucher` SHALL return `INVALID_ARGUMENT` naming the field, before the duplicate-code check and before any audit append, when: `quota` is negative; `discount_type` is unspecified; `discount_value` is zero or negative; `discount_type` is percent and `discount_value` is outside 1..100; `ends_at` is before or equal to `starts_at`; or `min_spend` is negative. These checks apply to both PLATFORM and SHOP scope. Existing refusals (blank code, `per_user_limit` outside 0..1000, duplicate code) and the authorisation rule are unchanged, and authorisation SHALL run before these checks. `UpdateVoucher` already refuses a quota below `used`, an `ends_at` not after `starts_at` and an unchanged call, and sets no other term, so it is unchanged.
+`CreateVoucher` SHALL return `INVALID_ARGUMENT` naming the field, before the duplicate-code check and before any audit append, when: `quota` is negative; `discount_type` is unspecified; `discount_value` is zero or negative; `discount_type` is percent and `discount_value` is outside 1..100; `ends_at` is before or equal to `starts_at`; `min_spend` is negative; or `max_discount` is negative. These checks apply to both PLATFORM and SHOP scope. Existing refusals (blank code, `per_user_limit` outside 0..1000, duplicate code) and the authorisation rule are unchanged, and authorisation SHALL run before these checks. `UpdateVoucher` already refuses a quota below `used`, an `ends_at` not after `starts_at` and an unchanged call, and sets no other term, so it is unchanged.
 
 #### Scenario: Negative quota is refused
 - **WHEN** an admin calls `CreateVoucher` with `quota = -1`, and again with 0 and with 1
@@ -437,6 +440,11 @@ The documentation SHALL no longer list gaps G9, G10 and G11.
 - **WHEN** an admin calls `CreateVoucher` with `min_spend = -1`, and again with 0
 - **THEN** the first fails `INVALID_ARGUMENT` naming `min_spend`; 0 is created
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherRefusesNegativeMinSpend`
+
+#### Scenario: Negative maximum discount is refused
+- **WHEN** an admin calls `CreateVoucher` with `max_discount = -1`, and again with 0 and with 1
+- **THEN** the first fails `INVALID_ARGUMENT` naming `max_discount` and writes no row, no event and no audit entry; 0 (uncapped) and 1 are created
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherRefusesNegativeMaxDiscount`
 
 #### Scenario: A buyer gets PermissionDenied before validation
 - **WHEN** a principal without `listing.write` or admin scope calls `CreateVoucher` with `quota = -1`

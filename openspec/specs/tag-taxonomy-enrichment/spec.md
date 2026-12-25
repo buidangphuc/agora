@@ -51,6 +51,7 @@ The search indexer SHALL classify every created or updated listing through ai's 
 - **GIVEN** a seller publishes a listing titled "Tai nghe Bluetooth 5.3 chống ồn ANC sạc nhanh 65W GaN"
 - **WHEN** the listing event has been indexed
 - **THEN** `SearchListings` with the filter `tag.connectivity` = `bluetooth-5-3` returns the listing, and the same search with `tag.connectivity` = `wifi-6` does not.
+- **VERIFIED BY**: `contexts/catalog/search/internal/taxonomy/classifier_test.go` `TestClassify_SendsServicePrincipalAndMapsVariants`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_IndexesClassifiedTagsAndSkus`; `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_TagFilterAndCombinedWithSku`; `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_classify_tags_without_variants_returns_spu_tags`
 
 #### Scenario: Classifier Outage Does Not Block Indexing
 
@@ -103,6 +104,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 - **GIVEN** published listings with different variant colors indexed for a keyword
 - **WHEN** a buyer opens `/search` for that keyword and selects the `xanh-navy` bucket of the color facet
 - **THEN** the URL contains `sku.color=xanh-navy`, only listings with an in-stock navy variant remain, and the selected value is shown as an active filter chip.
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `toggles a value in the URL: a second value is added, a selected one removed`, `apps/buyer/src/features/search/data.test.ts` `sku.color and tag.* from the URL reach the gateway request`, `apps/buyer/src/lib/gateway/search.test.ts` `sends tag.* / sku.* selections as comma-joined request filters`, `apps/buyer/src/lib/gateway/search.test.ts` `maps facets.tags and facets.skus (bigint counts) and an empty response`, `apps/buyer/src/features/search/ActiveFilters.test.tsx` `shows one removable chip per selected tag value and a clear-all link`, `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_IndexesClassifiedTagsAndSkus`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_FacetsCountListingsAndOnlyInStockVariants`
 
 ### Requirement: Tag Classification Is Internal
 
@@ -112,6 +114,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 
 - **WHEN** an anonymous caller and a signed-in buyer call `/platform.ai.v1.AIService/ClassifyTags` through the gateway
 - **THEN** both calls fail with `unimplemented` (HTTP 501) and no classification is returned.
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 ### Requirement: Tag routes require an authenticated principal
 
@@ -139,6 +142,7 @@ Every tag route of ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hierarchy
 
 - **WHEN** an admin principal explores a batch and promotes the discovered candidate
 - **THEN** both answer 200 and the tag is promoted and canonical
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_explore_then_promote_then_list`; `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_admin_key_gets_all_routes`; `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_service_key_gets_only_the_read_routes`
 
 #### Scenario: Admin access needs an admin key, and placeholder keys are refused in production
 
@@ -179,3 +183,34 @@ ai SHALL always store its canonical tags and exploring candidates in Redis and l
 - **WHEN** ai starts with the default settings
 - **THEN** the taxonomy is stored in Redis database `TAXONOMY_REDIS_DATABASE` (default 5), and setting it to the same database as `REDIS_DATABASE` fails startup
 - **VERIFIED BY**: contexts/ai/ai/tests/unit/core/test_taxonomy_settings.py. Not verifiable end to end: the stack always runs with persistence on.
+
+### Requirement: Curation keeps one official tag per name
+
+`promote` SHALL refuse the whole request with 422 `unknown_tag` when a slug is neither a candidate nor an official tag, and with 409
+`duplicate_tag` when a candidate has the name or a synonym of an official tag. The error SHALL name the slugs. `explore` SHALL
+NOT register a candidate that has the name or a synonym of an official tag. A classification of a request without a category
+SHALL name no category.
+
+#### Scenario: An unknown slug is refused
+
+- **WHEN** an admin promotes an explored candidate and the misspelled slug `bluetoth-5-3`
+- **THEN** the call answers 422 `unknown_tag` with that slug, and neither the taxonomy nor the store changes
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py` `test_promote_refuses_a_slug_that_nobody_knows`, `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_promote_refuses_an_unknown_slug`
+
+#### Scenario: An official tag is not offered again
+
+- **WHEN** an admin explores two listings with "128GB", which the official tag `128gb` names
+- **THEN** no candidate `bo-nho-128gb` is registered or stored
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py` `test_explore_does_not_offer_an_official_tag_again`
+
+#### Scenario: A candidate with the name of an official tag is refused
+
+- **WHEN** an official tag gets the name of a candidate as a synonym, and an admin then promotes the candidate
+- **THEN** the call answers 409 `duplicate_tag` with its slug
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py` `test_promote_refuses_a_candidate_that_became_the_name_of_an_official_tag`
+
+#### Scenario: A classification without a category names none
+
+- **WHEN** a caller classifies a title without a category id
+- **THEN** `category_id` of the response is empty
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_ai`

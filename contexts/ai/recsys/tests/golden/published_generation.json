@@ -1,0 +1,83 @@
+{
+  "qdrant": {
+    "item_als_vectors__g1": [
+      {
+        "id": "0430c885-9f56-5791-a2bb-52b6cc6c0a2c",
+        "payload": {
+          "category_id": "C1",
+          "listing_id": "cart",
+          "model_version": "g1",
+          "seller_id": "S1",
+          "updated_at": "2026-11-06T12:00:00+00:00",
+          "visible": true
+        },
+        "vector": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": "51a89c86-ba30-54d1-8585-fd00fa3db5d4",
+        "payload": {
+          "category_id": "C1",
+          "listing_id": "banned",
+          "model_version": "g1",
+          "seller_id": "S2",
+          "updated_at": "2026-11-06T12:00:00+00:00",
+          "visible": false
+        },
+        "vector": [
+          0.96,
+          0.28,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": "0d56fe90-e163-5b02-a690-d1604de65999",
+        "payload": {
+          "category_id": "C1",
+          "listing_id": "published",
+          "model_version": "g1",
+          "seller_id": "S3",
+          "updated_at": "2026-11-06T12:00:00+00:00",
+          "visible": true
+        },
+        "vector": [
+          0.8,
+          0.6,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "user_als_vectors__g1": [
+      {
+        "id": "127eb624-c51f-5a9a-b5a8-5b68180dfab3",
+        "payload": {
+          "model_version": "g1",
+          "updated_at": "2026-11-06T12:00:00+00:00",
+          "user_key": "u1"
+        },
+        "vector": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  },
+  "redis": {
+    "recs:v1:gen:g1:item:cart": "[{\"listing_id\": \"banned\", \"score\": 0.96, \"seller_id\": \"S2\", \"category_id\": \"C1\", \"visible\": false}, {\"listing_id\": \"published\", \"score\": 0.8, \"seller_id\": \"S3\", \"category_id\": \"C1\", \"visible\": true}]",
+    "recs:v1:gen:g1:popular": "[{\"listing_id\": \"banned\", \"score\": 9.0, \"seller_id\": \"S2\", \"category_id\": \"C1\", \"visible\": false}, {\"listing_id\": \"published\", \"score\": 5.0, \"seller_id\": \"S3\", \"category_id\": \"C1\", \"visible\": true}]",
+    "recs:v1:gen:g1:user:u1": "[{\"listing_id\": \"banned\", \"score\": 0.9, \"seller_id\": \"S2\", \"category_id\": \"C1\", \"visible\": false}, {\"listing_id\": \"published\", \"score\": 0.8, \"seller_id\": \"S3\", \"category_id\": \"C1\", \"visible\": true}]",
+    "recs:v1:item:cart": "[{\"listing_id\": \"banned\", \"score\": 0.96, \"seller_id\": \"S2\", \"category_id\": \"C1\", \"visible\": false}, {\"listing_id\": \"published\", \"score\": 0.8, \"seller_id\": \"S3\", \"category_id\": \"C1\", \"visible\": true}]",
+    "recs:v1:model_version": "g1",
+    "recs:v1:popular": "[{\"listing_id\": \"banned\", \"score\": 9.0, \"seller_id\": \"S2\", \"category_id\": \"C1\", \"visible\": false}, {\"listing_id\": \"published\", \"score\": 5.0, \"seller_id\": \"S3\", \"category_id\": \"C1\", \"visible\": true}]",
+    "recs:v1:serving": "g1",
+    "recs:v1:user:u1": "[{\"listing_id\": \"banned\", \"score\": 0.9, \"seller_id\": \"S2\", \"category_id\": \"C1\", \"visible\": false}, {\"listing_id\": \"published\", \"score\": 0.8, \"seller_id\": \"S3\", \"category_id\": \"C1\", \"visible\": true}]"
+  }
+}

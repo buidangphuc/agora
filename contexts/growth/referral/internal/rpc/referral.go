@@ -33,6 +33,7 @@ func NewHandler(svc *referral.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: referral.ErrEmptyUser, Code: codes.Unauthenticated},
 		grpcx.Rule{Target: referral.ErrEmptyCode, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: referral.ErrCodeNotFound, Code: codes.NotFound},
+		grpcx.Rule{Target: referral.ErrUserErased, Code: codes.NotFound, Message: "user not found"},
 		grpcx.Rule{Target: referral.ErrSelfReferral, Code: codes.FailedPrecondition, Message: "Bạn không thể dùng mã giới thiệu của chính mình"},
 		grpcx.Rule{Target: referral.ErrAlreadyRedeemed, Code: codes.FailedPrecondition, Message: "Bạn đã nhập mã giới thiệu trước đó"},
 		grpcx.Rule{Target: referral.ErrNotEligible, Code: codes.FailedPrecondition, Message: "Chỉ tài khoản mới chưa có đơn hàng hoàn tất mới được nhập mã giới thiệu"},

@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
@@ -21,6 +22,7 @@ const (
 	evOrderPlaced     = "platform.order.v1.OrderPlaced"
 	evOrderPaid       = "platform.order.v1.OrderPaidEvent"
 	evOrderReminder   = "platform.order.v1.OrderPaymentReminder"
+	evShipReminder    = "platform.order.v1.OrderShipReminder"
 	evOrderCancelled  = "platform.order.v1.OrderCancelled"
 	evOrderCompleted  = "platform.order.v1.OrderCompleted"
 	evReturnRequested = "platform.order.v1.ReturnRequested"
@@ -44,6 +46,8 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			msg = &orderv1.OrderPaidEvent{}
 		case evOrderReminder:
 			msg = &orderv1.OrderPaymentReminder{}
+		case evShipReminder:
+			msg = &orderv1.OrderShipReminder{}
 		case evOrderCancelled:
 			msg = &orderv1.OrderCancelled{}
 		case evOrderCompleted:
@@ -93,8 +97,11 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if carrier == "" {
 			carrier = "đơn vị vận chuyển"
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier,
-			"Mã vận đơn: "+e.GetTrackingCode(), "/account/orders/"+e.GetOrderId()), nil
+		body := "Đơn " + e.GetOrderId() + " đã được người bán gửi đi"
+		if code := strings.TrimSpace(e.GetTrackingCode()); code != "" {
+			body = "Mã vận đơn: " + code
+		}
+		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier, body, "/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderPlaced:
 		if e.GetPaymentMethod() != paymentv1.PaymentMethod_PAYMENT_METHOD_COD {
 			return nil, nil
@@ -102,12 +109,12 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetSellerId() == "" {
 			return skip("OrderPlaced")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaidEvent:
 		if e.GetSellerId() == "" {
 			return skip("OrderPaidEvent")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaymentReminder:
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")
@@ -116,6 +123,15 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 			fmt.Sprintf("Đơn %s (%d %s) cần thanh toán trước %s", e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(),
 				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
 			"/checkout/pay/"+e.GetOrderId()), nil
+	case *orderv1.OrderShipReminder:
+		if e.GetSellerId() == "" {
+			return skip("OrderShipReminder")
+		}
+		body := "Đơn " + e.GetOrderId() + " chưa được gửi"
+		if e.GetShipBy() != nil {
+			body += ". Hạn gửi hàng: " + formatVN(e.GetShipBy(), "15:04 02/01/2006")
+		}
+		return orderNotification(e.GetSellerId(), "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderCancelled:
 		title, body := cancelText(e)
 		if title == "" {
@@ -165,9 +181,12 @@ func cancelText(e *orderv1.OrderCancelled) (title, body string) {
 	return "", ""
 }
 
-func sellerNewOrder(seller, orderID string, amount int64, currency string) *notificationv1.Notification {
-	return orderNotification(seller, "Đơn hàng mới",
-		fmt.Sprintf("Đơn %s trị giá %d %s", orderID, amount, currency), "/seller/orders/"+orderID)
+func sellerNewOrder(seller, orderID string, amount int64, currency string, shipBy *timestamppb.Timestamp) *notificationv1.Notification {
+	body := fmt.Sprintf("Đơn %s trị giá %d %s", orderID, amount, currency)
+	if shipBy != nil {
+		body += ". Hạn gửi hàng: " + formatVN(shipBy, "02/01/2006")
+	}
+	return orderNotification(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
 }
 
 // Run consumes order.events until ctx is cancelled.

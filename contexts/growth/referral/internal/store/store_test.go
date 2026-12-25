@@ -18,6 +18,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 var (
@@ -144,6 +145,9 @@ func TestMigrationsApplyAndPostgresRoundtrip(t *testing.T) {
 	list, err := r.ListRewards(ctx, "alice", 10, 0)
 	if err != nil || len(list) != 1 {
 		t.Fatalf("ListRewards = %d items, %v; want 1", len(list), err)
+	}
+	if got := list[0].GetRewardReason(); got != referralv1.ReferralRewardReason_REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER {
+		t.Errorf("reward_reason = %s, want INVITEE_FIRST_ORDER", got)
 	}
 	if none, err := r.ListRewards(ctx, "zed", 10, 0); err != nil || len(none) != 0 {
 		t.Fatalf("ListRewards(zed) = %d items, %v; want 0", len(none), err)

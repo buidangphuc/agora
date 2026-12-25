@@ -96,12 +96,18 @@ type VoucherRepository interface {
 
 // PostgresVoucherRepository persists vouchers in promotion_db.
 type PostgresVoucherRepository struct {
-	pool   *pgxpool.Pool
-	outbox *outbox.Store
+	pool            *pgxpool.Pool
+	outbox          *outbox.Store
+	tombstoneSecret string
 }
 
 func NewPostgresVoucherRepository(pool *pgxpool.Pool, ob *outbox.Store) *PostgresVoucherRepository {
 	return &PostgresVoucherRepository{pool: pool, outbox: ob}
+}
+
+func (r *PostgresVoucherRepository) WithTombstoneSecret(secret string) *PostgresVoucherRepository {
+	r.tombstoneSecret = secret
+	return r
 }
 
 const voucherColumns = `id, code, scope, seller_id, discount_type, discount_value, min_spend, max_discount, quota, used, starts_at, ends_at, active, deactivated_at, owner_user_id, kind, per_user_limit, new_user_only`
@@ -139,6 +145,9 @@ func (r *PostgresVoucherRepository) Create(ctx context.Context, v Voucher, event
 			owner_user_id, kind, per_user_limit, new_user_only)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, v.SellerID, v.OwnerUserID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, q,
 			v.ID, v.Code, v.Scope, v.SellerID, v.DiscountType, v.DiscountValue,
 			v.MinSpend, v.MaxDiscount, v.Quota, v.Used, nullableTime(v.StartsAt), nullableTime(v.EndsAt),

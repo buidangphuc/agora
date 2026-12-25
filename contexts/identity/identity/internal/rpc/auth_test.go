@@ -4,12 +4,15 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/pem"
 	"log/slog"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -130,8 +133,8 @@ func TestChangePassword_PrincipalGate(t *testing.T) {
 		// Attacker knows the victim's old password but targets via body user_id:
 		// the call applies to the attacker (whose old password differs) and fails.
 		_, err := h.ChangePassword(ctx, &identityv1.ChangePasswordRequest{UserId: victim.Result.Principal.Id, OldPassword: "victimpass1", NewPassword: "hacked-pass"})
-		if status.Code(err) != codes.Unauthenticated {
-			t.Fatalf("want Unauthenticated (old password checked against principal), got %v", err)
+		if status.Code(err) != codes.PermissionDenied || identityReasons(t, err)[0] != "CURRENT_PASSWORD_WRONG" {
+			t.Fatalf("want CURRENT_PASSWORD_WRONG (old password checked against principal), got %v", err)
 		}
 		if err := victimLogin("victimpass1"); err != nil {
 			t.Fatalf("victim password must be unchanged: %v", err)
@@ -157,8 +160,8 @@ func TestChangePassword_PrincipalGate(t *testing.T) {
 }
 
 func TestAuthHandler(t *testing.T) {
-	svc := newMemSvc(t)
-	h := rpc.NewAuthHandler(svc).WithExposeResetToken(true) // tests consume the token
+	users := storetest.NewInMemoryUserRepository()
+	h := rpc.NewAuthHandler(newSvc(t, users, storetest.NewInMemorySessionRepository()))
 	ctx := context.Background()
 
 	t.Run("Register handler", func(t *testing.T) {
@@ -222,8 +225,8 @@ func TestAuthHandler(t *testing.T) {
 		}
 	})
 
-	t.Run("RequestPasswordReset and ResetPassword handler", func(t *testing.T) {
-		_, err := h.Register(ctx, &identityv1.RegisterRequest{
+	t.Run("ResetPassword handler", func(t *testing.T) {
+		registered, err := h.Register(ctx, &identityv1.RegisterRequest{
 			Username: "reset_handler_user",
 			Password: "initialpassword123",
 			Role:     "buyer",
@@ -232,21 +235,8 @@ func TestAuthHandler(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		reqResetRes, err := h.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{
-			Username: "reset_handler_user",
-		})
-		if err != nil {
-			t.Fatalf("unexpected error requesting reset: %v", err)
-		}
-		if reqResetRes.ResetToken == "" {
-			t.Errorf("expected non-empty reset token")
-		}
-		if reqResetRes.ExpiresAt <= 0 {
-			t.Errorf("expected valid expires_at timestamp")
-		}
-
 		resetRes, err := h.ResetPassword(ctx, &identityv1.ResetPasswordRequest{
-			Token:       reqResetRes.ResetToken,
+			Token:       mintResetToken(t, users, registered.GetResult().GetPrincipal().GetId()),
 			NewPassword: "newlyresetpassword999",
 		})
 		if err != nil {
@@ -270,83 +260,17 @@ func TestAuthHandler(t *testing.T) {
 	})
 }
 
-func TestRequestPasswordReset_TokenHiddenByDefault(t *testing.T) {
-	svc := newMemSvc(t)
-	ctx := context.Background()
-	reg := rpc.NewAuthHandler(svc)
-	if _, err := reg.Register(ctx, &identityv1.RegisterRequest{Username: "rp_user", Password: "password123", Role: "buyer"}); err != nil {
+func mintResetToken(t *testing.T, users *storetest.InMemoryUserRepository, userID string) string {
+	t.Helper()
+	raw := uuid.NewString()
+	sum := sha256.Sum256([]byte(raw))
+	now := time.Now()
+	if err := users.CreateResetToken(context.Background(), store.PasswordResetToken{
+		TokenHash: hex.EncodeToString(sum[:]), UserID: userID, ExpiresAt: now.Add(15 * time.Minute), CreatedAt: now,
+	}); err != nil {
 		t.Fatal(err)
 	}
-
-	t.Run("default hides token", func(t *testing.T) {
-		res, err := reg.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: "rp_user"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if res.ResetToken != "" {
-			t.Fatal("reset token must not be returned unless explicitly enabled")
-		}
-		if res.ExpiresAt <= 0 {
-			t.Error("expires_at should still be set")
-		}
-	})
-
-	t.Run("dev flag exposes token", func(t *testing.T) {
-		res, err := reg.WithExposeResetToken(true).RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: "rp_user"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if res.ResetToken == "" {
-			t.Fatal("expected token when PASSWORD_RESET_EXPOSE_TOKEN is on")
-		}
-	})
-}
-
-func TestRequestPasswordResetUnknownUserSucceedsWithoutToken(t *testing.T) {
-	users := storetest.NewInMemoryUserRepository()
-	h := rpc.NewAuthHandler(newSvc(t, users, storetest.NewInMemorySessionRepository())).WithExposeResetToken(true)
-	before := time.Now().Unix()
-	res, err := h.RequestPasswordReset(context.Background(), &identityv1.RequestPasswordResetRequest{Username: "ghost"})
-	if err != nil {
-		t.Fatalf("err = %v, want success", err)
-	}
-	if res.GetResetToken() != "" {
-		t.Fatal("an unknown username must not receive a token")
-	}
-	if d := res.GetExpiresAt() - before; d < 899 || d > 905 {
-		t.Fatalf("expires_at is %ds ahead, want 900", d)
-	}
-}
-
-func TestRequestPasswordResetEmptyUsernameInvalid(t *testing.T) {
-	h := rpc.NewAuthHandler(newMemSvc(t))
-	for _, name := range []string{"", "   "} {
-		_, err := h.RequestPasswordReset(context.Background(), &identityv1.RequestPasswordResetRequest{Username: name})
-		if status.Code(err) != codes.InvalidArgument {
-			t.Fatalf("username %q: err = %v, want InvalidArgument", name, err)
-		}
-	}
-}
-
-func TestRequestPasswordResetAndResetPasswordHandler(t *testing.T) {
-	h := rpc.NewAuthHandler(newMemSvc(t)).WithExposeResetToken(true)
-	ctx := context.Background()
-	if _, err := h.Register(ctx, &identityv1.RegisterRequest{Username: "rr_user", Password: "initialpassword123", Role: "buyer"}); err != nil {
-		t.Fatal(err)
-	}
-	req, err := h.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: "rr_user"})
-	if err != nil || req.GetResetToken() == "" {
-		t.Fatalf("request = %v, %v", req, err)
-	}
-	if _, err := h.ResetPassword(ctx, &identityv1.ResetPasswordRequest{Token: req.GetResetToken(), NewPassword: "resetpassword999"}); err != nil {
-		t.Fatalf("reset: %v", err)
-	}
-	if _, err := h.ResetPassword(ctx, &identityv1.ResetPasswordRequest{Token: req.GetResetToken(), NewPassword: "resetpassword000"}); err == nil {
-		t.Fatal("second use of the token must fail")
-	}
-	if _, err := h.Login(ctx, &identityv1.LoginRequest{Username: "rr_user", Password: "resetpassword999"}); err != nil {
-		t.Fatalf("login with the reset password: %v", err)
-	}
+	return raw
 }
 
 func TestChangePasswordRevokesOtherSessionsKeepsCaller(t *testing.T) {

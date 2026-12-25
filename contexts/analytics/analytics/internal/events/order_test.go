@@ -121,6 +121,21 @@ func TestOrderFactsSkipsOrderShipped(t *testing.T) {
 	assert.False(t, trOK)
 }
 
+func TestOrderFactsSkipsOrderShipReminder(t *testing.T) {
+	payload, err := proto.Marshal(&orderv1.OrderShipReminder{OrderId: "order-1", SellerId: "seller-1", ShipBy: timestamppb.Now()})
+	require.NoError(t, err)
+	value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-late", Type: "platform.order.v1.OrderShipReminder", Payload: payload})
+	require.NoError(t, err)
+
+	records, ok, err := events.OrderFactsFromEnvelope(value)
+	require.NoError(t, err)
+	assert.False(t, ok)
+	assert.Nil(t, records)
+	_, tracked, err := events.RecordFromEnvelope(value)
+	require.NoError(t, err)
+	assert.False(t, tracked)
+}
+
 func TestOrderFactsWithoutBuyerKeepEmptyBuyer(t *testing.T) {
 	payload, err := proto.Marshal(&orderv1.OrderPaidEvent{
 		OrderId: "o-1",
@@ -162,4 +177,20 @@ func TestPaidRowsStoreTheLineAmountAndTheEventTime(t *testing.T) {
 	require.NoError(t, w.DB().QueryRowContext(ctx, "SELECT line_amount, recorded_at FROM order_facts").Scan(&amount, &recordedAt))
 	assert.Equal(t, int64(600000), amount)
 	assert.True(t, at.Equal(recordedAt), "recorded_at %v", recordedAt)
+}
+
+func TestOrderEventsWithoutAnEventIDAreRejected(t *testing.T) {
+	lines := cLines()
+	for eventType, payload := range map[string]proto.Message{
+		events.OrderPaidEventType:      &orderv1.OrderPaidEvent{OrderId: "o-1", Items: lines},
+		events.OrderCancelledEventType: cCancelled(orderv1.OrderStatus_ORDER_STATUS_PAID),
+		events.ReturnRefundedEventType: cRefunded("r-1", lines, 500000, 500000, 500000),
+	} {
+		t.Run(eventType, func(t *testing.T) {
+			records, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "", eventType, hMarshal(t, payload)))
+			require.ErrorContains(t, err, "event_id")
+			assert.False(t, ok)
+			assert.Nil(t, records)
+		})
+	}
 }

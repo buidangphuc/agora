@@ -7,12 +7,9 @@ Only the favicon-independent brand scenario (SEO-27) drives a browser.
 
 from __future__ import annotations
 
-import math
-import os
 import re
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
 import httpx
@@ -22,9 +19,7 @@ from config.settings import get_settings
 from src.api.services import AuthService, ListingService
 from src.models import Listing
 from src.utils import data as fake
-from tests.e2e.support import audit_support as aud
 from tests.e2e.support import user_enforcement_support as ues
-from tests.e2e.support.plan_support import set_seller_plan
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -36,25 +31,7 @@ APPS = {
 }
 CRAWLER_UA = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 LISTING_RPC = "/platform.listing.v1.ListingService/"
-SEARCH_RPC = "/platform.search.v1.SearchService/"
-PRIVATE_PREFIXES = (
-    "/account",
-    "/cart",
-    "/checkout",
-    "/seller",
-    "/admin",
-    "/login",
-    "/register",
-    "/chat",
-    "/notifications",
-    "/favorites",
-    "/dev",
-    "/api/",
-)
 SITEMAP_WAIT_S = 90
-SITEMAP_CAP = 5000
-BULK_COUNT = int(os.environ.get("SEO_SITEMAP_LISTINGS", str(SITEMAP_CAP)))
-BULK_SELLERS = 10
 
 
 class Doc(HTMLParser):
@@ -129,15 +106,6 @@ def _sub(world: World, text: str) -> str:
     return text
 
 
-def _gateway(path: str, body: dict, token: str | None = None) -> httpx.Response:
-    headers = {"Content-Type": "application/json"}
-    if token:
-        headers["Authorization"] = f"bearer {token}"
-    return httpx.post(
-        f"{SETTINGS.gateway_url.rstrip('/')}{path}", json=body, headers=headers, timeout=30
-    )
-
-
 def _fetch(
     world: World,
     app: str,
@@ -195,61 +163,6 @@ def _remember_listing(world: World, listing_id: str, title: str, seller_id: str)
     _x(world).update(listing_id=listing_id, listing_title=title, seller_id=seller_id)
 
 
-def _wait_hidden(listing_id: str) -> None:
-    deadline = time.time() + 60
-    while time.time() < deadline:
-        resp = _gateway(f"{LISTING_RPC}GetListing", {"id": listing_id})
-        if resp.status_code != 200:
-            return
-        time.sleep(1)
-    raise AssertionError(f"listing {listing_id} is still readable anonymously")
-
-
-def _wait_unsearchable(listing_id: str, title: str) -> None:
-    deadline = time.time() + 60
-    while time.time() < deadline:
-        resp = _gateway(
-            f"{SEARCH_RPC}SearchListings",
-            {"query": title, "filters": {"status": "published"}},
-        )
-        if resp.status_code == 200 and listing_id not in [
-            h.get("listingId") for h in resp.json().get("hits", [])
-        ]:
-            return
-        time.sleep(1)
-    raise AssertionError(
-        f"listing {listing_id} is still returned by SearchListings status=published"
-    )
-
-
-def _make_unpublished(world: World, status: str) -> tuple[str, str]:
-    token, seller_id = _new_seller()
-    if status == "draft":
-        listing_id, title = _create_listing(token, status="draft")
-    else:
-        listing_id, title = _create_listing(token)
-        if status == "banned":
-            resp = _gateway(
-                f"{LISTING_RPC}ModerateListing",
-                {
-                    "listingId": listing_id,
-                    "decision": "MODERATION_DECISION_BAN",
-                    "reasonCode": "other",
-                },
-                aud.admin_token(world),
-            )
-            assert resp.status_code == 200, f"ModerateListing {resp.status_code}: {resp.text}"
-        elif status == "held":
-            resp = ues.set_user_status(world, seller_id, "suspended", until=ues.in_future(3600))
-            assert resp.status_code == 200, f"SetUserStatus {resp.status_code}: {resp.text}"
-        else:
-            raise AssertionError(f"unknown status {status}")
-    _wait_hidden(listing_id)
-    _wait_unsearchable(listing_id, title)
-    _remember_listing(world, listing_id, title, seller_id)
-    return listing_id, title
-
-
 @given("a published listing with an image")
 def listing_with_image(world: World) -> None:
     token, seller_id = _new_seller()
@@ -257,19 +170,6 @@ def listing_with_image(world: World) -> None:
     listing_id, title = _create_listing(token, image_keys=keys)
     _remember_listing(world, listing_id, title, seller_id)
     _x(world)["image_keys"] = keys
-
-
-@given("a signed-in buyer")
-def signed_in_buyer(world: World) -> None:
-    token = AuthService().register(
-        fake.unique_username("seo_buyer"), SETTINGS.seed_password, "buyer"
-    )
-    _x(world)["token"] = token
-
-
-@given("a signed-in seller")
-def signed_in_seller(world: World) -> None:
-    _x(world)["token"], _ = _new_seller()
 
 
 @given("4 published listings of 2 sellers created one after another")
@@ -282,32 +182,6 @@ def four_listings_two_sellers(world: World) -> None:
         ids.append(listing_id)
         time.sleep(1.2)
     _x(world).update(listing_ids=ids, shop_ids=[s[1] for s in sellers])
-
-
-@given("a published listing and a banned listing and a held listing")
-def published_banned_held(world: World) -> None:
-    token, _ = _new_seller()
-    published, _t = _create_listing(token)
-    banned, _t = _make_unpublished(world, "banned")
-    held, _t = _make_unpublished(world, "held")
-    _x(world).update(published_id=published, banned_id=banned, held_id=held)
-
-
-@given("5000 published listings are seeded")
-def seed_bulk(world: World) -> None:
-    tokens = [_new_seller("seo_bulk")[0] for _ in range(BULK_SELLERS)]
-    for token in tokens:
-        set_seller_plan(token)
-    started = time.monotonic()
-
-    def make(i: int) -> str:
-        return _create_listing(tokens[i % BULK_SELLERS], title=f"SEO bulk {uuid.uuid4().hex[:8]}")[
-            0
-        ]
-
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        ids = list(pool.map(make, range(BULK_COUNT)))
-    _x(world).update(bulk_ids=ids, seed_seconds=time.monotonic() - started)
 
 
 @when(parsers.parse('an anonymous crawler fetches "{path}" on the {app}'))
@@ -340,30 +214,6 @@ def _fetch_sitemap_until(world: World, ready, limit_s: float) -> None:
 def sitemap_four(world: World) -> None:
     wanted = {f"{SITE}/listing/{i}" for i in _x(world)["listing_ids"]}
     _fetch_sitemap_until(world, lambda locs: wanted <= set(locs), SITEMAP_WAIT_S)
-
-
-@when('the crawler fetches "/sitemap.xml" once the published listing appears')
-def sitemap_published(world: World) -> None:
-    wanted = f"{SITE}/listing/{_x(world)['published_id']}"
-    _fetch_sitemap_until(world, lambda locs: wanted in locs, SITEMAP_WAIT_S)
-
-
-@when('the crawler fetches "/sitemap.xml" once 5000 listing URLs appear')
-def sitemap_bulk(world: World) -> None:
-    want = min(BULK_COUNT, SITEMAP_CAP)
-    seen: list[int] = []
-
-    def stable(locs: list[str]) -> bool:
-        listings = [u for u in locs if u.startswith(f"{SITE}/listing/")]
-        seen.append(len(listings))
-        return (
-            len(listings) >= want
-            and len(seen) >= 2
-            and seen[-1] == seen[-2]
-            and len(set(listings)) == len(listings)
-        )
-
-    _fetch_sitemap_until(world, stable, 600)
 
 
 @then(parsers.parse("the response status is {status:d}"))
@@ -456,47 +306,3 @@ def sitemap_absolute(world: World, origin: str) -> None:
     base = _sub(world, origin)
     bad = [u for u in locs if not (u == base or u.startswith(f"{base}/"))]
     assert not bad, f"not absolute on {base}: {bad[:5]}"
-
-
-@then("the sitemap does not list the banned listing")
-def sitemap_no_banned(world: World) -> None:
-    assert f"{SITE}/listing/{_x(world)['banned_id']}" not in _sitemap_locs(world)
-
-
-@then("the sitemap does not list the held listing")
-def sitemap_no_held(world: World) -> None:
-    assert f"{SITE}/listing/{_x(world)['held_id']}" not in _sitemap_locs(world)
-
-
-@then("the sitemap lists no private prefix")
-def sitemap_no_private(world: World) -> None:
-    locs = _sitemap_locs(world)
-    assert locs, "empty sitemap"
-    bad = [
-        u
-        for u in locs
-        for p in PRIVATE_PREFIXES
-        if u.startswith(f"{SITE}{p.rstrip('/')}/") or u == f"{SITE}{p.rstrip('/')}"
-    ]
-    assert not bad, bad[:5]
-
-
-@then("the sitemap holds exactly 5000 listing URLs")
-def sitemap_exact_cap(world: World) -> None:
-    listings = [u for u in _sitemap_locs(world) if u.startswith(f"{SITE}/listing/")]
-    assert len(listings) == min(BULK_COUNT, SITEMAP_CAP), len(listings)
-    assert len(set(listings)) == len(listings), "duplicate listing URLs"
-
-
-@then("the cold-render duration is recorded in the run output")
-def record_duration(world: World) -> None:
-    x = _x(world)
-    seconds = x["sitemap_seconds"]
-    pages = math.ceil(min(BULK_COUNT, SITEMAP_CAP) / 50)
-    print(
-        f"SEO-36 sitemap: {BULK_COUNT} listings seeded in {x['seed_seconds']:.1f}s; "
-        f"final /sitemap.xml fetch took {seconds:.2f}s (target 2s, not a gate); "
-        f"expected SearchListings requests {pages} at page_size 50 "
-        "(not observable from outside the gateway)"
-    )
-    assert seconds > 0

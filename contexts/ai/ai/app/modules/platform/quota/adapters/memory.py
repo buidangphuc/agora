@@ -43,7 +43,9 @@ class MemoryQuotaStore:
                 )
                 existing_id = self._idempotency.get(idempotency_key)
                 if existing_id is not None:
-                    return self._reservations[existing_id]
+                    existing = self._reservations[existing_id]
+                    if existing.status != QuotaReservationStatus.REFUNDED:
+                        return existing
 
             counter = self._counter_for(command)
             if counter.used + command.cost > command.limit:

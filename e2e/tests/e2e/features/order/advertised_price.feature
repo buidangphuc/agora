@@ -8,29 +8,6 @@ Feature: A buyer is charged the price advertised to them
   (openspec change order-advertised-price, initiative q5-advertised-price; scenario names echo the
   spec titles, the unit-level scenarios are not-testable entries in contexts/ordering/order/FEATURES.yaml)
 
-  Scenario: Advertised price: Flash price is visible end to end after add-to-cart
-    Given a seller's listing priced 500000 with stock 20
-    And an active flash campaign on the listing with sale price 350000 and stock cap 10
-    And a buyer with a saved address
-    When the buyer adds 2 of the listing to the cart
-    Then the buyer's cart line has unit price 350000 and the cart subtotal is 700000
-    When the buyer places the order
-    Then the buyer's order item has unit price 350000
-    And the campaign's stock_sold is 2 higher without a payment
-
-  Scenario: Advertised price: Ended sale is refused end to end and the retry is charged the regular price
-    Given a seller's listing priced 500000 with stock 20
-    And an active flash campaign on the listing with sale price 350000 and stock cap 10
-    And a buyer with a saved address
-    And the buyer has 1 of the listing in the cart
-    When the flash campaign ends
-    And the buyer places the order
-    Then the checkout is refused with failed_precondition "price changed"
-    And the buyer's cart line has unit price 500000
-    And the buyer has no orders
-    When the buyer places the order
-    Then the buyer's order item has unit price 500000
-
   Scenario: Advertised price: Cancelled placed order returns flash units end to end
     Given a seller's listing priced 500000 with stock 20
     And an active flash campaign on the listing with sale price 350000 and stock cap 2

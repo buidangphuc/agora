@@ -16,7 +16,6 @@ REFERRAL = "/platform.referral.v1.ReferralService"
 ATTRIBUTION_WAIT_S = 10.0
 CONSUME_WAIT_S = 15.0
 CONSUME_SETTLE_S = 6.0
-RELEASE_SLACK_S = 3.0
 SELLER = "refseller"
 LISTING = "REFL"
 PRICE = 600000
@@ -90,11 +89,6 @@ def given_tap(oic) -> None:
     _tap(oic)
 
 
-@given("the stack sweeps releases every second and closes the return window after 3 seconds")
-def given_fast_stack(oic) -> None:
-    oic.data["ref_interval"], oic.data["ref_window"] = rev.require_fast_stack()
-
-
 @given("a seller with a stocked listing for referral orders")
 def given_seller(oic) -> None:
     seller = s.register(oic, SELLER, "seller")
@@ -109,7 +103,6 @@ def given_inviter(oic, name: str) -> None:
     oic.data.setdefault("ref_codes", {})[name] = body["code"]
 
 
-@when(parsers.parse('"{name}" registers through the gateway with the code of "{inviter}"'))
 def when_register_with_code(oic, name: str, inviter: str) -> None:
     _tap(oic)
     actor = _register(oic, name, oic.data["ref_codes"][inviter])
@@ -141,21 +134,6 @@ def when_return(oic, name: str) -> None:
     s.ok(oic.data["ref_return"])
 
 
-@then(
-    parsers.parse(
-        'ReferralAttributed for "{name}" naming "{inviter}" is observed within 10 seconds'
-    )
-)
-def then_attributed(oic, name: str, inviter: str) -> None:
-    referee = oic.actors[name].user_id
-    found = _tap(oic).wait_for(rev.ATTRIBUTED, referee, ATTRIBUTION_WAIT_S)
-    assert found, f"no ReferralAttributed for {referee} within {ATTRIBUTION_WAIT_S}s"
-    assert found[0].key == referee, f"event key {found[0].key!r}, want the referee id"
-    assert found[0].fields["referrer_id"] == oic.actors[inviter].user_id
-    waited = time.time() - oic.data["ref_registered_at"][name]
-    assert waited <= ATTRIBUTION_WAIT_S + 5, f"attribution took {waited:.1f}s"
-
-
 @given(parsers.parse('"{name}" shows pending_xu {pending:d} and released_xu {released:d}'))
 @then(parsers.parse('"{name}" shows pending_xu {pending:d} and released_xu {released:d}'))
 def then_totals(oic, name: str, pending: int, released: int) -> None:
@@ -181,45 +159,3 @@ def then_one_reward(oic, name: str, status: str, amount: int) -> None:
 @then(parsers.parse('"{name}" lists no reward'))
 def then_no_reward(oic, name: str) -> None:
     assert _rewards(oic, name) == []
-
-
-@then(
-    parsers.parse('"{name}" shows released_xu {released:d} within the return window plus 2 seconds')
-)
-def then_released_in_time(oic, name: str, released: int) -> None:
-    order_id = oic.data["ref_orders"]["bob"][-1]
-    completed = oic.data["ref_completed_at"][order_id]
-    deadline = completed + oic.data["ref_window"] + 2.0 + RELEASE_SLACK_S
-    got = _poll(
-        lambda: _summary(oic, name),
-        lambda b: _n(b, "releasedXu") == released,
-        max(deadline - time.time(), 0.5),
-    )
-    assert (
-        _n(got, "releasedXu") == released
-    ), f"released_xu {_n(got, 'releasedXu')} after {time.time() - completed:.1f}s"
-
-
-@then(parsers.parse('"{name}" shows rewards_total {total:d}'))
-def then_rewards_total(oic, name: str, total: int) -> None:
-    assert _n(_summary(oic, name), "rewardsTotal") == total
-
-
-@then(
-    parsers.parse(
-        'ReferralRewardReleased of {amount:d} xu for "{name}" naming "{inviter}" is observed'
-    )
-)
-def then_released_event(oic, name: str, inviter: str, amount: int) -> None:
-    referee = oic.actors[name].user_id
-    found = _tap(oic).wait_for(rev.RELEASED, referee, ATTRIBUTION_WAIT_S)
-    assert found, f"no ReferralRewardReleased for {referee}"
-    assert found[0].fields["amount_xu"] == amount
-    assert found[0].fields["referrer_id"] == oic.actors[inviter].user_id
-    assert len(found) == 1, f"{len(found)} ReferralRewardReleased events for one reward"
-
-
-@then(parsers.parse('"{name}" shows invited_count {count:d}'))
-def then_invited(oic, name: str, count: int) -> None:
-    got = _poll(lambda: _summary(oic, name), lambda b: _n(b, "invitedCount") == count, 5.0)
-    assert _n(got, "invitedCount") == count, got

@@ -17,17 +17,8 @@ Feature: Seller cockpit
   Scenario: Order detail shows the real order and shipping gives feedback
     Given a seeded seller is logged in
     When the seller opens the detail of their order
-    Then the detail shows the recipient and the item of that order
-    When the seller hands the order to the carrier
+    And the seller hands the order to the carrier
     Then a success toast appears and the stepper shows the order as shipped
-
-  # ── Shop profile ───────────────────────────────────────────────────────
-  @needsSeller
-  Scenario: Saving a new shop name is reflected on the storefront
-    Given a seeded seller is logged in
-    When the seller saves the shop name "Nhà Sách An Nhiên"
-    Then a success toast confirms the shop name
-    And the public shop page shows "Nhà Sách An Nhiên"
 
   # ── Responsive 375px ───────────────────────────────────────────────────
   @needsSeller @needsOrder

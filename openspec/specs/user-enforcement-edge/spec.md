@@ -51,4 +51,4 @@ After `SetUserStatus` commits a `restricted`, `suspended` or `banned` status, th
 #### Scenario: User enforcement edge: Banned user's open stream ends
 - **WHEN** a buyer holds an open notification SSE stream and an admin bans them
 - **THEN** the stream ends within 60 s
-- **VERIFIED BY**: e2e `features/admin/user_enforcement.feature` "Banned user's open stream ends"
+- **VERIFIED BY**: `edge/gateway/internal/edge/sse_lifetime_test.go` `TestSSEEndsWithUnauthenticatedWhenSessionRevoked`; `edge/gateway/internal/edge/stream_lifetime_test.go` `TestStreamEndsUnauthenticatedWhenSessionRevoked`; `edge/gateway/internal/edge/stream_lifetime_test.go` `TestStreamOfAnotherSessionIsNotCutByRevocation`; `edge/gateway/internal/revocation/consumer_test.go` `TestConsumerFeedsDenylistFromTopic`

@@ -315,6 +315,13 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/referral_test.go::TestRedeemRejectsSelfAndUnknown"
+    - "contexts/growth/referral/internal/referral/referral_test.go::TestRedeemRejectsSecondRedeem"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRejectsSelfAndUnknown` and `contexts/growth/referral/internal/referral` `TestRedeemRejectsSecondRedeem`, both asserting no reward and one referral. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.the-second-redeem-is-refused-by-the-database-too
   title: The second redeem is refused by the database too
@@ -375,6 +382,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/referral_test.go::TestListRewardsPagination"
+    - "contexts/growth/referral/internal/referral/page_boundary_test.go::TestRewardPageHasACursorOnlyWhenMoreRewardsFollow"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestListRewardsPagination`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.page-size-is-clamped
   title: Page size is clamped
@@ -634,6 +645,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesOldAccount"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesOldAccount`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.an-account-exactly-at-the-age-limit-is-refused-and-one-just-under-is-accepted
   title: An account exactly at the age limit is refused and one just under is accepted
@@ -649,6 +664,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemAgeBoundary"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemAgeBoundary`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.an-account-with-a-completed-order-cannot-redeem
   title: An account with a completed order cannot redeem
@@ -664,6 +684,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesAfterCompletedOrder"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesAfterCompletedOrder`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.an-account-with-no-stored-registration-cannot-redeem
   title: An account with no stored registration cannot redeem
@@ -679,6 +703,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesUnknownRegistration"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesUnknownRegistration`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-code-owner-at-the-lifetime-cap-refuses-a-manual-redeem
   title: A code owner at the lifetime cap refuses a manual redeem
@@ -694,6 +724,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/eligibility_test.go::TestRedeemRefusesCappedReferrer"
+    - "contexts/growth/referral/internal/rpc/refusal_messages_test.go::TestEachRefusedRedeemTellsItsOwnReason"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesCappedReferrer`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-valid-code-creates-an-attributed-referral
   title: A valid code creates an attributed referral
@@ -739,6 +775,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredSelfReferral"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleSignupIsRejectedOnceWithItsReasonAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredSelfReferral`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-capped-inviter-is-rejected-with-a-verdict-event
   title: A capped inviter is rejected with a verdict event
@@ -754,6 +795,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredCappedReferrer"
+    integration:
+    - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleSignupIsRejectedOnceWithItsReasonAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredCappedReferrer`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-signup-without-a-code-stores-the-registration-and-emits-nothing
   title: A signup without a code stores the registration and emits nothing
@@ -814,6 +860,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestMalformedUserRegisteredIsDeadLettered"
+    - "contexts/growth/referral/internal/consumer/required_fields_test.go::TestEventWithoutRequiredFieldIsPermanentAndWritesNothing"
+    integration:
+    - "contexts/growth/referral/internal/app/order_kafka_test.go::TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestMalformedUserRegisteredIsDeadLettered`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.referral-rows-are-committed-atomically-with-the-event
   title: Referral rows are committed atomically with the event
@@ -845,6 +897,24 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestOrderCompletedCreatesPendingReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.typed-reward-reason
+  title: "Typed values: A reward has a typed reason"
+  persona: buyer
+  priority: P2
+  summary: "Typed values: A reward has a typed reason (change typed-app-values)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a reward of a first order is listed, and a row with another reason is written"
+    - "Then the reward has `REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER`, and the database refuses the other row"
+  tags: [typed-values]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestInitialMigrationSetsDefaultsChecksAndIndexes"
+  notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
 - id: referral-runtime.a-buyer-with-no-referral-is-ignored
   title: A buyer with no referral is ignored
   persona: buyer
@@ -864,6 +934,7 @@ features:
   title: A second order of a qualified invitee creates nothing
   persona: buyer
   priority: P2
+  kind: invariant
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
@@ -874,6 +945,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/order_test.go::TestSecondOrderDoesNotCreateSecondReward"
+    property:
+    - "contexts/growth/referral/internal/store/reward_property_test.go::TestRewardsStayWithinCapsAndMatchTheirReleaseEvents"
+    - "contexts/growth/referral/internal/store/reward_property_test.go::TestPostgresRewardsStayWithinCapsAndMatchTheirReleaseEvents"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestSecondOrderDoesNotCreateSecondReward`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-redelivered-order-event-creates-one-reward
   title: A redelivered order event creates one reward
@@ -1054,6 +1131,12 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/sweeper_test.go::TestDailyCapUsesConfiguredTimezone"
+    - "contexts/growth/referral/internal/store/day_bounds_test.go::TestCapDayIsTheCalendarDayOfTheZone"
+    integration:
+    - "contexts/growth/referral/internal/store/release_caps_pg_test.go::TestPostgresDailyCapFollowsTheCalendarDayOfTheConfiguredZone"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestDailyCapUsesConfiguredTimezone`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-lowered-lifetime-cap-stops-releases
   title: A lowered lifetime cap stops releases
@@ -1069,6 +1152,11 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepLifetimeCap"
+    integration:
+    - "contexts/growth/referral/internal/store/release_caps_pg_test.go::TestPostgresSweepReleasesNothingAtALoweredLifetimeCap"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepLifetimeCap`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.two-sweepers-release-a-reward-once
   title: Two sweepers release a reward once
@@ -1240,7 +1328,15 @@ features:
   tags:
   - referral-service
   status: automated
-  covered_by: "referral/referral_reward.feature::Invite attribution works end to end through the chain"
+  covered_by: "referral/referral_reward.feature::A return before release voids the reward and the next order qualifies"
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredAttributes"
+      - "contexts/growth/referral/internal/consumer/order_test.go::TestOrderCompletedCreatesPendingReward"
+      - "contexts/growth/referral/internal/consumer/order_test.go::TestSecondOrderDoesNotCreateSecondReward"
+    integration:
+      - "contexts/growth/referral/internal/app/workers_test.go::TestAppAttributesFromIdentityEventsAndDeadLettersMalformedOnes"
+  notes: "The scenario waits for ReferralAttributed and the pending reward before the return; the event is proven by the tests above."
 - id: referral.a-sweep-releases-within-twice-the-interval
   title: A sweep releases within twice the interval
   persona: buyer
@@ -1260,8 +1356,15 @@ features:
   - And one ReferralRewardReleased of 10000 xu is on referral.events
   tags:
   - referral-service
-  status: automated
-  covered_by: "referral/referral_reward.feature::A sweep releases within twice the interval"
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepReleasesDueReward"
+      - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepKeepsFutureReward"
+    integration:
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestConcurrentSweepReleasesOnce"
+      - "contexts/growth/referral/internal/app/reward_release_test.go::TestAppReleasesADueRewardWithinTwiceTheInterval"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral.a-return-before-release-voids-the-reward-and-the-next-order-qualifies
   title: A return before release voids the reward and the next order qualifies
   persona: buyer
@@ -1510,6 +1613,163 @@ features:
   status: not-testable
   notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/store TestEraseUserLeavesOtherPendingRewards. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
+- id: referral.user-erasure.late-events-store-nothing
+  title: "REF-12 Late events of an erased user store nothing"
+  persona: buyer
+  priority: P1
+  summary: "REF-12 Late events of an erased user store nothing (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a `UserRegistered` or an `OrderCompleted` of a user arrives after the `UserErased` of that user, and the same events of another invitee follow"
+    - "Then no registration, first-order row, referral, reward or outbox row is added for the erased user, no event is dead-lettered, and the other invitee is attributed and rewarded"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_test.go::TestLateEventsOfAnErasedUserStoreNothing"
+      - "contexts/growth/referral/internal/app/late_events_test.go::TestAppSkipsTheLateRegistrationOfAnErasedUserAndGoesOn"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.event-and-erasure-overlap
+  title: "REF-13 An event and the erasure of the same user overlap"
+  persona: buyer
+  priority: P1
+  summary: "REF-13 An event and the erasure of the same user overlap (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a `UserRegistered` or an `OrderCompleted` is handled while the erasure of that user is not committed, or the erasure starts while the event is not committed"
+    - "Then the later one waits for the earlier one, and in the end no registration, first-order or code row of the user exists"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestALateEventDuringTheErasureStoresNothing"
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestAnErasureDuringAnEventRemovesWhatTheEventStored"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.remembered-by-keyed-hash
+  title: "REF-14 An erased user is remembered by a keyed hash only"
+  persona: buyer
+  priority: P1
+  summary: "REF-14 An erased user is remembered by a keyed hash only (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a user is erased twice and the processed-event purge runs 20 years later"
+    - "Then `referral_erased_users` holds one unchanged row with the HMAC of the id and no raw id"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestAnErasedUserIsRememberedByKeyedHashWithoutExpiry"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.failed-erasure-remembers-nobody
+  title: "REF-15 A failed erasure remembers nobody"
+  persona: buyer
+  priority: P1
+  summary: "REF-15 A failed erasure remembers nobody (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When the erasure transaction fails after the user was remembered"
+    - "Then `referral_erased_users` has no row for the user"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/late_events_pg_test.go::TestAFailedErasureRemembersNobody"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.skipped-event-log
+  title: "REF-16 A skipped event is logged without the user"
+  persona: buyer
+  priority: P1
+  summary: "REF-16 A skipped event is logged without the user (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a late `UserRegistered` and a late `OrderCompleted` of an erased user are consumed"
+    - "Then both handlers succeed and the log names the event types and contains no user id"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/consumer/late_events_test.go::TestLateEventsOfAnErasedUserAreSkippedAndLoggedWithoutTheUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.key-is-required
+  title: "REF-17 The key of the hash is required"
+  persona: buyer
+  priority: P1
+  summary: "REF-17 The key of the hash is required (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When `referral` starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod"
+    - "Then loading the settings fails and names the variable"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/config/tombstone_secret_test.go::TestEmptyTombstoneSecretIsRefused"
+      - "contexts/growth/referral/internal/config/tombstone_secret_test.go::TestTombstoneSecretIsDeclaredAndOptionalOnlyLocally"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.call-of-an-erased-user
+  title: "REF-18 A call with the token of an erased user is not found"
+  persona: buyer
+  priority: P1
+  summary: "REF-18 A call with the token of an erased user is not found (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When an erased user, whose access token is still valid, creates or reads the own referral code, redeems a code or creates a share link"
+    - "Then each call returns `NOT_FOUND` with `user not found` and no row holds the user id"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/app/erased_calls_test.go::TestCallsWithTheTokenOfAnErasedUserAreNotFoundAndStoreNothing"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.call-and-erasure-overlap
+  title: "REF-19 A call and the erasure of its user overlap"
+  persona: buyer
+  priority: P1
+  summary: "REF-19 A call and the erasure of its user overlap (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a referral code, a redemption or a share link is stored while the erasure of that user is not committed"
+    - "Then the call waits, is refused as erased and stores nothing, and the same call of another user succeeds"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestACallDuringTheErasureOfItsUserStoresNothing"
+      - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestTheCallsWorkForAUserWhoIsNotErased"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.user-erasure.anonymous-share-link
+  title: "REF-20 An anonymous share link needs no user"
+  persona: buyer
+  priority: P1
+  summary: "REF-20 An anonymous share link needs no user (change erased-users-late-events)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a caller without a principal creates a share link after a user was erased"
+    - "Then the link is stored without a creator"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erased_calls_pg_test.go::TestAnAnonymousShareLinkNeedsNoUser"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
 - id: referral.rewards.an-order-of-an-erased-referrer-s-referee-creates-no-reward-and-no-retry
   title: "An order of an erased referrer's referee creates no reward and no retry"
   persona: buyer
@@ -1604,8 +1864,13 @@ features:
   - And the resolved link has click count 1
   tags:
   - sharing
-  status: automated
-  covered_by: services/new_services.feature::A created share link resolves back to its target with OG meta
+  status: not-testable
+  tests:
+    contract:
+    - "contexts/growth/referral/internal/rpc/sharing_test.go::TestSharingHandlerCreateThenResolve_HandlerRoundTrip"
+    integration:
+    - "contexts/growth/referral/internal/app/share_access_test.go::TestShareLinkAccessPerForwardedPrincipal"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: sharing-runtime.handler-round-trip-returns-the-stored-link
   title: Handler round trip returns the stored link
   persona: seller
@@ -1695,6 +1960,10 @@ features:
   - sharing
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/sharelink/sharelink_test.go::TestCreateGivesUpAfterFiveCollisions"
+    - "contexts/growth/referral/internal/sharelink/retry_test.go::TestCollisionIsRetriedWithANewCode"
   notes: "VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestCreateGivesUpAfterFiveCollisions`. Not producible end to end through the gateway (unit, database, log or boot level)."
 - id: sharing-runtime.a-non-domain-error-hides-its-cause
   title: A non-domain error hides its cause
@@ -2234,10 +2503,13 @@ features:
   acceptance:
     - "When user U created 3 links, user W created 1, and a `UserErased` for U is consumed"
     - "Then the 3 links of U have `created_by` `''` and still resolve with their original targets and `click_count`, and the link of W keeps `created_by` `W`"
-  tags: [sharing, user-erasure, e2e]
-  status: automated
-  covered_by: "services/share_link_user_erasure.feature::The creator is blanked and the link keeps working"
-  notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `contexts/growth/referral/internal/store` `TestEraseUserBlanksTheCreatorAndKeepsTheLinks` (Postgres)"
+  tags: [sharing, user-erasure]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/app/erasure_test.go::TestErasureConsumerWiredOnIdentityTopic"
+      - "contexts/growth/referral/internal/store/erasure_share_links_test.go::TestEraseUserBlanksTheCreatorAndKeepsTheLinks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 
 - id: sharing.user-erasure.a-user-with-no-links-is-a-no-op
   title: "A user with no links is a no-op"

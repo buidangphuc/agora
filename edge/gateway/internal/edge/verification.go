@@ -135,7 +135,7 @@ func (f *VerificationForwarder) GetKycDocumentUrl( //nolint:revive // bound to g
 		return nil, err
 	}
 	var out *verificationv1.GetKycDocumentUrlResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.GetKycDocumentUrl(c, req.Msg)
 		return e

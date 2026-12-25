@@ -24,7 +24,7 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 - **WHEN** a buyer asks the assistant a question containing the marker text "SECRET-PROMPT-7" and the mock AI answers with product cards
 - **THEN** every `/api/track` batch captured in the browser that contains an `ai_interaction` beacon was answered 2xx by the gateway (not 400)
 - **AND** no captured beacon body contains "SECRET-PROMPT-7" or the reply text, and each `ai_interaction` `properties` has exactly the keys `surface` and `action`
-- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `AI events are accepted by the collector and carry no free text`
+- **VERIFIED BY**: `packages/web/analytics/src/ai.test.ts` `sends only surface and action (listing id on the beacon, no other key)`; `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackAIInteractionExtraKeyRejected`; `apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx` `no beacon carries the prompt or the reply`; `packages/web/analytics/src/wire.contract.test.ts` `every event of the browser has the wire shape that the gateway test posts`; `edge/gateway/internal/edge/collector_contract_test.go` `TestTrackAcceptsEveryBrowserBeaconWithEveryField`
 
 ### Requirement: The seller chat copilot reports shown, accepted and edited
 

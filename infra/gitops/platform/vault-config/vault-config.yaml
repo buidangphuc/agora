@@ -108,6 +108,10 @@ data:
         if [ -z "$log_key" ]; then
           log_key="$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n')"
         fi
+        tombstone_key="$(vault kv get -field=ERASURE_TOMBSTONE_SECRET "svc/${svc}/config" 2>/dev/null || true)"
+        if [ -z "$tombstone_key" ]; then
+          tombstone_key="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
+        fi
         storage_user=""
         if [ "$svc" = "verification" ]; then
           storage_user="minioadmin"
@@ -122,17 +126,13 @@ data:
         if [ "$svc" = "ga4-relay" ]; then
           ga4_secret="$(vault kv get -field=GA4_API_SECRET "svc/${svc}/config" 2>/dev/null || true)"
           ga4_id="$(vault kv get -field=GA4_MEASUREMENT_ID "svc/${svc}/config" 2>/dev/null || true)"
-          tombstone_key="$(vault kv get -field=ERASURE_TOMBSTONE_SECRET "svc/${svc}/config" 2>/dev/null || true)"
-          if [ -z "$tombstone_key" ]; then
-            tombstone_key="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
-          fi
-          set -- GA4_API_SECRET="$ga4_secret" GA4_MEASUREMENT_ID="$ga4_id" ERASURE_TOMBSTONE_SECRET="$tombstone_key"
+          set -- GA4_API_SECRET="$ga4_secret" GA4_MEASUREMENT_ID="$ga4_id"
         else
           set --
         fi
         vault kv put "svc/${svc}/config" "$@" ${refresh_key:+REFRESH_TOKEN_HMAC_SECRET="$refresh_key"} \
           ${storage_user:+STORAGE_ACCESS_KEY="$storage_user"} ${storage_user:+STORAGE_SECRET_KEY="$storage_user"} \
-          LOG_KEY_FP_SECRET="$log_key" \
+          LOG_KEY_FP_SECRET="$log_key" ERASURE_TOMBSTONE_SECRET="$tombstone_key" \
           DATABASE_URL="postgres://${u}_svc:${u}_pass@postgres.marketplace.svc:5432/${u}_db?sslmode=disable" \
           DB_HOST="postgres.marketplace.svc" DB_PORT="5432" DB_USER="${u}_svc" DB_PASSWORD="${u}_pass" DB_NAME="${u}_db" \
           POSTGRES_HOST="postgres.marketplace.svc" POSTGRES_PORT="5432" POSTGRES_USER="${u}_svc" POSTGRES_PASSWORD="${u}_pass" POSTGRES_DB="${u}_db" \

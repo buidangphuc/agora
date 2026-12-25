@@ -144,7 +144,7 @@ When `CreateListing` fails with RESOURCE_EXHAUSTED and `ErrorInfo.reason` `PLAN_
 #### Scenario: Eleventh listing on FREE shows the upgrade CTA
 - **WHEN** a FREE seller who owns 10 listings submits a new listing in the running stack
 - **THEN** the form shows `Bạn đã đạt giới hạn số tin đăng của gói hiện tại.` and a `Nâng cấp gói` link that opens `/seller/plans`, and the seller's listing count stays 10
-- **VERIFIED BY**: e2e `seller/create-listing.feature::Eleventh listing on FREE shows the upgrade CTA`
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `cap refusal shows the upgrade link and keeps the typed value`; `apps/seller/src/features/listing/actions.test.ts` `plan listing limit returns an upgrade url`; `edge/gateway/internal/edge/listing_plan_cap_test.go` `TestCreateListingKeepsPlanListingLimitReason`; `contexts/catalog/listing/internal/store/listing_plan_cap_pg_test.go` `TestConcurrentCreatesRespectPlanCap`
 
 #### Scenario: Boundary, the tenth listing is accepted
 - **WHEN** a FREE seller who owns 9 listings submits a valid new listing in the running stack

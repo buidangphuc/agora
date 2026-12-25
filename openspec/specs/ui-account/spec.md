@@ -34,6 +34,7 @@ horizontally scrollable row above the content with no page-level horizontal scro
 - **WHEN** the viewport is 375px wide
 - **THEN** the menu renders as one scrollable row above the content and `document.documentElement.scrollWidth`
   does not exceed the viewport width
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/responsive.test.tsx` `settings pages: menu beside content from lg, one scrollable row below`; `apps/buyer/src/features/account/AccountShell.test.tsx` `scrolls the menu row on mobile and becomes a 240px column from lg`; `e2e/tests/e2e/features/frontend/account_ui.feature` `No horizontal scroll on mobile`
 
 ### Requirement: Account pages require a session
 
@@ -65,6 +66,7 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 - **WHEN** a visitor submits valid credentials
 - **THEN** the submit button shows a spinner, has `aria-busy="true"`, keeps its width, and a second click does
   not send a second request
+- **VERIFIED BY**: `apps/buyer/src/features/auth/forms.test.tsx` `is pending, busy and inert while the action runs`; `packages/web/ui/src/adapters/Button.test.tsx` `a loading submit button does not submit its form`; `packages/web/ui/src/adapters/Button.test.tsx` `a loading button shows a spinner, keeps its label and blocks clicks`; `packages/web/ui/src/ui.test.tsx` `keeps the label in layout under the spinner so the width does not change`
 
 #### Scenario: Wrong credentials show an inline error
 
@@ -91,6 +93,7 @@ its button, and finish with a success or error toast.
 - **WHEN** a buyer submits a valid address in the add `Modal`
 - **THEN** the submit button is pending during the request, the modal closes, a success toast appears and the
   new address card is in the list
+- **VERIFIED BY**: `apps/buyer/src/features/address/address.test.tsx` `adds an address: validates, sends, toasts and closes`; `apps/buyer/src/features/address/address.test.tsx` `is pending while the action runs`; `apps/buyer/src/features/address/actions.test.ts` `creates the address, revalidates, and returns it as data`; `apps/buyer/src/app/(shop)/account/addresses/page.test.tsx` `renders inside the AccountShell with the address list`; `apps/buyer/src/lib/gateway/addresses.test.ts` `listAddresses maps proto addresses to view models`; `contexts/identity/identity/internal/rpc/address_test.go` `TestAddressHandler`
 
 #### Scenario: Delete requires confirmation
 
@@ -124,6 +127,7 @@ with a toast. Rows beyond 20 SHALL be paginated with `Pagination` via `?page=`.
 - **WHEN** a buyer confirms "Thu hồi" on an active session
 - **THEN** the button is pending, a success toast appears, and after revalidation that row shows "Đã thu hồi"
   with no Revoke button
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `revoking a session asks for confirmation, then toasts`; `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `the confirm button is busy while revoking`; `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `shows the shell, both sections and result Tags`; `contexts/identity/identity/internal/rpc/session_test.go` `TestSessionHandler_ListAndRevoke`
 
 #### Scenario: Empty history
 
@@ -181,6 +185,7 @@ characters of the id only when the name is empty), and link to `/shop/{id}`; pro
 
 - **WHEN** a buyer follows a shop whose display name is "Cửa hàng Hoa Mai"
 - **THEN** the shop card shows "Cửa hàng Hoa Mai" and not "Shop #"
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/following/page.test.tsx` `shop cards show the real shop name and link to the shop`; `apps/buyer/src/lib/gateway/follow.contract.test.ts` `listFollowedSellers reads generated messages`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`; `contexts/community/engagement/internal/rpc/engagement_test.go` `Follow Seller feed roundtrip`
 
 #### Scenario: Empty shop name falls back
 
@@ -218,6 +223,7 @@ unknown collection id SHALL render a `Result status="404"` with a link back to `
 
 - **WHEN** a buyer creates a collection
 - **THEN** the create button is pending and disabled, a success toast appears, and the new collection is listed
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/favorites/page.test.tsx` `create is pending/disabled, then toasts and lists the new collection`; `apps/buyer/src/app/(shop)/favorites/page.test.tsx` `create is busy while the action runs`; `apps/buyer/src/lib/gateway/engagement.contract.test.ts` `createCollection reads a generated Collection`; `contexts/community/engagement/internal/rpc/collections_contract_test.go` `TestCollectionRPCsAnswerTheContractFields`; `contexts/community/engagement/internal/rpc/collections_contract_test.go` `TestCollectionRPCsRefuseAnonymous`
 
 ### Requirement: Every account route has a loading and an error state
 
@@ -282,6 +288,7 @@ fill the width; at 1280px the settings pages show the 240px menu beside a `max-w
 
 - **WHEN** `/account/addresses` is rendered at 1280px wide
 - **THEN** the menu column is visible to the left of the content
+- **VERIFIED BY**: `apps/buyer/src/features/account/AccountShell.test.tsx` `scrolls the menu row on mobile and becomes a 240px column from lg`; `apps/buyer/src/app/(shop)/account/responsive.test.tsx` `settings pages: menu beside content from lg, one scrollable row below`
 
 ### Requirement: Tracking hooks are unchanged
 
@@ -302,6 +309,7 @@ and `data-type`, and `AnalyticsProvider` still wraps the pages.
 - **WHEN** `/notifications` renders notifications and alert subscriptions
 - **THEN** each row exposes `data-testid="notification-item"` or `data-testid="alert-subscription"` and a
   `data-type` value as before
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `keeps data-testid and data-type on notification and alert rows`; `contexts/messaging/notification/internal/events/listing_test.go` `TestPriceDrop_MatchingSubscription_CreatesOneNotification`
 
 ### Requirement: Notifications tabs are URL state and read state comes from the server
 
@@ -437,3 +445,37 @@ The sign-up form SHALL require an email address and show an address error at the
 - **WHEN** the page has no token, or `ConfirmEmail` refuses it
 - **THEN** one message says that the link is not valid any more and links to `/account/security`
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx` `a missing or refused token shows one message`
+
+### Requirement: Buyers replace a forgotten password through a mailed link
+
+The login pages of the buyer and the seller app SHALL link to `/forgot-password` of the buyer app, which asks for the username and shows the same confirmation for every username. A call that is refused or fails SHALL show one error that does not depend on the account. The mailed link SHALL open `/reset-password`, which SHALL read the token from the URL fragment, remove the fragment before anything else runs, and post it with the new password. A password under 4 characters or over 72 bytes SHALL show a message at the field and send nothing. A successful reset SHALL lead to the login page without signing in.
+
+#### Scenario: Password reset: A buyer sets a new password from the mailed link
+- **WHEN** a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password
+- **THEN** the address bar holds no token, the login page is open without a session, both sessions are refused at refresh and at the gateway, the hand-off code and the old password are refused, the new password signs in, and the link is refused the second time
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/password_reset_ui.feature` `Password reset: A buyer sets a new password from the mailed link`, `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `removes the token from the address and goes to the login page after the reset`, `apps/buyer/src/features/auth/forms.test.tsx` `links to the page that asks for a reset link`
+
+#### Scenario: Password reset: The request screen shows one confirmation
+- **WHEN** a visitor sends a username on `/forgot-password`
+- **THEN** an accepted request shows one confirmation that does not depend on the account, names the 15 minutes, says to ask again when no mail arrives and to contact support without a confirmed address; a refused or failed request shows one error and keeps the username
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx` `shows the confirmation with the way out for an account without an address`, `apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx` `a failed request keeps the name for another try`, `apps/buyer/src/app/(shop)/forgot-password/actions.test.ts` `reports every refusal and outage alike`
+
+#### Scenario: Password reset: A dead link shows one message
+- **WHEN** `/reset-password` has no token, or `ResetPassword` refuses it
+- **THEN** one message says that the link is not valid any more and links to `/forgot-password`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `a missing or refused token shows one message with a link to ask again`, `apps/buyer/src/app/(shop)/reset-password/actions.test.ts` `tells a refused link from an outage`
+
+#### Scenario: Password reset: A password of a wrong length is refused at the field
+- **WHEN** a buyer enters 3 characters, or 73 bytes, on `/reset-password`
+- **THEN** the field shows its own message and has the focus, nothing is sent, and a password of 72 bytes is sent
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `refuses a password under the minimum without a request`, `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `refuses a password over 72 bytes without a request`
+
+#### Scenario: Password reset: The token and the password stay out of analytics
+- **WHEN** a buyer with analytics consent opens the link and sets a new password
+- **THEN** no `dataLayer` entry and no beacon contains the token or the password
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `no dataLayer entry and no beacon holds the token or the password`
+
+#### Scenario: Password reset: The seller login links to the request screen
+- **WHEN** a seller opens the seller `/login` page
+- **THEN** "Quên mật khẩu?" links to `/forgot-password` on the buyer app
+- **VERIFIED BY**: `apps/seller/src/features/auth/LoginForm.test.tsx` `sends a seller who forgot the password to the buyer app`

@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   act,
   fireEvent,
@@ -534,5 +535,21 @@ describe("ChatView long thread", () => {
     } finally {
       height.mockRestore();
     }
+  });
+});
+
+describe("Chat accessibility", () => {
+  it.each([
+    ["the buyer", BUYER],
+    ["the seller", SELLER],
+  ])("the open thread of %s has no axe violations", async (_name, userId) => {
+    renderAs(userId);
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("the thread with loaded suggestions has no axe violations", async () => {
+    renderAs(SELLER);
+    await loadSuggestions();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

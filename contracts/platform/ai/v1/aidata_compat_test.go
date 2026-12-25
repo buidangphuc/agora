@@ -24,7 +24,7 @@ var aiBaseline = map[string]map[string]string{
 		"suggested_price_min": "4 int64", "suggested_price_max": "5 int64", "highlight_tags": "6 repeated string",
 	},
 	"ChatCopilotResponse":      {"quick_replies": "1 repeated string"},
-	"SummarizeReviewsResponse": {"summary": "1 string", "pros": "2 repeated string", "cons": "3 repeated string", "sentiment": "4 string"},
+	"SummarizeReviewsResponse": {"summary": "1 string", "pros": "2 repeated string", "cons": "3 repeated string", "sentiment": "4 string", "review_sentiment": "7 enum:platform.ai.v1.ReviewSentiment"},
 	"ProductCardSnippet": {
 		"listing_id": "1 string", "title": "2 string", "price": "3 int64", "currency": "4 string",
 		"image_url": "5 string", "discount_rate": "6 int32", "rating_text": "7 string",
@@ -53,6 +53,18 @@ func TestAiData_ProvenanceFieldsShape(t *testing.T) {
 	}
 	for msg, want := range shapes {
 		tcShape(t, fd, msg, want)
+	}
+}
+
+func TestReviewSentimentIsAClosedSet(t *testing.T) {
+	fd, _ := tcFile(t, aiProto)
+	tcEnum(t, fd, "ReviewSentiment", map[string]int{
+		"REVIEW_SENTIMENT_UNSPECIFIED": 0, "REVIEW_SENTIMENT_POSITIVE": 1, "REVIEW_SENTIMENT_MIXED": 2,
+		"REVIEW_SENTIMENT_NEUTRAL": 3, "REVIEW_SENTIMENT_NEGATIVE": 4,
+	})
+	old := tcFld(t, tcMsg(t, fd, "SummarizeReviewsResponse"), "sentiment")
+	if options, ok := old.Options().(*descriptorpb.FieldOptions); !ok || !options.GetDeprecated() {
+		t.Error("the free-text sentiment is not marked as deprecated")
 	}
 }
 

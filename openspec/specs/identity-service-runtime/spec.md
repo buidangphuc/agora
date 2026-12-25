@@ -7,7 +7,7 @@ Defines how `identity` starts, loads its settings, refuses unsafe ones, applies 
 
 ### Requirement: Settings come from the environment without dependency flags
 
-`config.Load` SHALL read the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit` and `LogKeyFP` and the service groups for `IDENTITY_EVENTS_TOPIC`, the JWT and JWKS settings, `SEED_ADMIN_*`, `PASSWORD_RESET_EXPOSE_TOKEN`, the retention durations and the outbox purge (`OUTBOX_PURGE_RETENTION`, `OUTBOX_PURGE_INTERVAL`). `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV (the audit client is an upstream the service uses; no fallback mode). A migrate-only loader (`config.LoadMigrate`: `ENV` and `DATABASE_URL`) SHALL serve the `migrate up` subcommand. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `JWT_PRIVATE_KEY` and `JWT_KID` SHALL be required with no default; a missing or empty value SHALL make `Load` return an error that names the variable. The service SHALL declare no `*_ENABLED` variable other than `OTEL_ENABLED`, `GRPC_REFLECTION_ENABLED` and `SEED_ADMIN_ENABLED`, SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `SESSION_SWEEP_ENABLED`, `UPSTREAM_CALL_TIMEOUT_SECONDS`, `SHUTDOWN_GRACE_SECONDS` or `MOCK_DATA`, and SHALL ignore their values when set. `.env.example` SHALL list exactly the declared keys.
+`config.Load` SHALL read the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit` and `LogKeyFP` and the service groups for `IDENTITY_EVENTS_TOPIC`, the JWT and JWKS settings, `SEED_ADMIN_*`, the retention durations and the outbox purge (`OUTBOX_PURGE_RETENTION`, `OUTBOX_PURGE_INTERVAL`). `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV (the audit client is an upstream the service uses; no fallback mode). A migrate-only loader (`config.LoadMigrate`: `ENV` and `DATABASE_URL`) SHALL serve the `migrate up` subcommand. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `JWT_PRIVATE_KEY` and `JWT_KID` SHALL be required with no default; a missing or empty value SHALL make `Load` return an error that names the variable. The service SHALL declare no `*_ENABLED` variable other than `OTEL_ENABLED`, `GRPC_REFLECTION_ENABLED` and `SEED_ADMIN_ENABLED`, SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `SESSION_SWEEP_ENABLED`, `UPSTREAM_CALL_TIMEOUT_SECONDS`, `SHUTDOWN_GRACE_SECONDS` or `MOCK_DATA`, and SHALL ignore their values when set. `.env.example` SHALL list exactly the declared keys.
 
 #### Scenario: Load reads the environment
 - **WHEN** `ENV=local`, `GRPC_PORT=51053`, `DATABASE_URL=postgres://x/y`, `UPSTREAM_AUDIT_ADDR=audit:50061`, a valid `JWT_PRIVATE_KEY` and `JWT_KID=k1` are set
@@ -53,55 +53,6 @@ Defines how `identity` starts, loads its settings, refuses unsafe ones, applies 
 - **WHEN** `.env.example` is compared with the declared keys
 - **THEN** every declared key appears once and no other key appears
 - **VERIFIED BY**: `identity` `internal/config` `TestEnvExampleInSync`
-
-### Requirement: Unsafe configuration is refused in staging and production
-
-When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any case), `config.Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true`, `PASSWORD_RESET_EXPOSE_TOKEN=true`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`, each with an error naming the variable, SHALL refuse in the same call `JWT_KID` `dev-2026` and the committed development signing key (matched by public-key fingerprint, whatever the kid) with an error whose text contains `refusing to start` and names `JWT_KID` or `JWT_PRIVATE_KEY`, SHALL report every refusal of one load together instead of stopping at the first, and the reflection refusal SHALL come from the resolve step that runs before any group validation. `app.Run` SHALL repeat the signing-key refusal, with the same text, before it opens any connection. When `ENV` is `local` or `test` the same values SHALL be accepted, `KAFKA_BROKERS` SHALL default to `localhost:9092`. `GRPC_REFLECTION_ENABLED` SHALL default to false.
-
-#### Scenario: Strict ENV refuses reflection before validation
-- **WHEN** `ENV=production`, `GRPC_REFLECTION_ENABLED=true` and `DATABASE_URL` is missing
-- **THEN** `Load` returns the reflection refusal and not the `DATABASE_URL` error
-- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
-
-#### Scenario: Reflection is off by default and accepted locally
-- **WHEN** `ENV=local` is loaded once without `GRPC_REFLECTION_ENABLED` and once with it set to true
-- **THEN** the first load has `ReflectionEnabled` false and the second has it true
-- **VERIFIED BY**: `identity` `internal/config` `TestReflectionDefaultsOffAndLocalAccepts`
-
-#### Scenario: Strict ENV requires the brokers and log fingerprint secret
-- **WHEN** `ENV` is `staging` and, in turn, `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` are empty with every other variable valid
-- **THEN** each `Load` returns an error naming the empty variable, and the same two cases with `ENV=local` succeed
-- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRequiresDependencyAddresses`
-
-#### Scenario: The reset token is never exposed in a deployed ENV
-- **WHEN** `PASSWORD_RESET_EXPOSE_TOKEN=true` is loaded with `ENV=staging` and with `ENV=production`, and with `ENV=local`
-- **THEN** the first two loads return an error naming `PASSWORD_RESET_EXPOSE_TOKEN` and the third succeeds with the flag true
-- **VERIFIED BY**: `identity` `internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
-
-#### Scenario: The development signing key is refused when settings load in a deployed ENV
-- **WHEN** `ENV=production` is loaded with `JWT_KID=dev-2026`, and in a second case with the committed development key under another kid, in both cases with `LOG_KEY_FP_SECRET` empty
-- **THEN** each `Load` returns one error whose text contains `refusing to start` and names `JWT_KID` or `JWT_PRIVATE_KEY` and also names `LOG_KEY_FP_SECRET`, and contains no key material
-- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRefusesDevSigningKey`
-
-#### Scenario: Every strict refusal of one load is reported together
-- **WHEN** `ENV=staging` is loaded with `PASSWORD_RESET_EXPOSE_TOKEN=true`, the development key, and empty `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET`
-- **THEN** the single returned error names all four causes
-- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvReportsAllRefusals`
-
-#### Scenario: The development signing key is refused by Run in a deployed ENV
-- **WHEN** `app.Run` starts with `ENV=production` and, in turn, `JWT_KID=dev-2026` with a fresh key, and the committed development key under another kid
-- **THEN** each call returns an error whose text contains `refusing to start` and names `JWT_KID` or `JWT_PRIVATE_KEY` before any database connection is attempted, and the error text contains no key material
-- **VERIFIED BY**: `identity` `internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`
-
-#### Scenario: An unusable signing key fails boot in every ENV
-- **WHEN** `app.Run` starts with `ENV=local` and `JWT_PRIVATE_KEY` that is not a PEM RSA key
-- **THEN** it returns an error before connecting and nothing listens
-- **VERIFIED BY**: `identity` `internal/app` `TestRunFailsOnUnparsableSigningKey`
-
-#### Scenario: Seed admin keeps its guard
-- **WHEN** `SEED_ADMIN_ENABLED=true` is loaded with `SEED_ADMIN_PASSWORD` empty, with 11 characters, with 12 characters, and `SEED_ADMIN_ENABLED` is unset
-- **THEN** the first two loads return an error naming `SEED_ADMIN_PASSWORD`, the third succeeds, and the fourth succeeds with seeding off
-- **VERIFIED BY**: `identity` `internal/config` `TestSeedAdminValidation`
 
 ### Requirement: The database is always on and migrations run only through the migrate subcommand
 
@@ -420,3 +371,47 @@ The retention sweeper SHALL delete `account_mails` and `password_reset_tokens` r
 - **WHEN** the purge of the mails fails on one tick
 - **THEN** the tick logs a warning with counts only, returns no error, and the next tick purges the rows
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/session_sweeper_mail_test.go` `TestSweeperSurvivesAFailedMailPurge`
+
+### Requirement: A strict environment refuses unsafe settings
+
+When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any case), `config.Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`, each with an error naming the variable, SHALL refuse in the same call `JWT_KID` `dev-2026` and the committed development signing key (matched by public-key fingerprint, whatever the kid) with an error whose text contains `refusing to start` and names `JWT_KID` or `JWT_PRIVATE_KEY`, SHALL report every refusal of one load together instead of stopping at the first, and the reflection refusal SHALL come from the resolve step that runs before any group validation. `app.Run` SHALL repeat the signing-key refusal, with the same text, before it opens any connection. When `ENV` is `local` or `test` the same values SHALL be accepted, `KAFKA_BROKERS` SHALL default to `localhost:9092`. `GRPC_REFLECTION_ENABLED` SHALL default to false.
+
+#### Scenario: Strict ENV refuses reflection before validation
+- **WHEN** `ENV=production`, `GRPC_REFLECTION_ENABLED=true` and `DATABASE_URL` is missing
+- **THEN** `Load` returns the reflection refusal and not the `DATABASE_URL` error
+- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
+
+#### Scenario: Reflection is off by default and accepted locally
+- **WHEN** `ENV=local` is loaded once without `GRPC_REFLECTION_ENABLED` and once with it set to true
+- **THEN** the first load has `ReflectionEnabled` false and the second has it true
+- **VERIFIED BY**: `identity` `internal/config` `TestReflectionDefaultsOffAndLocalAccepts`
+
+#### Scenario: Strict ENV requires the brokers and log fingerprint secret
+- **WHEN** `ENV` is `staging` and, in turn, `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` are empty with every other variable valid
+- **THEN** each `Load` returns an error naming the empty variable, and the same two cases with `ENV=local` succeed
+- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRequiresDependencyAddresses`
+
+#### Scenario: The development signing key is refused when settings load in a deployed ENV
+- **WHEN** `ENV=production` is loaded with `JWT_KID=dev-2026`, and in a second case with the committed development key under another kid, in both cases with `LOG_KEY_FP_SECRET` empty
+- **THEN** each `Load` returns one error whose text contains `refusing to start` and names `JWT_KID` or `JWT_PRIVATE_KEY` and also names `LOG_KEY_FP_SECRET`, and contains no key material
+- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRefusesDevSigningKey`
+
+#### Scenario: Every strict refusal of one load is reported together
+- **WHEN** `ENV=staging` is loaded with `GRPC_REFLECTION_ENABLED=true`, the development key, and empty `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET`
+- **THEN** the single returned error names all four causes
+- **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvReportsAllRefusals`
+
+#### Scenario: The development signing key is refused by Run in a deployed ENV
+- **WHEN** `app.Run` starts with `ENV=production` and, in turn, `JWT_KID=dev-2026` with a fresh key, and the committed development key under another kid
+- **THEN** each call returns an error whose text contains `refusing to start` and names `JWT_KID` or `JWT_PRIVATE_KEY` before any database connection is attempted, and the error text contains no key material
+- **VERIFIED BY**: `identity` `internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`
+
+#### Scenario: An unusable signing key fails boot in every ENV
+- **WHEN** `app.Run` starts with `ENV=local` and `JWT_PRIVATE_KEY` that is not a PEM RSA key
+- **THEN** it returns an error before connecting and nothing listens
+- **VERIFIED BY**: `identity` `internal/app` `TestRunFailsOnUnparsableSigningKey`
+
+#### Scenario: Seed admin keeps its guard
+- **WHEN** `SEED_ADMIN_ENABLED=true` is loaded with `SEED_ADMIN_PASSWORD` empty, with 11 characters, with 12 characters, and `SEED_ADMIN_ENABLED` is unset
+- **THEN** the first two loads return an error naming `SEED_ADMIN_PASSWORD`, the third succeeds, and the fourth succeeds with seeding off
+- **VERIFIED BY**: `identity` `internal/config` `TestSeedAdminValidation`

@@ -37,16 +37,8 @@ def container_name(service: str) -> str:
     return os.getenv(f"OIC_INV_{_key(service)}_CONTAINER", f"agora-{service}-1")
 
 
-def image_name(service: str) -> str:
-    return os.getenv(f"OIC_INV_{_key(service)}_IMAGE", f"agora-{service}:local")
-
-
 def postgres_container() -> str:
     return os.getenv("OIC_INV_POSTGRES_CONTAINER", "agora-postgres-1")
-
-
-def stack_network() -> str:
-    return os.getenv("STACK_NETWORK", "agora_default")
 
 
 def max_wait_s() -> float:
@@ -67,18 +59,6 @@ def parse_go_duration(text: str) -> float | None:
     if not parts or "".join(n + u for n, u in parts) != text:
         return None
     return sum(float(n) * _UNITS[u] for n, u in parts)
-
-
-def go_duration_string(seconds: float) -> str:
-    """Format whole seconds the way Go's Duration.String() does (`20s`, `1m0s`, `15m0s`)."""
-    total = int(round(seconds))
-    h, rest = divmod(total, 3600)
-    m, s = divmod(rest, 60)
-    if h:
-        return f"{h}h{m}m{s}s"
-    if m:
-        return f"{m}m{s}s"
-    return f"{s}s"
 
 
 # ── Effective reservation cadence ────────────────────────────────────────
@@ -128,11 +108,3 @@ def require_wait_within_budget() -> float:
             f"(or raise OIC_INV_MAX_WAIT_S to wait out the default 15m TTL)"
         )
     return wait
-
-
-def container_logs(service: str) -> str:
-    proc = docker("logs", container_name(service), check=False)
-    return proc.stdout + proc.stderr
-
-
-# ── Throwaway listing service boot (config fallback scenario) ────────────────

@@ -69,7 +69,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	stack.Push(func(context.Context) error { pool.Close(); return nil })
 	health.Register("postgres", postgres.Checker(pool))
 
-	repo := store.NewPostgresReferralRepo(pool)
+	repo := store.NewPostgresReferralRepo(pool, store.WithTombstoneSecret(s.Erasure.TombstoneSecret))
 	cfg := referral.Config{
 		RewardXU:            s.Referral.RewardXU,
 		DailyCap:            s.Referral.DailyCap,
@@ -84,7 +84,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
-	sharing, err := rpc.NewSharingHandler(sharelink.NewService(store.NewPostgresShareLinkRepo(pool)), logger)
+	sharing, err := rpc.NewSharingHandler(sharelink.NewService(store.NewPostgresShareLinkRepo(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)), logger)
 	if err != nil {
 		return err
 	}

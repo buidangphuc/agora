@@ -518,7 +518,7 @@ with item features before ranking and SHALL report how many candidates were enri
 - **WHEN** `service.recommend` runs for a placement with `use_featurestore: true` and the feature
   store holds features for at least one returned candidate
 - **THEN** `explain["featurestore_hit_count"]` is greater than zero
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py (RedisFeatureStore built from RECS_FEATURESTORE_REDIS_URL). Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id). The feature store's effect on order is covered end to end by `recommendations/serving_safeguards.feature` (Online features break a tie).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py (RedisFeatureStore built from RECS_FEATURESTORE_REDIS_URL). Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id). The feature store's effect on order is covered by `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_online_features_reorder_the_fixed_weight_ranking`.
 
 ### Requirement: Placements cannot declare unbound capabilities
 
@@ -569,7 +569,7 @@ counted in `explain["feature_defaults"]`, and SHALL NOT fail the request.
 - **WHEN** a request ranks candidates whose online rows carry the registry names, and another whose row carries only names the registry does not declare
 - **THEN** the first rows' `ctr_7d` and engagement counts reach the ranker's inputs, the other row ranks as an empty row, and `explain["feature_defaults"]` counts its missing registry features
 - **AND** the request is not degraded
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_contract.py. Not verifiable end to end: `explain` is not on the gateway wire (the feature store's effect on order is covered by `recommendations/serving_safeguards.feature`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_contract.py. Not verifiable end to end: `explain` is not on the gateway wire (the feature store's effect on order is covered by `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_online_features_reorder_the_fixed_weight_ranking`).
 
 ### Requirement: Batch pipeline produces two-tower vectors
 
@@ -734,7 +734,7 @@ The local compose stack SHALL provide a runnable training job that reads the exp
 tracking events and fills Qdrant and Redis, and ai SHALL serve recommendations
 from them. The compose job SHALL reach the stack's MLflow service for its registry gate and fails closed when it cannot.
 
-_Migration note (recsys-auto-train): the compose `recsys` job now needs `mlflow` (profile of the infra stack) in addition to qdrant and redis; `trained_recs_local.feature` is re-pointed._
+_Migration note (recsys-auto-train): the compose `recsys` job now needs `mlflow` (profile of the infra stack) in addition to qdrant and redis._
 
 #### Scenario: Home page shows trained recommendations
 
@@ -808,6 +808,7 @@ history contains a denied event followed by a granted one, only events after the
 
 - **WHEN** a signed-in buyer with no granted events calls `Recommend` for the home feed through the gateway
 - **THEN** the response lists at least 1 listing id, served by the existing popular path
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_response_maps_items_rank_model_version_and_request_id`; `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_service_unavailable_maps_to_unavailable`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`; `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`; `contexts/ai/recsys/tests/test_nearline_consent.py` `test_denied_event_changes_no_per_user_key`
 
 ### Requirement: Nearline signals drop events without personalisation consent
 
@@ -934,6 +935,7 @@ The export SHALL remain atomic, and a failed export SHALL keep the previous file
 
 - **WHEN** an export runs over events with consent stamped and a matching `ga4_sessions` row
 - **THEN** the Parquet contains the seven columns and the matched row has the session's source, medium and campaign
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`; `contexts/analytics/analytics/internal/events/tracking_test.go` `TestConsentAndClientIdArePersisted`; `contexts/analytics/analytics/internal/export/export_test.go` `TestExport_ExportedFileHasConsentAndContextColumns`; `contexts/analytics/analytics/internal/export/consent_contract_test.go` `TestExport_RefusedPersonalisationIsExportedAsDenied`
 
 #### Scenario: Unmatched event has empty session context
 
@@ -972,7 +974,7 @@ featurestore registry holds, and every per-user one SHALL apply this rule. Per-l
 
 - **WHEN** a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run
 - **THEN** that buyer has no online `user_activity@v3` or `user_preferences@v2` row and no `als_interactions@v3` row
-- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`, `contexts/ai/featurestore/tests/test_consent_filter.py` `test_withdrawn_buyer_has_no_user_feature_row`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_withdrawn_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`; `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`; `contexts/analytics/analytics/internal/export/export_test.go` `TestExport_ExportedFileHasConsentAndContextColumns`; `contexts/analytics/analytics/internal/events/tracking_test.go` `TestConsentAndClientIdArePersisted`
 
 #### Scenario: A buyer who agreed again has features from later activity only
 

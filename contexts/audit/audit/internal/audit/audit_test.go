@@ -136,7 +136,7 @@ func TestWriteQueryRoundtrip(t *testing.T) {
 	svc, _ := newService()
 	ctx := context.Background()
 
-	ev, err := svc.Write(ctx, "seller_1", "listing.update", "listing", "lst_9", map[string]string{"price": "100"})
+	ev, err := svc.Write(ctx, "seller_1", "listing.admin_update", "listing", "lst_9", map[string]string{"price": "100"})
 	if err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestWriteQueryRoundtrip(t *testing.T) {
 		t.Fatalf("expected 1 event, got total=%d len=%d", total, len(events))
 	}
 	got := events[0]
-	if got.ActorID != "seller_1" || got.Action != "listing.update" || got.TargetType != "listing" || got.TargetID != "lst_9" {
+	if got.ActorID != "seller_1" || got.Action != "listing.admin_update" || got.TargetType != "listing" || got.TargetID != "lst_9" {
 		t.Fatalf("roundtrip field mismatch: %+v", got)
 	}
 	if got.Metadata["price"] != "100" {
@@ -163,9 +163,9 @@ func TestWriteQueryRoundtrip(t *testing.T) {
 func TestQueryFilterByActorAndTarget(t *testing.T) {
 	svc, _ := newService()
 	ctx := context.Background()
-	mustWrite(t, svc, "seller_1", "listing.update", "listing", "lst_1")
-	mustWrite(t, svc, "seller_2", "payout.request", "payout", "po_1")
-	mustWrite(t, svc, "seller_1", "order.ship", "order", "ord_1")
+	mustWrite(t, svc, "seller_1", "listing.admin_update", "listing", "lst_1")
+	mustWrite(t, svc, "seller_2", "payment.resolve_payout", "payout", "po_1")
+	mustWrite(t, svc, "seller_1", "order.force_fail", "order", "ord_1")
 
 	byActor, total, err := svc.Query(ctx, audit.Filter{ActorID: "seller_1", Limit: 20})
 	if err != nil {
@@ -192,9 +192,9 @@ func TestQueryFilterByActorAndTarget(t *testing.T) {
 func TestQueryPaginationNewestFirst(t *testing.T) {
 	svc, _ := newService()
 	ctx := context.Background()
-	mustWrite(t, svc, "seller_1", "a1", "listing", "lst_1")
-	mustWrite(t, svc, "seller_1", "a2", "listing", "lst_2")
-	mustWrite(t, svc, "seller_1", "a3", "listing", "lst_3")
+	mustWrite(t, svc, "seller_1", "listing.moderate", "listing", "lst_1")
+	mustWrite(t, svc, "seller_1", "listing.admin_update", "listing", "lst_2")
+	mustWrite(t, svc, "seller_1", "listing.admin_delete", "listing", "lst_3")
 
 	page1, total, err := svc.Query(ctx, audit.Filter{ActorID: "seller_1", Limit: 2})
 	if err != nil {
@@ -203,7 +203,7 @@ func TestQueryPaginationNewestFirst(t *testing.T) {
 	if total != 3 {
 		t.Fatalf("expected total 3, got %d", total)
 	}
-	if !eqStr(actions(page1), []string{"a3", "a2"}) {
+	if !eqStr(actions(page1), []string{"listing.admin_delete", "listing.admin_update"}) {
 		t.Fatalf("expected newest-first [a3 a2], got %v", actions(page1))
 	}
 
@@ -211,7 +211,7 @@ func TestQueryPaginationNewestFirst(t *testing.T) {
 	if err != nil {
 		t.Fatalf("page2: %v", err)
 	}
-	if !eqStr(actions(page2), []string{"a1"}) {
+	if !eqStr(actions(page2), []string{"listing.moderate"}) {
 		t.Fatalf("expected [a1] on page2, got %v", actions(page2))
 	}
 }
@@ -223,10 +223,20 @@ func TestWriteValidation(t *testing.T) {
 	if _, err := svc.Write(ctx, "seller_1", "", "listing", "lst_1", nil); !errors.Is(err, audit.ErrEmptyAction) {
 		t.Fatalf("expected ErrEmptyAction, got %v", err)
 	}
+	for _, action := range []string{"listing.update", "Review.hide", "review.hide "} {
+		if _, err := svc.Write(ctx, "seller_1", action, "listing", "lst_1", nil); !errors.Is(err, audit.ErrUnknownAction) {
+			t.Errorf("action %q: err = %v, want ErrUnknownAction", action, err)
+		}
+	}
+	for _, targetType := range []string{"", "Listing", "campaign"} {
+		if _, err := svc.Write(ctx, "seller_1", "listing.moderate", targetType, "lst_1", nil); !errors.Is(err, audit.ErrUnknownTargetType) {
+			t.Errorf("target type %q: err = %v, want ErrUnknownTargetType", targetType, err)
+		}
+	}
 	if len(repo.events) != 0 {
 		t.Fatalf("rejected write must not be stored")
 	}
-	if _, err := svc.Write(ctx, "", "system.startup", "", "", nil); err != nil {
+	if _, err := svc.Write(ctx, "", "user.set_status", "user", "", nil); err != nil {
 		t.Fatalf("anonymous write should succeed, got %v", err)
 	}
 }
@@ -265,7 +275,7 @@ func TestQueryRepositoryErrorIsReturned(t *testing.T) {
 	if _, _, err := svc.Query(context.Background(), audit.Filter{}); !errors.Is(err, boom) {
 		t.Fatalf("query err = %v, want boom", err)
 	}
-	if _, err := svc.Write(context.Background(), "a", "x.y", "", "", nil); !errors.Is(err, boom) {
+	if _, err := svc.Write(context.Background(), "a", "review.hide", "review", "", nil); !errors.Is(err, boom) {
 		t.Fatalf("write err = %v, want boom", err)
 	}
 }

@@ -1,0 +1,44 @@
+package events_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
+)
+
+func TestOnlyReadablePreferencesDecideWhetherToNotify(t *testing.T) {
+	for name, tc := range map[string]struct {
+		prefs   string
+		readErr error
+		created int
+		settled bool
+	}{
+		"no row":              {created: 1, settled: true},
+		"type switched on":    {prefs: `{"NOTIFICATION_TYPE_CHAT": true}`, created: 1, settled: true},
+		"other type off":      {prefs: `{"NOTIFICATION_TYPE_ORDER": false}`, created: 1, settled: true},
+		"type switched off":   {prefs: `{"NOTIFICATION_TYPE_CHAT": false}`, settled: true},
+		"undecodable setting": {prefs: `{"NOTIFICATION_TYPE_CHAT": "no"}`},
+		"failed read":         {readErr: errors.New("db down")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tx := &scriptedTx{prefsErr: tc.readErr}
+			if tc.prefs != "" {
+				tx.prefs = []byte(tc.prefs)
+			}
+			err := deliver(events.NewChatHandler(&scriptedPool{tx: tx}, nil, nil), chatEnvelope(t, "evt-1", sellerReply()))
+			commits := 0
+			if tc.settled {
+				commits = 1
+				if err != nil {
+					t.Fatalf("error = %v, want none", err)
+				}
+			} else {
+				requireTransient(t, err)
+			}
+			if len(tx.created) != tc.created || tx.commits != commits {
+				t.Fatalf("notifications=%d commits=%d, want %d and %d", len(tx.created), tx.commits, tc.created, commits)
+			}
+		})
+	}
+}

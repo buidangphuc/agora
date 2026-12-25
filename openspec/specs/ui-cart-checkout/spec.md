@@ -23,11 +23,13 @@ cả" button. A sticky `OrderSummary` SHALL show subtotal, and a primary "Mua h�
 - **WHEN** a buyer has items from seller A and seller B in the cart and opens `/cart`
 - **THEN** two shop `Card`s are rendered, each with its own header and only that seller's item rows, and
   the summary subtotal equals the sum of all line totals
+- **VERIFIED BY**: `apps/buyer/src/features/cart/CartGroups.test.tsx` `renders one card per shop with only that shop's rows`, `apps/buyer/src/app/(shop)/cart/page.test.tsx` `groups two shops, shows real names and the summary subtotal`
 
 #### Scenario: Shop header shows the real shop name
 
 - **WHEN** the cart has an item from a shop whose display name is "Cửa hàng Hoa Mai"
 - **THEN** that shop's group header shows "Cửa hàng Hoa Mai" linking to `/shop/<sellerId>` and not "Shop #"
+- **VERIFIED BY**: `apps/buyer/src/features/cart/CartGroups.test.tsx` `shows the real shop name linking to /shop/<sellerId>`, `apps/buyer/src/lib/gateway/cart.test.ts` `two sellers -> exactly one batch call and each item gets its name`
 
 #### Scenario: Empty shop name falls back to the short id
 
@@ -69,6 +71,7 @@ its server value.
 - **WHEN** the buyer clicks the increase button of a `QuantityPicker`
 - **THEN** that picker and the remove button are disabled with `aria-busy="true"` until the action settles,
   and afterwards the quantity, line total and summary subtotal show the server values
+- **VERIFIED BY**: `apps/buyer/src/features/cart/CartQuantityControl.test.tsx` `disables picker and remove with aria-busy while an update is pending`, `apps/buyer/src/features/cart/CartGroups.test.tsx` `renders unit price, variant and the line total`, `apps/buyer/src/lib/gateway/cart.test.ts` `updateCartItem and removeFromCart forward ids/quantities`, `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestCartBundleTagDropOverWire`
 
 #### Scenario: A failed quantity update is reported and not applied
 
@@ -105,6 +108,7 @@ unchanged. An applied voucher SHALL show as a `Tag` with a remove control.
 - **THEN** the button shows loading while pending, the modal closes, a success toast is shown, the summary
   discount row (`data-testid="voucher-discount"`) shows the server-provided amount and the total
   (`data-testid="order-total"`) is reduced by it
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `applies a valid code: loading, server discount, toast, closes, sets ?voucher=`, `apps/buyer/src/app/(shop)/cart/page.test.tsx` `applies a server-previewed voucher to the summary and keeps it out of the checkout link`, `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestComputeDiscount`, `contexts/growth/promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReservePreviewEchoesScope`, `apps/buyer/src/lib/gateway/promotion.contract.test.ts` `previewVoucher maps a valid answer`
 
 #### Scenario: Invalid code is rejected with a reason
 
@@ -229,6 +233,7 @@ rows in the same positions in every step so changing a selection does not shift 
 
 - **WHEN** the subtotal is 300000, the applied discount is 30000 and shipping is 20000
 - **THEN** the summary shows subtotal 300000, discount 30000, shipping 20000 and total 290000
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Checkout coherence: the frontend adds nothing up: summary shows the response totals unchanged at step %s`, `apps/buyer/src/lib/gateway/orders.test.ts` `Checkout coherence: two shops show two groups with their own shipping`, `contexts/ordering/order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`, `contexts/ordering/order/internal/order/checkoutquote_test.go` `TestQuoteCheckoutTableTotalsInvariant`, `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutReservesNothing_MultishopCheckout`, `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestComputeDiscount`
 
 #### Scenario: Mobile summary bar and drawer
 
@@ -294,6 +299,7 @@ off, `/checkout` SHALL render a `Result status="info"` ("Thanh toán tạm thờ
 - **WHEN** the checkout kill-switch is off and the buyer opens `/checkout`
 - **THEN** a `Result` with the unavailable notice and a "Quay lại giỏ hàng" button is shown and no wizard is
   rendered
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `renders a Result (info) instead of the wizard when the kill-switch is off`, `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `the kill-switch Result links back to the cart and shows no stepper`, `apps/buyer/src/lib/flags/index.test.ts` `blocks checkout when the flag is OFF`
 
 ### Requirement: Payment outcome is a Result page
 
@@ -312,6 +318,7 @@ with "Thử lại" and "Đổi phương thức" actions. If the order was cancel
 - **WHEN** the buyer presses "Thanh toán thành công" for a pending transaction
 - **THEN** both simulator buttons are disabled while pending, and afterwards a success `Result` with a link
   to the order list is shown and the order status becomes PAID
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `disables both buttons while pending and loads only the pressed one`, `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `shows a success Result with links to the orders and home`, `contexts/ordering/order/internal/events/payment_test.go` `TestPaymentConsumer_IdempotentDoubleConsume`
 
 #### Scenario: Failed payment offers recovery
 
@@ -323,6 +330,7 @@ with "Thử lại" and "Đổi phương thức" actions. If the order was cancel
 
 - **WHEN** the payment step is forced to fail and the saga cancels the order
 - **THEN** the page shows an `Alert` stating that stock was released and the order was cancelled
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order cancelled by an admin failure explains the released stock`, `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestForceFailSagaStoresAdminReason`, `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_CleanFailReportsSuccess`
 
 #### Scenario: Unknown order id
 
@@ -415,11 +423,13 @@ checkout is entered (not on every step change), `apply_promotion` on each vouche
 
 - **WHEN** the buyer opens `/checkout` and moves through all four steps
 - **THEN** exactly one `begin_checkout` event is sent, with the cart items and value
+- **VERIFIED BY**: `apps/buyer/src/features/order/BeginCheckoutBeacon.test.tsx` `fires begin_checkout once with the cart items and value, not on re-render`, `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Cart selection: checkout uses only the selected ids: selected ids reach preview and beacon`
 
 #### Scenario: purchase fires once
 
 - **WHEN** the buyer places an order successfully, including after a double click
 - **THEN** exactly one `purchase` event is sent with the created order id as `transactionId`
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a same-tick double click calls checkoutAction exactly once and tracks one purchase`, `packages/web/analytics/src/ecommerce.test.ts` `[Payload keys limited to schema] purchase is not in dataLayer; beacon carries exactly the schema keys, no buyer PII`, `contexts/analytics/analytics/internal/events/purchase_envelope_test.go` `TestPurchaseEnvelopeKeepsTransactionID`, `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestWriteIsIdempotentOnEventID`, `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet`
 
 #### Scenario: apply_promotion still fires for valid and invalid codes
 

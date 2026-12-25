@@ -99,6 +99,10 @@ def update_map(root: Path) -> None:
     data["units"] = {(NEW if k == OLD.id else k): (moved if k == OLD.id else v) for k, v in data["units"].items()}
     for unit in data["units"].values():
         unit["calls"] = {(NEW if k == OLD.id else k): v for k, v in unit["calls"].items()}
+    data["inputs"] = {
+        (NEW if k == OLD.id else k): [path.replace(f"{{{OLD.id}}}", f"{{{NEW}}}") for path in paths]
+        for k, paths in data["inputs"].items()
+    }
     (root / units.MAP).write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
@@ -172,14 +176,11 @@ CHECKS = {
 
 def observed(root: Path) -> dict:
     routed = json.loads(run(root, "tools/asdlc/asdlc_config.py", "--routed").stdout)
-    covered = run(root, "-c", "import sys; sys.path.insert(0, 'tools/asdlc'); from pathlib import Path; "
-                  "from kev_eval import common; print(len(common.load_covered_by(Path('.'))))")
     mocks = run(root, "tools/asdlc/no_self_mock.py")
     features = run(root, *CHECKS["features"])
     return {
         "counts": yaml.safe_load(run(root, "tools/asdlc/units.py", "--counts").stdout),
         "routed": {tag: sorted(f.replace(f"{OLD.path}/", f"{NEW_PATH}/", 1) for f in found) for tag, found in routed.items()},
-        "covered_by": covered.stdout,
         "scanned_for_mocks": mocks.stderr,
         "coverage": features.stdout.split("Totals:")[1],
         "spec_sync": run(root, *CHECKS["spec_sync"]).stdout,

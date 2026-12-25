@@ -216,7 +216,7 @@ func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (sto
 	next := l
 	next.StockDelta, next.VariantStockDeltas = 0, nil
 	next.CreatedAt = cur.CreatedAt
-	stock, err := addStock(cur.Stock, l.StockDelta)
+	stock, err := addStock(cur.Stock, l.StockDelta, r.outstandingLocked(l.ID, ""))
 	if err != nil {
 		return store.Listing{}, err
 	}
@@ -235,7 +235,7 @@ func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (sto
 			continue
 		}
 		v := store.Variant{ID: old.ID, ListingID: l.ID, Name: in.Name, SKU: in.SKU, Price: in.Price, ImageURL: in.ImageURL, Stock: old.Stock}
-		if v.Stock, err = addStock(old.Stock, deltas[old.ID]); err != nil {
+		if v.Stock, err = addStock(old.Stock, deltas[old.ID], r.outstandingLocked(l.ID, old.ID)); err != nil {
 			return store.Listing{}, err
 		}
 		next.Variants = append(next.Variants, v)
@@ -250,12 +250,22 @@ func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (sto
 	return next, nil
 }
 
-func addStock(current, delta int32) (int32, error) {
+func (r *InMemoryListingRepository) outstandingLocked(listingID, variantID string) int64 {
+	var sum int64
+	for _, res := range r.reservations {
+		if res.listingID == listingID && res.variantID == variantID && res.status != store.ReservationReleased {
+			sum += int64(res.quantity)
+		}
+	}
+	return sum
+}
+
+func addStock(current, delta int32, outstanding int64) (int32, error) {
 	sum := int64(current) + int64(delta)
 	switch {
 	case sum < 0:
 		return 0, store.ErrStockBelowZero
-	case sum > 2147483647:
+	case sum > 2147483647-outstanding:
 		return 0, store.ErrStockOverflow
 	}
 	return int32(sum), nil
@@ -274,6 +284,9 @@ func (r *InMemoryListingRepository) Delete(_ context.Context, id string) (store.
 
 func (r *InMemoryListingRepository) reserveLocked(listingID, variantID string, quantity int32) error {
 	l, ok := r.byID[listingID]
+	if !ok && variantID != "" {
+		return store.ErrVariantNotFound
+	}
 	if !ok {
 		return store.ErrNotFound
 	}

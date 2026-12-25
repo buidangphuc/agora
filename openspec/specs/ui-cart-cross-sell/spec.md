@@ -13,7 +13,7 @@ The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 li
 
 - **WHEN** a buyer with items in the cart opens `/cart`
 - **THEN** the page shows the "Thường được mua cùng" row with 1 to 8 listings, none of them a cart line
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_cross_sell_ui.feature` `Row shows for a cart with items`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `[Row shows for a cart with items] renders the Thường được mua cùng heading with at most 8 listings from placement cart_cross_sell`; `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `[Row shows for a cart with items] sends the distinct listing ids of the cart lines as contextListingIds`; `contexts/ai/ai/tests/unit/test_cart_cross_similarity.py` `test_similar_listings_for_cart_lines_score_is_max_across_lines`; `contexts/ai/ai/tests/unit/test_cart_cross_similarity.py` `test_cart_items_and_out_of_stock_excluded`; `apps/buyer/src/lib/gateway/recommendations.contract.test.ts` `cart cross-sell request and response use the generated types`; `edge/gateway/internal/edge/recommendation_context_test.go` `TestRecommendForwardsContextIdsToUpstreamRequest_GatewayForwardsContextIds`; `contexts/ai/ai/tests/unit/test_recommend_servicer.py` `test_context_listing_ids_are_mapped_onto_the_query`
 
 #### Scenario: Row is hidden for an empty cart
 

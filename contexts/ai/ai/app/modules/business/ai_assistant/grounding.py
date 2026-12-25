@@ -1,23 +1,33 @@
 import asyncio
 import re
+import unicodedata
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Final, Protocol
 
 from loguru import logger
 
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.adapters.search import (
     SearchHitFacts,
     SearchOutcome,
 )
 from app.modules.business.ai_assistant.schemas import ProductCard
-from app.modules.business.ai_assistant.text import strip_accents
 
 MAX_CARDS: Final = 5
 
+THOUSAND: Final = r"k|nghìn|nghin|ngàn|ngan"
+MILLION: Final = r"triệu|trieu|tr"
+_MILLION_AND_THOUSAND = re.compile(
+    rf"(?<![\d.,])(\d+)\s*(?:{MILLION})\s*(\d{{1,3}})\s*(?:{THOUSAND})(?!\w)"
+)
+_MILLION_AND_FRACTION = re.compile(r"(?<!\d)(\d+)tr(\d{1,3})(?:đ|₫)?(?!\w)")
+_RESOLUTION_AFTER_MILLION = re.compile(rf"(\d\s*(?:{MILLION}))\s+[2458]k(?!\w)")
+_GROUPED = re.compile(r"[1-9]\d{0,2}(?:[.,]\d{3})+")
 _PRICE_PHRASE = re.compile(
     r"(?:duoi|khong qua|toi da|under|below|max)\s*(\d+(?:[.,]\d+)*)\s*"
-    r"(k|nghin|ngan|trieu|tr|m)?(?![a-z0-9])"
+    r"(k|nghin|ngan|trieu|tr|m)?\s*(?:d|dong|vnd|₫)?(?![a-z0-9]|[.,]\d)"
 )
 _UNIT_FACTOR: Final = {
     "k": 1_000,
@@ -29,21 +39,30 @@ _UNIT_FACTOR: Final = {
 }
 
 
+def join_million_amounts(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = _MILLION_AND_THOUSAND.sub(lambda m: f"{m[1]}.{int(m[2]):03d}tr", text)
+    return _MILLION_AND_FRACTION.sub(r"\1.\2tr", text)
+
+
+def amount_in_dong(digits: str, unit: str | None) -> int | None:
+    factor = _UNIT_FACTOR[unit] if unit else 1
+    if not unit or (factor == 1_000 and _GROUPED.fullmatch(digits)):
+        return int(re.sub(r"[.,]", "", digits)) * factor
+    try:
+        return int(Decimal(digits.replace(",", ".")) * factor)
+    except InvalidOperation:
+        return None
+
+
 def parse_max_price(message: str) -> int | None:
-    norm = strip_accents(message).replace("đ", "d")
+    text = unicodedata.normalize("NFKC", message).lower()
+    text = join_million_amounts(_RESOLUTION_AFTER_MILLION.sub(r"\1", text))
+    norm = strip_accents(text)
     match = _PRICE_PHRASE.search(norm)
     if match is None:
         return None
-    digits, unit = match.groups()
-    try:
-        if unit:
-            value = float(digits.replace(",", ".")) * _UNIT_FACTOR[unit]
-        else:
-            value = float(re.sub(r"[.,]", "", digits))
-    except ValueError:
-        return None
-    price = int(value)
-    return price if price > 0 else None
+    return amount_in_dong(*match.groups()) or None
 
 
 class SearchPort(Protocol):

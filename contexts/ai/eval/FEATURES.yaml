@@ -122,6 +122,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/validate_test.go::TestBatchParametersAreAcceptedExactlyInsideTheirLimits"
       - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchRejectsInvalidParameters_EB04"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-17-boundary-batch-parameters-are-accepted
@@ -143,6 +144,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/validate_test.go::TestBatchParametersAreAcceptedExactlyInsideTheirLimits"
       - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchBoundaryParametersAccepted_EB17"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-05-only-an-admin-can-create-a-batch-or-set-control-ratios
@@ -186,6 +188,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/draft_steps_test.go::TestAFailedTraceFailsTheStepWithoutAPartialResult"
       - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchLangfuseUnavailable_EB06"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-23-a-trace-not-yet-snapshotted-is-not-eligible
@@ -285,6 +288,8 @@ features:
   - eval-batches
   status: not-testable
   tests:
+    integration:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestParallelNextTaskCallsBuildOneQueue"
     unit:
       - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestNextTaskStableUntilAnswered_EB08"
   notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -428,8 +433,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-12 Submit counts the label (Submit counts the label)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestSubmitCountsLabel_EB12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-20-the-stored-label-holds-the-submitted-fields
   title: EB-20 The stored label holds the submitted fields
   persona: admin
@@ -469,6 +477,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestTextLimitsCountCodePointsForBothVerdicts"
       - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestInvalidSubmissionsRejected_EB13"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-14-boundary-text-sizes-are-accepted-in-code-points
@@ -491,6 +500,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestTextLimitsCountCodePointsForBothVerdicts"
       - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestBoundaryTextSizesAccepted_EB14"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-15-a-second-submit-for-the-same-task-is-rejected
@@ -790,6 +800,9 @@ features:
   - eval
   - eval-blinding
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/langfuse/client_test.go::TestEveryShapeOfATraceIsReadAsText"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`,
     `contexts/ai/eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`'
 - id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-ai
@@ -887,6 +900,9 @@ features:
   - eval
   - eval-controls
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestARepeatIsPlacedAsSoonAsTheGapFits"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRepeatGap_EC03`'
 - id: eval.ec-18-a-repeat-that-cannot-be-placed-10-positions-later-is-dropped
   title: EC-18 A repeat that cannot be placed 10 positions later is dropped
@@ -905,6 +921,10 @@ features:
   - eval
   - eval-controls
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestARepeatIsPlacedAsSoonAsTheGapFits"
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestOnlyAnOrdinaryTaskIsRepeatedInAShortQueue"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRepeatDroppedWhenNoRoom_EC18`'
 - id: eval.ec-04-a-missing-gold-pool-shrinks-controls-and-is-reported
   title: EC-04 A missing gold pool shrinks controls and is reported
@@ -965,6 +985,9 @@ features:
   - eval
   - eval-controls
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/queue/gold_test.go::TestConsensusNeedsTwoDifferentLabelers"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/gold_test.go` `TestConsensusGold_EC20`'
 - id: eval.ec-05-a-double-item-reaches-two-different-labellers
   title: EC-05 A double item reaches two different labellers
@@ -1100,6 +1123,8 @@ features:
   - eval-controls
   status: not-testable
   tests:
+    property:
+      - "contexts/ai/eval/internal/store/reliability_compute_test.go::TestReliabilityCountsOnlyTheLabelersOwnValidPairs"
     unit:
       - "contexts/ai/eval/internal/rpc/reliability_test.go::TestGoldAccuracyIsComputed_EC07"
   notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -1121,6 +1146,8 @@ features:
   - eval-controls
   status: not-testable
   tests:
+    property:
+      - "contexts/ai/eval/internal/store/reliability_compute_test.go::TestReliabilityCountsOnlyTheLabelersOwnValidPairs"
     unit:
       - "contexts/ai/eval/internal/rpc/reliability_test.go::TestSelfConsistencyIsComputed_EC08"
       - "contexts/ai/eval/internal/queue/controls_test.go::TestRepeatGap_EC03"
@@ -1204,6 +1231,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestABadPageRequestIsRefusedBeforeTheDatabaseIsRead"
       - "contexts/ai/eval/internal/rpc/reliability_test.go::TestStatsPageAndHideIdentity_EC23"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-12-a-weak-labeller-keeps-receiving-tasks
@@ -1316,8 +1344,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-01 A guard_fail trace becomes a review item (Guard-failed trace becomes a review item)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/review/poll_test.go::TestGuardFailBecomesReviewItemCopyingText_ER01"
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestListReviewItemsPages_ER25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-02-polling-twice-does-not-duplicate
   title: ER-02 Polling twice does not duplicate
   persona: admin
@@ -1403,6 +1435,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestTextLimitsCountCodePointsForBothVerdicts"
       - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveFailNeedsBoundedReason_ER24"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-25-review-listing-pages
@@ -1426,7 +1459,10 @@ features:
   - eval-covert
   status: not-testable
   tests:
+    property:
+      - "contexts/ai/eval/internal/rpc/review_token_test.go::TestAReviewTokenKeepsItsInstantAndId"
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestABadPageRequestIsRefusedBeforeTheDatabaseIsRead"
       - "contexts/ai/eval/internal/rpc/review_test.go::TestListReviewItemsPages_ER25"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-04-a-resolved-item-cannot-be-resolved-again
@@ -1513,6 +1549,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/review/sampled_test.go::TestTheSampleIsStablePerSeedAndOnlyGrowsWithTheRate"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestSampleRate`'
 - id: eval.er-08-a-langfuse-poll-failure-is-counted-and-survived
   title: ER-08 A Langfuse poll failure is counted and survived
@@ -1532,6 +1571,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/review/sampled_test.go::TestNothingIsCopiedWhenALaterPageFails"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestPollErrorSurvived`'
 - id: eval.er-09-a-consenting-buyer-s-thumb-is-stored
   title: ER-09 A consenting buyer's thumb is stored
@@ -1550,8 +1592,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentingBuyerThumbStored_ER09"
+  notes: "VERIFIED BY the test above; no e2e scenario of its own. frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label walks the browser path."
 - id: eval.er-10-without-consent-nothing-is-stored
   title: ER-10 Without consent nothing is stored
   persona: buyer
@@ -1569,8 +1614,14 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
+  kind: contract
+  status: not-testable
+  tests:
+    contract:
+      - "contexts/identity/identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse"
+    integration:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestWithoutConsentNothingStored_ER10"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-11-identity-unavailable-fails-closed
   title: ER-11 Identity unavailable fails closed
   persona: buyer
@@ -1591,6 +1642,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/identity/consent_test.go::TestAnIdentityErrorIsNeverReadAsConsent"
       - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentUnavailableFailsClosed_ER11"
       - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
   notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -1822,8 +1874,68 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/behaviour_labels.feature::ER-16 Behaviour yields weak labels (Behaviour yields weak labels)"
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/analytics/behaviour_test.go::TestBehaviourYieldsWeakLabels_ER16"
+      - "contexts/ai/eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.the-file-that-analytics-exports-yields-the-card-clicks
+  title: "The file that analytics exports yields the card clicks"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::The file that analytics exports yields the card clicks"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/analytics/export_contract_test.go::TestTheFileThatAnalyticsExportsYieldsTheCardClicks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.a-click-outside-an-assistant-answer-does-not-count
+  title: "A click outside an assistant answer does not count"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::A click outside an assistant answer does not count"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestOnlyCardsOfAnAnswerCount"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.an-export-without-clicks-still-reads
+  title: "An export without clicks still reads"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::An export without clicks still reads"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestAnExportWithoutClicksStillReads"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.the-other-files-of-the-export-are-not-read
+  title: "The other files of the export are not read"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::The other files of the export are not read"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestOnlyTheTrackingFileOfTheFolderIsRead"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-31-the-repeat-window-is-30-minutes
   title: ER-31 The repeat window is 30 minutes
   persona: admin
@@ -1882,6 +1994,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    property:
+      - "contexts/ai/eval/internal/analytics/aggregate_test.go::TestOnlySeenImpressionsCountInTheArmRates"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestClickBeatsRepeat`'
 - id: eval.er-17-rows-without-consent-are-dropped
   title: ER-17 Rows without consent are dropped
@@ -1971,6 +2086,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    property:
+      - "contexts/ai/eval/internal/analytics/aggregate_test.go::TestOnlySeenImpressionsCountInTheArmRates"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestAggregatesConsentedOnly`'
 - id: eval.er-26-arm-guardrails-are-computed
   title: ER-26 Arm guardrails are computed
@@ -2044,6 +2162,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestABadExportFileIsNamedAndNoEventsAreReturned"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullErrorSurvived`'
 - id: eval.er-21-an-impression-without-a-trace-is-skipped
   title: ER-21 An impression without a trace is skipped
@@ -2202,6 +2323,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestAgreementDaysAreRealCalendarDaysInOrder"
       - "contexts/ai/eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementRejectsBadRequests_EJ05"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-06-a-labeler-cannot-read-agreement
@@ -2408,6 +2530,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/validate_test.go::TestARunIsValidOnlyWithPossibleCountsAndAToleranceFromZeroToOne"
       - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestImpossibleCountsRejected_EO03"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-04-only-service-ai-records-runs
@@ -2449,6 +2572,9 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/metrics/metrics_test.go::TestTheLatestRunDecidesThePassRateOfItsFeatureOnly"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`'
 - id: eval.eo-05-metrics-reflect-activity
   title: EO-05 Metrics reflect activity
@@ -2627,6 +2753,8 @@ features:
   - eval-service-ops
   status: not-testable
   tests:
+    unit:
+      - "contexts/ai/eval/internal/store/migrations_password_test.go::TestTheReadOnlyPasswordIsOneQuotedLiteralInTheMigration"
     integration:
       - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRolePassword_EO23"
   notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -2779,6 +2907,10 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/langfuse/client_test.go::TestAnUnreadableAnswerIsAnErrorAndNeverAnEmptyPage"
+      - "contexts/ai/eval/internal/store/purge_scores_test.go::TestPurgeDeletesTheHumanScoresOfEveryPageAndReportsFailure"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried_EO11`'
 - id: eval.eo-12-a-buyer-s-data-is-deleted
   title: EO-12 A buyer's data is deleted
@@ -2864,6 +2996,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/erasure/steps_test.go::TestTheRolesOfAnErasedUserDecideTheSteps"
       - "contexts/ai/eval/internal/erasure/consumer_test.go::TestErasedLabellerLosesAttribution_EO15"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-16-the-service-starts-after-migration
@@ -3064,6 +3197,9 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/snapshot/paging_test.go::TestAPollReadsEveryTracePageWithinTheLookback"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows_ES07`'
 - id: eval.eo-27-the-agreement-view-ignores-a-weight-0-label-like-the-api
   title: EO-27 The agreement view ignores a weight-0 label like the API

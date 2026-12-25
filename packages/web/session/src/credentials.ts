@@ -42,6 +42,7 @@ export function credentialFailure(
 
 export const MIN_USERNAME = 3;
 export const MIN_PASSWORD = 4;
+export const MAX_PASSWORD_BYTES = 72;
 
 const EMAIL_LOCAL = /^[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*$/;
 const EMAIL_LABEL = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;

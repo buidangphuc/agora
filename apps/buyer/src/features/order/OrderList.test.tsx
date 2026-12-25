@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +19,8 @@ vi.mock("./actions", () => ({
   confirmReceiptAction: vi.fn(),
 }));
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
+
+const SHARED_CHECKOUT = "Đặt cùng lúc với đơn khác";
 
 describe("OrderList", () => {
   it("renders a card per order with badge, items, total and actions", () => {
@@ -90,6 +93,27 @@ describe("OrderList", () => {
     );
     expect(screen.getByText("Cửa hàng Hoa Mai")).toBeInTheDocument();
     expect(screen.queryByText(/Shop #/)).toBeNull();
+  });
+
+  it("labels the orders that share a checkout and no other order", async () => {
+    const { container } = render(
+      <OrderList
+        orders={[
+          makeOrder("o1", OrderStatus.PAID, { checkoutId: "c1" }),
+          makeOrder("o2", OrderStatus.PAID, { checkoutId: "c2" }),
+          makeOrder("o3", OrderStatus.CANCELLED, { checkoutId: "c1" }),
+          makeOrder("o4"),
+          makeOrder("o5"),
+        ]}
+        status="all"
+        shopNames={new Map()}
+      />,
+    );
+    const labelled = screen
+      .getAllByTestId("order-card")
+      .map((card) => within(card).queryAllByText(SHARED_CHECKOUT).length);
+    expect(labelled).toEqual([1, 0, 1, 0, 0]);
+    expect(await violations(container)).toEqual([]);
   });
 
   it("falls back to Shop #<6 chars> for an empty name", () => {
@@ -223,6 +247,20 @@ describe("OrderList lifecycle", () => {
     expect(
       screen.getByRole("link", { name: "Thanh toán lại" }),
     ).toBeInTheDocument();
+  });
+
+  it("a cancelled order shows Đã hủy and no pay link", () => {
+    render(
+      list([
+        makeOrder("o1", OrderStatus.CANCELLED, {
+          paymentMethod: PaymentMethod.MOCK_MOMO,
+          paymentDueAt: iso(NOW.getTime() + HOUR),
+        }),
+      ]),
+    );
+    expect(screen.getByTestId("order-status")).toHaveTextContent("Đã hủy");
+    expect(screen.queryByRole("link", { name: "Thanh toán lại" })).toBeNull();
+    expect(screen.queryByText(/Hạn thanh toán/)).toBeNull();
   });
 
   it("Order lifecycle: a shipped order row offers receipt on the buyer list - shipped row offers receipt", async () => {

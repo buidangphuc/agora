@@ -47,6 +47,9 @@ features:
     tags: [admin, observability]
     status: not-testable
     tests:
+      contract:
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
       unit:
         - "apps/admin/src/features/admin/Cockpit.test.tsx::shows no request rate for a service reporting NO_DATA"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -139,6 +142,9 @@ features:
     tags: [admin, observability]
     status: not-testable
     tests:
+      contract:
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows no figure of a degraded answer"
       unit:
         - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitDegradedNoPrometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -262,8 +268,15 @@ features:
       - When a signed-in admin opens /admin/cockpit
       - Then the page renders the metrics returned by the gateway for that admin
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::An admin sees the cockpit"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cockpit/page.test.tsx::fetches server-side with the session token and renders the metrics"
+        - "apps/admin/src/features/admin/Cockpit.test.tsx::renders the order count, GMV, recent orders and traces from the payload"
+      contract:
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-recent-trace
     title: A real request appears as a trace
@@ -281,8 +294,13 @@ features:
       - Given a request has passed through the gateway in the last hour and Jaeger is up
       - Then recent_traces contains at least one entry whose id opens in the Jaeger UI
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::A real request appears as a trace"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitTracesFromJaeger"
+      integration:
+        - "edge/gateway/internal/app/cockpit_jaeger_test.go::TestServedRequestAppearsInRecentTraces"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-empty-state
     title: Missing data renders as an empty state
@@ -365,9 +383,15 @@ features:
       - "When the seeded admin opens `/admin/cockpit` after views were tracked"
       - "Then the \"Tracking data quality\" panel shows a status and a view count of at least 1"
     tags: [admin, tracking]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::An admin sees the cockpit"
-    notes: "analytics-data-quality: ops/cockpit_tracking_quality.feature::The admin sees the tracking quality panel"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/TrackingQualityPanel.test.tsx::renders status, reasons, last ingest time and per-type rows"
+      contract:
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitTrackingQuality"
+        - "edge/gateway/internal/edge/cockpit_contract_test.go::TestCockpitAnswerIsTheOneTheAdminAppReads"
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adq-cockpit-panel-unavailable-when-analytics-down
     title: "The panel says unavailable when analytics is down"
@@ -484,7 +508,7 @@ features:
     tags: [admin, audit]
     status: automated
     covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `A buyer cannot open the audit page`"
+    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Seeded events paginate end to end - Admin pages through 25 events`"
 
   - id: frontend-audit-viewer.rows-show-the-five-columns
     title: "Rows show the five columns"
@@ -634,6 +658,99 @@ features:
     tags: [audit, unit]
     status: not-testable
     notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `apps/admin/src/features/admin/domain/auditFilters.test.ts` `caps long values`"
+
+  - id: frontend-audit-viewer.typed-filters-are-selects
+    title: "Typed values: The audit filters are selects"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The audit filters are selects (change typed-app-values)"
+    entry_route: /admin/audit
+    services: [admin]
+    acceptance:
+      - "When an admin opens the audit page for cancelled flash sales"
+      - "Then both filters are selects that show \"Flash sale\" and \"Hủy flash sale\", and their options equal the shared list"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/AuditLogView.test.tsx::offers the two fixed sets as selects with Vietnamese labels"
+        - "apps/admin/src/features/admin/domain/auditCatalogue.contract.test.ts::offers exactly the actions and target types that audit accepts"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-payout-bank-name
+    title: "Typed values: The admin sees the name of the bank"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The admin sees the name of the bank (change typed-app-values)"
+    entry_route: /admin/payouts
+    services: [admin]
+    acceptance:
+      - "When an admin opens the payout queue with a payout to `CTG`"
+      - "Then the row and the transfer dialog read \"VietinBank\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::names the bank in the list and in the transfer dialog"
+        - "packages/web/contract/src/views/payout-banks.test.ts::are the list that the payment service accepts"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-unknown-status
+    title: "Typed values: An unknown status is not a normal one"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown status is not a normal one (change typed-app-values)"
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When a user, payout, dispute or report has a status that this build does not know"
+      - "Then it is shown as \"Không xác định\", and the row of the user and of the report offers no action"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/users.test.ts::never shows the unknown status %s as an active account"
+        - "apps/admin/src/features/admin/UsersErased.test.tsx::says that a status is unknown and offers no status form for it"
+        - "apps/admin/src/features/admin/ReportsView.test.tsx::shows a status that this build does not know, without actions"
+        - "packages/web/contract/src/views/enum-coverage.test.ts::%s: a status that this build does not know is not shown as a normal one"
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps the status and the reason and drops the account details"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-result-codes
+    title: "Typed values: A screen compares the code of a result"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A screen compares the code of a result (change typed-app-values)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the listing of a report is gone, or a labelling task is closed, and the message has other words"
+      - "Then the report row says that the listing was removed, and the labelling page reloads"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReportsView.test.tsx::labels a removed listing (Moderation UI: Removed listing is labelled)"
+        - "apps/admin/src/features/eval/LabelTask.test.tsx::replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-audit-viewer.a-name-outside-the-catalogue-is-refused
+    title: "A name outside the catalogue is refused"
+    persona: admin
+    priority: P2
+    summary: "A name outside the catalogue is refused (change typed-app-values)"
+    entry_route: /admin/audit
+    services: [admin]
+    acceptance:
+      - "When the URL is `?target_type=Listing` or `?action=Review.hide`"
+      - "Then the page says \"Loại đối tượng hoặc hành động không có trong danh mục.\" and does not call `QueryAuditLog`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/domain/auditFilters.test.ts::refuses %j, which is not in the catalogue"
+        - "apps/admin/src/features/admin/AuditLogView.test.tsx::says that a filter is not in the catalogue"
+    notes: "typed-app-values: VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.only-a-start-date-is-given
     title: "Only a start date is given"
@@ -1126,7 +1243,7 @@ features:
       - "Then the table shows that buyer with status \"Hoạt động\""
     tags: [admin, enforcement]
     status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin suspends a buyer from the users page"
+    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin bans then reinstates a buyer"
 
   - id: frontend.user-enforcement-suspend-with-an-end-time
     title: "Users UI: Suspend with an end time"
@@ -1268,6 +1385,43 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/Users.test.tsx` `hides actions for self and admins`. Unit level; not producible end to end."
 
+  - id: frontend.user-enforcement-an-erased-account-has-a-label-and-no-form
+    title: "Users UI: An erased account has a label and no form"
+    persona: admin
+    priority: P1
+    summary: "Users UI: An erased account has a label and no form (change limits-and-erased-labels)"
+    entry_route: /admin/users
+    services: [admin, identity, gateway]
+    acceptance:
+      - "When the list holds an erased account and an active one"
+      - "Then the erased row reads \"Đã xóa\" and has no status form, and the active row reads \"Hoạt động\" and has one"
+    tags: [admin, enforcement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/UsersErased.test.tsx::labels the erased account and offers no status form for it"
+        - "apps/admin/src/lib/gateway/usersErased.test.ts::reads USER_STATUS_DELETED as deleted and not as active"
+    notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.user-enforcement-a-change-of-an-account-erased-meanwhile-is-refused
+    title: "Users UI: A status change of an account erased meanwhile is refused"
+    persona: admin
+    priority: P1
+    summary: "Users UI: A status change of an account erased meanwhile is refused (change limits-and-erased-labels)"
+    entry_route: /admin/users
+    services: [admin, identity, gateway]
+    acceptance:
+      - "When an admin submits the status form of a row that was loaded before the account was erased"
+      - "Then `SetUserStatus` fails `FAILED_PRECONDITION` with the reason `USER_ERASED`, the page shows its own message and the account stays deleted"
+    tags: [admin, enforcement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/set_status_erased_test.go::TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit"
+        - "contexts/identity/identity/internal/rpc/accountadmin_erased_reason_test.go::TestSetUserStatusNamesTheErasedAccountAsTheReason"
+        - "apps/admin/src/features/admin/userActionsErased.test.ts::a refusal with the reason %s of %s has its text"
+    notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.user-enforcement-server-refuses-a-self-or-admin-target
     title: "Users UI: Server refuses a self or admin target"
     persona: admin
@@ -1321,8 +1475,17 @@ features:
       - "When an admin finds a fresh buyer and submits SUSPENDED with reason `fraud` and an end time one hour ahead"
       - "Then the page shows the success message and the buyer's row reads \"Tạm khóa\" with that end time"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin suspends a buyer from the users page"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/users/page.test.tsx::queries once with parsed filters and renders rows (Users UI: Search is forwarded as typed fields)"
+        - "apps/admin/src/features/admin/Users.test.tsx::renders one row with status and local until (Users UI: Rows show the user columns)"
+        - "apps/admin/src/features/admin/Users.test.tsx::shows the success message of a status change (Users UI: Admin suspends a buyer from the users page)"
+        - "apps/admin/src/features/admin/userActions.test.ts::suspend sends until in UTC+7"
+        - "apps/admin/src/features/admin/userActions.test.ts::reports sessions revoked"
+        - "apps/admin/src/lib/gateway/users.test.ts::sends until only for SUSPENDED (Users UI: Audit service down leaves the user unchanged)"
+        - "contexts/identity/identity/internal/rpc/accountadmin_test.go::TestSetUserStatusRequiresAdminScope"
+    notes: "VERIFIED BY the tests above. The same page and form run in frontend/user_enforcement_ui.feature::Users UI: Admin bans then reinstates a buyer."
 
   - id: frontend.user-enforcement-admin-bans-then-reinstates-a-buyer
     title: "Users UI: Admin bans then reinstates a buyer"
@@ -1492,8 +1655,14 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_listing_moderation_ui.feature::Moderation UI: A buyer opening the pages in the browser is refused'
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::renders 403 for a non-admin without calling the gateway (Moderation UI: Non-admin sees the 403 result)"
+      contract:
+        - "edge/gateway/internal/edge/policy_edge_test.go::TestPolicyEdgeModerationAdminOnly"
+        - "contexts/catalog/listing/internal/rpc/moderation_test.go::TestListModerationQueueNonAdminDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-gateway-refusal-is-shown-as-the-same-403
     title: 'Moderation UI: Gateway refusal is shown as the same 403'
@@ -1858,8 +2027,18 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_listing_moderation_ui.feature::Moderation UI: Admin rejects a flagged listing and the seller sees the reason'
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ModerateDialog.test.tsx::sends reason and note then toasts and closes (Moderation UI: Reject sends reason and note)"
+        - "apps/seller/src/features/listing/ModerationBanner.test.tsx::shows the rejected reason and note"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/moderation_test.go::TestModerateListingRejectResponse"
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesReasonNotFlags"
+        - "contexts/catalog/listing/internal/rpc/moderation_test.go::TestModerateListingRejectPublishedHidesFromAnonymous"
+        - "apps/seller/src/lib/gateway/listings.contract.test.ts::getListing reads a generated Listing with moderation"
+        - "contexts/catalog/listing/internal/rpc/listing_visibility_test.go::TestGetListingVisibility"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-moderation-fails-closed-when-audit-is-down
     title: 'Moderation UI: Moderation fails closed when audit is down'
@@ -2200,8 +2379,15 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_cases_ui.feature::Moderation UI: Closing a report fails closed when audit is down'
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestResolveReportAuditFailureFailsClosed"
+        - "apps/admin/src/features/admin/reportActions.test.ts::maps unavailable to the audit message"
+        - "apps/admin/src/features/admin/CloseReportDialog.test.tsx::shows a failure and stays open (Moderation UI: Close fails closed when audit is down)"
+      contract:
+        - "contexts/community/engagement/internal/upstream/audit_test.go::TestAuditWriterTimeoutIsBounded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-admin-reaches-the-pages-from-the-cockpit
     title: 'Moderation UI: Admin reaches the pages from the cockpit'
@@ -2568,8 +2754,15 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/seller_listing_status_ui.feature::Moderation UI: Seller sees the pending status after publishing a flagged listing'
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StatusTag.test.tsx::maps the new listing statuses"
+        - "apps/seller/src/features/listing/ModerationBanner.test.tsx::pending shows the waiting banner"
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventKeywordHitPendingReview"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_visibility_test.go::TestGetListingVisibility"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-seller-sees-a-clean-listing-as-selling
     title: 'Moderation UI: Seller sees a clean listing as selling'
@@ -2588,8 +2781,14 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: "frontend/seller_listing_status_ui.feature::Moderation UI: Seller sees the pending status after publishing a flagged listing"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StatusTag.test.tsx::maps the new listing statuses"
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventCleanPublishes"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_visibility_test.go::TestGetListingVisibility"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-seller-edits-a-rejected-listing-and-it-returns-to-review
     title: 'Moderation UI: Seller edits a rejected listing and it returns to review'
@@ -2608,8 +2807,16 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/seller_listing_status_ui.feature::Moderation UI: Seller edits a rejected listing and it returns to review'
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestUpdateWithEventRejectedGoesToPendingReview"
+        - "apps/seller/src/features/listing/actions.test.ts::a pending result is reported as waiting for review"
+        - "apps/seller/src/features/seller/StatusTag.test.tsx::maps the new listing statuses"
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::edit mode stays on the form with a success Alert"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingPendingReviewHiddenFromStranger"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-the-seller-never-sees-the-screen-flags
     title: 'Moderation UI: The seller never sees the screen flags'
@@ -3072,8 +3279,18 @@ features:
     acceptance:
       - "Buyer escalates a rejected return in the browser"
     tags: [buyer, order, engagement]
-    status: automated
-    covered_by: "frontend/dispute_cases_ui.feature::Buyer escalates a rejected return in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::[Button is shown on an escalable return] shows the escalate button when canEscalate and no open dispute"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once"
+      contract:
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
+        - "contexts/ordering/order/internal/rpc/can_escalate_test.go::TestCanEscalateRejectedOnShipped"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_dispute_test.go::TestCreateDisputeUniqueOpenPerReturnConcurrent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-admin-investigates-and-rules-for-the-buyer-in-the-browser
     title: "Admin investigates and rules for the buyer in the browser"
@@ -3840,8 +4057,11 @@ features:
       - "When an admin opens `/admin/cases?tab=reports`"
       - "Then the tab strip shows \"Báo cáo\", \"Hàng chờ duyệt\" and \"Xác minh người bán\" and the last links to `/admin/cases?tab=kyc`"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Approve removes the row and verifies the seller"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab last and links it (KYC queue: Tab appears next to the existing tabs)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-oldest-first
     title: "KYC queue: Pending submissions are listed oldest first"
@@ -3858,8 +4078,16 @@ features:
       - "When an admin opens `/admin/cases?tab=kyc` while 3 submissions are `PENDING`, created at t1 < t2 < t3"
       - "Then the table shows 3 rows in the order t1, t2, t3, each with its user id, document count and time in UTC+07:00"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Pending submissions are listed oldest first"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)"
+      contract:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestListKycSubmissionsPendingQueuePagedOldestFirst"
+        - "apps/admin/src/lib/gateway/kyc.contract.test.ts::listKycSubmissions reads a generated response"
+      integration:
+        - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-page-boundary
     title: "KYC queue: Page boundary at 20 rows"
@@ -4091,6 +4319,25 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/kycActions.test.ts` `KYC queue: Unknown submission or index is refused - viewKycDocumentAction maps not_found and invalid to the not found message (%s)`. Needs a gateway refusal, a forged server-action call or an unavailable upstream that the real stack cannot be driven into from the browser."
 
+  - id: admin.kyc-queue-unit-a-replaced-document-leaves-only-the-rejection
+    title: "KYC queue: A replaced document leaves only the rejection"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: A replaced document leaves only the rejection (unit-verified)"
+    entry_route: /admin/cases
+    services: [verification, gateway]
+    acceptance:
+      - "When the gateway refuses the document link or the approval of a pending row with reason DOCUMENT_CHANGED"
+      - "Then the row shows one alert and no Duyệt button, and Từ chối still opens the reject dialog"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::KYC queue: A replaced document leaves only the rejection"
+        - "apps/admin/src/features/admin/kycActions.test.ts::KYC queue: A replaced document leaves only the rejection"
+        - "apps/admin/src/lib/gateway/kyc.contract.test.ts::KYC queue: A replaced document leaves only the rejection"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.kyc-queue
     title: "KYC queue: Approve removes the row and verifies the seller"
     persona: admin
@@ -4258,9 +4505,14 @@ features:
       - "When an admin opens `/admin/cockpit` and the warehouse holds `home_feed` impressions served by two different `model_version` values"
       - "Then the placements panel `insights_placements` lists one row per placement and `model_version` pair with impressions, clicks, CTR, add-to-carts, purchases and conversion rate, and the `model_version` text equals the stored value verbatim"
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Admin sees all four panels"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin reads recommendation rows per model version passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/PlacementsPanel.test.tsx::renders one row per placement and model version verbatim"
+      contract:
+        - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestGetRecommendationPerformance"
+        - "apps/admin/src/features/admin/insights/insights.contract.test.tsx::the four panels render generated responses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-insights.search-rows-are-shown-in-their-own-table
     title: "Search rows are shown in their own table"
@@ -4373,9 +4625,15 @@ features:
       - "When an admin opens `/admin/cockpit` and `GetRetentionCohorts` returns a cohort for week 2026-11-02 with size 40, d1 0.5, d7 0.25, d30 0.1 and repeat_purchase_30d 0.05"
       - "Then `insights_retention` shows a row \"2026-11-02\", size 40, \"50.0%\", \"25.0%\", \"10.0%\" and \"5.0%\""
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Admin sees all four panels"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin reads weekly cohort rows passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/RetentionPanel.test.tsx::renders cohort week, size and rates"
+      contract:
+        - "apps/admin/src/features/admin/insights/insights.contract.test.tsx::the four panels render generated responses"
+      integration:
+        - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_AnchorIsFirstSignUpWeek"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-insights.weekly-active-series-is-shown-in-order
     title: "Weekly-active series is shown in order"
@@ -4682,9 +4940,14 @@ features:
       - "When a logged-in admin opens `/admin/cockpit`"
       - "Then `insights_placements`, `insights_retention`, `insights_experiments` and `insights_ai_surfaces` are present on the page"
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Admin sees all four panels"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin sees all four panels passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::renders all four panels"
+      contract:
+        - "contexts/analytics/analytics/internal/rpc/reports_test.go::TestReports_NonAdminDenied"
+        - "apps/admin/src/features/admin/insights/insights.contract.test.tsx::the four panels render generated responses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-insights.non-admin-gets-no-report-calls
     title: "Non-admin gets no report calls"
@@ -4874,8 +5137,19 @@ features:
       - "When an admin opens /admin/listings with a pending assistant reply, approves it, and rejects a second one with a reason"
       - "Then both items disappear from the queue and the page text never contained eval wording"
     tags: [admin, eval]
-    status: automated
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Moderation UI: A moderator resolves an assistant reply in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ModerationQueueView.test.tsx::renders assistant replies as an ordinary item type (Moderation UI: A reply appears as an item next to listings)"
+        - "apps/admin/src/features/admin/ModerationQueueView.test.tsx::matches forbidden words as whole words in visible text (Moderation UI: Forbidden words match whole words only)"
+        - "apps/admin/src/features/admin/ModerationQueueView.test.tsx::approves a reply and the row leaves the queue (Moderation UI: Approve resolves the reply as a pass)"
+        - "apps/admin/src/features/admin/ModerationQueueView.test.tsx::rejects a reply with a reason (Moderation UI: Reject with a reason resolves the reply as a fail)"
+      contract:
+        - "apps/admin/src/lib/gateway/eval.contract.test.ts::listReviewItems reads a generated response"
+      integration:
+        - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveApproveAndRejectMapToPassAndFail_ER03"
+        - "contexts/ai/eval/internal/rpc/review_test.go::TestReviewRPCsNeedAdminScope_ER06"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-appears-as-an-item-next-to-listings
     title: "Moderation UI: A reply appears as an item next to listings"

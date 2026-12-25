@@ -46,6 +46,7 @@ one row per `event_id`. The storefront SHALL send a fresh `eventId` with every e
 - **WHEN** a visitor posts the same view (same `eventId` and `anonymousId`, unique listing id) twice
 - **THEN** both envelopes on `analytics.events` carry the same `event_id`, and the warehouse holds exactly one row for
   that listing id
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_integrity_test.go` `TestTrackEventIDDerivation`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherProducesKeyedRecordWithHeaders`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestWriteIsIdempotentOnEventID`
 
 #### Scenario: Two visitors cannot collide on an event id
 
@@ -56,6 +57,7 @@ one row per `event_id`. The storefront SHALL send a fresh `eventId` with every e
 
 - **WHEN** a buyer opens a product page in the storefront
 - **THEN** every beacon the page sends to `/api/track` carries a distinct UUID `eventId`
+- **VERIFIED BY**: `packages/web/analytics/src/dispatcher.test.ts` `stamps a UUID eventId on a single beacon, fresh per call`, `packages/web/analytics/src/dispatcher.test.ts` `gives every item of a fan-out its own eventId`, `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed`
 
 ### Requirement: Free text is scrubbed of personal data at the edge
 
@@ -99,6 +101,7 @@ The warehouse SHALL provide two views:
 - **WHEN** a visitor posts a view anonymously with `anonymousId` X, then logs in as a new buyer and posts a view with
   the same `anonymousId` X
 - **THEN** in `tracking_events_resolved` both views have `user_key` equal to the buyer's id
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`; `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`; `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackLoopEventPrincipalFromCookie`
 
 #### Scenario: An anonymous id seen with two accounts is not stitched
 

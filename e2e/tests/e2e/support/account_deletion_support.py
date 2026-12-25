@@ -12,6 +12,7 @@ STACK_NETWORK.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -26,10 +27,7 @@ from tests.e2e.support import user_enforcement_support as ue
 
 PRIVACY = "/platform.identity.v1.PrivacyService"
 REQUEST = f"{PRIVACY}/RequestAccountDeletion"
-CANCEL = f"{PRIVACY}/CancelAccountDeletion"
 STATUS = f"{PRIVACY}/GetAccountDeletionStatus"
-ORDER_OBLIGATIONS = "/platform.order.v1.OrderService/GetUserObligations"
-PAYMENT_OBLIGATIONS = "/platform.payment.v1.PaymentService/GetPayoutObligations"
 REFRESH = ue.REFRESH
 
 DEFAULT_WINDOW_S = 48 * 3600.0
@@ -79,10 +77,6 @@ def request_deletion(token: str | None, password: str) -> httpx.Response:
     return ue.call(REQUEST, {"password": password}, token)
 
 
-def cancel_deletion(token: str | None) -> httpx.Response:
-    return ue.call(CANCEL, {}, token)
-
-
 def status_of(token: str | None) -> httpx.Response:
     return ue.call(STATUS, {}, token)
 
@@ -123,19 +117,13 @@ def message_of(resp: httpx.Response) -> str:
         return resp.text
 
 
+def carries_reason(resp: httpx.Response, reason: str) -> bool:
+    raws = [d.get("value", "") for d in resp.json().get("details") or []]
+    return any(reason.encode() in base64.b64decode(r + "=" * (-len(r) % 4)) for r in raws)
+
+
 def names_category(message: str, category: str) -> bool:
     return re.search(CATEGORY_WORDS[category], message, re.I) is not None
-
-
-def sessions_active(token: str) -> int:
-    return ue.active_session_count(token)
-
-
-def refresh_with(refresh_token: str) -> httpx.Response:
-    return ue.call(REFRESH, {"refreshToken": refresh_token})
-
-
-# ── service principal, direct on the identity service ───────────────────────────────
 
 
 # ── identity_db (read-only) ──────────────────────────────────────────────────
@@ -191,10 +179,6 @@ def erased_table_counts(user_id: str) -> dict[str, int]:
             int(psql(f"SELECT count(*) FROM {t} WHERE user_id = {lit(user_id)};")) for t in tables
         )
     return counts
-
-
-def consent_count(user_id: str) -> int:
-    return int(psql(f"SELECT count(*) FROM consents WHERE user_id = {lit(user_id)};"))
 
 
 # ── identity.events: UserErased ──────────────────────────────────────────────

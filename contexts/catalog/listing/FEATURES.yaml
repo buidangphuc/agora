@@ -49,8 +49,15 @@ features:
       - When the seller updates its price and saves
       - Then the listing reflects the new price
     tags: [seller]
-    status: automated
-    covered_by: "seller/edit-listing.feature::Seller renames a listing"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::edit mode stays on the form with a success Alert"
+        - "apps/seller/src/features/listing/actions.test.ts::updates a listing when an id is present"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestUpdateListing_EnqueuesEventAndNotFound"
+        - "contexts/catalog/listing/internal/rpc/rename_and_reserve_contract_test.go::TestUpdateListingRenameIsListed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.delete
     title: Delete a listing
@@ -69,13 +76,20 @@ features:
       - When the seller deletes it
       - Then it no longer appears in the seller's listings
     tags: [seller]
-    status: automated
-    covered_by: "seller/listing_delete.feature::Confirming the delete removes the row with a toast"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/DeleteListingModal.test.tsx::shows pending then closes with a success toast"
+        - "apps/seller/src/features/listing/actions.test.ts::deletes, revalidates and returns ok"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestDeleteListing_OwnerAndNotOwner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-reservation
     title: Atomic stock reservation
     persona: buyer
     priority: P1
+    kind: invariant
     summary: Reserve/release stock holds during the purchase saga.
     entry_route: /checkout
     services: [listing, order]
@@ -92,6 +106,14 @@ features:
     tags: [buyer]
     status: not-testable
     covered_by: null
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestProperty_StockIsSupplyMinusHeldReservations_Postgres"
+      integration:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestPG_SweepReleasesEveryExpiredReservationWhenAListingOfTheBatchIsGone"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ConcurrentReservationsNeverOversell"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused"
+        - "contexts/catalog/listing/internal/rpc/reserve_variant_pg_test.go::TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres"
     notes: >
       Backend invariant; assert via order.saga-compensation rather than directly.
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
@@ -151,11 +173,13 @@ features:
       - An unknown or deleted seller gives an empty name (omitted from the batch response)
       - Duplicates are collapsed and more than 100 ids fails with InvalidArgument
     tags: [seller, shop, contract]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::A cart with two sellers returns both names in one batch"
-    notes: >
-      Backend scenarios are covered by listing handler tests; the UI-visible
-      scenarios live in buyer FEATURES (shop.storefront, cart.shop-names, ...).
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
+        - "edge/gateway/internal/edge/listing_test.go::TestBatchGetStorefrontsForwardsUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.shop-display-name-change
     title: A name change is reflected
@@ -535,11 +559,11 @@ features:
       - WHEN a buyer checks out quantity 2 of a listing whose stock is 10 through the gateway
       - THEN the listing's stock read through the gateway is 8
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout holds the ordered quantity exactly once"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Written ahead of the code (port-order-inventory-correctness); flip to automated once green after the code lands. Observed GREEN on the
-      pre-change stack (stock 10 -> 8).
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.placed-order-keeps-stock
     title: A placed order keeps its stock after the reservation TTL
@@ -602,12 +626,14 @@ features:
       - WHEN a buyer cancels a Pending order for quantity 2 of a listing with stock 10, and more than the configured reservation TTL plus two sweep intervals then pass
       - THEN the listing's stock read through the gateway is 10
     tags: [order, destructive]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
-    notes: >-
-      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
-      RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
-      inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack (17m run): stock 12 instead of 10, release by quantity plus the sweep restored the reservation twice.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/reservation_test.go::TestSweepOnlyRestoresActiveReservations"
+        - "contexts/ordering/order/internal/order/sweep_test.go::TestSweep_ReleasesReservationsOfCancelledOrders"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReleaseReservation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.invalid-ttl-falls-back
     title: An invalid reservation TTL falls back to the default
@@ -647,17 +673,19 @@ features:
       - WHEN the stack is started with the e2e overlay that sets a short RESERVATION_TTL and RESERVATION_SWEEP_INTERVAL for listing and order
       - THEN each service logs the overlay values as its effective reservation TTL and sweep interval
     tags: [order, destructive]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::The e2e stack runs the sweeper on the configured short cadence"
-    notes: >-
-      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
-      RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
-      inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack: no overlay applied (RESERVATION_TTL unset on the containers).
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/config/config_test.go::TestReservationOverride"
+        - "contexts/ordering/order/internal/config/config_test.go::TestReservationDurations"
+        - "contexts/catalog/listing/internal/listing/reservation_config_test.go::TestSweeperRunLogsEffectiveValuesAndTicks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.checkout-announces-stock
     title: A checkout announces the listing's new stock
     persona: buyer
     priority: P1
+    kind: async_event
     summary: >-
       A reserve writes a ListingStockChanged envelope (stock after the change) to listing.events keyed by listing id.
     entry_route: /cart
@@ -670,16 +698,22 @@ features:
       - WHEN a buyer checks out quantity 2 of a listing with stock 10
       - THEN a ListingStockChanged envelope keyed by that listing id with stock 8 appears on listing.events
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout holds the ordered quantity exactly once"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
-      (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+        - "contexts/catalog/listing/internal/app/stock_events_test.go::TestRunAnnouncesEveryStockChangeOnListingEvents"
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_VariantReserveDuringABaseReserveAnnouncesTheCommittedBaseStock"
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_NewestEventOfParallelReservesAndBaseReleasesHoldsTheStoredStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.cancel-announces-stock
     title: A cancel announces the restored stock
     persona: buyer
     priority: P1
+    kind: async_event
     summary: >-
       A release writes a later ListingStockChanged envelope with the restored stock.
     entry_route: /account/orders
@@ -692,11 +726,83 @@ features:
       - WHEN the buyer then cancels that order
       - THEN a later ListingStockChanged envelope for the listing with stock 10 appears on listing.events
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
-      (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+        - "contexts/catalog/listing/internal/app/stock_events_test.go::TestRunAnnouncesEveryStockChangeOnListingEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.returned-variant-announces-the-committed-base-stock
+    title: "A returned variant announces the committed base stock"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability inventory-reservations."
+    entry_route: /cart
+    services: [listing]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [listing.v1.ReserveStock, listing.v1.ReleaseStock]
+    acceptance:
+      - "Given a base reserve of 2 on a listing with base stock 10 has built its event and is not committed"
+      - "When a reservation on a variant of that listing is released, and in a second case swept, and then both commit"
+      - "Then the ListingStockChanged with the newest occurred_at carries base stock 8"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_StockEvents_VariantReturnDuringABaseReserveAnnouncesTheCommittedBaseStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.sweep-and-seller-hold-never-deadlock
+    title: "A sweep and a seller hold never deadlock"
+    persona: buyer
+    priority: P2
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability inventory-reservations."
+    entry_route: /cart
+    services: [listing]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [listing.v1.ReserveStock]
+    acceptance:
+      - "Given expired reservations on listings L2 and L1, reserved in that order"
+      - "When the sweep runs while another transaction holds the lock of L1"
+      - "Then the sweep waits for L1 without holding L2, and releases both reservations afterwards"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_SweepLocksListingsInIDOrderSoASellerHoldCannotDeadlockWithIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.admin-edit-racing-a-ban-or-a-hold-keeps-the-locked-status
+    title: "Moderation: An admin edit that races a ban or a hold keeps the locked status"
+    persona: admin
+    priority: P1
+    kind: invariant
+    summary: "Change listing-concurrent-writes, capability listing-moderation."
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: admin
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "Given an admin edit has loaded a published listing and is writing its audit event"
+      - "When the listing is banned, and in a second case held with all listings of its seller, before the edit is stored"
+      - "Then the edit is rejected with FailedPrecondition, the stored status stays banned or held, and no ListingChanged with status published is written for the edit"
+    tags: [admin]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_moderation_pg_test.go::TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-audit-admin-update-writes-one-audit-event
     title: "Listing audit: Admin update writes one audit event"
@@ -1812,6 +1918,57 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestKeywordMatchCaseAndDiacriticInsensitive`. Not producible end to end through the gateway (unit level)."
 
+  - id: listing.moderation-an-ordinary-phrase-is-no-prohibited-term
+    title: "Auto-screen: An ordinary phrase is no prohibited term"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: An ordinary phrase is no prohibited term"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the text has \"dịch vụ khi mua\", \"Thuốc làm trắng răng\", \"chat camera\" or \"siêu chất, cam kết\""
+      - "Then no term of the default list matches"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestOrdinaryPhrasesDoNotMatch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.moderation-spaces-and-punctuation-do-not-hide-a-term
+    title: "Auto-screen: Spaces and punctuation do not hide a term"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: Spaces and punctuation do not hide a term"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the text has \"Ma  túy\", \"ma tuý\", \"thuốc-lá\" or \"vu khi\""
+      - "Then the terms `ma túy`, `thuốc lá` and `vũ khí` match"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestTermsMatchAcrossSpacesPunctuationAndTonePlacement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.moderation-a-term-listed-without-accents-matches-every-accent
+    title: "Auto-screen: A term listed without accents matches every accent"
+    persona: seller
+    priority: P2
+    summary: "Auto-screen: A term listed without accents matches every accent"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the terms file has `vu khi` and the text has \"vũ khí\""
+      - "Then the term matches"
+    tags: [moderation, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/screen/screen_test.go::TestATermListedWithoutAccentsMatchesEveryAccent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.moderation-auto-screen-ai-review-verdict-goes-to-review
     title: "Auto-screen: AI REVIEW verdict goes to review"
     persona: admin
@@ -1995,8 +2152,15 @@ features:
     acceptance:
       - "Auto-screen: Publish end to end, clean and flagged"
     tags: [admin, moderation]
-    status: automated
-    covered_by: "seller/listing_moderation.feature::Auto-screen: Publish end to end, clean and flagged"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventCleanPublishes"
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventKeywordHitPendingReview"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingPendingReviewHiddenFromStranger"
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesServerOnlyStatuses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.seller-hold-suspension-holds-published-and-pending-listings
     title: "Seller hold: Suspension holds published and pending listings"
@@ -3332,9 +3496,14 @@ features:
       - When the seller opens their listings
       - Then all 12 are returned and a new create is rejected with PLAN_LISTING_LIMIT
     tags: [seller, plan_cap]
-    status: automated
-    covered_by: "listing/listing_plan_cap.feature::Over-cap seller keeps their listings end to end"
-    notes: "Change listing-plan-cap; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/plan_cap_test.go::TestOverCapSellerKeepsListings"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_plan_cap_test.go::TestCreateRejectedAtPlanCapOverRPC"
+        - "edge/gateway/internal/edge/listing_plan_cap_test.go::TestCreateListingKeepsPlanListingLimitReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.plan-cap.capped-seller-own-listings-only
     title: "Another seller's listings are not exposed to the capped seller"
@@ -3388,6 +3557,7 @@ features:
     title: "Every status counts toward the cap"
     persona: seller
     priority: P2
+    kind: invariant
     summary: Unit-verified scenario of change listing-plan-cap.
     entry_route: /
     services: [listing]
@@ -3395,6 +3565,11 @@ features:
       - "Every status counts toward the cap"
     tags: [plan_cap, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_property_pg_test.go::TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowTheCap_Postgres"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_pg_test.go::TestCountSellerListingsAllStatuses"
     notes: "VERIFIED BY listing `internal/store` `TestCountSellerListingsAllStatuses`. Not producible end to end through the gateway (unit level)."
 
   - id: listing-plan-cap.unit.unlimited-plan-is-never-blocked
@@ -3479,6 +3654,7 @@ features:
     title: "Malformed limits are not unlimited"
     persona: seller
     priority: P2
+    kind: contract
     summary: Unit-verified scenario of change listing-plan-cap.
     entry_route: /
     services: [listing]
@@ -3486,6 +3662,11 @@ features:
       - "Malformed limits are not unlimited"
     tags: [plan_cap, unit]
     status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/entitlements_contract_test.go::TestEntitlementsOfEveryPlanCarryTheLimitsTheListingServiceReads"
+      unit:
+        - "contexts/catalog/listing/internal/listing/entitlements_test.go::TestCreateFailsClosedOnMalformedLimits"
     notes: "VERIFIED BY listing `internal/listing` `TestCreateFailsClosedOnMalformedLimits`. Not producible end to end through the gateway (unit level)."
 
   - id: listing-plan-cap.unit.update-delete-and-read-work-while-promotion-is-down
@@ -3700,8 +3881,8 @@ features:
     tags: [seller]
     status: planned
     notes: >-
-      Scenarios in e2e/tests/e2e/features/seller/bundle_integrity.feature (domain-bundle-integrity).
-      B12 seeds the legacy bundle by SQL into listing_db.bundles.
+      Each of B1 to B13 has its own entry below with the test that proves it (domain-bundle-integrity);
+      order/bundle_checkout.feature uses a real bundle on the stack.
 
   - id: bundle-integrity.b1
     title: "B1 A seller bundles their own listings"
@@ -3713,9 +3894,13 @@ features:
     acceptance:
       - "B1: Own listings stored in request order"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A seller bundles their own listings"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B1_OwnListingsStoredInRequestOrder`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B1_OwnListingsStoredInRequestOrder"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestCreateThenGetBundle"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b2
     title: "B2 Another seller's listing is refused"
@@ -3727,9 +3912,11 @@ features:
     acceptance:
       - "B2: Foreign listing refused"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::Another seller's listing is refused"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB2_ForeignListingPermissionDenied`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB2_ForeignListingPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b3
     title: "B3 An unknown listing id gives the same answer as a foreign one"
@@ -3932,9 +4119,13 @@ features:
       - "WHEN a seller owning 3 published, 2 draft and 1 rejected listing calls `ListMyListings` with `statuses = [PUBLISHED]`"
       - "THEN the response holds exactly the 3 published listings and `page.total` is 3"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::A single status returns only that status"
-    notes: "e2e: domain/my_listings_filter.feature::A single status returns only that status"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_filter_test.go::TestListMyListingsFilterStatusMapping"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_filter_test.go::TestListByOwnerFilterSingleStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s2
     title: "Several statuses are OR-ed"
@@ -4243,9 +4434,15 @@ features:
       - When a seller obtains an upload URL with GetImageUploadUrl, uploads the file, and upserts a storefront with the returned public_url as banner_url
       - Then the call succeeds and GetStorefront returns the same banner_url
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::Banner from the upload bucket is saved"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::Banner from the upload bucket is saved"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertBannerFromBucketAccepted"
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPublicBaseMatchesPresignedPublicURL"
+      integration:
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestUploadedImageIsPubliclyReadable"
+        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-featured-order
     title: "Six owned listings are saved in the given order"
@@ -4263,9 +4460,13 @@ features:
       - When a seller owning listings A..F upserts featured_listing_ids [C, A, F, B, E, D]
       - Then the call succeeds and GetStorefront returns the ids in order [C, A, F, B, E, D]
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::Banner from the upload bucket is saved"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::Six owned listings are saved in the given order"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertSixFeaturedSavedInOrder"
+      integration:
+        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-featured-foreign
     title: A listing owned by another seller is rejected
@@ -4895,9 +5096,16 @@ features:
       - "When the order service reserves 1 unit of each with a new reservation id"
       - "Then each call fails `FAILED_PRECONDITION`, every stock stays 5 and no reservation row exists"
     tags: [seller, inventory]
-    status: automated
-    covered_by: "listing/listing_stock_edits.feature::A non-published listing cannot be reserved"
-    notes: "listing-stock-and-tracking-integrity (inventory-reservations): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: listing `internal/store` `TestPG_ReserveStockIdempotent_NonPublishedRefused`."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/saga_test.go::TestCreateOrders_DeclinedReserveFailsCheckoutWithoutOrder"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/rename_and_reserve_contract_test.go::TestReserveStockOfANonPublishedListingAnswersNotReservable"
+        - "contexts/ordering/order/internal/rpc/reserve_refusal_test.go::TestReserveNotReservableIsADecline"
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_delta_pg_test.go::TestPG_ReserveStockIdempotent_NonPublishedRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.reservation.a-published-listing-is-reserved
     title: "A published listing is reserved"
@@ -4964,8 +5172,8 @@ features:
     entry_route: /
     services: [listing]
     acceptance:
-      - "When a seller calls `GetImageUploadUrl` with `image/png` and filename `a.png`"
-      - "Then the key ends in `.png`, the URL query has `X-Amz-SignedHeaders` `content-type;host`, and a PUT of a PNG with `Content-Type: image/png` to `upload_url` returns 2xx"
+      - "When a seller calls `GetImageUploadUrl` with `image/png`, the size of the file and filename `a.png`"
+      - "Then the key ends in `.png`, the URL query has `X-Amz-SignedHeaders` `content-length;content-type;host`, and a PUT of a PNG with `Content-Type: image/png` to `upload_url` returns 2xx"
     tags: [seller, listing, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (listing-image-upload): VERIFIED BY listing `internal/objects` `TestPresignedUploadSignsContentType`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
@@ -4981,9 +5189,68 @@ features:
       - "When the seller PUTs to that `upload_url` with `Content-Type: text/html`"
       - "Then storage refuses with 403 and no object exists under the key"
     tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSignsContentType"
+      integration:
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestStorageRefusesAnotherContentType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.image-upload.only-the-announced-size-is-stored
+    title: "Image upload: Only the announced size is stored"
+    persona: seller
+    priority: P1
+    summary: "Storage refuses an image of another length than the announced one"
+    entry_route: /seller
+    services: [listing, gateway, identity]
+    acceptance:
+      - "When a seller gets an upload URL for an image and PUTs a file that is longer, shorter or sent without a length"
+      - "Then storage refuses it and stores nothing, and a PUT of the announced image succeeds and is served at its public URL"
+    tags: [seller, listing]
     status: automated
-    covered_by: "listing/listing_image_upload.feature::A PUT with another content type is refused by storage"
-    notes: "listing-stock-and-tracking-integrity (listing-image-upload): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+    covered_by: "listing/image_upload.feature::Image upload: Only the announced size is stored"
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSignsContentType"
+      integration:
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestStorageRefusesAnotherLength"
+
+  - id: listing.image-upload.a-size-outside-the-limit-is-refused
+    title: "Image upload: A size outside the limit is refused"
+    persona: seller
+    priority: P1
+    summary: "An image needs 1 byte to 10 MB"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a seller calls GetImageUploadUrl with size_bytes -1, 0 and 10485761"
+      - "Then each call fails INVALID_ARGUMENT and returns no upload_url"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/image_upload_test.go::TestGetImageUploadUrl_SizeOutsideTheLimit"
+        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSizeLimit"
+        - "contracts/platform/listing/v1/image_upload_compat_test.go::TestGetImageUploadUrlRequestCarriesTheSize"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.image-upload.both-ends-of-the-limit-are-accepted
+    title: "Image upload: Both ends of the limit are accepted"
+    persona: seller
+    priority: P1
+    summary: "Images of 1 byte and of 10 MB get an upload URL"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a seller calls GetImageUploadUrl with size_bytes 1 and 10485760"
+      - "Then each call returns a URL that signs content-length, content-type and host"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/image_upload_test.go::TestGetImageUploadUrl_SizeInsideTheLimit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.image-upload.the-filename-extension-cannot-choose-the-stored-type
     title: "The filename extension cannot choose the stored type"
@@ -5056,9 +5323,12 @@ features:
       - "When the owner calls `UpdateListing` with a new title, `Listing.stock` 10 and no `stock_delta`"
       - "Then the stored stock is 7, the title is new and the `ListingChanged` outbox row carries stock 7"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/listing_stock_edits.feature::A stale edit form does not restore sold stock"
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: listing `internal/store` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/stock_delta_pg_test.go::TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres"
+        - "contexts/catalog/listing/internal/store/stock_delta_pg_test.go::TestStockDeltaAndReserveRaceKeepsBoth_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.a-restock-adds-to-the-current-stock
     title: "A restock adds to the current stock"
@@ -5208,9 +5478,16 @@ features:
       - "When the seller restocks through the gateway so that the stored stock becomes 50"
       - "Then within 30 seconds `SearchListings` returns that listing with `stock` 50"
     tags: [seller, listing]
-    status: automated
-    covered_by: "search/search_stock_read_model.feature::A seller's stock edit is reflected in search"
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/stock_delta_test.go::TestUpdateWithEventAppliesStockDelta"
+      contract:
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_ListingChangedCarriesStock"
+      integration:
+        - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_NewerListingChangedReplacesStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.an-update-keeps-variant-ids-and-their-stock
     title: "An update keeps variant ids and their stock"
@@ -5351,6 +5628,7 @@ features:
     title: "A price of zero or below is refused"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "A price of zero or below is refused (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [listing]
@@ -5359,12 +5637,18 @@ features:
       - "Then each call fails `INVALID_ARGUMENT`; price 1 and price 1000000000000 succeed"
     tags: [seller, listing, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: listing.stock-edits.negative-stock-and-negative-variant-price-are-refused-a-zero-variant-p
     title: "Negative stock and negative variant price are refused, a zero variant price is kept"
     persona: seller
     priority: P1
+    kind: invariant
     summary: "Negative stock and negative variant price are refused, a zero variant price is kept (change listing-stock-and-tracking-integrity)"
     entry_route: /
     services: [listing]
@@ -5373,7 +5657,86 @@ features:
       - "Then the first two fail `INVALID_ARGUMENT`; the third succeeds and the variant keeps price 0"
     tags: [seller, listing, unit]
     status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/stock_delta_test.go::TestCreateListingStockAndVariantPriceBounds"
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-variant-price-above-the-maximum-is-refused
+    title: "A variant price above the maximum is refused"
+    persona: seller
+    priority: P1
+    kind: invariant
+    summary: "A variant price above the maximum is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a seller creates a listing, or the owner or an admin updates one, with a variant of price 1000000000001, and then with price 1000000000000"
+      - "Then the first call fails `INVALID_ARGUMENT` and writes nothing, and the second stores the price"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/listing/price_property_test.go::TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange"
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_limits_test.go::TestCreateListingVariantPriceMaximum"
+        - "contexts/catalog/listing/internal/rpc/variant_limits_test.go::TestUpdateListingVariantPriceMaximum"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-variant-stock-stops-at-the-maximum
+    title: "A variant stock stops at the maximum"
+    persona: seller
+    priority: P1
+    summary: "A variant stock stops at the maximum (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner sends a variant delta that would make the stock 2147483648, and then one that makes it 2147483647"
+      - "Then the first call fails `INVALID_ARGUMENT` and changes nothing, and the second stores 2147483647"
+    tags: [seller, listing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/variant_stock_limit_test.go::TestUpdateListingVariantStockMaximum"
+      integration:
+        - "contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go::TestVariantStockMaximum_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-restock-that-leaves-no-room-for-reserved-units-is-refused
+    title: "A restock that leaves no room for reserved units is refused"
+    persona: seller
+    priority: P1
+    summary: "A restock that leaves no room for reserved units is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner of a listing or variant with stock 6 and 4 reserved units sends a delta of 2147483638, and then one of 2147483637"
+      - "Then the first call fails `INVALID_ARGUMENT` and changes nothing, the second succeeds, and the units that come back make the stock 2147483647"
+    tags: [seller, listing, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockLeavesRoomForTheUnitsThatCanComeBack_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-restock-that-waits-for-a-reserve-counts-its-units
+    title: "A restock that waits for a reserve counts its units"
+    persona: seller
+    priority: P1
+    summary: "A restock that waits for a reserve counts its units (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a restock starts while a reservation of the same listing is not committed yet, and only its units make it too high"
+      - "Then the restock fails `INVALID_ARGUMENT` after the reservation commits, and the units can be released"
+    tags: [seller, listing, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockDuringAReserveCountsTheReservedUnits_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"

@@ -35,14 +35,17 @@ refused with `UNAUTHENTICATED` before any arm is evaluated, and SHALL export no 
 #### Scenario: Flipt down runs control
 - **WHEN** the Flipt endpoint is unavailable
 - **THEN** the RPC SHALL answer with status OK
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_flipt_down_service_answers_ok_with_control`; `contexts/ai/ai/tests/unit/bootstrap/test_assistant_wiring.py` `test_llm_backend_wires_guard_arms_and_tracker_into_the_assistant`
 
 #### Scenario: Flipt down records control
 - **WHEN** the Flipt endpoint is unavailable
 - **THEN** `arm` SHALL be `control`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_flipt_down_service_answers_ok_with_control`; `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_rpc_reply_key_joins_the_exported_trace`
 
 #### Scenario: Flipt down marks the arm unassigned
 - **WHEN** the Flipt endpoint is unavailable
 - **THEN** `arm_status` SHALL be `unassigned`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_flipt_down_service_answers_ok_with_control`
 
 #### Scenario: A direct call without a principal is refused
 - **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
@@ -71,10 +74,12 @@ attachment, run control values and set `arm_status` to `unassigned`.
 #### Scenario: A model target override reaches the model
 - **WHEN** the buyer's variant attachment is `{"model_target":"openai:fake-b"}`
 - **THEN** the model call SHALL be made with target `openai:fake-b`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_flipt_recorded.py` `test_recorded_flipt_evaluation_response_is_parsed`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_service_with_model_target_arm_reaches_the_llm_end_to_end`; `contexts/ai/ai/tests/unit/modules/test_llm_runtime.py` `test_ainvoke_target_override_calls_only_that_target`
 
 #### Scenario: A model target override is recorded
 - **WHEN** the buyer's variant attachment is `{"model_target":"openai:fake-b"}`
 - **THEN** `arm_overrides` SHALL list `model_target`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_service_with_model_target_arm_reaches_the_llm_end_to_end`
 
 #### Scenario: A prompt version override selects that prompt
 - **WHEN** the variant attachment is `{"prompt_version":3}` and Langfuse is enabled
@@ -120,3 +125,14 @@ attachment, run control values and set `arm_status` to `unassigned`.
 - **WHEN** the variant has no attachment
 - **THEN** the control prompt, model, guard config and retrieval SHALL apply
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_no_override_sends_no_target_or_version_to_the_llm_control_values`
+
+### Requirement: A guard override names known features only
+
+A `guard_config` in a variant attachment SHALL hold only the features `price`, `stock`, `returns`, `cod` and `general`. Any other
+key SHALL reject the whole attachment, like a value out of range.
+
+#### Scenario: An unknown guard feature is marked unassigned
+
+- **WHEN** the attachment is `{"guard_config":{"return":{"mode":"flag","safe_answer":"x"}}}`
+- **THEN** the attachment is rejected, the response follows control values and `arm_status` is `unassigned`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_out_of_range_or_invalid_attachment_is_ignored_whole_unassigned`

@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -59,7 +60,7 @@ describe("PayoutsView list", () => {
     for (const text of [
       "seller-1",
       "₫100.000",
-      "VCB",
+      "Vietcombank",
       "NGUYEN VAN A",
       "******6789",
       "2026-12-02 00:30",
@@ -70,6 +71,17 @@ describe("PayoutsView list", () => {
     expect(within(second).getByText("TRAN THI B")).toBeInTheDocument();
     expect(within(second).getByText("-₫50.000")).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("0123456789");
+  });
+
+  it("names the bank in the list and in the transfer dialog", () => {
+    show([row({ bankCode: "CTG" }), row({ id: "p2", bankCode: "vietcom" })]);
+    const [, known, unknown] = screen.getAllByRole("row");
+    expect(known).toHaveTextContent("VietinBank");
+    expect(unknown).toHaveTextContent("Ngân hàng không xác định (vietcom)");
+    fireEvent.click(
+      within(known as HTMLElement).getByRole("button", { name: /Hoàn tất/ }),
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("VietinBank");
   });
 
   it("filters by status and links the next page without bank details", () => {
@@ -233,4 +245,17 @@ describe("PayoutsView reject", () => {
     expect(rejectPayoutAction).toHaveBeenCalledWith("p1", "Sai số tài khoản");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+describe("PayoutsView accessibility", () => {
+  it.each(["Hoàn tất", "Từ chối"])(
+    "the queue and the dialog of %s have no axe violations",
+    async (action) => {
+      show([row()], { nextCursor: "c1" });
+      expect(await violations(document.body)).toEqual([]);
+      press(action);
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(await violations(document.body)).toEqual([]);
+    },
+  );
 });

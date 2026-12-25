@@ -176,9 +176,17 @@ features:
       - When the dataset is built and the recsys ALS job runs on it
       - Then the model the job registered records als_interactions, version 1, the dataset's as_of and the file SHA-256 from its manifest
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "featurestore/governed_datasets.feature::A trained model names its dataset"
-    notes: "featurestore-datasets: featurestore/governed_datasets.feature::A trained model names its dataset"
+    kind: ml_pipeline
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_manifest_sha_matches_file"
+        - "contexts/ai/recsys/tests/test_dataset.py::test_lineage_is_copied_from_the_manifest"
+      contract:
+        - "contexts/ai/recsys/tests/test_featurestore_dataset_contract.py::test_resolves_the_featurestore_golden"
+      integration:
+        - "contexts/ai/recsys/tests/test_pipeline_eval_registry.py::test_pipeline_evaluates_and_promotes_initial_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.dataset-required
     title: "Recsys refuses to train without a dataset"
@@ -651,6 +659,13 @@ features:
       - "Redelivered and stale events change nothing (unit-verified)"
     tags: [recsys, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_nearline.py::test_a_redelivered_event_is_applied_once"
+        - "contexts/ai/recsys/tests/test_nearline.py::test_events_older_than_the_window_are_ignored"
+        - "contexts/ai/recsys/tests/test_nearline_faults.py::test_an_event_cut_by_a_redis_failure_is_applied_once_by_its_redelivery"
+      integration:
+        - "contexts/ai/recsys/tests/test_consumers_real_broker.py::test_a_restarted_nearline_consumer_applies_the_records_the_crash_left"
     notes: "add-recsys-nearline-signals: VERIFIED BY contexts/ai/recsys/tests/test_nearline.py. Not verifiable end to end: the gateway stamps every event's id and time, so no public-edge call can redeliver an envelope or produce an old one."
 
   - id: recsys.mlr-nearline-undecodable
@@ -1009,6 +1024,7 @@ features:
     tests:
       unit:
         - "contexts/ai/recsys/tests/test_ranker_contract.py::test_the_list_is_the_item_popularity_features_in_registry_order_then_price"
+        - "contexts/ai/recsys/tests/test_ranker_contract.py::test_the_list_matches_ais"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-ctr-source
@@ -1159,8 +1175,18 @@ features:
       - "When a signed-in buyer with no granted events calls Recommend for the home feed through the gateway"
       - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
     tags: [recsys, recommendations, consent]
-    status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Buyer without personalisation consent gets a home feed answer"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_response_maps_items_rank_model_version_and_request_id"
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_service_unavailable_maps_to_unavailable"
+      integration:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_denied_buyer_has_no_interaction_rows"
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_retrieval_that_finds_nothing_falls_to_the_popular_list"
+        - "contexts/ai/recsys/tests/test_nearline_consent.py::test_denied_event_changes_no_per_user_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.nearline-denied-no-key
     title: "Denied event changes no per-user key"
@@ -1215,8 +1241,16 @@ features:
       - "When a visitor who refused personalisation views listings and an export runs"
       - "Then the Parquet contains consent_personalization, consent_version, item_list_id, position, session_source, session_medium and session_campaign, and the visitor's rows say personalisation was refused"
     tags: [recsys, analytics, batch, consent]
-    status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Exported file has consent and context columns"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied"
+        - "contexts/analytics/analytics/internal/events/tracking_test.go::TestConsentAndClientIdArePersisted"
+      integration:
+        - "contexts/analytics/analytics/internal/export/export_test.go::TestExport_ExportedFileHasConsentAndContextColumns"
+        - "contexts/analytics/analytics/internal/export/consent_contract_test.go::TestExport_RefusedPersonalisationIsExportedAsDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rcc-granted-event-is-applied
     title: "Granted event is applied"
@@ -1600,7 +1634,7 @@ features:
       - "Then the metrics are not compared, the version is judged on the policy floors only and its `gate.reason` is `eval_protocol changed: leave-last-new-item-v0 -> leave-last-new-item-v1`"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_protocol_change_floors_only. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/trained_recs_local.feature::Metrics from another evaluation protocol are not compared."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_protocol_change_floors_only. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-07-three-models-become-promotable-and-ride-one-generation
     title: "RAT-07 Three models become promotable and ride one generation"
@@ -2076,9 +2110,14 @@ features:
       - "When a full run completes on a dataset whose user keys are `u-0001` ... `u-0050`"
       - "Then a scan of every param, metric, tag (system tags and run name included) and the contents of every artifact file of the run's MLflow runs finds none of those keys, and no artifact named like user factors exists"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id. Scenario id RAT-25; green against the implementation."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_registry_privacy.py::test_full_run_leaves_no_user_key_in_registry_or_log"
+      unit:
+        - "contexts/ai/recsys/tests/test_registry_client.py::test_user_keyed_payload_refused"
+        - "contexts/ai/recsys/tests/test_registry_client.py::test_als_artifact_is_item_factors_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario. The full run needs Java and is in make test-host."
 
   - id: recsys.rat-49-the-pii-scan-detects-a-planted-key
     title: "RAT-49 The PII scan detects a planted key"
@@ -2093,9 +2132,11 @@ features:
       - "When the scan runs against a run in which the key `u-0001` was deliberately logged as a param and as artifact text"
       - "Then the scan reports both hits (negative control: the scan can fail)"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-49 The PII scan detects a planted key. Scenario id RAT-49; green against the implementation."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_registry_privacy.py::test_the_scan_finds_a_planted_user_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-26-the-adapter-rejects-a-payload-keyed-by-user-id
     title: "RAT-26 The adapter rejects a payload keyed by user id"
@@ -2239,7 +2280,7 @@ features:
       - "Then the champion has no `lineage.eval_protocol`, the candidate is judged on the floors only, and the `gate.reason` starts `eval_protocol changed:`"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_migrate_registry.py::test_seed_without_protocol_floors_first_run. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/trained_recs_local.feature::Metrics from another evaluation protocol are not compared."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_migrate_registry.py::test_seed_without_protocol_floors_first_run. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-53-seeding-a-model-that-already-has-versions-is-refused-and-ski
     title: "RAT-53 Seeding a model that already has versions is refused and skipped"
@@ -2767,9 +2808,18 @@ features:
       - "When a generation is published with a published listing `P` and a banned listing `B`, both similar to the cart context listing, and `Recommend` for `cart_cross_sell` is called through the gateway"
       - "Then the response contains `P` and does not contain `B`"
     tags: [recsys, recommendations, integration]
-    status: automated
-    covered_by: recommendations/candidate_attributes.feature::Contract is visible end to end
-    notes: "recsys-candidate-attributes: recommendations/candidate_attributes.feature. BLOCKED: gateway-entry assertions need recsys-cart-cross-sell merged (placement cart_cross_sell and context_listing_ids)."
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/recsys/tests/test_published_generation_golden.py::test_the_published_generation_equals_the_golden_that_ai_reads"
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_published_generation.py::test_published_payload_fixture_is_read_as_written"
+        - "contexts/ai/recsys/tests/test_candidate_attributes.py::test_point_payload_carries_attributes"
+        - "contexts/ai/recsys/tests/test_candidate_attributes.py::test_non_published_status_is_not_visible"
+        - "contexts/ai/ai/tests/unit/test_candidate_attributes.py::test_adapters_read_the_attribute_keys_from_qdrant"
+      unit:
+        - "contexts/ai/ai/tests/unit/test_filter.py::test_hidden_listings_never_appear_on_any_shipped_placement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.cattr-payload-without-visible-is-not-eligible
     title: "Payload without visible is not eligible"
@@ -3032,9 +3082,15 @@ features:
       - "When a `UserErased` for U arrives while Redis holds U's keys under two generations, the legacy key and both nearline keys, and Qdrant holds U's vector in the serving user collection"
       - "Then within 60 s zero Redis keys and zero Qdrant points contain U's id, and V's keys and points are unchanged"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure_stores.feature::AUE-19 Recommendation and nearline keys are removed"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue19_recommendation_and_nearline_keys_are_removed)."
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_erasure.py::test_aue19_user_keys_and_points_removed_and_other_user_untouched"
+        - "contexts/ai/recsys/tests/test_erasure.py::test_aue19_prefix_sharing_id_is_not_deleted"
+      integration:
+        - "contexts/ai/recsys/tests/test_erasure_stores.py::test_erasing_a_user_leaves_every_other_user_in_the_real_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.aue-20-redis-or-qdrant-failure-exits-without-commit
     title: "AUE-20 Redis or Qdrant failure exits without commit"
@@ -3048,6 +3104,11 @@ features:
       - "Then the process exits non-zero with the offset uncommitted and the restart replays the event to completion"
     tags: [user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_erasure.py::test_aue20_redis_failure_exits_without_commit_and_restart_replays"
+      integration:
+        - "contexts/ai/recsys/tests/test_consumers_real_broker.py::test_a_restarted_erasure_consumer_replays_only_the_unhandled_records"
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/recsys/tests/test_erasure.py test_aue20_redis_failure_exits_without_commit_and_restart_replays. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
 
   - id: recsys.aue-21-redelivery-and-missing-keys-are-no-ops
@@ -3097,6 +3158,143 @@ features:
     tags: [user-erasure, unit]
     status: not-testable
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/recsys/tests/test_erasure.py test_aue23_logs_carry_no_raw_id_and_report_counts. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
+
+  - id: recsys.user-erasure.late-tracking-event
+    title: "AUE-52 A late tracking event of an erased user writes nothing"
+    persona: buyer
+    priority: P1
+    summary: "AUE-52 A late tracking event of an erased user writes nothing (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a consented tracking event of a user arrives after the `UserErased` of that user"
+      - "Then no Redis key is written, the offset is committed, the counter `erased_user` is 1 and the log contains neither the user id nor its hash"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_a_late_event_of_an_erased_user_writes_nothing_and_is_committed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.other-users-in-the-batch
+    title: "AUE-53 Events of other users in the same batch are applied"
+    persona: buyer
+    priority: P1
+    summary: "AUE-53 Events of other users in the same batch are applied (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the event of an erased user stands between two events of another user"
+      - "Then both events of the other user are applied"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_events_of_other_users_in_the_same_batch_are_applied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.erasure-during-write
+    title: "AUE-54 An erasure during the write of an event wins"
+    persona: buyer
+    priority: P1
+    summary: "AUE-54 An erasure during the write of an event wins (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the erasure runs between the look-up and the write of an event of the same user"
+      - "Then after both, Redis holds only `recs:erased_users`"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_an_erasure_during_the_write_of_an_event_wins_on_a_real_redis"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.remembered-by-keyed-hash
+    title: "AUE-55 An erased user is remembered by a keyed hash only"
+    persona: buyer
+    priority: P1
+    summary: "AUE-55 An erased user is remembered by a keyed hash only (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a user is erased three times, or Redis fails while the keys are deleted"
+      - "Then `recs:erased_users` holds one member, the HMAC of the id, and has no TTL"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_an_erased_user_is_remembered_once_by_keyed_hash_without_expiry"
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_user_is_remembered_before_the_keys_are_deleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.key-is-required
+    title: "AUE-56 The key of the hash is required"
+    persona: buyer
+    priority: P1
+    summary: "AUE-56 The key of the hash is required (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a consumer starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod"
+      - "Then it stops with an error that names the variable"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_secret_is_never_empty_and_never_the_local_value_in_a_strict_env"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.session-state-without-a-session
+    title: "AUE-57 Session state without a session id is removed"
+    persona: buyer
+    priority: P1
+    summary: "AUE-57 Session state without a session id is removed (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When tracking events without a session id were applied for U and for a user whose id starts with the id of U, and a `UserErased` for U arrives"
+      - "Then `recs:nearline:session:<U>:items` no longer exists and the keys of the other user are unchanged"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_erasure_deletes_the_session_state_of_events_without_a_session"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.erased-before-the-switch
+    title: "AUE-58 A user erased between the read and the switch is not published"
+    persona: buyer
+    priority: P1
+    summary: "AUE-58 A user erased between the read and the switch is not published (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a user is erased after the job read its dataset: before the publish, before the lists, before the vectors or before the compatibility keys are written"
+      - "Then the generation serves with the other users, and no Redis key and no Qdrant point of the erased user exists"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_publish_erased.py::test_a_user_erased_between_the_read_and_the_switch_is_not_published"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.training-needs-the-key
+    title: "AUE-59 A training run needs the key of the hash"
+    persona: buyer
+    priority: P1
+    summary: "AUE-59 A training run needs the key of the hash (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the job starts with `ENV` prod and no `ERASURE_TOMBSTONE_SECRET`"
+      - "Then it stops with a configuration error that names the variable"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_publish_erased.py::test_a_training_run_needs_the_secret_of_the_consumers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.stale-dataset-featurestore-manifest
     title: "A manifest written by featurestore passes the age guard"

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"strings"
 
 	gomigrate "github.com/golang-migrate/migrate/v4"
@@ -16,6 +17,9 @@ import (
 // embedded "migrations" directory). databaseURL is a normal postgres:// URL.
 // Having nothing to apply is not an error.
 func Up(ctx context.Context, databaseURL string, fsys fs.FS) error {
+	if u, err := url.Parse(databaseURL); err != nil || strings.Contains(u.EscapedPath(), "@") {
+		return errors.New("database URL is malformed")
+	}
 	src, err := iofs.New(fsys, ".")
 	if err != nil {
 		return fmt.Errorf("open migrations: %w", err)

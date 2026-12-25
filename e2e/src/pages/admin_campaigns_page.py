@@ -44,7 +44,9 @@ class AdminCampaignsPage(BasePage):
 
     @property
     def dialog(self) -> Locator:
-        return self.page.get_by_role("dialog").filter(has_not_text=re.compile("Cookie preferences|Tùy chọn cookie"))
+        return self.page.get_by_role("dialog").filter(
+            has_not_text=re.compile("Cookie preferences|Tùy chọn cookie")
+        )
 
     def row_of(self, *needles: str) -> Locator:
         pattern = re.compile("|".join(re.escape(n) for n in needles))
@@ -56,12 +58,15 @@ class AdminCampaignsPage(BasePage):
         self.table.first.wait_for(state="visible", timeout=timeouts.NAVIGATION)
 
     def choose_filter(self, status: str) -> None:
-        control = self.page.get_by_test_id(f"campaign-filter-{status.lower()}")
+        wanted = status.lower()
+        control = self.page.get_by_test_id(f"campaign-filter-{wanted}")
         control.first.wait_for(state="visible", timeout=timeouts.NAVIGATION)
         self.wait_until_interactive(control.first)
         control.first.click()
         self.page.wait_for_url(
-            lambda url, s=status.lower(): (f"status={s}" in url) if s != "all" else ("status=" not in url),
+            lambda url: (
+                (f"status={wanted}" in url) if wanted != "all" else ("status=" not in url)
+            ),
             timeout=timeouts.NAVIGATION,
         )
         self.wait_loaded()
@@ -98,15 +103,6 @@ class AdminCampaignsPage(BasePage):
         box = self.field(label).first
         kind = (box.get_attribute("type") or "text").lower()
         box.fill(value_iso[:16] if kind == "datetime-local" else value_iso[:10])
-
-    def fill_create_form(
-        self, listing_id: str, price: int, stock: int, start_iso: str, end_iso: str
-    ) -> None:
-        self.field("listing").first.fill(listing_id)
-        self.field("price").first.fill(str(price))
-        self.field("stock").first.fill(str(stock))
-        self.fill_date("start", start_iso)
-        self.fill_date("end", end_iso)
 
     def submit_form(self) -> None:
         confirm = self.page.get_by_role("button", name=_REVIEW_CONFIRM)

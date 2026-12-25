@@ -38,6 +38,9 @@ func (r *InMemoryFlashHoldRepository) Reserve(_ context.Context, h store.FlashHo
 	if stored, ok := r.holds[h.ReservationID]; ok {
 		return stored, false, nil
 	}
+	if !c.CancelledAt.IsZero() {
+		return store.FlashHold{}, false, store.ErrCampaignCancelled
+	}
 	if h.Quantity > c.StockCap-c.StockSold-r.heldLocked(c.ID, now) {
 		return store.FlashHold{}, false, store.ErrFlashStockInsufficient
 	}

@@ -20,7 +20,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 
 | Service / RPC | Authorization (as implemented) |
 |---|---|
-| `VoucherService/CreateVoucher` | Principal required. Scope `PLATFORM` (and unspecified) needs `admin` and `promotion.admin`. Scope `SHOP` needs `listing.write` or `promotion.admin`; `seller_id` is forced to the caller's id. `InvalidArgument` for: `per_user_limit` outside 0..1000, no `discount_type`, a `discount_value` that is not positive (or over 100 for a percent), a negative `quota` or `min_spend`, `ends_at` not after `starts_at`. A code already in use is `AlreadyExists`. The voucher is always `VOUCHER_KIND_STANDARD` with no owner. |
+| `VoucherService/CreateVoucher` | Principal required. Scope `PLATFORM` (and unspecified) needs `admin` and `promotion.admin`. Scope `SHOP` needs `listing.write` or `promotion.admin`; `seller_id` is forced to the caller's id. `InvalidArgument` for: `per_user_limit` outside 0..1000, no `discount_type`, a `discount_value` that is not positive (or over 100 for a percent), a negative `quota`, `min_spend` or `max_discount`, `ends_at` not after `starts_at`. A code already in use is `AlreadyExists`. The voucher is always `VOUCHER_KIND_STANDARD` with no owner. |
 | `VoucherService/GetVoucher` | None (public read by code). A user-bound voucher (`owner_user_id` set) is readable only by its owner; anyone else, anonymous included, gets `NotFound`. |
 | `VoucherService/ListVouchers` | None. Filters by `seller_id` from the request (empty = platform). User-bound vouchers are never listed. |
 | `VoucherService/ListMyVouchers` | Any signed-in principal, no scope; `Unauthenticated` for anonymous. The caller's own usable vouchers (active, started, not expired, not used up), soonest expiry first, at most 50. |
@@ -111,6 +111,12 @@ and the voucher API has no erasure RPC.
 |---|---|---|---|
 | `identity.events` | `platform.identity.v1.UserErased` | `promotion.erasure` / `identity.events.promotion.dlq` | In one transaction: sets `active = false` and `deactivated_at` (first value kept) on every voucher whose `owner_user_id` is the user, deletes the user's `new_user_voucher_state` row, ends the user's seller subscription (plan FREE, status `cancelled`, `auto_renew` false, no pending plan; no refund, so the renewal sweep never charges it again) and sets every ACTIVE, PAUSED or PAUSED_BUDGET ad campaign of the user to ENDED (counters kept, unspent budget dropped). Reservations, shop vouchers and other users' rows are untouched; redelivery and a user without data are no-ops; a malformed event (undecodable, bad payload, empty `user_id`) goes to the DLQ. |
 
+The erasure also remembers the user in `promotion_erased_users`, in the same transaction and under a lock per user that
+`UserRegistered` and the referral verdicts share. A `UserRegistered`, `ReferralAttributed` or `ReferralRejected` of a remembered user stores nothing
+and issues no voucher: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
+`CreateVoucher`, `ValidateAndReserve` (for its buyer), `CreateCampaign`, `Subscribe` and `CreateAdCampaign` take the same lock and store nothing
+for a remembered user, whose access token can still be valid: they answer `NotFound` (`user not found`, as identity does).
+
 | Topic | Type (`EventEnvelope.type`) | Key | Emitted when |
 |---|---|---|---|
 | `promotion.events` (`PROMOTION_EVENTS_TOPIC`) | `platform.promotion.v1.VoucherChanged` | voucher id | `CreateVoucher` succeeds |
@@ -122,8 +128,8 @@ by the SDK outbox relay, so a Kafka outage delays publication but never fails th
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001_initial`, in
-`internal/store/migrations/` (golang-migrate, `.up.sql`/`.down.sql`) creates the whole schema:
+Own database `promotion_db` (user `promotion_svc`). Two migrations in `internal/store/migrations/`
+(golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`:
 
 | Table | Notes |
 |---|---|
@@ -138,6 +144,7 @@ Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001
 | `ad_campaigns` | `spent`, `impressions`, `clicks`, `category_id`; indexes for bid order and serving |
 | `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at` (30 minutes after issue), `clicked_at`; the verdict sweeper purges rows older than 30 days |
 | `promotion_processed_events` | consumer dedupe ledger |
+| `promotion_erased_users` | erased users: `user_hmac` (primary key, hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged |
 | `promotion_outbox` | transactional event outbox used by the relay (SDK shape) |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
@@ -188,6 +195,7 @@ Startup fails when a required key is missing or invalid.
 | `NEW_USER_VOUCHER_TTL` | `336h` | validity of an issued new-user voucher, must be > 0 |
 | `NEW_USER_VERDICT_TIMEOUT` | `30m` | wait for a referral verdict before issuing the welcome voucher |
 | `NEW_USER_VERDICT_SWEEP_INTERVAL` | `1m` | sweeper period |
+| `ERASURE_TOMBSTONE_SECRET` | local value for local/test | Required when ENV is staging or prod, never empty. Key of the HMAC under which erased users are remembered (`promotion_erased_users`). After a change the users erased before are no longer recognised. |
 | `VOUCHER_RESERVATION_TTL` | `15m` | lifetime of an unbound reserved hold for quota and per-user counting; an order-bound hold does not expire |
 
 The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, it makes
@@ -235,8 +243,8 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 
 ## Spec and verification
 
-- `FEATURES.yaml` declares 561 features: 42 `automated` (each with a `covered_by` scenario, mostly in
-  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 517 `not-testable` and 2 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
+- `FEATURES.yaml` declares 562 features: 14 `automated` (each with a `covered_by` scenario, for example in
+  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 546 `not-testable` and 2 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
 - Verify coverage with `make -C e2e features-check` and, per change,
   `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.

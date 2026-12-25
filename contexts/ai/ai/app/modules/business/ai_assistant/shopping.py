@@ -9,6 +9,7 @@ from typing import Any, Final, Protocol
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import has_phrase, strip_accents
 from app.modules.ai.llm.langfuse import LLMTraceContext
 from app.modules.ai.llm.runtime import ANSWERING_TARGET
 from app.modules.business.ai_assistant import metrics
@@ -18,14 +19,19 @@ from app.modules.business.ai_assistant.arms import (
     guard_overrides,
 )
 from app.modules.business.ai_assistant.classifier import classify_feature
-from app.modules.business.ai_assistant.grounding import ListingGrounding
+from app.modules.business.ai_assistant.grounding import (
+    MILLION,
+    THOUSAND,
+    ListingGrounding,
+    amount_in_dong,
+    join_million_amounts,
+)
 from app.modules.business.ai_assistant.guard import AnswerGuard
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
     ShoppingAssistantRequest,
     ShoppingAssistantResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
@@ -98,7 +104,27 @@ ASSISTANT_SYSTEM_PROMPT: Final = (
     "Không bịa sản phẩm hay giá."
 )
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
-_PRICE_MENTION = re.compile(r"(\d[\d.,]*)\s*(?:đ|₫|vnđ|vnd)(?!\w)", re.IGNORECASE)
+_PRICE_WORD: Final = (
+    r"\b(?:gi[áa](?:[\s:]+(?:ch[ỉi]|c[òo]n|c[óo]|l[àa]))*|ch[ỉi]|c[òo]n)"
+    r"(?:[\s:]+(?:kho[ảa]ng|t[ừu]|t[ầa]m))?[\s:]*"
+)
+_PRICE_MENTION = re.compile(
+    r"(\d+(?:[.,]\d+)*)\s*"
+    rf"(?:({THOUSAND}|{MILLION})|đ|₫|đồng(?!\s+hồ)|vnđ|vnd|(?<=[.,]\d{{3}})\s*dong)(?!\w)"
+)
+_BARE_PRICE = re.compile(
+    rf"(?=\bgi[áa]\b){_PRICE_WORD}(\d{{1,3}}(?:[.,]\d{{3}})+)"
+    rf"(?!\w|[.,]\d|\s*(?:{THOUSAND}|{MILLION})(?!\w))"
+)
+_RESOLUTION = re.compile(rf"({_PRICE_WORD})?(?<![\w.,])[2458]k(?!\w)")
+
+
+def _prices_in(text: str) -> list[int | None]:
+    text = join_million_amounts(text)
+    text = _RESOLUTION.sub(lambda m: m[0] if m[1] else " ", text)
+    mentions = _PRICE_MENTION.findall(text)
+    mentions += [(digits, "") for digits in _BARE_PRICE.findall(text)]
+    return [amount_in_dong(digits, strip_accents(unit)) for digits, unit in mentions]
 
 
 def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
@@ -107,11 +133,7 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
     bold = [b.strip().casefold() for b in _BOLD.findall(text)]
     if not bold or any(b not in titles for b in bold):
         return False
-    for raw in _PRICE_MENTION.findall(text):
-        digits = re.sub(r"[.,]", "", raw)
-        if not digits or int(digits) not in prices:
-            return False
-    return True
+    return all(price in prices for price in _prices_in(_BOLD.sub(" ", text)))
 
 
 def _reported_usage(result: Any) -> TokenUsage | None:
@@ -455,23 +477,21 @@ def _build_assistant_reply(query: str, products: list[ProductCard]) -> str:
 
 
 def _build_suggested_followups(query: str) -> list[str]:
-    norm = strip_accents(query)
-    if any(k in norm for k in ["ao", "quan", "vay", "giay", "thoi trang"]):
+    if has_phrase(query, ["áo", "quần", "váy", "giày", "thời trang"]):
         return [
             "Sản phẩm này có những size và màu nào?",
             "Có mã freeship hoặc giảm giá thêm không shop?",
             "Chính sách đổi trả size như thế nào?",
         ]
-    if any(
-        k in norm
-        for k in ["tai nghe", "ban phim", "chuot", "sac", "dien thoai", "cong nghe"]
+    if has_phrase(
+        query, ["tai nghe", "bàn phím", "chuột", "sạc", "điện thoại", "công nghệ"]
     ):
         return [
             "Sản phẩm có được bảo hành chính hãng bao lâu?",
             "Có hỗ trợ kết nối cả iOS và Android không?",
             "Giao hàng nhanh trong ngày được không shop?",
         ]
-    if any(k in norm for k in ["my pham", "kem", "serum", "da"]):
+    if has_phrase(query, ["mỹ phẩm", "kem", "serum", "da"]):
         return [
             "Sản phẩm này phù hợp cho loại da nào?",
             "Cách sử dụng mang lại hiệu quả tốt nhất?",

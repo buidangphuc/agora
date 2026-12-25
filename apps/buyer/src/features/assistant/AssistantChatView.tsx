@@ -39,7 +39,11 @@ export function AssistantChatView({
   loading: boolean;
   onInputChange: (value: string) => void;
   onSend: (text?: string) => void;
-  onProductOpen: (listingId: string, provenance?: AiProvenance) => void;
+  onProductOpen: (
+    listingId: string,
+    position: number,
+    provenance?: AiProvenance,
+  ) => void;
   canVote?: boolean;
   votes?: Record<string, boolean>;
   onVote?: (requestId: string, helpful: boolean) => void;
@@ -91,7 +95,7 @@ export function AssistantChatView({
                 {/* Embedded Product Cards */}
                 {msg.product_cards && msg.product_cards.length > 0 && (
                   <div className="mt-3.5 space-y-3">
-                    {msg.product_cards.map((p) => (
+                    {msg.product_cards.map((p, i) => (
                       <div
                         key={p.listing_id}
                         className="bg-surface-card border border-border-subtle rounded-xl p-3 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-3.5"
@@ -127,7 +131,11 @@ export function AssistantChatView({
                             <Link
                               href={`/listing/${p.listing_id}`}
                               onClick={() =>
-                                onProductOpen(p.listing_id, msg.provenance)
+                                onProductOpen(
+                                  p.listing_id,
+                                  i + 1,
+                                  msg.provenance,
+                                )
                               }
                               variant="primary"
                               size="xs"
@@ -140,7 +148,11 @@ export function AssistantChatView({
                             <Link
                               href={"/checkout"}
                               onClick={() =>
-                                onProductOpen(p.listing_id, msg.provenance)
+                                onProductOpen(
+                                  p.listing_id,
+                                  i + 1,
+                                  msg.provenance,
+                                )
                               }
                               variant="danger"
                               size="xs"

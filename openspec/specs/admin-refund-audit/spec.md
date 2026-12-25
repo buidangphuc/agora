@@ -66,7 +66,7 @@ If the audit event cannot be written (`audit` returns an error or times out afte
 #### Scenario: Audit down refuses the admin refund end to end
 - **WHEN** `audit` is stopped and an admin refunds 200000 of a PAID payment through the gateway (the gateway forwards writes once, no retry)
 - **THEN** the call fails with connect code `unavailable`, and after `audit` is started again the payment read by the buyer reads PAID with refunded amount 0 and `assert_no_event` for the payment passes
-- **VERIFIED BY**: e2e `features/payment/admin_refund_audit.feature` `Audit down refuses the admin refund end to end`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_audit_test.go` `TestAdminRefundAuditErrorFailsClosed`; `contexts/payment/payment/internal/rpc/refund_audit_test.go` `TestAdminRefundAuditErrorLeavesLedgerUnchanged`; `contexts/payment/payment/internal/rpc/refund_audit_test.go` `TestAdminRefundAuditTimeoutFailsClosed`; `contexts/payment/payment/internal/upstream/audit_test.go` `TestAuditWriterUpstreamErrorIsReturned`
 
 #### Scenario: Payment audit: no audit upstream configured
 - **WHEN** `config.Load()` runs with `ENV=local` and `UPSTREAM_AUDIT_ADDR` empty, and again with `ENV=production`

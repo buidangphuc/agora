@@ -47,8 +47,19 @@ features:
       - When the buyer enables an alert and opens the notifications center
       - Then the subscription is listed, and cancelling it removes the row
     tags: [buyer]
-    status: automated
-    covered_by: "notification/alerts.feature::Buyer subscribes to a price-drop alert and then cancels it"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/components/alerts/AlertToggle.test.tsx::subscribes the listing, turns only that toggle on and is listed as back_in_stock"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::cancelling a subscription removes the row and toasts"
+        - "apps/buyer/src/features/notification/actions.test.ts::subscribes the listing with the type and returns the subscription id"
+      contract:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestSubscribeAlertIsIdempotent"
+        - "apps/buyer/src/lib/gateway/notification.contract.test.ts::alert subscriptions map to and from the contract"
+        - "contexts/messaging/notification/internal/rpc/unsubscribe_test.go::TestUnsubscribeRemovesTheSubscriptionFromTheList"
+      integration:
+        - "contexts/messaging/notification/internal/store/store_pg_test.go::TestAlertSubscriptionsAreScoped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.alerts-delivery
     title: Alert notification delivery
@@ -68,14 +79,19 @@ features:
       - When the seller lowers the price or restocks via the gateway
       - Then the corresponding notification appears in the center
     tags: [buyer]
-    # Scenarios authored (notification/alert_delivery.feature) and bound as xfail.
-    # BLOCKED by a backend contract gap: listing publishes
-    # platform.listing.v1.ListingChanged on listing.events, but notification's
-    # consumer only reacts to ListingPricingChanged / ListingStockChanged (which
-    # Reconciled: notification's consumer now handles platform.listing.v1.ListingChanged
-    # and self-diffs price/stock; price-drop + back-in-stock delivery scenarios pass.
     status: automated
-    covered_by: "notification/alert_delivery.feature::Price-drop notification after the seller lowers the price"
+    covered_by: "notification/mark_read.feature::A buyer clears unread notifications without touching another user"
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::keeps data-testid and data-type on notification and alert rows"
+        - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestAPriceDropAlertStatesTheNewPriceThenTheOldAndLinksTheListing"
+        - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestARestockAlertLinksTheListing"
+        - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestAPriceDropWithARestockSendsEachSubscriberOnlyTheirAlert"
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestPriceDrop_MatchingSubscription_CreatesOneNotification"
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestRedeliveredEventAfterRestartNotifiesOnce"
+        - "contexts/messaging/notification/internal/app/broker_test.go::TestOrderAndListingTopicsEachReachTheirOwnHandler"
+    notes: "The scenario starts from price-drop notifications delivered after real price changes; the rules are proven by the tests above."
 
   - id: notification.per-user-isolation
     title: Notifications are private to each user
@@ -122,8 +138,15 @@ features:
       - When the seller replies
       - Then within 30 s the buyer has one CHAT notification linking to that thread, and the seller has none for their own reply
     tags: [buyer, seller]
-    status: automated
-    covered_by: "journeys/post_purchase_chat_rma_journey.feature::Seller reply notifies the buyer"
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/chat/outbox_test.go::TestSendMessagePassesRecipientAndSellerToOutbox"
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_NotifiesRecipientOnly"
+        - "contexts/messaging/notification/internal/app/run_test.go::TestChatEventBecomesNotificationWithin30s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.chat-preferences
     title: Chat notifications respect preferences
@@ -150,7 +173,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-shipped
-    title: Shipping an order notifies the buyer
+    title: Shipping the order notifies the buyer
     persona: buyer
     priority: P1
     summary: When the seller creates a shipment, the buyer gets one ORDER notification naming the carrier and tracking code and linking to the order.
@@ -167,8 +190,19 @@ features:
       - When the seller creates a shipment with a tracking code
       - Then within 30 s the buyer has one ORDER notification linking to the order and containing the tracking code
     tags: [buyer, seller]
-    status: automated
-    covered_by: "journeys/post_purchase_chat_rma_journey.feature::Shipping the order notifies the buyer"
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_PaidOrderShips"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildShippedOutboxRow"
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShippedOrderNamesItsCarrierOrTheGenericOne"
+      integration:
+        - "contexts/ordering/order/internal/events/relayer_test.go::TestRelayerKeepsPerOrderSequence"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_NotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_OnlyBuyerOfTheShippedOrderIsNotified"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- notification-delivery-hardening (planned until the stack run flips them) ----
   - id: notification.chat-sender-name
@@ -189,12 +223,18 @@ features:
       - When the seller replies in a chat thread
       - Then the buyer's chat notification title contains the shop name
     tags: [buyer, seller]
-    status: automated
-    covered_by: "notification/delivery_hardening.feature::A seller reply names the shop"
-    notes: >
-      Scenario authored in notification/delivery_hardening.feature ("A seller reply names
-      the shop"); flip to automated after the stack run. The lookup-failure fallback is
-      covered by unit tests (upstream/names_test.go, consumer/sender_name_test.go).
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameFallsBackToTheSellersOwnProfile"
+      contract:
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_SellerGetsShopName"
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolverSendsReadOnlyServicePrincipal"
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_TitleUsesResolvedName"
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.state-survives-restart
     title: Consumer state survives a notification restart
@@ -312,8 +352,25 @@ features:
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstreamYieldsEmpty"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.a-shipment-without-a-tracking-code-names-the-order-instead
+    title: "A shipment without a tracking code names the order instead"
+    persona: buyer
+    priority: P2
+    summary: "A shipment without a tracking code names the order instead (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipped` event with an empty or blank tracking code is consumed"
+      - "Then the body of the buyer's notification names the order, is not empty and does not contain \"Mã vận đơn\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShippedOrderWithoutATrackingCodeNamesTheOrderInstead"
+    notes: "order-visibility-fixes (buyer-notifications): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.order-shipped-atomic
-    title: The OrderShipped event is written with the shipment
+    title: The shipment event is written with the shipment
     persona: buyer
     priority: P1
     summary: A CreateShipment the service rejects stores no shipment and notifies no one (the mid-transaction rollback is covered by order's Postgres test).
@@ -333,6 +390,8 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
+      integration:
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_OutboxSameTransaction_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-analytics-ignores-shipped
@@ -394,7 +453,121 @@ features:
       - "Order work: A paid online order reaches the seller feed once end to end"
     tags: [seller]
     status: automated
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/broker_test.go::TestOrderAndListingTopicsEachReachTheirOwnHandler"
     covered_by: "notification/order_work.feature::Order work: A paid online order reaches the seller feed once end to end"
+
+  - id: notification.order-work.a-late-shipment-notifies-the-seller-only
+    title: "Order work: A late shipment notifies the seller only"
+    persona: seller
+    priority: P2
+    summary: "Order work: A late shipment notifies the seller only (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event for order \"O1\" of seller \"S1\" is delivered twice"
+      - "Then seller \"S1\" has exactly one notification titled \"Đơn hàng đã quá hạn gửi\" with link_url `/seller/orders/O1`, and nobody else has one"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-late-shipment-shows-its-ship-by-time-in-vietnam-time
+    title: "Order work: A late shipment shows its ship-by time in Vietnam time"
+    persona: seller
+    priority: P2
+    summary: "Order work: A late shipment shows its ship-by time in Vietnam time (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` with `ship_by` 2026-11-02T17:00:00Z is consumed, and another one without `ship_by`"
+      - "Then the first body contains \"00:00 03/11/2026\" and the second contains no date"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShipReminderNamesTheOrderAndItsShipByTime"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-ship-reminder-without-seller-id-is-skipped
+    title: "Order work: A ship reminder without seller_id is skipped"
+    persona: seller
+    priority: P2
+    summary: "Order work: A ship reminder without seller_id is skipped (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event with an empty `seller_id` is consumed"
+      - "Then no notification is created, the handler returns no error and one warning without a user id is logged"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-seller-disabling-order-notifications-receives-no-ship-reminder
+    title: "Order work: A seller disabling ORDER notifications receives no ship reminder"
+    persona: seller
+    priority: P2
+    summary: "Order work: A seller disabling ORDER notifications receives no ship reminder (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event is consumed for a seller whose preferences set the ORDER type off"
+      - "Then no notification is created"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrder_DisabledPreferenceSkips"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.payment-and-analytics-skip-the-ship-reminder
+    title: "Order work: Payment and analytics skip the ship reminder"
+    persona: seller
+    priority: P2
+    summary: "Order work: Payment and analytics skip the ship reminder (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an `OrderShipReminder` event is consumed by `payment` and by `analytics`"
+      - "Then no ledger entry and no order fact is written, and nothing is sent to a DLQ"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_test.go::TestOrderFactsSkipsOrderShipReminder"
+      integration:
+        - "contexts/payment/payment/internal/settlement/settlement_test.go::TestConsumer_IgnoresOrderShipReminder"
+    notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-late-seller-is-reminded-once-and-ships-without-a-tracking-code
+    title: "Order work: A late seller is reminded once and ships without a tracking code"
+    persona: seller
+    priority: P2
+    summary: "Order work: A late seller is reminded once and ships without a tracking code (change order-visibility-fixes)"
+    entry_route: /notifications
+    services: [order, notification]
+    preconditions:
+      login: seller
+    api:
+      exercised: [order.v1.CreateOrder, order.v1.UpdateOrderStatus, notification.v1.ListNotifications]
+    acceptance:
+      - "When the ship-by date of a cash-on-delivery order passes, two sweeps run, and the seller then ships the order without a tracking code"
+      - "Then the seller's `ListNotifications` returns exactly one \"Đơn hàng đã quá hạn gửi\" notification for the order, and none before the date"
+      - "And the buyer's list returns one shipped notification that does not mention a tracking code"
+    tags: [seller]
+    status: automated
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
+    covered_by: "notification/order_work.feature::Order work: A late seller is reminded once and ships without a tracking code"
 
   - id: notification.order-work.unpaid-buyer
     title: "Order work: An unpaid order reminds and then expires its buyer end to end"
@@ -410,8 +583,19 @@ features:
     acceptance:
       - "Order work: An unpaid order reminds and then expires its buyer end to end"
     tags: [buyer]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: An unpaid order reminds and then expires its buyer end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryEmitsOrderCancelledWithExpiryReason"
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestPaymentReminderEnvelopeMatchesContract"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCancelledEnvelopeMatchesContract"
+      integration:
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestCancelExpiredNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.return-seller
     title: "Order work: A return request reaches the seller feed end to end"
@@ -447,8 +631,18 @@ features:
     acceptance:
       - "Order work: A completed order reaches the buyer feed end to end"
     tags: [buyer]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: A completed order reaches the buyer feed end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_ConcurrentConfirmsEmitOneOrderCompleted"
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCompletedEnvelopeMatchesContract"
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedAnyActorNotifiesBuyerOnly"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestEventsNeverCreateRowsForOtherUsers"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.low-stock-seller
     title: "Order work: Selling stock down notifies the seller once end to end"
@@ -472,6 +666,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.ow-a-cod-order-notifies-its-seller-at-placement
     title: "Order work: A COD order notifies its seller at placement"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -481,9 +676,14 @@ features:
       - "Order work: A COD order notifies its seller at placement"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsIdAndAmountWithCurrency"
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsShipByDateInVietnam"
     notes: "VERIFIED BY notification internal/events TestOrderPlacedCODNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-online-order-notifies-its-seller-at-payment
     title: "Order work: An online order notifies its seller at payment"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -493,6 +693,10 @@ features:
       - "Order work: An online order notifies its seller at payment"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsIdAndAmountWithCurrency"
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsShipByDateInVietnam"
     notes: "VERIFIED BY notification internal/events TestOrderPaidNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-another-seller-receives-no-order-notification
     title: "Order work: Another seller receives no order notification"
@@ -508,6 +712,7 @@ features:
     notes: "VERIFIED BY notification internal/events TestOrderPlacedOtherSellerNotNotified. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-online-order-is-not-notified-at-placement
     title: "Order work: An online order is not notified at placement"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -517,6 +722,9 @@ features:
       - "Order work: An online order is not notified at placement"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement"
     notes: "VERIFIED BY notification internal/events TestOrderPlacedOnlineCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-redelivered-order-event-does-not-notify-twice
     title: "Order work: A redelivered order event does not notify twice"
@@ -532,6 +740,7 @@ features:
     notes: "VERIFIED BY notification internal/events TestOrderPaidRedeliveryNotifiesOnce. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-paid-event-without-seller-id-is-skipped
     title: "Order work: A paid event without seller_id is skipped"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -541,6 +750,9 @@ features:
       - "Order work: A paid event without seller_id is skipped"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning"
     notes: "VERIFIED BY notification internal/events TestOrderPaidEvent_IsIgnoredWithoutSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-malformed-order-payload-is-a-permanent-error
     title: "Order work: A malformed order payload is a permanent error"
@@ -556,6 +768,7 @@ features:
     notes: "VERIFIED BY notification internal/events TestOrderPlacedMalformedIsPermanent. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-seller-disabling-order-notifications-receives-none
     title: "Order work: A seller disabling ORDER notifications receives none"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -565,9 +778,13 @@ features:
       - "Order work: A seller disabling ORDER notifications receives none"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/prefs_gate_test.go::TestOnlyReadablePreferencesDecideWhetherToNotify"
     notes: "VERIFIED BY notification internal/events TestOrderPaidRespectsTypePreference. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-payment-reminder-notifies-the-buyer-with-a-pay-link
     title: "Order work: A payment reminder notifies the buyer with a pay link"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -577,6 +794,9 @@ features:
       - "Order work: A payment reminder notifies the buyer with a pay link"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_text_test.go::TestDeadlinesAreShownInVietnamTime"
     notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-expiry-cancel-notifies-the-buyer
     title: "Order work: An expiry cancel notifies the buyer"
@@ -593,6 +813,7 @@ features:
 
   - id: notification.ban-the-buyer-is-told-that-the-seller-cannot-deliver
     title: "Seller ban: The buyer is told that the seller cannot deliver"
+    kind: async_event
     persona: buyer
     priority: P1
     summary: "Seller ban: The buyer is told that the seller cannot deliver (change banned-seller-orders)"
@@ -605,12 +826,15 @@ features:
     tags: [notification, unit]
     status: not-testable
     tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestOnlyAPaidOrderOfAnUnavailableSellerMentionsTheRefund"
       integration:
         - "contexts/messaging/notification/internal/events/order_test.go::TestCancelOfAnUnavailableSellersOrderNotifiesTheBuyer"
     notes: "banned-seller-orders (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.ow-a-buyer-s-own-cancel-creates-no-notification
     title: "Order work: A buyer's own cancel creates no notification"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -620,9 +844,13 @@ features:
       - "Order work: A buyer's own cancel creates no notification"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestOnlyExpiryAndUnavailableSellerCancelsNotifyTheBuyer"
     notes: "VERIFIED BY notification internal/events TestCancelOtherReasonCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-reminder-without-buyer-id-is-skipped
     title: "Order work: A reminder without buyer_id is skipped"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -632,6 +860,9 @@ features:
       - "Order work: A reminder without buyer_id is skipped"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning"
     notes: "VERIFIED BY notification internal/events TestPaymentReminderMissingBuyerSkipped. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-reminder-is-created-for-the-buyer-only
     title: "Order work: A reminder is created for the buyer only"
@@ -752,6 +983,12 @@ features:
       - "Order work: A fall after a rise above the threshold notifies again"
     tags: [unit]
     status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestLowStockRearmsAfterRiseAboveThreshold"
+      property:
+        - "contexts/messaging/notification/internal/events/listing_property_test.go::TestAlertsFollowEveryMixOfPriceStockDeleteAndRedelivery"
     notes: "VERIFIED BY notification internal/events TestLowStockRearmsAfterRiseAboveThreshold. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-stock-above-the-threshold-creates-nothing
     title: "Order work: Stock above the threshold creates nothing"
@@ -791,6 +1028,7 @@ features:
     notes: "VERIFIED BY notification internal/events TestLowStockRearmsOnListingChangedRestock. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-deleted-listing-drops-its-low-stock-state
     title: "Order work: A deleted listing drops its low-stock state"
+    kind: async_event
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
@@ -800,7 +1038,180 @@ features:
       - "Order work: A deleted listing drops its low-stock state"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestADeletedListingSendsNoAlertAndKeepsTheLastSeenValues"
     notes: "VERIFIED BY notification internal/events TestLowStockDeletedListingDropsState; notification internal/store TestPostgresLowStockStoreDelete. Not producible end to end through the gateway (unit level)."
+  - id: notification.decision-notice.a-banned-listing-sends-its-seller-one-notice
+    title: "Moderation: A banned listing sends its seller one notice"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller has exactly one SYSTEM notification with the text of the reason and a link to /seller/<listing id>/edit"
+    entry_route: /seller
+    services: [notification, listing, gateway, identity]
+    acceptance:
+      - "When an admin bans a listing with a reason code"
+      - "Then the seller has exactly one SYSTEM notification with the text of the reason and a link to /seller/<listing id>/edit"
+    tags: [seller]
+    status: automated
+    covered_by: "seller/listing_moderation.feature::Moderation: A banned listing sends its seller one notice"
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestEachDecisionSendsTheSellerOneNotice"
+  - id: notification.decision-notice.approval-rejection-and-ban-have-their-own-text
+    title: "Decision notice: Approval, rejection and ban have their own text"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a ListingChanged with status PUBLISHED, REJECTED or BANNED and a first decided_at is consumed, for every reason code of the moderation"
+      - "Then the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestEachDecisionSendsTheSellerOneNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.the-same-decision-is-told-once
+    title: "Decision notice: The same decision is told once"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller has exactly one notice"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When the event of a ban is delivered twice, comes again under another event id, comes again with a new price, and an older decision comes late"
+      - "Then the seller has exactly one notice"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestADecisionIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.every-newer-decision-is-told
+    title: "Decision notice: Every newer decision is told"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller has three notices, in that order, and none for the edits"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a listing is rejected, edited, approved, edited and banned"
+      - "Then the seller has three notices, in that order, and none for the edits"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestEveryNewerDecisionIsTold"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-change-without-a-decision-sends-nothing
+    title: "Decision notice: A change without a decision sends nothing"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "no notification is created"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a listing is published without a moderation, held and released with its seller, or decided with the reason seller_enforcement"
+      - "Then no notification is created"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestChangesWithoutADecisionSendNoNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-decision-without-a-seller-is-not-seen
+    title: "Decision notice: A decision without a seller is not seen"
+    kind: async_event
+    persona: seller
+    priority: P2
+    summary: "no notification is created and no row of listing_decision_seen is stored"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When the event of a ban has no seller_id"
+      - "Then no notification is created and no row of listing_decision_seen is stored"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestADecisionWithoutASellerIsNotSeen"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-hold-after-a-decision-repeats-nothing
+    title: "Decision notice: A hold after a decision repeats nothing"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the seller still has the one notice of the approval"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When an approved listing is held with its seller and then released"
+      - "Then the seller still has the one notice of the approval"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestAHoldAfterADecisionRepeatsNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-deleted-listing-drops-its-seen-decision
+    title: "Decision notice: A deleted listing drops its seen decision"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "no row of listing_decision_seen is left for it and no notification is added"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When the listing of a told decision is deleted"
+      - "Then no row of listing_decision_seen is left for it and no notification is added"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestADeletedListingDropsItsSeenDecision"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-failed-notice-is-sent-on-redelivery
+    title: "Decision notice: A failed notice is sent on redelivery"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "the first delivery leaves no seen decision and the second creates exactly one notice"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When storing the notification fails and the event is delivered again"
+      - "Then the first delivery leaves no seen decision and the second creates exactly one notice"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestAFailedNoticeIsSentOnRedelivery"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.the-events-of-listing-are-understood
+    title: "Decision notice: The events of listing are understood"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "only the approved, the rejected and the banned listing create a notice, one each"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When each ListingChanged of the event file that listing proves it sends is consumed"
+      - "Then only the approved, the rejected and the banned listing create a notice, one each"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestOnlyDecisionsOfTheSharedListingEventsSendANotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
   - id: notification.ow-a-stock-event-for-an-unknown-listing-is-ignored
     title: "Order work: A stock event for an unknown listing is ignored"
     persona: seller
@@ -1028,6 +1439,9 @@ features:
       - "A failed migration fails the migrate subcommand"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/app/migrate_secret_test.go::TestAFailedMigrationNeverShowsTheDatabasePassword"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/app` `TestMigrateUpFailsOnDirtyMigration`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.boot-never-migrates
     title: "Boot never migrates"
@@ -1187,6 +1601,7 @@ features:
     notes: "VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestUsersDoNotSeeEachOthersData`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.another-user-s-notification-id-is-notfound
     title: "Another user's notification id is NotFound"
+    kind: authz
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
@@ -1196,6 +1611,13 @@ features:
       - "Another user's notification id is NotFound"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestMarkAsReadOtherUsersNotificationIsNotFound"
+        - "contexts/messaging/notification/internal/app/inbox_store_test.go::TestInboxStoreMapsOnlyAMissingNotificationToNotFound"
+        - "contexts/messaging/notification/internal/app/inbox_store_test.go::TestMarkingAnUnknownNotificationThroughTheProductionStoreIsNotFound"
+      integration:
+        - "contexts/messaging/notification/internal/store/store_pg_test.go::TestMarkAsReadIsScopedToTheOwner"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestMarkAsReadOtherUsersNotificationIsNotFound`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.an-empty-id-marks-all-of-the-caller-s-notifications-read
     title: "An empty id marks all of the caller's notifications read"
@@ -1244,6 +1666,9 @@ features:
       - "The page size is clamped at the boundaries"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestListNotificationsPageSizeClamp"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestListNotificationsPageSizeClamp`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-store-failure-is-not-leaked
     title: "A store failure is not leaked"
@@ -1256,6 +1681,12 @@ features:
       - "A store failure is not leaked"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestMapErrsHideInternalCause"
+        - "contexts/messaging/notification/internal/prefs/prefs_failure_test.go::TestOnlyAMissingRowGivesTheDefaultPreferences"
+        - "contexts/messaging/notification/internal/prefs/prefs_failure_test.go::TestAFailedUpdateReturnsTheStoreErrorAndNoPreferences"
+        - "contexts/messaging/notification/internal/rpc/store_failure_test.go::TestAFailedAlertOrPreferenceReadIsNeverShownAsSuccess"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestMapErrsHideInternalCause`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-unique-key-violation-maps-to-alreadyexists
     title: "A unique-key violation maps to AlreadyExists"
@@ -1331,6 +1762,7 @@ features:
     notes: "VERIFIED BY `contexts/messaging/notification/internal/prefs` `TestPrefsInputValidation_AMissingPrefsPayloadIsRejected`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-redelivered-event-notifies-once
     title: "A redelivered event notifies once"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
@@ -1340,6 +1772,9 @@ features:
       - "A redelivered event notifies once"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/apply_test.go::TestADuplicateEventHasNoEffectAndNoCommit"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/events` `TestRedeliveredEventNotifiesOnce_Postgres`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-failed-write-rolls-the-ledger-row-back
     title: "A failed write rolls the ledger row back"
@@ -1355,6 +1790,7 @@ features:
     notes: "VERIFIED BY `contexts/messaging/notification/internal/events` `TestFailedWriteRollsBackLedgerAndRetryNotifies_Postgres`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-malformed-record-goes-to-the-dlq-and-the-offset-advances
     title: "A malformed record goes to the DLQ and the offset advances"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
@@ -1364,9 +1800,15 @@ features:
       - "A malformed record goes to the DLQ and the offset advances"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/listing_unit_test.go::TestAMalformedListingEventIsPermanentAndNotCommitted"
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestAShippedEventWithoutOrderOrBuyerIsPermanent"
+        - "contexts/messaging/notification/internal/events/decode_test.go::TestIgnoredAndBrokenRecordsOpenNoTransaction"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/events` `TestMalformedRecordGoesToDLQAndAdvances`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-transient-failure-retries-without-committing
     title: "A transient failure retries without committing"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
@@ -1376,6 +1818,12 @@ features:
       - "A transient failure retries without committing"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/apply_test.go::TestABeginFailureIsTransientAndTouchesNothing"
+        - "contexts/messaging/notification/internal/events/apply_test.go::TestACommitFailureIsTransientSoTheRecordIsRetried"
+        - "contexts/messaging/notification/internal/events/apply_test.go::TestALedgerFailureIsTransientWithoutCommit"
+        - "contexts/messaging/notification/internal/events/apply_test.go::TestRollbackSurvivesACancelledCaller"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/events` `TestTransientFailureRetriesBeforeCommit`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.logs-show-the-key-fingerprint-not-the-key
     title: "Logs show the key fingerprint, not the key"
@@ -1391,6 +1839,7 @@ features:
     notes: "VERIFIED BY `contexts/messaging/notification/internal/events` `TestConsumerLogsKeyFingerprintNotKey`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.a-chat-message-becomes-a-notification-within-30-seconds
     title: "A chat message becomes a notification within 30 seconds"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
@@ -1400,6 +1849,11 @@ features:
       - "A chat message becomes a notification within 30 seconds"
     tags: [notification, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/run_test.go::TestChatEventBecomesNotificationWithin30s"
+      contract:
+        - "contexts/messaging/notification/internal/events/contract_test.go::TestTheGoldenEventOfChatNotifiesItsRecipient"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/app` `TestChatEventBecomesNotificationWithin30s`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.consumer-settings-keep-their-names-and-defaults
     title: "Consumer settings keep their names and defaults"
@@ -1819,6 +2273,23 @@ features:
     tests:
       unit:
         - "contexts/messaging/notification/internal/mail/template_test.go::TestVerifyEmailTemplate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.password-reset-the-reset-text-holds-the-link-and-no-user-supplied-text
+    title: "Password reset: The reset text holds the link and no user-supplied text"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a reset mail is rendered"
+      - "Then it has a Vietnamese subject, the link of the reset page with the token in the fragment, the expiry in Vietnam time and the notes about the single use, the latest mail, the sign-out and an unwanted mail, and it does not contain the address or a user name"
+    tags: [password-reset, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/mail/template_test.go::TestResetPasswordTemplate"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.account-email-failures-name-the-mail-id-and-not-the-address-or-the-token

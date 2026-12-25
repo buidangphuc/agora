@@ -45,23 +45,17 @@ def _wait_table(world: World) -> None:
     )
 
 
-def _submit(world: World, **fields: str) -> None:
-    form = world.page.locator("form").filter(has=world.page.get_by_role("button", name="Lọc"))
-    for name, value in fields.items():
-        form.locator(f'input[name="{name}"]').fill(value)
-    form.get_by_role("button", name="Lọc").click()
-
-
 # ── Givens ───────────────────────────────────────────────────────────────
 @given(parsers.parse("{n:d} audit events seeded one second apart for one fresh target"))
 def seed_paging(world: World, n: int) -> None:
-    ttype, tid = aud.fresh_target()
+    ttype = "listing"
+    _, tid = aud.fresh_target()
     base = datetime(2026, 9, 1, 10, 0, 0, tzinfo=timezone.utc)
     aud.seed_events(
         [
             {
                 "actor_id": f"e2e-actor-{uuid.uuid4().hex[:8]}",
-                "action": "e2e.page",
+                "action": "listing.moderate",
                 "target_type": ttype,
                 "target_id": tid,
                 "metadata": {"seq": str(i)},
@@ -74,7 +68,6 @@ def seed_paging(world: World, n: int) -> None:
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
-@when("the admin opens the audit page")
 @when("the visitor opens the audit page")
 def open_audit(world: World) -> None:
     world.page.goto(_url(world), wait_until="domcontentloaded")
@@ -114,13 +107,13 @@ def page_two(world: World) -> None:
     expect(_next_link(world)).to_have_count(0)
 
 
-@then(parsers.parse('the audit page shows "{text}" and no audit rows'))
-def empty_state(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(_rows(world)).to_have_count(0)
-
-
 @then(parsers.parse('the audit page shows "{text}" and no audit table'))
 def forbidden(world: World, text: str) -> None:
     expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(world.page.get_by_role("table")).to_have_count(0)
+
+
+@then(parsers.parse('the gateway refuses that buyer the audit log with "{code}"'))
+def gateway_refuses_audit_log(world: World, code: str) -> None:
+    resp = aud.query_events(world.state.current_user.token, page_size=1)
+    assert (resp.status_code, resp.json().get("code")) == (403, code), resp.text

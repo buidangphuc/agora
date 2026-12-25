@@ -10,11 +10,9 @@ from tests.e2e.support import eval_stack as st
 from .eval_behaviour_steps import *  # noqa: F403
 from .eval_behaviour_steps import row
 from .eval_common_steps import *  # noqa: F403
-from .eval_controls_steps import *  # noqa: F403
 from .eval_covert_steps import *  # noqa: F403
 from .eval_covert_steps import replies, send, users
 from .eval_judges_steps import *  # noqa: F403
-from .eval_labeling_steps import *  # noqa: F403
 
 
 @step(parsers.re(r'UserErased arrives for "(?P<who>[^"]+)"'))
@@ -42,7 +40,7 @@ def given_buyer_data(ev, name):
     elf.ingest([elf.score_event(t1.trace_id, "human_relevance", "fail")])
     res = send(ev, name, t1.request_id, True)
     assert res.ok and res.body.get("stored"), f"{res.code} {res.body}"
-    st.write_export([row(ev, name, 2, "card_click")])
+    st.write_export([row(ev, name, 2, "click")])
     assert st.wait_until(
         lambda: st.count("eval_labels", "source = 'behaviour'") == 1, 150, 3
     ), "no behaviour label"

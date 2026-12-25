@@ -16,7 +16,6 @@ import base64
 import json
 import os
 import subprocess
-import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -36,7 +35,6 @@ SESSIONS = f"{IDENTITY}.SessionService/ListSessions"
 SET_STATUS = f"{IDENTITY}.AccountAdminService/SetUserStatus"
 LIST_USERS = f"{IDENTITY}.AccountAdminService/ListUsers"
 
-LOCKED_MESSAGE = "tài khoản bị khóa"
 REVOKE_WITHIN_S = 60
 
 _STATUS = {
@@ -87,7 +85,9 @@ def register_user(role: str = "buyer", prefix: str = "ue") -> dict:
     """Register a fresh user and log in once. Returns username, password, id, token, refresh."""
     username = fake.unique_username(prefix)
     password = get_settings().seed_password
-    resp = call(REGISTER, {"username": username, "password": password, "role": role, **legal.versions()})
+    resp = call(
+        REGISTER, {"username": username, "password": password, "role": role, **legal.versions()}
+    )
     assert resp.status_code == 200, f"Register({role}) failed: {resp.status_code} {resp.text}"
     user = {"username": username, "password": password, "role": role}
     user.update(login(user))
@@ -103,7 +103,11 @@ def login(user: dict, password: str | None = None) -> dict:
     resp = login_raw(user["username"], password or user["password"])
     assert resp.status_code == 200, f"Login failed: {resp.status_code} {resp.text}"
     res = body_of(resp)
-    return {"id": user_id_of(res["token"]), "token": res["token"], "refresh": res.get("refreshToken", "")}
+    return {
+        "id": user_id_of(res["token"]),
+        "token": res["token"],
+        "refresh": res.get("refreshToken", ""),
+    }
 
 
 def login_raw(username: str, password: str) -> httpx.Response:
@@ -113,20 +117,26 @@ def login_raw(username: str, password: str) -> httpx.Response:
 def _psql(sql: str) -> None:
     container = os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
     proc = subprocess.run(
-        ["docker", "exec", "-i", container, "psql", "-U", "postgres", "-d", "identity_db",
-         "-v", "ON_ERROR_STOP=1", "-q"],
-        input=sql, capture_output=True, text=True, timeout=60,
+        [
+            "docker",
+            "exec",
+            "-i",
+            container,
+            "psql",
+            "-U",
+            "postgres",
+            "-d",
+            "identity_db",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-q",
+        ],
+        input=sql,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     assert proc.returncode == 0, f"identity_db update failed: {proc.stderr}"
-
-
-def register_second_admin() -> dict:
-    """A registered user promoted to role admin (no RPC creates a second admin)."""
-    user = register_user("buyer", "ue_admin2")
-    _psql(f"UPDATE users SET roles = ARRAY['admin'] WHERE id = '{user['id']}';")
-    user.update(login(user))
-    assert "admin" in json.dumps(claims(user["token"])), "promoted user token carries no admin"
-    return user
 
 
 def admin_token(world: World) -> str:
@@ -194,40 +204,6 @@ def wait_until(predicate, timeout_s: float, interval_s: float = 1.0):
         time.sleep(interval_s)
 
 
-# ── SSE ──────────────────────────────────────────────────────────────────────
-class Stream:
-    """One open `/api/events/live` connection read in a thread; records when it closed."""
-
-    def __init__(self, token: str, room: str, limit_s: float = 90.0) -> None:
-        self.lines: list[str] = []
-        self.status = 0
-        self.closed = threading.Event()
-        self._opened = threading.Event()
-        url = _gw(f"/api/events/live?room={room}")
-        self._thread = threading.Thread(
-            target=self._run, args=(url, {"Authorization": f"bearer {token}"}, limit_s), daemon=True
-        )
-        self._thread.start()
-        assert self._opened.wait(15), "the SSE connection never opened"
-        assert self.status == 200, f"SSE open answered {self.status}"
-
-    def _run(self, url: str, headers: dict, limit_s: float) -> None:
-        try:
-            with httpx.stream("GET", url, headers=headers, timeout=limit_s) as resp:
-                self.status = resp.status_code
-                self._opened.set()
-                for line in resp.iter_lines():
-                    self.lines.append(line)
-        except Exception:  # noqa: BLE001 - a transport error also ends the stream
-            pass
-        finally:
-            self._opened.set()
-            self.closed.set()
-
-    def wait_closed(self, timeout_s: float) -> bool:
-        return self.closed.wait(timeout_s)
-
-
 # ── Kafka: UserStatusChanged on identity.events ──────────────────────────────
 def _fields(buf: bytes) -> dict[int, list]:
     out: dict[int, list] = {}
@@ -268,14 +244,19 @@ class StatusEventTap:
 
         brokers = os.getenv("KAFKA_BROKERS", "localhost:19092")
         self._consumer = Consumer(
-            {"bootstrap.servers": brokers, "group.id": f"e2e-ue-{time.time_ns()}",
-             "enable.auto.commit": False}
+            {
+                "bootstrap.servers": brokers,
+                "group.id": f"e2e-ue-{time.time_ns()}",
+                "enable.auto.commit": False,
+            }
         )
         meta = self._consumer.list_topics(self.TOPIC, timeout=15)
         parts = list(meta.topics[self.TOPIC].partitions)
         assigns = []
         for p in parts:
-            _, high = self._consumer.get_watermark_offsets(TopicPartition(self.TOPIC, p), timeout=15)
+            _, high = self._consumer.get_watermark_offsets(
+                TopicPartition(self.TOPIC, p), timeout=15
+            )
             assigns.append(TopicPartition(self.TOPIC, p, high))
         self._consumer.assign(assigns)
         self.seen: list[dict] = []
@@ -305,6 +286,3 @@ class StatusEventTap:
 
     def close(self) -> None:
         self._consumer.close()
-
-
-STATUS_ENUM = {"active": 1, "restricted": 2, "suspended": 3, "banned": 4}

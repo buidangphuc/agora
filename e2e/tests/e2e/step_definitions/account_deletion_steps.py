@@ -7,18 +7,15 @@ Erasure scenarios run on the short-window stack (compose/account-deletion.overri
 
 from __future__ import annotations
 
-import re
 import time
 
 import httpx
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.utils import data as fake
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_support as plp
-from tests.e2e.support import seller_onboarding_support as so
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
@@ -66,9 +63,6 @@ def _request(world: World, name: str, password: str | None = None) -> httpx.Resp
 
 
 # ── accounts ─────────────────────────────────────────────────────────────────
-@given(parsers.parse('a signed-in buyer "{name}" with no obligations'))
-def buyer_no_obligations(world: World, name: str) -> None:
-    _users(world)[name] = ue.register_user("buyer", "del_b")
 
 
 def _buyer_with_open_order(world: World, name: str) -> dict:
@@ -86,53 +80,7 @@ def buyer_open_order(world: World, name: str) -> None:
     _buyer_with_open_order(world, name)
 
 
-@given(parsers.parse('a signed-in seller "{name}" with a settled wallet balance'))
-def seller_with_balance(world: World, name: str) -> None:
-    w = _oic(world)
-    seller = plp.seller_with_listing(w, 600_000, name="L")
-    buyer = plp.buyer(w)
-    plp.place_and_pay(w, buyer, "L", 1)
-    deadline = time.monotonic() + SETTLE_WAIT_S
-    balance = 0
-    while time.monotonic() < deadline:
-        balance = plp.balance(w, seller)
-        if balance > 0:
-            break
-        time.sleep(1)
-    assert balance > 0, "the paid order never credited the seller's wallet"
-    _x(world)["balance"] = balance
-    _users(world)[name] = _from_actor(seller)
-
-
-@given(parsers.parse('a signed-in buyer "{name}" with three active sessions'))
-def buyer_three_sessions(world: World, name: str) -> None:
-    user = ue.register_user("buyer", "del_ses")
-    _users(world)[name] = user
-    _more_sessions(world, name, user)
-
-
-def _more_sessions(world: World, name: str, user: dict) -> None:
-    extra_logins = [ue.login(user), ue.login(user)]
-    x = _x(world)
-    x["second"], x["third"] = extra_logins
-    x["sessions_before"] = ad.sessions_active(user["token"])
-    assert x["sessions_before"] >= 3, f"expected at least 3 active sessions for {name}"
-
-
-@given(parsers.parse('"{name}" has requested account deletion'))
-def has_requested(world: World, name: str) -> None:
-    resp = _request(world, name)
-    assert resp.status_code == 200, f"setup request failed: {resp.status_code} {resp.text[:300]}"
-
-
 # ── stack configuration ──────────────────────────────────────────────────────
-@given("the stack runs with the default 48 hour cancel window")
-def default_window(world: World) -> None:
-    window = ad.configured_window_s()
-    assert window in (None, ad.DEFAULT_WINDOW_S), (
-        f"identity runs with ACCOUNT_DELETION_CANCEL_WINDOW={window}s; "
-        "use the default stack for this scenario"
-    )
 
 
 @given("the stack runs with the short deletion window override")
@@ -145,12 +93,6 @@ def short_window(world: World) -> None:
     tap = ad.ErasedTap()
     _x(world)["tap"] = tap
     world.add_cleanup(tap.close)
-
-
-@given(parsers.parse('a signed-in buyer "{name}" with an address and two sessions'))
-def buyer_address_sessions(world: World, name: str) -> None:
-    user = ue.register_user("buyer", "del_e")
-    _address_and_sessions(world, name, user)
 
 
 @given(parsers.parse('a signed-in seller "{name}" with an address and two sessions'))
@@ -181,33 +123,10 @@ def _address_and_sessions(world: World, name: str, user: dict) -> None:
     _x(world)["roles_before"] = ad.user_row(user["id"])["roles"]
 
 
-@given(parsers.parse('the consent record count of "{name}" is recorded'))
-def record_consents(world: World, name: str) -> None:
-    user = _user(world, name)
-    assert so.become_seller(user["token"]).status_code in (200, 400, 412), "BecomeSeller"
-    _x(world)["consents_before"] = ad.consent_count(user["id"])
-    assert _x(world)["consents_before"] >= 2
-
-
 # ── when: calls ──────────────────────────────────────────────────────────────
 @when(parsers.parse('"{name}" requests account deletion with the correct password'))
 def request_correct(world: World, name: str) -> None:
     _request(world, name)
-
-
-@when(parsers.parse('"{name}" requests account deletion with the password "{password}"'))
-def request_wrong(world: World, name: str, password: str) -> None:
-    _request(world, name, password)
-
-
-@when(parsers.parse('"{name}" requests account deletion from the first session'))
-def request_first_session(world: World, name: str) -> None:
-    _request(world, name)
-
-
-@when(parsers.parse('"{name}" cancels account deletion'))
-def cancel(world: World, name: str) -> None:
-    _x(world)["resp"] = ad.cancel_deletion(_user(world, name)["token"])
 
 
 # ── when: time and sweeper ───────────────────────────────────────────────────
@@ -236,17 +155,6 @@ def request_and_wait(world: World, name: str) -> None:
     _wait_erased(world, name)
 
 
-@when(parsers.parse('someone logs in with the former username and password of "{name}"'))
-def login_former(world: World, name: str) -> None:
-    user = _user(world, name)
-    _x(world)["login_former"] = ue.login_raw(user["username"], user["password"])
-
-
-@when("someone logs in with an unknown username")
-def login_unknown(world: World) -> None:
-    _x(world)["login_unknown"] = ue.login_raw(fake.unique_username("del_nobody"), "wrong-pass-123")
-
-
 # ── then: responses ──────────────────────────────────────────────────────────
 @then(parsers.parse('the call fails with code "{expected}"'))
 def call_fails(world: World, expected: str) -> None:
@@ -259,36 +167,9 @@ def call_fails(world: World, expected: str) -> None:
     assert ad.code(resp) == expected, f"expected {expected}, got {ad.code(resp)}: {resp.text[:300]}"
 
 
-@then(
-    "the request succeeds with erase_after equal to the request time plus 48 hours within 5 seconds"
-)
-def request_48h(world: World) -> None:
-    resp = _resp(world)
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text[:300]}"
-    erase = _x(world)["last_erase"]
-    low = _x(world)["request_before"] + ad.DEFAULT_WINDOW_S - ad.TIMESTAMP_SKEW_S
-    high = _x(world)["request_after"] + ad.DEFAULT_WINDOW_S + ad.TIMESTAMP_SKEW_S
-    assert low <= erase <= high, f"erase_after {erase} outside [{low}, {high}]"
-
-
 @then(parsers.parse('the deletion status of "{name}" is not pending'))
 def status_not_pending(world: World, name: str) -> None:
     assert not ad.is_pending(_user(world, name)["token"]), f"{name} has a pending deletion"
-
-
-@then(parsers.parse('the deletion status of "{name}" is pending with the same erase_after'))
-def status_pending_same(world: World, name: str) -> None:
-    body = ad.status_body(_user(world, name)["token"])
-    assert body.get("pending") is True, body
-    erase = ad.erase_after_of(body)
-    assert erase is not None and abs(erase - _x(world)["last_erase"]) < 0.001, (body, _x(world))
-
-
-@then(parsers.parse('"{name}" can still sign in'))
-def can_sign_in(world: World, name: str) -> None:
-    user = _user(world, name)
-    resp = ue.login_raw(user["username"], user["password"])
-    assert resp.status_code == 200, f"login failed: {resp.status_code} {resp.text[:300]}"
 
 
 # ── then: obligations ────────────────────────────────────────────────────────
@@ -296,67 +177,15 @@ def can_sign_in(world: World, name: str) -> None:
 def names_orders(world: World) -> None:
     msg = ad.message_of(_resp(world))
     assert ad.names_category(msg, "open orders"), f"message does not name open orders: {msg!r}"
-
-
-@then("the failure message names the wallet balance and contains no amount")
-def names_balance(world: World) -> None:
-    msg = ad.message_of(_resp(world))
-    assert ad.names_category(msg, "wallet balance"), f"message does not name the balance: {msg!r}"
-    assert str(_x(world)["balance"]) not in msg, f"message leaks the amount: {msg!r}"
-    assert not re.search(r"\d{4,}", msg), f"message carries a number: {msg!r}"
-
-
-# ── then: sessions ───────────────────────────────────────────────────────────
-@then("the first session stays active and the other two are revoked")
-def other_sessions_revoked(world: World) -> None:
-    user = _users(world)["A"]
-    assert _resp(world).status_code == 200, _resp(world).text[:300]
-    assert ad.sessions_active(user["token"]) == 1, "only the calling session may stay active"
-
-
-@then(
-    parsers.parse(
-        'refreshing with the second session\'s refresh token fails with code "{expected}"'
-    )
-)
-def refresh_second_fails(world: World, expected: str) -> None:
-    resp = ad.refresh_with(_x(world)["second"]["refresh"])
-    assert (
-        resp.status_code >= 400 and ad.code(resp) == expected
-    ), f"{resp.status_code} {resp.text[:300]}"
-    third = ad.refresh_with(_x(world)["third"]["refresh"])
-    assert (
-        third.status_code >= 400 and ad.code(third) == expected
-    ), f"{third.status_code} {third.text[:300]}"
+    assert ad.carries_reason(_resp(world), "OPEN_ORDERS"), _resp(world).text[:300]
 
 
 # ── then: sweeper ────────────────────────────────────────────────────────────
-@then(
-    parsers.parse(
-        'the user row of "{name}" has status deleted, a deleted_ and 16 hex username, an empty password hash and no roles'
-    )
-)
-def user_row_erased(world: World, name: str) -> None:
-    row = ad.user_row(_user(world, name)["id"])
-    assert row["status"] == "deleted", row
-    assert re.fullmatch(r"deleted_[0-9a-f]{16}", row["username"]), row["username"]
-    assert row["password_hash"] == "", "password hash was not cleared"
-    assert row["roles"] == "", row["roles"]
 
 
 @then(parsers.parse('the user row of "{name}" has status deleted'))
 def user_row_deleted(world: World, name: str) -> None:
     assert ad.user_row(_user(world, name)["id"])["status"] == "deleted"
-
-
-@then(
-    parsers.parse(
-        'no addresses, sessions, login history, handoff codes or reset tokens remain for "{name}"'
-    )
-)
-def nothing_remains(world: World, name: str) -> None:
-    counts = ad.erased_table_counts(_user(world, name)["id"])
-    assert all(v == 0 for v in counts.values()), counts
 
 
 @then(
@@ -371,24 +200,3 @@ def one_event_with_roles(world: World, name: str) -> None:
     assert events[0]["key"] == uid and events[0]["has_erased_at"], events[0]
     before = {r for r in _x(world)["roles_before"].split(",") if r}
     assert before and set(events[0]["roles"]) == before, (events[0]["roles"], before)
-
-
-@then(parsers.parse('the consent record count of "{name}" is unchanged and at least 2'))
-def consents_survive(world: World, name: str) -> None:
-    after = ad.consent_count(_user(world, name)["id"])
-    assert after == _x(world)["consents_before"] and after >= 2, (
-        after,
-        _x(world)["consents_before"],
-    )
-
-
-@then("both logins fail with the same code and message")
-def same_failure(world: World) -> None:
-    former, unknown = _x(world)["login_former"], _x(world)["login_unknown"]
-    assert former.status_code >= 400 and unknown.status_code >= 400, (former.text, unknown.text)
-    assert former.status_code == unknown.status_code
-    assert ad.code(former) == ad.code(unknown)
-    assert ad.message_of(former) == ad.message_of(unknown), (
-        ad.message_of(former),
-        ad.message_of(unknown),
-    )

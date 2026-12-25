@@ -23,32 +23,32 @@ SHALL be published at least once, even if Kafka is down when it is written, and 
 
 - **WHEN** a logged-in buyer adds a listing to their favourites through the gateway
 - **THEN** one `FavoriteAdded` envelope for that buyer and listing appears on `engagement.events`
-- **VERIFIED BY**: `engagement` `internal/events` `TestRelayPublishesPerKeyInOrder`; e2e `engagement/engagement_facts.feature`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/engagement_test.go` `TestEngagementFactFromEnvelope`; `contexts/community/engagement/internal/events/relay_test.go` `TestFactReachesTopicWithinTwoSeconds`; `contexts/community/engagement/internal/store/facts_pg_test.go` `TestFactsWrittenWithTheChange`, `TestRepeatedFavouriteWritesOneFact`
 
 #### Scenario: Removing a favourite publishes a removal
 
 - **WHEN** the buyer then removes that favourite
 - **THEN** a `FavoriteRemoved` envelope for that buyer and listing follows it on `engagement.events`, after the `FavoriteAdded` of the same key
-- **VERIFIED BY**: `engagement` `internal/events` `TestRelayPublishesPerKeyInOrder`; e2e `engagement/engagement_facts.feature`
+- **VERIFIED BY**: `engagement` `internal/events` `TestRelayPublishesPerKeyInOrder`
 
 #### Scenario: A repeated favourite publishes nothing new
 
 - **WHEN** a buyer adds the same listing to their favourites twice
 - **THEN** exactly one `FavoriteAdded` envelope for that buyer and listing appears on `engagement.events`
-- **VERIFIED BY**: `engagement` `internal/store` `TestRepeatedFavouriteWritesOneFact`; e2e `engagement/engagement_facts.feature`
+- **VERIFIED BY**: `engagement` `internal/store` `TestRepeatedFavouriteWritesOneFact`
 
 #### Scenario: A review publishes its rating without its text
 
 - **WHEN** a buyer with a delivered order reviews the listing with rating 4 and the text "rất tốt"
 - **THEN** a `ReviewCreated` envelope with rating 4, the listing and its seller appears on `engagement.events`, and the
   payload does not contain "rất tốt"
-- **VERIFIED BY**: `engagement` `internal/events` `TestFactRowBuildsEnvelope`; e2e `engagement/engagement_facts.feature`
+- **VERIFIED BY**: `engagement` `internal/events` `TestFactRowBuildsEnvelope`
 
 #### Scenario: A fact written while Kafka is down is published later
 
 - **WHEN** Redpanda is stopped, a buyer follows a seller, and Redpanda is started again
 - **THEN** one `SellerFollowed` envelope for that buyer and seller appears on `engagement.events` and its outbox row was never parked
-- **VERIFIED BY**: `engagement` `internal/events` `TestRelayTransientErrorsNeverPark`; e2e `engagement/engagement_facts.feature`
+- **VERIFIED BY**: `engagement` `internal/events` `TestRelayTransientErrorsNeverPark`
 
 #### Scenario: Facts of different keys carry no mutual order
 
@@ -74,6 +74,7 @@ pairs whose latest follow fact is a follow.
 
 - **WHEN** a buyer follows a seller
 - **THEN** `follows_current` lists that buyer and seller
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/facts_pg_test.go` `TestFollowEnqueuesSellerKeyedFact`; `contexts/analytics/analytics/internal/events/engagement_test.go` `TestEngagementFactFromEnvelope`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestFavoritesAndFollowsCurrentViews`
 
 #### Scenario: A malformed engagement record is dead-lettered
 
@@ -102,14 +103,14 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 - **GIVEN** listing L has one verified review with rating 5
 - **WHEN** a buyer with a delivered order reviews L with rating 2
 - **THEN** a `ListingRatingChanged` envelope for L with `review_count` 2 and `average_rating` 3.5 appears on `engagement.events`, and `GetListingRatingSummary(L)` returns the same two numbers
-- **VERIFIED BY**: `engagement` `internal/store` `TestCreateReviewWritesListingRatingChanged`; e2e `engagement/listing_rating_events.feature`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/listing_rating_event_test.go` `TestCreateReviewWritesListingRatingChanged`, `TestListingRatingChangedEnvelopeCarriesNoPersonalData`; `contexts/community/engagement/internal/events/relay_test.go` `TestRelayPublishesPerKeyInOrder`; `contexts/community/engagement/internal/app/app_test.go` `TestFactsQueuedWhileKafkaIsDownArePublishedOnce`; `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`
 
 #### Scenario: Hiding a review lowers the published values
 
 - **GIVEN** listing L has verified reviews with ratings 5 and 1
 - **WHEN** an admin hides the rating-1 review
 - **THEN** a `ListingRatingChanged` envelope for L with `review_count` 1 and `average_rating` 5.0 appears on `engagement.events`, after the `ReviewHidden` of the same key
-- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewWritesListingRatingChanged`; e2e `engagement/listing_rating_events.feature`
+- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewWritesListingRatingChanged`
 
 #### Scenario: Hiding the last review publishes zero
 
@@ -129,14 +130,14 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 - **GIVEN** listing L has one visible verified review and a buyer has no eligible order for L
 - **WHEN** that buyer calls `CreateReview` for L
 - **THEN** the call is rejected with its existing error, `GetListingRatingSummary(L)` is unchanged, and no `ListingRatingChanged` row is written
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestRejectedCreateReviewWritesNoRatingEvent`; e2e `engagement/listing_rating_events.feature`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestRejectedCreateReviewWritesNoRatingEvent`
 
 #### Scenario: An unauthorised hide publishes no rating event
 
 - **GIVEN** listing L has one visible verified review
 - **WHEN** a caller who is not an admin calls `HideReview` for it
 - **THEN** the call is rejected with its existing error, the review stays visible, and no `ListingRatingChanged` row is written
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestUnauthorisedHideReviewWritesNoRatingEvent`; e2e `engagement/listing_rating_events.feature`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestUnauthorisedHideReviewWritesNoRatingEvent`
 
 #### Scenario: Concurrent reviews converge on the final summary
 
@@ -168,4 +169,4 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 
 - **WHEN** Redpanda is stopped, a buyer reviews a listing, and Redpanda is started again
 - **THEN** one `ListingRatingChanged` envelope for that listing appears on `engagement.events` and its outbox row was never parked
-- **VERIFIED BY**: e2e `engagement/listing_rating_events.feature`
+- **VERIFIED BY**: `contexts/community/engagement/internal/app/app_test.go` `TestFactsQueuedWhileKafkaIsDownArePublishedOnce`

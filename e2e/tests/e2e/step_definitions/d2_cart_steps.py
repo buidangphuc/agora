@@ -62,18 +62,6 @@ def buyer_cart_one_item(world: World, price: int, stock: int) -> None:
     world.state.extra["d2_shops"] = [shop]
 
 
-@given(
-    parsers.parse(
-        'a d2 buyer with the address city "{city}" has a cart with one item priced {price:d}'
-    )
-)
-def buyer_cart_in_city(world: World, city: str, price: int) -> None:
-    d2.seed_buyer(world, address_city=None if city == "-" else city)
-    shop = d2.seed_shop(price=price)
-    d2.add_to_cart(world, shop)
-    world.state.extra["d2_shops"] = [shop]
-
-
 @when("the d2 buyer opens the cart")
 def open_cart(world: World) -> None:
     world.page.goto(f"{world.settings.base_url}/cart", wait_until="domcontentloaded")
@@ -111,9 +99,6 @@ def header_real_name(world: World, name: str) -> None:
     expect(world.page.get_by_test_id("cart-shop-group").get_by_text("Shop #")).to_have_count(0)
 
 
-# ── Server rendering (spec: not a client component) ───────────────────────
-
-
 # ── Mutations ────────────────────────────────────────────────────────────
 @when("the d2 buyer increases the quantity watching for pending state")
 def increase_quantity(world: World) -> None:
@@ -143,17 +128,6 @@ def quantity_updated(world: World, qty: int) -> None:
     cart = d2.buyer_cart(world).get_cart().get("cart", {})
     assert cart["items"][0]["quantity"] == qty, cart
     expect(page.get_by_role("button", name="Tăng số lượng").first).to_be_enabled()
-
-
-@when("the d2 buyer clears the cart watching for pending state")
-def clear_cart(world: World) -> None:
-    page = world.page
-    button = page.get_by_role("button", name="Xóa tất cả")
-    expect(button).to_be_enabled(timeout=timeouts.DEFAULT)
-    page.wait_for_timeout(500)
-    page.once("dialog", lambda d: d.accept())
-    watch_busy(page)
-    button.click()
 
 
 # ── Voucher modal (cart page) ────────────────────────────────────────────
@@ -211,21 +185,12 @@ def open_cart_slow(world: World) -> None:
     page.locator('a[href="/cart"]').first.click()
 
 
-@then("a skeleton with a shop card, three item rows and the summary is shown before the cart")
-def cart_skeleton(world: World) -> None:
-    page = world.page
-    skeleton = page.get_by_test_id("cart-skeleton")
-    expect(skeleton).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(skeleton.locator("ul > li")).to_have_count(3)
-    expect(page.get_by_test_id("cart-shop-group").first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(skeleton).to_have_count(0)
-
-
 @then("the layout shift score of the cart is 0")
 def cart_cls_zero(world: World) -> None:
     from tests.e2e.step_definitions.d2_quality_steps import cls
 
     page = world.page
+    expect(page.get_by_test_id("cart-shop-group").first).to_be_visible(timeout=timeouts.NAVIGATION)
     page.wait_for_timeout(1000)
     soft = cls(page)
     page.goto(f"{world.settings.base_url}/cart", wait_until="load")

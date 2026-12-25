@@ -17,7 +17,6 @@ from playwright.sync_api import Locator, Page
 from src.core.base_component import BaseComponent
 
 HEADING_TEXT = "Gợi ý cho bạn"
-CROSS_SELL_HEADING_TEXT = "Thường được mua cùng"
 
 
 class RecommendationsRowComponent(BaseComponent):
@@ -48,6 +47,3 @@ class RecommendationsRowComponent(BaseComponent):
 
     def is_present(self) -> bool:
         return self.heading.count() > 0
-
-    def card_count(self) -> int:
-        return self.cards.count()

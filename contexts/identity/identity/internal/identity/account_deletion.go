@@ -19,19 +19,28 @@ var (
 	ErrDeletionPasswordMismatch = errors.New("password does not match")
 	ErrObligationsUnavailable   = errors.New("obligations unavailable")
 	ErrNoPendingDeletion        = store.ErrNoPendingDeletion
+
+	ErrOpenOrders     = errors.New("open orders")
+	ErrOpenReturns    = errors.New("open returns")
+	ErrWalletBalance  = errors.New("wallet balance")
+	ErrPendingPayouts = errors.New("pending payouts")
 )
 
 type DeletionBlockedError struct {
-	Categories []string
+	Blockers []error
 }
 
 func (e *DeletionBlockedError) Error() string {
-	return "account deletion blocked by: " + strings.Join(e.Categories, ", ")
+	names := make([]string, len(e.Blockers))
+	for i, b := range e.Blockers {
+		names[i] = b.Error()
+	}
+	return "account cannot be deleted while there are: " + strings.Join(names, ", ")
 }
 
 type DeletionRepository interface {
 	GetByID(ctx context.Context, id string) (store.User, error)
-	ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error)
+	ScheduleDeletion(ctx context.Context, userID, checkedHash, keepSessionID string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error)
 	CancelDeletion(ctx context.Context, userID string) error
 	DeletionEraseAfter(ctx context.Context, userID string) (time.Time, error)
 }
@@ -79,22 +88,25 @@ func (s *AccountDeletionService) Request(ctx context.Context, userID, sessionID,
 	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
 		return time.Time{}, ErrDeletionPasswordMismatch
 	}
-	cats, err := obligationCategories(ctx, s.obligations, userID)
+	blockers, err := deletionBlockers(ctx, s.obligations, userID)
 	if err != nil {
 		return time.Time{}, err
 	}
-	if len(cats) > 0 {
-		return time.Time{}, &DeletionBlockedError{Categories: cats}
+	if len(blockers) > 0 {
+		return time.Time{}, &DeletionBlockedError{Blockers: blockers}
 	}
 	now := s.now()
-	sch, err := s.users.ScheduleDeletion(ctx, userID, sessionID, now, s.window, sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.sessionTTL))
+	sch, err := s.users.ScheduleDeletion(ctx, userID, u.PasswordHash, sessionID, now, s.window, sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.sessionTTL))
+	if errors.Is(err, store.ErrPasswordChanged) {
+		return time.Time{}, ErrDeletionPasswordMismatch
+	}
 	if err != nil {
 		return time.Time{}, err
 	}
 	return sch.EraseAfter, nil
 }
 
-func obligationCategories(ctx context.Context, src ObligationSource, userID string) ([]string, error) {
+func deletionBlockers(ctx context.Context, src ObligationSource, userID string) ([]error, error) {
 	uo, err := src.UserObligations(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: order: %s", ErrObligationsUnavailable, err.Error())
@@ -103,20 +115,20 @@ func obligationCategories(ctx context.Context, src ObligationSource, userID stri
 	if err != nil {
 		return nil, fmt.Errorf("%w: payment: %s", ErrObligationsUnavailable, err.Error())
 	}
-	var cats []string
+	var blockers []error
 	if uo.OpenBuyerOrders > 0 || uo.OpenSellerOrders > 0 {
-		cats = append(cats, "open orders")
+		blockers = append(blockers, ErrOpenOrders)
 	}
 	if uo.OpenReturns > 0 {
-		cats = append(cats, "open returns")
+		blockers = append(blockers, ErrOpenReturns)
 	}
 	if po.AvailableBalance != 0 || po.HeldBalance != 0 {
-		cats = append(cats, "wallet balance")
+		blockers = append(blockers, ErrWalletBalance)
 	}
 	if po.PendingPayouts > 0 {
-		cats = append(cats, "pending payouts")
+		blockers = append(blockers, ErrPendingPayouts)
 	}
-	return cats, nil
+	return blockers, nil
 }
 
 func (s *AccountDeletionService) Cancel(ctx context.Context, userID string) error {
@@ -128,6 +140,6 @@ func (s *AccountDeletionService) Status(ctx context.Context, userID string) (tim
 }
 
 func (s *AccountDeletionService) Audited(ctx context.Context, actorID, action string, fn func(context.Context) error) error {
-	ev := auditx.Event{ActorID: actorID, Action: action, TargetType: "user", TargetID: actorID}
+	ev := auditx.Event{ActorID: actorID, Action: action, TargetType: auditx.TargetUser, TargetID: actorID}
 	return s.gate.Do(ctx, ev, fn)
 }

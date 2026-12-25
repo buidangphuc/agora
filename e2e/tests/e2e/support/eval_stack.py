@@ -4,13 +4,10 @@ import hashlib
 import hmac
 import json
 import os
-import re
 import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-
-import httpx
 
 from tests.e2e.support import langfuse_support as lf
 from tests.e2e.support import plp_stack as stack
@@ -27,10 +24,6 @@ COLS = {
     "label_labeller": "labeler_id",
     "label_item": "item_id",
 }
-
-
-def eval_container() -> str:
-    return os.getenv("EVAL_CONTAINER", "agora-eval-1")
 
 
 def sql_lit(value: str) -> str:
@@ -107,63 +100,30 @@ def unique_past_day() -> date:
     return (datetime.now(timezone.utc) - timedelta(days=offset)).date()
 
 
-def metrics_url() -> str:
-    return os.getenv("EVAL_METRICS_URL", "http://127.0.0.1:18067/metrics")
-
-
 def health_url() -> str:
     return os.getenv("EVAL_HEALTH_URL", "http://127.0.0.1:18067/healthz")
-
-
-_SAMPLE = re.compile(r"^([a-zA-Z_:][\w:]*)(\{[^}]*\})?\s+(\S+)$")
-
-
-def scrape() -> dict[str, float]:
-    text = httpx.get(metrics_url(), timeout=15).text
-    out: dict[str, float] = {}
-    for line in text.splitlines():
-        m = _SAMPLE.match(line.strip())
-        if m and not line.startswith("#"):
-            out[m.group(1) + (m.group(2) or "")] = float(m.group(3))
-    return out
-
-
-def scrape_text() -> str:
-    return httpx.get(metrics_url(), timeout=15).text
-
-
-def metric(name: str, **labels: str) -> float | None:
-    want = {f'{k}="{v}"' for k, v in labels.items()}
-    for key, value in scrape().items():
-        base, _, rest = key.partition("{")
-        if base != name:
-            continue
-        have = set(re.findall(r'\w+="[^"]*"', rest))
-        if want <= have:
-            return value
-    return None
 
 
 def identity_container() -> str:
     return stack.container_name("identity")
 
 
-def write_export(rows_: list[dict], name: str | None = None) -> Path:
+def write_export(rows_: list[dict]) -> Path:
     import duckdb
 
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
-    path = EXPORT_DIR / (name or f"ai_events_{uuid.uuid4().hex[:8]}.parquet")
+    path = EXPORT_DIR / "tracking_events.parquet"
     con = duckdb.connect()
     con.execute(
-        "CREATE TABLE ev (event_type VARCHAR, action VARCHAR, session_id VARCHAR, principal_id VARCHAR, "
-        "impression_id VARCHAR, event_ts TIMESTAMP)"
+        "CREATE TABLE ev (event_type VARCHAR, placement_id VARCHAR, session_id VARCHAR, principal_id VARCHAR, "
+        "impression_id VARCHAR, occurred_at TIMESTAMP)"
     )
     for row in rows_:
         con.execute(
             "INSERT INTO ev VALUES (?, ?, ?, ?, ?, ?)",
             [
-                "EVENT_TYPE_AI_INTERACTION",
-                row["action"],
+                row["event_type"],
+                "assistant.suggestions",
                 row.get("session_id", "e2e-session"),
                 row["principal_id"],
                 row["impression_id"],

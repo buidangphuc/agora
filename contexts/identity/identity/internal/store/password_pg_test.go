@@ -145,7 +145,7 @@ func TestUpdatePasswordTxRollsBackWhenEnqueueFails(t *testing.T) {
 	pool, repo := pwEnv(t, "u-upd")
 	seedSessions(t, pool, "u-upd", "s-1", "s-2")
 	failing := func(store.Session) (store.OutboxRow, error) { return store.OutboxRow{}, errors.New("boom") }
-	if err := repo.UpdatePassword(context.Background(), "u-upd", "newhash", "", failing); err == nil {
+	if err := repo.UpdatePassword(context.Background(), "u-upd", "hash", "newhash", "", failing); err == nil {
 		t.Fatal("expected failure")
 	}
 	if pwHashOf(t, pool, "u-upd") != "hash" {
@@ -160,7 +160,7 @@ func TestUpdatePasswordTxSkipsAlreadyRevoked(t *testing.T) {
 	pool, repo := pwEnv(t, "u-skip")
 	seedSessions(t, pool, "u-skip", "s-live", "s-dead")
 	execAll(t, pool, `UPDATE sessions SET revoked = true WHERE id = 's-dead'`)
-	if err := repo.UpdatePassword(context.Background(), "u-skip", "newhash", "", revokeEnqueue); err != nil {
+	if err := repo.UpdatePassword(context.Background(), "u-skip", "hash", "newhash", "", revokeEnqueue); err != nil {
 		t.Fatal(err)
 	}
 	if n := revokedRows(t, pool, "u-skip"); n != 1 {
@@ -171,7 +171,7 @@ func TestUpdatePasswordTxSkipsAlreadyRevoked(t *testing.T) {
 func TestUpdatePasswordTxKeepsCallerSession(t *testing.T) {
 	pool, repo := pwEnv(t, "u-keep")
 	seedSessions(t, pool, "u-keep", "s-cur", "s-b")
-	if err := repo.UpdatePassword(context.Background(), "u-keep", "newhash", "s-cur", revokeEnqueue); err != nil {
+	if err := repo.UpdatePassword(context.Background(), "u-keep", "hash", "newhash", "s-cur", revokeEnqueue); err != nil {
 		t.Fatal(err)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM sessions WHERE id = 's-cur' AND NOT revoked`); n != 1 {
@@ -180,7 +180,7 @@ func TestUpdatePasswordTxKeepsCallerSession(t *testing.T) {
 	if n := revokedRows(t, pool, "u-keep"); n != 1 {
 		t.Fatalf("SessionRevoked rows = %d, want 1", n)
 	}
-	if err := repo.UpdatePassword(context.Background(), "u-ghost", "h", "", revokeEnqueue); !errors.Is(err, store.ErrNotFound) {
+	if err := repo.UpdatePassword(context.Background(), "u-ghost", "hash", "h", "", revokeEnqueue); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("unknown user = %v, want ErrNotFound", err)
 	}
 }
@@ -200,7 +200,7 @@ func TestUpdatePasswordTxSerialisesAgainstCreateSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- repo.UpdatePassword(ctx, "u-ser", "newhash", "", revokeEnqueue) }()
+	go func() { done <- repo.UpdatePassword(ctx, "u-ser", "hash", "newhash", "", revokeEnqueue) }()
 	select {
 	case err := <-done:
 		t.Fatalf("UpdatePassword finished while a login held the user row: %v", err)

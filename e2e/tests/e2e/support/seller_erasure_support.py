@@ -114,15 +114,6 @@ def upsert_storefront(seller: dict, slug: str) -> None:
     assert resp.status_code == 200, f"UpsertStorefront {resp.status_code}: {resp.text}"
 
 
-def create_bundle(seller: dict, listing_ids: list[str], title: str) -> None:
-    resp = s.post(
-        LISTING + "CreateBundle",
-        {"title": title, "listingIds": listing_ids, "bundlePrice": 150000},
-        seller["token"],
-    )
-    assert resp.status_code == 200, f"CreateBundle {resp.status_code}: {resp.text}"
-
-
 def _text(value: Any) -> str:
     return (
         bytes(value).decode("utf-8", errors="replace") if isinstance(value, bytes) else str(value)

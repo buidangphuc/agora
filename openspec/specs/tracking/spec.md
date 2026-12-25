@@ -67,6 +67,7 @@ validate, stamp identity, forward — holding no business logic and owning no an
   `platform.analytics.v1.TrackingEvent` and whose payload unmarshals to a `TrackingEvent` with
   `EventType = EVENT_TYPE_VIEW` and the beacon's behavioral context (listing id, session id,
   page/path)
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherProducesKeyedRecordWithHeaders`
 
 #### Scenario: A malformed beacon is rejected without producing
 
@@ -86,6 +87,7 @@ referrer, result position, query, and a `properties` map).
 - **WHEN** a logged-in buyer's beacon is collected at the gateway
 - **THEN** the produced `EventEnvelope.principal` identifies the buyer while the `TrackingEvent`
   payload contains no authenticated user id in its own fields
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackLoopEventPrincipalFromCookie`; `packages/web/analytics/src/ecommerce.test.ts` `carries behavioral context only — no authenticated identity (no PII)`; `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`
 
 ### Requirement: Telemetry emission is best-effort and does not block browsing
 
@@ -158,6 +160,7 @@ The frontend SHALL push GA4 ecommerce events to `window.dataLayer`, SHALL push `
 #### Scenario: dataLayer receives ecommerce items
 - **WHEN** a product list of 3 items renders
 - **THEN** `window.dataLayer` contains a `view_item_list` entry whose `ecommerce.items` has length 3 and is immediately preceded by `{ ecommerce: null }`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[dataLayer receives ecommerce items] a grid of 12 pushes ONE view_item_list entry with 12 items`; `packages/web/analytics/src/data-layer.test.ts` `[dataLayer receives ecommerce items] view_item_list with 3 items is preceded by { ecommerce: null }`
 
 #### Scenario: Dispatch during SSR is a no-op
 - **WHEN** the dispatcher is called while `window` is undefined
@@ -204,7 +207,7 @@ The frontend SHALL push to `window.dataLayer` only allowlisted keys, SHALL nest 
 - **VERIFIED BY**: `packages/web/analytics/src/data-layer.privacy.test.ts` "[Referrer is reduced to scheme host path]"
 
 ### Requirement: Batched beacon queue and item fan-out
-The frontend SHALL fan a multi-item event out into one beacon per item sharing one `event_group_id`, and SHALL send queued beacons as one array in a single POST to `/api/track`, flushing at 20 events, 2 s idle, or `visibilitychange: hidden`.
+The frontend SHALL fan a multi-item event out into one beacon per item sharing one `event_group_id`, and SHALL send queued beacons as one array in a single POST to `/api/track`, flushing at 20 events, 2 s idle, or `visibilitychange: hidden`. When the queued beacons exceed 100 events or 64 KiB of UTF-8, the frontend SHALL send them in order in several requests that each stay inside both limits, and SHALL send every beacon once.
 
 #### Scenario: One request per rendered list
 - **WHEN** a grid of 12 items renders and 2 s elapse
@@ -225,6 +228,16 @@ The frontend SHALL fan a multi-item event out into one beacon per item sharing o
 - **WHEN** a `view_item_list` of N=5 items is dispatched
 - **THEN** 5 beacons are produced, each with a distinct `event_id`, the same non-empty `event_group_id`, and its own `position`, `price`, `item_list_id`
 - **VERIFIED BY**: `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed`
+
+#### Scenario: A large buffer leaves in requests the collector accepts
+- **WHEN** 19 beacons wait and a list of 182 more is enqueued
+- **THEN** the queue sends requests of 100, 100 and 1 beacons in the order of the queue, and each beacon once
+- **VERIFIED BY**: `packages/web/analytics/src/queue.limits.test.ts` "a buffer of %i events leaves in requests of %j"
+
+#### Scenario: Long texts never push a request over 64 KiB
+- **WHEN** 119 beacons with paths of 512 characters are flushed, in ASCII and in Vietnamese
+- **THEN** no request body is over 65536 bytes and each beacon is sent once
+- **VERIFIED BY**: `packages/web/analytics/src/queue.limits.test.ts` "%s never push a request over 64 KiB"; `packages/web/analytics/src/queue.limits.test.ts` "a request of exactly 64 KiB stays whole and one more byte splits it"
 
 ### Requirement: Edge collector aliases and batch cap
 The gateway SHALL accept a single beacon or an array of at most 100 beacons, SHALL map the GA4 aliases `view_item` (view), `select_item` (click) and `view_item_list` (impression) to canonical `EventType`, and SHALL reject an oversized batch atomically.
@@ -491,3 +504,17 @@ The DuckDB writer SHALL add the new tracking columns with `ADD COLUMN IF NOT EXI
 - **WHEN** `GetSellerFunnel` runs for a seller with 2 `begin_checkout` and 1 `purchase` events
 - **THEN** the response has `begin_checkouts=2` and `purchases=1`
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel projects checkout and purchase")
+
+### Requirement: The exported assistant card events are a contract
+
+`analytics` SHALL keep `internal/export/testdata/assistant_cards.parquet`, a `tracking_events.parquet` written by its own export from impressions and clicks of assistant cards. Its columns and rows, except `ingested_at`, SHALL equal a fresh export of the same events, so a change of the export fails a test until the file is written again and `eval`, which reads the file in its own test, is checked against it. The erasure of a user SHALL cover their card clicks like every other tracking row.
+
+#### Scenario: The exported assistant cards equal the contract file
+- **WHEN** the impressions and clicks of the contract are decoded, stored and exported, with one click delivered twice
+- **THEN** the export has the columns and rows of the contract file, and the click delivered twice is there once
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/assistant_cards_contract_test.go` `TestAssistantCardsAreExportedAsEvalReadsThem`
+
+#### Scenario: An erased buyer leaves the exported card clicks
+- **WHEN** a buyer with a card click is erased and a late click of the same buyer arrives
+- **THEN** the next export holds both clicks without the user id, session id and visitor id
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/assistant_cards_contract_test.go` `TestAnErasedBuyerLeavesTheExportedCardClicks`

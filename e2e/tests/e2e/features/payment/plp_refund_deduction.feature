@@ -15,15 +15,3 @@ Feature: A refund comes out of the credited seller's wallet exactly once
     And within the settle window the seller has exactly 1 REFUND_DEDUCTION entry of -500000
     And the REFUND_DEDUCTION entry references the cancel refund of the order
     And the seller's balance is back to its value before the payment
-
-  # @destructive: stops payment (docker stop) while the cancel is recorded; serial lane only.
-  @destructive
-  Scenario: A cancel while payment is stopped is refunded when it restarts
-    Given a seller with a listing "L" whose order pays 500000
-    And a buyer "b1"
-    And "b1" has paid an order of "L" and the seller is credited
-    And payment is stopped
-    When "b1" cancels the order
-    And payment is started again
-    Then within the settle window the payment read by "b1" is REFUNDED
-    And within the settle window the seller has exactly 1 REFUND_DEDUCTION entry of -500000

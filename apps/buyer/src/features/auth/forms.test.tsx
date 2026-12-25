@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,6 +47,13 @@ function submit(): boolean {
 }
 
 describe("LoginForm", () => {
+  it("links to the page that asks for a reset link", () => {
+    render(<LoginForm />);
+    expect(
+      screen.getByRole("link", { name: "Quên mật khẩu?" }),
+    ).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("blocks an empty username, shows help, marks it invalid and focuses it", () => {
     render(<LoginForm />);
     const username = screen.getByLabelText(/Tên đăng nhập/);
@@ -316,4 +324,28 @@ describe("forms keep returnUrl on cross links (frontend-login-return)", () => {
       screen.getByRole("link", { name: "Đăng nhập ngay" }),
     ).toHaveAttribute("href", "/login");
   });
+});
+
+describe("login and register accessibility", () => {
+  it.each([
+    ["login", LoginForm],
+    ["register", RegisterForm],
+  ])(
+    "the %s form has no axe violations, empty, refused and failed",
+    async (_name, Form) => {
+      const { rerender } = render(<Form />);
+      expect(await violations(document.body)).toEqual([]);
+
+      submit();
+      expect(
+        document.querySelectorAll("[aria-invalid=true]").length,
+      ).toBeGreaterThan(0);
+      expect(await violations(document.body)).toEqual([]);
+
+      mocked.state = { ok: false, error: "Không thành công.", username: "bob" };
+      rerender(<Form />);
+      expect(screen.getByRole("alert")).toHaveTextContent("Không thành công.");
+      expect(await violations(document.body)).toEqual([]);
+    },
+  );
 });

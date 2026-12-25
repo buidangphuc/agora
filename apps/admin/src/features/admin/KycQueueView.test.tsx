@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -189,5 +190,64 @@ describe("KycQueueView", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận" }));
     expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
     expect(reviewKycAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("KycQueueView with a document that changed after the submission", () => {
+  const changed = {
+    ok: false as const,
+    error: "Tài liệu đã thay đổi hoặc bị xoá sau khi gửi.",
+    documentChanged: true as const,
+  };
+  const rowOf = (user: string) =>
+    within(screen.getByText(user).closest("tr") as HTMLElement);
+
+  it.each([
+    ["Xem tài liệu 1", viewKycDocumentAction],
+    ["Duyệt", reviewKycAction],
+  ])(
+    "KYC queue: A replaced document leaves only the rejection - after %s",
+    async (button, action) => {
+      vi.mocked(action).mockResolvedValue(changed);
+      view([
+        row({ id: "k-1", userId: "u-a" }),
+        row({ id: "k-2", userId: "u-b" }),
+      ]);
+      fireEvent.click(rowOf("u-a").getByRole("button", { name: button }));
+
+      const alerts = await screen.findAllByRole("alert");
+      expect(alerts.map((a) => a.textContent)).toEqual([
+        `${changed.error} Chỉ có thể từ chối hồ sơ này.`,
+      ]);
+      expect(rowOf("u-a").getByRole("alert")).toBe(alerts[0]);
+      expect(rowOf("u-a").queryByRole("button", { name: "Duyệt" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Mở tài liệu" })).toBeNull();
+      expect(
+        rowOf("u-b").getByRole("button", { name: "Duyệt" }),
+      ).toBeInTheDocument();
+      expect(await violations(document.body)).toEqual([]);
+
+      fireEvent.click(rowOf("u-a").getByRole("button", { name: "Từ chối" }));
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    },
+  );
+
+  it("KYC queue: A replaced document leaves only the rejection - a decided row shows the change and offers no decision", async () => {
+    vi.mocked(viewKycDocumentAction).mockResolvedValue(changed);
+    view([row({ status: "VERIFIED" })], { status: "VERIFIED" });
+    fireEvent.click(screen.getByRole("button", { name: "Xem tài liệu 1" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(changed.error);
+    expect(screen.queryByRole("button", { name: "Từ chối" })).toBeNull();
+  });
+});
+
+describe("KycQueueView accessibility", () => {
+  it("the queue and the reject dialog without a reason have no axe violations", async () => {
+    view([row(), row({ id: "k-2" })], { nextCursor: "c1" });
+    expect(await violations(document.body)).toEqual([]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Từ chối" })[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận" }));
+    expect(screen.getByText("Vui lòng chọn lý do.")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

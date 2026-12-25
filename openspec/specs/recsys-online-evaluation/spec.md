@@ -36,8 +36,9 @@ Each row has:
   `RECS_ATTRIBUTION_WINDOW_HOURS` is not after the end). Clicks whose window is still open are in `clicks` and their
   conversions are in `add_to_carts` and `purchases`, but not in `conversion_rate`.
 
-Rows whose `model_version` is `serving-fallback` SHALL be reported like any other. The response SHALL also give, per
-placement, the share of impressions served by the fallback. A window outside 1â€“168 hours SHALL fail with
+Rows served by the fallback SHALL be reported like any other. The response SHALL also give, per placement, the share of
+impressions served by the fallback: those whose `model_version` (`<generation>/<tier>/<ranker>/<arm>`) has the tier `popular` or
+`serving-fallback`. A window outside 1â€“168 hours SHALL fail with
 `INVALID_ARGUMENT`. The RPC SHALL require the `admin` scope, and the gateway SHALL gate it at the edge.
 
 #### Scenario: Impressions and clicks are counted per placement and model
@@ -45,6 +46,7 @@ placement, the share of impressions served by the fallback. A window outside 1â€
 - **WHEN** a visitor posts 2 impressions of a recommendation row (one `impressionId`, a placement P, model version M) and 1 click on one of its listings with the same `impressionId`
 - **THEN** the admin's report for the last hour has a row for P and M with at least 1 impression, at least 2
   item impressions and at least 1 click
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_tape_test.go` `TestTrackTapeMapsEveryField`; `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance`; `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestGetRecommendationPerformance`
 
 #### Scenario: A purchase after a recommended click is attributed
 
@@ -88,7 +90,7 @@ placement, the share of impressions served by the fallback. A window outside 1â€
 #### Scenario: The fallback share is reported
 
 - **WHEN** a visitor posts impressions for a placement P3 used by no other traffic, 1 with model version
-  "serving-fallback" and 1 with a real model version
+  "serving-fallback/serving-fallback/similarity/none" and 1 with a real model version
 - **THEN** the report gives P3 a fallback share above 0 and below 1
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestGetRecommendationPerformance`
 
@@ -97,3 +99,15 @@ placement, the share of impressions served by the fallback. A window outside 1â€
 - **WHEN** an anonymous client and then a logged-in buyer call `GetRecommendationPerformance` through the gateway
 - **THEN** the gateway answers HTTP 401 and then HTTP 403
 - **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`, `edge/gateway/internal/edge/analytics_test.go` `TestExperimentReportForwarder_EdgeRefusesNonAdmins`
+
+#### Scenario: An outage shows as fallback
+
+- **WHEN** every impression of a placement has model version `serving-fallback/serving-fallback/similarity/none`
+- **THEN** the fallback share of the placement is 1
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/fallback_share_test.go` `TestFallbackShareOfAnOutage`
+
+#### Scenario: ai and analytics know the same tiers
+
+- **WHEN** the tiers of the ladder in `ai` and the fallback rule of `analytics` are compared with `contracts/testdata/recommendation-tiers.json`
+- **THEN** `ai` sends exactly these tiers, and `analytics` counts exactly those marked as fallback
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_tiers_contract.py` `test_the_tiers_are_those_that_analytics_reads`, `contexts/analytics/analytics/internal/rpc/fallback_share_test.go` `TestFallbackShareReadsTheTierOfTheModelVersion`

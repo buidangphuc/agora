@@ -39,7 +39,7 @@ var (
 	ErrTitleInvalid        = errors.New("title must be 1 to 200 characters")
 	ErrPriceInvalid        = errors.New("price must be between 1 and 1000000000000")
 	ErrStockInvalid        = errors.New("stock must not be negative")
-	ErrVariantPriceInvalid = errors.New("variant price must not be negative")
+	ErrVariantPriceInvalid = errors.New("variant price must be between 0 and 1000000000000")
 )
 
 const (
@@ -56,7 +56,7 @@ func validateListing(l store.Listing) error {
 		return ErrPriceInvalid
 	}
 	for _, v := range l.Variants {
-		if v.Price < 0 {
+		if v.Price < 0 || v.Price > maxPrice {
 			return ErrVariantPriceInvalid
 		}
 	}
@@ -306,9 +306,11 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	}
 	// Admin cannot set status here: the stored status is kept and audited.
 	l.Status = existing.Status
+	l.LoadedStatus = existing.Status
+	l.LoadedUpdatedAt = existing.UpdatedAt
 	var updated store.Listing
 	ev := auditx.Event{
-		ActorID: ownerID, Action: "listing.admin_update", TargetType: "listing", TargetID: existing.ID,
+		ActorID: ownerID, Action: auditx.ActionListingAdminUpdate, TargetType: auditx.TargetListing, TargetID: existing.ID,
 		Metadata: map[string]string{
 			"seller_id": existing.SellerID, "status": strings.ToLower(l.Status),
 			"stock_delta": strconv.FormatInt(int64(l.StockDelta), 10),
@@ -347,7 +349,7 @@ func (s *ListingService) DeleteWithEvent(ctx context.Context, id, ownerID string
 	}
 	var deleted store.Listing
 	ev := auditx.Event{
-		ActorID: ownerID, Action: "listing.admin_delete", TargetType: "listing", TargetID: existing.ID,
+		ActorID: ownerID, Action: auditx.ActionListingAdminDelete, TargetType: auditx.TargetListing, TargetID: existing.ID,
 		Metadata: map[string]string{"seller_id": existing.SellerID},
 	}
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {

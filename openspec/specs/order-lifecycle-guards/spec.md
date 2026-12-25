@@ -128,7 +128,7 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 
 - **WHEN** a buyer sends two `CancelOrder` calls for the same `Pending` order (quantity 2, listing stock 8) at the same time
 - **THEN** exactly one succeeds, the other fails with `failed_precondition`, and the listing's stock is 10
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Concurrent cancels restore stock once"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_ConcurrentCancelsReleaseOnce`; `contexts/ordering/order/internal/store/status_cas_test.go` `TestUpdateOrderStatusFrom_Postgres`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_ReleaseReservation`
 
 #### Scenario: A cancel racing a shipment applies exactly one of them
 
@@ -165,7 +165,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
 
 - **WHEN** a buyer cancels their `Paid` order for quantity 2 of a listing with stock 8
 - **THEN** the order is `Cancelled` and the listing's stock is 10
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Cancelling a paid order restores its stock once"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_PaidOrderRestoresStock`; `contexts/catalog/listing/internal/store/pg_stock_events_test.go` `TestPG_StockEvents_RealChangesOnly`
 
 #### Scenario: Cancelling a shipped order is refused and keeps its stock
 
@@ -179,7 +179,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
   `listing` is then started again
 - **THEN** the cancel succeeds with the order `Cancelled`, and within the configured reservation TTL plus two sweep
   intervals the listing's stock is 10, and stays 10
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "A cancel whose stock release fails is retried until the stock returns"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_FailingReleaseIsParkedAndSwept`; `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_HangingReleaseIsBoundedAndParked`; `contexts/ordering/order/internal/order/compensation_retry_test.go` `TestCompensationReleaseParksAfterThreeFailures`; `contexts/ordering/order/internal/app/sweep_test.go` `TestReservationSweepRetriesAfterFailure`
 
 #### Scenario: Fulfilment: Cancelling an order releases its bound voucher hold
 - **WHEN** a buyer cancels a `Pending` order whose shop voucher hold was bound to it at placement
@@ -211,7 +211,7 @@ the order is `Cancelled` SHALL be refused by `payment` (see `unpaid-order-paymen
 
 - **WHEN** a buyer's online payment succeeds while the buyer cancels the same `Pending` order at the same time
 - **THEN** the order ends `Cancelled` and its listing's stock is restored once
-- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Payment racing cancel ends cancelled with stock restored once"
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/unpaid_cancel_test.go` `TestVoidLosingToSettleRefunds`; `contexts/ordering/order/internal/order/cancel_test.go` `TestCancel_PaidOrderRestoresStock`; `contexts/ordering/order/internal/events/payment_test.go` `TestPaymentConsumer_PaymentRacingCancelEndsCancelled`; `contexts/payment/payment/internal/payment/unpaid_cancel_test.go` `TestSettleAndCancelRaceConverges`
 
 #### Scenario: A late payment of a cancelled voucher order leaves the voucher unused
 
@@ -371,7 +371,7 @@ from `Pending`.
 #### Scenario: Seller ban: A suspended seller keeps the unshipped orders
 - **WHEN** an admin suspends a seller who has a paid and a cash-on-delivery order
 - **THEN** the orders are still `Paid` and `Pending` after several sweep ticks
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/banned_seller_orders.feature` `Seller ban: A suspended seller keeps the unshipped orders`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/enforcement_suspend_test.go` `TestSetUserStatusSuspendPublishesSuspended`; `contexts/catalog/listing/internal/events/identity_test.go` `TestUserStatusChangedSuspendedHolds`; `contexts/catalog/listing/internal/rpc/listing_test.go` `TestGetListingHeldHiddenFromNonOwner`; `contexts/ordering/order/internal/events/seller_enforcement_test.go` `TestOnlyABanIsStoredAsBanned`; `contexts/ordering/order/internal/order/banned_seller_test.go` `TestSweepKeepsTheOrdersOfASellerWhoIsNotBanned`
 
 #### Scenario: Seller ban: Every unshipped order is cancelled whatever its payment method
 - **WHEN** the sweep runs twice for a banned seller with `Paid`, unpaid online, cash-on-delivery, legacy method 0, `Shipped` and `Completed` orders
@@ -461,3 +461,52 @@ from `Pending`.
 - **WHEN** `OrderCancelled` from `PENDING` with this reason arrives for an open payment and for an order without a payment
 - **THEN** the open payment is `CANCELLED` and no refund exists
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/seller_unavailable_test.go` `TestSellerUnavailableMovesNoMoneyForAnUnpaidOrder`
+
+### Requirement: A late seller is reminded once
+
+Every lifecycle sweep tick SHALL select at most 100 orders, earliest `ship_by` first, that are `Paid`, or `Pending` with cash on delivery, whose `ship_by` is before the time of the tick, that have no `ship_reminder_sent_at`, and whose seller is not banned. For each one it SHALL stamp `ship_reminder_sent_at` and write one `OrderShipReminder` outbox row in one transaction, and only if the order still meets these conditions at the moment of the write. The pass SHALL change nothing else of the order. A late order SHALL NOT be cancelled.
+
+#### Scenario: Late shipment: A paid and a cash-on-delivery order are reminded after their ship-by date
+- **WHEN** the ship-by date of a `Paid` order and of a `Pending` cash-on-delivery order is reached, and then passes
+- **THEN** neither is reminded at the date itself, each has one `OrderShipReminder` row with its seller and its `ship_by` afterwards, and both keep their status
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/late_shipment_test.go` `TestALateOrderIsRemindedAfterItsShipByDate`
+
+#### Scenario: Late shipment: Later sweeps do not remind again
+- **WHEN** three more ticks run after the reminder
+- **THEN** the order still has one `OrderShipReminder` row
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/late_shipment_test.go` `TestALateOrderIsRemindedOnce`
+
+#### Scenario: Late shipment: Two replicas send one reminder
+- **WHEN** eight replicas stamp the same late order at the same time
+- **THEN** one of them wins, the others get a status conflict, and one outbox row exists
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/late_shipment_test.go` `TestConcurrentShipRemindersHaveOneWinner`
+
+#### Scenario: Late shipment: Orders that need no reminder get none
+- **WHEN** the ship-by date has passed for a shipped, a completed, a cancelled and an unpaid online order and for an order of a banned seller, and an order has no ship-by date
+- **THEN** none of them is selected, a stamp is refused for each, and no outbox row exists
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/late_shipment_test.go` `TestOnlyUnshippedOrdersOfActiveSellersAreLate`
+
+#### Scenario: Late shipment: An order that ships after it was selected gets no reminder
+- **WHEN** an order is selected as late and is shipped before it is stamped
+- **THEN** the stamp is refused and no outbox row exists
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/late_shipment_test.go` `TestAnOrderShippedAfterTheReadGetsNoReminder`
+
+#### Scenario: Late shipment: The stamp and the event commit together
+- **WHEN** building the outbox row fails
+- **THEN** the order has no stamp and is still selected
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/late_shipment_test.go` `TestAFailedShipReminderEventLeavesNoStamp`
+
+#### Scenario: Late shipment: One tick handles one batch
+- **WHEN** 105 orders are late
+- **THEN** the first read returns the 100 with the earliest ship-by dates, and the read after they are stamped returns the other 5
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/late_shipment_test.go` `TestLateShipmentsAreReadInBatches`
+
+#### Scenario: Late shipment: A failed read stops no other pass
+- **WHEN** the read of the late orders fails
+- **THEN** the error is logged and every other pass of the tick does its work
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/lifecycle_isolation_test.go` `TestLifecyclePassThatCannotReadItsWorkStopsNoOtherPass`
+
+#### Scenario: Late shipment: The running service writes the reminder
+- **WHEN** the service runs its sweep while a paid order is late
+- **THEN** exactly one `OrderShipReminder` row exists for the order after several ticks
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRemindsTheSellerOfALateOrderOnce`

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from recsys.config import Settings
+from recsys.erased import ErasedUsers
 from recsys.nearline.wire import DecodeError, _fields
 
 log = logging.getLogger("recsys.erasure")
@@ -75,6 +76,7 @@ class ErasureConsumer:
         self.settings = settings
         self.idle_exit_seconds = idle_exit_seconds
         self._clock = clock
+        self.erased = ErasedUsers(settings)
         self.stats = Stats()
 
     def _patterns(self, uid: str) -> list[str]:
@@ -84,6 +86,7 @@ class ErasureConsumer:
             f"{s.gen_key_prefix}*:user:{esc}",
             s.user_cache_key(esc),
             f"{s.cache_prefix}:nearline:user:{esc}:*",
+            f"{s.cache_prefix}:nearline:session:{esc}:items",
         ]
 
     def _delete_redis(self, uid: str) -> int:
@@ -110,13 +113,17 @@ class ErasureConsumer:
         return len(targets)
 
     def _poison(self, value: bytes, reason: str, key: bytes | None = None) -> None:
+        failures: list[str] = []
         self.producer.produce(
             self.settings.erasure_dlq_topic,
             value=value,
             key=key,
             headers=[("dlq-error", reason.encode("utf-8"))],
+            on_delivery=lambda err, _msg: failures.append(str(err)) if err else None,
         )
         self.producer.flush()
+        if failures:
+            raise RuntimeError(f"dead letter not stored on {self.settings.erasure_dlq_topic}: {failures[0]}")
         self.stats.poison += 1
         log.warning("poison record parked on %s: %s", self.settings.erasure_dlq_topic, reason)
 
@@ -132,6 +139,7 @@ class ErasureConsumer:
         if not uid:
             self._poison(value, "UserErased without a user id", key)
             return
+        self.erased.remember(self.redis, uid)
         keys = self._delete_redis(uid)
         collections = self._delete_qdrant(uid)
         self.stats.erased += 1

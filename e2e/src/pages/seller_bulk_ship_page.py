@@ -8,7 +8,6 @@ from src.core.base_page import BasePage
 
 BULK_SHIP = "Gửi hàng loạt"
 BULK_PRINT = "In phiếu hàng loạt"
-PRINT_NOTICE = "Không in được"
 RESULTS = "Kết quả gửi hàng loạt"
 CANCELLED_REASON = "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)"
 
@@ -52,11 +51,3 @@ class SellerBulkShipPage(BasePage):
     @property
     def results(self) -> Locator:
         return self.page.get_by_role("region", name=RESULTS)
-
-    @property
-    def slips(self) -> Locator:
-        return self.page.get_by_test_id("packing-slip")
-
-    @property
-    def print_notice(self) -> Locator:
-        return self.page.get_by_text(PRINT_NOTICE)

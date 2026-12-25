@@ -13,7 +13,8 @@ by publish, rollback or retention, and every key carries the nearline TTL):
 - ``recs:nearline:ctr:{listing_id}``     HASH  ``clicks_ips`` (clicks weighted by position**0.5) and
   ``imprs_ips`` (impression + view count, unweighted); CTR = clicks_ips / imprs_ips, capped at 1.
 - ``recs:nearline:session:{session}:items`` ZSET  internal: a session's recent listings (co-view source).
-- ``recs:nearline:seen:{event_id}``      STRING internal: replay guard (``SET NX EX``).
+- ``recs:nearline:seen:{event_id}``      STRING internal: replay guard, written in the
+  transaction of the event's other keys.
 
 ``actor`` is the warehouse ``user_key`` (the principal's id for a signed-in user, else
 ``anon:<anonymous_id>``); an event with neither falls back to its session id.
@@ -27,6 +28,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
+
+from redis.exceptions import WatchError
+
+from recsys.erased import ErasedUsers, UserErasedError
 
 logger = logging.getLogger(__name__)
 
@@ -183,8 +188,10 @@ class NearlineSignalAggregator:
         store: NearlineSignalStore,
         ttl_seconds: int = DEFAULT_WINDOW_SECONDS,
         clock: Callable[[], float] = time.time,
+        erased: ErasedUsers | None = None,
     ) -> None:
         self.store = store
+        self.erased = erased
         self.ttl = ttl_seconds
         self._clock = clock
 
@@ -197,27 +204,46 @@ class NearlineSignalAggregator:
             return False
         if self._clock() - event.timestamp > self.ttl:
             return False
-        if event.event_id and not self._first_delivery(event.event_id):
-            return False
-
-        self._update_ctr(event)
-        if event.event_type in ENGAGEMENT_EVENTS:
-            actor_id = event.user_id or event.session_id
-            if actor_id:
-                self._update_actor(event, actor_id)
+        if self.store.redis is not None:
+            return self._apply_in_redis(event)
+        if event.event_id:
+            if event.event_id in self.store._in_memory_seen:
+                return False
+            self.store._in_memory_seen.add(event.event_id)
+        self._update(event)
         return True
 
     # ── internals ────────────────────────────────────────────────────────────
-    def _first_delivery(self, event_id: str) -> bool:
-        if self.store.redis is not None:
-            ttl = min(SEEN_TTL_SECONDS, self.ttl)
-            return bool(self.store.redis.set(f"{SEEN_PREFIX}{event_id}", 1, nx=True, ex=ttl))
-        if event_id in self.store._in_memory_seen:
-            return False
-        self.store._in_memory_seen.add(event_id)
-        return True
+    def _apply_in_redis(self, event: RawInteraction) -> bool:
+        while True:
+            with self.store.redis.pipeline() as pipe:
+                seen_key = f"{SEEN_PREFIX}{event.event_id}" if event.event_id else ""
+                erased = self.erased if event.user_id else None
+                watched = [k for k in (seen_key, erased.key if erased else "") if k]
+                if watched:
+                    pipe.watch(*watched)
+                    if erased and erased.contains(pipe, event.user_id):
+                        raise UserErasedError
+                    if seen_key and pipe.exists(seen_key):
+                        return False
+                    pipe.multi()
+                if seen_key:
+                    pipe.set(seen_key, 1, ex=min(SEEN_TTL_SECONDS, self.ttl))
+                self._update(event, pipe)
+                try:
+                    pipe.execute()
+                except WatchError:
+                    continue
+            return True
 
-    def _update_ctr(self, event: RawInteraction) -> None:
+    def _update(self, event: RawInteraction, pipe: Any | None = None) -> None:
+        self._update_ctr(event, pipe)
+        if event.event_type in ENGAGEMENT_EVENTS:
+            actor_id = event.user_id or event.session_id
+            if actor_id:
+                self._update_actor(event, actor_id, pipe)
+
+    def _update_ctr(self, event: RawInteraction, pipe: Any | None) -> None:
         """Position-debiased CTR = clicks_ips / imprs_ips.
 
         Inverse propensity scoring: a click is weighted by 1 / P(seen at its position), here
@@ -231,12 +257,10 @@ class NearlineSignalAggregator:
             field_name, amount = "clicks_ips", compute_ips_weight(event.position)
         else:
             return
-        if self.store.redis is not None:
+        if pipe is not None:
             key_ctr = f"{ITEM_CTR_PREFIX}{event.listing_id}"
-            pipe = self.store.redis.pipeline()
             pipe.hincrbyfloat(key_ctr, field_name, amount)
             pipe.expire(key_ctr, self.ttl)
-            pipe.execute()
         elif field_name == "imprs_ips":
             curr = self.store._in_memory_debiased_impressions.get(event.listing_id, 0.0)
             self.store._in_memory_debiased_impressions[event.listing_id] = curr + amount
@@ -244,21 +268,20 @@ class NearlineSignalAggregator:
             curr = self.store._in_memory_debiased_clicks.get(event.listing_id, 0.0)
             self.store._in_memory_debiased_clicks[event.listing_id] = curr + amount
 
-    def _update_actor(self, event: RawInteraction, actor_id: str) -> None:
+    def _update_actor(self, event: RawInteraction, actor_id: str, pipe: Any | None) -> None:
         """Recents, category affinity and session co-views of one engagement event."""
         lid = event.listing_id
         ts = event.timestamp
         session_id = event.session_id or actor_id
         cat_weight = CATEGORY_WEIGHTS[event.event_type]
 
-        if self.store.redis is not None:
+        if pipe is not None:
             session_key = f"{SESSION_PREFIX}{session_id}:items"
             # The listings this session looked at just before this one (read first: the pipeline
             # below adds this one).
             recent = [_text(i) for i in self.store.redis.zrevrange(session_key, 0, COVIEW_LOOKBACK)]
             previous = [p for p in recent if p != lid][:COVIEW_LOOKBACK]
 
-            pipe = self.store.redis.pipeline()
             key_items = f"{USER_RECENTS_PREFIX}{actor_id}:items"
             pipe.zadd(key_items, {lid: ts})
             pipe.zremrangebyrank(key_items, 0, -(MAX_RECENT_ITEMS + 1))
@@ -276,7 +299,6 @@ class NearlineSignalAggregator:
             pipe.zadd(session_key, {lid: ts})
             pipe.zremrangebyrank(session_key, 0, -(MAX_RECENT_ITEMS + 1))
             pipe.expire(session_key, self.ttl)
-            pipe.execute()
             return
 
         recents = self.store._in_memory_recents.setdefault(actor_id, [])

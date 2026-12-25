@@ -40,9 +40,14 @@ features:
   - analytics
   - batch
   - ml
-  status: automated
-  covered_by: "forecast/nightly_forecast.feature::A listing with history gets a 14-day key"
-  notes: "forecast-nightly-job: e2e forecast/nightly_forecast.feature::A listing with history gets a 14-day key passed on env docs-ai-data (2026-11-16)"
+  kind: ml_pipeline
+  status: not-testable
+  tests:
+    contract:
+      - "contexts/analytics/forecast/tests/test_payload_contract.py::test_listing_payload_matches_the_shared_golden"
+    integration:
+      - "contexts/analytics/forecast/tests/test_cli_exit_codes.py::test_listing_key_payload_and_ttl"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.nightly-net-units
   title: FNJ-21 The forecast counts net units
   persona: seller
@@ -219,6 +224,7 @@ features:
   tests:
     unit:
       - "contexts/analytics/forecast/tests/test_model_selection.py::test_short_history_is_cold_start"
+      - "contexts/analytics/forecast/tests/test_history_limits.py::test_a_listing_with_exactly_the_minimum_history_is_not_a_cold_start"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.nightly-label-honesty
   title: FNJ-14 A label never overstates the model
@@ -344,6 +350,10 @@ features:
   - analytics
   - unit
   status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_extract_paid_lines.py::test_only_paid_complete_days"
+      - "contexts/analytics/forecast/tests/test_daily_units.py::test_units_are_summed_per_seller_listing_and_day"
   notes: 'forecast-nightly-job: unit-verified: contexts/analytics/forecast/tests/test_extract_paid_lines.py::test_only_paid_complete_days. Not producible end to end.'
 - id: forecast.unit-series-starts-at-first-sale
   title: FNJ-2 A listing's series starts at its own first sale
@@ -446,6 +456,9 @@ features:
   - analytics
   - unit
   status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_backtest_leakage.py::test_the_held_out_days_never_reach_a_model_of_the_backtest"
   notes: 'forecast-nightly-job: unit-verified: contexts/analytics/forecast/tests/test_model_selection.py::test_lgbm_wins_on_trend. Not producible end to end.'
 - id: forecast.unit-baseline-labelled
   title: FNJ-12 The baseline is labelled when LightGBM does not win

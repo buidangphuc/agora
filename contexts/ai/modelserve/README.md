@@ -122,10 +122,10 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` is in this repo: one entry per scenario of `add-platform-modelserve` (8): 1 `automated`, 7 `not-testable`
-  (verified by the unit tests they name). The e2e runs use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
+- `FEATURES.yaml` is in this repo: 11 entries, all `not-testable`
+  (verified by the tests they name). The e2e runs of its callers use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
   overlay `e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
-  `e2e/compose/README.md`). The e2e features are `e2e/tests/e2e/features/modelserve/`.
+  `e2e/compose/README.md`). `search/hybrid_retrieval.feature` and `ai/assistant_grounding.feature` in `e2e/tests/e2e/features/` go through it.
   The unit, contract and router tests above remain the fast check.
 - Gates: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`), per the root README's ASDLC. The original
@@ -152,7 +152,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 - Runs only against `tei-fake`, in compose and on the cluster. The root compose starts it but wires no service to it.
 - `/rerank` and `/generate` have no real runtime anywhere in the repo, only the fake.
 - No streaming for `/generate` or chat completions.
-- The rerank and chat paths have unit tests with mock upstreams and no scenario in `e2e/tests/e2e/features/modelserve/`.
+- The chat path has unit tests with mock upstreams and no scenario in `e2e`.
 
 ## 10. Links
 

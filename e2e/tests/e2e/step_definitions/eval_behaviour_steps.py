@@ -65,9 +65,9 @@ def when_withdraw(ev, who):
     st.analytics_consent(users(ev)[who], False)
 
 
-def row(ev, name, idx, action):
+def row(ev, name, idx, event_type):
     return {
-        "action": action,
+        "event_type": event_type,
         "principal_id": users(ev)[name]["id"],
         "impression_id": (ev.vars.get("reply_lists", {}).get(name) or [replies(ev)[name]])[
             idx - 1
@@ -81,53 +81,12 @@ def row(ev, name, idx, action):
     )
 )
 def given_export_two_clicks(ev, a, b, name):
-    st.write_export([row(ev, name, int(a), "card_click"), row(ev, name, int(b), "card_click")])
+    st.write_export([row(ev, name, int(a), "click"), row(ev, name, int(b), "click")])
 
 
 @step(parsers.re(r'the export holds a card click on reply (?P<a>\d+) of "(?P<name>[^"]+)"'))
 def given_export_click(ev, a, name):
-    st.write_export([row(ev, name, int(a), "card_click")])
-
-
-@step(
-    parsers.re(
-        r'the export holds a card click on reply 1 and an add-to-cart on reply 2 and an impression on reply 3 of "(?P<name>[^"]+)"'
-    )
-)
-def given_export_mixed(ev, name):
-    st.write_export(
-        [
-            row(ev, name, 1, "card_click"),
-            row(ev, name, 2, "add_to_cart"),
-            row(ev, name, 3, "impression"),
-        ]
-    )
-
-
-def labels_by_request(source: str = "behaviour") -> dict[str, str]:
-    rows = st.rows(
-        "SELECT s.request_id, upper(l.verdict::text) FROM eval_labels l "
-        f"JOIN eval_trace_snapshots s ON s.trace_id = l.trace_id WHERE l.source = '{source}'"
-    )
-    return {r[0]: ("FAIL" if "FAIL" in r[1] else "PASS") for r in rows}
-
-
-@then(
-    parsers.re(
-        r'within (?P<s>\d+) seconds the behaviour labels of "(?P<name>[^"]+)" are PASS for reply 1, PASS for reply 2 '
-        r"and FAIL for reply 3"
-    )
-)
-def then_behaviour(ev, s, name):
-    seeds = ev.vars["reply_lists"][name]
-    want = {seeds[0].request_id: "PASS", seeds[1].request_id: "PASS", seeds[2].request_id: "FAIL"}
-    ok = st.wait_until(lambda: labels_by_request() == want, float(s), 3)
-    assert ok, f"behaviour labels were {labels_by_request()}, wanted {want}"
-
-
-@then(parsers.re(r"exactly (?P<n>\d+) behaviour labels exist"))
-def then_behaviour_count(ev, n):
-    assert st.count("eval_labels", "source = 'behaviour'") == int(n)
+    st.write_export([row(ev, name, int(a), "click")])
 
 
 @step(

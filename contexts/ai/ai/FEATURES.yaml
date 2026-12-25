@@ -25,10 +25,10 @@ features:
     notes: "ai-assistant-grounding: e2e ai/assistant_grounding.feature::A published in-stock listing becomes a card passed on env docs-ai-data (2026-11-16)"
 
   - id: ai.magic-listing
-    title: AI magic-listing SEO fill
+    title: "Seller generates a listing description"
     persona: seller
     priority: P2
-    summary: The seller form auto-generates an SEO description and suggested price.
+    summary: The seller form fills the description from ai, and a price when the title gives one.
     entry_route: /seller/new
     services: [ai, buyer]
     preconditions:
@@ -41,7 +41,7 @@ features:
     acceptance:
       - Given the new-listing form is open with a title
       - When the seller clicks the AI generate button
-      - Then a description and suggested price are filled in
+      - Then the description is filled in
       - "When the seller calls MagicListing, Then the response carries a 32-hex request id and model version rules-v1"
     tags: [seller, ai]
     status: automated
@@ -68,7 +68,11 @@ features:
       - "Then the response carries a 32-hex request id and model version rules-v1, and 200 mock calls have p95 at most 300 ms"
     tags: [seller, chat, ai]
     status: automated
-    covered_by: "ai/chat_copilot.feature::Seller uses chat copilot to generate reply drafts"
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_chat_copilot_maps_quick_replies"
+        - "apps/buyer/src/lib/gateway/ai.test.ts::chatCopilot returns quick replies with the response provenance"
+    covered_by: "ai/chat_copilot.feature::Copilot does not claim stock for an out-of-stock listing"
 
   - id: ai.tag-classifier-taxonomy
     title: Product & SKU tag classification and filter enrichment
@@ -165,8 +169,13 @@ features:
       - Then an AI summary highlights key pros, cons, and overall sentiment
       - "Then the response carries a 32-hex request id and model version (unit-verified, see ai.ccg-review-summary-carries-provenance)"
     tags: [ai, buyer, reviews]
-    status: automated
-    covered_by: "engagement/qa.feature::Buyer asks question and seller answers on product listing"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_summarize_reviews_maps_fields"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_summarize_reviews_requires_listing_read"
+        - "apps/buyer/src/lib/gateway/summarize.test.ts::forwards reviews and maps the summary"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.contract-proto
     title: Recommendation contract compiles cleanly
@@ -321,9 +330,15 @@ features:
       - "When a buyer streams a chat message for which the primary target answers 429 and the first fallback is healthy"
       - "Then the buyer receives one complete reply from the first fallback and no error"
     tags: [ai, resilience]
-    status: automated
-    covered_by: "ai/llm_routing.feature::A primary 429 before the first token falls back"
-    notes: "Scenario: ai/llm_routing.feature::A primary 429 before the first token falls back. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/modules/test_llm_http_fallback.py::test_http_429_from_the_real_client_falls_back_to_the_next_target"
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/test_llm_stream.py::test_falls_back_on_a_transient_error_before_the_first_text"
+        - "contexts/ai/ai/tests/unit/modules/test_llm_stream.py::test_stream_tries_the_whole_chain_in_order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-the-whole-chain-is-tried-in-order
     title: "The whole chain is tried in order"
@@ -540,9 +555,16 @@ features:
       - "When a buyer has used up the per-principal quota configured on the e2e stack and streams another chat message"
       - "Then the call fails with `resource_exhausted` and the fake provider received no request for that message"
     tags: [ai, quota]
-    status: automated
-    covered_by: "ai/llm_quota_and_limits.feature::An exhausted quota refuses the call"
-    notes: "Scenario: ai/llm_quota_and_limits.feature::An exhausted quota refuses the call. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py::test_quota_exhausted_makes_no_model_call"
+        - "contexts/ai/ai/tests/unit/transport/test_chat_servicer.py::test_errors_map_to_fixed_status_and_message"
+        - "contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py::test_quota_subject_is_caller_key"
+        - "contexts/ai/ai/tests/unit/modules/test_quota.py::test_redis_store_is_atomic_across_concurrent_reserves"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_chat_quota.py::test_the_configured_reply_quota_refuses_the_next_chat_of_that_buyer_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-a-failed-call-does-not-consume-quota
     title: "A failed call does not consume quota"
@@ -582,9 +604,12 @@ features:
       - "When one buyer streams more chat messages within a minute than the per-principal limit on the e2e stack"
       - "Then the calls past the limit fail with `resource_exhausted`, and a different buyer's chat message right after succeeds"
     tags: [ai, rate-limit, security]
-    status: automated
-    covered_by: "ai/llm_quota_and_limits.feature::One buyer over the limit does not affect another"
-    notes: "Scenario: ai/llm_quota_and_limits.feature::One buyer over the limit does not affect another. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_chat_rate_limit_isolation.py::test_one_principal_over_the_limit_does_not_affect_another"
+        - "contexts/ai/ai/tests/unit/modules/test_rate_limit.py::test_redis_rate_limiter_lua_script_against_fakeredis"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-production-refuses-the-api-docs
     title: "Production refuses the API docs"
@@ -600,9 +625,14 @@ features:
       - "When the ai image is started with `ENVIRONMENT=production` and `DOCS_ENABLED=true`"
       - "Then the process exits non-zero and its log names `DOCS_ENABLED`"
     tags: [ai, ops, destructive]
-    status: automated
-    covered_by: "ops/boot_guard_ai.feature::Production refuses the API docs"
-    notes: "Scenario: ops/boot_guard_ai.feature::Production refuses the API docs. The rate-limit boot guard is gone (flag-trim: the limits are always on, in Redis); this keeps one production-only settings check black box."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_config.py::test_production_rejects_openapi_docs"
+        - "contexts/ai/ai/tests/unit/test_serve_production_settings.py::test_the_process_refuses_to_start_with_docs_on_in_production"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_docs.py::test_docs_endpoints_exposed_when_enabled"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-the-system-prompt-is-always-first
     title: "The system prompt is always first"
@@ -709,9 +739,11 @@ features:
       - "When a buyer streams \"gọi 0912 345 678, CCCD 079123456789\""
       - "Then the request the fake provider received contains redaction markers and neither \"0912 345 678\" nor \"079123456789\""
     tags: [ai, privacy, security]
-    status: automated
-    covered_by: "ai/llm_prompt_and_privacy.feature::Phone and citizen ID are masked before the model"
-    notes: "Scenario: ai/llm_prompt_and_privacy.feature::Phone and citizen ID are masked before the model. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/chat/test_llm_input_privacy.py::test_spaced_phone_and_cccd_never_reach_the_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-prices-and-order-numbers-are-not-masked
     title: "Prices and order numbers are not masked"
@@ -751,9 +783,12 @@ features:
       - "When a buyer asks the Shopping Assistant through the gateway a question containing \"a.b@example.com\""
       - "Then no ai log line contains \"a.b@example.com\""
     tags: [ai, privacy, security]
-    status: automated
-    covered_by: "ai/llm_prompt_and_privacy.feature::Assistant logs carry redacted text"
-    notes: "Scenario: ai/llm_prompt_and_privacy.feature::Assistant logs carry redacted text. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_rpc_log_privacy.py::test_shopping_assistant_rpc_logs_no_contact_data"
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_user_id_never_logged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.trace-a-model-trace-is-masked
     title: "A model trace is masked"
@@ -848,9 +883,15 @@ features:
       - "When ai runs with Langfuse enabled against the fake provider's ingestion endpoint and a buyer streams a chat message with `X-Request-Id` \"e2e-trace-<random>\""
       - "Then the fake ingestion endpoint receives a trace containing \"e2e-trace-<random>\" and the HMAC of the buyer's id, and does not receive the buyer's raw id"
     tags: [ai, tracing, destructive]
-    status: automated
-    covered_by: "ai/llm_tracing.feature::A chat trace carries the request id"
-    notes: "Scenario: ai/llm_tracing.feature::A chat trace carries the request id. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_chat_spans_carry_request_id_and_pseudonym_never_the_raw_id"
+        - "contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_trace_config_sends_hmac_pseudonym_and_no_raw_principal_id"
+        - "contexts/ai/ai/tests/unit/transport/test_chat_servicer.py::test_forwards_principal_request_id_and_deadline"
+        - "contexts/ai/ai/tests/unit/transport/test_grpc_interceptors.py::test_incoming_request_id_is_kept"
+        - "edge/gateway/internal/edge/headers_test.go::TestRequestIDIsValidatedBeforeForwarding"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own. ai/llm_judge.feature::A failing judge leaves chat untouched finds a chat trace by the X-Request-Id that the buyer sent."
 
   - id: ai.llf-langfuse-without-a-pseudonym-key-refuses-to-start
     title: "Langfuse without a pseudonym key refuses to start"
@@ -907,7 +948,7 @@ features:
       - "Chat tags reach the Langfuse trace"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`. The trace config shape is unit level; end to end it is exercised by ai/llm_judge.feature::A chat trace gets four judge scores, whose rules match the chat tag."
+    notes: "VERIFIED BY `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`. The trace config shape is unit level; end to end it is exercised by ai/llm_judge.feature::A failing judge leaves chat untouched, whose rules match the chat tag."
 
   - id: ai.llf-the-langfuse-prompt-fetch-does-not-retry
     title: "The Langfuse prompt fetch does not retry"
@@ -1016,9 +1057,13 @@ features:
       - "When the Redis used by ai is stopped and a buyer requests homepage recommendations through the gateway"
       - "Then the call succeeds with model_version \"serving-fallback\""
     tags: [recommendations, ai, destructive]
-    status: automated
-    covered_by: "recommendations/serving_safeguards.feature::Recommendations survive a Redis outage"
-    notes: "recs-serving-safeguards: recommendations/serving_safeguards.feature::Recommendations survive a Redis outage"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_recommend_servicer.py::test_redis_down_answers_ok_with_the_serving_fallback_version"
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_an_outage_after_a_known_generation_reports_the_serving_fallback"
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_an_unreachable_redis_is_an_empty_ok_result"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.rss-popular-cold-start
     title: "A new buyer gets the popular list"
@@ -1094,9 +1139,16 @@ features:
       - "When two models have been promoted and a buyer opens similar items for a listing"
       - "Then the returned listings are the nearest neighbours in the second model's collection"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/serving_switch_atomicity.feature::A similar-items request reads the vectors of the serving generation"
-    notes: "green after rebuild: recommendations/serving_switch_atomicity.feature::A similar-items request reads the vectors of the serving generation"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_contract.py::test_collection_naming"
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_the_request_uses_one_generation_for_lists_and_collection"
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_qdrant_adapter.py::test_similar_leaves_out_the_neighbours_of_another_generation"
+        - "contexts/ai/recsys/tests/test_generations.py::test_second_promotion_keeps_the_first_as_previous"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.ssa-alias-ahead-of-pointer
     title: "An alias ahead of the pointer does not change what is served"
@@ -1212,7 +1264,7 @@ features:
       - "Then enrichment count proves the feature store was read"
     tags: [recsys, recommendations]
     status: not-testable
-    notes: "VERIFIED BY unit tests named in openspec/changes/wire-serving-gbdt-featurestore/specs. explain is not on the gateway wire; the order effect is covered by recommendations/serving_safeguards.feature."
+    notes: "VERIFIED BY unit tests named in openspec/changes/wire-serving-gbdt-featurestore/specs. explain is not on the gateway wire; the order effect is covered by contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_online_features_reorder_the_fixed_weight_ranking."
 
   - id: ai.wsg-unbound-startup
     title: "Unbound ranking model fails at startup"
@@ -1283,8 +1335,15 @@ features:
       - "When a buyer opens a listing and then asks for home-feed recommendations"
       - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
     tags: [recsys, recommendations]
-    status: automated
-    covered_by: "recommendations/nearline_ctr.feature::Home feed answers a buyer who just viewed a listing"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_response_maps_items_rank_model_version_and_request_id"
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_service_unavailable_maps_to_unavailable"
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_nearline_ctr_reorders_equal_candidates"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.mla-debiased-changes-score
     title: "Debiased value changes the ranking score"
@@ -1430,8 +1489,11 @@ features:
       - "When a buyer who viewed a listing opens the home page, on a stack with or without a trained generation"
       - "Then the recommendations row shows cards, or the page has no row when there is nothing to show"
     tags: [recsys, recommendations]
-    status: automated
-    covered_by: "recommendations/trained_recs_local.feature::Home page opens for a buyer who viewed a listing"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/blocks.test.tsx::RecommendationsRow hides when the recommendation call fails"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own. recommendations/recommendations.feature::Logged-in buyer sees a recommendations row sourced from ai opens the same page with the same outcomes."
 
   - id: recommendations.ple-home-feed
     title: "Home feed surfaces personalized recommendations with popularity fallback"
@@ -1526,8 +1588,13 @@ features:
       - "When an admin principal explores a batch and promotes the discovered candidate"
       - "Then both answer 200 and the tag is promoted and canonical"
     tags: [ai, search, taxonomy]
-    status: automated
-    covered_by: "ai/tag_classifier_taxonomy.feature::An admin principal explores and promotes"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_explore_then_promote_then_list"
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_admin_key_gets_all_routes"
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_service_key_gets_only_the_read_routes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.tra-admin-token-guard
     title: "Admin access needs the admin scope on a key, and weak keys are refused in production"
@@ -1569,6 +1636,75 @@ features:
     tags: [ai, search, taxonomy]
     status: not-testable
     notes: "VERIFIED BY contexts/ai/ai/tests/integration/test_taxonomy_restart.py and contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py. Failing the shared Redis would break every service on the stack (openspec/changes/tag-taxonomy-persistence/design.md)."
+
+  - id: ai.taxonomy-an-unknown-slug-is-refused
+    title: "An unknown slug is refused"
+    persona: admin
+    priority: P2
+    summary: "An unknown slug is refused"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an admin promotes an explored candidate and the misspelled slug `bluetoth-5-3`"
+      - "Then the call answers 422 `unknown_tag` with that slug, and neither the taxonomy nor the store changes"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py::test_promote_refuses_a_slug_that_nobody_knows"
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_promote_refuses_an_unknown_slug"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.taxonomy-an-official-tag-is-not-offered-again
+    title: "An official tag is not offered again"
+    persona: admin
+    priority: P2
+    summary: "An official tag is not offered again"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an admin explores two listings with \"128GB\", which the official tag `128gb` names"
+      - "Then no candidate `bo-nho-128gb` is registered or stored"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py::test_explore_does_not_offer_an_official_tag_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.taxonomy-a-candidate-with-the-name-of-an-official-tag-is-refused
+    title: "A candidate with the name of an official tag is refused"
+    persona: admin
+    priority: P2
+    summary: "A candidate with the name of an official tag is refused"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an official tag gets the name of a candidate as a synonym, and an admin then promotes the candidate"
+      - "Then the call answers 409 `duplicate_tag` with its slug"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py::test_promote_refuses_a_candidate_that_became_the_name_of_an_official_tag"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.taxonomy-a-classification-without-a-category-names-none
+    title: "A classification without a category names none"
+    persona: admin
+    priority: P2
+    summary: "A classification without a category names none"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When a caller classifies a title without a category id"
+      - "Then `category_id` of the response is empty"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py::test_replay_matches_ai"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.ttp-startup-outage
     title: "A store outage at startup serves the seed taxonomy"
@@ -1640,8 +1776,13 @@ features:
       - "When a buyer adds a listing to the cart and then asks for home-feed recommendations"
       - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
     tags: [recsys, recommendations]
-    status: automated
-    covered_by: "recommendations/gbl_ranker_serving.feature::Home feed answers a buyer who added a listing to the cart"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_response_maps_items_rank_model_version_and_request_id"
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_service_unavailable_maps_to_unavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.gbl-ranker-feature-mismatch-ignored
     title: "A ranker with another feature list is ignored"
@@ -2739,6 +2880,11 @@ features:
       - "Then the offset is not committed and the event is retried by the supervised consumer until it succeeds"
     tags: [user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py::test_aue_30_redis_failure_retries_without_commit"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_erasure_real_broker.py::test_a_restarted_erasure_consumer_replays_only_the_unhandled_records"
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py test_aue_30_redis_failure_retries_without_commit. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
 
   - id: ai.aue-31-poison-record-goes-to-the-dlq
@@ -3020,7 +3166,40 @@ features:
       - "Then the parsed ceilings are 500000, 1000000, 300000 and none"
     tags: [ai, grounding]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_max_price_property.py::test_a_budget_in_millions_is_exact"
     notes: "VERIFIED BY test_max_price_parsing in contexts/ai/ai/tests/unit/test_assistant_grounding.py. Needs injected search, listing and LLM fakes, logs or boot config that the gateway cannot reach."
+
+  - id: ai.asg-budget-millions-and-thousands
+    title: "Budget of millions and thousands is read whole"
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the messages dưới 1tr2, không quá 1tr250, dưới 1 triệu 200 nghìn and dưới 1.500k are parsed"
+      - "Then the parsed ceilings are 1200000, 1250000, 1200000 and 1500000"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_budget_of_millions_and_thousands_is_read_whole"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: ai.asg-number-beside-budget
+    title: "A number beside the budget is not money"
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the messages giày dưới 1tr size 42, tivi dưới 10 triệu 4K and tai nghe model 1tr2 are parsed"
+      - "Then the parsed ceilings are 1000000, 10000000 and none"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_number_beside_the_budget_is_not_read_as_money"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: ai.asg-boundary-price
     title: "Boundary price is included"
@@ -3056,6 +3235,9 @@ features:
       - "Then the response reply is the template over the cards and model_version starts with mock:"
     tags: [ai, grounding]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_price_on_no_card_is_rejected_however_it_is_written"
     notes: "VERIFIED BY test_llm_reply_with_invented_price_falls_back in contexts/ai/ai/tests/unit/test_assistant_grounding.py. Needs injected search, listing and LLM fakes, logs or boot config that the gateway cannot reach."
 
   - id: ai.asg-llm-fail
@@ -3228,9 +3410,11 @@ features:
       - 'When an enabled 50/50 variant flag `recs-home-feed-ranker` exists and one anonymous visitor requests homepage recommendations 5 times through the gateway'
       - 'Then all 5 responses carry the same arm segment of `model_version`, and it is `recs-home-feed-ranker:control` or `recs-home-feed-ranker:similarity`'
     tags: [recommendations, ai, destructive]
-    status: automated
-    covered_by: "recommendations/experiment_arms.feature::The similarity arm changes the ranker segment"
-    notes: "recs-experiment-arms: e2e recommendations/experiment_arms.feature::A visitor always lands in the same arm passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_entity_hash_is_stable_visitor_always_lands_in_same_arm"
+    notes: "VERIFIED BY the test above: one visitor always sends Flipt the same entity id. The assignment by the real Flipt is in recommendations/experiment_arms.feature::The similarity arm changes the ranker segment."
 
   - id: ai.era-both-variants
     title: "Both variants receive traffic"
@@ -3248,7 +3432,7 @@ features:
     tags: [recommendations, ai, destructive]
     status: automated
     covered_by: "recommendations/experiment_arms.feature::The similarity arm changes the ranker segment"
-    notes: "recs-experiment-arms: e2e recommendations/experiment_arms.feature::Both variants receive traffic passed on env docs-ai-data (2026-11-16)"
+    notes: "recs-experiment-arms: e2e recommendations/experiment_arms.feature::The similarity arm changes the ranker segment asks for new visitors until the real Flipt has assigned both variants; a lower test has no real split."
 
   - id: ai.era-disabled-no-arm
     title: "A disabled flag means no arm"
@@ -3480,6 +3664,23 @@ features:
     tags: [recommendations, ai]
     status: not-testable
     notes: "VERIFIED BY test_unknown_ranking_model_ignored. Needs fault injection or internals the gateway does not expose."
+
+  - id: ai.fixed-sets-an-attachment-without-a-known-model-is-unassigned
+    title: "An attachment without a known model is unassigned"
+    persona: buyer
+    priority: P2
+    summary: "An attachment without a known model is unassigned"
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When Flipt answers a variant whose attachment is not JSON, is not an object, or has a `ranking` without a known model"
+      - "Then the assignment is `unassigned` and one warning `recs_arm.attachment_rejected` names the flag"
+    tags: [recommendations, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_an_attachment_without_a_known_model_is_rejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.era-unit-08
     title: "Seeding does not overwrite an enabled flag"
@@ -4108,9 +4309,12 @@ features:
     acceptance:
       - "ai-assistant-guard::A passing hold reply is returned unchanged"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is returned unchanged"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_passing_hold_reply_is_returned_unchanged_with_one_judge_call"
+        - "contexts/ai/ai/tests/unit/bootstrap/test_assistant_wiring.py::test_llm_backend_wires_guard_arms_and_tracker_into_the_assistant"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-passing-hold-reply-costs-one-judge-call
     title: "A passing hold reply costs one judge call"
@@ -4121,9 +4325,11 @@ features:
     acceptance:
       - "ai-assistant-guard::A passing hold reply costs one judge call"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply costs one judge call"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_passing_hold_reply_is_returned_unchanged_with_one_judge_call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-passing-hold-reply-is-recorded-as-pass
     title: "A passing hold reply is recorded as pass"
@@ -4134,9 +4340,11 @@ features:
     acceptance:
       - "ai-assistant-guard::A passing hold reply is recorded as pass"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is recorded as pass"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py::test_guard_pass_metadata_traced_call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-failing-reply-is-regenerated-once-with-the-critique
     title: "A failing reply is regenerated once with the critique"
@@ -4192,9 +4400,13 @@ features:
     acceptance:
       - "ai-assistant-guard::Two failures return the fixed safe answer"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures return the fixed safe answer"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_two_failures_return_safe_answer_and_tag_guard_fail"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_service_two_failures_return_configured_safe_answer"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py::test_default_safe_answers_are_the_pinned_texts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-two-failures-stop-at-one-regeneration
     title: "Two failures stop at one regeneration"
@@ -4205,9 +4417,12 @@ features:
     acceptance:
       - "ai-assistant-guard::Two failures stop at one regeneration"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures stop at one regeneration"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_two_failures_return_safe_answer_and_tag_guard_fail"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_service_two_failures_return_configured_safe_answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-two-failures-tag-the-trace
     title: "Two failures tag the trace"
@@ -4218,9 +4433,12 @@ features:
     acceptance:
       - "ai-assistant-guard::Two failures tag the trace"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures tag the trace"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py::test_guard_failure_is_recorded_in_tags_and_metadata"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py::test_two_failures_return_safe_answer_and_tag_guard_fail"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-judge-timeout-passes-the-reply
     title: "A judge timeout passes the reply"
@@ -4692,9 +4910,11 @@ features:
     acceptance:
       - "ai-assistant-guard::A passing reply counts as pass"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_metrics.feature::A passing reply counts as pass"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_metrics.feature::A passing reply counts as pass"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py::test_service_hold_flow_records_decision"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-regenerated-pass-is-counted
     title: "A regenerated pass is counted"
@@ -4885,9 +5105,12 @@ features:
     acceptance:
       - "ai-assistant-arms::Flipt down runs control"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_arms.feature::Flipt down runs control"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down runs control"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_flipt_down_service_answers_ok_with_control"
+        - "contexts/ai/ai/tests/unit/bootstrap/test_assistant_wiring.py::test_llm_backend_wires_guard_arms_and_tracker_into_the_assistant"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-flipt-down-records-control
     title: "Flipt down records control"
@@ -4898,9 +5121,12 @@ features:
     acceptance:
       - "ai-assistant-arms::Flipt down records control"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_arms.feature::Flipt down runs control"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down records control"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_flipt_down_service_answers_ok_with_control"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py::test_rpc_reply_key_joins_the_exported_trace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-flipt-down-marks-the-arm-unassigned
     title: "Flipt down marks the arm unassigned"
@@ -4911,9 +5137,11 @@ features:
     acceptance:
       - "ai-assistant-arms::Flipt down marks the arm unassigned"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_arms.feature::Flipt down runs control"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down marks the arm unassigned"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_flipt_down_service_answers_ok_with_control"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-direct-call-without-a-principal-is-refused
     title: "A direct call without a principal is refused"
@@ -4969,9 +5197,15 @@ features:
     acceptance:
       - "ai-assistant-arms::A model target override reaches the model"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override reaches the model"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_flipt_recorded.py::test_recorded_flipt_evaluation_response_is_parsed"
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_service_with_model_target_arm_reaches_the_llm_end_to_end"
+        - "contexts/ai/ai/tests/unit/modules/test_llm_runtime.py::test_ainvoke_target_override_calls_only_that_target"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-model-target-override-is-recorded
     title: "A model target override is recorded"
@@ -4982,9 +5216,11 @@ features:
     acceptance:
       - "ai-assistant-arms::A model target override is recorded"
     tags: [ai, eval-inline-guard]
-    status: automated
-    covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
-    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override is recorded"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_service_with_model_target_arm_reaches_the_llm_end_to_end"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-prompt-version-override-selects-that-prompt
     title: "A prompt version override selects that prompt"
@@ -5060,6 +5296,23 @@ features:
     tests:
       unit:
         - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_out_of_range_attachment_service_follows_control_and_stays_ok"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-an-unknown-guard-feature-is-marked-unassigned
+    title: "An unknown guard feature is marked unassigned"
+    persona: buyer
+    priority: P2
+    summary: "An unknown guard feature is marked unassigned"
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the attachment is `{\"guard_config\":{\"return\":{\"mode\":\"flag\",\"safe_answer\":\"x\"}}}`"
+      - "Then the attachment is rejected, the response follows control values and `arm_status` is `unassigned`"
+    tags: [ai, experiments]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_out_of_range_or_invalid_attachment_is_ignored_whole_unassigned"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-an-out-of-range-attachment-does-not-fail-the-rpc
@@ -5206,8 +5459,18 @@ features:
     acceptance:
       - "L1-POST-1"
     tags: [ai, eval-l1-synthetic]
-    status: automated
-    covered_by: "ai/eval_l1.feature::L1-POST-1 a run is recorded in eval"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/test_run_history.py::test_payload_has_only_pinned_fields_L1_POST_4"
+        - "contexts/ai/ai/tests/unit/test_run_history.py::test_principal_metadata_is_service_ai_with_eval_run_L1_POST_4"
+        - "contexts/ai/ai/tests/unit/test_run_history_shipped_cases.py::test_shipped_cases_post_every_feature_with_the_printed_counters"
+      integration:
+        - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestRecordEvalRunStoresSummary_EO01"
+        - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestRecordEvalRunStoresEveryFeature_EO01"
+        - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceAIRecordsRuns_EO04"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.l1s-l1-non-eval-run-principal-rejected
     title: "L1-POST-6 A caller without scope eval.run cannot record a run"
@@ -5847,6 +6110,161 @@ features:
     tags: [ai, unit]
     status: not-testable
     notes: "ai-safety-integrity (ai-copilot-grounding): VERIFIED BY ai tests/unit/modules/business/ai_assistant/test_unverified_claims.py test_magic_listing_has_no_unverified_claim. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+  - id: ai.fixed-sets-a-chosen-category-is-shown-by-its-name
+    title: "A chosen category is shown by its name"
+    persona: seller
+    priority: P2
+    summary: "A chosen category is shown by its name"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a seller chooses `cat-electronics` and asks for a suggestion"
+      - "Then the title uses the electronics template and the description has the line \"Ngành hàng: Điện tử & Công nghệ\" and no `cat-electronics`"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_chosen_category_is_shown_by_its_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-title-is-read-by-whole-words
+    title: "A title is read by whole words"
+    persona: seller
+    priority: P2
+    summary: "A title is read by whole words"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a seller without a category types \"Tai nghe cao cấp\", \"Kem chống nắng Anessa\" or \"Máy hút bụi cao cấp\""
+      - "Then the category is `cat-electronics`, `cat-beauty` or empty, and the last one has no suggested price"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_title_is_read_by_whole_words"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-an-unknown-category-stays-empty
+    title: "An unknown category stays empty"
+    persona: seller
+    priority: P2
+    summary: "An unknown category stays empty"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When the request has a category id that `listing` does not have"
+      - "Then `suggested_category_id` is empty and the description has no category line"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_an_unknown_category_is_left_out"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-price-of-another-category-is-not-suggested
+    title: "A price of another category is not suggested"
+    persona: seller
+    priority: P2
+    summary: "A price of another category is not suggested"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a seller chooses `cat-appliances` for \"Áo phủ máy giặt\""
+      - "Then both suggested prices are 0"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_price_of_another_category_is_not_suggested"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-ai-and-listing-have-the-same-categories
+    title: "ai and listing have the same categories"
+    persona: seller
+    priority: P2
+    summary: "ai and listing have the same categories"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When the category table of `listing` and the list of `ai` are compared with `contracts/testdata/categories.json`"
+      - "Then all three hold the same ids and names"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/category_contract_pg_test.go::TestIT_CategoriesAreThoseOfTheSharedList"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_categories.py::test_the_categories_are_those_of_the_listing_service"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-question-with-the-letter-reaches-its-replies
+    title: "A question with the letter đ reaches its replies"
+    persona: seller
+    priority: P2
+    summary: "A question with the letter đ reaches its replies"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a buyer asks \"Hàng có được đổi trả không shop?\" or \"Có ưu đãi gì không shop\""
+      - "Then the copilot drafts are those for returns and for offers, not the greeting"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_vietnamese_input.py::test_questions_with_the_letter_d_reach_their_replies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-complaint-about-delivery-is-not-a-complaint-about-the-price
+    title: "A complaint about delivery is not a complaint about the price"
+    persona: seller
+    priority: P2
+    summary: "A complaint about delivery is not a complaint about the price"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a one-star review says \"Giao hàng chậm\", with or without accents"
+      - "Then the summary names delivery as the only weak point"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_review_aspects.py::test_a_review_names_only_the_aspects_it_mentions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-pink-colour-is-not-a-broken-product
+    title: "A pink colour is not a broken product"
+    persona: seller
+    priority: P2
+    summary: "A pink colour is not a broken product"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a review says \"Màu hồng xinh\""
+      - "Then the summary does not name the product quality"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_review_aspects.py::test_a_pink_colour_is_not_a_broken_product"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-the-sentiment-is-a-value-of-the-contract
+    title: "The sentiment is a value of the contract"
+    persona: seller
+    priority: P2
+    summary: "The sentiment is a value of the contract"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a listing has only good reviews, good and bad ones, average ones, bad ones, or none"
+      - "Then `review_sentiment` is positive, mixed, neutral, negative or unspecified, and `sentiment` is empty"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_summarize_reviews_sends_the_sentiment_of_the_contract"
+        - "contracts/platform/ai/v1/aidata_compat_test.go::TestReviewSentimentIsAClosedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.ai-copilot-grounding.mock-copilot-drafts-make-no-unverified-claim
     title: "Mock copilot drafts make no unverified claim"

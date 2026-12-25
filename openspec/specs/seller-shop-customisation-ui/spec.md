@@ -65,21 +65,21 @@ The form SHALL block submit and show an inline error when the tagline is longer 
 
 ### Requirement: The banner is uploaded through the listing image bucket
 
-Choosing a banner file SHALL, before any request, accept only `image/jpeg`, `image/png` or `image/webp` of at most 10 MB. An accepted file SHALL be uploaded by `getUploadUrlAction` (`GetImageUploadUrl`) and a browser PUT to the returned `uploadUrl`, and the returned `publicUrl` SHALL become the banner value sent on Save. The seller SHALL be able to remove the banner, which sends an empty `banner_url`. A failed upload SHALL leave the previous banner in place and show an error line.
+Choosing a banner file SHALL, before any request, accept only `image/jpeg`, `image/png` or `image/webp` of 1 byte to 10 MB. An accepted file SHALL be uploaded by `getUploadUrlAction` (`GetImageUploadUrl` with the type and the size of the file) and a browser PUT to the returned `uploadUrl`, and the returned `publicUrl` SHALL become the banner value sent on Save. The seller SHALL be able to remove the banner, which sends an empty `banner_url`. A failed upload SHALL leave the previous banner in place and show an error line.
 
 #### Scenario: Seller shop UI: an accepted banner is uploaded and previewed
 - **WHEN** the seller picks a 2 MB `image/png` file
-- **THEN** `getUploadUrlAction` is called once with `image/png`, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`
+- **THEN** `getUploadUrlAction` is called once with `image/png`, the size and the name of the file, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopBannerField.test.tsx` `uploads and previews`
 
 #### Scenario: Seller shop UI: a wrong type or oversize banner is refused before upload
-- **WHEN** the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte
-- **THEN** each shows an error line ("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP." and "Kích thước file không vượt quá 10MB." respectively) and `getUploadUrlAction` is called zero times
+- **WHEN** the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte, then an empty `image/png`
+- **THEN** each shows an error line ("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.", "Kích thước file không vượt quá 10MB." and "File ảnh không có dữ liệu." respectively) and `getUploadUrlAction` is called zero times
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopBannerField.test.tsx` `type and size refused`
 
 #### Scenario: Seller shop UI: a file of exactly 10 MB is accepted
 - **WHEN** the seller picks an `image/webp` file of exactly 10 MB
-- **THEN** `getUploadUrlAction` is called once
+- **THEN** `getUploadUrlAction` is called once with the size 10485760
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopBannerField.test.tsx` `10 MB boundary accepted`
 
 #### Scenario: Seller shop UI: a failed upload keeps the previous banner
@@ -135,3 +135,12 @@ The picker SHALL search the seller's own listings through `ListMyListings` with 
 - **WHEN** the action sends a featured id that belongs to another seller and `UpsertStorefront` answers INVALID_ARGUMENT
 - **THEN** the form shows the error alert, the storefront returned by the next `GetStorefront` is unchanged, and the buyer shop page shows no listing of the other seller
 - **VERIFIED BY**: `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedForeignListingRejected`
+
+### Requirement: A plan limit on featured listings is named to the seller
+
+When `UpsertStorefront` fails with RESOURCE_EXHAUSTED and `ErrorInfo.reason` `PLAN_FEATURED_LIMIT`, `upsertStorefrontAction` SHALL return the error `Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.`. Any other failure of `UpsertStorefront` SHALL return the generic Vietnamese message. The message of the server SHALL NOT be shown.
+
+#### Scenario: Seller shop UI: too many featured listings for the plan names the plan limit
+- **WHEN** `UpsertStorefront` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know
+- **THEN** the first save returns "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại." and the second returns the generic message
+- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `names the plan limit on featured listings`

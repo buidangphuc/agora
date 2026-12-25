@@ -12,6 +12,7 @@ Gives every search response a request id and a model version, so that clicks and
 #### Scenario: A search returns a request id
 - **WHEN** a client calls `SearchListings` with query "laptop"
 - **THEN** the response `request_id` matches `^[0-9a-f]{32}$`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionRequestIDShape`
 
 #### Scenario: Paging gets a new request id
 - **WHEN** a client calls `SearchListings` twice with the same query, once for page 1 and once with the `next_cursor` of page 1
@@ -41,6 +42,7 @@ Gives every search response a request id and a model version, so that clicks and
 #### Scenario: An anonymous caller can still search
 - **WHEN** a caller with no principal calls `SearchListings`
 - **THEN** the response carries a valid `request_id` and `model_version`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionAnonymousCallerGetsBothFields`
 
 ### Requirement: model_version names the retrieval path that ran
 
@@ -167,6 +169,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 - **GIVEN** 10 item impressions and 2 clicks with `impression_id` A, placement `search_results`, `model_version` `hybrid@v1`, and 10 item impressions and 1 click with `impression_id` B, `model_version` `lexical@v1`
 - **WHEN** an admin calls the search performance RPC over a window that contains them
 - **THEN** the response has a row for `hybrid@v1` with `ctr` 0.2 and a row for `lexical@v1` with `ctr` 0.1
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/search_performance_test.go` `TestSearchPerformance_CTRPerModelVersion`; `contexts/analytics/analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_RatiosAndAttributionWindow`; `edge/gateway/internal/edge/policy_test.go` `TestPolicy_GetSearchPerformanceAdminOnly`
 
 #### Scenario: Only search results are counted
 - **GIVEN** impressions under placement `similar_items` with a `model_version` of `als-v3`
@@ -208,12 +211,12 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: An admin through the gateway receives search_results rows
 - **WHEN** an admin calls `GetSearchPerformance` through the gateway after search impressions exist
 - **THEN** every returned row has `placement_id` equal to `search_results`
-- **VERIFIED BY**: `analytics` `internal/rpc` `TestGetSearchPerformanceRowsArePlacementSearchResults`; e2e `search/search_attribution.feature`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformanceRowsArePlacementSearchResults`; `contexts/analytics/analytics/internal/query/search_performance_test.go` `TestSearchPerformance_OnlySearchResultsAreCounted`; `edge/gateway/internal/edge/policy_test.go` `TestPolicy_GetSearchPerformanceAdminOnly`
 
 #### Scenario: window_hours 169 is rejected by analytics
 - **WHEN** an admin calls `GetSearchPerformance` with `window_hours` 169
 - **THEN** `analytics` fails the call with `INVALID_ARGUMENT`
-- **VERIFIED BY**: `analytics` `internal/rpc` `TestGetSearchPerformanceRejectsWindowOver168`; e2e `search/search_attribution.feature`
+- **VERIFIED BY**: `analytics` `internal/rpc` `TestGetSearchPerformanceRejectsWindowOver168`
 
 #### Scenario: An empty window returns no rows
 - **WHEN** an admin calls the RPC over a window with no search impressions

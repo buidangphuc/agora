@@ -10,9 +10,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 )
 
-// AuthForwarder exposes the identity AuthService at the edge (Register/Login/RefreshSession).
-// These are public — no Principal is required — so it forwards straight to
-// the identity service. Not retried (they are writes / credential-sensitive).
+// AuthForwarder exposes the identity AuthService at the edge. Register, Login, RefreshSession,
+// ConfirmEmail, RequestPasswordReset and ResetPassword are public — no Principal is required — so it forwards
+// them straight to the identity service. Not retried (they are writes / credential-sensitive).
 type AuthForwarder struct {
 	identityv1connect.UnimplementedAuthServiceHandler
 	client identityv1.AuthServiceClient
@@ -232,6 +232,38 @@ func (f *AuthForwarder) ConfirmEmail(
 	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.ConfirmEmail(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *AuthForwarder) RequestPasswordReset(
+	ctx context.Context,
+	req *connect.Request[identityv1.RequestPasswordResetRequest],
+) (*connect.Response[identityv1.RequestPasswordResetResponse], error) {
+	var out *identityv1.RequestPasswordResetResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.RequestPasswordReset(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *AuthForwarder) ResetPassword(
+	ctx context.Context,
+	req *connect.Request[identityv1.ResetPasswordRequest],
+) (*connect.Response[identityv1.ResetPasswordResponse], error) {
+	var out *identityv1.ResetPasswordResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ResetPassword(c, req.Msg)
 		return e
 	})
 	if err != nil {

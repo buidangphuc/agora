@@ -9,7 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const MailPurposeVerifyEmail = "VERIFY_EMAIL"
+const (
+	MailPurposeVerifyEmail   = "VERIFY_EMAIL"
+	MailPurposeResetPassword = "RESET_PASSWORD"
+)
 
 var (
 	ErrPasswordChanged    = errors.New("password changed since it was checked")
@@ -49,18 +52,10 @@ type IssuedAccountMail struct {
 
 func (r *PostgresUserRepository) SetPendingEmail(ctx context.Context, userID, passwordHash, email string, mail NewAccountMail, limit MailCap) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
-		var current string
-		err := tx.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&current)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
+		if err := lockUserWithPassword(ctx, tx, userID, passwordHash); err != nil {
+			return err
 		}
-		if err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		if current != passwordHash {
-			return ErrPasswordChanged
-		}
-		if err := checkMailCap(ctx, tx, userID, mail.CreatedAt, limit); err != nil {
+		if err := checkMailCap(ctx, tx, userID, MailPurposeVerifyEmail, mail.CreatedAt, limit); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE users SET pending_email = $2 WHERE id = $1`, userID, email); err != nil {
@@ -72,40 +67,60 @@ func (r *PostgresUserRepository) SetPendingEmail(ctx context.Context, userID, pa
 
 func (r *PostgresUserRepository) RenewPendingEmail(ctx context.Context, userID string, mail NewAccountMail, limit MailCap) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
-		pending, err := lockPendingEmail(ctx, tx, userID)
+		pending, err := lockAddress(ctx, tx, userID, "pending_email")
 		if err != nil {
 			return err
 		}
 		if pending == "" {
 			return ErrNoPendingEmail
 		}
-		if err := checkMailCap(ctx, tx, userID, mail.CreatedAt, limit); err != nil {
+		if err := checkMailCap(ctx, tx, userID, MailPurposeVerifyEmail, mail.CreatedAt, limit); err != nil {
 			return err
 		}
 		return r.replaceVerifyMail(ctx, tx, userID, mail)
 	})
 }
 
+func (r *PostgresUserRepository) CreateResetMail(ctx context.Context, username string, mail NewAccountMail, limit MailCap) error {
+	return r.inTx(ctx, func(tx pgx.Tx) error {
+		var userID string
+		err := tx.QueryRow(ctx, `SELECT id FROM users
+			WHERE username = $1 AND status <> 'deleted' AND email IS NOT NULL FOR UPDATE`, username).Scan(&userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
+		if err := checkMailCap(ctx, tx, userID, MailPurposeResetPassword, mail.CreatedAt, limit); err != nil {
+			return err
+		}
+		return r.insertMail(ctx, tx, userID, MailPurposeResetPassword, mail)
+	})
+}
+
 func (r *PostgresUserRepository) IssueAccountMail(ctx context.Context, mailID, tokenHash string, now time.Time) (IssuedAccountMail, error) {
 	var out IssuedAccountMail
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT user_id FROM account_mails WHERE id = $1`, mailID).Scan(&out.UserID)
+		err := tx.QueryRow(ctx, `SELECT user_id, purpose FROM account_mails WHERE id = $1`, mailID).Scan(&out.UserID, &out.Purpose)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrMailNotDeliverable
 		}
 		if err != nil {
 			return fmt.Errorf("read account mail: %w", err)
 		}
-		out.Address, err = lockPendingEmail(ctx, tx, out.UserID)
+		addressColumn, storeToken := "pending_email", storeVerifyToken
+		if out.Purpose == MailPurposeResetPassword {
+			addressColumn, storeToken = "email", storeResetToken
+		}
+		out.Address, err = lockAddress(ctx, tx, out.UserID, addressColumn)
 		if errors.Is(err, ErrNotFound) || (err == nil && out.Address == "") {
 			return ErrMailNotDeliverable
 		}
 		if err != nil {
 			return err
 		}
-		err = tx.QueryRow(ctx, `UPDATE account_mails SET token_hash = $2
-			WHERE id = $1 AND purpose = $3 AND used_at IS NULL AND expires_at > $4 RETURNING purpose, expires_at`,
-			mailID, tokenHash, MailPurposeVerifyEmail, now).Scan(&out.Purpose, &out.ExpiresAt)
+		err = tx.QueryRow(ctx, storeToken, mailID, tokenHash, now).Scan(&out.ExpiresAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrMailNotDeliverable
 		}
@@ -120,6 +135,15 @@ func (r *PostgresUserRepository) IssueAccountMail(ctx context.Context, mailID, t
 	return out, nil
 }
 
+const (
+	storeVerifyToken = `UPDATE account_mails SET token_hash = $2
+		WHERE id = $1 AND used_at IS NULL AND expires_at > $3 RETURNING expires_at`
+	storeResetToken = `INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, created_at, mail_id)
+		SELECT $2, user_id, expires_at, $3, id FROM account_mails WHERE id = $1 AND expires_at > $3
+		ON CONFLICT (mail_id) DO UPDATE SET token_hash = EXCLUDED.token_hash WHERE NOT password_reset_tokens.used
+		RETURNING expires_at`
+)
+
 func (r *PostgresUserRepository) ConfirmEmail(ctx context.Context, tokenHash string, now time.Time) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
 		var userID string
@@ -130,7 +154,7 @@ func (r *PostgresUserRepository) ConfirmEmail(ctx context.Context, tokenHash str
 		if err != nil {
 			return fmt.Errorf("read mail token: %w", err)
 		}
-		pending, err := lockPendingEmail(ctx, tx, userID)
+		pending, err := lockAddress(ctx, tx, userID, "pending_email")
 		if errors.Is(err, ErrNotFound) || (err == nil && pending == "") {
 			return ErrMailTokenInvalid
 		}
@@ -148,7 +172,7 @@ func (r *PostgresUserRepository) ConfirmEmail(ctx context.Context, tokenHash str
 		if _, err := tx.Exec(ctx, `UPDATE users SET email = pending_email, email_verified_at = $2, pending_email = NULL WHERE id = $1`, userID, now); err != nil {
 			return fmt.Errorf("confirm email: %w", err)
 		}
-		if err := disableVerifyMails(ctx, tx, userID); err != nil {
+		if err := disableMails(ctx, tx, userID, MailPurposeVerifyEmail); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE password_reset_tokens SET used = true WHERE user_id = $1 AND NOT used`, userID); err != nil {
@@ -191,53 +215,57 @@ func (r *PostgresUserRepository) inTx(ctx context.Context, run func(pgx.Tx) erro
 	return nil
 }
 
-func lockPendingEmail(ctx context.Context, tx pgx.Tx, userID string) (string, error) {
-	var pending string
-	err := tx.QueryRow(ctx, `SELECT COALESCE(pending_email, '') FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&pending)
+func lockAddress(ctx context.Context, tx pgx.Tx, userID, column string) (string, error) {
+	var address string
+	err := tx.QueryRow(ctx, `SELECT COALESCE(`+column+`, '') FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&address)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}
 	if err != nil {
 		return "", fmt.Errorf("lock user: %w", err)
 	}
-	return pending, nil
+	return address, nil
 }
 
-func checkMailCap(ctx context.Context, tx pgx.Tx, userID string, now time.Time, limit MailCap) error {
+func checkMailCap(ctx context.Context, tx pgx.Tx, userID, purpose string, now time.Time, limit MailCap) error {
 	if limit.Max <= 0 {
 		return nil
 	}
 	var inWindow, tooSoon int
 	err := tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE created_at > $4) FROM account_mails
 		WHERE user_id = $1 AND purpose = $2 AND created_at > $3`,
-		userID, MailPurposeVerifyEmail, now.Add(-limit.Window), now.Add(-limit.MinInterval)).Scan(&inWindow, &tooSoon)
+		userID, purpose, now.Add(-limit.Window), now.Add(-limit.MinInterval)).Scan(&inWindow, &tooSoon)
 	if err != nil {
 		return fmt.Errorf("count account mails: %w", err)
 	}
-	if tooSoon > 0 || inWindow >= limit.Max {
+	if (limit.MinInterval > 0 && tooSoon > 0) || inWindow >= limit.Max {
 		return ErrMailCapReached
 	}
 	return nil
 }
 
 func (r *PostgresUserRepository) replaceVerifyMail(ctx context.Context, tx pgx.Tx, userID string, mail NewAccountMail) error {
-	if err := disableVerifyMails(ctx, tx, userID); err != nil {
+	if err := disableMails(ctx, tx, userID, MailPurposeVerifyEmail); err != nil {
 		return err
 	}
+	return r.insertMail(ctx, tx, userID, MailPurposeVerifyEmail, mail)
+}
+
+func (r *PostgresUserRepository) insertMail(ctx context.Context, tx pgx.Tx, userID, purpose string, mail NewAccountMail) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO account_mails (id, user_id, purpose, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-		mail.ID, userID, MailPurposeVerifyEmail, mail.CreatedAt, mail.ExpiresAt); err != nil {
+		mail.ID, userID, purpose, mail.CreatedAt, mail.ExpiresAt); err != nil {
 		return fmt.Errorf("insert account mail: %w", err)
 	}
-	row, err := mail.Enqueue(AccountMailRequest{MailID: mail.ID, UserID: userID, Purpose: MailPurposeVerifyEmail})
+	row, err := mail.Enqueue(AccountMailRequest{MailID: mail.ID, UserID: userID, Purpose: purpose})
 	if err != nil {
 		return fmt.Errorf("build account mail event: %w", err)
 	}
 	return enqueueTx(ctx, r.ob, tx, row)
 }
 
-func disableVerifyMails(ctx context.Context, tx pgx.Tx, userID string) error {
+func disableMails(ctx context.Context, tx pgx.Tx, userID, purpose string) error {
 	if _, err := tx.Exec(ctx, `UPDATE account_mails SET token_hash = NULL, expires_at = created_at
-		WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > created_at`, userID, MailPurposeVerifyEmail); err != nil {
+		WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > created_at`, userID, purpose); err != nil {
 		return fmt.Errorf("disable account mails: %w", err)
 	}
 	return nil

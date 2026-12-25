@@ -1,5 +1,7 @@
 import { VN_OFFSET_MS } from "@/domain/dateTime";
 
+import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "./auditCatalogue";
+
 // Pure mapping from the /admin/audit query string to gateway request filters.
 // Day bounds are calendar days in Vietnam time (UTC+07:00); `to` is inclusive,
 // so the exclusive upper bound is the start of the following day.
@@ -24,11 +26,13 @@ export interface AuditParams {
   to?: string;
 }
 
+export type AuditFilterError = "invalid_date" | "unknown_filter";
+
 export interface ParsedAuditFilters {
   filters: AuditFilters;
   cursor: string;
   params: AuditParams;
-  error?: "invalid_date";
+  error?: AuditFilterError;
 }
 
 const MAX_VALUE = 128;
@@ -64,13 +68,15 @@ export function parseAuditFilters(
 ): ParsedAuditFilters {
   const params: AuditParams = {};
   const filters: AuditFilters = {};
-  let error: "invalid_date" | undefined;
+  let error: AuditFilterError | undefined;
 
   const targetType = clean(searchParams.target_type, MAX_VALUE);
   const targetId = clean(searchParams.target_id, MAX_VALUE);
   const actorId = clean(searchParams.actor_id, MAX_VALUE);
   const action = clean(searchParams.action, MAX_VALUE);
-  if (targetType) {
+  if (targetType && !AUDIT_TARGET_TYPES.has(targetType)) {
+    error = "unknown_filter";
+  } else if (targetType) {
     params.target_type = targetType;
     filters.targetType = targetType;
   }
@@ -82,7 +88,9 @@ export function parseAuditFilters(
     params.actor_id = actorId;
     filters.actorId = actorId;
   }
-  if (action) {
+  if (action && !AUDIT_ACTIONS.has(action)) {
+    error = "unknown_filter";
+  } else if (action) {
     params.action = action;
     filters.action = action;
   }

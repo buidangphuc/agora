@@ -23,7 +23,7 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 #### Scenario: ER-01 A guard_fail trace becomes a review item
 - **WHEN** a trace tagged assistant and guard_fail appears in Langfuse
 - **THEN** within two poll intervals ListReviewItems returns one pending item for it
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/review_items.feature` `Guard-failed trace becomes a review item`
+- **VERIFIED BY**: `contexts/ai/eval/internal/review/poll_test.go` `TestGuardFailBecomesReviewItemCopyingText_ER01`; `contexts/ai/eval/internal/rpc/review_test.go` `TestListReviewItemsPages_ER25`
 
 #### Scenario: ER-02 Polling twice does not duplicate
 - **WHEN** the same guard_fail trace is seen by three consecutive polls
@@ -105,12 +105,12 @@ request_id in the same transaction as its upsert.
 #### Scenario: ER-09 A consenting buyer's thumb is stored
 - **WHEN** a buyer with analytics consent sends helpful=false for its own snapshotted reply
 - **THEN** the response has `stored` true and one FAIL label with source buyer_thumb exists for that request_id
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestConsentingBuyerThumbStored_ER09`
 
 #### Scenario: ER-10 Without consent nothing is stored
 - **WHEN** a buyer without analytics consent sends a thumb for its own snapshotted reply
 - **THEN** the call succeeds OK with `stored` false and no label row exists
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestWithoutConsentNothingStored_ER10`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestWithoutConsentNothingStored_ER10`
 
 #### Scenario: ER-11 Identity unavailable fails closed
 - **WHEN** `GetUserConsent` is unavailable
@@ -218,7 +218,7 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-16 Behaviour yields weak labels
 - **WHEN** the export holds a card click, an add-to-cart and a repeated question for three consenting impressions
 - **THEN** the store holds two PASS and one FAIL behaviour labels keyed by request_id
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/behaviour_labels.feature` `Behaviour yields weak labels`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestBehaviourYieldsWeakLabels_ER16`; `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullReadsParquetExportDir`
 
 #### Scenario: ER-31 The repeat window is 30 minutes
 - **WHEN** a user's snapshotted trace has the same `question_hash` as their earlier trace exactly 30 minutes later, and another such trace 31 minutes after the earlier one
@@ -284,3 +284,27 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 - **WHEN** no trace of an arm and day carries a latency or a token cost
 - **THEN** the aggregate SHALL hold NULL for the p95 latency and for the mean token cost, not 0
 - **VERIFIED BY**: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestArmWithoutFiguresHasNoLatencyAndNoCost`
+
+### Requirement: Card clicks are read from the tracking export of analytics
+
+The behaviour pull SHALL read only `tracking_events.parquet` in `EVAL_ANALYTICS_EXPORT_DIR`, and only its columns `event_type`, `principal_id`, `placement_id` and `impression_id`; a file without one of them SHALL fail the pull with the name of the column. A row with `event_type` `impression` and `placement_id` `assistant.suggestions` is an impression of a reply, and one with `event_type` `click` and that placement is a card click. An `add_to_cart` row counts when it carries the `impression_id` of a reply. Every other row SHALL be ignored. A reply SHALL count at most one click, whatever the number of its click rows. A folder without the file SHALL yield no event and no error.
+
+#### Scenario: The file that analytics exports yields the card clicks
+- **WHEN** the pull runs on the file written by the export of `analytics`, with two clicks on the cards of one reply, one reply without a click and one reply whose listing was clicked in another list
+- **THEN** only the first reply has a PASS label, and the day counts 3 impressions and 1 card click
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/export_contract_test.go` `TestTheFileThatAnalyticsExportsYieldsTheCardClicks`
+
+#### Scenario: A click outside an assistant answer does not count
+- **WHEN** the export holds a click with the placement of another list, or with none, and the id of a reply
+- **THEN** no card click is read
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/parquet_test.go` `TestOnlyCardsOfAnAnswerCount`
+
+#### Scenario: An export without clicks still reads
+- **WHEN** the export holds impressions and views but no click
+- **THEN** the impressions are read and the pull has no error
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/parquet_test.go` `TestAnExportWithoutClicksStillReads`
+
+#### Scenario: The other files of the export are not read
+- **WHEN** the folder also holds `tracking_events_resolved.parquet`, `order_facts.parquet` and a half-written `.tmp` file
+- **THEN** each event is read once, from `tracking_events.parquet`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/parquet_test.go` `TestOnlyTheTrackingFileOfTheFolderIsRead`

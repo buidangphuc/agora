@@ -12,4 +12,5 @@ Feature: Marking notifications as read
     When the first buyer marks all notifications as read
     Then the notifications center shows no unread notification
     And the unread count of the first buyer is 0
+    And the first buyer is refused when marking a notification of the second buyer as read
     And the unread count of the second buyer is still 2

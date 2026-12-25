@@ -27,3 +27,14 @@ export async function resendEmailVerification(): Promise<void> {
 export async function confirmEmail(token: string): Promise<void> {
   await makeClients().auth.confirmEmail({ token });
 }
+
+export async function requestPasswordReset(username: string): Promise<void> {
+  await makeClients().auth.requestPasswordReset({ username });
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  await makeClients().auth.resetPassword({ token, newPassword });
+}

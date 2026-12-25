@@ -61,11 +61,6 @@ def drafts(resp: httpx.Response) -> list[str]:
     return ok(resp).get("quickReplies") or []
 
 
-def p95(values: list[float]) -> float:
-    ordered = sorted(values)
-    return ordered[max(0, int(len(ordered) * 0.95) - 1)]
-
-
 def magic(world: World) -> httpx.Response:
     return s.post(
         MAGIC,

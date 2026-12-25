@@ -12,6 +12,8 @@ Interfaces these tests pin (implementer creates them):
 
 import asyncio
 import re
+import unicodedata
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -199,6 +201,52 @@ def test_max_price_parsing(message: str, expected: int | None):
     assert parse_max_price(message) == expected
 
 
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("tai nghe dưới 1tr2", 1_200_000),
+        ("tai nghe dưới 1TR2", 1_200_000),
+        ("tai nghe dưới 1tr2đ", 1_200_000),
+        ("tai nghe dưới 1tr2 màu đen", 1_200_000),
+        ("không quá 1tr250", 1_250_000),
+        ("tối đa 1tr50k", 1_050_000),
+        ("dưới 1 triệu 200 nghìn", 1_200_000),
+        ("dưới 1 triệu 200 nghìn đồng", 1_200_000),
+        ("duoi 1 trieu 200 nghin", 1_200_000),
+        (unicodedata.normalize("NFD", "dưới 1 triệu 200 ngàn"), 1_200_000),
+        ("dưới 1.500k", 1_500_000),
+        ("dưới 1,500k", 1_500_000),
+        ("dưới 1.500 nghìn", 1_500_000),
+    ],
+)
+def test_a_budget_of_millions_and_thousands_is_read_whole(message: str, expected: int):
+    assert parse_max_price(message) == expected
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("giày dưới 1tr size 42", 1_000_000),
+        ("áo dưới 1tr 2 cái", 1_000_000),
+        ("điện thoại dưới 1tr 128GB", 1_000_000),
+        ("loa dưới 1tr 200W", 1_000_000),
+        ("tủ dưới 1 triệu 3 ngăn", 1_000_000),
+        ("tivi dưới 10 triệu 4K", 10_000_000),
+        ("áo dưới 1 triệu, giảm 200 nghìn", 1_000_000),
+        ("loa dưới 1,5 triệu 200 nghìn", 1_500_000),
+        ("loa dưới 1.5k", 1_500),
+        ("tai nghe model 1tr2", None),
+        ("tai nghe SM-1500K", None),
+        ("thảm dưới 1m2", None),
+        ("xe chạy dưới 1.500km", None),
+    ],
+)
+def test_a_number_beside_the_budget_is_not_read_as_money(
+    message: str, expected: int | None
+):
+    assert parse_max_price(message) == expected
+
+
 async def test_budget_phrase_is_sent_as_max_price():
     """Scenario: Budget phrase narrows the cards (search request carries the ceiling)."""
     search, listing = _world(1)
@@ -313,6 +361,107 @@ async def test_llm_reply_naming_only_card_facts_is_kept():
     result = await service.answer(ShoppingAssistantRequest(message="tai nghe"))
     assert result.reply_text == text
     assert result.model_version == "llm_router:assistant-v1|hybrid@v1"
+
+
+async def _llm_answer(price: int, reply: str, title: str = "Tai nghe Model 0"):
+    search = FakeSearch([_hit(0)])
+    listing = FakeListing({"l-0": replace(_fact(0, price=price), title=title)})
+    replier = LLMAssistantReplier(FakeLLM(reply), timeout_seconds=1.0)  # type: ignore[arg-type]
+    return await _service(search, listing, replier).answer(
+        ShoppingAssistantRequest(message="tai nghe")
+    )
+
+
+_PRICE_FORMS = [
+    (99_000, "99k"),
+    (99_000, "99K"),
+    (99_000, "99 nghìn"),
+    (99_000, "99 ngàn"),
+    (99_000, "99.000 đồng"),
+    (99_000, "99000 VND"),
+    (99_000, "99,000₫"),
+    (1_200_000, "1,2 triệu"),
+    (4_100_000, "4.1 triệu"),
+    (1_200_000, "1,2tr"),
+    (1_200_000, "1tr2"),
+    (1_250_000, "1tr250"),
+    (1_200_000, "1tr2đ"),
+    (1_200_000, "1 triệu 200 nghìn"),
+    (1_050_000, "1tr50k"),
+    (1_500_000, "1.500k"),
+]
+
+
+@pytest.mark.parametrize(("amount", "written"), _PRICE_FORMS)
+async def test_a_price_on_no_card_is_rejected_however_it_is_written(
+    amount: int, written: str
+):
+    result = await _llm_answer(
+        amount + 1000, f"Mình gợi ý **Tai nghe Model 0** giá chỉ {written} thôi!"
+    )
+    assert result.model_version.startswith("mock:")
+    assert written not in result.reply_text
+
+
+@pytest.mark.parametrize(("amount", "written"), _PRICE_FORMS)
+async def test_the_price_of_a_card_is_kept_however_it_is_written(
+    amount: int, written: str
+):
+    text = f"Mình gợi ý **Tai nghe Model 0** giá chỉ {written} thôi!"
+    result = await _llm_answer(amount, text)
+    assert result.reply_text == text
+
+
+@pytest.mark.parametrize(
+    ("title", "text"),
+    [
+        ("Loa 100k giờ", "**Loa 100k giờ** giá 350k"),
+        ("Tivi 55 inch", "**Tivi 55 inch** hình ảnh 4K, âm thanh 3D, 3 dòng, giá 350k"),
+    ],
+)
+async def test_a_title_or_a_resolution_is_not_read_as_a_price(title: str, text: str):
+    result = await _llm_answer(350_000, text, title)
+    assert result.reply_text == text
+
+
+@pytest.mark.parametrize(
+    "price_text",
+    [
+        "giá 350.000đ, chỉ 5k",
+        "giá 350k, giờ còn 4K",
+        "giá: 2k",
+        "giá 99.000 dong",
+        "giá 1,200,000 dong",
+        "giá 1.200.000",
+        "giá khoảng 5k",
+        "giá chỉ có 5k",
+        "chỉ từ 5k",
+    ],
+)
+async def test_an_invented_price_after_a_price_word_or_without_accents_is_rejected(
+    price_text: str,
+):
+    result = await _llm_answer(350_000, f"**Tai nghe Model 0** {price_text}")
+    assert result.model_version.startswith("mock:")
+
+
+@pytest.mark.parametrize(
+    "price_text",
+    [
+        "giá 350.000 dong",
+        "3 dòng, giá 350k",
+        "có 3 ngăn, giá 350k",
+        "2 ngắn, giá 350k",
+        "tặng 2 đồng hồ, giá 350k",
+        unicodedata.normalize("NFD", "có 3 ngăn, giá 350 ngàn"),
+        "giá 350.000, còn có 4K",
+        "đã bán 1.200 chiếc, giá 350.000",
+    ],
+)
+async def test_a_card_price_without_accents_is_kept(price_text: str):
+    text = f"**Tai nghe Model 0** {price_text}"
+    result = await _llm_answer(350_000, text)
+    assert result.reply_text == text
 
 
 async def test_llm_timeout_falls_back_to_template():

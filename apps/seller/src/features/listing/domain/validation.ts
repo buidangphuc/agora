@@ -7,7 +7,9 @@ export type SellField =
   | "price"
   | "stock"
   | "stockDelta"
-  | "categoryId";
+  | "categoryId"
+  | "variantPrice"
+  | "variantStock";
 export type FieldErrors = Partial<Record<SellField, string>>;
 
 export interface ListingFields {
@@ -16,6 +18,7 @@ export interface ListingFields {
   stock: number;
   stockDelta?: number;
   categoryId: string;
+  variants?: { price?: number; stock?: number }[];
 }
 
 export const FIELD_MESSAGES: Record<SellField, string> = {
@@ -24,19 +27,49 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   stock: "Tồn kho không hợp lệ.",
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
+  variantPrice: "Giá phân loại không hợp lệ.",
+  variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
 };
+
+const MAX_PRICE = 1_000_000_000_000;
+export const MAX_STOCK = 2_147_483_647;
+const VARIANT_PRICE_OVER_MESSAGE =
+  "Giá phân loại tối đa là 1.000.000.000.000₫.";
+const PRICE_OVER_MESSAGE = "Giá tối đa là 1.000.000.000.000₫.";
+const STOCK_MAX_MESSAGE = "Tồn kho tối đa là 2.147.483.647.";
+export const STOCK_OVER_MESSAGE =
+  "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";
 
 export const NEGATIVE_RESULT_MESSAGE = "Tồn kho sau điều chỉnh không được âm.";
 
-/** Errors for the required fields: title, price > 0, stock >= 0, category. */
+export function variantPriceError(price?: number): string | undefined {
+  if (price === undefined) return undefined;
+  if (!Number.isSafeInteger(price) || price < 0) {
+    return FIELD_MESSAGES.variantPrice;
+  }
+  return price > MAX_PRICE ? VARIANT_PRICE_OVER_MESSAGE : undefined;
+}
+
+export function variantStockError(stock?: number): string | undefined {
+  if (stock === undefined) return undefined;
+  return Number.isInteger(stock) && stock >= 0 && stock <= MAX_STOCK
+    ? undefined
+    : FIELD_MESSAGES.variantStock;
+}
+
+/** Errors for the required fields: title, whole price > 0, stock >= 0, category. */
 export function validateListingFields(f: ListingFields): FieldErrors {
   const errors: FieldErrors = {};
   if (!f.title.trim()) errors.title = FIELD_MESSAGES.title;
-  if (!Number.isFinite(f.price) || f.price <= 0) {
+  if (!Number.isSafeInteger(f.price) || f.price <= 0) {
     errors.price = FIELD_MESSAGES.price;
+  } else if (f.price > MAX_PRICE) {
+    errors.price = PRICE_OVER_MESSAGE;
   }
-  if (!Number.isFinite(f.stock) || f.stock < 0) {
+  if (!Number.isInteger(f.stock) || f.stock < 0) {
     errors.stock = FIELD_MESSAGES.stock;
+  } else if (f.stock > MAX_STOCK) {
+    errors.stock = STOCK_MAX_MESSAGE;
   }
   if (f.stockDelta !== undefined) {
     if (!Number.isInteger(f.stockDelta)) {
@@ -47,8 +80,16 @@ export function validateListingFields(f: ListingFields): FieldErrors {
       f.stock + f.stockDelta < 0
     ) {
       errors.stockDelta = NEGATIVE_RESULT_MESSAGE;
+    } else if (f.stockDelta > 0 && f.stock + f.stockDelta > MAX_STOCK) {
+      errors.stockDelta = STOCK_OVER_MESSAGE;
     }
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;
+  for (const v of f.variants ?? []) {
+    const price = variantPriceError(v.price);
+    const stock = variantStockError(v.stock);
+    if (price) errors.variantPrice ??= price;
+    if (stock) errors.variantStock ??= stock;
+  }
   return errors;
 }

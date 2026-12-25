@@ -101,7 +101,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 #### Scenario: Users UI: Admin finds a user by username in the browser
 - **WHEN** an admin searches `/admin/users` for the username of a freshly registered buyer
 - **THEN** the table shows that buyer with status "Hoạt động"
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin suspends a buyer from the users page`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin bans then reinstates a buyer`
 
 ### Requirement: Admin changes a user's status
 
@@ -175,7 +175,7 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 #### Scenario: Users UI: Admin suspends a buyer from the users page
 - **WHEN** an admin finds a fresh buyer and submits SUSPENDED with reason `fraud` and an end time one hour ahead
 - **THEN** the page shows the success message and the buyer's row reads "Tạm khóa" with that end time
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Admin suspends a buyer from the users page`
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `queries once with parsed filters and renders rows (Users UI: Search is forwarded as typed fields)`, `apps/admin/src/features/admin/Users.test.tsx` `renders one row with status and local until (Users UI: Rows show the user columns)`, `apps/admin/src/features/admin/Users.test.tsx` `shows the success message of a status change (Users UI: Admin suspends a buyer from the users page)`, `apps/admin/src/features/admin/userActions.test.ts` `suspend sends until in UTC+7`, `apps/admin/src/features/admin/userActions.test.ts` `reports sessions revoked`, `apps/admin/src/lib/gateway/users.test.ts` `sends until only for SUSPENDED (Users UI: Audit service down leaves the user unchanged)`, `contexts/identity/identity/internal/rpc/accountadmin_test.go` `TestSetUserStatusRequiresAdminScope`
 
 #### Scenario: Users UI: Admin bans then reinstates a buyer
 - **WHEN** an admin bans a fresh buyer with reason `abuse`, then sets the same buyer to "Hoạt động" with a reason
@@ -216,3 +216,17 @@ that paid orders will be refunded, and that lifting the ban does not restore the
 - **THEN** the form shows "Cấm sẽ hủy mọi đơn chưa giao của người bán này và hoàn tiền các đơn đã thanh toán. Bỏ cấm không khôi phục đơn đã hủy." as the description of the status field only while "Cấm" is chosen
 - **AND** the warning does not stay after the form is submitted
 - **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `warns that a ban cancels orders (Seller ban: The ban form warns about unshipped orders)`
+
+### Requirement: An erased account is shown as deleted
+
+The users page SHALL show the status "Đã xóa" for an account that `ListUsers` reports as `USER_STATUS_DELETED`, and SHALL render no status form on its row. When `SetUserStatus` refuses an account that was erased after the page was loaded, `identity` SHALL name the `ErrorInfo` reason `USER_ERASED` (domain `identity.platform`) and the page SHALL show its own message for it.
+
+#### Scenario: Users UI: An erased account has a label and no form
+- **WHEN** the list holds an erased account and an active one
+- **THEN** the erased row reads "Đã xóa" and has no status form, and the active row reads "Hoạt động" and has one
+- **VERIFIED BY**: `apps/admin/src/features/admin/UsersErased.test.tsx` `labels the erased account and offers no status form for it`, `apps/admin/src/lib/gateway/usersErased.test.ts` `reads USER_STATUS_DELETED as deleted and not as active`
+
+#### Scenario: Users UI: A status change of an account erased meanwhile is refused
+- **WHEN** an admin submits the status form of a row that was loaded before the account was erased
+- **THEN** `SetUserStatus` fails `FAILED_PRECONDITION` with the reason `USER_ERASED`, the page shows "Tài khoản này đã bị xóa; không thể thay đổi trạng thái." and the account stays deleted
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/set_status_erased_test.go` `TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit`, `contexts/identity/identity/internal/rpc/accountadmin_erased_reason_test.go` `TestSetUserStatusNamesTheErasedAccountAsTheReason`, `apps/admin/src/features/admin/userActionsErased.test.ts` `a refusal with the reason %s of %s has its text`

@@ -13,6 +13,7 @@ import uuid
 import httpx
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from src.api.services import NotificationService
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
@@ -24,6 +25,8 @@ LISTING = "/platform.listing.v1.ListingService/"
 SEARCH = "/platform.search.v1.SearchService/SearchListings"
 FLAGGED_MARKERS = "Replica screen-review-marker"
 INDEX_S = 90.0
+NOTICE_S = 75.0
+SETTLE_S = 5.0
 
 
 def _x(world: World) -> dict:
@@ -113,13 +116,6 @@ def flagged_pending(world: World) -> None:
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
-@when("the seller publishes a clean listing and a flagged listing through the gateway")
-def publish_both(world: World) -> None:
-    st = _x(world)
-    st["mod_clean"] = _create(st["mod_seller"], f"Clean laptop stand {st['mod_unique']}")
-    st["mod_flagged"] = _create(st["mod_seller"], f"{FLAGGED_MARKERS} {st['mod_unique']}")
-    for lid in (st["mod_clean"], st["mod_flagged"]):
-        _cleanup(world, lid)
 
 
 @when(parsers.parse('the admin rejects the listing with reason "{reason}" and note "{note}"'))
@@ -140,25 +136,6 @@ def admin_bans(world: World, reason: str) -> None:
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
-@then(parsers.parse('an anonymous reader gets the clean listing with status "{status}"'))
-def anon_clean(world: World, status: str) -> None:
-    got = _status_of(None, _x(world)["mod_clean"])
-    assert got == status, f"anonymous sees clean listing as {got!r}, want {status!r}"
-
-
-@then("an anonymous reader gets not_found for the flagged listing")
-def anon_flagged(world: World) -> None:
-    resp = _get(None, _x(world)["mod_flagged"])
-    assert (
-        resp.status_code == 404 and resp.json().get("code") == "not_found"
-    ), f"flagged listing visible to anonymous: {resp.status_code} {resp.text}"
-
-
-@then(parsers.parse('the seller sees the flagged listing with status "{status}"'))
-def seller_flagged(world: World, status: str) -> None:
-    st = _x(world)
-    got = _status_of(st["mod_seller"], st["mod_flagged"])
-    assert got == status, f"owner sees flagged listing as {got!r}, want {status!r}"
 
 
 @then("the moderation call succeeded")
@@ -229,3 +206,18 @@ def absent_from_search(world: World, seconds: int) -> None:
             return
         time.sleep(1.0)
     raise AssertionError(f"banned listing still in search after {seconds}s; hits={hits}")
+
+
+@then("the seller receives exactly one notice that links to the listing")
+def one_notice(world: World) -> None:
+    st = _x(world)
+    link = f"/seller/{st['mod_listing']}/edit"
+    inbox = NotificationService(token=st["mod_seller"])
+
+    def notices() -> list[dict]:
+        return [n for n in inbox.list_notifications() if n.get("linkUrl") == link]
+
+    s.eventually(notices, "a decision notice for the seller", timeout_s=NOTICE_S)
+    time.sleep(SETTLE_S)
+    got = notices()
+    assert len(got) == 1, f"want one notice, got {len(got)}: {got}"

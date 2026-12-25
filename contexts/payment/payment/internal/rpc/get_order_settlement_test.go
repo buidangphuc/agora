@@ -10,6 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 type settlementFixture struct {
@@ -119,6 +120,29 @@ func TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound(t *testing.T) {
 		_, unknown := getSettlement(ctx, f, "order-unknown")
 		if status.Code(unknown) != codes.NotFound || status.Convert(unknown).Message() != status.Convert(err).Message() {
 			t.Fatalf("%s: must look the same as an unknown order: %v vs %v", name, err, unknown)
+		}
+	}
+}
+
+func TestGetOrderSettlement_AServiceOrAnUnidentifiedCallerNeverReadsIt(t *testing.T) {
+	f := newSettlementFixture(t)
+	f.commissioned(t, "order-S")
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		want codes.Code
+	}{
+		"service with the seller's id": {principalCtx("seller-S", auth.TypeService), codes.NotFound},
+		"service with payment:write":   {principalCtx("svc-ops", auth.TypeService, "payment:write"), codes.NotFound},
+		"user without an id":           {userCtx(""), codes.Unauthenticated},
+		"anonymous":                    {principalCtx("anonymous", auth.TypeAnonymous), codes.Unauthenticated},
+		"no principal":                 {context.Background(), codes.Unauthenticated},
+	} {
+		got, err := getSettlement(tc.ctx, f, "order-S")
+		if status.Code(err) != tc.want || got != nil {
+			t.Errorf("%s: %v %v, want %v", name, got, err, tc.want)
+		}
+		if _, unknown := getSettlement(tc.ctx, f, "order-unknown"); status.Convert(unknown).Message() != status.Convert(err).Message() {
+			t.Errorf("%s: must look the same as an unknown order: %v vs %v", name, err, unknown)
 		}
 	}
 }

@@ -183,18 +183,31 @@ describe("searchListings dynamic facets", () => {
       ...pageOf(1, ""),
       facets: {
         categories: [],
-        priceRanges: [],
+        priceRanges: [
+          { key: "a", count: 1n, label: "", priceTo: 100000n },
+          { key: "b", count: 2n, label: "", priceFrom: 100000n },
+        ],
         ratings: [],
         sellers: [],
         tags: [
-          { group: "connectivity", buckets: [{ key: "wifi-6", count: 2n }] },
+          {
+            group: "connectivity",
+            buckets: [{ key: "wifi-6", label: "Wi-Fi 6", count: 2n }],
+          },
         ],
         skus: [{ group: "color", buckets: [] }],
       },
     });
     const res = await searchListings("x");
     expect(res.facets.tags).toEqual([
-      { group: "connectivity", buckets: [{ key: "wifi-6", count: 2 }] },
+      {
+        group: "connectivity",
+        buckets: [{ key: "wifi-6", label: "Wi-Fi 6", count: 2 }],
+      },
+    ]);
+    expect(res.facets.priceRanges).toEqual([
+      { key: "a", count: 1, from: undefined, to: 100000 },
+      { key: "b", count: 2, from: 100000, to: undefined },
     ]);
     expect(res.facets.skus).toEqual([]); // an empty group is not rendered
 

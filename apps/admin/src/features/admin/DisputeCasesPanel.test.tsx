@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -370,5 +371,27 @@ describe("DisputeCasesPanel", () => {
     release({ ok: true, data: dispute({ status: "RESOLVED" }) });
     await waitFor(() => expect(nav.push).toHaveBeenCalledTimes(1));
     expect(resolveDisputeAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DisputeCasesPanel accessibility", () => {
+  it("open disputes and the confirmation of a ruling have no axe violations", async () => {
+    render(
+      <DisputeCasesPanel
+        disputes={[investigating(), investigating({ id: "d-2" })]}
+        nextCursor="c1"
+        status="investigating"
+      />,
+    );
+    expect(await violations(document.body)).toEqual([]);
+    fireEvent.change(screen.getAllByLabelText("Phán quyết")[0], {
+      target: { value: "BUYER_FAVOUR" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Ghi chú xử lý")[0], {
+      target: { value: "Đã xem bằng chứng" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Giải quyết" })[0]);
+    expect(screen.getByText(CONFIRM)).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

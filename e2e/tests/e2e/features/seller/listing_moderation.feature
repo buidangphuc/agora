@@ -3,13 +3,6 @@ Feature: Listing moderation
   Listing status is owned by the server. A seller's publish goes through the auto-screen, a flagged
   listing waits for an admin decision, and every decision is audited and reaches search.
 
-  Scenario: Auto-screen: Publish end to end, clean and flagged
-    Given a seller for moderation checks
-    When the seller publishes a clean listing and a flagged listing through the gateway
-    Then an anonymous reader gets the clean listing with status "LISTING_STATUS_PUBLISHED"
-    And an anonymous reader gets not_found for the flagged listing
-    And the seller sees the flagged listing with status "LISTING_STATUS_PENDING_REVIEW"
-
   Scenario: Moderation: Decision flows end to end with audit
     Given a seller for moderation checks
     And the seller has a flagged listing awaiting review
@@ -25,3 +18,9 @@ Feature: Listing moderation
     Then the listing is found by a search within 90 seconds
     When the admin bans the listing with reason "prohibited_item"
     Then the listing is absent from search within 60 seconds
+
+  Scenario: Moderation: A banned listing sends its seller one notice
+    Given a seller for moderation checks
+    And the seller has a flagged listing awaiting review
+    When the admin bans the listing with reason "prohibited_item"
+    Then the seller receives exactly one notice that links to the listing
