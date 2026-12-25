@@ -35,7 +35,7 @@ MAIN_TAG = "local"
 OVERLAYS = ["standing.yaml"]
 PREVIEW_OVERLAYS = ["preview.yaml"]
 OVERLAY_SUFFIX = ".override.yaml"
-PROFILE_MARKS = {"needs_langfuse": ("langfuse", ["langfuse-web", "langfuse-worker"])}
+PROFILE_MARKS = dict.fromkeys(("needs_langfuse", "langfuse"), ("langfuse", ["langfuse-web", "langfuse-worker"]))
 NEXT_DEV_MARK = "needs_next_dev"
 NEXT_DEV_WAIT = 180
 GA4_USER_ID_KEY = "E2E_GA4_USER_ID_HMAC_KEY"
@@ -1012,13 +1012,13 @@ def e2e_with_overlays(st, wt, args):
     os.environ[GA4_USER_ID_KEY] = os.environ.get(GA4_USER_ID_KEY) or secrets.token_hex(32)
     paths, expr = split_marker(args)
     files = overlay_marks(st["src"])
-    codes = [run_pytest(st, wt, [*paths, "-m", both(expr, f"not ({' or '.join([*files, NEXT_DEV_MARK])})")])]
     selects = lambda mark: run_pytest(st, wt, [*paths, "--collect-only", "-m", both(expr, mark)], quiet=True) != NO_TESTS
     before = running_services(st)
     for mark, (profile, services) in PROFILE_MARKS.items():
         if selects(mark) and not set(services) <= before:
             compose(st, "--profile", profile, "up", "-d", "--wait", *services)
     try:
+        codes = [run_pytest(st, wt, [*paths, "-m", both(expr, f"not ({' or '.join([*files, NEXT_DEV_MARK])})")])]
         codes += run_overlay_stages(st, wt, paths, expr, {m: f for m, f in files.items() if selects(m)})
         if selects(NEXT_DEV_MARK):
             with next_dev(st, wt) as url:

@@ -1006,7 +1006,7 @@ def test_an_overlay_failure_fails_the_run(monkeypatch, tmp_path):
 
 def test_a_scenario_that_needs_langfuse_gets_the_profile_which_is_stopped_after(monkeypatch, tmp_path):
     _, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion needs_langfuse")
-    assert log[1] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
+    assert log[0] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
     assert log[-1] == ("compose", ("--profile", "*", "stop", "langfuse-web", "langfuse-worker"))
 
 
