@@ -48,6 +48,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		orderv1connect.OrderServiceForceFailSagaProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
+		paymentv1connect.PaymentServiceListProviderRefundsProcedure,
+		paymentv1connect.PaymentServiceResolveProviderRefundProcedure,
 		verificationv1connect.VerificationServiceReviewKycProcedure,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure, // verification-kyc-documents
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure,  // verification-kyc-documents

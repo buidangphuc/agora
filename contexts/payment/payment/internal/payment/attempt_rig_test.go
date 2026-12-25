@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
@@ -44,6 +45,8 @@ type attemptRig struct {
 	orders   *mockOrderClient
 	clock    *clock
 	events   func(orderID string) int
+	mock     store.MockProviderStore
+	pool     *pgxpool.Pool
 }
 
 func eachAttemptBackend(t *testing.T, fn func(t *testing.T, r *attemptRig)) {
@@ -74,7 +77,8 @@ func memoryAttemptRig(t *testing.T) *attemptRig {
 		}
 		return n
 	}}
-	provider := mustProvider(mockSet(t), fake.NewInMemoryMockProviderStore())
+	r.mock = fake.NewInMemoryMockProviderStore()
+	provider := mustProvider(mockSet(t), r.mock)
 	r.build(func(opts ...payment.Option) *payment.Service {
 		return newSvc(repo, nil, r.orders, slog.New(slog.DiscardHandler), withWriter(writer), withAttempts(r.attempts),
 			withOptions(append(opts, payment.WithProvider(provider))...))
@@ -94,7 +98,8 @@ func postgresAttemptRig(t *testing.T) *attemptRig {
 		}
 		return n
 	}}
-	provider := mustProvider(mockSet(t), store.NewPgMockProviderStore(pool))
+	r.pool, r.mock = pool, store.NewPgMockProviderStore(pool)
+	provider := mustProvider(mockSet(t), r.mock)
 	r.build(func(opts ...payment.Option) *payment.Service {
 		return newSvc(repo, store.NewPostgresWalletRepository(pool), r.orders, slog.New(slog.DiscardHandler),
 			withWriter(store.NewPgTxWriter(pool, ob)), withAttempts(r.attempts),
