@@ -8,10 +8,11 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
-const reasonQuota = "voucher quota exhausted"
+const reasonQuota = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED
 
 func (e *userEnv) quotaVoucher(t *testing.T, code string, quota int64, perUser int32) store.Voucher {
 	t.Helper()

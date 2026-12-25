@@ -60,7 +60,7 @@ func TestValidateAndReserveHandlerEchoesScope(t *testing.T) {
 		t.Fatalf("reserve: %v", err)
 	}
 	if !resp.GetValid() {
-		t.Fatalf("valid=false reason=%q", resp.GetReason())
+		t.Fatalf("valid=false refusal=%s", resp.GetRefusal())
 	}
 	if resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP || resp.GetSellerId() != "seller-1" {
 		t.Errorf("scope=%v seller=%q, want SHOP/seller-1", resp.GetScope(), resp.GetSellerId())

@@ -66,7 +66,7 @@ func TestDefaultPlansMatchMigratedCatalog_GoCatalogAndMigratedRowsAgree(t *testi
 		var tier int32
 		var price int64
 		var term int32
-		var limits map[string]string
+		var limits store.PlanLimits
 		err := pool.QueryRow(ctx, `SELECT tier, price, term_days, limits FROM subscription_plans WHERE id = $1`, want.ID).
 			Scan(&tier, &price, &term, &limits)
 		if err != nil {
@@ -76,8 +76,8 @@ func TestDefaultPlansMatchMigratedCatalog_GoCatalogAndMigratedRowsAgree(t *testi
 			t.Fatalf("plan %s row (tier %d price %d term %d) != DefaultPlans (tier %d price %d term %d)",
 				want.ID, tier, price, term, want.Tier, want.Price, want.TermDays)
 		}
-		if !reflect.DeepEqual(limits, want.Limits) {
-			t.Fatalf("plan %s limits %v != DefaultPlans %v", want.ID, limits, want.Limits)
+		if limits != want.Limits {
+			t.Fatalf("plan %s limits %+v != DefaultPlans %+v", want.ID, limits, want.Limits)
 		}
 	}
 	if want := []int64{0, 199000, 499000}; true {
