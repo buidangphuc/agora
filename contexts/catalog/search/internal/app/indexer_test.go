@@ -533,6 +533,7 @@ func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings
 		Tombstone:  config.Tombstone{TTL: time.Hour, PurgeInterval: time.Hour},
 
 		VectorSweep: config.VectorSweep{Interval: time.Hour},
+		TagSweep:    config.TagSweep{Interval: time.Hour},
 	}
 }
 
@@ -817,6 +818,18 @@ func TestRunIndexerSweepsPendingVectorsOnItsInterval(t *testing.T) {
 	defer stub.mu.Unlock()
 	if !strings.Contains(stub.sweeps[0], `"vector_pending":true`) {
 		t.Errorf("sweep query does not select pending vectors: %s", stub.sweeps[0])
+	}
+}
+
+func TestRunIndexerSweepsPendingTagsOnItsInterval(t *testing.T) {
+	stub, _ := startIndexerWithStub(t, func(s *config.IndexerSettings) {
+		s.TagSweep = config.TagSweep{Interval: 100 * time.Millisecond}
+	})
+	testkit.Eventually(t, idxWait, func() bool { return stub.sweepCount() >= 2 })
+	stub.mu.Lock()
+	defer stub.mu.Unlock()
+	if !strings.Contains(stub.sweeps[0], `"tags_pending":true`) {
+		t.Errorf("sweep query does not select pending tags: %s", stub.sweeps[0])
 	}
 }
 
