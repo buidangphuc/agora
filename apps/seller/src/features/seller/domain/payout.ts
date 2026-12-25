@@ -11,15 +11,25 @@ export type PayoutResult =
   | { ok: true }
   | { ok: false; error: string; unanswered?: true };
 
-export type PayoutStatusName = "PENDING" | "COMPLETED" | "REJECTED";
+export type PayoutStatusName =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "REJECTED"
+  | "UNKNOWN";
 
 export const PAYOUT_STATUS_TAGS: Record<
   PayoutStatusName,
-  { label: string; color: "warning" | "success" | "danger" }
+  {
+    label: string;
+    color: "warning" | "info" | "success" | "danger" | "neutral";
+  }
 > = {
   PENDING: { label: "Đang chờ", color: "warning" },
+  PROCESSING: { label: "Đang xử lý", color: "info" },
   COMPLETED: { label: "Đã chuyển tiền", color: "success" },
   REJECTED: { label: "Bị từ chối", color: "danger" },
+  UNKNOWN: { label: "Không xác định", color: "neutral" },
 };
 
 const ACCOUNT_NAME_MAX = 128;
