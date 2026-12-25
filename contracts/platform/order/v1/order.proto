@@ -140,6 +140,8 @@ message PreviewCheckoutRequest {
   repeated string item_ids = 2;
   repeated ShopVoucher shop_vouchers = 3;
   string platform_voucher_code = 4;
+  // Xu the buyer wants to use. The quote uses at most xu_usable; nothing is held.
+  int64 xu_amount = 5;
 }
 
 message CheckoutGroupQuote {
@@ -152,11 +154,13 @@ message CheckoutGroupQuote {
   string shop_voucher_code = 6;
   int64 shop_discount_amount = 7;
   int64 platform_discount_amount = 8;
-  // total_amount = items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount,
-  // clamped at 0.
+  // The money still to pay: total_amount = items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount
+  // - xu_amount. A platform share above what the group costs is cut, so the total is clamped at 0.
   int64 total_amount = 9;
   // The estimate is unset when shipping_quoted is false.
   google.protobuf.Timestamp estimated_delivery_at = 10;
+  // This order's share of the xu.
+  int64 xu_amount = 11;
 }
 
 message VoucherQuote {
@@ -183,6 +187,13 @@ message PreviewCheckoutResponse {
   bool shipping_quoted = 7;
   // The buyer's own address, returned only to its owner; never stored and never logged.
   platform.identity.v1.Address shipping_address = 8;
+  // False when the balance cannot be read now: the quote is then without xu.
+  bool xu_available = 9;
+  int64 xu_balance = 10;
+  // The smaller of xu_balance and what the groups cost before xu.
+  int64 xu_usable = 11;
+  // Sum of the xu of the groups.
+  int64 xu_amount = 12;
 }
 
 service OrderService {
@@ -468,6 +479,7 @@ message Order {
   string buyer_id = 2;
   string seller_id = 3;
   OrderStatus status = 4;
+  // The money the buyer pays. The value of the order is total_amount + xu_amount.
   int64 total_amount = 5;
   string currency = 6;
   platform.identity.v1.Address shipping_address = 7;
@@ -478,7 +490,7 @@ message Order {
   int64 shipping_fee = 12;
   platform.payment.v1.PaymentMethod payment_method = 13;
   int64 items_subtotal = 14;
-  // Voucher discount applied at checkout; total_amount = items_subtotal + shipping_fee - discount_amount.
+  // Voucher discount applied at checkout; total_amount = items_subtotal + shipping_fee - discount_amount - xu_amount.
   int64 discount_amount = 15;
   // The shop voucher applied to this order; the platform voucher is platform_voucher_code.
   string voucher_code = 16;
@@ -502,6 +514,8 @@ message Order {
   string platform_voucher_code = 26;
   // This order's share of the platform voucher discount; part of discount_amount.
   int64 platform_discount_amount = 27;
+  // Xu used on this order, 1 xu for 1 dong; not part of discount_amount.
+  int64 xu_amount = 28;
 }
 
 message ListOrderReturnsRequest {
@@ -550,6 +564,14 @@ message CreateOrderRequest {
   // on their own cart and own addresses; the request carries no buyer id, and a seller or a
   // service principal gets PERMISSION_DENIED.
   platform.identity.v1.Address confirmed_address = 7;
+  // Xu to use, taken last and split over the orders in proportion to what each still costs,
+  // shipping fee included. More than the balance is FAILED_PRECONDITION with reason XU_SHORT, more
+  // than the orders cost is FAILED_PRECONDITION with reason XU_AMOUNT_CHANGED, a negative amount
+  // INVALID_ARGUMENT. It is never lowered silently, and nothing stays held on a failure.
+  int64 xu_amount = 8;
+  // The total the buyer was shown. A checkout with another total fails with FAILED_PRECONDITION
+  // and reason XU_AMOUNT_CHANGED.
+  optional int64 expected_total_amount = 9;
 }
 
 message CreateOrderResponse {
@@ -736,6 +758,8 @@ message OrderPlaced {
   google.protobuf.Timestamp payment_due_at = 8;
   // COD only: placed_at + 2 days; online-pay orders get ship_by on OrderPaidEvent.
   google.protobuf.Timestamp ship_by = 9;
+  // Xu used on the order; its value is total_amount + xu_amount.
+  int64 xu_amount = 10;
 }
 
 // OrderPaymentReminder is emitted once per order (via the outbox, to order.events)

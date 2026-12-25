@@ -8996,6 +8996,164 @@ features:
         - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuLiabilitySumsLiveLotsAndRecentEarnings"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.checkout-xu-hold.xuh-1-parallel-checkouts-cannot-spend-the-same-xu
+    title: "XUH-1 Parallel checkouts cannot spend the same xu"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 10 checkouts of 1000 xu each run at the same time on a balance of 1000 xu, and the one that won is repeated"
+      - "Then one hold of 1000 xu exists, nine calls answer `XU_SHORT`, the balance is 0 and the repeat takes nothing"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestParallelXuHoldsNeverSpendTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-2-the-oldest-xu-leave-first
+    title: "XUH-2 The oldest xu leave first"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with lots of 300 xu that expire in May and 500 xu that expire in June holds 100 xu and 250 xu for two orders"
+      - "Then the May lot is empty, the June lot has 450 xu left, and each order has its own hold and `SPEND` entry"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestAnXuHoldTakesTheOldestLotsFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-3-only-a-service-may-hold-xu
+    title: "XUH-3 Only a service may hold xu"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a visitor, a buyer, a buyer whose token names `promotion.reserve` and an admin call the four calls"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and the gateway answers 404 or 501 without a call to `promotion`"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_hold_test.go::TestXuHoldCallsAreServiceOnly"
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-4-other-shares-under-a-known-checkout-are-refused
+    title: "XUH-4 Other shares under a known checkout are refused"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a checkout that holds 100 xu for an order asks again with 200 xu, and a request has a negative share or the same order twice"
+      - "Then the first is refused as `ALREADY_EXISTS`, the others as `INVALID_ARGUMENT`, and the hold keeps 100 xu"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_hold_test.go::TestHoldXuRefusesOtherSharesAndBadInput"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-5-bind-and-sweep-have-one-winner
+    title: "XUH-5 Bind and sweep have one winner"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a bind and the sweep meet at the deadline of a hold, 50 times"
+      - "Then each time either the hold is bound and the xu are gone, or the bind fails and the balance is whole"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestBindAgainstTheHoldSweepHasOneWinner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-6-hold-release-sweep-and-expiry-of-one-user-run-together
+    title: "XUH-6 Hold, release, sweep and expiry of one user run together"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When holds, binds, releases, check-ins and both sweeps of one user run in parallel and every hold is released at the end"
+      - "Then no call fails with a deadlock, the entries equal the remaining xu and the balance is whole"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestXuHoldsReleasesAndSweepsOfOneUserDoNotDeadlock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-7-a-repeated-release-returns-nothing-more
+    title: "XUH-7 A repeated release returns nothing more"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a checkout with two orders releases one order twice, then the checkout, then an unknown id"
+      - "Then the calls return the share of the first order, 0, the share of the second order and 0"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestAnXuReleaseReturnsEachShareOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-8-a-return-meets-live-and-expired-lots
+    title: "XUH-8 A return meets live and expired lots"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a hold is released while its lot is live, expired and swept, expired and not swept, or an expired `RETURN` lot"
+      - "Then the xu return with the old date, come back with 30 days twice, or show a return and an expiry with a balance of 0"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestReturnedXuFollowTheExpiryOfTheirLot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.checkout-xu-hold.xuh-10-three-shops-share-10001-xu-and-only-the-cancelled-one-gives-back
+    title: "XUH-10 Three shops share 10001 xu and only the cancelled one gives back"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 10001 xu are used on orders of 33333, 33333 and 33334 dong, one order is cancelled unpaid and the others are cancelled later"
+      - "Then the shares sum to 10001, the first cancel returns only its share, and the balance is whole at the end"
+    tags: [checkout-xu-hold]
+    status: automated
+    covered_by: "order/checkout_xu.feature::XUH-10 Three shops share 10001 xu and only the cancelled one gives back"
+
+  - id: promotion.promotion-user-erasure.pro-22-a-late-release-after-the-erasure-books-nothing
+    title: "PRO-22 A late release after the erasure books nothing"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with a bound hold is erased and the hold is released afterwards"
+      - "Then the release answers success with 0 xu, the hold is closed without a user id, and no account, lot or entry exists"
+    tags: [checkout-xu-hold]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_hold_pg_test.go::TestAReleaseAfterTheErasureBooksNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.erasure-ends-an-auto-renewing-paid-plan-now
     title: "Erasure ends an auto-renewing paid plan now"
     persona: seller
