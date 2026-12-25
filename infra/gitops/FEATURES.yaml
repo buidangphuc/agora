@@ -3696,3 +3696,243 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_after_a_restore_goes_to_the_release_before_it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-caller-before-provider
+    title: "A caller before its provider is refused"
+    persona: admin
+    priority: P1
+    summary: "A caller before its provider is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a context moves to a commit with other contracts of a unit it calls, and the context of that unit stays"
+      - "Then the pair is refused, and the message names caller, provider, package, both commits and the context to add"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_caller_before_its_provider_is_refused_and_the_provider_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-provider-before-caller
+    title: "A provider before its caller is refused"
+    persona: admin
+    priority: P1
+    summary: "A provider before its caller is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a context moves to a commit with other contracts of its own, and its callers stay"
+      - "Then each calling context is named, and the gateway counts as a caller"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_provider_before_its_caller_is_refused_and_the_caller_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-equal-contracts
+    title: "Equal contracts pass"
+    persona: admin
+    priority: P1
+    summary: "Equal contracts pass"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When only code or tests differ between the two commits"
+      - "Then nothing is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_equal_contracts_pass"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-unrelated-change
+    title: "A change that the moved context does not use passes"
+    persona: admin
+    priority: P1
+    summary: "A change that the moved context does not use passes"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the contracts of a unit differ that the moved context neither is nor calls"
+      - "Then nothing is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_change_that_no_moved_context_uses_passes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-group
+    title: "A group passes at one commit only"
+    persona: admin
+    priority: P1
+    summary: "A group passes at one commit only"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a caller and its provider move together"
+      - "Then they pass at the same commit, and with different contracts at two commits the message asks for one commit"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_contexts_that_move_together_pass_at_one_commit_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-no-partner
+    title: "What does not run is no partner"
+    persona: admin
+    priority: P1
+    summary: "What does not run is no partner"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a called context, or one service of it, does not run in the environment"
+      - "Then it is not compared"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_what_does_not_run_in_the_environment_is_no_partner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-common-messages
+    title: "A change of the common messages counts for every provider"
+    persona: admin
+    priority: P1
+    summary: "A change of the common messages counts for every provider"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When `platform/common` differs between the two commits"
+      - "Then each pair with a provider of a contract package is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_change_of_the_common_messages_counts_for_every_provider"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-second-package
+    title: "Every package of a provider counts"
+    persona: admin
+    priority: P1
+    summary: "Every package of a provider counts"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a unit serves two packages and only the second one differs"
+      - "Then the pair is refused and the package is named"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_every_package_of_a_provider_counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-missing-commit
+    title: "A missing commit is an error"
+    persona: admin
+    priority: P1
+    summary: "A missing commit is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a commit of a moved or a running context is not in the checkout"
+      - "Then the check fails and names the commit and the context"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_missing_commit_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-unknown-context
+    title: "An unknown context is an error"
+    persona: admin
+    priority: P1
+    summary: "An unknown context is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When a name is no context of `units.yaml`"
+      - "Then the check fails and names it"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_an_unknown_context_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-context-names
+    title: "Contexts have the names of the release files"
+    persona: admin
+    priority: P1
+    summary: "Contexts have the names of the release files"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the names of the check are compared with the releases of `deploy.py`"
+      - "Then they are equal"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_contexts_have_the_names_of_the_release_files"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-every-package
+    title: "Every package has a known provider"
+    persona: admin
+    priority: P1
+    summary: "Every package has a known provider"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the packages of the contracts are compared with the services that the code registers"
+      - "Then each package except `common` and `events` has exactly the providers that serve it, and a new package without one fails the test"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_every_package_has_the_providers_that_serve_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
