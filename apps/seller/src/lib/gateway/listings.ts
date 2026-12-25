@@ -9,6 +9,7 @@ import {
   type ListingPage,
   type ViewCategory,
   type ViewListing,
+  type ViewVariantOption,
   mapListing,
 } from "@fe-platform/contract/views/listings";
 export type {
@@ -17,6 +18,7 @@ export type {
   ViewListing,
   ViewModeration,
   ViewVariant,
+  ViewVariantOption,
 } from "@fe-platform/contract/views/listings";
 
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -24,6 +26,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import {
   type Listing,
   ListingStatus,
+  VariantOptionGroup,
 } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { getImageUrl } from "@/domain/media";
@@ -51,14 +54,16 @@ export interface CreateListingInput {
   imageKeys?: string[];
   categoryId?: string;
   stock?: number;
-  variants?: {
-    id?: string;
-    name: string;
-    sku?: string;
-    price?: number;
-    stock?: number;
-    imageUrl?: string;
-  }[];
+  variants?: VariantInput[];
+}
+
+export interface VariantInput {
+  id?: string;
+  options: ViewVariantOption[];
+  sku?: string;
+  price?: number;
+  stock?: number;
+  imageUrl?: string;
 }
 
 export interface VariantStockDeltaInput {
@@ -84,6 +89,26 @@ function statusFromLabel(label: string): ListingStatus {
     default:
       return ListingStatus.DRAFT;
   }
+}
+
+const OPTION_GROUPS = {
+  color: VariantOptionGroup.COLOR,
+  size: VariantOptionGroup.SIZE,
+};
+
+function variantFields(v: VariantInput) {
+  return {
+    id: v.id ?? "",
+    options: v.options.map((o) => ({
+      group: OPTION_GROUPS[o.group],
+      choice: o.value
+        ? { case: "value" as const, value: o.value }
+        : { case: "customText" as const, value: o.customText.trim() },
+    })),
+    sku: v.sku ?? "",
+    price: BigInt(Math.trunc(v.price ?? 0)),
+    imageUrl: v.imageUrl ?? "",
+  };
 }
 
 /** Seller center: the caller's OWN listings. */
@@ -177,13 +202,8 @@ export async function createListing(
       categoryId: input.categoryId ?? "",
       stock: input.stock ?? 0,
       variants: (input.variants ?? []).map((v) => ({
-        id: v.id ?? "",
-        listingId: "",
-        name: v.name,
-        sku: v.sku ?? "",
-        price: BigInt(Math.trunc(v.price ?? 0)),
+        ...variantFields(v),
         stock: v.stock ?? 0,
-        imageUrl: v.imageUrl ?? "",
       })),
     },
   });
@@ -212,13 +232,9 @@ export async function updateListing(
       categoryId: input.categoryId ?? "",
       stock: 0,
       variants: (input.variants ?? []).map((v) => ({
-        id: v.id ?? "",
+        ...variantFields(v),
         listingId: id,
-        name: v.name,
-        sku: v.sku ?? "",
-        price: BigInt(Math.trunc(v.price ?? 0)),
         stock: v.id ? 0 : (v.stock ?? 0),
-        imageUrl: v.imageUrl ?? "",
       })),
     },
   });

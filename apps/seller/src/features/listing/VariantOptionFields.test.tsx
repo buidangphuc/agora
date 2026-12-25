@@ -44,6 +44,10 @@ function renderForm(defaults: ListingDefaults = {}, listingId?: string) {
 
 const pick = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const pickCategory = (value: string) =>
+  fireEvent.change(screen.getByLabelText(/^Ngành hàng/), {
+    target: { value },
+  });
 const add = () =>
   fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
 const submit = () =>
@@ -80,7 +84,7 @@ describe("options of a variant", () => {
     await waitFor(() => expect(saveListingAction).toHaveBeenCalledTimes(1));
     expect(sent()).toEqual([{ options: [red, large] }]);
 
-    pick("Ngành hàng", "cat-electronics");
+    pickCategory("cat-electronics");
     expect(choices("Kích cỡ")).toEqual(["Không có", "Khác"]);
     expect(choices("Màu sắc")).toContain("Titan tự nhiên");
   });
@@ -119,7 +123,7 @@ describe("options of a variant", () => {
         { id: "v2", options: [large], stock: 1 },
       ],
     });
-    pick("Ngành hàng", "cat-electronics");
+    pickCategory("cat-electronics");
     const [firstColor] = screen.getAllByLabelText("Màu sắc");
     const sizes = screen.getAllByLabelText("Kích cỡ");
     expect(firstColor).toHaveValue("do");
@@ -135,7 +139,7 @@ describe("options of a variant", () => {
     renderForm();
     add();
     pick("Kích cỡ", "l");
-    pick("Ngành hàng", "cat-electronics");
+    pickCategory("cat-electronics");
     submit();
     expect(saveListingAction).not.toHaveBeenCalled();
     expect(

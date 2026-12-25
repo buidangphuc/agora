@@ -40,6 +40,7 @@ function show(variants: ReturnType<typeof variant>[]) {
         currency: "VND",
         variants,
       }}
+      initialVariantId=""
     >
       <VariantSelector />
       <SpecsSection hasSku={false} variants={variants} description="" />

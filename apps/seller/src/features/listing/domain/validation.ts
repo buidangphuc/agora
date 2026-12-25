@@ -1,3 +1,6 @@
+import type { ViewVariantOption } from "@fe-platform/contract/views/listings";
+import { OPTION_MESSAGES, variantOptionErrors } from "./variantOptions";
+
 /**
  * Listing field rules shared by the form (blur/submit) and saveListingAction,
  * so the inline message and the server message are the same text.
@@ -8,6 +11,7 @@ export type SellField =
   | "stock"
   | "stockDelta"
   | "categoryId"
+  | "variantOptions"
   | "variantPrice"
   | "variantStock";
 export type FieldErrors = Partial<Record<SellField, string>>;
@@ -18,7 +22,11 @@ export interface ListingFields {
   stock: number;
   stockDelta?: number;
   categoryId: string;
-  variants?: { price?: number; stock?: number }[];
+  variants?: {
+    options?: ViewVariantOption[];
+    price?: number;
+    stock?: number;
+  }[];
 }
 
 export const FIELD_MESSAGES: Record<SellField, string> = {
@@ -27,6 +35,7 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   stock: "Tồn kho không hợp lệ.",
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
+  variantOptions: OPTION_MESSAGES.missing,
   variantPrice: "Giá phân loại không hợp lệ.",
   variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
 };
@@ -78,8 +87,12 @@ export function validateListingFields(f: ListingFields): FieldErrors {
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;
   for (const v of f.variants ?? []) {
+    const [option] = Object.values(
+      variantOptionErrors(v.options, f.categoryId),
+    );
     const price = variantPriceError(v.price);
     const stock = variantStockError(v.stock);
+    if (option) errors.variantOptions ??= option;
     if (price) errors.variantPrice ??= price;
     if (stock) errors.variantStock ??= stock;
   }

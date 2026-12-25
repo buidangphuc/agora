@@ -8,7 +8,7 @@ import { FilterDrawer } from "./FilterDrawer";
 import { PriceRangeForm } from "./PriceRangeForm";
 import {
   attributeGroupLabel,
-  attributeSlugLabel,
+  attributeValueLabel,
 } from "./domain/attributeLabels";
 import {
   type SearchState,
@@ -194,7 +194,7 @@ function AttributeGroups({
                       attrs: toggleAttr(state.attrs, key, b.key),
                     })}
                     dataKey={b.key}
-                    label={attributeSlugLabel(b.key)}
+                    label={attributeValueLabel(facet.group, b.key)}
                     count={b.count}
                     active={active}
                   />

@@ -112,8 +112,8 @@ describe("ListingForm whole dong prices", () => {
         submitLabel="Đăng bán ngay"
         defaults={{
           variants: [
-            { name: "Đỏ", price: 1000 },
-            { name: "Xanh", price: 1000.5 },
+            { options: named("Đỏ"), price: 1000 },
+            { options: named("Xanh"), price: 1000.5 },
           ],
         }}
       />,

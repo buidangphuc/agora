@@ -4,7 +4,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import {
   attributeGroupLabel,
-  attributeSlugLabel,
+  attributeValueLabel,
   splitAttrKey,
 } from "./domain/attributeLabels";
 import {
@@ -78,7 +78,7 @@ export function ActiveFilters({
     for (const slug of slugs) {
       tags.push({
         key: `${key}:${slug}`,
-        label: `${attributeGroupLabel(splitAttrKey(key).group)}: ${attributeSlugLabel(slug)}`,
+        label: `${attributeGroupLabel(splitAttrKey(key).group)}: ${attributeValueLabel(splitAttrKey(key).group, slug)}`,
         href: buildSearchHref(state, {
           attrs: toggleAttr(state.attrs, key, slug),
         }),

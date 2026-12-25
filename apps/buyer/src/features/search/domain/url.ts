@@ -1,3 +1,8 @@
+import {
+  optionGroupLabel,
+  optionLabel,
+} from "@fe-platform/contract/variant-options";
+
 /**
  * URL state of /search (UI_SYSTEM_DESIGN.md section 5.B): `q, category, seller,
  * minPrice, maxPrice, minRating, sort, page`, plus one `tag.<group>` / `sku.<group>` param per
@@ -41,6 +46,14 @@ export interface SearchState {
 const ATTR_KEY = /^(tag|sku)\.[a-z][a-z0-9_]{0,31}$/;
 const ATTR_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
+function isUnlistedOption(key: string, slug: string): boolean {
+  const group = key.startsWith("sku.") ? key.slice("sku.".length) : "";
+  return (
+    optionGroupLabel(group) !== undefined &&
+    optionLabel(group, slug) === undefined
+  );
+}
+
 function parseAttrs(raw: RawSearchParams): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const key of Object.keys(raw).sort()) {
@@ -48,7 +61,7 @@ function parseAttrs(raw: RawSearchParams): Record<string, string[]> {
     const slugs = first(raw[key])
       .split(",")
       .map((v) => v.trim())
-      .filter((v) => ATTR_SLUG.test(v));
+      .filter((v) => ATTR_SLUG.test(v) && !isUnlistedOption(key, v));
     const unique = [...new Set(slugs)];
     if (unique.length > 0) out[key] = unique;
   }
