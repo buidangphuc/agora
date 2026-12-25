@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -121,7 +122,7 @@ func TestACallDuringTheErasureOfItsUserStoresNothing(t *testing.T) {
 			if err := resultOf(t, "erasure", erasure); err != nil {
 				t.Fatalf("EraseUser: %v", err)
 			}
-			if err := resultOf(t, name, call); err == nil || err.Error() != "user is erased" {
+			if err := resultOf(t, name, call); !errors.Is(err, store.ErrUserErased) {
 				t.Errorf("%s = %v, want the erased refusal", name, err)
 			}
 			if n := erasureCount(t, pool, tc.rows); n != 0 {

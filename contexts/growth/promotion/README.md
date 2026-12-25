@@ -114,6 +114,8 @@ and the voucher API has no erasure RPC.
 The erasure also remembers the user in `promotion_erased_users`, in the same transaction and under a lock per user that
 `UserRegistered` and the referral verdicts share. A `UserRegistered`, `ReferralAttributed` or `ReferralRejected` of a remembered user stores nothing
 and issues no voucher: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
+`CreateVoucher`, `ValidateAndReserve` (for its buyer), `CreateCampaign`, `Subscribe` and `CreateAdCampaign` take the same lock and store nothing
+for a remembered user, whose access token can still be valid: they answer `NotFound` (`user not found`, as identity does).
 
 | Topic | Type (`EventEnvelope.type`) | Key | Emitted when |
 |---|---|---|---|
