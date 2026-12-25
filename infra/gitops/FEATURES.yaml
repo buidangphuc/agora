@@ -3936,3 +3936,23 @@ features:
       unit:
         - "tools/asdlc/tests/test_compat.py::test_every_package_has_the_providers_that_serve_it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a4b-a-changed-comment-is-no-difference
+    title: "A changed comment is no difference"
+    persona: admin
+    priority: P1
+    summary: "A changed comment is no difference"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When two commits differ in the comments, spaces or line breaks of a `.proto` file, and then in a number or a text value of it"
+      - "Then the first pair passes and the second is refused"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compat.py::test_a_changed_comment_is_no_other_contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

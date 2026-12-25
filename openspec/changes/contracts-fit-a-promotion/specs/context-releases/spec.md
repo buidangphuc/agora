@@ -4,7 +4,7 @@
 
 `tools/devenv/compat.py` SHALL compare, for contexts that move to given commits, each direct call of `units.yaml` between a moved context and a context that runs in the
 environment. It SHALL refuse the pair when a `.proto` file of a package that the provider serves, or of `platform/common`, differs between the two commits, and SHALL name the context to add.
-It SHALL NOT add a context by itself.
+It SHALL NOT add a context by itself. Comments, spaces and line breaks SHALL NOT count as a difference.
 
 #### Scenario: A caller before its provider is refused
 
@@ -29,6 +29,12 @@ It SHALL NOT add a context by itself.
 - **WHEN** the contracts of a unit differ that the moved context neither is nor calls
 - **THEN** nothing is refused
 - **VERIFIED BY**: `tools/asdlc/tests/test_compat.py` `test_a_change_that_no_moved_context_uses_passes`
+
+#### Scenario: A changed comment is no difference
+
+- **WHEN** two commits differ in the comments, spaces or line breaks of a `.proto` file, and then in a number or a text value of it
+- **THEN** the first pair passes and the second is refused
+- **VERIFIED BY**: `tools/asdlc/tests/test_compat.py` `test_a_changed_comment_is_no_other_contract`
 
 #### Scenario: A group passes at one commit only
 

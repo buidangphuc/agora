@@ -138,6 +138,35 @@ def test_an_unknown_context_is_an_error(repo, name):
             check(repo, moved, running)
 
 
+CONTRACT = """syntax = "proto3";
+// The payer.
+message Pay {
+  string url = 1 [default = "http://a/b"]; /* the page */
+}
+"""
+
+
+@pytest.mark.parametrize("before, after, differs", [
+    ("// The payer.", "// The payer, or nobody.", False),
+    ("/* the page */", "/* the page\n     of the shop */ // new", False),
+    ("  string", "\n\n    string", False),
+    ("http://a/b", "http://a/c", True),
+    ("= 1", "= 2", True),
+    ("string url = 1", "// string url = 1", True),
+])
+def test_a_changed_comment_is_no_other_contract(repo, before, after, differs):
+    path = "contracts/platform/referral/v1/referral.proto"
+    old = write(repo, path, CONTRACT)
+    new = write(repo, path, CONTRACT.replace(before, after))
+    assert bool(check(repo, {"edge": new}, {"growth": old})) is differs
+
+
+def test_an_added_or_deleted_file_is_another_contract(repo):
+    old = head(repo)
+    new = write(repo, "contracts/platform/referral/v1/more.proto", "// only a comment")
+    assert check(repo, {"edge": new}, {"growth": old}) and check(repo, {"edge": old}, {"growth": new})
+
+
 def test_contexts_have_the_names_of_the_release_files():
     names = {compat.context_of(UNITS, u) for u in UNITS.of_kind("go")}
     assert names == set(deploy.releases(ROOT))
