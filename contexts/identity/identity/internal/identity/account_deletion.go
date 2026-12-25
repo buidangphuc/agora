@@ -31,7 +31,7 @@ func (e *DeletionBlockedError) Error() string {
 
 type DeletionRepository interface {
 	GetByID(ctx context.Context, id string) (store.User, error)
-	ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error)
+	ScheduleDeletion(ctx context.Context, userID, checkedHash, keepSessionID string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error)
 	CancelDeletion(ctx context.Context, userID string) error
 	DeletionEraseAfter(ctx context.Context, userID string) (time.Time, error)
 }
@@ -87,7 +87,10 @@ func (s *AccountDeletionService) Request(ctx context.Context, userID, sessionID,
 		return time.Time{}, &DeletionBlockedError{Categories: cats}
 	}
 	now := s.now()
-	sch, err := s.users.ScheduleDeletion(ctx, userID, sessionID, now, s.window, sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.sessionTTL))
+	sch, err := s.users.ScheduleDeletion(ctx, userID, u.PasswordHash, sessionID, now, s.window, sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.sessionTTL))
+	if errors.Is(err, store.ErrPasswordChanged) {
+		return time.Time{}, ErrDeletionPasswordMismatch
+	}
 	if err != nil {
 		return time.Time{}, err
 	}

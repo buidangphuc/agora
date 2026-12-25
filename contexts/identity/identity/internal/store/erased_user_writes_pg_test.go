@@ -36,7 +36,7 @@ func TestAWriteThatWaitsForTheErasureStoresNothing_Postgres(t *testing.T) {
 			return err
 		}, `SELECT count(*) FROM login_history WHERE user_id = $1`},
 		{"deletion request", func(ctx context.Context, pool *pgxpool.Pool) error {
-			_, err := store.NewPostgresUserRepository(pool).ScheduleDeletion(ctx, user, "", base, time.Hour, revokeEnqueue)
+			_, err := store.NewPostgresUserRepository(pool).ScheduleDeletion(ctx, user, "hash", "", base, time.Hour, revokeEnqueue)
 			return err
 		}, `SELECT count(*) FROM users WHERE id = $1 AND erase_after IS NOT NULL`},
 	} {
