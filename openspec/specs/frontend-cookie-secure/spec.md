@@ -81,16 +81,11 @@ The middleware that rotates `session` and `agora_refresh` SHALL use `isSecureReq
 - **THEN** the system SHALL set no `agora_auth_evt` cookie
 - **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` (unit)
 
-### Requirement: Staging enables it, local does not
+### Requirement: Local environments leave it unset
 
-The staging values of `buyer` SHALL set `COOKIE_SECURE` to `true`, and local compose and local values SHALL NOT define it.
-
-#### Scenario: Cookie secure: staging sets it
-- **WHEN** `buyer` is rendered with the staging value files
-- **THEN** the container env SHALL contain `COOKIE_SECURE: "true"` and every key of `services/buyer.yaml`, and a missing key SHALL fail the manifest test
-- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_scenario_cookie_secure_staging_sets_it_and_keeps_the_base_env`
+Local compose and the previews, which are served over plain http, SHALL NOT define `COOKIE_SECURE`.
 
 #### Scenario: Cookie secure: local compose leaves it unset (boundary)
-- **WHEN** `infra/compose/services.yaml`, `e2e/compose/standing.yaml` and the local render of each frontend are read
-- **THEN** none SHALL define `COOKIE_SECURE`, and `apps/buyer/.env.example` SHALL document it commented out or set to `false`
+- **WHEN** `infra/compose/services.yaml`, `e2e/compose/standing.yaml` and the preview render of each frontend are read
+- **THEN** none SHALL define `COOKIE_SECURE`, the check fails for one that does, and `apps/buyer/.env.example` SHALL document it commented out or set to `false`
 - **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` (manifest test)

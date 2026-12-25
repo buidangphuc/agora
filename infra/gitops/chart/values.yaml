@@ -91,59 +91,6 @@ autoscaling:
     #       query: sum(rate(ai_grpc_requests_total[30s]))
     #       threshold: "5"
 
-# Progressive delivery via Argo Rollouts (add-canary-deploys). OPT-IN: when
-# `rollout.enabled` is false (default) the chart renders a plain Deployment,
-# byte-identical to before, and NO Rollout/AnalysisTemplate. When true, the chart
-# renders an argoproj.io/v1alpha1 Rollout (canary strategy) in place of the
-# Deployment, plus an AnalysisTemplate that gates promotion on Prometheus RED
-# metrics; the HPA scaleTargetRef then points at the Rollout (the Rollout owns
-# replica count). Enabled only for gateway in staging.
-rollout:
-  enabled: false
-  canary:
-    # Canary steps. `setWeight`/`pause` are passed through verbatim; a step of
-    # `{ analysis: true }` is expanded by the chart into an analysis step that
-    # references this service's AnalysisTemplate (<name>-canary) by name, so a
-    # canary breaching a threshold is rolled back automatically. Default cadence:
-    # 20% → pause+analysis → 50% → pause+analysis → 100%.
-    steps:
-      - setWeight: 20
-      - pause: { duration: 60 }
-      - analysis: true
-      - setWeight: 50
-      - pause: { duration: 60 }
-      - analysis: true
-      - setWeight: 100
-  analysis:
-    # In-cluster Prometheus from add-prometheus-infra (carries the gateway's
-    # per-upstream RED series exported by the otel-collector, and ai's).
-    prometheusAddress: http://prometheus.marketplace.svc:9090
-    intervalSeconds: 30      # analysis measurement interval
-    count: 3                 # measurements per analysis run before it concludes
-    failureLimit: 1          # breaches tolerated before the canary is rolled back
-    # `service` is passed to the AnalysisTemplate as {{args.service}} so per-service
-    # query filtering is available; defaults to the service name.
-    service: ""
-    # Metric families + labels rendered by the collector's Prometheus exporter
-    # (add-prometheus-infra). The RED signal is the gateway's gRPC client
-    # duration histogram: `_count` for RPS/error-rate, `_bucket` for p95.
-    countMetric: marketplace_rpc_client_call_duration_seconds_count
-    bucketMetric: marketplace_rpc_client_call_duration_seconds_bucket
-    statusLabel: rpc_response_status_code   # "OK" == OK
-    okStatus: "OK"
-    range: 1m                # rate() window for the queries
-    # Thresholds (per-service tunable).
-    errorRateThreshold: "0.05"   # fail if non-OK/total error rate >= 5%
-    latencyP95Ms: "500"          # fail if p95 client latency >= 500ms
-    minRps: "0.1"                # rps-sanity: fail if the canary sees ~no traffic
-    # Optional full-query overrides. Empty = use the chart's default query built
-    # from the knobs above (aggregate edge RED, valid for the gateway canary). A
-    # service can filter by target with e.g.
-    #   errorRateQuery: sum(rate(<countMetric>{rpc_service="...",<status>!="0"}[1m])) / sum(rate(<countMetric>{rpc_service="..."}[1m]))
-    errorRateQuery: ""
-    latencyQuery: ""
-    rpsQuery: ""
-
 ingress:
   enabled: false
   host: ""
@@ -155,11 +102,6 @@ networkPolicy:
   enabled: false
   allowFrom: []         # e.g. [gateway]  (pods with app=<x> may connect)
 
-# Vault + External Secrets: each service auths to Vault as its own SA (role=name),
-# reads only svc/<name>/* (+ shared/jwt), synced to Secret <name>-env, used via envFrom.
 secrets:
   enabled: false
-  existingSecret: ""     # with enabled: false, the pod reads this Secret; the environment creates it, not the chart
-  jwtShared: false      # identity only: pull JWT_PRIVATE_KEY + JWT_KID from svc/shared/jwt (RS256, ADR-0006)
-  vaultServer: http://vault.vault.svc:8200
-  vaultKvPath: svc
+  keys: []

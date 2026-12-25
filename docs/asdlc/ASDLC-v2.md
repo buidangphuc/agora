@@ -39,8 +39,8 @@ The commands of phases 1 to 7 and 10 in this table are those of the initiative r
 | 5 | Verify | gate green | all default jobs of `ci_local.sh` | `tools/asdlc/ci_local.sh`; `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
 | 6 | Review | verdict table per FEATURES.yaml entry / scenario | Feature gate: every entry passes | `feature-reviewer` (+ `privacy-reviewer` if routing flags PII) |
 | 7 | Integrate | branch `asdlc/<change>` merged; one fix = one commit | converge: features-check + full e2e | `openspec archive <change>` (human) |
-| 8 | Release | commit-sha image tag, staging overlay on kind, smoke | Release gate; rollback tried once | skill `release`; `make -C infra/cluster release-tag`, `make -C infra/cluster gitops-push`, `make -C infra/cluster smoke-staging` ([release.md](release.md)) |
-| 9 | Operate | health, logs, alerts, runbooks | alert reaches local webhook-logger | `kubectl -n marketplace logs deploy/webhook-logger`; `incident-triager`; [runbooks/](../runbooks/) |
+| 8 | Release | release file per context, image tag from the image id, `dev` on kind | Release gate; rollback tried once | skill `release`; `tools/devenv/deploy.py dev <context>` ([release.md](release.md)) |
+| 9 | Operate | health, logs, runbooks | the release is Healthy | `make -C infra/cluster status`; `incident-triager`; [runbooks/](../runbooks/) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and `metrics/` | human approves | `$PY tools/asdlc/metrics.py` ([metrics/README.md](../../metrics/README.md)) |
 
 **Red-first proof** (`tools/asdlc/red_first.sh --base <ref>`, gate job `tdd`, run per task in `feature-run`) has two modes: **unit/integration** — new or changed tests are copied onto the base (merge-base) and must FAIL there, then PASS at HEAD; **e2e** — commit order: the first commit touching the `.feature`/steps must precede the first implementation commit; contract-only commits (`contracts/**`) are skipped when finding it. Exit 1 if a test is green at base, red at head, or e2e came after the code.
@@ -151,8 +151,8 @@ Section 7 says which tests a scenario needs. This table says in which phase each
 | 5 | Verify | all suites of the changed units, `buf breaking`, manifest and dashboard tests, AI and ML evals, security scan, race detector on Go units (part of the `go` job) | `ci_local.sh` green |
 | 6 | Review | no new suite; the reviewer looks for tests that pass without the change. Mutation on request, first for money, stock and access code | no open blocker or major finding |
 | 7 | Integrate | full e2e on the integrated tree (a wave runs it before its PR); then, alone on the machine, **load test** of the flows where users compete, when the change touches one | e2e green; data correct after the load |
-| 8 | Release | **smoke** on the deployed environment, canary analysis, rollback drill | smoke green, rollback tried once |
-| 9 | Operate | alert route check; smoke again after a repair | the alert arrives |
+| 8 | Release | health of the release, **smoke** on a preview, rollback drill | smoke green, rollback tried once |
+| 9 | Operate | health again after a repair; alert route check once monitoring is deployed | the release is Healthy |
 | 10 | Learn | a regression test for every defect that got past a check, at the lowest level that can catch it | the test or check exists, or the lesson is dropped with a reason |
 
 **Not in place yet** (bold above). A missing type does not block a phase: use the stand-in and name the gap in the report. Whoever adds the
@@ -182,7 +182,7 @@ latency. It is never part of the gate of a PR.
 | Wave scripts (worktree setup, gate, e2e, build lock) | `tools/asdlc/wave/` |
 | Open points without a plan | `BACKLOG.md` (rule: `docs/agents/project.md`, Tracker) |
 | Metrics and baseline | `metrics/`, `metrics/baseline.json` |
-| Release, rollback, runbooks | `docs/asdlc/release.md`, `infra/cluster/rollback.sh`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
+| Release, rollback, runbooks | `docs/asdlc/release.md`, `tools/devenv/deploy.py`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
 | Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `units.yaml` |
 
 ## 9. Human approval points
@@ -193,7 +193,7 @@ latency. It is never part of the gate of a PR.
 | Answers to `spec-clarify` questions; round-3 failures; `NEEDS_HUMAN` changes (auth, payment, PII, release) | orchestrator escalates |
 | Merge | every route stops at the draft PR. In a wave, building it covers the push of its branch and the archive of its finished changes |
 | `openspec archive`, push (initiatives) | `initiative-build` / `feature-run` stop |
-| Prod release (prod image tag) | `release` skill stops after staging smoke + canary |
+| Prod release (prod image tag) | `release` skill stops after `dev` is healthy; there is no prod |
 | Commits | only when the user asks; never push unasked; the gate runs first |
 | Changes to rules (`AGENTS.md`, ADRs, reviewer checklists) from Learn | human approves |
 

@@ -21,8 +21,8 @@ one integration branch with the gate and the full e2e, one draft PR, one wave re
 | 5 | Verify | `make -C e2e features-check`; `make -C e2e spec-check CHANGE=<id>`; `$PY tools/asdlc/repo_doctor.py`; `$PY tools/asdlc/no_self_mock.py` | `tools/asdlc/ci_local.sh`: every default job green |
 | 6 | Review | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) | Feature gate: every entry passes |
 | 7 | Integrate | merge the branch `asdlc/<change>`; `openspec archive <change>` after features-check is green | converge check |
-| 8 | Release | image tag bump in `gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |
-| 9 | Operate | health, logs, alerts (`infra/gitops/platform/monitoring`), runbooks (`docs/runbooks/`) | alert reaches the local channel |
+| 8 | Release | release file per context, `dev` on kind (`tools/devenv/deploy.py`) | Release gate; rollback tried once |
+| 9 | Operate | health, logs, runbooks (`docs/runbooks/`) | the release is Healthy |
 | 10 | Learn | propose `AGENTS.md` / ADR diffs from incidents | human approves |
 
 Decision rule: scripts first, then the verdict of the reviewer agent of the gate (max 3 rounds, then human); high risk -> human.

@@ -1,5 +1,7 @@
 # Runbook: alerts and the local alert channel
 
+Nothing deploys the monitoring manifests since 2026-12-25 (`infra/gitops/platform/README.md`). The commands below name the namespace `marketplace`, as the manifests do; they work again when an environment runs them.
+
 Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> Alertmanager (`alertmanager.yaml`, one route) -> `webhook-logger` (`webhook-logger.yaml`, prints one JSON line per alert).
 
 | Alert | Fires when | Metric | Severity |
@@ -9,7 +11,7 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `ServiceDown` | `up{job=~"ai\|otel-collector"} == 0` for 1m | scrape `up` | critical |
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
 
-The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`: set in the staging-on-kind overlay, not in the plain local gateway).
+The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).

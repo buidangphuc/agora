@@ -1,44 +1,28 @@
-# Runbook: rollback and canary-failure drill
+# Runbook: rollback
 
-Scope: the kind staging overlay (`marketplace-staging`). Only `gateway` runs as an Argo Rollout (canary, AnalysisTemplate `gateway-canary`); every other service is a plain Deployment.
+Scope: a context in an environment on kind; today that is `dev`. A release is one file in the local Gitea, so a rollback is a commit there and nothing has to be reverted in this repository.
 
 ## One-line rollback
 ```bash
-infra/cluster/rollback.sh gateway --env staging --abort            # stop an in-flight canary (stable keeps serving, durable)
-infra/cluster/rollback.sh gateway --env staging                    # undo to previous revision (immediate, NOT durable)
-infra/cluster/rollback.sh gateway --env staging --to <good-tag>    # durable: edits images.agora-gateway in git
-make -C infra/cluster gitops-push                                        # publish the durable one; ArgoCD rolls back
+e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback
 ```
-Why two paths: ArgoCD `selfHeal` re-applies git, so `undo` alone is rolled forward again within minutes. Use `undo` to stop the bleeding, then the `--to <good-tag>` path so git agrees. `abort` lives in Rollout status, which ArgoCD does not revert. Add `--dry-run` to print the commands. Needs the plugin: `brew install argoproj/tap/kubectl-argo-rollouts`.
+Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return to the healthy release before the current one, images and settings, and wait until it runs.
 
-Plain Deployment services have no canary: `infra/cluster/rollback.sh <svc> --env local --to <good-tag>` (`--env staging` for `buyer` in the staging overlay) then `gitops-push`. The previous good tag is in `git log -p infra/gitops/envs/local.yaml` or `infra/gitops/envs/staging/values.yaml`.
+- The migration image stays the newest, because the schema never goes back.
+- After a rollback the automatic run leaves the context alone until a later merge changes it. The form `deploy` releases it at once.
+- A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails.
+- Do not use `kubectl rollout undo`: ArgoCD reverts it (selfHeal).
+- A release from before 2026-12-25 asks for Secrets with the old names (`<service>-dev`) and cannot run any more.
 
-## Canary-failure drill (human-approved live run)
-Goal: prove a failing canary is rolled back automatically. Prereqs: kind stack up, staging overlay Healthy (`make -C infra/cluster status-staging`), `otel-collector` and `prometheus` Healthy in `marketplace` (the AnalysisTemplate reads `marketplace_rpc_client_call_duration_seconds_*` through them).
-
-1. Baseline: `kubectl argo rollouts get rollout gateway -n marketplace-staging` shows `Healthy`, note the stable revision/tag.
-2. Make the analysis fail on purpose, in `infra/gitops/envs/staging/gateway.yaml`, change `rollout.analysis.latencyP95Ms`:
-   ```yaml
-   rollout:
-     analysis:
-       latencyP95Ms: "0.001"   # p95 can never be below 0.001 ms -> latency-p95 metric fails
-   ```
-   (alternative: `minRps: "100000"` fails `rps-sanity`.) This changes only the AnalysisTemplate, not the pod template, so it does not roll anything yet.
-3. Trigger a canary with a new tag (retag the same image under a new fake sha; no code change needed): `TAG=d0d0d0d0d0d0 ALLOW_DIRTY=1 make -C infra/cluster release-tag` then `make -C infra/cluster gitops-push`.
-4. Send traffic so metrics exist (separate terminal, keep running): `while true; do curl -s -o /dev/null http://api.staging.localtest.me/healthz; sleep 0.2; done`.
-5. Watch: `kubectl argo rollouts get rollout gateway -n marketplace-staging -w`. Expected: step 25% -> pause 60s -> AnalysisRun `gateway-<hash>-...` runs `error-rate`, `latency-p95`, `rps-sanity` every 30s; `latency-p95` breaches `failureLimit: 1` after 2 measurements (~1-2 min) -> AnalysisRun `Failed` -> Rollout `Degraded`/aborted, canary scaled to 0, 100% of traffic on the stable ReplicaSet.
-   Evidence commands: `kubectl -n marketplace-staging get analysisrun`, `kubectl -n marketplace-staging describe analysisrun <name>`.
-6. Verify service is still up: `curl -s -o /dev/null -w '%{http_code}\n' http://api.staging.localtest.me/healthz` -> 200, and `smoke-staging` still green.
-7. Clean up (important, otherwise the bad template stays in git): restore `latencyP95Ms: "500"` from step 2, set `images.agora-gateway` back to the stable tag from step 1 (`infra/cluster/rollback.sh gateway --env staging --to <stable-tag>`), `make -C infra/cluster gitops-push`, confirm `Healthy`.
-8. Also exercise the manual path once: repeat steps 3-4, and while the canary is paused run `infra/cluster/rollback.sh gateway --env staging --abort`; expect immediate return to stable.
-9. Fill in the Drill log below.
-
-Known limitation: with `ENV=staging` + OTEL, metrics only exist if the gateway receives real gRPC traffic to upstreams; `/healthz` alone may not produce `marketplace_rpc_client_*` series. If `rps-sanity` fails instead of `latency-p95`, send a request that hits an upstream (e.g. `curl http://api.staging.localtest.me/api/...` a public listing/search route). Any failed metric proves the rollback path; record which one.
+## Drill
+1. Note the version: `kubectl -n agora-dev get deploy <service> -o jsonpath='{.spec.template.spec.containers[0].image}'`.
+2. Release a change of the context, then run the rollback.
+3. The image is the one of step 1, `kubectl -n argocd get applications` shows the context Synced and Healthy, and `curl http://api.dev.localtest.me/healthz` answers 200.
+4. Fill in the log.
 
 ## Drill log
-<!-- Fill during the live run: date, who, tag stable -> tag canary, failing metric, time from canary start to Failed, final state, anything surprising. -->
+The drills of 2026-10-11 used the canary of the old staging, which is deleted; they are in the git history of this file.
 
-| Date | Operator | Drill | Stable tag | Canary tag | Failing metric | Time to rollback | Result | Notes |
-|---|---|---|---|---|---|---|---|---|
-| 2026-10-11 | Claude (user-approved) | Auto canary rollback | 01a53993082a | d0d0d0d0d0d0 | error-rate 0.136/0.133 (real upstream errors) + latency-p95 21.3/19.0 ms vs planted 0.001 ms; rps-sanity ok | ~100 s from canary pod start to RolloutAborted | Aborted at step 0/7, stable kept serving, /healthz 200 | First attempt never started: gitops-push skipped the values file (same size, rsync quick-check) — fixed with `rsync --checksum` |
-| 2026-10-11 | Claude (user-approved) | Durable manual rollback | d0d0d0d0d0d0 (aborted) | 01a53993082a | — | ~2 min (gitops-push + ArgoCD sync) | `rollback.sh gateway --env staging --to 01a53993082a` + gitops-push → Rollout Healthy on 01a53993082a | `--abort` path not exercised separately (the auto-abort already held the canary) |
+| Date | Operator | Context | From | To | Time | Result |
+|---|---|---|---|---|---|---|
+| | | | | | | |

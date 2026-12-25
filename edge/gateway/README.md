@@ -222,7 +222,7 @@ is not covered by that gate.
 | `OTEL_ENABLED` | `false` | Tracer and meter providers; also needed for the gRPC RED metrics and revocation gauges |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | |
 | `OTEL_SERVICE_NAME` | `gateway` | |
-| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | HMAC key for the principal fingerprints in logs; required when `ENV` is staging or production. Seeded from Vault in gitops, never a literal. |
+| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | HMAC key for the principal fingerprints in logs; required when `ENV` is staging or production. On a cluster it comes from the Secret `gateway-env`, never a literal. |
 
 The root compose file sets `TRUSTED_PROXIES=buyer,seller,admin` (the three Next apps), `KAFKA_BROKERS=redpanda:9092` and `RATE_LIMIT_RPS=1000` (burst 2000).
 

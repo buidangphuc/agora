@@ -8,4 +8,4 @@ resources:
   - networkpolicy.yaml
 images:
   - name: localhost:5001/agora-finetune
-    newTag: latest  # TODO: images.sh writes the real sha tag once the image is built
+    newTag: latest

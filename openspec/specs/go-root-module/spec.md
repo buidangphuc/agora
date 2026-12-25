@@ -82,9 +82,9 @@ for it. The old name SHALL appear only in plans, metrics, archived changes, ADRs
 - **VERIFIED BY**: `tools/asdlc/tests/test_unit_names.py` `test_every_go_unit_has_its_final_place_and_name`
 
 #### Scenario: The map, compose and the cluster use the id
-- **WHEN** `units.yaml`, the compose file, the chart values, the image list and the database and Vault lists are read for each Go unit
+- **WHEN** `units.yaml`, the compose file, the chart values and the database list are read for each Go unit
 - **THEN** each names the unit by its id, the image is `agora-<id>`, no service of the unit has a `container_name`, and the chart sets its `GRPC_PORT`
-- **VERIFIED BY**: `tools/asdlc/tests/test_unit_names.py` `test_the_map_compose_and_the_cluster_use_the_id`, `test_the_chart_the_image_list_and_the_secret_lists_use_the_id`
+- **VERIFIED BY**: `tools/asdlc/tests/test_unit_names.py` `test_the_map_compose_and_the_cluster_use_the_id`, `test_the_chart_and_the_database_list_use_the_id`
 
 #### Scenario: Callers reach a unit by its id
 - **WHEN** the database of each Go unit and every `UPSTREAM_<ID>_ADDR` in compose are read

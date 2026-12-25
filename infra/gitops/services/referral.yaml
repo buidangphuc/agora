@@ -18,5 +18,6 @@ migrate:
   enabled: true
 secrets:
   enabled: true
+  keys: [DATABASE_URL, ERASURE_TOMBSTONE_SECRET, LOG_KEY_FP_SECRET]
 networkPolicy:
   allowFrom: [gateway]

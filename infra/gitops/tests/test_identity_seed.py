@@ -18,7 +18,7 @@ class IdentitySeed(unittest.TestCase):
         res = check(ROOT)
         self.assertEqual(res.returncode, 0, res.stdout)
         with tempfile.TemporaryDirectory() as tmp:
-            for env in ("local", "e2e"):
+            for env in ("dev", "e2e"):
                 cmd = ["helm", "template", "identity", str(ROOT / "chart")]
                 for f in layers("identity", env):
                     cmd += ["-f", str(f)]

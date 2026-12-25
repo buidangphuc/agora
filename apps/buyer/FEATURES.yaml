@@ -11511,18 +11511,6 @@ features:
     status: not-testable
     notes: "frontend-cookie-secure: unit-verified, not producible end to end (the e2e stack runs with COOKIE_SECURE unset by design). Verified by: `src/features/auth/actions.test.ts`"
 
-  - id: auth.cookie-secure-staging-and-prod-set-it
-    title: "Cookie secure: staging and prod set it"
-    persona: buyer
-    priority: P1
-    entry_route: "/login"
-    services: [buyer]
-    acceptance:
-      - "Cookie secure: staging and prod set it"
-    tags: [auth, session, unit]
-    status: not-testable
-    notes: "frontend-cookie-secure: unit-verified, not producible end to end (the e2e stack runs with COOKIE_SECURE unset by design). Verified by: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py`"
-
   - id: auth.cookie-secure-local-compose-leaves-it-unset-boundary
     title: "Cookie secure: local compose leaves it unset (boundary)"
     persona: buyer

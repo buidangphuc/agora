@@ -156,12 +156,12 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 
 ### Requirement: The weekly CronJob trains unattended on the GPU pool
 
-`infra/gitops/platform/finetune/` SHALL define a CronJob with `suspend: true`, because finetune is a learning project and no service reads its model. The CronJob SHALL keep schedule `0 4 * * 0`, `concurrencyPolicy: Forbid`, `backoffLimit: 1`, `restartPolicy: Never`, the ADR-0011 GPU `nodeSelector` and `toleration`, and a `nvidia.com/gpu: 1` limit. An ArgoCD Application SHALL sync it. Its NetworkPolicy SHALL have no ingress and egress only to DNS, `mlflow`, MinIO, and TCP 443 to `0.0.0.0/0` excluding cluster CIDRs (HF dataset and base model). No Service or Ingress SHALL exist for it.
+`infra/gitops/platform/finetune/` SHALL define a CronJob with `suspend: true`, because finetune is a learning project and no service reads its model. The CronJob SHALL keep schedule `0 4 * * 0`, `concurrencyPolicy: Forbid`, `backoffLimit: 1`, `restartPolicy: Never`, the ADR-0011 GPU `nodeSelector` and `toleration`, and a `nvidia.com/gpu: 1` limit. Its NetworkPolicy SHALL have no ingress and egress only to DNS, `mlflow`, MinIO, and TCP 443 to `0.0.0.0/0` excluding cluster CIDRs (HF dataset and base model). No Service or Ingress SHALL exist for it.
 
 #### Scenario: The manifest is weekly, non-overlapping and bounded
 - **WHEN** the CronJob manifest is rendered
 - **THEN** `schedule` is `0 4 * * 0`, `concurrencyPolicy` is `Forbid`, `backoffLimit` is 1, `restartPolicy` is `Never`, and `MLFLOW_TRACKING_URI` targets the in-cluster `mlflow` Service
-- **VERIFIED BY**: `infra/gitops/tests/test_finetune_manifests.py` `test_cronjob_is_weekly_non_overlapping_and_bounded`; `infra/gitops/tests/test_finetune_manifests.py` `test_job_reads_the_tracking_server_from_its_config_map`; `infra/gitops/tests/test_finetune_manifests.py` `test_argo_application_deploys_the_manifests`
+- **VERIFIED BY**: `infra/gitops/tests/test_finetune_manifests.py` `test_cronjob_is_weekly_non_overlapping_and_bounded`; `infra/gitops/tests/test_finetune_manifests.py` `test_job_reads_the_tracking_server_from_its_config_map`
 
 #### Scenario: The schedule is suspended
 - **WHEN** the CronJob manifest is rendered

@@ -86,7 +86,7 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 
 	files := map[string]string{
 		"service": filepath.Join(repo, "infra/gitops", "services", "referral.yaml"),
-		"local":   filepath.Join(repo, "infra/gitops", "envs", "local.yaml"),
+		"dev":     filepath.Join(repo, "infra/gitops", "envs", "dev", "values.yaml"),
 	}
 	envKey := regexp.MustCompile(`(?m)^\s*ENV:\s*["']?[A-Za-z]+["']?\s*(#.*)?$`)
 	portKey := regexp.MustCompile(`(?m)^\s*GRPC_PORT:\s*["']?50062["']?\s*(#.*)?$`)
@@ -114,7 +114,7 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 			if !liveness.MatchString(content) {
 				t.Errorf("%s: must set probes.livenessService to liveness", name)
 			}
-		case "local":
+		case "dev":
 			if !envKey.MatchString(content) {
 				t.Errorf("%s: must set ENV", name)
 			}

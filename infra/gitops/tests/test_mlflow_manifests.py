@@ -1,4 +1,4 @@
-"""Static checks for change add-model-registry (task 4, gitops): platform/mlflow + ArgoCD app.
+"""Static checks for change add-model-registry (task 4, gitops): platform/mlflow.
 
 kustomize is not required: the 'render' is the kustomization's resources, loaded in order.
 Run: e2e/.venv/bin/python -m pytest infra/gitops/tests/test_mlflow_manifests.py
@@ -10,7 +10,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 MLFLOW_DIR = ROOT / "platform/mlflow"
-APP = ROOT / "apps/mlflow.yaml"
 SENSITIVE = re.compile(r"password|passwd|secret|access_?key", re.I)
 REF_KINDS = {"ExternalSecret", "Secret"}
 
@@ -77,12 +76,3 @@ def test_credentials_from_vault_refs():
                 if re.search(r"://[^/\s:@]+:[^/\s@$]+@", val):  # user:pass@host URI
                     offenders.append(f'{d["metadata"]["name"]}: env {e["name"]} embeds credentials')
     assert not offenders, offenders
-
-
-def test_argocd_app_source_path():
-    """Scenario: ArgoCD application points at the manifests."""
-    assert APP.exists(), f"{APP} does not exist"
-    app = yaml.safe_load(APP.read_text())
-    assert app["kind"] == "Application"
-    assert app["spec"]["source"]["path"] == "platform/mlflow"
-    assert app["spec"]["destination"].get("namespace")

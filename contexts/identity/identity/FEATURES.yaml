@@ -1526,22 +1526,22 @@ features:
         - "contexts/identity/identity/internal/config/refresh_token_test.go::TestStrictEnvRefusesDevRefreshTokenSecret"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: auth.refresh-key-vault-seed
-    title: "The Vault seed generates the refresh token key once"
+  - id: auth.refresh-key-generated-once
+    title: "The secrets script generates the refresh token key once"
     persona: buyer
     priority: P1
-    summary: "The Vault seed generates the refresh token key once (change refresh-replay-and-token-generations)"
+    summary: "The secrets script generates the refresh token key once (change refresh-replay-and-token-generations)"
     entry_route: /
     services: [identity, gitops]
     preconditions:
       login: guest
     acceptance:
-      - "See spec scenario: The Vault seed generates the refresh token key once"
+      - "See spec scenario: The secrets script generates the refresh token key once"
     tags: [auth, unit]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only"
+        - "infra/gitops/tests/test_dev_environment.py::test_the_secrets_of_dev_are_generated_once"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-prev-token-replay-within-grace-after-logout

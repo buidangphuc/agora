@@ -10,8 +10,8 @@ to the recsys CronJob, which refuses to train on an absent or stale dataset.
 
 The GitOps repo SHALL define a `featurestore` CronJob that runs, in one pod and in this order, `materialize`, `parity`
 and `dataset`, a step starting only after the previous one succeeded. The CronJob SHALL be scheduled earlier in the day
-than the recsys CronJob, SHALL forbid concurrent runs, and SHALL be synced by an ArgoCD Application registered under
-`infra/gitops/apps/`.
+than the recsys CronJob, and SHALL forbid concurrent runs. No environment
+deploys the two CronJobs today; the manifests are kept.
 
 #### Scenario: The three steps run in order
 
@@ -23,9 +23,8 @@ than the recsys CronJob, SHALL forbid concurrent runs, and SHALL be synced by an
 #### Scenario: The featurestore is scheduled before recsys
 
 - **WHEN** the featurestore and recsys CronJobs are rendered
-- **THEN** the featurestore schedule fires at an earlier time of day than the recsys schedule, and an Application
-  syncs `platform/featurestore`
-- **VERIFIED BY**: `infra/gitops/tests/test_featurestore_manifests.py` `test_featurestore_is_scheduled_before_recsys_and_synced_by_an_application`
+- **THEN** the featurestore schedule fires at an earlier time of day than the recsys schedule
+- **VERIFIED BY**: `infra/gitops/tests/test_featurestore_manifests.py` `test_featurestore_is_scheduled_before_recsys`
 
 ### Requirement: Recsys reads the featurestore dataset from a shared read-only volume
 

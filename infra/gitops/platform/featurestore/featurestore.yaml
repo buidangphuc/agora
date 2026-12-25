@@ -16,7 +16,7 @@ metadata:
   name: featurestore-config
   namespace: marketplace
 data:
-  SCHEDULE: "15 2 * * *"         # nightly 02:15 UTC: after postgres-backup (02:00), before recsys (03:00)
+  SCHEDULE: "15 2 * * *"         # nightly 02:15 UTC: before recsys (03:00)
   FEATURESTORE_INPUT_DIR: /data
   FEATURESTORE_OFFLINE_DIR: /features
   FEATURESTORE_REDIS_URL: redis://valkey:6379/2

@@ -64,13 +64,10 @@ class FeaturestoreManifests(unittest.TestCase):
         self.assertEqual(images, {"agora-featurestore"})
         self.assertEqual(self.fs_cron["spec"]["concurrencyPolicy"], "Forbid")
 
-    def test_featurestore_is_scheduled_before_recsys_and_synced_by_an_application(self):
+    def test_featurestore_is_scheduled_before_recsys(self):
         fs = self.fs_cron["spec"]["schedule"]
         self.assertLess(minutes(fs), minutes(self.rx_cron["spec"]["schedule"]))
         self.assertEqual(config(self.fs, "featurestore-config")["SCHEDULE"], fs)
-        app = docs_of("apps/featurestore.yaml")[0]
-        self.assertEqual(app["kind"], "Application")
-        self.assertEqual(app["spec"]["source"]["path"], "platform/featurestore")
 
     def test_dataset_claim_is_written_by_featurestore_and_read_only_for_recsys(self):
         fs_pod, rx_pod = pod_of(self.fs_cron), pod_of(self.rx_cron)

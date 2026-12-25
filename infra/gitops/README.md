@@ -3,9 +3,9 @@
 Desired state (GitOps) of the marketplace: `make -C infra/cluster gitops-push` publishes this directory to the local Gitea as `ci/gitops`, and ArgoCD pulls from there and converges the
 cluster (auto-sync, prune, self-heal on every Application). It is the **deployment plane
 only**. There is no business code, no service, no proto and no database owned here. It
-holds ArgoCD Applications, one generic Helm chart, per-env values and raw platform
+holds ApplicationSets, one generic Helm chart, per-env values and raw platform
 manifests. It is not a deployed service; it is read by ArgoCD in the local kind cluster
-(`infra/cluster/`). There is no real staging or prod cluster; staging is an edge-only overlay on the same kind cluster (see "Staging").
+(`infra/cluster/`). Two things run there: the environment `dev` and the e2e previews. There is no staging and no prod.
 
 ## Layout
 
@@ -13,48 +13,28 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 |---|---|
 | `preview/` | E2E preview ApplicationSets (namespace `e2e-<id>` per initiative), watched by `infra/cluster/argocd/preview-root-app.yaml` only. |
 | `services/<svc>.yaml` | **The one settings file of a service** deployed by the chart: ports, probes, sizing, env, policy callers, ingress. No `ENV`, broker address, image repository or value equal to a code default. |
-| `envs/local.yaml`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches, image tags. `local.yaml` is also the image list of `infra/cluster/images/images.sh` (`images`, keyed by the registry repository `agora-<unit>`, and `imageSources` for images compose does not build as `<key>:local`). |
-| `envs/staging/` | The kind canary: `values.yaml` (registry, `ENV`, tags, probe timing), `gateway.yaml`, `buyer.yaml`. |
-| `envs/e2e/initiatives/` | Preview files, written to the local Gitea only. |
-| `apps/` | Child ArgoCD Applications, synced by the root app-of-apps. `services.yaml` (ApplicationSet with a git files generator over `services/*.yaml`), `appset-staging-kind.yaml`, one App per raw-manifest or infra directory, and Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts). |
-| `chart/` | The **only** Helm chart. Renders Deployment (or Argo Rollout), Service, Ingress, NetworkPolicy, HPA or KEDA ScaledObject, and ServiceAccount + SecretStore + ExternalSecret. The knob surface is `chart/values.yaml`. A new service is not a new chart. |
+| `envs/dev/`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches. `envs/dev/` also has `stores.yaml` (the stores it runs) and `services/<svc>.yaml` (one file per service that runs in `dev`). |
+| `envs/e2e/initiatives/`, `envs/dev/releases/` | Preview and release files, written to the local Gitea only. |
+| `chart/` | The **only** Helm chart. Renders Deployment, migrate Job, Service, Ingress, NetworkPolicy, and HPA or KEDA ScaledObject (no environment turns autoscaling on, and no cluster has KEDA). The knob surface is `chart/values.yaml`. A new service is not a new chart. |
 | `dev/` | The ApplicationSets of `dev`: they read the release files in Gitea and pin chart and settings to the commit named there (`infra/cluster/README.md` "Releases per context"). |
-| `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `images.sh` next to `envs/local.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus, Alertmanager, `webhook-logger`, OTel collector), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `analytics`, `vault-config`, `finetune`, `mlflow`, `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
-| `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and Vault keys agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
+| `platform/` | Raw manifests, no Helm: the stores (`postgres`, `infra`) and folders that are kept but that **nothing deploys** (machine learning, data, monitoring). `platform/README.md` says which. |
+| `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and the key names of the Secrets agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
 
-The root app-of-apps (`marketplace-root`, path `apps`, recursive) is **not in this
-repo**: it is `infra/cluster/argocd/root-app.yaml`. Gitea (`http://localhost:3030`, repo
-`ci/gitops`) is created by `infra/cluster/gitea/`; Applications read it in-cluster at
+The root Applications are in `infra/cluster/argocd/`: `dev-root-app.yaml` watches `dev/`, `preview-root-app.yaml` watches `preview/`. Gitea (`http://localhost:3030`, repo
+`ci/gitops`) is started by `tools/devenv/gitea.py`; Applications read it in-cluster at
 `http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git`, branch `main`.
-
-## Deployed apps
-
-Sync waves: 0 infra, 1 operators (vault, external-secrets, keda, argo-rollouts), 2 vault-config
-/ prometheus / postgres backup, 4 services, 5 the staging pair. The wave of the services is on the
-ApplicationSet, because the root app orders only its direct children. The waves do not wait for the operators to be ready, so every
-Application that uses their resources has `syncPolicy.retry` (30 attempts, at most one minute apart).
-`refresh: true` makes each attempt use the newest git revision; without it a retrying Application stays on the
-revision it started with and ignores a later `gitops-push`. ArgoCD v3.6.7 has the field.
-
-| Group | Applications |
-|---|---|
-| Services (wave 4, chart `chart`) | generated by `marketplace-services`: `identity`, `listing`, `search`, `engagement`, `order`, `payment`, `chat`, `notification`, `referral`, `verification`, `audit`, `gateway`, `buyer`, `ai`, `promotion` |
-| Raw-manifest apps (wave 4) | `analytics` (`platform/analytics`), `search-indexer`, `mlflow` (`platform/mlflow`), `finetune` (`platform/finetune`, CronJob, suspended), `forecast` (`platform/forecast`, CronJob 02:45 UTC, reads PVC `analytics-data` read-only, writes valkey DB 3), `featurestore` (CronJob 02:15 UTC: materialize, parity, dataset; PVC `featurestore-data`), `recsys` (CronJob 03:00 UTC, reads that PVC read-only, refuses stale/absent datasets; `platform/recsys/nearline.yaml` adds the `recsys-nearline` Deployment, analytics.events to valkey DB 0). Qdrant (`platform/infra/qdrant.yaml`) holds the ALS vectors ai serves |
-| Infra (wave 0) | `infra-shared` (`platform/infra`), `modelserve` (`platform/modelserve`), `infra-postgres` (`platform/postgres`), `ingress-nginx-config` (`platform/ingress-nginx`, namespace `ingress-nginx`), `metrics-server` 3.12.2 |
-| Wave 2 | `infra-postgres-backup` (`platform/backup`), `prometheus` (`platform/monitoring`), `vault-config` |
-| Operators (wave 1) | `vault` 0.28.1, `external-secrets` 0.10.4, `keda` 2.14.0, `argo-rollouts` 2.37.3 |
 
 ## Add a service
 
 Skill `new-go-service`, step 8. Minimum edits:
 
-1. `services/<svc>.yaml`: name, ports, `env`, `secrets.enabled`, `migrate.enabled`, `networkPolicy.allowFrom`. The ApplicationSet picks the file up; nothing else lists the service.
-2. `envs/local.yaml`: add `images.agora-<svc>: local` (otherwise the chart falls back to `defaultTag: local` and `make images` skips it).
-3. If it needs secrets: append it to `SERVICES` in `platform/vault-config/vault-config.yaml`. If it needs a database: also `SERVICES` in `platform/postgres/postgres.yaml`.
-4. Gateway routing: add `UPSTREAM_<X>_ADDR` to `services/gateway.yaml`.
-5. A new synchronous call goes to `calls` in the root `units.yaml` and to `allowFrom` of the called service; the tests compare them.
+1. `services/<svc>.yaml`: name, ports, `env`, `secrets.enabled` with `secrets.keys`, `migrate.enabled`, `networkPolicy.allowFrom`. The previews pick the file up.
+2. If it needs a database: `SERVICES` in `platform/postgres/postgres.yaml`.
+3. Gateway routing: add `UPSTREAM_<X>_ADDR` to `services/gateway.yaml`.
+4. A new synchronous call goes to `calls` in the root `units.yaml` and to `allowFrom` of the called service; the tests compare them.
+5. To run it in `dev`: `envs/dev/services/<svc>.yaml` (`infra/cluster/README.md` "Releases per context", limits).
 
-Then push to Gitea (`make -C infra/cluster gitops-push`). Never `kubectl apply` or `helm upgrade` by hand.
+Never `kubectl apply` or `helm upgrade` by hand.
 
 ## Env precedence
 
@@ -62,97 +42,60 @@ Later wins. The container and the migrate Job both read `global.env`, and `env` 
 
 | Environment | Layers after `chart/values.yaml` |
 |---|---|
-| local | `envs/local.yaml`, `services/<svc>.yaml` |
-| staging (kind) | `services/<svc>.yaml`, `envs/staging/values.yaml`, `envs/staging/<svc>.yaml` |
+| dev | `services/<svc>.yaml`, `envs/dev/values.yaml`, `envs/dev/services/<svc>.yaml`, then the image tags of the release file |
 | e2e preview | `services/<svc>.yaml`, `envs/e2e.yaml`, `envs/e2e/initiatives/<id>/<svc>.yaml` |
 
 The image is `<global.registry>/agora-<name>:<images.agora-<name>>` unless a service sets `image.repo`.
 
-`networkPolicy.enabled` in `envs/local.yaml` is the switch for all services. It is off (local is exempt, ADR-0010); only
-`ai` turns its own policy on. With the switch on, each service admits its `allowFrom`, plus the ingress controller when its ingress is on.
+`networkPolicy.enabled` in the environment file is the switch for all services. It is off in `dev` and in the previews (local is exempt, ADR-0010). With the switch on, each service admits its `allowFrom`, plus the ingress controller when its ingress is on.
 
 `probes.livenessService` (gRPC services only) names the health service the livenessProbe checks (for example `liveness`); empty means overall health.
-
-## Staging
-
-`apps/appset-staging-kind.yaml` (sync wave 5) runs `gateway` (canary) and `buyer` on the local kind cluster,
-namespace `marketplace-staging`, against the shared backends in `marketplace`. There is no prod overlay and no ApplicationSet
-for other clusters.
 
 ## E2E preview (pre-merge, CI/CD stand-in)
 `preview/appset-e2e.yaml` holds two ApplicationSets (`e2e-infra`, `e2e-services`) driven by
 `envs/e2e/initiatives/<id>/env.yaml`. Each file yields namespace `e2e-<id>`: the infra manifests listed
 in its `infraInclude` (namespace-agnostic `platform/infra`, `platform/postgres`) and one Application per
-service with `chart`, layered `services/<svc>.yaml`, `envs/e2e.yaml` (no Vault, no NetworkPolicy, no HPA),
+service with `chart`, layered `services/<svc>.yaml`, `envs/e2e.yaml` (no Secret, no NetworkPolicy, no HPA),
 `envs/e2e/initiatives/<id>/<svc>.yaml`
 (image tag, env from the compose files with `e2e/compose/preview.yaml`, ingress `e2e-<id>.localtest.me` /
 `api.e2e-<id>.localtest.me`). Initiative files are
 written only to the local Gitea by `tools/devenv/agora_env.py preview up|down`, never committed here;
 `infra/cluster/gitea/publish-gitops.sh` leaves them in place. They are watched by the `e2e-root` app
-(`infra/cluster/argocd/preview-root-app.yaml`), not by `marketplace-root`.
+(`infra/cluster/argocd/preview-root-app.yaml`).
 
-## Canary (Argo Rollouts)
+## Secrets
 
-Opt-in per service with `rollout.enabled` (default false: plain Deployment). When true the chart
-renders a canary `Rollout` plus an `AnalysisTemplate` gating promotion on Prometheus RED
-metrics (error rate, p95, min RPS); the HPA then targets the Rollout. Enabled only for
-`gateway` in the staging overlay. Design: archived change `add-canary-deploys`.
+With `secrets.enabled: true` the container and the migrate Job read the Secret `<svc>-env` of their own namespace (`envFrom`). The chart does not create it, and no value is in git.
+`secrets.keys` in `services/<svc>.yaml` names the keys the Secret holds; `test_config_agreement.py` compares them with the code.
 
-## Secrets and Vault
+- `dev`: `infra/cluster/dev-secrets.sh` creates the Secrets before the first sync. It writes every key that `secrets.keys` of the service names, with a random `ERASURE_TOMBSTONE_SECRET`, `LOG_KEY_FP_SECRET`
+  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key, and stops at a key it cannot generate. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`.
+- Previews: `secrets.enabled` is false, and the values come from the preview file.
 
-Services with `secrets.enabled` get a ServiceAccount, a `SecretStore` (Vault kubernetes auth, role = service name) and an
-`ExternalSecret` that extracts `<svc>/config` from the `svc` kv-v2 mount into Secret `<svc>-env`.
-`secrets.jwtShared` (`identity` only, ADR-0006) also pulls `JWT_PRIVATE_KEY` and `JWT_KID`
-from `shared/jwt`. `vault-config` runs a Job that seeds auth and policies for every name in its `SERVICES` list, and `svc/<name>/config`
-for all of them except `mlflow` (`svc/mlflow/db` and `svc/mlflow/s3`) and `finetune` (reads `svc/mlflow/s3`). `svc/verification/config` also holds the MinIO keys (`STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`). `svc/identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
-and kept on re-runs; every deployed environment needs its own value there before `identity` starts.
-On an existing cluster sync `vault-config` and refresh the ExternalSecret before publishing the `identity` image, or its pods
-crash-loop for up to one hour (`refreshInterval: 1h`): `docs/runbooks/refresh-token-key-rollout.md`.
-
-Local-only, never a prod practice: Vault runs in **dev mode with root token `root`**
-(`apps/vault.yaml`, in memory, re-seeded on start), the seed script in
-`vault-config.yaml` embeds a dev JWT keypair, and `platform/postgres` creates roles with
-`<svc>_pass` passwords and an `emptyDir` volume.
+Local-only, never a prod practice: `platform/postgres` creates roles with `<svc>_pass` passwords and an `emptyDir` volume.
 
 ## Cluster up and down
 
 The local kind cluster is part of the `infra/cluster/` plane and **should stay stopped** unless you
-need it (cluster e2e or smoke): it contends for resources and caused flakes.
-
-```bash
-make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
-make -C infra/cluster images         # retag local images (agora-<name>) -> registry, content tag sha-<12>; writes envs/local.yaml + platform/*/kustomization.yaml
-make -C infra/cluster gitops-push    # publish this directory to LOCAL Gitea via a scratch clone (no commit/push in the agora repo); ArgoCD syncs
-make -C infra/cluster status         # ArgoCD apps + marketplace pods
-make -C infra/cluster argocd-ui      # https://localhost:8083
-make -C infra/cluster smoke          # e2e against the cluster ingress
-make -C infra/cluster cluster-down
-```
-
-See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/local.yaml`; `release-tag` bumps `envs/staging/values.yaml`; then
-`gitops-push` publishes to Gitea, ArgoCD syncs. Nothing else bumps tags.
+need it: it contends for resources and caused flakes. Commands, releases and rollback: `infra/cluster/README.md`.
 
 ## Check and verify
 
 - `python3 tests/check_identity_seed.py`: fails if any manifest enables `SEED_ADMIN_ENABLED` or carries a `SEED_ADMIN_PASSWORD` literal. The gate runs it through the tests below.
-- Render a service before pushing: `helm template <svc> chart -f envs/local.yaml -f services/<svc>.yaml` (optional `kubeconform`).
-- `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` (from the repo root): manifest and agreement tests. `FEATURES.yaml` lists them. Cluster check: `make -C infra/cluster smoke`.
+- Render a service before pushing: `helm template <svc> chart -f services/<svc>.yaml -f envs/e2e.yaml` (optional `kubeconform`).
+- `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` (from the repo root): manifest and agreement tests. `FEATURES.yaml` lists them.
 
 ## Known gaps
 
-- Last cluster run: 2026-12-24, `make -C infra/cluster smoke` 5 of 5, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
-- The buyer image is the compose one, so its browser tracking goes to `http://localhost:8080`. `make -C infra/cluster smoke` forwards the gateway there for its run; at any other time the tracking of a cluster page is lost.
-- An order cannot be placed from `http://marketplace.localtest.me`: `crypto.randomUUID` exists only in a secure context. Open the buyer app over `https` (default certificate of ingress-nginx), as `make -C infra/cluster smoke` does.
-- `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. Vault runs in memory, so both are lost when its pod restarts.
-- `vault-config` creates `ERASURE_TOMBSTONE_SECRET` once per service and keeps it; `ga4-relay`, `promotion` and `referral` read it. It is lost when the Vault pod restarts, and with a new secret a service no longer recognises the users it erased before.
-- `agora-finetune` is not built for the cluster: its weekly CronJob is suspended, and a manual run cannot pull the image.
-- `modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.
+- An order cannot be placed over plain `http`: `crypto.randomUUID` exists only in a secure context.
+- `promotion`, `referral` and `ga4-relay` need an `ERASURE_TOMBSTONE_SECRET` that never changes: with a new one a service no longer recognises the users it erased before. `dev-secrets.sh` generates it once for `promotion` and `referral`; nothing deploys `ga4-relay`.
+- `modelserve` names the tei-fake stand-in for TEI (no real embeddings).
 - `eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
 - `payment` has no payment provider and `notification` no mail sender in the cluster: `MOCK_DATA` stays out of manifests, and a requested account mail ends on `identity.events.notification-mail.dlq`.
-- MinIO in the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
-- Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
-- `seller` (3001) and `admin` (3002) have a file in `services/`, but `apps/services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
-- `platform/ingress-nginx/values.yaml` (controller Helm values with the same `log_format`) is referenced by nothing in this repo; only `configmap.yaml` is applied.
+- MinIO of the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
+- One service list is still kept by hand: `SERVICES` in `platform/postgres/postgres.yaml`. The tests compare it with the code.
+- `buyer`, `seller` (3001) and `admin` (3002) have a file in `services/`, but not in `envs/dev/services/`, so only a preview runs one of them (`buyer`). An environment that serves one over https sets `COOKIE_SECURE: "true"`. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
+- Nothing applies `platform/ingress-nginx`: the Ingresses of `buyer` and `seller` use its log format `handoff_redacted`, so it has to be applied with the first environment that keeps these annotations. A preview drops them, so its access log is not redacted and shows hand-off codes.
 - No kubeconform or ArgoCD diff check is wired.
 
 ## Links

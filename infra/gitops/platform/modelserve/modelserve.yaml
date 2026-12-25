@@ -1,5 +1,4 @@
 # modelserve — Internal ML model serving router + TEI / vLLM runtimes (ADR-0011).
-# Reconciled by the modelserve ArgoCD Application (path platform/modelserve, kustomize, sync-wave 0).
 # Runtimes are the deterministic tei-fake image from the local registry (no model download, no volume).
 # Ingress to the router (:8100) is restricted via NetworkPolicy so only ai and search (+ its indexer) can reach it.
 
