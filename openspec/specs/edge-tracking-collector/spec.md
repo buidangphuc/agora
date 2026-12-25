@@ -159,4 +159,5 @@ The gateway tracking collector accepts the activation, loop and AI interaction b
 #### Scenario: A checkout value outside the contract is left empty
 - **WHEN** a visitor posts a `purchase` beacon with the payment type "1" or "cod" and the shipping tier "SPX_STANDARD", and another with "COD" and "FREE"
 - **THEN** both events are published, the first with both fields empty and the second with both values
-- **VERIFIED BY**: `edge/gateway/internal/edge/collector_checkout_values_test.go` `TestTrackKeepsOnlyTheCheckoutValuesOfTheContract`, `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a same-tick double click calls checkoutAction exactly once and tracks one purchase`, `contracts/platform/analytics/v1/checkout_values_contract_test.go` `TestShippingTierNamesTheTiersOfTheCheckout`
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_checkout_values_test.go` `TestTrackKeepsOnlyTheCheckoutValuesOfTheContract`, `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a same-tick double click calls checkoutAction exactly once and tracks one purchase`
+- **VERIFIED BY**: `contracts/platform/analytics/v1/checkout_values_contract_test.go` `TestShippingTierNamesTheTiersOfTheCheckout`
