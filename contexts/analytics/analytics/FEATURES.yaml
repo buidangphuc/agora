@@ -1426,6 +1426,36 @@ features:
     status: not-testable
     notes: "add-ga4-gtm-datalayer: unit-verified: contexts/analytics/analytics/internal/export/export_test.go. Not producible end to end."
 
+  - id: tracking.the-exported-assistant-cards-equal-the-contract-file
+    title: "The exported assistant cards equal the contract file"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "tracking::The exported assistant cards equal the contract file"
+    tags: [tracking]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/export/assistant_cards_contract_test.go::TestAssistantCardsAreExportedAsEvalReadsThem"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: tracking.an-erased-buyer-leaves-the-exported-card-clicks
+    title: "An erased buyer leaves the exported card clicks"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "tracking::An erased buyer leaves the exported card clicks"
+    tags: [tracking]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/export/assistant_cards_contract_test.go::TestAnErasedBuyerLeavesTheExportedCardClicks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: tracking.unit-failed-export-keeps-previous-file
     title: "Failed export keeps previous file"
     persona: guest
