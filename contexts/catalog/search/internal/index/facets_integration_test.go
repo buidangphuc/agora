@@ -5,18 +5,11 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index/indextest"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
-func containerIndex(t *testing.T) (*index.OpenSearchIndex, string, string) {
-	t.Helper()
-	t.Setenv("OPENSEARCH_TEST_URL", indextest.URL(t))
-	return readyIndex(t)
-}
-
 func TestIT_PriceFacetCountsFollowTheFilteredSet(t *testing.T) {
-	idx, _, _ := containerIndex(t)
+	idx, _, _ := readyIndex(t)
 	for id, price := range map[string]int64{"l-50": 50000, "l-150": 150000, "l-300": 300000, "l-700": 700000} {
 		d := liveDoc(id, "numbat", 100)
 		d.Price = price
