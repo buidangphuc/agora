@@ -22,13 +22,13 @@ func TestInitialMigrationFilesAndDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_report_reasons.down.sql", "0002_report_reasons.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_report_reasons.down.sql", "0002_report_reasons.up.sql", "0003_review_replies.down.sql", "0003_review_replies.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	ctx := context.Background()
 	pool := testPool(t)
-	for _, name := range []string{"0002_report_reasons.down.sql", "0001_init.down.sql"} {
+	for _, name := range []string{"0003_review_replies.down.sql", "0002_report_reasons.down.sql", "0001_init.down.sql"} {
 		down, err := fs.ReadFile(store.Migrations(), name)
 		if err != nil {
 			t.Fatalf("read down: %v", err)

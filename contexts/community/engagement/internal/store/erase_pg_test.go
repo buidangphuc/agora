@@ -21,7 +21,7 @@ const (
 )
 
 var eraseTables = []string{
-	"favorites", "listing_stats", "reviews", "review_helpful_votes", "product_questions",
+	"favorites", "listing_stats", "reviews", "review_replies", "review_helpful_votes", "product_questions",
 	"product_answers", "collections", "collection_items", "view_history", "follows",
 	"loyalty_accounts", "checkins", "reports", "seller_listings", "disputes",
 }
