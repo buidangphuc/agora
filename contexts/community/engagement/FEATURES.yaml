@@ -5324,8 +5324,25 @@ features:
     entry_route: /
     services: [engagement]
     acceptance:
-      - "When a `UserErased` event is consumed, twice, for one of two users who both favoured a listing and marked a review as helpful"
+      - "When a `UserErased` event is consumed for one of two users who both favoured a listing and marked a review as helpful"
       - "Then the favourite count of the listing and the helpful count of the review stay 2, and only the favourite and the vote of the other user are left"
+    tags: [user-erasure, engagement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_counts_pg_test.go::TestEraseKeepsTheFavouriteAndHelpfulCounts"
+    notes: "limits-and-erased-labels (engagement-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.cue-a-repeated-event-does-not-lower-the-counts
+    title: "A repeated event does not lower the counts"
+    persona: buyer
+    priority: P1
+    summary: "A repeated event does not lower the counts (change limits-and-erased-labels)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the same `UserErased` event is consumed again"
+      - "Then it does not fail and does not change the favourite count, the helpful count, the favourites or the votes that are left"
     tags: [user-erasure, engagement]
     status: not-testable
     tests:

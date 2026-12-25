@@ -6,6 +6,12 @@ On `identity.events/UserErased` `engagement` SHALL keep the favourite count of a
 
 #### Scenario: The favourite and helpful counts stay
 
-- **WHEN** a `UserErased` event is consumed, twice, for one of two users who both favoured a listing and marked a review as helpful
+- **WHEN** a `UserErased` event is consumed for one of two users who both favoured a listing and marked a review as helpful
 - **THEN** the favourite count of the listing and the helpful count of the review stay 2, and only the favourite and the vote of the other user are left
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_counts_pg_test.go` `TestEraseKeepsTheFavouriteAndHelpfulCounts`
+
+#### Scenario: A repeated event does not lower the counts
+
+- **WHEN** the same `UserErased` event is consumed again
+- **THEN** it does not fail and does not change the favourite count, the helpful count, the favourites or the votes that are left
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_counts_pg_test.go` `TestEraseKeepsTheFavouriteAndHelpfulCounts`
