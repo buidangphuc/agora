@@ -18,5 +18,5 @@
 ## 4. Verification
 
 - [x] 4.1 Go tests of `gateway` and the chat tests, `tsc` and lint of `buyer`
-- [ ] 4.2 Gate jobs `specs features repo tdd`
+- [x] 4.2 Gate jobs `specs features repo tdd`
 - [ ] 4.3 e2e run: new scenario, and by hand two gateway replicas with one browser on each
