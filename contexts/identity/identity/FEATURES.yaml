@@ -6295,6 +6295,23 @@ features:
         - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionWrongPasswordSchedulesNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.account-deletion-a-password-replaced-during-the-deletion-request-refuses-it
+    title: "A password replaced during the deletion request refuses it"
+    persona: buyer
+    priority: P1
+    summary: "A password replaced during the deletion request refuses it (change identity-deletion-password-recheck)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a `ChangePassword` of the same user commits between the password check of a `RequestAccountDeletion` and its write"
+      - "Then the call fails with the same error as a wrong password, a pending deletion is neither created nor changed, and the session that changed the password stays active"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/identity/account_deletion_password_race_pg_test.go::TestDeletionRequestThatCheckedAReplacedPasswordIsRefused_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.account-deletion-empty-password-is-rejected
     title: "Empty password is rejected"
     persona: buyer
