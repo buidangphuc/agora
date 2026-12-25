@@ -74,6 +74,7 @@ func TestResetPasswordTemplate(t *testing.T) {
 			"01:05 25/12/2026",
 			"giờ Việt Nam",
 			"một lần",
+			"thư mới nhất",
 			"đăng xuất khỏi mọi thiết bị",
 			"bỏ qua thư này",
 		} {
