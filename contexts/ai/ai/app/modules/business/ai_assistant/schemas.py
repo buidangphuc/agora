@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 
@@ -79,8 +81,16 @@ class SummarizeReviewsRequest(BaseModel):
     )
 
 
+class ReviewSentiment(StrEnum):
+    UNKNOWN = "unknown"
+    POSITIVE = "positive"
+    MIXED = "mixed"
+    NEUTRAL = "neutral"
+    NEGATIVE = "negative"
+
+
 class SummarizeReviewsResponse(BaseModel):
     summary: str
     pros: list[str] = Field(default_factory=list)
     cons: list[str] = Field(default_factory=list)
-    sentiment: str = "unknown"
+    sentiment: ReviewSentiment = ReviewSentiment.UNKNOWN

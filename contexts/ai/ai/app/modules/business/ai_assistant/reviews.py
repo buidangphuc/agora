@@ -3,6 +3,7 @@ from loguru import logger
 from app.core.text import has_phrase
 from app.modules.business.ai_assistant.schemas import (
     ReviewItem,
+    ReviewSentiment,
     SummarizeReviewsRequest,
     SummarizeReviewsResponse,
 )
@@ -55,7 +56,7 @@ class ReviewSummarizer:
                 summary="Chưa có đánh giá nào cho sản phẩm này.",
                 pros=[],
                 cons=[],
-                sentiment="unknown",
+                sentiment=ReviewSentiment.UNKNOWN,
             )
 
         rated = [r.rating for r in reviews if 1 <= r.rating <= 5]
@@ -96,32 +97,33 @@ def _extract_review_aspects(reviews: list[ReviewItem], *, positive: bool) -> lis
     return [label for label, _ in REVIEW_ASPECTS if label in matched]
 
 
-def _review_sentiment(avg: float, *, has_pos: bool, has_neg: bool) -> str:
+def _review_sentiment(avg: float, *, has_pos: bool, has_neg: bool) -> ReviewSentiment:
     if has_pos and has_neg:
-        return "mixed"
+        return ReviewSentiment.MIXED
     if avg >= 3.5:
-        return "positive"
+        return ReviewSentiment.POSITIVE
     if avg <= 2.5 and avg > 0:
-        return "negative"
-    return "neutral"
+        return ReviewSentiment.NEGATIVE
+    return ReviewSentiment.NEUTRAL
 
 
 def _build_review_summary(
     count: int,
     avg: float,
-    sentiment: str,
+    sentiment: ReviewSentiment,
     pros: list[str],
     cons: list[str],
 ) -> str:
-    verdict = {
-        "positive": "được đánh giá rất tích cực",
-        "negative": "nhận nhiều phản hồi chưa hài lòng",
-        "mixed": "nhận ý kiến trái chiều",
-        "neutral": "được đánh giá ở mức trung bình",
-    }.get(sentiment, "được đánh giá ở mức trung bình")
+    verdicts = {
+        ReviewSentiment.UNKNOWN: "chưa được chấm điểm",
+        ReviewSentiment.POSITIVE: "được đánh giá rất tích cực",
+        ReviewSentiment.NEGATIVE: "nhận nhiều phản hồi chưa hài lòng",
+        ReviewSentiment.MIXED: "nhận ý kiến trái chiều",
+        ReviewSentiment.NEUTRAL: "được đánh giá ở mức trung bình",
+    }
 
     parts = [
-        f"Dựa trên {count} đánh giá (điểm trung bình {avg:.1f}/5), sản phẩm {verdict}."
+        f"Dựa trên {count} đánh giá (điểm trung bình {avg:.1f}/5), sản phẩm {verdicts[sentiment]}."
     ]
     if pros:
         parts.append(f"Điểm được khen nhiều nhất: {pros[0]}.")
