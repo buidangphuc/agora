@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type mockOrderClient struct {
@@ -88,14 +89,15 @@ func TestService_CreatePayment(t *testing.T) {
 	t.Run("success create new payment", func(t *testing.T) {
 		svc, _, _, orderClient := setupService()
 		orderClient.orders["order-1"] = &orderv1.Order{
-			Id:          "order-1",
-			BuyerId:     "buyer-1",
-			TotalAmount: 200000,
-			Currency:    "VND",
-			Status:      orderv1.OrderStatus_ORDER_STATUS_PENDING,
+			Id:            "order-1",
+			BuyerId:       "buyer-1",
+			TotalAmount:   200000,
+			Currency:      "VND",
+			Status:        orderv1.OrderStatus_ORDER_STATUS_PENDING,
+			PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
 		}
 
-		tx, url, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
+		tx, url, err := svc.CreatePayment(ctx, "order-1", "buyer-1")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -116,14 +118,15 @@ func TestService_CreatePayment(t *testing.T) {
 	t.Run("caller is not the order's buyer", func(t *testing.T) {
 		svc, repo, _, orderClient := setupService()
 		orderClient.orders["order-1"] = &orderv1.Order{
-			Id:          "order-1",
-			BuyerId:     "buyer-1",
-			TotalAmount: 200000,
-			Currency:    "VND",
-			Status:      orderv1.OrderStatus_ORDER_STATUS_PENDING,
+			Id:            "order-1",
+			BuyerId:       "buyer-1",
+			TotalAmount:   200000,
+			Currency:      "VND",
+			Status:        orderv1.OrderStatus_ORDER_STATUS_PENDING,
+			PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
 		}
 
-		_, _, err := svc.CreatePayment(ctx, "order-1", "intruder", store.PaymentMethodMockMoMo)
+		_, _, err := svc.CreatePayment(ctx, "order-1", "intruder")
 		if !errors.Is(err, payment.ErrNotOrderBuyer) {
 			t.Fatalf("expected ErrNotOrderBuyer, got %v", err)
 		}
@@ -132,7 +135,7 @@ func TestService_CreatePayment(t *testing.T) {
 		}
 
 		// The real buyer's transaction is recorded against the order's buyer.
-		tx, _, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
+		tx, _, err := svc.CreatePayment(ctx, "order-1", "buyer-1")
 		if err != nil {
 			t.Fatalf("buyer create: %v", err)
 		}
@@ -140,14 +143,14 @@ func TestService_CreatePayment(t *testing.T) {
 			t.Fatalf("tx buyer = %q, want buyer-1", tx.BuyerID)
 		}
 		// An existing transaction is not handed to someone else either.
-		if _, _, err := svc.CreatePayment(ctx, "order-1", "intruder", store.PaymentMethodMockMoMo); !errors.Is(err, payment.ErrNotOrderBuyer) {
+		if _, _, err := svc.CreatePayment(ctx, "order-1", "intruder"); !errors.Is(err, payment.ErrNotOrderBuyer) {
 			t.Fatalf("existing-tx path: expected ErrNotOrderBuyer, got %v", err)
 		}
 	})
 
 	t.Run("empty order id", func(t *testing.T) {
 		svc, _, _, _ := setupService()
-		_, _, err := svc.CreatePayment(ctx, "", "buyer-1", store.PaymentMethodMockMoMo)
+		_, _, err := svc.CreatePayment(ctx, "", "buyer-1")
 		if err == nil {
 			t.Fatal("expected error for empty order ID")
 		}
@@ -155,7 +158,7 @@ func TestService_CreatePayment(t *testing.T) {
 
 	t.Run("order not found", func(t *testing.T) {
 		svc, _, _, _ := setupService()
-		_, _, err := svc.CreatePayment(ctx, "missing-order", "buyer-1", store.PaymentMethodMockMoMo)
+		_, _, err := svc.CreatePayment(ctx, "missing-order", "buyer-1")
 		if !errors.Is(err, payment.ErrOrderNotFound) {
 			t.Fatalf("expected ErrOrderNotFound, got %v", err)
 		}
@@ -169,7 +172,7 @@ func TestService_CreatePayment(t *testing.T) {
 			Status:  orderv1.OrderStatus_ORDER_STATUS_PAID,
 		}
 
-		_, _, err := svc.CreatePayment(ctx, "order-paid", "buyer-1", store.PaymentMethodMockMoMo)
+		_, _, err := svc.CreatePayment(ctx, "order-paid", "buyer-1")
 		if !errors.Is(err, payment.ErrInvalidOrderState) {
 			t.Fatalf("expected ErrInvalidOrderState, got %v", err)
 		}
@@ -178,19 +181,20 @@ func TestService_CreatePayment(t *testing.T) {
 	t.Run("idempotent return existing transaction", func(t *testing.T) {
 		svc, repo, _, orderClient := setupService()
 		orderClient.orders["order-1"] = &orderv1.Order{
-			Id:          "order-1",
-			BuyerId:     "buyer-1",
-			TotalAmount: 200000,
-			Currency:    "VND",
-			Status:      orderv1.OrderStatus_ORDER_STATUS_PENDING,
+			Id:            "order-1",
+			BuyerId:       "buyer-1",
+			TotalAmount:   200000,
+			Currency:      "VND",
+			Status:        orderv1.OrderStatus_ORDER_STATUS_PENDING,
+			PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
 		}
 
-		tx1, url1, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
+		tx1, url1, err := svc.CreatePayment(ctx, "order-1", "buyer-1")
 		if err != nil {
 			t.Fatalf("first CreatePayment failed: %v", err)
 		}
 
-		tx2, url2, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
+		tx2, url2, err := svc.CreatePayment(ctx, "order-1", "buyer-1")
 		if err != nil {
 			t.Fatalf("second CreatePayment failed: %v", err)
 		}
@@ -693,7 +697,7 @@ func TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing(t *testing.T) {
 	}}}
 	svc := newSvc(lookupFailsRepo{inner, lookupErr}, nil, oc, nil)
 
-	_, _, err := svc.CreatePayment(ctx, "o-1", "buyer-1", store.PaymentMethodMockMoMo)
+	_, _, err := svc.CreatePayment(ctx, "o-1", "buyer-1")
 	if !errors.Is(err, lookupErr) {
 		t.Fatalf("got %v, want the lookup error", err)
 	}
@@ -710,7 +714,7 @@ func TestCreatePaymentNotOrderBuyerDeniedWritesNothing(t *testing.T) {
 	svc, repo, _, orderClient := setupService()
 	orderClient.orders["o-1"] = &orderv1.Order{Id: "o-1", BuyerId: "buyer-1", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING}
 
-	if _, _, err := svc.CreatePayment(ctx, "o-1", "intruder", store.PaymentMethodMockMoMo); !errors.Is(err, payment.ErrNotOrderBuyer) {
+	if _, _, err := svc.CreatePayment(ctx, "o-1", "intruder"); !errors.Is(err, payment.ErrNotOrderBuyer) {
 		t.Fatalf("got %v, want ErrNotOrderBuyer", err)
 	}
 	if _, err := repo.GetTransactionByOrderID(ctx, "o-1"); !errors.Is(err, store.ErrTransactionNotFound) {
@@ -735,6 +739,7 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 	pool := migratedPool(t)
 	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"O-10": {
 		Id: "O-10", BuyerId: "buyer-1", TotalAmount: 200000, Currency: "VND", Status: orderv1.OrderStatus_ORDER_STATUS_PENDING,
+		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
 	}}}
 	const workers = 8
 	var arrived sync.WaitGroup
@@ -751,7 +756,7 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			tx, _, err := svc.CreatePayment(ctx, "O-10", "buyer-1", store.PaymentMethodMockMoMo)
+			tx, _, err := svc.CreatePayment(ctx, "O-10", "buyer-1")
 			ids[i], errs[i] = tx.ID, err
 		}(i)
 	}

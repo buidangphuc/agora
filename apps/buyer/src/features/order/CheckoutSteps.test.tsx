@@ -1,5 +1,6 @@
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentStep } from "./CheckoutSteps";
@@ -65,6 +66,42 @@ const quotes: ViewVoucherQuote[] = [
 
 beforeEach(() => vi.clearAllMocks());
 
+describe("PaymentStep payment methods", () => {
+  const radios = () =>
+    screen.getAllByRole("radio").map((r) => r.getAttribute("value"));
+
+  it("offers COD only and says so when the methods cannot be read", () => {
+    render(
+      <PaymentStep
+        state={state}
+        groups={[]}
+        quotes={[]}
+        enabledMethods={null}
+      />,
+    );
+    expect(radios()).toEqual([String(PaymentMethod.COD)]);
+    expect(
+      screen.getByText(/Thanh toán trực tuyến hiện không khả dụng/),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps COD and leaves out a method the app does not know", () => {
+    render(
+      <PaymentStep
+        state={state}
+        groups={[]}
+        quotes={[]}
+        enabledMethods={[PaymentMethod.MOCK_CARD, 99 as PaymentMethod]}
+      />,
+    );
+    expect(radios()).toEqual([
+      String(PaymentMethod.COD),
+      String(PaymentMethod.MOCK_CARD),
+    ]);
+    expect(screen.queryByText(/Thanh toán trực tuyến/)).toBeNull();
+  });
+});
+
 describe("PaymentStep scoped voucher entry", () => {
   it("Checkout coherence: shop and platform vouchers go to their own slots: the payment step has one field per group and one platform field", () => {
     render(
@@ -72,6 +109,7 @@ describe("PaymentStep scoped voucher entry", () => {
         state={state}
         groups={[group("s1"), group("s2")]}
         quotes={quotes}
+        enabledMethods={[PaymentMethod.COD]}
       />,
     );
     expect(screen.getByTestId("shop-voucher-s1")).toBeInTheDocument();
@@ -85,6 +123,7 @@ describe("PaymentStep scoped voucher entry", () => {
         state={state}
         groups={[group("s1"), group("s2")]}
         quotes={quotes}
+        enabledMethods={[PaymentMethod.COD]}
       />,
     );
     expect(
