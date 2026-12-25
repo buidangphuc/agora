@@ -24,9 +24,14 @@ type deps struct {
 	reports     *engagement.ReportService
 	orders      rpc.OrderPartiesReader
 	returns     rpc.ReturnReader
+	names       fakeNames
 	logger      *slog.Logger
 	options     []rpc.Option
 }
+
+type fakeNames map[string]string
+
+func (f fakeNames) DisplayName(_ context.Context, userID string) string { return f[userID] }
 
 type noReturns struct{}
 
@@ -67,7 +72,7 @@ func newHandler(t testing.TB, d deps) *rpc.Handler {
 	if d.returns == nil {
 		d.returns = noReturns{}
 	}
-	h, err := rpc.NewHandler(d.repo, d.reviews, d.qa, d.disputes, d.collections, d.reports, d.orders, d.returns, d.logger, d.options...)
+	h, err := rpc.NewHandler(d.repo, d.reviews, d.qa, d.disputes, d.collections, d.reports, d.orders, d.returns, d.names, d.logger, d.options...)
 	if err != nil {
 		t.Fatalf("rpc.NewHandler: %v", err)
 	}

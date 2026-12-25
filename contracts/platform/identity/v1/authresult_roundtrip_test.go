@@ -66,10 +66,10 @@ func TestAuthResult_FieldsExistWithAgreedNumbers_Scenario_FieldsExist(t *testing
 	cases := map[protoreflect.Name]want{
 		"token":                {1, protoreflect.StringKind, ""},
 		"principal":            {2, protoreflect.MessageKind, "platform.common.v1.Principal"},
-		"username":             {3, protoreflect.StringKind, ""},
 		"refresh_token":        {4, protoreflect.StringKind, ""},
 		"refresh_expires_at":   {5, protoreflect.MessageKind, "google.protobuf.Timestamp"},
 		"must_change_password": {6, protoreflect.BoolKind, ""},
+		"display_name":         {7, protoreflect.StringKind, ""},
 	}
 	for name, w := range cases {
 		f := md.Fields().ByName(name)
@@ -93,7 +93,7 @@ func TestAuthResult_RoundTripRefreshUnset_Scenario_BoundarySessionsDisabled(t *t
 	md := authResult(t)
 	m := dynamicpb.NewMessage(md)
 	m.Set(md.Fields().ByName("token"), protoreflect.ValueOfString("access"))
-	m.Set(md.Fields().ByName("username"), protoreflect.ValueOfString("alice"))
+	m.Set(md.Fields().ByName("display_name"), protoreflect.ValueOfString("alice"))
 
 	b, err := proto.Marshal(m)
 	if err != nil {
@@ -115,8 +115,8 @@ func TestAuthResult_RoundTripRefreshUnset_Scenario_BoundarySessionsDisabled(t *t
 		t.Error("refresh_expires_at must be unset after round trip")
 	}
 	if got.Get(md.Fields().ByName("token")).String() != "access" ||
-		got.Get(md.Fields().ByName("username")).String() != "alice" {
-		t.Error("fields 1-3 not preserved")
+		got.Get(md.Fields().ByName("display_name")).String() != "alice" {
+		t.Error("token or display_name not preserved")
 	}
 }
 

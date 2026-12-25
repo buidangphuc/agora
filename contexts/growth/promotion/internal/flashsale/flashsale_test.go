@@ -16,21 +16,18 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 )
 
-func newFlashSvc(t *testing.T, flagEnabled bool) (*Service, *eventLog) {
+func newFlashSvc(t *testing.T, flagEnabled bool) *Service {
 	t.Helper()
 	repo := newIdemRepo(storefake.NewInMemoryFlashSaleRepository(), &callLog{})
-	events := &eventLog{}
-	svc := New(repo, nil, newFlags(t, flagProvider(flagEnabled)), &fakeListings{all: true}, auditx.NewGate(&recordingAuditWriter{}, nil), events.build, nil)
-	return svc, events
+	svc := New(repo, nil, newFlags(t, flagProvider(flagEnabled)), &fakeListings{all: true}, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
+	return svc
 }
 
-func TestCreateCampaignEmitsEvent(t *testing.T) {
-	svc, events := newFlashSvc(t, true)
-	ctx := reqctx.WithRequestID(t.Context(), "req-7")
-	c, err := svc.CreateCampaign(ctx, CreateCampaignParams{
+func TestCreateCampaignStoresTheCampaign(t *testing.T) {
+	svc := newFlashSvc(t, true)
+	c, err := svc.CreateCampaign(t.Context(), CreateCampaignParams{
 		ListingID: "list-1",
 		SalePrice: 90000,
 		StockCap:  100,
@@ -44,40 +41,16 @@ func TestCreateCampaignEmitsEvent(t *testing.T) {
 	if c.ID == "" {
 		t.Fatal("expected generated campaign id")
 	}
-	if events.count() != 1 {
-		t.Fatalf("expected 1 outbox row built, got %d", events.count())
-	}
-	if got := events.campaigns[0]; got.ID != c.ID || got.ListingID != "list-1" {
-		t.Fatalf("builder received %+v, want the stored campaign %+v", got, c)
-	}
-	if got := events.rows[0]; got.AggregateID != c.ID || got.AggregateType != "flash_sale" {
-		t.Fatalf("row = %+v, want aggregate flash_sale/%s", got, c.ID)
-	}
-	if events.reqIDs[0] != "req-7" {
-		t.Fatalf("builder context request id = %q, want req-7", events.reqIDs[0])
-	}
-}
-
-func TestCreateCampaignEventBuilderErrorStoresNothing(t *testing.T) {
-	svc, events := newFlashSvc(t, true)
-	events.err = errors.New("marshal failed")
-	_, err := svc.CreateCampaign(t.Context(), CreateCampaignParams{
-		ListingID: "list-1", SalePrice: 1, StockCap: 1, IsAdmin: true, CallerID: "admin-1", IdempotencyKey: "builder-err-key",
-		StartsAt: time.Now().Add(-time.Hour), EndsAt: time.Now().Add(time.Hour),
-	})
-	if err == nil {
-		t.Fatal("want the builder error, got nil")
-	}
-	if items, _ := svc.campaigns.ListActive(t.Context(), time.Now(), 10, 0); len(items) != 0 {
-		t.Fatalf("repo holds %d campaigns, want 0", len(items))
+	if got, err := svc.campaigns.GetByID(t.Context(), c.ID); err != nil || got.ListingID != "list-1" {
+		t.Fatalf("stored campaign = %+v, %v", got, err)
 	}
 }
 
 func TestGetFlashSaleStockRemaining(t *testing.T) {
-	svc, _ := newFlashSvc(t, true)
+	svc := newFlashSvc(t, true)
 	ctx := t.Context()
 	repo := svc.campaigns.(*idemRepo).InMemoryFlashSaleRepository
-	c, _ := repo.Create(ctx, store.FlashSaleCampaign{ListingID: "l", StockCap: 100, StockSold: 30}, noEvent)
+	c, _ := repo.Create(ctx, store.FlashSaleCampaign{ListingID: "l", StockCap: 100, StockSold: 30})
 
 	remaining, stockCap, err := svc.GetFlashSaleStock(ctx, c.ID)
 	if err != nil {
@@ -87,7 +60,7 @@ func TestGetFlashSaleStockRemaining(t *testing.T) {
 		t.Fatalf("remaining=%d cap=%d, want 70/100", remaining, stockCap)
 	}
 
-	c2, _ := repo.Create(ctx, store.FlashSaleCampaign{ListingID: "l2", StockCap: 10, StockSold: 25}, noEvent)
+	c2, _ := repo.Create(ctx, store.FlashSaleCampaign{ListingID: "l2", StockCap: 10, StockSold: 25})
 	remaining, _, err = svc.GetFlashSaleStock(ctx, c2.ID)
 	if err != nil {
 		t.Fatalf("GetFlashSaleStock oversold: %v", err)
@@ -98,7 +71,7 @@ func TestGetFlashSaleStockRemaining(t *testing.T) {
 }
 
 func TestGetActiveFlashSaleWindow(t *testing.T) {
-	svc, _ := newFlashSvc(t, true)
+	svc := newFlashSvc(t, true)
 	ctx := t.Context()
 	now := time.Date(2026, 9, 3, 12, 0, 0, 0, time.UTC)
 	svc.nowFn = func() time.Time { return now }
@@ -107,11 +80,11 @@ func TestGetActiveFlashSaleWindow(t *testing.T) {
 	active, _ := repo.Create(ctx, store.FlashSaleCampaign{
 		ListingID: "live", SalePrice: 1, StockCap: 5,
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, noEvent)
+	})
 	_, _ = repo.Create(ctx, store.FlashSaleCampaign{
 		ListingID: "dead", SalePrice: 1, StockCap: 5,
 		StartsAt: now.Add(-2 * time.Hour), EndsAt: now.Add(-time.Hour),
-	}, noEvent)
+	})
 
 	got, ok, err := svc.GetActiveFlashSale(ctx, "live")
 	if err != nil {
@@ -131,7 +104,7 @@ func TestGetActiveFlashSaleWindow(t *testing.T) {
 }
 
 func TestFlashSaleKillSwitchSuppresses(t *testing.T) {
-	svc, _ := newFlashSvc(t, false) // flag OFF
+	svc := newFlashSvc(t, false) // flag OFF
 	ctx := t.Context()
 	now := time.Now()
 	svc.nowFn = func() time.Time { return now }
@@ -193,7 +166,7 @@ func TestCreateCampaignOwnership(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			svc, _, _ := newAuditedFlashSvc(t, &recordingAuditWriter{}, tc.listings, &callLog{})
+			svc, _ := newAuditedFlashSvc(t, &recordingAuditWriter{}, tc.listings, &callLog{})
 			p := tc.params
 			p.SalePrice, p.StockCap = 1, 1
 			p.StartsAt, p.EndsAt = time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
@@ -208,16 +181,15 @@ func TestCreateCampaignOwnership(t *testing.T) {
 	}
 }
 
-func newAuditedFlashSvc(t *testing.T, w auditx.Writer, listings *fakeListings, log *callLog) (*Service, *storefake.InMemoryFlashSaleRepository, *eventLog) {
+func newAuditedFlashSvc(t *testing.T, w auditx.Writer, listings *fakeListings, log *callLog) (*Service, *storefake.InMemoryFlashSaleRepository) {
 	t.Helper()
 	mem := storefake.NewInMemoryFlashSaleRepository()
 	if listings == nil {
 		listings = &fakeListings{all: true}
 	}
 	var lg listing.Getter = listings
-	events := &eventLog{}
-	svc := New(newIdemRepo(mem, log), nil, newFlags(t, flagProvider(true)), lg, auditx.NewGate(w, nil), events.build, nil)
-	return svc, mem, events
+	svc := New(newIdemRepo(mem, log), nil, newFlags(t, flagProvider(true)), lg, auditx.NewGate(w, nil), nil)
+	return svc, mem
 }
 
 func adminCampaign(listingID string) CreateCampaignParams {
@@ -231,7 +203,7 @@ func adminCampaign(listingID string) CreateCampaignParams {
 func TestCreateCampaignAuditBeforeInsertSameID(t *testing.T) {
 	log := &callLog{}
 	w := &recordingAuditWriter{log: log}
-	svc, mem, _ := newAuditedFlashSvc(t, w, nil, log)
+	svc, mem := newAuditedFlashSvc(t, w, nil, log)
 	c, err := svc.CreateCampaign(t.Context(), adminCampaign("list-1"))
 	if err != nil {
 		t.Fatalf("CreateCampaign: %v", err)
@@ -262,7 +234,7 @@ func TestCreateCampaignAuditBeforeInsertSameID(t *testing.T) {
 func TestCreateCampaignAdminNoOwnerLookup(t *testing.T) {
 	lg := &fakeListings{owners: map[string]string{"list-1": "someone-else"}}
 	w := &recordingAuditWriter{}
-	svc, _, _ := newAuditedFlashSvc(t, w, lg, &callLog{})
+	svc, _ := newAuditedFlashSvc(t, w, lg, &callLog{})
 	if _, err := svc.CreateCampaign(t.Context(), adminCampaign("list-1")); err != nil {
 		t.Fatalf("CreateCampaign: %v", err)
 	}
@@ -276,7 +248,7 @@ func TestCreateCampaignAuditFailureFailsClosed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			log := &callLog{}
 			w := &recordingAuditWriter{err: cause, log: log}
-			svc, mem, events := newAuditedFlashSvc(t, w, nil, log)
+			svc, mem := newAuditedFlashSvc(t, w, nil, log)
 			_, err := svc.CreateCampaign(t.Context(), adminCampaign("list-1"))
 			assertAuditUnavailable(t, err)
 			for _, c := range log.get() {
@@ -287,9 +259,6 @@ func TestCreateCampaignAuditFailureFailsClosed(t *testing.T) {
 			if items, _ := mem.ListActive(t.Context(), time.Now(), 10, 0); len(items) != 0 {
 				t.Fatalf("repo holds %d campaigns, want 0", len(items))
 			}
-			if events.count() != 0 {
-				t.Fatalf("FlashSaleChanged built %d times, want 0", events.count())
-			}
 		})
 	}
 }
@@ -298,7 +267,7 @@ func TestCreateCampaignSellerNotAudited(t *testing.T) {
 	owners := map[string]string{"mine": "seller-1"}
 	for name, w := range map[string]*recordingAuditWriter{"writer wired": {}, "writer failing": {err: errors.New("down")}} {
 		t.Run(name, func(t *testing.T) {
-			svc, _, _ := newAuditedFlashSvc(t, w, &fakeListings{owners: owners}, &callLog{})
+			svc, _ := newAuditedFlashSvc(t, w, &fakeListings{owners: owners}, &callLog{})
 			p := adminCampaign("mine")
 			p.CallerID, p.IsAdmin = "seller-1", false
 			if _, err := svc.CreateCampaign(t.Context(), p); err != nil {
@@ -313,7 +282,7 @@ func TestCreateCampaignSellerNotAudited(t *testing.T) {
 
 func TestCreateCampaignInvalidNotAudited(t *testing.T) {
 	w := &recordingAuditWriter{}
-	svc, _, _ := newAuditedFlashSvc(t, w, nil, &callLog{})
+	svc, _ := newAuditedFlashSvc(t, w, nil, &callLog{})
 	if _, err := svc.CreateCampaign(t.Context(), adminCampaign("  ")); !errors.Is(err, ErrInvalidCampaign) {
 		t.Fatalf("err = %v, want ErrInvalidCampaign", err)
 	}
@@ -323,7 +292,7 @@ func TestCreateCampaignInvalidNotAudited(t *testing.T) {
 }
 
 func TestNewCampaignIDIsUnique32Hex(t *testing.T) {
-	svc, _, _ := newAuditedFlashSvc(t, &recordingAuditWriter{}, nil, &callLog{})
+	svc, _ := newAuditedFlashSvc(t, &recordingAuditWriter{}, nil, &callLog{})
 	a, err := svc.CreateCampaign(t.Context(), adminCampaign("list-a"))
 	if err != nil {
 		t.Fatal(err)

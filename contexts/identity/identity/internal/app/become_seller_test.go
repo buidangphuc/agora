@@ -7,18 +7,18 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
-// Seller onboarding: the first grant emits one event
-func TestBecomeSellerEnqueuesUserRoleGranted(t *testing.T) {
+// Seller onboarding: the first grant is stored once
+func TestBecomeSellerIsStoredAndAuditedOnce(t *testing.T) {
 	url := migratedURL(t)
 	s := logSettings(t, url)
 	s.SellerTerms.Versions = []string{"V1", "V0"}
-	s.Upstream.AuditAddr = startAudit(t, &fakeAudit{})
+	audit := &fakeAudit{}
+	s.Upstream.AuditAddr = startAudit(t, audit)
 	r := start(t, s)
 	waitServing(t, r)
 	userID, reg := registerBuyer(t, r, "sally")
@@ -27,45 +27,24 @@ func TestBecomeSellerEnqueuesUserRoleGranted(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	userCtx := asSessionUser(ctx, t, userID, reg.GetToken())
+	before := queryInt(t, url, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = $1`, userID)
 
-	count := func() int {
-		return queryInt(t, url, `SELECT count(*) FROM identity_outbox_events WHERE event_type = $1 AND aggregate_id = $2`,
-			"platform.identity.v1.UserRoleGranted", userID)
-	}
-
-	if _, err := auth.BecomeSeller(userCtx, &identityv1.BecomeSellerRequest{TermsVersion: "V1"}); err != nil {
-		t.Fatalf("BecomeSeller: %v", err)
-	}
-	if n := count(); n != 1 {
-		t.Fatalf("UserRoleGranted rows = %d, want 1", n)
+	for range 2 {
+		if _, err := auth.BecomeSeller(userCtx, &identityv1.BecomeSellerRequest{TermsVersion: "V1"}); err != nil {
+			t.Fatalf("BecomeSeller: %v", err)
+		}
 	}
 
-	var payload []byte
-	if err := dial(t, url).QueryRow(context.Background(),
-		`SELECT payload FROM identity_outbox_events WHERE event_type = $1 AND aggregate_id = $2`,
-		"platform.identity.v1.UserRoleGranted", userID).Scan(&payload); err != nil {
-		t.Fatalf("read outbox payload: %v", err)
+	if n := queryInt(t, url, `SELECT count(*) FROM users, unnest(roles) role WHERE id = $1 AND role = 'seller'`, userID); n != 1 {
+		t.Errorf("seller roles = %d, want 1", n)
 	}
-	var env eventsv1.EventEnvelope
-	if err := proto.Unmarshal(payload, &env); err != nil {
-		t.Fatalf("outbox payload is not an EventEnvelope: %v", err)
+	if n := queryInt(t, url, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = $1`, userID); n != before {
+		t.Errorf("outbox rows of the user = %d, want %d as before", n, before)
 	}
-	if env.GetType() != "platform.identity.v1.UserRoleGranted" || env.GetEventId() == "" {
-		t.Fatalf("envelope: %+v", &env)
-	}
-	var ev identityv1.UserRoleGranted
-	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-		t.Fatalf("unmarshal payload: %v", err)
-	}
-	if ev.GetUserId() != userID || ev.GetRole() != "seller" || ev.GetGrantedAt() == nil || ev.GetGrantedAt().AsTime().IsZero() {
-		t.Fatalf("payload: %+v", &ev)
-	}
-
-	if _, err := auth.BecomeSeller(userCtx, &identityv1.BecomeSellerRequest{TermsVersion: "V1"}); err != nil {
-		t.Fatalf("second BecomeSeller: %v", err)
-	}
-	if n := count(); n != 1 {
-		t.Fatalf("UserRoleGranted rows after second call = %d, want 1", n)
+	audit.mu.Lock()
+	defer audit.mu.Unlock()
+	if len(audit.reqs) != 1 || audit.reqs[0].GetAction() != auditx.ActionAuthBecomeSeller {
+		t.Errorf("audit entries = %v, want one %s", audit.reqs, auditx.ActionAuthBecomeSeller)
 	}
 }
 
@@ -86,7 +65,7 @@ func TestBecomeSellerWiredTermsRefuseOlderVersion(t *testing.T) {
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("older version = %v, want InvalidArgument", err)
 	}
-	if n := queryInt(t, url, `SELECT count(*) FROM identity_outbox_events WHERE event_type = $1`, "platform.identity.v1.UserRoleGranted"); n != 0 {
-		t.Fatalf("rows = %d, want 0", n)
+	if n := queryInt(t, url, `SELECT count(*) FROM users WHERE id = $1 AND 'seller' = ANY(roles)`, userID); n != 0 {
+		t.Fatal("the refused call added the seller role")
 	}
 }

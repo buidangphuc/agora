@@ -15,7 +15,7 @@ func fakeSeed(t *testing.T, repo *storefake.InMemoryVoucherRepository, code stri
 	v, err := repo.Create(t.Context(), store.Voucher{
 		Code: code, Scope: 2, DiscountType: 1, DiscountValue: 10, MinSpend: 100, MaxDiscount: 50,
 		Quota: quota, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
-	}, voucherEvent)
+	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}

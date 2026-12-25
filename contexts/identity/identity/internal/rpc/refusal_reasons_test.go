@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"slices"
 	"testing"
 
@@ -51,7 +52,7 @@ func TestRegisterNamesTheRefusedField(t *testing.T) {
 }
 
 func TestRegisterNamesARefusedEmail(t *testing.T) {
-	_, err := newEmailEnv(t).auth.Register(context.Background(), &identityv1.RegisterRequest{Username: "erin", Password: "password123", Role: "buyer", Email: "no-address"})
+	_, err := newEmailEnv(t).auth.Register(context.Background(), &identityv1.RegisterRequest{Phone: storetest.Phone("erin"), Password: "password123", Role: "buyer", Email: "no-address"})
 	if got := identityReasons(t, err); status.Code(err) != codes.InvalidArgument || !slices.Equal(got, []string{"EMAIL_INVALID"}) {
 		t.Errorf("err = %v with reasons %v, want InvalidArgument with EMAIL_INVALID", err, got)
 	}

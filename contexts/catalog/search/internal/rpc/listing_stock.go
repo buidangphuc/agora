@@ -18,6 +18,9 @@ const (
 )
 
 func (h *Handler) GetListingStock(ctx context.Context, req *searchv1.GetListingStockRequest) (*searchv1.GetListingStockResponse, error) {
+	if _, err := auth.RequireService(ctx, scopeSearchRead); err != nil {
+		return nil, err
+	}
 	ids := req.GetListingIds()
 	if len(ids) < 1 || len(ids) > maxListingStockIDs {
 		return nil, status.Errorf(codes.InvalidArgument, "listing_ids must hold 1..%d ids", maxListingStockIDs)
@@ -26,9 +29,6 @@ func (h *Handler) GetListingStock(ctx context.Context, req *searchv1.GetListingS
 		if id == "" {
 			return nil, status.Error(codes.InvalidArgument, "listing_ids must not hold an empty id")
 		}
-	}
-	if _, err := auth.RequireService(ctx, scopeSearchRead); err != nil {
-		return nil, err
 	}
 	reader, ok := h.idx.(index.ListingStockReader)
 	if !ok {

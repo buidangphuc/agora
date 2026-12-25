@@ -69,9 +69,7 @@ func TestIT_Stock_EventOnTombstoneIsNoop(t *testing.T) {
 func TestIT_Stock_AppliedEvenIfOlderThanBaseVersion(t *testing.T) {
 	idx, url, name := readyIndex(t)
 	upsert(t, idx, stockDoc("l1", "a", 10, 100))
-	if err := idx.PartialUpdate(context.Background(), "l1", map[string]any{"price": int64(5), "version": int64(900)}); err != nil {
-		t.Fatal(err)
-	}
+	upsert(t, idx, liveDoc("l1", "newer", 900))
 	updStock(t, idx, "l1", 3, 500)
 	src := mustSource(t, url, name, "l1")
 	if s, _ := num(src, "stock"); s != 3 {
@@ -109,12 +107,10 @@ func TestIT_Stock_NewerListingChangedReplacesStock(t *testing.T) {
 func TestIT_Stock_StaleBaseUpsertStillAppliesNewerStock(t *testing.T) {
 	idx, url, name := readyIndex(t)
 	upsert(t, idx, stockDoc("l1", "orig", 10, 100))
-	if err := idx.PartialUpdate(context.Background(), "l1", map[string]any{"price": int64(5), "version": int64(900)}); err != nil {
-		t.Fatal(err)
-	}
+	upsert(t, idx, liveDoc("l1", "newer", 900))
 	upsert(t, idx, stockDoc("l1", "stale", 7, 500))
 	src := mustSource(t, url, name, "l1")
-	if src["title"] != "orig" {
+	if src["title"] != "newer" {
 		t.Errorf("stale base fields applied: %v", src)
 	}
 	if s, sv := stockOf(t, url, name, "l1"); s != 7 || sv != 500 {

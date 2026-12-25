@@ -222,7 +222,9 @@ func (r *InMemoryReferralRepo) ApplyUserRegistered(_ context.Context, in store.U
 	if !r.markProcessed(in.EventID, in.At) {
 		return nil
 	}
-	r.accounts[in.UserID] = in.RegisteredAt
+	if at, ok := r.accounts[in.UserID]; !ok || in.RegisteredAt.Before(at) {
+		r.accounts[in.UserID] = in.RegisteredAt
+	}
 	if in.ReferralCode == "" {
 		return nil
 	}

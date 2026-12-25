@@ -182,6 +182,7 @@ services:
       # Local-only first-admin seed (dev password; override via SEED_ADMIN_PASSWORD).
       # Deployment manifests must NOT enable this (gitops check).
       SEED_ADMIN_ENABLED: "true"
+      SEED_ADMIN_EMAIL: "${SEED_ADMIN_EMAIL:-admin@agora.test}"
       SEED_ADMIN_PASSWORD: "${SEED_ADMIN_PASSWORD:-admin-dev-password-123}"
       # SetUserStatus audits through the audit service and fails closed without it.
       UPSTREAM_AUDIT_ADDR: audit:50066
@@ -287,6 +288,8 @@ services:
       UPSTREAM_ORDER_ADDR: order:50055
       # HideReview writes an audit record via audit; fails closed (Unavailable) when unset
       UPSTREAM_AUDIT_ADDR: audit:50066
+      # Display name of a reviewer; a failed lookup shows a neutral label
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       OUTBOX_POLL_INTERVAL: 500ms
       GRPC_PORT: "50054"
       LOG_KEY_FP_SECRET: local-e2e-log-key-fp-secret
@@ -368,6 +371,7 @@ services:
       GRPC_PORT: "50056"
       # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
       MOCK_DATA: payment-provider
+      MOCK_PROVIDER_SECRET: local-dev-mock-provider-secret
 
   chat:
     build:
@@ -388,6 +392,7 @@ services:
       <<: [*go-kafka-env, *otel-env]
       DATABASE_URL: *chat-db
       UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50057"
 
   notification:

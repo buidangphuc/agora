@@ -48,6 +48,7 @@ message AddBundleToCartResponse {
   Cart cart = 1;
 }
 
+// Every amount is an integer VND.
 message CartItem {
   string id = 1;
   string listing_id = 2;
@@ -65,6 +66,7 @@ message CartItem {
   int64 bundle_discount = 11;
 }
 
+// Every amount is an integer VND.
 message Cart {
   string user_id = 1;
   repeated CartItem items = 2;
@@ -144,6 +146,7 @@ message PreviewCheckoutRequest {
   int64 xu_amount = 5;
 }
 
+// Every amount is an integer VND.
 message CheckoutGroupQuote {
   string seller_id = 1;
   repeated string item_ids = 2;
@@ -176,6 +179,7 @@ message VoucherQuote {
   platform.promotion.v1.VoucherRefusal refusal = 7;
 }
 
+// Every amount is an integer VND.
 message PreviewCheckoutResponse {
   // Groups are sorted by seller_id; one per order that CreateOrder would place.
   repeated CheckoutGroupQuote groups = 1;

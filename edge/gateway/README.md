@@ -46,6 +46,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
 
+`SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
+
 `ReferralService.ListHeldRewards` (read) and `ResolveHeldReward` (write, one attempt) are forwarded for scope `admin` only; `referral` checks the scope again.
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
@@ -74,7 +76,7 @@ Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHand
 authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
 (`UNAUTHENTICATED` for anonymous, `PERMISSION_DENIED` otherwise); `AuthService.GetMyAccount` needs any authenticated principal (no scope) and is forwarded with the verified principal only; `Register` stays public and forwards `referral_code` unchanged; `PeekHandoffCode` (read) and
 `RedeemHandoffCode` (write) are open, the code is the credential. `SetMyEmail` and `ResendEmailVerification` need a
-signed-in principal and carry `x-principal-sid`; `ConfirmEmail` (write) is open, the link token is the credential.
+signed-in principal and carry `x-principal-sid`; `UpdateMyProfile` (write) needs a signed-in principal; `ConfirmEmail` (write) is open, the link token is the credential.
 `RequestPasswordReset` and `ResetPassword` (writes, one attempt) are open too, behind the rate limit of the caller address.
 `AccountMailService` is not routed (`404`).
 
@@ -97,8 +99,8 @@ rate limit (`internal/edge/interceptors.go`).
 
 The gateway checks only the token against the procedure policy, not per-RPC scopes. **Scope gates live in the services**; the
 gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-principal-sid` (the
-token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
-`x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`). Inbound `x-client-*` headers are
+token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards
+`x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`): for audit, and a known address skips the login back-off of `identity`. Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
 listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
 `UNAUTHENTICATED`, otherwise `PERMISSION_DENIED`). The owning services enforce the rule again.
@@ -109,7 +111,7 @@ user or service, `principal_fp`, an HMAC fingerprint of the id under `LOG_KEY_FP
 id is replaced by `[redacted]` in logged upstream error text.
 
 Rate limiting is a per-instance token bucket (`RATE_LIMIT_RPS` / `RATE_LIMIT_BURST`), keyed by
-principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
+principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`), and so has the payment callback route (`CALLBACK_RATE_LIMIT_RPS` / `CALLBACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
 The limit and the session denylist are per replica: with N replicas the effective limit is N times higher. That is accepted; put a
 coarse limit at the ingress when there are two replicas.
 
@@ -119,6 +121,7 @@ coarse limit at the ingress when there are two replicas.
 |---|---|---|
 | `GET /healthz` | none | `200 ok` |
 | `GET /api/session/principal` | Bearer only; no token, an invalid token or a revoked session gets a bare `401` | `200` with `{principalId}`, the verified `sub` of the token (`session_principal.go`); `Cache-Control: no-store` |
+| `GET`, `POST /api/payments/callback/{provider}` | none: the signature in the request is the proof, and `payment` checks it | Sends the raw query, headers (without `Authorization` and `Cookie`) and body (64 KiB, `413` above) to `PaymentService/HandleProviderCallback` as `service-gateway` with scope `payment.callback`, and returns the answer that `payment` built. Unknown provider `404`, any other failure `503`. The log line has no query, header or body |
 | `POST /api/track` | none; principal resolved from the `Authorization` bearer or the `session` cookie, anonymous if absent or invalid | Accepts one beacon object or an array of up to 100 (body capped at 64 KiB, `413` above). Each beacon is validated on its own: an unknown `type`, an `ai_interaction` whose properties are not exactly `surface` and `action` from their closed sets, an `experiment_exposure` whose properties are not exactly `flag` and `variant` (each `^[a-z0-9][a-z0-9_.-]{0,63}$`), or an over-long field drops only that beacon. A malformed body, an empty batch, a batch over 100, or a batch with no valid beacon gets `400`. E-mail addresses, Vietnamese phone numbers and runs of 13 or more digits are masked in free-text fields. `shippingTier` and `paymentType` are kept only when they name a `ShippingTier` or `PaymentMethod` value without its prefix, and are left empty otherwise. Otherwise each valid beacon becomes a `TrackingEvent` and the response is `202` with `{accepted, dropped}`, even if the Kafka produce fails (logged). Accepted types (`beaconEventTypes`, `collector.go`): browse and commerce `view`, `click`, `add_to_cart`, `impression`, `remove_from_cart`, `begin_checkout`, `apply_promotion`, `search_filter`, `favorite`, `share`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`; activation and loop `sign_up`, `login`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `ai_interaction`; experiments `experiment_exposure`; GA4 aliases `view_item`, `select_item`, `view_item_list`. Consent: the `agora_consent` cookie (`v=1&a=0|1&m=0|1&p=0|1&ts=<epoch>`, parsed in `consent_cookie.go`) is stamped on every event. A missing or malformed cookie means all denied (version 0). Only `a=1` keeps `gaClientId`. Nothing is dropped for denied consent. |
 | `GET /api/events/live?room=<room>` (SSE) | Per room, see below. A browser `EventSource` cannot set headers, so the `session` cookie is honored when `Authorization` is absent. | Charges the per-identity bucket on open (`429` when empty, no room created), echoes `X-Request-Id` and writes one `edge.request` line when the connection ends. Sends a `connected` event, then a heartbeat every 15 s, then any message broadcast to the room (nothing broadcasts yet, see Known gaps). The handler sets no CORS headers (no wildcard); CORS comes from the gateway-wide `CORS_ORIGINS` middleware. |
 | `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), `analytics` admin RPCs (24 h order total, revenue, recent paid orders and the 24 h tracking quality report) and Jaeger (recent traces, fixed query: service `gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
@@ -221,6 +224,7 @@ is not covered by that gate.
 | `UPSTREAM_EVAL_ADDR` | none, **required** | `eval`; empty fails startup (`.env.example` uses `eval:50067`, the root compose file `eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |
+| `CALLBACK_RATE_LIMIT_RPS` / `CALLBACK_RATE_LIMIT_BURST` | `50` / `200` | `/api/payments/callback/{provider}` bucket per address |
 | `AI_CALL_TIMEOUT_SECONDS` | `30` | Single-attempt deadline of the four AI generation RPCs |
 | `STREAM_MAX_REQUEST_BYTES` | `16384` | Max `StreamChat` request message |
 | `STREAM_REVOCATION_CHECK_SECONDS` | `5` | How often an open stream re-checks its session against the revocation denylist; a revoked session or expired token ends it with `unauthenticated` (also an authenticated `/api/events/live` SSE room: final `event: unauthenticated`, then close) |

@@ -28,7 +28,7 @@ ends unpaid.
 
 ## Impact
 
-`contracts/platform/{order,promotion}/v1` (additive), `contracts/testdata/refusal-reasons.json`, `contexts/growth/promotion` (migration `0005`),
+`contracts/platform/{order,promotion}/v1` (additive), `contracts/testdata/refusal-reasons.json`, `contexts/growth/promotion` (migration `0007`),
 `contexts/ordering/order` (migration `0005`), `e2e`. No setting. No new pair of calling services: `order` already calls `promotion`.
 
 ## Non-goals

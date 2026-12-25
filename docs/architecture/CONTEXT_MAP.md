@@ -52,9 +52,9 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | referral | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
-| engagement | order (order, return request), audit |
+| engagement | order (order, return request), identity (display name of a reviewer), audit |
 | notification | listing (storefront names), identity (profile names, account mails) |
-| chat | listing (listing owner) |
+| chat | listing (listing owner), identity (display name of a sender) |
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
 | eval | identity (consent) |
@@ -83,17 +83,10 @@ Two facts follow:
 | `order.events` | order | payment, notification, referral, search, analytics |
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
-| `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification |
+| `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
-| `promotion.events` | promotion | none |
-
-One side is missing for these event types:
-
-- `UserRoleGranted`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
-- `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
-  handled and have no producer.
 
 ## Relationships
 

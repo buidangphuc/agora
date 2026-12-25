@@ -10,7 +10,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // CreateVoucherParams is the validated input for CreateVoucher. SellerID is set by
@@ -115,9 +114,7 @@ func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (sto
 	var created store.Voucher
 	insert := func(ctx context.Context) error {
 		var err error
-		created, err = s.vouchers.Create(ctx, v, func(c store.Voucher) (outbox.Row, error) {
-			return s.event(ctx, c)
-		})
+		created, err = s.vouchers.Create(ctx, v)
 		return err
 	}
 	if p.Scope == voucherScopeShop && !p.AuditAdmin {

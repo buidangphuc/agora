@@ -26,7 +26,7 @@ def admin_token() -> str:
     admin = get_test_data_manager().get_user_by_role("admin")
     resp = httpx.post(
         f"{get_settings().gateway_url}{_AUTH}",
-        json={"username": admin.username, "password": admin.password},
+        json={"identifier": admin.username, "password": admin.password},
         timeout=45,
     )
     assert resp.status_code == 200, f"admin login failed: {resp.status_code} {resp.text[:300]}"

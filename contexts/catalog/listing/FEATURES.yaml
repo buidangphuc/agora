@@ -115,7 +115,7 @@ features:
         - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused"
         - "contexts/catalog/listing/internal/rpc/reserve_variant_pg_test.go::TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres"
     notes: >
-      Backend invariant; assert via order.saga-compensation rather than directly.
+      Backend invariant. inventory/oic_inv_inventory_reservations.feature shows through the gateway that a placed order keeps its stock.
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
       (re-reserve with the same id is a no-op) so a retried checkout cannot
       double-decrement stock, and reservations carry a TTL swept by listing's
@@ -147,8 +147,13 @@ features:
     covered_by: null
     notes: >
       Delivery is at-least-once; consumers dedupe on the stable EventEnvelope.event_id
-      (== outbox row id). e2e integration test (broker-down create → restore →
-      assert delivered once) is a follow-up in the e2e repo.
+      (== outbox row id). VERIFIED BY the shared outbox tests of packages/go/pkg/outbox: a row stays
+      pending while the publisher fails and is published once it recovers. No broker-down e2e scenario.
+    tests:
+      integration:
+        - "packages/go/pkg/outbox/outbox_test.go::TestTransientFailureBacksOffAndNeverParks"
+        - "packages/go/pkg/outbox/outbox_test.go::TestEnqueueRollsBackWithTx"
+        - "packages/go/pkg/outbox/outbox_test.go::TestConcurrentRelayersPublishOnce"
 
   - id: listing.shop-display-name
     title: Seller shop display name and batch lookup
@@ -5858,6 +5863,197 @@ features:
       integration:
         - "contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go::TestVariantStockMaximum_Postgres"
     notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.price-and-stock-change-and-the-rest-stays
+    title: "Bulk offers: price and stock change and the rest stays"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: price and stock change and the rest stays (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When the owner sends a new price and a stock delta for a listing and one of its variants"
+      - "Then both rows have the new price and stock, title, status and the other variants are unchanged, and one `ListingChanged` with the new values is written"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestUpdateOffersChangesPriceAndStockOnly_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-stale-price-is-a-conflict-and-writes-nothing
+    title: "Bulk offers: a stale price is a conflict and writes nothing"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a stale price is a conflict and writes nothing (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When the expected price of a variant is not the stored one, and the same call has a valid stock delta for the listing"
+      - "Then the variant answers `CONFLICT` with the stored price, the listing row answers `NOT_APPLIED`, and no price, stock or event is written"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestUpdateOffersRefusals_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-refused-listing-does-not-stop-the-others
+    title: "Bulk offers: a refused listing does not stop the others"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a refused listing does not stop the others (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a call has updates for a valid listing, a banned one, one of another seller and one whose delta goes below zero"
+      - "Then the results are `OK`, `LOCKED`, `NOT_FOUND` and `STOCK_BELOW_ZERO`, and only the first listing changed"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/offer_update_test.go::TestBatchUpdateOffersAnswersInTheOrderOfTheRequest"
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestUpdateOffersRefusals_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-sale-and-a-restock-at-the-same-time-both-count
+    title: "Bulk offers: a sale and a restock at the same time both count"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a sale and a restock at the same time both count (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When units are reserved while the owner restocks the same listing with an expected stock that is already old"
+      - "Then the stored stock has both changes and the result is `OK` with that stock"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestUpdateOffersAndReservationsAtTheSameTime_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-repeated-save-adds-the-stock-once
+    title: "Bulk offers: a repeated save adds the stock once"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a repeated save adds the stock once (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When the same call with the same idempotency key is sent twice, one after the other or at the same time"
+      - "Then the stock changed once, one event exists, and both answers are equal"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestUpdateOffersRepeatedKeyAppliesOnce_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-used-key-with-other-changes-is-refused
+    title: "Bulk offers: a used key with other changes is refused"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a used key with other changes is refused (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a key that was used for a listing is sent again with another delta for it"
+      - "Then the result is `INVALID` and nothing changes"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestUpdateOffersRepeatedKeyAppliesOnce_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-malformed-call-is-refused-as-a-whole
+    title: "Bulk offers: a malformed call is refused as a whole"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a malformed call is refused as a whole (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a call has no update, 51 updates, the same listing and variant twice, an update without a listing id, or no key"
+      - "Then it fails with `INVALID_ARGUMENT` and nothing is written"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/offer_update_test.go::TestBatchUpdateOffersRefusesAMalformedCall"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.a-price-outside-the-limits-or-an-empty-change-is-invalid
+    title: "Bulk offers: a price outside the limits or an empty change is invalid"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: a price outside the limits or an empty change is invalid (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When an update has a listing price of 0, a price above 1000000000000, or neither a price nor a stock change"
+      - "Then its result is `INVALID` and the other listings of the call are applied"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/offer_update_test.go::TestBatchUpdateOffersMarksInvalidUpdates"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.the-caller-needs-the-write-scope
+    title: "Bulk offers: the caller needs the write scope"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: the caller needs the write scope (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When a user without `listing.write` calls `BatchUpdateOffers`"
+      - "Then the call fails with `PERMISSION_DENIED`"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/offer_update_test.go::TestBatchUpdateOffersNeedsTheWriteScope"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.stored-results-are-deleted-after-a-day
+    title: "Bulk offers: stored results are deleted after a day"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: stored results are deleted after a day (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [listing]
+    acceptance:
+      - "When the sweeper runs and a stored result is 25 hours old and another 23 hours"
+      - "Then only the older one is deleted"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/offer_update_test.go::TestSweepOncePurgesOfferResultsAfterADay"
+      integration:
+        - "contexts/catalog/listing/internal/store/offer_update_pg_test.go::TestPurgeOfferResults_Postgres"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.offers.the-gateway-sends-the-call-once
+    title: "Bulk offers: the gateway sends the call once"
+    persona: seller
+    priority: P1
+    summary: "Bulk offers: the gateway sends the call once (change bulk-offer-edit)"
+    entry_route: /seller
+    services: [gateway]
+    acceptance:
+      - "When a signed-in seller calls `BatchUpdateOffers` and `listing` answers `UNAVAILABLE`"
+      - "Then the gateway sent it once and passes the error on"
+    tags: [seller, listing]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/listing_offers_test.go::TestBatchUpdateOffersIsSentOnce"
+    notes: "bulk-offer-edit (listing-write): VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.a-restock-that-leaves-no-room-for-reserved-units-is-refused
     title: "A restock that leaves no room for reserved units is refused"

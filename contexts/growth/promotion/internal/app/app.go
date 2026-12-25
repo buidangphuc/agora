@@ -18,12 +18,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/config"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/events"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/flashsale"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/sponsored"
@@ -35,9 +33,6 @@ import (
 
 const (
 	serviceName         = "promotion"
-	outboxTable         = "promotion_outbox"
-	publishedRetention  = 7 * 24 * time.Hour
-	purgeInterval       = time.Hour
 	holdPurgeInterval   = 24 * time.Hour
 	holdRetention       = 30 * 24 * time.Hour
 	idemPurgeInterval   = time.Hour
@@ -110,21 +105,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { pub.Close(); return nil })
 
-	outStore, err := outbox.NewStore(pool, outboxTable)
-	if err != nil {
-		return err
-	}
-
-	topic := s.Events.Topic
-	voucherEvent := func(ctx context.Context, v store.Voucher) (outbox.Row, error) {
-		return events.Voucher(ctx, topic, voucherProto(v))
-	}
-	campaignEvent := func(ctx context.Context, c store.FlashSaleCampaign) (outbox.Row, error) {
-		return events.FlashSale(ctx, topic, campaignProto(c))
-	}
-
 	holds := store.NewPostgresFlashHoldRepository(pool)
-	campaigns := store.NewPostgresFlashSaleRepository(pool, outStore).WithTombstoneSecret(s.Erasure.TombstoneSecret)
+	campaigns := store.NewPostgresFlashSaleRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	payments, err := upstream.NewPaymentClient(s.Upstream.PaymentAddr, s.Upstream.PaymentTimeout)
 	if err != nil {
 		return err
@@ -140,10 +122,10 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		orders = orderClient
 	}
 	reservations := store.NewPostgresReservationRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
-	voucherSvc := voucher.New(store.NewPostgresVoucherRepository(pool, outStore).WithTombstoneSecret(s.Erasure.TombstoneSecret), reservations, gate, voucherEvent, logger).
+	voucherSvc := voucher.New(store.NewPostgresVoucherRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret), reservations, gate, logger).
 		WithOrderClient(orders).
 		WithReservationTTL(s.NewUser.ReservationTTL)
-	flashSvc := flashsale.New(campaigns, holds, evaluator, listings, gate, campaignEvent, logger)
+	flashSvc := flashsale.New(campaigns, holds, evaluator, listings, gate, logger)
 	subRepo := store.NewPostgresSubscriptionRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	subSvc := subscription.New(subRepo, logger).WithPayment(payments)
 	renewalSweeper := consumer.NewRenewalSweeper(subRepo, payments, consumer.RenewalConfig{
@@ -162,23 +144,6 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		rpc.NewSponsoredHandler(adSvc, logger),
 		rpc.NewXuHandler(xu, s.Xu.CheckInAmount, logger),
 	)
-
-	relayer, err := outbox.NewRelayer(outStore, pub, outbox.RelayerOptions{
-		Topic:  topic,
-		Config: s.Outbox,
-		Logger: logger,
-	})
-	if err != nil {
-		return err
-	}
-
-	outboxPurge, err := lifecycle.Every(purgeInterval, func(ctx context.Context) error {
-		_, err := outStore.Purge(ctx, publishedRetention)
-		return err
-	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
-	if err != nil {
-		return err
-	}
 
 	holdPurge, err := lifecycle.Every(holdPurgeInterval, func(ctx context.Context) error {
 		n, err := holds.PurgeReleasedAndExpiredHolds(ctx, time.Now().Add(-holdRetention))
@@ -289,7 +254,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, outboxPurge, holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep, xuHoldSweep))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep, xuHoldSweep))
 }
 
 func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {

@@ -94,9 +94,15 @@ export function AdCampaignTable({
     },
     {
       key: "clicks",
-      title: "Lượt nhấp",
+      title: "Lượt nhấp tính phí",
       align: "right",
       render: (c) => c.clicks,
+    },
+    {
+      key: "unbilledClicks",
+      title: "Lượt nhấp miễn phí",
+      align: "right",
+      render: (c) => c.unbilledClicks,
     },
     {
       key: "status",

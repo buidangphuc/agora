@@ -32,7 +32,7 @@ func TestUpdatePasswordClearsMustChangeFlagPg(t *testing.T) { // scenario: Chang
 func TestUpdatePasswordClearsMustChangeFlagInMemory(t *testing.T) { // scenario: ChangePassword is allowed while a change is forced
 	repo := storetest.NewInMemoryUserRepository()
 	ctx := context.Background()
-	if _, err := repo.Create(ctx, store.User{ID: "l9", Username: "twin.nine", PasswordHash: "h", Roles: []string{"labeler"}, MustChangePassword: true}); err != nil {
+	if _, err := repo.Create(ctx, store.User{ID: "l9", Phone: storetest.Phone("twin.nine"), PasswordHash: "h", Roles: []string{"labeler"}, MustChangePassword: true}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if err := repo.UpdatePassword(ctx, "l9", "h", "h2", "", nil); err != nil {

@@ -50,12 +50,12 @@ func TestRequestAccountDeletionBlockedRevokesNothing(t *testing.T) {
 	sessions := storetest.NewInMemorySessionRepository()
 	users := &deletableUsers{InMemoryUserRepository: storetest.NewInMemoryUserRepository(), sessions: sessions}
 	authn := rpc.NewAuthHandler(newSvc(t, users, sessions))
-	reg, err := authn.Register(ctx, &identityv1.RegisterRequest{Username: "alice", Password: delPassword, Role: "buyer"})
+	reg, err := authn.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("alice"), Password: delPassword, Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
 	login := func() (*identityv1.LoginResponse, error) {
-		return authn.Login(ctx, &identityv1.LoginRequest{Username: "alice", Password: delPassword})
+		return authn.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("alice"), Password: delPassword})
 	}
 	second, err := login()
 	if err != nil {

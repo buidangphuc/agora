@@ -57,7 +57,7 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string, hold time.Dura
 		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
 	}
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{}}
-	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
+	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, st.attempts, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
 		payment.WithProvider(fixtureProvider()), payment.WithPayoutHold(hold))
 	if err != nil {
 		t.Fatalf("NewService: %v", err)

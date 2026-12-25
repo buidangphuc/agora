@@ -22,8 +22,9 @@ func tlConsentList() string { return "repeated message:" + tlPriv + "ConsentReco
 func TestTrustLegal_RegisterRequestCarriesBothLegalVersions(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	tcShape(t, fd, "RegisterRequest", map[string]string{
-		"username": "1 string", "password": "2 string", "role": "3 string", "referral_code": "4 string",
+		"password": "2 string", "role": "3 string", "referral_code": "4 string",
 		"terms_version": "5 string", "privacy_version": "6 string", "email": "7 string",
+		"phone": "8 string", "display_name": "9 string",
 	})
 }
 
@@ -117,14 +118,14 @@ func TestTrustLegal_ExportMyDataResponseRoundTrips1MiB(t *testing.T) {
 // Scenario: Trust legal contract: Old readers skip the register versions
 func TestTrustLegal_OldReadersSkipRegisterVersions(t *testing.T) {
 	fd, files := tcFile(t, idProto)
-	m := tcNew(t, tcMsg(t, fd, "RegisterRequest"), "username", "bob", "password", "pw", "role", "buyer",
+	m := tcNew(t, tcMsg(t, fd, "RegisterRequest"), "password", "pw", "role", "buyer",
 		"referral_code", "ABC", "terms_version", "2026-11", "privacy_version", "2026-11")
 	old := tcOld(t, files, fd, func(p *descriptorpb.FileDescriptorProto) {
 		tcDropFields(p, "RegisterRequest", func(n int32) bool { return n <= 4 })
 	})
 	om := old.Messages().ByName("RegisterRequest")
 	got := tcParseWith(t, m, om)
-	for f, want := range map[string]string{"username": "bob", "password": "pw", "role": "buyer", "referral_code": "ABC"} {
+	for f, want := range map[string]string{"password": "pw", "role": "buyer", "referral_code": "ABC"} {
 		if got.Get(om.Fields().ByName(protoreflect.Name(f))).String() != want {
 			t.Errorf("old reader lost %s", f)
 		}
@@ -137,7 +138,7 @@ func TestTrustLegal_OldReadersParseUnknownStatusAsNumber(t *testing.T) {
 	if fd.Enums().ByName("UserStatus").Values().ByNumber(5) == nil {
 		t.Fatalf("UserStatus has no value 5")
 	}
-	m := tcNew(t, tcMsg(t, fd, "AdminUser"), "id", "u-1", "username", "bob", "status", 5)
+	m := tcNew(t, tcMsg(t, fd, "AdminUser"), "id", "u-1", "display_name", "Bob", "status", 5)
 	old := tcOld(t, files, fd, func(p *descriptorpb.FileDescriptorProto) {
 		tcDropEnumValues(p, "UserStatus", func(n int32) bool { return n <= 4 })
 	})
@@ -277,7 +278,8 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 	tcRPCs(t, fd, "PaymentService", tlRPCMap(
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
 		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
-		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts", "ListPaymentMethods"))
+		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts", "ListPaymentMethods",
+		"StartPayment", "GetPaymentAttempt", "HandleProviderCallback", "CompleteMockPayment"))
 	tcShape(t, fd, "GetPayoutObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetPayoutObligationsResponse", map[string]string{
 		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32",

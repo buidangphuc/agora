@@ -46,7 +46,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql,0003_ledger_status.down.sql,0003_ledger_status.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql,0003_ledger_status.down.sql,0003_ledger_status.up.sql,0004_payment_attempts.down.sql,0004_payment_attempts.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	pool := migratedPool(t)
@@ -58,13 +58,17 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 7 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 7 and 1", want, queueIndexes())
+	if want != 12 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 12 and 1", want, queueIndexes())
+	}
+	mustExec(t, pool, migrationSQL(t, "0004_payment_attempts.down.sql"))
+	if got := tables(); got != 7 {
+		t.Fatalf("after down of 0004: tables = %d, want 7", got)
 	}
 	mustExec(t, pool, migrationSQL(t, "0003_ledger_status.down.sql"))
 	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.down.sql"))
-	if queueIndexes() != 0 || tables() != want {
-		t.Fatalf("after down of 0002: queue indexes = %d tables = %d, want 0 and %d", queueIndexes(), tables(), want)
+	if queueIndexes() != 0 || tables() != 7 {
+		t.Fatalf("after down of 0002: queue indexes = %d tables = %d, want 0 and 7", queueIndexes(), tables())
 	}
 	mustExec(t, pool, migrationSQL(t, "0001_init.down.sql"))
 	if got := tables(); got != 0 {
@@ -73,6 +77,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	mustExec(t, pool, migrationSQL(t, "0001_init.up.sql"))
 	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.up.sql"))
 	mustExec(t, pool, migrationSQL(t, "0003_ledger_status.up.sql"))
+	mustExec(t, pool, migrationSQL(t, "0004_payment_attempts.up.sql"))
 	if got := tables(); got != want || queueIndexes() != 1 {
 		t.Fatalf("after the second up: tables = %d queue indexes = %d, want %d and 1", got, queueIndexes(), want)
 	}

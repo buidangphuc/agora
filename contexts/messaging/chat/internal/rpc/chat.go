@@ -27,16 +27,24 @@ const (
 	maxPageSize             = 100
 )
 
+type NameReader interface {
+	DisplayName(ctx context.Context, userID string) string
+}
+
 type Handler struct {
 	chatv1.UnimplementedChatServiceServer
 	svc    *chat.Service
+	names  NameReader
 	logger *slog.Logger
 	errs   grpcx.ErrorTable
 }
 
-func NewHandler(svc *chat.Service, logger *slog.Logger) (*Handler, error) {
+func NewHandler(svc *chat.Service, names NameReader, logger *slog.Logger) (*Handler, error) {
 	if svc == nil {
 		return nil, errors.New("rpc: service is required")
+	}
+	if names == nil {
+		return nil, errors.New("rpc: name reader is required")
 	}
 	if logger == nil {
 		return nil, errors.New("rpc: logger is required")
@@ -59,7 +67,7 @@ func NewHandler(svc *chat.Service, logger *slog.Logger) (*Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Handler{svc: svc, logger: logger, errs: errs}, nil
+	return &Handler{svc: svc, names: names, logger: logger, errs: errs}, nil
 }
 
 func Register(srv *grpc.Server, h *Handler) {
@@ -167,9 +175,9 @@ func (h *Handler) SendMessage(ctx context.Context, req *chatv1.SendMessageReques
 	if req.GetContent() == "" {
 		return nil, status.Error(codes.InvalidArgument, "content is required")
 	}
-	senderName := "Người dùng"
-	if len(p.ID) > 6 {
-		senderName = "User " + p.ID[:6]
+	senderName := h.names.DisplayName(ctx, p.ID)
+	if senderName == "" {
+		senderName = "Người dùng"
 	}
 	msg, err := h.svc.SendRichMessage(ctx, req.GetThreadId(), p.ID, senderName, req.GetContent(), int32(req.GetMessageType()), req.GetListingId(), req.GetPayload())
 	if err != nil {

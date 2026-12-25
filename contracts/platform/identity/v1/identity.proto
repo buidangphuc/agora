@@ -12,20 +12,31 @@ import "platform/common/v1/common.proto";
 // Public auth surface: no Principal/scope is required to call these (they are
 // how a caller obtains one).
 service AuthService {
+  // Register creates an account that logs in with a phone number. Public. Errors:
+  // INVALID_ARGUMENT with reason PHONE_INVALID for anything but a Vietnamese
+  // mobile number, with reason DISPLAY_NAME_INVALID for a bad display name, and
+  // for a password under 4 characters or over 72 bytes; ALREADY_EXISTS with
+  // reason PHONE_TAKEN for a number that has an account.
   rpc Register(RegisterRequest) returns (RegisterResponse);
-  // Login verifies credentials and opens a session. An account that is
+  // Login verifies credentials and opens a session. The identifier is a phone
+  // number or a confirmed email address. UNAUTHENTICATED is one answer for every
+  // wrong login: it does not tell whether the account exists. After 5 failures
+  // of one identifier within 15 minutes it answers RESOURCE_EXHAUSTED with
+  // reason LOGIN_BACKOFF for 1 to 30 seconds. An account that is
   // SUSPENDED or BANNED is refused with PERMISSION_DENIED and one generic
   // message: it does not tell suspended from banned and does not reveal an end
   // time. An expired suspension is lifted to ACTIVE at that login.
   rpc Login(LoginRequest) returns (LoginResponse);
+  // ChangePassword needs the old password. INVALID_ARGUMENT for a new password
+  // under 4 characters or over 72 bytes.
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
   // RequestPasswordReset asks for a mail with a reset link. Public. It answers
   // the same empty message before any lookup, so the answer does not tell
   // whether the account exists. Only an account with a confirmed address gets a
-  // mail, at most 3 per hour. Errors: INVALID_ARGUMENT for a username that is
+  // mail, at most 3 per hour. Errors: INVALID_ARGUMENT for an identifier that is
   // blank, longer than 256 bytes or contains a NUL character, and
   // RESOURCE_EXHAUSTED for every caller while too many requests wait. The
-  // username is never logged.
+  // identifier is never logged.
   rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse);
   // ResetPassword sets a new password with the token of a mailed link. Public:
   // the token is the credential. It lives 15 minutes from the request. Single
@@ -66,13 +77,13 @@ service AuthService {
   // Single use; an unknown, expired, used or wrong-target code gets one
   // fixed UNAUTHENTICATED error. The code is a secret: never logged.
   rpc RedeemHandoffCode(RedeemHandoffCodeRequest) returns (RedeemHandoffCodeResponse);
-  // PeekHandoffCode is read-only: it returns the username a code is bound to
-  // and does not consume the code. Public (no Principal required). Same
+  // PeekHandoffCode is read-only: it returns a label of the account a code is
+  // bound to and does not consume the code. Public (no Principal required). Same
   // fixed UNAUTHENTICATED error as Redeem. The code is a secret: never logged.
   rpc PeekHandoffCode(PeekHandoffCodeRequest) returns (PeekHandoffCodeResponse);
   // BecomeSeller grants the seller role to the caller. Authenticated user:
   // requires a Principal, and the user id comes from the Principal, never from
-  // the request. Publishes one UserRoleGranted event.
+  // the request.
   rpc BecomeSeller(BecomeSellerRequest) returns (BecomeSellerResponse);
   // GetMyAccount is principal-scoped: the caller sees only their own account and
   // no request field selects another user. Routed at the gateway for any
@@ -96,8 +107,15 @@ service AuthService {
   // ConfirmEmail confirms the address that a mailed link was sent to. Public
   // (no Principal required): the token of the link is the credential. Single
   // use, valid for 24 hours; an unknown, used, expired or replaced link gets one
-  // fixed INVALID_ARGUMENT error. The token is a secret: never logged.
+  // fixed INVALID_ARGUMENT error. ALREADY_EXISTS with reason EMAIL_TAKEN when
+  // another account confirmed the address first. The token is a secret: never
+  // logged.
   rpc ConfirmEmail(ConfirmEmailRequest) returns (ConfirmEmailResponse);
+  // UpdateMyProfile sets the display name that other people see: it requires a
+  // USER principal and changes the caller only. 1 to 40 characters after the
+  // trim, without control characters; an empty name removes it. Errors:
+  // INVALID_ARGUMENT with reason DISPLAY_NAME_INVALID.
+  rpc UpdateMyProfile(UpdateMyProfileRequest) returns (UpdateMyProfileResponse);
 }
 
 // AccountMailService turns the id of a requested mail into its content. It is
@@ -118,6 +136,15 @@ enum AccountMailPurpose {
   ACCOUNT_MAIL_PURPOSE_UNSPECIFIED = 0;
   ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL = 1;
   ACCOUNT_MAIL_PURPOSE_RESET_PASSWORD = 2;
+}
+
+message UpdateMyProfileRequest {
+  string display_name = 1;
+}
+
+message UpdateMyProfileResponse {
+  // The name as stored, empty when there is none.
+  string display_name = 1;
 }
 
 message SetMyEmailRequest {
@@ -199,8 +226,11 @@ message PeekHandoffCodeRequest {
 }
 
 message PeekHandoffCodeResponse {
-  string username = 1;
+  reserved 1;
+  reserved "username";
   google.protobuf.Timestamp expires_at = 2;
+  // The display name of the account, or its masked login when it has none.
+  string account_label = 3;
 }
 
 message BecomeSellerRequest {
@@ -212,7 +242,8 @@ message BecomeSellerResponse {
 }
 
 message RegisterRequest {
-  string username = 1;
+  reserved 1;
+  reserved "username";
   string password = 2;
   // "buyer" (default) or "seller". admin is seeded, not self-assignable.
   string role = 3;
@@ -232,6 +263,11 @@ message RegisterRequest {
   // the pending address of the account. INVALID_ARGUMENT for an invalid address,
   // with the rules of SetMyEmailRequest.email.
   string email = 7;
+  // Vietnamese mobile number, with a leading 0, 84, +84 or 0084; spaces, dots,
+  // hyphens and parentheses are ignored. Stored as E.164.
+  string phone = 8;
+  // Optional name that other people see, with the rules of UpdateMyProfile.
+  string display_name = 9;
 }
 
 message GetMyAccountRequest {}
@@ -245,19 +281,27 @@ message GetMyAccountResponse {
   bool email_verified = 4;
   // The address that waits for its confirmation, empty when there is none.
   string pending_email = 5;
+  // E.164; empty for an account that logs in with its email address only.
+  string phone = 6;
+  // Empty when there is none.
+  string display_name = 7;
 }
 
 message LoginRequest {
-  string username = 1;
+  reserved 1;
+  reserved "username";
   string password = 2;
+  // A phone number in any spelling that Register accepts, or an email address.
+  string identifier = 3;
 }
 
 // AuthResult is the payload both Register and Login return: a signed token plus
 // the resolved Principal (so a client can show identity without decoding it).
 message AuthResult {
+  reserved 3;
+  reserved "username";
   string token = 1;
   platform.common.v1.Principal principal = 2;
-  string username = 3;
   // Opaque rotating refresh token; empty when no refresh token is issued.
   // Secret bearer credential. Never log it and never send it to analytics; the
   // server stores only its SHA-256 hash.
@@ -271,6 +315,8 @@ message AuthResult {
   // a refreshed token stays restricted. The new password must follow the
   // existing password policy and differ from the one-time password.
   bool must_change_password = 6;
+  // Empty when the user has none.
+  string display_name = 7;
 }
 
 message RefreshSessionRequest {
@@ -303,7 +349,10 @@ message ChangePasswordResponse {
 }
 
 message RequestPasswordResetRequest {
-  string username = 1;
+  reserved 1;
+  reserved "username";
+  // A phone number or an email address, as in LoginRequest.
+  string identifier = 2;
 }
 
 message RequestPasswordResetResponse {
@@ -468,7 +517,8 @@ message GetPublicProfilesRequest {
 }
 
 // PublicProfile is the only user data exposed to other services: the id and the
-// name to show. display_name is the username unless a display name exists.
+// name to show. display_name is empty when the user has none; it is never a phone
+// number, an email address or a part of the id.
 message PublicProfile {
   string user_id = 1;
   string display_name = 2;
@@ -493,7 +543,8 @@ enum UserStatus {
 // admin gets PERMISSION_DENIED and a caller without a principal gets
 // UNAUTHENTICATED; this holds for both RPCs.
 service AccountAdminService {
-  // ListUsers is admin-only. query matches a username prefix or an exact id;
+  // ListUsers is admin-only. query matches an exact id, an
+  // exact phone number, an exact confirmed email address or a display name prefix;
   // an UNSPECIFIED status means all. It is a read and not audited.
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
   // SetUserStatus is admin-only (scope admin; UNAUTHENTICATED without a
@@ -517,13 +568,15 @@ service AccountAdminService {
   // is not emitted. The labeler.create audit entry (target_type user, target_id
   // the new user id) is written first (audit-first); if the audit store is down
   // the call fails UNAVAILABLE with no account created. INVALID_ARGUMENT unless
-  // username is 3..64 characters of [a-z0-9._-]; ALREADY_EXISTS for a taken
-  // username.
+  // identifier is a phone number or an email address, which is stored as
+  // confirmed; ALREADY_EXISTS when it has an account.
   rpc CreateLabeler(CreateLabelerRequest) returns (CreateLabelerResponse);
 }
 
 message CreateLabelerRequest {
-  string username = 1;
+  reserved 1;
+  reserved "username";
+  string identifier = 2;
 }
 
 message CreateLabelerResponse {
@@ -552,13 +605,19 @@ message GetUserConsentResponse {
 }
 
 message AdminUser {
+  reserved 2;
+  reserved "username";
   string id = 1;
-  string username = 2;
   repeated string roles = 3;
   UserStatus status = 4;
   string status_reason = 5;
   google.protobuf.Timestamp status_until = 6;
   google.protobuf.Timestamp created_at = 7;
+  // Empty when the user has none.
+  string display_name = 8;
+  // Masked login: the last three digits of the phone number, or the first
+  // character and the domain of the email address.
+  string login_hint = 9;
 }
 
 message ListUsersRequest {
@@ -596,15 +655,6 @@ message UserStatusChanged {
   string reason_code = 4;
   google.protobuf.Timestamp until = 5;
   google.protobuf.Timestamp changed_at = 6;
-}
-
-// UserRoleGranted is the event published on Kafka topic `identity.events` (keyed by user id,
-// wrapped in platform.events.v1.EventEnvelope with type
-// "platform.identity.v1.UserRoleGranted") when a user is granted a role.
-message UserRoleGranted {
-  string user_id = 1;
-  string role = 2;
-  google.protobuf.Timestamp granted_at = 3;
 }
 
 // UserRegistered is an internal-only event (never exposed at the gateway)

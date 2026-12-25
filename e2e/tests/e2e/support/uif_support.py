@@ -74,7 +74,7 @@ PROBES: dict[str, Callable[[], bool]] = {
         "buyer",
     ),
     "identity": _probe_with(
-        "/platform.identity.v1.AuthService/Login", {"username": "uif", "password": "uif"}, None
+        "/platform.identity.v1.AuthService/Login", {"identifier": "", "password": ""}, None
     ),
     "notification": _probe_with(
         "/platform.notification.v1.NotificationService/ListNotifications", {}, "buyer"

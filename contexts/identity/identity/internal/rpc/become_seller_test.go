@@ -26,7 +26,7 @@ type bsUsers struct {
 	*storetest.InMemoryUserRepository
 	mu     sync.Mutex
 	roles  map[string][]string
-	outbox []store.OutboxRow
+	stored int
 }
 
 func (f *bsUsers) GetByID(ctx context.Context, id string) (store.User, error) {
@@ -42,7 +42,7 @@ func (f *bsUsers) GetByID(ctx context.Context, id string) (store.User, error) {
 	return u, nil
 }
 
-func (f *bsUsers) GrantSeller(ctx context.Context, userID, _ string, now time.Time, enqueue store.SellerEnqueueFn, audit func(context.Context) error) (store.SellerGrantResult, error) {
+func (f *bsUsers) GrantSeller(ctx context.Context, userID, _ string, _ time.Time, audit func(context.Context) error) (store.SellerGrantResult, error) {
 	u, err := f.GetByID(ctx, userID)
 	if err != nil {
 		return store.SellerGrantResult{}, err
@@ -60,22 +60,18 @@ func (f *bsUsers) GrantSeller(ctx context.Context, userID, _ string, now time.Ti
 			return store.SellerGrantResult{User: u}, nil
 		}
 	}
-	row, err := enqueue(store.SellerGrant{UserID: userID, Role: "seller", GrantedAt: now})
-	if err != nil {
-		return store.SellerGrantResult{}, err
-	}
 	if audit != nil {
 		if err := audit(ctx); err != nil {
 			return store.SellerGrantResult{}, err
 		}
 	}
-	f.outbox = append(f.outbox, row)
+	f.stored++
 	u.Roles = append(u.Roles, "seller")
 	f.roles[userID] = u.Roles
 	return store.SellerGrantResult{User: u, Granted: true}, nil
 }
 
-func (f *bsUsers) rows() int { f.mu.Lock(); defer f.mu.Unlock(); return len(f.outbox) }
+func (f *bsUsers) storedGrants() int { f.mu.Lock(); defer f.mu.Unlock(); return f.stored }
 
 type bsRPC struct {
 	client identityv1.AuthServiceClient
@@ -98,7 +94,7 @@ func newBSRPCAudit(t *testing.T, w auditx.Writer) *bsRPC {
 		sess:  storetest.NewInMemorySessionRepository(),
 	}
 	svc := newSvcWith(t, e.users, e.sess, w, nil).WithSellerTerms([]string{bsCurrent, "V0"})
-	reg, err := svc.Register(context.Background(), "alice", "password123", "buyer")
+	reg, err := svc.Register(context.Background(), storetest.Phone("alice"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -128,8 +124,8 @@ func (e *bsRPC) wantCode(ctx context.Context, t *testing.T, version string, want
 	if resp.GetResult().GetToken() != "" {
 		t.Fatalf("a refused call must carry no token")
 	}
-	if e.users.rows() != 0 {
-		t.Fatalf("outbox rows = %d, want 0", e.users.rows())
+	if e.users.storedGrants() != 0 {
+		t.Fatalf("stored grants = %d, want 0", e.users.storedGrants())
 	}
 }
 
@@ -240,7 +236,7 @@ func TestBecomeSellerRPCAuditUnavailableErrorInfo(t *testing.T) {
 	if strings.Contains(st.Message(), "10.0.0.7") {
 		t.Fatalf("message leaks the upstream error: %q", st.Message())
 	}
-	if e.users.rows() != 0 {
-		t.Fatalf("outbox rows = %d, want 0", e.users.rows())
+	if e.users.storedGrants() != 0 {
+		t.Fatalf("stored grants = %d, want 0", e.users.storedGrants())
 	}
 }

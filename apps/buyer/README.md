@@ -26,7 +26,7 @@ Route groups and page-level gates:
 | `(shop)` signed-in | `/favorites`, `/chat`, `/notifications`, `/account/{orders,orders/[id],addresses,following,referral,security,privacy}` | redirect to `/login` without a session |
 | `(shop)` | `/chat/[id]` | redirects to `/chat?thread=<id>` |
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
-| `(checkout)` | `/checkout`, `/checkout/pay/[id]` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty |
+| `(checkout)` | `/checkout`, `/checkout/pay/[id]`, `/checkout/pay/mock/[attemptId]`, `/checkout/pay/return` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty. The pay page starts one payment for all unpaid orders of the checkout; `mock` plays the page of the provider; `return` shows the result it reads with `GetPaymentAttempt` |
 
 There is no `/admin` route and no link to one (FE-0006): the admin screens live in `apps/admin` on its own host, `/admin` here is the standard 404, and `src/app/admin-isolation.test.ts` fails the build on any `/admin` route or link.
 
@@ -40,9 +40,11 @@ Payment methods: the checkout offers the methods that `ListPaymentMethods` retur
 
 Order list: `/account/orders` marks an order "Đặt cùng lúc với đơn khác" when another order on the shown page has the same `checkout_id` (`src/features/order/OrderList.tsx`).
 
+Login: `/login` takes a phone number or a confirmed email address, `/register` a phone number, an email address and an optional display name; `@fe-platform/session/credentials` holds the rules of `identity`. `/account/security` shows the phone number and edits the display name (`src/features/account/ProfileBlock.tsx`). A `ResourceExhausted` login asks to wait a few seconds.
+
 Account email: the sign-up form requires an address (`validateEmail` in `@fe-platform/session/credentials` holds the rules of `identity`). `/account/security` shows the confirmed and the pending address, changes it with the current password and sends the link again (`src/features/account/EmailBlock.tsx`). The mailed link opens `/verify-email#token=...`: the page removes the fragment from the address, keeps the token in memory and calls the public `ConfirmEmail` without the session only when the user presses the button.
 
-Forgotten password: both login pages link to `/forgot-password`, which calls the public `RequestPasswordReset` and shows the same confirmation for every username. `src/app/(shop)/forgot-password/field.ts` is the only place with the name and the label of its field. The mailed link opens `/reset-password#token=...`, which removes the fragment as `/verify-email` does (`src/features/auth/useFragmentToken.ts`) and posts the token with the new password; success leads to `/login` without a session.
+Forgotten password: both login pages link to `/forgot-password`, which calls the public `RequestPasswordReset` and shows the same confirmation for every phone number or email address. `src/app/(shop)/forgot-password/field.ts` is the only place with the name and the label of its field. The mailed link opens `/reset-password#token=...`, which removes the fragment as `/verify-email` does (`src/features/auth/useFragmentToken.ts`) and posts the token with the new password; success leads to `/login` without a session.
 
 Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date, and `date-time-usage.test.ts` does the same for the shared mappers in `@fe-platform/contract`. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
 

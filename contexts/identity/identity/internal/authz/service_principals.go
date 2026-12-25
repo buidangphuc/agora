@@ -4,6 +4,8 @@ import "google.golang.org/grpc/metadata"
 
 var servicePrincipalScopes = map[string][]string{
 	"service-notification": {"identity.read", "identity.mail"},
+	"service-engagement":   {"identity.read"},
+	"service-chat":         {"identity.read"},
 	"service-eval":         {"consent.read"},
 	"service-ai":           {"features.read", "eval.run"},
 }

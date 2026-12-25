@@ -83,8 +83,6 @@ var monPromoBaselineMessages = map[string]map[string]string{
 	"CreateAdCampaignResponse":      {"campaign": "1 message:platform.promotion.v1.AdCampaign"},
 	"ListSponsoredSlotsRequest":     {"context_str": "1 string"},
 	"ListSponsoredSlotsResponse":    {"listing_ids": "1 repeated string"},
-	"VoucherChanged":                {"voucher": "1 message:platform.promotion.v1.Voucher"},
-	"FlashSaleChanged":              {"campaign": "1 message:platform.promotion.v1.FlashSaleCampaign"},
 }
 
 var monPromoBaselineMethods = map[string]map[string][2]string{

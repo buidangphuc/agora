@@ -24,8 +24,8 @@ type Referral struct {
 	EventsTopic         string        `env:"REFERRAL_EVENTS_TOPIC" default:"referral.events"`
 	IdentityGroup       string        `env:"REFERRAL_IDENTITY_CONSUMER_GROUP" default:"referral.identity"`
 	OrderGroup          string        `env:"REFERRAL_ORDER_CONSUMER_GROUP" default:"referral.order"`
-	IdentityDLQTopic    string        `env:"REFERRAL_IDENTITY_DLQ_TOPIC" default:"referral.identity.dlq"`
-	OrderDLQTopic       string        `env:"REFERRAL_ORDER_DLQ_TOPIC" default:"referral.order.dlq"`
+	IdentityDLQTopic    string        `env:"REFERRAL_IDENTITY_DLQ_TOPIC" default:"identity.events.referral-signup.dlq"`
+	OrderDLQTopic       string        `env:"REFERRAL_ORDER_DLQ_TOPIC" default:"order.events.referral.dlq"`
 	ErasureGroup        string        `env:"REFERRAL_ERASURE_CONSUMER_GROUP" default:"referral.erasure"`
 	ErasureDLQTopic     string        `env:"REFERRAL_ERASURE_DLQ_TOPIC" default:"identity.events.referral.dlq"`
 	LogKeyFPSecret      string        `env:"LOG_KEY_FP_SECRET"`

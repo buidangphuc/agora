@@ -124,11 +124,11 @@ func newBoundaryRPCs(t *testing.T) boundaryRPCs {
 		},
 		public: map[string]func(context.Context) error{
 			"Register": wrap(func(ctx context.Context) error {
-				_, err := ah.Register(ctx, &identityv1.RegisterRequest{Username: fmt.Sprintf("pub_%d", n.Add(1)), Password: "password123", Role: "buyer"})
+				_, err := ah.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone(fmt.Sprintf("pub_%d", n.Add(1))), Password: "password123", Role: "buyer"})
 				return err
 			}),
 			"Login": wrap(func(ctx context.Context) error {
-				_, err := ah.Login(ctx, &identityv1.LoginRequest{Username: "nobody", Password: "password123"})
+				_, err := ah.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("nobody"), Password: "password123"})
 				return err
 			}),
 			"RefreshSession": wrap(func(ctx context.Context) error {
@@ -196,11 +196,11 @@ func TestRefreshSessionIsPublic(t *testing.T) {
 	authClient, _ := startServer(t, storetest.NewInMemoryUserRepository(), storetest.NewInMemoryAddressRepository())
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	reg, err := authClient.Register(ctx, &identityv1.RegisterRequest{Username: "public_user", Password: "password123", Role: "buyer"})
+	reg, err := authClient.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("public_user"), Password: "password123", Role: "buyer"})
 	if err != nil {
 		t.Fatalf("Register without principal: %v", err)
 	}
-	if _, err := authClient.Login(ctx, &identityv1.LoginRequest{Username: "public_user", Password: "password123"}); err != nil {
+	if _, err := authClient.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("public_user"), Password: "password123"}); err != nil {
 		t.Fatalf("Login without principal: %v", err)
 	}
 	res, err := authClient.RefreshSession(ctx, &identityv1.RefreshSessionRequest{RefreshToken: reg.GetResult().GetRefreshToken()})
@@ -300,13 +300,13 @@ func TestDeadlineExceededMapsToDeadlineExceeded(t *testing.T) {
 // Scenario: A duplicate username returns the explicit message
 func TestRegisterDuplicateUsernameMessage(t *testing.T) {
 	h := rpc.NewAuthHandler(newMemSvc(t))
-	req := &identityv1.RegisterRequest{Username: "dup_user", Password: "password123", Role: "buyer"}
+	req := &identityv1.RegisterRequest{Phone: storetest.Phone("dup_user"), Password: "password123", Role: "buyer"}
 	if _, err := h.Register(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
 	_, err := h.Register(context.Background(), req)
-	if status.Code(err) != codes.AlreadyExists || status.Convert(err).Message() != "username already exists" {
-		t.Fatalf("got %v, want AlreadyExists %q", err, "username already exists")
+	if status.Code(err) != codes.AlreadyExists || status.Convert(err).Message() != "phone number already registered" {
+		t.Fatalf("got %v, want AlreadyExists %q", err, "phone number already registered")
 	}
 }
 
@@ -372,7 +372,7 @@ func TestLoginBannedKeepsLockedMessage(t *testing.T) {
 	if _, err := e.svc.SetUserStatus(context.Background(), e.adminID, uid, store.StatusBanned, "scam", "", nil); err != nil {
 		t.Fatal(err)
 	}
-	_, err := rpc.NewAuthHandler(e.svc).Login(context.Background(), &identityv1.LoginRequest{Username: "locked_user", Password: "password123"})
+	_, err := rpc.NewAuthHandler(e.svc).Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("locked_user"), Password: "password123"})
 	if status.Code(err) != codes.PermissionDenied || status.Convert(err).Message() != "tài khoản bị khóa" {
 		t.Fatalf("got %v, want PermissionDenied %q", err, "tài khoản bị khóa")
 	}
@@ -382,14 +382,14 @@ func TestLoginBannedKeepsLockedMessage(t *testing.T) {
 func TestExplicitErrorMessagesUnchanged(t *testing.T) {
 	h := rpc.NewAuthHandler(newMemSvc(t))
 	ctx := context.Background()
-	if _, err := h.Register(ctx, &identityv1.RegisterRequest{Username: "msg_user", Password: "password123", Role: "buyer"}); err != nil {
+	if _, err := h.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone("msg_user"), Password: "password123", Role: "buyer"}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := h.Login(ctx, &identityv1.LoginRequest{Username: "msg_user", Password: "wrong-password"})
+	_, err := h.Login(ctx, &identityv1.LoginRequest{Identifier: storetest.Phone("msg_user"), Password: "wrong-password"})
 	if status.Code(err) != codes.Unauthenticated || status.Convert(err).Message() != "invalid credentials" {
 		t.Fatalf("wrong password: got %v, want Unauthenticated %q", err, "invalid credentials")
 	}
-	_, err = h.Register(ctx, &identityv1.RegisterRequest{Username: "", Password: "", Role: "buyer"})
+	_, err = h.Register(ctx, &identityv1.RegisterRequest{Phone: storetest.Phone(""), Password: "", Role: "buyer"})
 	if status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != "invalid input" {
 		t.Fatalf("empty register: got %v, want InvalidArgument %q", err, "invalid input")
 	}

@@ -43,9 +43,12 @@ describe("login", () => {
   it("stores the session and goes to a safe next", async () => {
     auth.login.mockResolvedValue(ok);
     await expect(
-      login(form({ username: " an ", password: "pw", next: "/shop/cart" })),
+      login(form({ identifier: " an ", password: "pw", next: "/shop/cart" })),
     ).rejects.toThrow("NEXT_REDIRECT:/shop/cart");
-    expect(auth.login).toHaveBeenCalledWith({ username: "an", password: "pw" });
+    expect(auth.login).toHaveBeenCalledWith({
+      identifier: "an",
+      password: "pw",
+    });
     expect(session.setSession).toHaveBeenCalledWith(
       expect.objectContaining({ token: "t", refreshToken: "r" }),
     );
@@ -55,7 +58,7 @@ describe("login", () => {
     auth.login.mockResolvedValue(ok);
     await expect(
       login(
-        form({ username: "an", password: "pw", next: "https://evil.test" }),
+        form({ identifier: "an", password: "pw", next: "https://evil.test" }),
       ),
     ).rejects.toThrow("NEXT_REDIRECT:/");
   });
@@ -65,15 +68,15 @@ describe("login", () => {
       new ApiError("unauthenticated", "bad password for an"),
     );
     await expect(
-      login(form({ username: "an", password: "x" })),
+      login(form({ identifier: "an", password: "x" })),
     ).rejects.toThrow("NEXT_REDIRECT:/login?error=credentials&next=%2F");
     auth.login.mockRejectedValue(new ApiError("forbidden", "suspended"));
     await expect(
-      login(form({ username: "an", password: "x" })),
+      login(form({ identifier: "an", password: "x" })),
     ).rejects.toThrow("error=blocked");
     auth.login.mockRejectedValue(new ApiError("unavailable", "down"));
     await expect(
-      login(form({ username: "an", password: "x" })),
+      login(form({ identifier: "an", password: "x" })),
     ).rejects.toThrow("error=unavailable");
     expect(session.setSession).not.toHaveBeenCalled();
   });
@@ -81,7 +84,7 @@ describe("login", () => {
   it("treats an empty token as unavailable", async () => {
     auth.login.mockResolvedValue({ result: { token: "", refreshToken: "" } });
     await expect(
-      login(form({ username: "an", password: "x" })),
+      login(form({ identifier: "an", password: "x" })),
     ).rejects.toThrow("error=unavailable");
   });
 });
@@ -90,19 +93,21 @@ describe("register and logout", () => {
   it("registers, stores the session and redirects", async () => {
     auth.register.mockResolvedValue(ok);
     await expect(
-      register(form({ username: "an", password: "pw", next: "/shop/cart" })),
+      register(form({ phone: "an", password: "pw", next: "/shop/cart" })),
     ).rejects.toThrow("NEXT_REDIRECT:/shop/cart");
     expect(auth.register).toHaveBeenCalledWith({
-      username: "an",
+      phone: "an",
       password: "pw",
     });
     expect(session.setSession).toHaveBeenCalled();
   });
 
   it("reports a refused registration", async () => {
-    auth.register.mockRejectedValue(new ApiError("invalid", "username taken"));
+    auth.register.mockRejectedValue(
+      new ApiError("invalid", "phone number taken"),
+    );
     await expect(
-      register(form({ username: "an", password: "pw" })),
+      register(form({ phone: "an", password: "pw" })),
     ).rejects.toThrow("NEXT_REDIRECT:/register?error=taken&next=%2F");
   });
 

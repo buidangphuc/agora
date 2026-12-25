@@ -38,7 +38,7 @@ func newAccountEnv(t *testing.T) accountEnv {
 
 func (e accountEnv) seed(t *testing.T, id string, roles []string, created time.Time) {
 	t.Helper()
-	if _, err := e.users.Create(context.Background(), store.User{ID: id, Username: id, PasswordHash: "x", Roles: roles, CreatedAt: created}); err != nil {
+	if _, err := e.users.Create(context.Background(), store.User{ID: id, Phone: storetest.Phone(id), PasswordHash: "x", Roles: roles, CreatedAt: created}); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -33,7 +33,8 @@ const LOGIN_WITH_QUERY = `/login?returnUrl=${encodeURIComponent("/admin/users")}
 
 const user = {
   id: "u-1",
-  username: "an01",
+  displayName: "an01",
+  loginHint: "",
   roles: ["buyer"],
   status: "active" as const,
   statusReason: "",

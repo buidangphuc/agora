@@ -58,7 +58,7 @@ event type.
 - **THEN** the reservation is refused as an inactive voucher and no quota is consumed
 
 #### Scenario: PRO-9 A voucher owner cannot trigger erasure through the API
-- **WHEN** a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to `promotion.events`
+- **WHEN** a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to another topic
 - **THEN** the voucher API denies the call with `PERMISSION_DENIED` where it is routed, nothing is erased, and only records read from `identity.events` ever drive erasure
 - **VERIFIED BY**: contexts/growth/promotion/internal/consumer TestErasureOnlyFromIdentityEvents
 

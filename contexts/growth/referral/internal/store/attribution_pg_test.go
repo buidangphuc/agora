@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
@@ -362,5 +363,29 @@ func TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed(t *testing.T)
 	}
 	if n, err := r.ReleaseDue(ctx, releaseIn(day1.Add(24*time.Hour), 2, 50)); err != nil || n != 1 {
 		t.Fatalf("next day sweep = %d, %v; want the deferred reward", n, err)
+	}
+}
+
+func TestALaterSignupEventDoesNotMakeTheAccountYounger(t *testing.T) {
+	repos := map[string]interface {
+		ApplyUserRegistered(context.Context, store.UserRegisteredInput) error
+		RegisteredAt(context.Context, string) (time.Time, error)
+	}{"postgres": store.NewPostgresReferralRepo(schemaPool(t)), "fake": fake.NewInMemoryReferralRepo()}
+	for name, r := range repos {
+		t.Run(name, func(t *testing.T) {
+			for i, step := range []struct{ event, want time.Time }{
+				{t0, t0},
+				{t0.Add(48 * time.Hour), t0},
+				{t0.Add(-time.Hour), t0.Add(-time.Hour)},
+			} {
+				in := store.UserRegisteredInput{EventID: fmt.Sprintf("ev-%d", i), UserID: "bob", RegisteredAt: step.event, At: t0, LifetimeCap: 50}
+				if err := r.ApplyUserRegistered(t.Context(), in); err != nil {
+					t.Fatal(err)
+				}
+				if got, err := r.RegisteredAt(t.Context(), "bob"); err != nil || !got.Equal(step.want) {
+					t.Fatalf("after event %d: registered_at = %v err=%v, want %v", i, got, err, step.want)
+				}
+			}
+		})
 	}
 }

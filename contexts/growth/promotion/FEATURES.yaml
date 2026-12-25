@@ -1892,25 +1892,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/rpc` `TestValidateAndReserveEmptyReservationIDInvalid`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.service-runtime-hardening
-    title: Promotion service runs on the shared runtime with Postgres, Kafka and Flipt
-    persona: admin
-    priority: P1
-    kind: async_event
-    summary: An admin creates a platform voucher while Kafka is briefly down; the create succeeds and the change event is published after recovery.
-    entry_route: /
-    services: [promotion]
-    api:
-      exercised: [promotion.v1.CreateVoucher, promotion.v1.ReserveFlashSaleStock]
-    acceptance:
-      - Given the service runs with Postgres, Kafka and Flipt
-      - When an admin creates a platform voucher and Kafka is briefly down
-      - Then the create succeeds and VoucherChanged is published after recovery
-    tags: [promotion, runtime]
-    status: planned
-    covered_by: ""
-    notes: "Change promotion-go-sdk-v1. Scenario to be added by the e2e author."
-
   - id: promotion.duplicate-voucher-code-conflict
     title: Creating the same voucher code twice conflicts
     persona: admin
@@ -2152,19 +2133,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/app` `TestExecuteRejectsUnknownSubcommand`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-the-outbox-migration-equals-the-sdk-schema
-    title: "The outbox migration equals the SDK schema"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "The outbox migration equals the SDK schema"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestOutboxMigrationMatchesSDKSchema`. Not producible end to end through the gateway (unit level)."
-
   - id: promotion.runtime-production-code-has-no-in-memory-backend
     title: "Production code has no in-memory backend"
     persona: admin
@@ -2230,57 +2198,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/app` `TestKafkaOutageKeepsReadiness`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-creating-a-voucher-stores-one-outbox-row
-    title: "Creating a voucher stores one outbox row"
+  - id: promotion.runtime-creating-a-voucher-or-a-campaign-publishes-nothing
+    title: "Creating a voucher or a campaign publishes nothing"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change promotion-go-sdk-v1.
     entry_route: /
     services: [promotion]
     acceptance:
-      - "Creating a voucher stores one outbox row"
+      - "Creating a voucher or a campaign publishes nothing"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestCreateVoucherEnqueuesOutboxRow`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-creating-a-campaign-stores-one-outbox-row
-    title: "Creating a campaign stores one outbox row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Creating a campaign stores one outbox row"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestCreateCampaignEnqueuesFlashSaleChanged`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-the-envelope-carries-identity-and-ids
-    title: "The envelope carries identity and ids"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "The envelope carries identity and ids"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-an-envelope-without-a-principal-omits-it
-    title: "An envelope without a principal omits it"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "An envelope without a principal omits it"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/events` `TestEnvelopeWithoutPrincipalOmitsIt`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/store` `TestCreatesWorkWithoutTheOutboxTable`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-a-call-without-a-request-id-still-gets-one
     title: "A call without a request id still gets one"
@@ -2293,20 +2222,7 @@ features:
       - "A call without a request id still gets one"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/rpc` `TestCallWithoutRequestIDGetsOneInEnvelope`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-a-failed-insert-leaves-no-outbox-row
-    title: "A failed insert leaves no outbox row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "A failed insert leaves no outbox row"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestVoucherInsertFailureLeavesNoOutboxRow`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/rpc` `TestCallWithoutRequestIDGetsOneInTheLog`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-a-kafka-outage-does-not-fail-the-write
     title: "A Kafka outage does not fail the write"
@@ -2319,59 +2235,20 @@ features:
       - "A Kafka outage does not fail the write"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestKafkaOutageKeepsWriteAndRelaysLater`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/app` `TestKafkaOutageDoesNotFailAWrite`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-the-relayed-record-is-keyed-by-the-entity-id
-    title: "The relayed record is keyed by the entity id"
+  - id: promotion.runtime-a-refused-caller-stores-no-voucher
+    title: "A refused caller stores no voucher"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change promotion-go-sdk-v1.
     entry_route: /
     services: [promotion]
     acceptance:
-      - "The relayed record is keyed by the entity id"
+      - "A refused caller stores no voucher"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/events` `TestRelayedRecordKeyAndHeaders`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-a-refused-caller-writes-no-outbox-row
-    title: "A refused caller writes no outbox row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "A refused caller writes no outbox row"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/rpc` `TestRefusedCallerWritesNoOutboxRow`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-redemption-rpcs-write-no-event
-    title: "Redemption RPCs write no event"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Redemption RPCs write no event"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/store` `TestRedemptionWritesNoOutboxRow`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.runtime-old-published-rows-are-purged
-    title: "Old published rows are purged"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Old published rows are purged"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestOutboxPurgeKeepsRecentAndUnpublished`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/rpc` `TestRefusedCallerStoresNoVoucher`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-unreachable-flipt-still-boots-and-fails-open
     title: "Unreachable Flipt still boots and fails open"
@@ -6835,6 +6712,86 @@ features:
     status: not-testable
     notes: "promotion-ads-serving: VERIFIED BY promotion `internal/store` TestConcurrentClicksSameTokenChargeOnce. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
+  - id: promotion.acb-clicks-of-logged-out-visitors-cost-nothing
+    title: "Clicks of logged-out visitors cost nothing"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 anonymous clicks on 20 fresh tokens hit a campaign"
+      - "Then none is charged, all are counted as free and every token is consumed"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestAnonymousClicksCostNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-one-buyer-costs-one-bid-per-campaign-and-day
+    title: "One buyer costs one bid per campaign and day"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer clicks 5 fresh tokens at the same time, and one more after midnight in Vietnam"
+      - "Then the first day costs one bid and the click after midnight a second one"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestOneBuyerCostsOneBidPerDay"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-two-buyers-cost-two-bids
+    title: "Two buyers cost two bids"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When two buyers each click one fresh token of a campaign on one day"
+      - "Then both clicks are charged"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestTwoBuyersCostTwoBids"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-the-stored-key-names-no-user
+    title: "The stored key names no user"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the click days are read after a charged click"
+      - "Then they hold a hash that differs per campaign and no user id"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestClickKeyNamesNoUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.acb-click-days-older-than-two-days-are-deleted
+    title: "Click days older than two days are deleted"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the sweeper runs with click days of 3 days ago, 2 days ago and today"
+      - "Then only the row of 3 days ago is deleted"
+    tags: [ads]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/consumer/sweeper_ad_impressions_test.go::TestSweeperPurgesOldClickDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.ads-unit-a-failed-charge-rolls-the-token-back
     title: "A failed charge rolls the token back"
     persona: seller
@@ -8577,7 +8534,7 @@ features:
     entry_route: /
     services: [promotion]
     acceptance:
-      - "When a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to `promotion.events`"
+      - "When a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to another topic"
       - "Then the voucher API denies the call with `PERMISSION_DENIED` where it is routed, nothing is erased, and only records read from `identity.events` ever drive erasure"
     tags: [promotion, user-erasure, unit]
     status: not-testable

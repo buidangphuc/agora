@@ -75,8 +75,10 @@ type Edge struct {
 	CORSOrigins     string  `env:"CORS_ORIGINS" default:"http://localhost:3000"` // comma-separated
 	// TrackRateLimitRPS/Burst bound POST /api/track per visitor (user id, else
 	// client IP) in a bucket separate from the RPC one: beacons are bursty.
-	TrackRateLimitRPS   float64 `env:"TRACK_RATE_LIMIT_RPS" default:"5"`
-	TrackRateLimitBurst int     `env:"TRACK_RATE_LIMIT_BURST" default:"20"`
+	TrackRateLimitRPS      float64 `env:"TRACK_RATE_LIMIT_RPS" default:"5"`
+	TrackRateLimitBurst    int     `env:"TRACK_RATE_LIMIT_BURST" default:"20"`
+	CallbackRateLimitRPS   float64 `env:"CALLBACK_RATE_LIMIT_RPS" default:"50"`
+	CallbackRateLimitBurst int     `env:"CALLBACK_RATE_LIMIT_BURST" default:"200"`
 	// AICallTimeoutSecs is the single-attempt deadline of the AI generation RPCs
 	// (MagicListing, ChatCopilot, SummarizeReviews, ShoppingAssistant); never retried.
 	AICallTimeoutSecs float64 `env:"AI_CALL_TIMEOUT_SECONDS" default:"30"`
