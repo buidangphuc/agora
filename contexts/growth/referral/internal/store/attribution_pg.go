@@ -72,6 +72,9 @@ func (r *PostgresReferralRepo) enqueue(ctx context.Context, tx pgx.Tx, build fun
 
 func (r *PostgresReferralRepo) ApplyUserRegistered(ctx context.Context, in UserRegisteredInput) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockUserForEvent(ctx, tx, r.tombstoneSecret, in.UserID); err != nil {
+			return err
+		}
 		fresh, err := markProcessed(ctx, tx, in.EventID, in.At)
 		if err != nil || !fresh {
 			return err
@@ -176,6 +179,9 @@ func (r *PostgresReferralRepo) Redeem(ctx context.Context, in RedeemInput) error
 
 func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in OrderCompletedInput) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockUserForEvent(ctx, tx, r.tombstoneSecret, in.BuyerID); err != nil {
+			return err
+		}
 		fresh, err := markProcessed(ctx, tx, in.EventID, in.At)
 		if err != nil || !fresh {
 			return err

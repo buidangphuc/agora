@@ -34,6 +34,7 @@ var (
 	ErrSelfReferral     = errors.New("cannot redeem your own referral code")
 	ErrNotEligible      = errors.New("account is not eligible to redeem a referral code")
 	ErrReferrerCapped   = errors.New("referral code owner reached the lifetime cap")
+	ErrUserErased       = errors.New("user is erased")
 )
 
 type Referral struct {

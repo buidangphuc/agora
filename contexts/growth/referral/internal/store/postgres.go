@@ -190,6 +190,9 @@ func (r *PostgresReferralRepo) PurgeProcessedEvents(ctx context.Context, before 
 
 func (r *PostgresReferralRepo) EraseUser(ctx context.Context, userID string) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
+		if err := rememberErasedUser(ctx, tx, r.tombstoneSecret, userID, time.Now()); err != nil {
+			return err
+		}
 		for _, q := range []string{
 			`UPDATE referral_rewards SET status = 'VOID' WHERE user_id = $1 AND status = 'PENDING'`,
 			`DELETE FROM referral_codes WHERE user_id = $1`,
