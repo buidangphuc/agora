@@ -15,8 +15,8 @@
 
 ## 4. search
 
-- [ ] 4.1 Red tests: colour and size from the options, classifier outage, unknown filter value, every value of a closed group
-- [ ] 4.2 Projection, write script and filter check
+- [x] 4.1 Red tests: colour and size from the options, classifier outage, unknown filter value, every value of a closed group
+- [x] 4.2 Projection, write script and filter check
 
 ## 5. ai
 

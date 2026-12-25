@@ -142,7 +142,7 @@ func TestListingEventTape(t *testing.T) {
 		},
 		{
 			name: "listing with enrichment down", typ: changed, msg: listingEvent(updated), embedErr: down, classifyErr: down,
-			want:      docHead + `,"vector_pending":true,"tags_pending":true` + docSkus + `}`,
+			want:      docHead + `,"vector_pending":true` + docSkus + `,"tags_pending":true}`,
 			wantEmbed: "Shoe  red", wantClassify: "{ Shoe  red  c1 [{v1 Red SKU 11 2}]}",
 		},
 		{

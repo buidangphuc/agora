@@ -2,19 +2,20 @@
 // gRPC (AIService.ClassifyTags). The
 // indexer calls it while projecting a listing event so the read-model carries
 // canonical SPU tags and per-variant (SKU) attributes (add-tag-classifier-filter-
-// enrichment). ai owns the taxonomy; the search service only stores what it returns
+// enrichment). Colour and size are not classified: they are variant options. ai owns the taxonomy; the search service only stores what it returns
 // and holds no taxonomy of its own (AGENTS.md rule 3: a call, never a shared DB).
 package taxonomy
 
 import (
 	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 
 	"google.golang.org/grpc"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 )
 
@@ -37,8 +38,8 @@ type Listing struct {
 
 // Classification is ready to be stored on the document.
 type Classification struct {
-	FacetTags []string
-	SKUs      []index.SkuDoc
+	FacetTags   []string
+	VariantTags map[string][]string
 }
 
 // Classifier classifies one listing. An error means "could not classify" (the
@@ -82,39 +83,29 @@ func (c *GRPCClassifier) Classify(ctx context.Context, l Listing) (Classificatio
 	return build(l, res), nil
 }
 
-// build maps the response to document fields, dropping malformed entries.
+// build maps the response to document fields, dropping malformed entries and
+// every tag of a group that sellers choose from the list of variant options.
 func build(l Listing, r *aiv1.ClassifyTagsResponse) Classification {
-	seen := map[string]bool{}
-	out := Classification{FacetTags: []string{}}
-	for _, t := range r.GetTags() {
-		if !index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) {
-			continue
-		}
-		k := index.AttrKey(t.GetFacetGroup(), t.GetSlug())
-		if !seen[k] {
-			seen[k] = true
-			out.FacetTags = append(out.FacetTags, k)
-		}
-	}
-	sort.Strings(out.FacetTags)
-
+	out := Classification{FacetTags: attrKeys(r.GetTags())}
 	if len(l.Variants) == 0 || len(r.GetSkus()) != len(l.Variants) {
 		return out
 	}
+	out.VariantTags = make(map[string][]string, len(l.Variants))
 	for i, v := range l.Variants {
-		attrs := []string{}
-		for _, t := range r.GetSkus()[i].GetTags() {
-			if index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) {
-				attrs = append(attrs, index.AttrKey(t.GetFacetGroup(), t.GetSlug()))
-			}
-		}
-		sort.Strings(attrs)
-		out.SKUs = append(out.SKUs, index.SkuDoc{
-			VariantID: v.ID, SkuCode: v.SkuCode, Name: v.Name, Price: v.Price,
-			Stock: v.Stock, InStock: v.Stock > 0, Attrs: attrs,
-		})
+		out.VariantTags[v.ID] = attrKeys(r.GetSkus()[i].GetTags())
 	}
 	return out
+}
+
+func attrKeys(tags []*aiv1.ClassifiedTag) []string {
+	out := []string{}
+	for _, t := range tags {
+		if index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) && !variantoptions.List().HasGroup(t.GetFacetGroup()) {
+			out = append(out, index.AttrKey(t.GetFacetGroup(), t.GetSlug()))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // MockClassifier is a deterministic test double.

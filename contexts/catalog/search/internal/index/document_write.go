@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/opensearch-project/opensearch-go/v2/opensearchapi"
+
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 )
 
 // statusDeleted marks a tombstone document (D5). It is never published, so the
@@ -28,8 +30,10 @@ const statusDeleted = "deleted"
 //     set-if-absent-or-earlier from params.created_at (a CREATED event's
 //     occurred_at, also when its base fields are stale) and otherwise carried
 //     forward; it is never written onto a tombstone. When the document carries
-//     tags_pending (the tag classifier failed), the stored facet_tags and skus
-//     are carried forward so an outage never wipes a listing's facets.
+//     tags_pending (the tag classifier failed), the stored facet_tags and, per
+//     variant, the stored attrs of every group outside params.option_groups are
+//     carried forward, so an outage never wipes a listing's facets. The option
+//     groups (colour, size) always come from params.doc.
 //   - kind 'upsert' on a tombstone: noop when the incoming version is 0 (no
 //     occurred_at) or not newer than the tombstone's; a newer one replaces it.
 //   - kind 'delete': writes {id, status: deleted, version, tombstoned_at} and
@@ -77,15 +81,21 @@ if (params.kind == 'delete') {
   if (!stale) {
     s.clear();
     s.putAll(params.doc);
-    if (Boolean.TRUE.equals(params.doc.get('tags_pending'))) {
-      if (oldFacetTags != null) { s.facet_tags = oldFacetTags; }
-      if (oldSkus != null) { s.skus = oldSkus; }
-    } else if (s.skus != null) {
+    boolean pending = Boolean.TRUE.equals(params.doc.get('tags_pending'));
+    if (pending && oldFacetTags != null) { s.facet_tags = oldFacetTags; }
+    if (s.skus != null) {
       for (k in s.skus) {
         k.stock_version = v;
         if (oldSkus == null) { continue; }
         for (o in oldSkus) {
-          if (k.variant_id.equals(o.variant_id) && o.stock_version != null && ((Number) o.stock_version).longValue() > v) {
+          if (!k.variant_id.equals(o.variant_id)) { continue; }
+          if (pending && o.attrs != null) {
+            if (k.attrs == null) { k.attrs = []; }
+            for (a in o.attrs) {
+              if (!params.option_groups.contains(a.substring(0, a.indexOf(':')))) { k.attrs.add(a); }
+            }
+          }
+          if (o.stock_version != null && ((Number) o.stock_version).longValue() > v) {
             k.stock = o.stock;
             k.is_in_stock = o.is_in_stock;
             k.stock_version = o.stock_version;
@@ -135,12 +145,21 @@ func (o *OpenSearchIndex) Upsert(ctx context.Context, doc ListingDoc) error {
 		createdAt = *doc.CreatedAt
 	}
 	return o.write(ctx, doc.ID, map[string]any{
-		"kind":       "upsert",
-		"version":    doc.Version,
-		"doc":        fields,
-		"stock":      stock,
-		"created_at": createdAt,
+		"kind":          "upsert",
+		"version":       doc.Version,
+		"doc":           fields,
+		"stock":         stock,
+		"created_at":    createdAt,
+		"option_groups": optionGroups(),
 	})
+}
+
+func optionGroups() []string {
+	groups := []string{}
+	for _, g := range variantoptions.List().Groups {
+		groups = append(groups, g.ID)
+	}
+	return groups
 }
 
 // Delete writes the tombstone for id through writeScript (D5): the delete
