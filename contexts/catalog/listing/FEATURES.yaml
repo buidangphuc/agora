@@ -5598,6 +5598,40 @@ features:
         - "contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go::TestVariantStockMaximum_Postgres"
     notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.stock-edits.a-restock-that-leaves-no-room-for-reserved-units-is-refused
+    title: "A restock that leaves no room for reserved units is refused"
+    persona: seller
+    priority: P1
+    summary: "A restock that leaves no room for reserved units is refused (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner of a listing or variant with stock 6 and 4 reserved units sends a delta of 2147483638, and then one of 2147483637"
+      - "Then the first call fails `INVALID_ARGUMENT` and changes nothing, the second succeeds, and the units that come back make the stock 2147483647"
+    tags: [seller, listing, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockLeavesRoomForTheUnitsThatCanComeBack_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-edits.a-restock-that-waits-for-a-reserve-counts-its-units
+    title: "A restock that waits for a reserve counts its units"
+    persona: seller
+    priority: P1
+    summary: "A restock that waits for a reserve counts its units (change limits-and-erased-labels)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a restock starts while a reservation of the same listing is not committed yet, and only its units make it too high"
+      - "Then the restock fails `INVALID_ARGUMENT` after the reservation commits, and the units can be released"
+    tags: [seller, listing, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockDuringAReserveCountsTheReservedUnits_Postgres"
+    notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"
     persona: seller

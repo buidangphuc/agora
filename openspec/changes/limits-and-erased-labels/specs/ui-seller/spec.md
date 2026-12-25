@@ -3,7 +3,7 @@
 ### Requirement: A typed dong amount is sent exactly or refused
 
 The listing price, the variant price, the combo price, the ad budget and the bid SHALL be whole numbers of dong that a
-JavaScript number holds exactly. The variant price SHALL be at most 1,000,000,000,000. The forms SHALL name the field of any
+JavaScript number holds exactly. The listing price and the variant price SHALL be at most 1,000,000,000,000. The forms SHALL name the field of any
 other amount, and `saveListingAction`, `createBundleAction` and `createAdCampaignAction` SHALL refuse it with a message before
 any call. No amount SHALL be cut or rounded. A variant without its own price SHALL be sent with 0, which means the price of the
 listing.
@@ -16,7 +16,7 @@ listing.
 
 #### Scenario: A whole amount is sent unchanged
 
-- **WHEN** a seller submits 500, 501, 29999 or 29990001 as any of these amounts, 1000000000000 as a variant price, or 9007199254740991 as any other of them
+- **WHEN** a seller submits 500, 501, 29999 or 29990001 as any of these amounts, 1000000000000 as a listing or variant price, or 9007199254740991 as any other of them
 - **THEN** the request holds exactly that amount
 - **VERIFIED BY**: `apps/seller/src/features/seller/amounts.property.test.ts` `%s is sent unchanged`
 
@@ -28,11 +28,23 @@ listing.
 
 ## ADDED Requirements
 
-### Requirement: The listing form names a variant over its limits
+### Requirement: The listing form names a value over its limits
 
-The listing form SHALL link a message to the field of a variant whose price is above 1,000,000,000,000, whose initial stock is
-not a whole number from 0 to 2,147,483,647, or whose stock after the typed change is above 2,147,483,647, and SHALL send no
-request. `saveListingAction` SHALL refuse such a price or initial stock before any call.
+The listing form SHALL link a message to the field of a listing or a variant whose price is above 1,000,000,000,000, whose
+initial stock is not a whole number from 0 to 2,147,483,647, or whose stock after the typed change is above 2,147,483,647, and
+SHALL send no request. `saveListingAction` SHALL refuse such a price or initial stock before any call.
+
+#### Scenario: The form names the listing price or stock over a maximum
+
+- **WHEN** a seller submits 1000000000001 as the listing price, 2147483648 as the initial stock, or a change of a saved listing that makes its stock 2147483648, and then the maximum
+- **THEN** the first submit shows "Giá tối đa là 1.000.000.000.000₫.", "Tồn kho tối đa là 2.147.483.647." or "Tồn kho sau điều chỉnh tối đa là 2.147.483.647." at the field and sends nothing, and the second submit is sent
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.limits.test.tsx` `names the %s over the maximum and sends the maximum`
+
+#### Scenario: The action refuses an initial stock outside the limits
+
+- **WHEN** `saveListingAction` gets a new listing with stock 2147483648 or 1.5, and then with 2147483647
+- **THEN** the first two return a message for the stock and call no service, and the last is sent unchanged
+- **VERIFIED BY**: `apps/seller/src/features/listing/listingLimits.test.ts` `the initial stock %s is refused before any call`, `apps/seller/src/features/listing/listingLimits.test.ts` `the highest initial stock is sent unchanged`
 
 #### Scenario: The form names the variant over a maximum
 

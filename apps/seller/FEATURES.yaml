@@ -679,7 +679,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller submits a whole amount up to 9007199254740991, or up to 1000000000000 as a variant price"
+      - "When a seller submits a whole amount up to 9007199254740991, or up to 1000000000000 as a listing or variant price"
       - "Then the request holds exactly that amount"
     tags: [ui-seller, unit]
     status: not-testable
@@ -708,6 +708,41 @@ features:
         - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the combo price and sends nothing"
         - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the ad budget and in the bid and sends nothing"
     notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: uisl.the-form-names-the-listing-price-or-stock-over-a-maximum
+    title: "The form names the listing price or stock over a maximum"
+    persona: seller
+    priority: P1
+    summary: "The form names the listing price or stock over a maximum (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller submits a listing price of 1000000000001, an initial stock of 2147483648 or a change that makes the stock 2147483648, and then the maximum"
+      - "Then the first submit shows a message at the field and sends nothing, and the second submit is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.limits.test.tsx::names the %s over the maximum and sends the maximum"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-action-refuses-an-initial-stock-outside-the-limits
+    title: "The action refuses an initial stock outside the limits"
+    persona: seller
+    priority: P1
+    summary: "The action refuses an initial stock outside the limits (change limits-and-erased-labels)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When `saveListingAction` gets a new listing with stock 2147483648 or 1.5, and then with 2147483647"
+      - "Then the first two return a message and call no service, and the last is sent unchanged"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/listingLimits.test.ts::the initial stock %s is refused before any call"
+        - "apps/seller/src/features/listing/listingLimits.test.ts::the highest initial stock is sent unchanged"
+    notes: "limits-and-erased-labels (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.the-form-names-the-variant-over-a-maximum
     title: "The form names the variant over a maximum"
