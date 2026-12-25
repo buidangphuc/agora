@@ -45,8 +45,8 @@ func TestMigrateUpBuildsV1Outbox(t *testing.T) {
 	}
 	ctx := t.Context()
 
-	if v := readVersion(t, pool); v.version != 3 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 3 and clean", v)
+	if v := readVersion(t, pool); v.version != 4 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 4 and clean", v)
 	}
 
 	type column struct {
@@ -120,7 +120,7 @@ func TestMigrateUpIsIdempotent(t *testing.T) {
 	if err := migrate.Up(t.Context(), dsn, fsys); err != nil {
 		t.Fatalf("second migrate up: %v", err)
 	}
-	if after := readVersion(t, pool); after != before || after.version != 3 {
+	if after := readVersion(t, pool); after != before || after.version != 4 {
 		t.Errorf("schema_migrations %+v -> %+v, want unchanged at 2", before, after)
 	}
 	var n int
@@ -185,6 +185,7 @@ func TestMigrationFilesAndDown(t *testing.T) {
 		"0001_init.down.sql", "0001_init.up.sql",
 		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
 		"0003_variant_options.down.sql", "0003_variant_options.up.sql",
+		"0004_offer_update_results.down.sql", "0004_offer_update_results.up.sql",
 	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
@@ -200,6 +201,7 @@ func TestMigrationFilesAndDown(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
+	runDown("0004_offer_update_results.down.sql")
 	runDown("0003_variant_options.down.sql")
 	if _, err := pool.Exec(t.Context(), `SELECT options FROM listing_variants`); err == nil {
 		t.Error("the column options remains after its down migration")

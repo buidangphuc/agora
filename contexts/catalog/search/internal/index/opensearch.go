@@ -113,7 +113,6 @@ type SearchResult struct {
 type Index interface {
 	EnsureIndex(ctx context.Context) error
 	Upsert(ctx context.Context, doc ListingDoc) error
-	PartialUpdate(ctx context.Context, id string, partialDoc map[string]interface{}) error
 	// UpdateStock applies a ListingStockChanged under the stock_version guard (D2);
 	// it never creates a document and is a no-op on a tombstone.
 	UpdateStock(ctx context.Context, id string, stock int32, version int64) error
