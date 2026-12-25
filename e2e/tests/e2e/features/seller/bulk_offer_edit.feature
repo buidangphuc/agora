@@ -1,4 +1,4 @@
-@seller @ui-seller
+@seller
 Feature: Price and stock of many products in one save
   The seller edits the product table and saves once. Every row has its own result. (spec ui-seller)
 
