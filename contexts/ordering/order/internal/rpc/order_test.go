@@ -669,7 +669,7 @@ func TestOrderHandler_CreateOrder_OwnListingRefused(t *testing.T) {
 	}
 }
 
-func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.FlashReleaseCursor, int) ([]store.Order, error) {
+func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
 	return nil, nil
 }
 
@@ -679,3 +679,9 @@ func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []
 	o, err := m.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, from, s.TrackingCode)
 	return o, s, err
 }
+
+func (*mockOrderServiceRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*mockOrderServiceRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }

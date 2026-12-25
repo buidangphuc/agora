@@ -100,13 +100,13 @@ var (
 var shopVoucherF = []wf{str("seller_id", 1), str("code", 2)}
 
 var previewReqF = []wf{
-	str("address_id", 1), str("item_ids", 2), rep("shop_vouchers", 3, shopVoucherT), str("platform_voucher_code", 4),
+	str("address_id", 1), str("item_ids", 2), rep("shop_vouchers", 3, shopVoucherT), str("platform_voucher_code", 4), i64("xu_amount", 5),
 }
 
 var groupQuoteF = []wf{
 	str("seller_id", 1), str("item_ids", 2), i64("items_subtotal", 3), i64("shipping_fee", 4),
 	boolean("is_free_shipping", 5), str("shop_voucher_code", 6), i64("shop_discount_amount", 7),
-	i64("platform_discount_amount", 8), i64("total_amount", 9), ts("estimated_delivery_at", 10),
+	i64("platform_discount_amount", 8), i64("total_amount", 9), ts("estimated_delivery_at", 10), i64("xu_amount", 11),
 }
 
 var voucherQuoteF = []wf{
@@ -118,11 +118,13 @@ var previewRespF = []wf{
 	rep("groups", 1, groupQuoteT), rep("vouchers", 2, voucherQuote), i64("items_subtotal", 3),
 	i64("shipping_fee", 4), i64("discount_amount", 5), i64("total_amount", 6),
 	boolean("shipping_quoted", 7), msg("shipping_address", 8, addressT),
+	boolean("xu_available", 9), i64("xu_balance", 10), i64("xu_usable", 11), i64("xu_amount", 12),
 }
 
 var createOrderF = []wf{
 	str("address_id", 1), str("item_ids", 2), enm("payment_method", 3, payMethodT), str("voucher_code", 4),
 	rep("shop_vouchers", 5, shopVoucherT), str("platform_voucher_code", 6), msg("confirmed_address", 7, addressT),
+	i64("xu_amount", 8), i64("expected_total_amount", 9),
 }
 
 var shippingRespF = []wf{
@@ -130,7 +132,7 @@ var shippingRespF = []wf{
 	i32("estimated_delivery_days", 4), ts("estimated_delivery_at", 5),
 }
 
-var orderQ11F = []wf{str("checkout_id", 25), str("platform_voucher_code", 26), i64("platform_discount_amount", 27)}
+var orderQ11F = []wf{str("checkout_id", 25), str("platform_voucher_code", 26), i64("platform_discount_amount", 27), i64("xu_amount", 28)}
 
 // Scenario: Checkout contract: PreviewCheckout exists on OrderService
 func TestCheckoutContract_PreviewCheckoutExistsOnOrderService(t *testing.T) {
@@ -140,7 +142,7 @@ func TestCheckoutContract_PreviewCheckoutExistsOnOrderService(t *testing.T) {
 	for _, m := range svc.Method {
 		got[m.Name] = m
 	}
-	names := append(append([]string{}, existingOrderRPCs...), "ConfirmReceipt", "HasCompletedOrder", "GetUserObligations")
+	names := append(append([]string{}, existingOrderRPCs...), "ConfirmReceipt", "HasCompletedOrder", "GetUserObligations", "ListSellerCodFlags", "ResolveSellerCodFlag")
 	for _, n := range names {
 		m, ok := got[n]
 		if !ok {

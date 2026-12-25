@@ -126,6 +126,9 @@ func TestQuoteCheckoutClampsGroupTotalAtZero(t *testing.T) {
 	if g.shippingFee != 35000 {
 		t.Errorf("Multishop checkout: Stacked discounts never make a negative total: fee=%d want 35000", g.shippingFee)
 	}
+	if g.platformDiscount != 35000 {
+		t.Errorf("Multishop checkout: Stacked discounts never make a negative total: platform share=%d want 35000", g.platformDiscount)
+	}
 	if g.totalAmount != 0 {
 		t.Errorf("Multishop checkout: Stacked discounts never make a negative total: group total=%d want 0", g.totalAmount)
 	}
@@ -194,11 +197,10 @@ func TestQuoteCheckoutTableTotalsInvariant(t *testing.T) {
 						t.Fatalf("groups=%d want %d", len(r.groups), len(subs))
 					}
 					var sumTotal, sumShare, sumItems, sumFee int64
+					capped := false
 					for i, g := range r.groups {
 						exp := g.itemsSubtotal + g.shippingFee - g.shopDiscount - g.platformDiscount
-						if exp < 0 {
-							exp = 0
-						}
+						capped = capped || g.totalAmount == 0
 						if g.totalAmount != exp || g.totalAmount < 0 {
 							t.Errorf("group %d total=%d want %d", i, g.totalAmount, exp)
 						}
@@ -210,7 +212,7 @@ func TestQuoteCheckoutTableTotalsInvariant(t *testing.T) {
 					if r.totalAmount != sumTotal {
 						t.Errorf("response total=%d sum of groups=%d", r.totalAmount, sumTotal)
 					}
-					if sumShare != d {
+					if sumShare > d || (sumShare < d && !capped) {
 						t.Errorf("platform shares sum=%d want %d", sumShare, d)
 					}
 					if r.itemsSubtotal != sumItems || r.itemsSubtotal != sel || r.shippingFee != sumFee {

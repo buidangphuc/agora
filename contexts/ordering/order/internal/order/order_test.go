@@ -491,8 +491,14 @@ func (m *mockOrderServiceRepo) ClearVoucherSettleState(context.Context, string, 
 	return false, nil
 }
 
-func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.FlashReleaseCursor, int) ([]store.Order, error) {
+func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
 	return nil, nil
 }
 
 func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
+
+func (*mockOrderServiceRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*mockOrderServiceRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }

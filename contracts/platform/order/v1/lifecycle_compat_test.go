@@ -283,7 +283,7 @@ var orderLifecycle = []wf{
 var orderPlacedF = []wf{
 	str("order_id", 1), str("buyer_id", 2), str("seller_id", 3),
 	enm("payment_method", 4, payMethodT), i64("total_amount", 5), str("currency", 6),
-	ts("placed_at", 7), ts("payment_due_at", 8), ts("ship_by", 9),
+	ts("placed_at", 7), ts("payment_due_at", 8), ts("ship_by", 9), i64("xu_amount", 10),
 }
 
 var orderReminderF = []wf{
@@ -890,7 +890,7 @@ func TestLifecycleContract_DerivationRulesAreDocumented(t *testing.T) {
 		{"Order", "ship_by", []string{"2 days"}},
 		{"Order", "return_window_ends_at", []string{"15 days"}},
 		{"Order", "auto_complete_at", []string{"7 days"}},
-		{"OrderReturn", "can_escalate", []string{"server-computed", "REJECTED", "SHIPPED"}},
+		{"OrderReturn", "can_escalate", []string{"server-computed", "REJECTED", "SHIPPED", "SETTLED_OUTSIDE", "APPROVED", "7 days", "3 days"}},
 	}
 	for _, c := range cases {
 		t.Run(c.msg+"."+c.field, func(t *testing.T) {

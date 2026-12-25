@@ -368,6 +368,7 @@ func TestMonetization_AdCampaignShape(t *testing.T) {
 	}
 	monShape(t, fd, "AdCampaign", monMerge(monPromoBaselineMessages["AdCampaign"], map[string]string{
 		"spent": "8 int64", "impressions": "9 int64", "clicks": "10 int64", "category_id": "11 string",
+		"unbilled_clicks": "12 int64",
 	}))
 }
 

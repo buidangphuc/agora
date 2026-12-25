@@ -20,7 +20,7 @@ func TestFlashReleaseIsOwedFromCancelUntilCleared(t *testing.T) {
 			second := mustMove(t, repo, b.ID, canc, pend)
 			mustMove(t, repo, paidOnly.ID, paid, pend)
 
-			owed := func(before time.Time, after store.FlashReleaseCursor, limit int) []string {
+			owed := func(before time.Time, after store.OwedReleaseCursor, limit int) []string {
 				t.Helper()
 				got, err := repo.ListFlashReleaseOwed(ctx, before, after, limit)
 				if err != nil {
@@ -33,13 +33,13 @@ func TestFlashReleaseIsOwedFromCancelUntilCleared(t *testing.T) {
 				return ids
 			}
 			later := time.Now().Add(time.Hour)
-			if ids := owed(first.UpdatedAt.Add(-time.Second), store.FlashReleaseCursor{}, 10); len(ids) != 0 {
+			if ids := owed(first.UpdatedAt.Add(-time.Second), store.OwedReleaseCursor{}, 10); len(ids) != 0 {
 				t.Fatalf("cancelled after the bound, want none: %v", ids)
 			}
-			if ids := owed(later, store.FlashReleaseCursor{}, 1); len(ids) != 1 || ids[0] != a.ID {
+			if ids := owed(later, store.OwedReleaseCursor{}, 1); len(ids) != 1 || ids[0] != a.ID {
 				t.Fatalf("first page = %v, want %s", ids, a.ID)
 			}
-			if ids := owed(later, store.FlashReleaseCursor{UpdatedAt: first.UpdatedAt, ID: a.ID}, 10); len(ids) != 1 || ids[0] != second.ID {
+			if ids := owed(later, store.OwedReleaseCursor{UpdatedAt: first.UpdatedAt, ID: a.ID}, 10); len(ids) != 1 || ids[0] != second.ID {
 				t.Fatalf("second page = %v, want %s", ids, b.ID)
 			}
 			for _, id := range []string{a.ID, b.ID} {
@@ -47,7 +47,7 @@ func TestFlashReleaseIsOwedFromCancelUntilCleared(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if ids := owed(later, store.FlashReleaseCursor{}, 10); len(ids) != 0 {
+			if ids := owed(later, store.OwedReleaseCursor{}, 10); len(ids) != 0 {
 				t.Fatalf("nothing is owed after clear: %v", ids)
 			}
 		})
@@ -75,7 +75,7 @@ func TestCancelMarksOwedByTheFlashHoldWrittenAtPlacement(t *testing.T) {
 			for _, id := range []string{held, regular, unknown} {
 				mustMove(t, f.orders, id, canc, pend)
 			}
-			owed, err := f.orders.ListFlashReleaseOwed(ctx, time.Now().Add(time.Hour), store.FlashReleaseCursor{}, 10)
+			owed, err := f.orders.ListFlashReleaseOwed(ctx, time.Now().Add(time.Hour), store.OwedReleaseCursor{}, 10)
 			if err != nil {
 				t.Fatal(err)
 			}

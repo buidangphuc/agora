@@ -143,6 +143,8 @@ message PreviewCheckoutRequest {
   repeated string item_ids = 2;
   repeated ShopVoucher shop_vouchers = 3;
   string platform_voucher_code = 4;
+  // Xu the buyer wants to use. The quote uses at most xu_usable; nothing is held.
+  int64 xu_amount = 5;
 }
 
 // Every amount is an integer VND.
@@ -156,11 +158,13 @@ message CheckoutGroupQuote {
   string shop_voucher_code = 6;
   int64 shop_discount_amount = 7;
   int64 platform_discount_amount = 8;
-  // total_amount = items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount,
-  // clamped at 0.
+  // The money still to pay: total_amount = items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount
+  // - xu_amount. A platform share above what the group costs is cut, so the total is clamped at 0.
   int64 total_amount = 9;
   // The estimate is unset when shipping_quoted is false.
   google.protobuf.Timestamp estimated_delivery_at = 10;
+  // This order's share of the xu.
+  int64 xu_amount = 11;
 }
 
 message VoucherQuote {
@@ -188,6 +192,13 @@ message PreviewCheckoutResponse {
   bool shipping_quoted = 7;
   // The buyer's own address, returned only to its owner; never stored and never logged.
   platform.identity.v1.Address shipping_address = 8;
+  // False when the balance cannot be read now: the quote is then without xu.
+  bool xu_available = 9;
+  int64 xu_balance = 10;
+  // The smaller of xu_balance and what the groups cost before xu.
+  int64 xu_usable = 11;
+  // Sum of the xu of the groups.
+  int64 xu_amount = 12;
 }
 
 service OrderService {
@@ -241,6 +252,73 @@ service OrderService {
   // `order.internal.read`; every other principal gets PERMISSION_DENIED,
   // enforced by the service itself. NOT routed at the gateway.
   rpc GetUserObligations(GetUserObligationsRequest) returns (GetUserObligationsResponse);
+  // ListSellerCodFlags lists the sellers with an unusual share of cash-on-delivery refunds
+  // settled outside the system, oldest flag first. Requires the scopes admin and order.admin.
+  // INVALID_ARGUMENT for status UNSPECIFIED or an unknown cursor.
+  rpc ListSellerCodFlags(ListSellerCodFlagsRequest) returns (ListSellerCodFlagsResponse);
+  // ResolveSellerCodFlag closes an OPEN flag; it does not touch the account of the seller.
+  // Requires the scopes admin and order.admin. Writes the audit action return.cod_flag_resolve
+  // first (UNAVAILABLE and no change when the audit store is down). INVALID_ARGUMENT for an
+  // outcome UNSPECIFIED or a note that is blank or over 500 characters, NOT_FOUND for an unknown
+  // flag, FAILED_PRECONDITION with reason COD_FLAG_NOT_OPEN for a closed one.
+  rpc ResolveSellerCodFlag(ResolveSellerCodFlagRequest) returns (ResolveSellerCodFlagResponse);
+}
+
+enum SellerCodFlagStatus {
+  SELLER_COD_FLAG_STATUS_UNSPECIFIED = 0;
+  SELLER_COD_FLAG_STATUS_OPEN = 1;
+  SELLER_COD_FLAG_STATUS_RESOLVED = 2;
+}
+
+enum SellerCodFlagOutcome {
+  SELLER_COD_FLAG_OUTCOME_UNSPECIFIED = 0;
+  SELLER_COD_FLAG_OUTCOME_DISMISSED = 1;
+  SELLER_COD_FLAG_OUTCOME_ACTIONED = 2;
+}
+
+message SettledReturn {
+  string return_id = 1;
+  string order_id = 2;
+  int64 refund_amount = 3;
+  google.protobuf.Timestamp settled_at = 4;
+}
+
+message SellerCodFlag {
+  string id = 1;
+  string seller_id = 2;
+  // Distinct orders with a return settled outside since window_start.
+  int32 settled_count = 3;
+  // Distinct cash-on-delivery orders completed since window_start, plus the settled ones not among them.
+  int32 delivered_count = 4;
+  google.protobuf.Timestamp window_start = 5;
+  SellerCodFlagStatus status = 6;
+  google.protobuf.Timestamp created_at = 7;
+  // resolved_at, outcome and note are set when the flag is RESOLVED.
+  google.protobuf.Timestamp resolved_at = 8;
+  SellerCodFlagOutcome outcome = 9;
+  string note = 10;
+  // The latest returns of the seller settled outside, newest first, at most 20.
+  repeated SettledReturn settled_returns = 11;
+}
+
+message ListSellerCodFlagsRequest {
+  SellerCodFlagStatus status = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message ListSellerCodFlagsResponse {
+  repeated SellerCodFlag flags = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message ResolveSellerCodFlagRequest {
+  string id = 1;
+  SellerCodFlagOutcome outcome = 2;
+  string note = 3;
+}
+
+message ResolveSellerCodFlagResponse {
+  SellerCodFlag flag = 1;
 }
 
 message GetUserObligationsRequest {
@@ -325,8 +403,10 @@ message OrderReturn {
   ReturnStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp updated_at = 9;
-  // server-computed at read: true when the return is REJECTED and the order is
-  // SHIPPED or still inside its return window; may be escalated again while true.
+  // server-computed at read; may be escalated again while true. True when the return is
+  // REJECTED and the order is SHIPPED or still inside its return window, or the rejection of a
+  // SHIPPED or COMPLETED order is less than 7 days old; when it is SETTLED_OUTSIDE for less than
+  // 7 days; and when it is APPROVED for 3 days or more and the order was never paid online.
   bool can_escalate = 10;
   google.protobuf.Timestamp auto_refund_at = 11;
 }
@@ -473,6 +553,7 @@ message Order {
   string buyer_id = 2;
   string seller_id = 3;
   OrderStatus status = 4;
+  // The money the buyer pays. The value of the order is total_amount + xu_amount.
   int64 total_amount = 5;
   string currency = 6;
   platform.identity.v1.Address shipping_address = 7;
@@ -483,7 +564,7 @@ message Order {
   int64 shipping_fee = 12;
   platform.payment.v1.PaymentMethod payment_method = 13;
   int64 items_subtotal = 14;
-  // Voucher discount applied at checkout; total_amount = items_subtotal + shipping_fee - discount_amount.
+  // Voucher discount applied at checkout; total_amount = items_subtotal + shipping_fee - discount_amount - xu_amount.
   int64 discount_amount = 15;
   // The shop voucher applied to this order; the platform voucher is platform_voucher_code.
   string voucher_code = 16;
@@ -507,6 +588,8 @@ message Order {
   string platform_voucher_code = 26;
   // This order's share of the platform voucher discount; part of discount_amount.
   int64 platform_discount_amount = 27;
+  // Xu used on this order, 1 xu for 1 dong; not part of discount_amount.
+  int64 xu_amount = 28;
 }
 
 message ListOrderReturnsRequest {
@@ -555,6 +638,14 @@ message CreateOrderRequest {
   // on their own cart and own addresses; the request carries no buyer id, and a seller or a
   // service principal gets PERMISSION_DENIED.
   platform.identity.v1.Address confirmed_address = 7;
+  // Xu to use, taken last and split over the orders in proportion to what each still costs,
+  // shipping fee included. More than the balance is FAILED_PRECONDITION with reason XU_SHORT, more
+  // than the orders cost is FAILED_PRECONDITION with reason XU_AMOUNT_CHANGED, a negative amount
+  // INVALID_ARGUMENT. It is never lowered silently, and nothing stays held on a failure.
+  int64 xu_amount = 8;
+  // The total the buyer was shown. A checkout with another total fails with FAILED_PRECONDITION
+  // and reason XU_AMOUNT_CHANGED.
+  optional int64 expected_total_amount = 9;
 }
 
 message CreateOrderResponse {
@@ -697,6 +788,18 @@ message ReturnRefunded {
   int64 cumulative_refunded_amount = 11;
 }
 
+// ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
+// the compare-and-set that moves a cash-on-delivery return from APPROVED to SETTLED_OUTSIDE. It
+// is the claim of the seller, not a refund: no money moves. The event id is stable per return.
+message ReturnSettledOutside {
+  string return_id = 1;
+  string order_id = 2;
+  string buyer_id = 3;
+  string seller_id = 4;
+  int64 refund_amount = 5;
+  google.protobuf.Timestamp settled_at = 6;
+}
+
 // OrderCancelled is emitted (via the outbox, to order.events) in the same
 // transaction as the compare-and-set that cancels an order, so only a cancel that
 // won the claim produces it (CancelOrder and ForceFailSaga). previous_status is
@@ -743,6 +846,8 @@ message OrderPlaced {
   google.protobuf.Timestamp payment_due_at = 8;
   // COD only: placed_at + 2 days; online-pay orders get ship_by on OrderPaidEvent.
   google.protobuf.Timestamp ship_by = 9;
+  // Xu used on the order; its value is total_amount + xu_amount.
+  int64 xu_amount = 10;
 }
 
 // OrderPaymentReminder is emitted once per order (via the outbox, to order.events)

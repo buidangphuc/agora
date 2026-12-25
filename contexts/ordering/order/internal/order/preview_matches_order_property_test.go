@@ -178,6 +178,9 @@ func TestPreviewShowsThePriceTheOrdersArePlacedAt(t *testing.T) {
 				o.DiscountAmount - o.PlatformDiscountAmount, o.PlatformDiscountAmount, o.TotalAmount,
 			})
 			total += o.TotalAmount
+			if o.ItemsSubtotal+o.ShippingFee-o.DiscountAmount != o.TotalAmount {
+				rt.Fatalf("the figures of the order do not add up: %+v", charged[len(charged)-1])
+			}
 		}
 		slices.SortFunc(charged, func(a, b pricedGroup) int { return strings.Compare(a.seller, b.seller) })
 		if !slices.Equal(shown, charged) {

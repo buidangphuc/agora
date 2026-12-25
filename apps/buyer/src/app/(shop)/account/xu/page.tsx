@@ -28,6 +28,8 @@ const LABEL: Record<ViewXuEntryKind, string> = {
   CHECK_IN: "Điểm danh hằng ngày",
   REFERRAL: "Thưởng giới thiệu bạn bè",
   EXPIRE: "Xu hết hạn",
+  SPEND: "Dùng xu cho đơn hàng",
+  RETURN: "Hoàn xu",
   OTHER: "Thay đổi khác",
 };
 

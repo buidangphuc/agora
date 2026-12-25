@@ -32,6 +32,9 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	if err := validateVouchers(req.GetVoucherCode(), req.GetPlatformVoucherCode(), req.GetShopVouchers(), true); err != nil {
 		return nil, h.fail(ctx, err)
 	}
+	if req.GetXuAmount() < 0 {
+		return nil, h.fail(ctx, errXuAmountNegative)
+	}
 
 	// Emergency kill-switch (authoritative enforcement point). Evaluate the
 	// `checkout-enabled` flag with default TRUE (fail-open): a Flipt outage must
@@ -69,7 +72,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	}
 	shippingAddr := toRepoAddress(picked)
 
-	orders, err := h.svc.CreateOrdersFromCart(ctx, principal.ID, shippingAddr, req.GetItemIds(), int32(req.GetPaymentMethod()), req.GetVoucherCode(), order.WithIdempotencyKey(idemKey), order.WithVouchers(req.GetShopVouchers(), req.GetPlatformVoucherCode()))
+	orders, err := h.svc.CreateOrdersFromCart(ctx, principal.ID, shippingAddr, req.GetItemIds(), int32(req.GetPaymentMethod()), req.GetVoucherCode(), order.WithIdempotencyKey(idemKey), order.WithVouchers(req.GetShopVouchers(), req.GetPlatformVoucherCode()), order.WithXu(req.GetXuAmount(), req.ExpectedTotalAmount))
 	if err != nil {
 		return nil, h.fail(ctx, err, voucherRefusal(err))
 	}
@@ -118,6 +121,9 @@ func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.Preview
 	if err := validateVouchers("", req.GetPlatformVoucherCode(), req.GetShopVouchers(), false); err != nil {
 		return nil, h.fail(ctx, err)
 	}
+	if req.GetXuAmount() < 0 {
+		return nil, h.fail(ctx, errXuAmountNegative)
+	}
 	if req.GetAddressId() != "" {
 		al, aerr := h.addrClient.ListAddresses(ctx, &identityv1.ListAddressesRequest{})
 		if aerr != nil || al == nil {
@@ -135,7 +141,7 @@ func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.Preview
 		}
 	}
 	resp, err := h.svc.PreviewCheckout(ctx, principal.ID, req.GetAddressId(), req.GetItemIds(),
-		order.WithVouchers(req.GetShopVouchers(), req.GetPlatformVoucherCode()))
+		order.WithVouchers(req.GetShopVouchers(), req.GetPlatformVoucherCode()), order.WithXu(req.GetXuAmount(), nil))
 	if err != nil {
 		return nil, h.fail(ctx, err, voucherRefusal(err))
 	}

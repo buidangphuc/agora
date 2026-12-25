@@ -1,12 +1,25 @@
 import React from "react";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
+import type { ViewOrderReturn } from "@/lib/gateway/orders";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+
+type ClaimedReturn = Pick<ViewOrderReturn, "id" | "status" | "autoRefundAt">;
+
+function isCashReturn(ret: ClaimedReturn): boolean {
+  return (
+    ret.status === ReturnStatus.SETTLED_OUTSIDE ||
+    (ret.status === ReturnStatus.APPROVED && ret.autoRefundAt === "")
+  );
+}
 
 export function OrderDisputeList({
   disputes,
+  returns = [],
   failed = false,
 }: {
   disputes: ViewDispute[];
+  returns?: ClaimedReturn[];
   failed?: boolean;
 }) {
   return (
@@ -30,6 +43,13 @@ export function OrderDisputeList({
               {d.rulingText !== "" && (
                 <p className="text-text-primary">{d.rulingText}</p>
               )}
+              {d.ruling === "BUYER_FAVOUR" &&
+                returns.some((r) => r.id === d.returnId && isCashReturn(r)) && (
+                  <p className="text-text-secondary">
+                    Agora không giữ tiền của đơn COD nên không thể hoàn thay
+                    người bán
+                  </p>
+                )}
               {d.resolution !== "" && (
                 <p className="text-text-secondary">{d.resolution}</p>
               )}

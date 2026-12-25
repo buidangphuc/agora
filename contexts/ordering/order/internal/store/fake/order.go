@@ -232,6 +232,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 			r.flashOwed[id] = true
 			o.FlashReleaseOwed = true
 		}
+		o.XuReleaseOwed = o.XuReleaseOwed || (o.XuAmount > 0 && priorPaidAt == nil)
 	}
 	if to == store.OrderStatusPaid {
 		paidAt := o.UpdatedAt
@@ -301,13 +302,30 @@ func (r *InMemoryOrderRepository) ClearVoucherSettleState(_ context.Context, id 
 	return true, nil
 }
 
-func (r *InMemoryOrderRepository) ListFlashReleaseOwed(_ context.Context, cancelledBefore time.Time, after store.FlashReleaseCursor, limit int) ([]store.Order, error) {
+func (r *InMemoryOrderRepository) ListFlashReleaseOwed(_ context.Context, cancelledBefore time.Time, after store.OwedReleaseCursor, limit int) ([]store.Order, error) {
+	return r.listOwed(func(o store.Order) bool { return r.flashOwed[o.ID] }, cancelledBefore, after, limit), nil
+}
+
+func (r *InMemoryOrderRepository) ListXuReleaseOwed(_ context.Context, cancelledBefore time.Time, after store.OwedReleaseCursor, limit int) ([]store.Order, error) {
+	return r.listOwed(func(o store.Order) bool { return o.XuReleaseOwed }, cancelledBefore, after, limit), nil
+}
+
+func (r *InMemoryOrderRepository) ClearXuReleaseOwed(_ context.Context, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if o, ok := r.orders[id]; ok {
+		o.XuReleaseOwed = false
+		r.orders[id] = o
+	}
+	return nil
+}
+
+func (r *InMemoryOrderRepository) listOwed(owes func(store.Order) bool, cancelledBefore time.Time, after store.OwedReleaseCursor, limit int) []store.Order {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var res []store.Order
-	for id := range r.flashOwed {
-		o := r.orders[id]
-		if o.UpdatedAt.After(cancelledBefore) || o.UpdatedAt.Before(after.UpdatedAt) || (o.UpdatedAt.Equal(after.UpdatedAt) && o.ID <= after.ID) {
+	for _, o := range r.orders {
+		if !owes(o) || o.UpdatedAt.After(cancelledBefore) || o.UpdatedAt.Before(after.UpdatedAt) || (o.UpdatedAt.Equal(after.UpdatedAt) && o.ID <= after.ID) {
 			continue
 		}
 		res = append(res, o)
@@ -321,7 +339,7 @@ func (r *InMemoryOrderRepository) ListFlashReleaseOwed(_ context.Context, cancel
 	if limit > 0 && len(res) > limit {
 		res = res[:limit]
 	}
-	return res, nil
+	return res
 }
 
 func (r *InMemoryOrderRepository) ClearFlashReleaseOwed(_ context.Context, id string) error {
