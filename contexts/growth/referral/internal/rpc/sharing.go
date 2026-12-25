@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
 	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
@@ -60,7 +61,11 @@ func creatorID(ctx context.Context) string {
 }
 
 func (h *SharingHandler) CreateShareLink(ctx context.Context, req *sharingv1.CreateShareLinkRequest) (*sharingv1.CreateShareLinkResponse, error) {
-	link, err := h.svc.CreateShareLink(ctx, creatorID(ctx), req.GetTargetType(), req.GetTargetId(), req.GetUtm())
+	target := enumtext.Of(req.GetTargetKind())
+	if target == "" && req.GetTargetKind() != sharingv1.ShareTargetType_SHARE_TARGET_TYPE_UNSPECIFIED {
+		return nil, h.fail(ctx, sharelink.ErrInvalidTargetType)
+	}
+	link, err := h.svc.CreateShareLink(ctx, creatorID(ctx), target, req.GetTargetId(), req.GetUtm())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -72,8 +77,9 @@ func (h *SharingHandler) ResolveShareLink(ctx context.Context, req *sharingv1.Re
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
+	kind, _ := enumtext.Parse[sharingv1.ShareTargetType](link.TargetType)
 	return &sharingv1.ResolveShareLinkResponse{
-		TargetType: link.TargetType,
+		TargetKind: kind,
 		TargetId:   link.TargetID,
 		Utm:        link.UTM,
 		OgMeta: &sharingv1.OgMeta{

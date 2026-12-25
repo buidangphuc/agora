@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -125,7 +126,11 @@ type ReferralRepository interface {
 }
 
 func NewCode() string {
-	return "REF" + uuid.NewString()[:8]
+	return NormalizeCode("REF" + uuid.NewString()[:8])
+}
+
+func NormalizeCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
 }
 
 func NewRewardID() string { return "rwd_" + uuid.NewString() }

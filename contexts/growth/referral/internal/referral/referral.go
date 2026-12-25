@@ -79,6 +79,7 @@ func (s *Service) Redeem(ctx context.Context, refereeID, code string) error {
 	if refereeID == "" {
 		return ErrEmptyUser
 	}
+	code = store.NormalizeCode(code)
 	if code == "" {
 		return ErrEmptyCode
 	}
