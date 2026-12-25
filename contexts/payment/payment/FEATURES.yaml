@@ -6927,6 +6927,22 @@ features:
         - "contexts/payment/payment/internal/payment/attempt_test.go::TestTheProviderNeedsASecretOnlyWithMockData"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.provider.a-failed-status-check-stops-nothing-else
+    title: "Provider payment: a failed status check stops nothing else"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout"
+    services: [payment]
+    acceptance:
+      - "When the provider fails to answer for one attempt that has expired and answers for another"
+      - "Then the other attempt is settled in the same sweep, the first stays open, and it is closed as EXPIRED once the provider answers"
+    tags: [payment-provider-flow]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestAFailedStatusCheckStopsNothingElse"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.provider-access.only-the-buyer-starts-a-payment
     title: "Provider payment access: only the buyer starts a payment"
     persona: buyer

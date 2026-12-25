@@ -5415,8 +5415,8 @@ features:
     entry_route: "/"
     services: [gateway]
     acceptance:
-      - "When a callback with secrets in the query, a header and the body is handled"
-      - "Then the log names `/api/payments/callback/{provider}` and contains none of the three values"
+      - "When a callback with secrets in the query, a header and the body is refused with 400"
+      - "Then the log names `/api/payments/callback/{provider}` and does not contain any of the three values"
     tags: [payment-provider-flow]
     status: not-testable
     tests:

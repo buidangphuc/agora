@@ -1,4 +1,4 @@
-# ADR-0024 — Payment provider port and callbacks
+# ADR-0025 — Payment provider port and callbacks
 
 **Status:** Accepted · **Date:** 2026-12-25 · **Amends:** ADR-0009
 

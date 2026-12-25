@@ -230,3 +230,43 @@ func TestARefusalAfterTheMoneyChangesNothing(t *testing.T) {
 		r.wantPayment("o1", store.PaymentStatusPaid, 1)
 	})
 }
+
+type silentProvider struct {
+	payment.Provider
+	silentFor string
+	paid      map[string]int64
+}
+
+func (p *silentProvider) Query(_ context.Context, a store.Attempt) ([]payment.ProviderResult, error) {
+	if a.ID == p.silentFor {
+		return nil, errors.New("timeout")
+	}
+	if amount := p.paid[a.ID]; amount > 0 {
+		return []payment.ProviderResult{{AttemptID: a.ID, ProviderTxnID: "T-" + a.ID, Amount: amount, Paid: true}}, nil
+	}
+	return nil, nil
+}
+
+func TestAFailedStatusCheckStopsNothingElse(t *testing.T) {
+	r := memoryAttemptRig(t)
+	p := &silentProvider{Provider: fixtureProvider(), paid: map[string]int64{}}
+	r.svc = newSvc(r.payments, nil, r.orders, nil, withAttempts(r.attempts), withOptions(payment.WithProvider(p), payment.WithClock(r.clock.Now)))
+	r.order("silent", 1000)
+	r.order("answered", 1000)
+	silent, answered := r.start("silent"), r.start("answered")
+	p.silentFor, p.paid[answered.ID] = silent.ID, 1000
+	r.clock.add(31 * time.Minute)
+	if err := r.svc.SweepPayments(context.Background()); err == nil {
+		t.Fatal("the failed check was not reported")
+	}
+	r.wantPayment("answered", store.PaymentStatusPaid, 1)
+	if a, err := r.attempts.GetAttempt(context.Background(), silent.ID); err != nil || a.Status != store.AttemptStarted {
+		t.Fatalf("%+v, %v, want the attempt without an answer still open", a, err)
+	}
+	p.silentFor = ""
+	r.clock.add(6 * time.Minute)
+	r.sweep()
+	if a, err := r.attempts.GetAttempt(context.Background(), silent.ID); err != nil || a.Status != store.AttemptExpired {
+		t.Fatalf("%+v, %v, want EXPIRED after the last answer", a, err)
+	}
+}

@@ -72,7 +72,7 @@ the own transaction. The
 
 ### Payment through a provider
 
-ADR-0024. `internal/payment/provider.go` is the port (`Start`, `VerifyCallback`, `Ack`, `Query`), `mock_provider.go` the only adapter,
+ADR-0025. `internal/payment/provider.go` is the port (`Start`, `VerifyCallback`, `Ack`, `Query`), `mock_provider.go` the only adapter,
 `attempt.go` and `callback.go` the flow, `internal/store/attempt.go` and `receipt.go` the storage.
 
 1. `StartPayment` reads every order, opens one PENDING payment per order and one attempt over them. It ends after 15 minutes or at the first
@@ -381,7 +381,7 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (389 features: 26 `automated`, 363 `not-testable`), including
+- Feature manifest: `FEATURES.yaml` (390 features: 26 `automated`, 364 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `e2e`.
 - Verify e2e coverage with `make -C e2e features-check`, and for an OpenSpec change with

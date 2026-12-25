@@ -15,7 +15,7 @@ rewriting the settlement. A checkout with two shops also needs two payments toda
 - A sweep finishes receipts that could not be applied and asks the provider about attempts without a callback.
 - The gateway takes provider requests at `/api/payments/callback/{provider}`, with its own rate limit and a log line without content.
 - `ProcessMockPayment` keeps its shape and runs through one attempt and one signed callback.
-- ADR-0024 records the port and the callback rules.
+- ADR-0025 records the port and the callback rules.
 
 ## Capabilities
 

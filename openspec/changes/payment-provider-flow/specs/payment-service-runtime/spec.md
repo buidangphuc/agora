@@ -87,6 +87,11 @@ A sweep SHALL ask the provider about every open attempt after `PAYMENT_CHECK_AFT
 - **THEN** the payment is PENDING after 4 minutes and PAID after the check that follows 5 minutes
 - **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestALostCallbackIsFoundByTheStatusCheck`; `e2e/tests/e2e/features/payment/provider_payment.feature` `Provider payment: a lost callback is found by the status check`
 
+#### Scenario: Provider payment: a failed status check stops nothing else
+- **WHEN** the provider fails to answer for one attempt that has expired and answers for another
+- **THEN** the other attempt is settled in the same sweep, the first stays open, and it is closed as EXPIRED once the provider answers
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestAFailedStatusCheckStopsNothingElse`
+
 ### Requirement: Every provider adapter keeps one contract
 
 An adapter SHALL start the same attempt twice with the same result, SHALL refuse a callback without a valid signature, and SHALL answer 200 only for a stored payment. Without an adapter every call SHALL be refused. The mock adapter SHALL sign every field of its callback with HMAC-SHA256 under `MOCK_PROVIDER_SECRET`. The service SHALL refuse to start when `MOCK_DATA` names `payment-provider` and the secret has fewer than 16 characters.

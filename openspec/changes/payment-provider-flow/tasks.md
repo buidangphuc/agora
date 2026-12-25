@@ -21,6 +21,6 @@
 
 ## 5. Verification
 
-- [x] 5.1 ADR-0024, READMEs of `payment` and `gateway`, compose and the e2e overlay
+- [x] 5.1 ADR-0025, READMEs of `payment` and `gateway`, compose and the e2e overlay
 - [x] 5.2 `openspec validate --strict`; gate jobs `specs features repo proto tdd`
 - [ ] 5.3 e2e run of `payment/provider_payment.feature` and the payment features, once with the other lanes
