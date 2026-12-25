@@ -75,6 +75,10 @@ def _slot(world: World):
 
 
 def _click_slot(world: World) -> None:
+    for _ in range(3):
+        if _slot(world).count():
+            break
+        world.page.reload(wait_until="load")
     link = _slot(world).locator('a[href^="/listing/"]').first
     expect(link).to_be_visible(timeout=timeouts.DEFAULT)
     link.click()
