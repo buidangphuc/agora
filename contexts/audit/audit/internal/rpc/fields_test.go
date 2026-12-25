@@ -15,7 +15,7 @@ func TestAuditFieldsSurviveWriteAndQueryUnchanged(t *testing.T) {
 			ActorId: "buyer-3", Action: "order.force_fail", TargetType: "order", TargetId: "o-1",
 			Metadata: map[string]string{"fail_step": "payment", "reason": `Lý do "A"`},
 		},
-		"target id that looks like a type": {ActorId: "adm-1", Action: "listing.hide", TargetType: "listing", TargetId: "order"},
+		"target id that looks like a type": {ActorId: "adm-1", Action: "listing.moderate", TargetType: "listing", TargetId: "order"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, _ := newHandler(t)
