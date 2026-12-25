@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from recsys.config import Settings
+from recsys.erased import ErasedUsers
 from recsys.nearline.wire import DecodeError, _fields
 
 log = logging.getLogger("recsys.erasure")
@@ -75,6 +76,7 @@ class ErasureConsumer:
         self.settings = settings
         self.idle_exit_seconds = idle_exit_seconds
         self._clock = clock
+        self.erased = ErasedUsers(settings)
         self.stats = Stats()
 
     def _patterns(self, uid: str) -> list[str]:
@@ -136,6 +138,7 @@ class ErasureConsumer:
         if not uid:
             self._poison(value, "UserErased without a user id", key)
             return
+        self.erased.remember(self.redis, uid)
         keys = self._delete_redis(uid)
         collections = self._delete_qdrant(uid)
         self.stats.erased += 1

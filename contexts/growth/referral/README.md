@@ -54,6 +54,11 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 | `identity.events` | `platform.identity.v1.UserErased` | Own group `referral.erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
 | `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
 
+The erasure also remembers the user in `referral_erased_users`, in the same transaction and under a lock per user that
+`UserRegistered` and `OrderCompleted` share. A `UserRegistered` or `OrderCompleted` of a remembered user stores and publishes nothing, so its
+referrer gets no reward: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
+A `ReturnRequested` is still applied, because it only voids the referrer's reward.
+
 Produced through the `referral_outbox_events` outbox relayer on `referral.events`, keyed by referee id,
 with a stable event id:
 
@@ -68,7 +73,7 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), one initial migration, `internal/store/migrations/0001_init.up.sql`. A database migrated by the files before the merge must be recreated.
+Database `referral_db` (role `referral_svc`), two migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`. A database migrated by the files before the merge must be recreated.
 
 | Table | Purpose |
 |---|---|
@@ -78,6 +83,7 @@ Database `referral_db` (role `referral_svc`), one initial migration, `internal/s
 | `referral_accounts` | `user_id` PK, `registered_at` from `UserRegistered`. |
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
+| `referral_erased_users` | Erased users: `user_hmac` PK (hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged. |
 | `referral_outbox_events` | Outbox rows published to `referral.events`. |
 | `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
@@ -92,6 +98,7 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 |---|---|---|
 | `REFERRAL_ERASURE_CONSUMER_GROUP` | `referral.erasure` | `UserErased` consumer group on `identity.events`. |
 | `REFERRAL_ERASURE_DLQ_TOPIC` | `identity.events.referral.dlq` | Dead-letter topic of the erasure consumer. |
+| `ERASURE_TOMBSTONE_SECRET` | local value for local/test | Required when ENV is staging or prod, never empty. Key of the HMAC under which erased users are remembered (`referral_erased_users`). After a change the users erased before are no longer recognised. |
 | `ENV` | none | Required: `local`, `test`, `staging` or `prod`. |
 | `LOG_LEVEL` | `info` | Log level. |
 | `LOG_JSON` | `true` | JSON logs. |

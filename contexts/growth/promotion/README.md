@@ -111,6 +111,10 @@ and the voucher API has no erasure RPC.
 |---|---|---|---|
 | `identity.events` | `platform.identity.v1.UserErased` | `promotion.erasure` / `identity.events.promotion.dlq` | In one transaction: sets `active = false` and `deactivated_at` (first value kept) on every voucher whose `owner_user_id` is the user, deletes the user's `new_user_voucher_state` row, ends the user's seller subscription (plan FREE, status `cancelled`, `auto_renew` false, no pending plan; no refund, so the renewal sweep never charges it again) and sets every ACTIVE, PAUSED or PAUSED_BUDGET ad campaign of the user to ENDED (counters kept, unspent budget dropped). Reservations, shop vouchers and other users' rows are untouched; redelivery and a user without data are no-ops; a malformed event (undecodable, bad payload, empty `user_id`) goes to the DLQ. |
 
+The erasure also remembers the user in `promotion_erased_users`, in the same transaction and under a lock per user that
+`UserRegistered` and the referral verdicts share. A `UserRegistered`, `ReferralAttributed` or `ReferralRejected` of a remembered user stores nothing
+and issues no voucher: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
+
 | Topic | Type (`EventEnvelope.type`) | Key | Emitted when |
 |---|---|---|---|
 | `promotion.events` (`PROMOTION_EVENTS_TOPIC`) | `platform.promotion.v1.VoucherChanged` | voucher id | `CreateVoucher` succeeds |
@@ -122,8 +126,8 @@ by the SDK outbox relay, so a Kafka outage delays publication but never fails th
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001_initial`, in
-`internal/store/migrations/` (golang-migrate, `.up.sql`/`.down.sql`) creates the whole schema:
+Own database `promotion_db` (user `promotion_svc`). Two migrations in `internal/store/migrations/`
+(golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`:
 
 | Table | Notes |
 |---|---|
@@ -138,6 +142,7 @@ Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001
 | `ad_campaigns` | `spent`, `impressions`, `clicks`, `category_id`; indexes for bid order and serving |
 | `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at` (30 minutes after issue), `clicked_at`; the verdict sweeper purges rows older than 30 days |
 | `promotion_processed_events` | consumer dedupe ledger |
+| `promotion_erased_users` | erased users: `user_hmac` (primary key, hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged |
 | `promotion_outbox` | transactional event outbox used by the relay (SDK shape) |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
@@ -188,6 +193,7 @@ Startup fails when a required key is missing or invalid.
 | `NEW_USER_VOUCHER_TTL` | `336h` | validity of an issued new-user voucher, must be > 0 |
 | `NEW_USER_VERDICT_TIMEOUT` | `30m` | wait for a referral verdict before issuing the welcome voucher |
 | `NEW_USER_VERDICT_SWEEP_INTERVAL` | `1m` | sweeper period |
+| `ERASURE_TOMBSTONE_SECRET` | local value for local/test | Required when ENV is staging or prod, never empty. Key of the HMAC under which erased users are remembered (`promotion_erased_users`). After a change the users erased before are no longer recognised. |
 | `VOUCHER_RESERVATION_TTL` | `15m` | lifetime of an unbound reserved hold for quota and per-user counting; an order-bound hold does not expire |
 
 The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, it makes

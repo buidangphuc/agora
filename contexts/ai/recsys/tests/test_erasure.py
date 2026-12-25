@@ -132,6 +132,7 @@ class Redis:
 
     def __init__(self, keys=(), fail=False):
         self.store = {k: "v" for k in keys}
+        self.sets: dict[str, set] = {}
         self.fail = fail
         self.deleted = 0
 
@@ -152,6 +153,10 @@ class Redis:
                 n += 1
         self.deleted += n
         return n
+
+    def sadd(self, key, *members):
+        self._check()
+        self.sets.setdefault(key, set()).update(members)
 
     def unlink(self, *keys):
         return self.delete(*keys)

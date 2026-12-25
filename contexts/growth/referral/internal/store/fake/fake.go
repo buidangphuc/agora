@@ -21,6 +21,7 @@ type InMemoryReferralRepo struct {
 	codeByUser map[string]string
 	userByCode map[string]string
 	accounts   map[string]time.Time
+	erased     map[string]bool
 	buyers     map[string]time.Time
 	processed  map[string]time.Time
 	referrals  map[string]*store.Referral
@@ -33,6 +34,7 @@ func NewInMemoryReferralRepo() *InMemoryReferralRepo {
 		codeByUser: make(map[string]string),
 		userByCode: make(map[string]string),
 		accounts:   make(map[string]time.Time),
+		erased:     make(map[string]bool),
 		buyers:     make(map[string]time.Time),
 		processed:  make(map[string]time.Time),
 		referrals:  make(map[string]*store.Referral),
@@ -209,6 +211,9 @@ func (r *InMemoryReferralRepo) GetRewardByOrder(_ context.Context, orderID strin
 func (r *InMemoryReferralRepo) ApplyUserRegistered(_ context.Context, in store.UserRegisteredInput) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.erased[in.UserID] {
+		return store.ErrUserErased
+	}
 	if !r.markProcessed(in.EventID, in.At) {
 		return nil
 	}
@@ -273,6 +278,9 @@ func (r *InMemoryReferralRepo) Redeem(_ context.Context, in store.RedeemInput) e
 func (r *InMemoryReferralRepo) ApplyOrderCompleted(_ context.Context, in store.OrderCompletedInput) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.erased[in.BuyerID] {
+		return store.ErrUserErased
+	}
 	if !r.markProcessed(in.EventID, in.At) {
 		return nil
 	}
@@ -405,6 +413,7 @@ func cloneReward(rw *store.Reward) store.Reward {
 func (r *InMemoryReferralRepo) EraseUser(_ context.Context, userID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.erased[userID] = true
 	for _, rw := range r.rewards {
 		if rw.ReferrerID == userID && rw.Status == store.RewardPending {
 			rw.Status = store.RewardVoid

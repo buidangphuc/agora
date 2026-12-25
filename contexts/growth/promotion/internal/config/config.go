@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"time"
 
@@ -112,6 +113,24 @@ func (e Events) Validate() error {
 	return nil
 }
 
+type Erasure struct {
+	TombstoneSecret string `env:"ERASURE_TOMBSTONE_SECRET"`
+}
+
+func (e *Erasure) ResolveFor(rt sdkconfig.Runtime) error {
+	if strings.TrimSpace(e.TombstoneSecret) != "" {
+		return nil
+	}
+	if rt.IsStrict() {
+		return errors.New("ERASURE_TOMBSTONE_SECRET is required when ENV is staging or prod")
+	}
+	if _, set := os.LookupEnv("ERASURE_TOMBSTONE_SECRET"); set {
+		return errors.New("ERASURE_TOMBSTONE_SECRET must not be empty")
+	}
+	e.TombstoneSecret = "local-dev-erasure-tombstone-secret"
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -125,6 +144,7 @@ type Settings struct {
 	Ads      Ads
 	Events   Events
 	NewUser  NewUser
+	Erasure  Erasure
 
 	Subscription Subscription
 }
