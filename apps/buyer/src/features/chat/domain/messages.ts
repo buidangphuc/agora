@@ -11,12 +11,17 @@ export function mergeNewestPage(
 ): ThreadMessagesPage {
   if (newest.messages.length === 0) return loaded;
   const ids = new Set(newest.messages.map((m) => m.id));
-  const firstShared = loaded.messages.findIndex((m) => ids.has(m.id));
-  if (firstShared < 0) return newest;
+  const unsynced = loaded.messages.filter((m) => m.unsynced && !ids.has(m.id));
+  const synced = loaded.messages.filter((m) => !unsynced.includes(m));
+  const firstShared = synced.findIndex((m) => ids.has(m.id));
+  if (firstShared < 0) {
+    return { ...newest, messages: [...newest.messages, ...unsynced] };
+  }
 
   const messages = [
-    ...loaded.messages.slice(0, firstShared),
+    ...synced.slice(0, firstShared),
     ...newest.messages,
+    ...unsynced,
   ];
   const olderCursor =
     firstShared === 0 ? newest.olderCursor : loaded.olderCursor;
@@ -25,9 +30,29 @@ export function mergeNewestPage(
     messages.length === loaded.messages.length &&
     messages.every((m, i) => {
       const before = loaded.messages[i];
-      return m.id === before?.id && m.content === before.content;
+      return (
+        m.id === before?.id &&
+        m.content === before.content &&
+        m.unsynced === before.unsynced
+      );
     });
   return unchanged ? loaded : { messages, olderCursor };
+}
+
+export function settleSentMessage(
+  loaded: ThreadMessagesPage,
+  temporaryId: string,
+  serverId: string | undefined,
+): ThreadMessagesPage {
+  const drop = !serverId || loaded.messages.some((m) => m.id === serverId);
+  return {
+    ...loaded,
+    messages: drop
+      ? loaded.messages.filter((m) => m.id !== temporaryId)
+      : loaded.messages.map((m) =>
+          m.id === temporaryId ? { ...m, id: serverId } : m,
+        ),
+  };
 }
 
 export function addOlderPage(

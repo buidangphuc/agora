@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ThreadMessagesPage } from "@/lib/gateway/chat";
 import { fetchThreadMessagesAction } from "./actions";
 import { startLiveThread } from "./liveThread";
 
@@ -47,7 +48,7 @@ function setTab(state: "hidden" | "visible") {
 }
 
 let stop: () => void;
-let onPage: ReturnType<typeof vi.fn>;
+let onPage: ReturnType<typeof vi.fn<(page: ThreadMessagesPage) => void>>;
 
 function start(threadId = "t1") {
   onPage = vi.fn();
