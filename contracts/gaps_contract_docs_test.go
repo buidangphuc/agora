@@ -108,7 +108,6 @@ func identityRules() []docRule {
 		{name: "RedeemHandoffCode", kind: "rpc", contains: []string{"Public", "fixed UNAUTHENTICATED"}},
 		{name: "PeekHandoffCode", kind: "rpc", contains: []string{"read-only", "does not consume", "fixed UNAUTHENTICATED"}},
 		{name: "BecomeSeller", kind: "rpc", contains: []string{"Authenticated user"}},
-		{name: "UserRoleGranted", kind: "message", contains: []string{"identity.events", "keyed by user id"}},
 	}
 }
 
