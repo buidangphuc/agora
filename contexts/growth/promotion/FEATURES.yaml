@@ -8484,9 +8484,9 @@ features:
     entry_route: /
     services: [promotion]
     acceptance:
-      - "Given user W owns an active voucher and has a state row, and a shop voucher with `seller_id` U's id and no `owner_user_id` exists"
+      - "Given user W owns an active voucher and has a state row, and W's shop has a voucher"
       - "When a `UserErased` event for U is consumed"
-      - "Then W's voucher and state row are unchanged and the shop voucher is unchanged"
+      - "Then W's voucher, state row and shop voucher are unchanged"
     tags: [promotion, user-erasure, unit]
     status: not-testable
     notes: "VERIFIED BY contexts/growth/promotion/internal/store TestEraseUser. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
@@ -9709,6 +9709,23 @@ features:
     tests:
       integration:
         - "contexts/growth/promotion/internal/store/error_text_test.go::TestAFailedLookUpNamesNoUserAndNoVoucherCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-25-the-shop-vouchers-and-flash-sales-end
+    title: "PRO-25 The shop vouchers and flash sales of an erased seller end"
+    persona: buyer
+    priority: P1
+    summary: "PRO-25 The shop vouchers and flash sales of an erased seller end (change promotion-privacy-fixes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a seller with a shop voucher that a buyer saved, a running and a planned flash sale is erased"
+      - "Then the voucher is not active and not in the list of the buyer, both flash sales are cancelled, and those of another seller are unchanged"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/erasure_shop_test.go::TestEraseUserEndsTheShopVouchersAndFlashSales"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-reservation-integrity.commit-racing-release-has-one-winner

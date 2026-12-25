@@ -2,8 +2,11 @@
 
 The privacy review of `promotion` (P1-41, `design.md`) found that a failed look-up writes personal data to the log. The error of `GetActiveSubscriptionBySeller` holds the raw seller id and that of `GetByCode` the voucher code, which can be a personal one. The RPC layer logs the text of such an error, also when a client only cancels its request.
 
+It also found that the shop vouchers and flash sales of an erased seller stay active. A buyer who saved such a voucher still sees it, with the raw seller id, for a shop that is gone. The owner decided on 2026-12-25 to end them, which changes PRO-2.
+
 ## What Changes
 
+- The erasure of a seller deactivates the shop vouchers and cancels the flash sales that have not ended.
 - Both errors no longer hold the value that was looked up.
 
 ## Capabilities
@@ -16,11 +19,13 @@ none
 
 ## Impact
 
-`promotion`: two error texts. No migration, contract or setting.
+`promotion`: two statements in the erasure and two error texts. No migration, contract or setting.
 
 ## Non-goals
 
-- The shop vouchers and flash sales of an erased seller (finding P2): the owner decides.
+- The seller id in the ended rows: question DL-5. A call that knows the code of an ended voucher still gets it.
+- Holds taken before the erasure: they are committed or released as before.
+- Sellers erased before this change.
 - The questions for the DPO in `design.md`.
 - Log lines written before this change.
 

@@ -70,7 +70,8 @@ func everything(t *testing.T, pool *pgxpool.Pool) string {
 		UNION ALL SELECT row_to_json(s)::text FROM new_user_voucher_state s
 		UNION ALL SELECT row_to_json(r)::text FROM voucher_reservations r
 		UNION ALL SELECT row_to_json(b)::text FROM seller_subscriptions b
-		UNION ALL SELECT row_to_json(c)::text FROM ad_campaigns c`)
+		UNION ALL SELECT row_to_json(c)::text FROM ad_campaigns c
+		UNION ALL SELECT row_to_json(f)::text FROM flash_sale_campaigns f`)
 }
 
 type seeded struct {
@@ -88,6 +89,7 @@ func seedErasure(t *testing.T) seeded {
 	seedErasureVoucher(t, pool, "v-w", "NU-W", store.VoucherKindNewUser, "W", "")
 	seedErasureState(t, pool, "W")
 	seedErasureVoucher(t, pool, "v-shop", "SHOP-U", store.VoucherKindStandard, "", "U")
+	seedErasureVoucher(t, pool, "v-shop-w", "SHOP-W", store.VoucherKindStandard, "", "W")
 	seedErasureSubscription(t, pool, "sub-u", "U", "plan_pro", store.SubscriptionStatusActive, true, "")
 	seedErasureCampaign(t, pool, "c-u", "U", store.AdCampaignStatusActive, 0, 0)
 	return seeded{pool: pool, repo: store.NewPostgresErasureRepository(pool)}
@@ -107,7 +109,7 @@ func TestEraseUser(t *testing.T) {
 	// PRO-1, PRO-2, PRO-4
 	s := seedErasure(t)
 	reservationsBefore := reservationRows(t, s.pool)
-	othersBefore := voucherRows(t, s.pool, "v-w", "v-shop") + stateRows(t, s.pool, "W")
+	othersBefore := voucherRows(t, s.pool, "v-w", "v-shop-w") + stateRows(t, s.pool, "W")
 
 	if err := s.repo.EraseUser(t.Context(), "U", erasedAt); err != nil {
 		t.Fatalf("EraseUser: %v", err)
@@ -126,7 +128,7 @@ func TestEraseUser(t *testing.T) {
 	if n := erasureCount(t, s.pool, `SELECT count(*) FROM voucher_reservations WHERE buyer_id = 'U' AND status = 'committed' AND discount_amount IN (20000, 30000)`); n != 2 {
 		t.Errorf("PRO-1 committed reservations with buyer and amount = %d, want 2", n)
 	}
-	if got := voucherRows(t, s.pool, "v-w", "v-shop") + stateRows(t, s.pool, "W"); got != othersBefore {
+	if got := voucherRows(t, s.pool, "v-w", "v-shop-w") + stateRows(t, s.pool, "W"); got != othersBefore {
 		t.Errorf("PRO-2 other vouchers or state changed:\nbefore %s\nafter  %s", othersBefore, got)
 	}
 
