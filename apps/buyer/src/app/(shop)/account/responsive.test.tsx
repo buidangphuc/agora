@@ -1,10 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  AlertType,
-  DigestFrequency,
-} from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 
 // jsdom has no layout engine, so this checks the responsive contract of the
 // markup (class structure) for every account route. Measured layout at 375px
@@ -84,7 +81,6 @@ vi.mock("@/lib/gateway/notification", () => ({
   ]),
   getNotificationPrefs: vi.fn(async () => ({
     typeEnabled: {},
-    digestFreq: DigestFrequency.OFF,
   })),
 }));
 vi.mock("@/features/address/actions", () => ({}));
