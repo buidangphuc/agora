@@ -132,14 +132,14 @@ def exported_count(prefix: str = IMPRESSION_PREFIX) -> int:
 
 
 def wait_exported(expected: int, timeout_s: float = 480.0, prefix: str = IMPRESSION_PREFIX) -> None:
-    """The analytics worker exports its Parquet every 300 s; the featurestore reads that file."""
+    """The analytics worker exports its Parquet every 15 s in an env; the featurestore reads that file."""
     deadline = time.monotonic() + timeout_s
     seen = 0
     while time.monotonic() < deadline:
         seen = exported_count(prefix)
         if seen >= expected:
             return
-        time.sleep(15)
+        time.sleep(5)
     raise AssertionError(f"only {seen} of {expected} seeded events reached the Parquet export")
 
 
