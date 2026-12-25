@@ -1736,7 +1736,7 @@ reservation.status U1 4
 stock.release U3
 reservation.status U3 4
 saga.status U4 3
-=> orders=0 err=voucher rejected: voucher belongs to another shop | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=voucher rejected: wrong_seller | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 == refused vouchers
 cart.get
 listing.get lst_b
