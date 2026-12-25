@@ -25,6 +25,7 @@ var errTable = mustTable(
 	grpcx.Rule{Target: store.ErrTokenNotFound, Code: codes.NotFound, Message: "reset token not found"},
 	grpcx.Rule{Target: store.ErrAddressNotFound, Code: codes.NotFound, Message: "address not found"},
 	grpcx.Rule{Target: store.ErrSessionNotFound, Code: codes.NotFound, Message: "session not found"},
+	grpcx.Rule{Target: identity.ErrErasedTarget, Code: codes.FailedPrecondition, Message: "status change not allowed", Domain: "identity.platform", Reason: "USER_ERASED"},
 	grpcx.Rule{Target: identity.ErrStatusPrecondition, Code: codes.FailedPrecondition, Message: "status change not allowed"},
 	grpcx.Rule{Target: identity.ErrInvalidRefreshToken, Code: codes.Unauthenticated, Message: invalidRefreshMessage},
 	grpcx.Rule{Target: store.ErrHandoffCapReached, Code: codes.ResourceExhausted, Message: "too many live handoff codes"},

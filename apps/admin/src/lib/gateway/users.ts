@@ -8,6 +8,7 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { errorReasons } from "@fe-platform/contract/errors";
 import { UserStatus as Pb } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { makeClients } from "./client.js";
@@ -38,6 +39,7 @@ export type SetUserStatusResult =
         | "forbidden"
         | "invalid"
         | "failed_precondition"
+        | "erased"
         | "not_found"
         | "unavailable";
     };
@@ -151,7 +153,11 @@ export async function setUserStatus(input: {
       if (err.code === Code.PermissionDenied) return { status: "forbidden" };
       if (err.code === Code.InvalidArgument) return { status: "invalid" };
       if (err.code === Code.FailedPrecondition)
-        return { status: "failed_precondition" };
+        return {
+          status: errorReasons(err, "identity.platform").includes("USER_ERASED")
+            ? "erased"
+            : "failed_precondition",
+        };
       if (err.code === Code.NotFound) return { status: "not_found" };
     }
     return { status: "unavailable" };
