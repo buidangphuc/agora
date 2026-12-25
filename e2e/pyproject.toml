@@ -56,7 +56,6 @@ markers = [
     "destructive: stops a real stack service, turns off a stack-wide switch (checkout-enabled) or needs an idle stack for the scenario (restored in teardown); never run in parallel",
     "freshVisitor: starts with no agora_consent cookie so the consent banner shows (default pre-seeds a grant)",
     "legal_consent: legal versions at Register and the PrivacyService consent ledger (change identity-legal-consent)",
-    "nfr: non-gating non-functional measurement recorded in the scenario log, no pass/fail threshold",
     "account_deletion: account deletion lifecycle, obligations and erasure sweeper (change identity-account-deletion)",
     "overlay_account_deletion: needs compose/account-deletion.override.yaml on identity (20 s cancel window, 2 s sweep)",
     "overlay_eval_labeling: needs compose/eval-labeling.override.yaml on eval (host ports, short worker intervals)",
@@ -75,7 +74,6 @@ markers = [
     "checkout_coherence: checkout groups, scoped vouchers, delivery dates, address integrity and per-order payment in the buyer UI (change frontend-checkout-coherence)",
     "cart_selection: cart line and shop ticking, selected-only checkout and Mua ngay of one line in the buyer UI (change frontend-cart-selection)",
     "killswitch: checkout-enabled emergency kill-switch scenarios",
-    "wap: mobile/WAP emulation scenarios",
     "needsSeller: Before-seeds a seller account via the gateway API",
     "needsBuyer: Before-seeds a buyer account via the gateway API",
     "needsListing: Before-seeds a published listing via the gateway API",
@@ -86,14 +84,12 @@ markers = [
     "recsys: recsys pipelines, evaluation, and models",
     "batch: batch processing and offline pipelines",
     "integration: end-to-end multi-service integration tests",
-    "journeys: end-to-end full user journey scenarios",
     "handoff: one-time hand-off code that opens a session on the other app (change identity-sso-handoff)",
     "eval: eval labelling, review, feedback and operations over gRPC (change eval-labeling-service)",
     "eval_judges: judge-human agreement and Langfuse write-back (change eval-labeling-service)",
     "eval_covert: review items, buyer thumbs, consent sweep and behaviour labels (change eval-labeling-service)",
     "eval_analytics: needs the Parquet export mount of compose/eval-labeling.override.yaml (change eval-labeling-service)",
     "eval_ops: run history, metrics, dashboard views, retention and erasure (change eval-labeling-service)",
-    "eval_synthetic: synthetic case generator and tagged experiment traces, needs the langfuse profile (change eval-l1-synthetic)",
 ]
 
 [tool.ruff]
