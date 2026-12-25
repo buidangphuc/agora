@@ -21,7 +21,7 @@ from test_deploy_go_sdk_v1_manifests import (
 )
 
 sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
-import agora_env  # noqa: E402
+from envlib import preview  # noqa: E402
 
 NOT_DEPLOYED = {"analytics", "featurestore", "finetune", "forecast", "mlflow", "modelserve", "monitoring", "recsys", "search-indexer"}
 
@@ -71,7 +71,7 @@ class OneFilePerService(unittest.TestCase):
 class KeptManifests(unittest.TestCase):
     def test_nothing_deploys_the_ml_data_and_monitoring_folders(self):
         stores = yq_json((ROOT / "envs/dev/stores.yaml").read_text())["stores"].strip("{}").split(",")
-        stores += agora_env.INFRA_FILES.values()
+        stores += preview.INFRA_FILES.values()
         deployed = {store.split("/")[0] for store in stores}
         self.assertIn("infra/qdrant.yaml", stores)
         folders = {p.name for p in (ROOT / "platform").iterdir() if p.is_dir()}
