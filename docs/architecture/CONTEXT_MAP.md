@@ -28,8 +28,8 @@ seen.
 | Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
-| Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
-| Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
+| Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions, xu accounts with check-ins. `referral_db`: codes, referrals, rewards, share links |
+| Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports |
 | Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `ai`, `eval`, `modelserve`, `langfuse-setup`, `finetune`, `recsys`, `featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
 | Analytics | `analytics`, `forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
@@ -90,7 +90,7 @@ Two facts follow:
 
 One side is missing for these event types:
 
-- `UserRoleGranted`, `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
+- `UserRoleGranted`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
 - `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
   handled and have no producer.
 
@@ -115,7 +115,7 @@ One side is missing for these event types:
 
 ## Known weak spots
 
-- `engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
+- `engagement` is the least cohesive unit: disputes lean to Ordering.
 - `promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
 - `verification` has no direct call to or from `identity`; the grouping is by language.
 - Share links live in `referral` ([ADR-0022](../adr/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.

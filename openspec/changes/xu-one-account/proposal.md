@@ -29,7 +29,7 @@ shows 0.
 - `engagement-sdk-runtime`: the gate table loses two RPCs.
 - `vietnam-business-day`: the check-in is a call of `promotion`.
 - `promotion-user-erasure`: the erasure deletes the xu account.
-- `edge-route-policy`: the xu report is gated on `promotion.admin`.
+- `edge-route-policy`: the xu calls need a signed-in user, the xu report needs `promotion.admin`.
 
 ## Impact
 

@@ -1,26 +1,10 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
-### Requirement: Promotion admin procedures are gated on promotion.admin at the edge
+### Requirement: The xu calls are routed for signed-in users and the xu report for promotion.admin
 
-`gateway` SHALL require the scope `promotion.admin` on `VoucherService/DeactivateVoucher`,
-`VoucherService/UpdateVoucher`, `FlashSaleService/ListCampaigns`, `FlashSaleService/CancelCampaign`,
-`FlashSaleService/UpdateCampaign` and `XuService/GetXuLiability` before forwarding. An anonymous caller SHALL receive `unauthenticated` (HTTP 401). A
-verified caller without `promotion.admin`, including a token that carries `admin` only, SHALL receive
-`permission_denied` (HTTP 403) and `promotion` SHALL receive no call.
+`gateway` SHALL route `XuService/CheckIn`, `GetMyXu` and `ListMyXuEntries` for every signed-in caller without a scope, and SHALL answer `unauthenticated` (HTTP 401) to an anonymous caller without a call to `promotion`. It SHALL require `promotion.admin` on `XuService/GetXuLiability` before forwarding.
 
-#### Scenario: Promotion admin edge: a token with admin but without promotion.admin is refused
-
-- **WHEN** a caller whose token carries `admin` but not `promotion.admin` calls `ListCampaigns` and `DeactivateVoucher` through the gateway
-- **THEN** the gateway answers HTTP 403 to both calls
-- **VERIFIED BY**: `gateway` `internal/edge` `TestPromotionAdminProceduresNeedPromotionAdmin`
-
-#### Scenario: Promotion admin edge: an anonymous caller is refused
-
-- **WHEN** a request without a token calls `CancelCampaign` through the gateway
-- **THEN** the gateway answers HTTP 401
-- **VERIFIED BY**: `edge/gateway/internal/edge/promotion_admin_scope_test.go` `TestPromotionAdminProceduresAnonymousUnauthenticated`
-
-#### Scenario: Promotion admin edge: the seeded admin lists campaigns
-
-- **WHEN** the seeded admin calls `ListCampaigns` through the gateway
-- **THEN** the request succeeds with a campaigns list
+#### Scenario: Xu edge: the report needs promotion.admin
+- **WHEN** a caller with `admin` only, and a caller with `admin` and `promotion.admin`, call `GetXuLiability` through the gateway, and a signed-in user without a scope calls the other three
+- **THEN** the first gets HTTP 403 and `promotion` receives no call, and each other call reaches `promotion` once
+- **VERIFIED BY**: `edge/gateway/internal/edge/xu_test.go` `TestXuCallsNeedNoScopeExceptTheReport`

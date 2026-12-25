@@ -54,6 +54,7 @@ var adminProcedures = map[string]string{
 	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     promotionAdminScope,
 	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    promotionAdminScope,
 	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    promotionAdminScope,
+	promotionv1connect.XuServiceGetXuLiabilityProcedure:                           promotionAdminScope,
 	evalv1connect.LabelingServiceNextTaskProcedure:                                evalLabelScope,
 	evalv1connect.LabelingServiceSubmitLabelProcedure:                             evalLabelScope,
 	evalv1connect.EvalAdminServiceCreateBatchProcedure:                            evalAdminScope,

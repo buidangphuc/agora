@@ -15,3 +15,7 @@ breaking:
   ignore_only:
     FIELD_NO_DELETE:
       - platform/identity/v1/identity.proto
+    RPC_NO_DELETE:
+      - platform/engagement/v1/engagement.proto
+    MESSAGE_NO_DELETE:
+      - platform/engagement/v1/engagement.proto
