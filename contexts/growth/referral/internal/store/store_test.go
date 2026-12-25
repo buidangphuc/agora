@@ -36,6 +36,8 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 	return pool
 }
 
+const paidOrder = 500000
+
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
 
 func migratedURL(t *testing.T) string {
@@ -66,7 +68,7 @@ func complete(t testing.TB, r store.ReferralRepository, buyer, order string, rel
 	t.Helper()
 	err := r.ApplyOrderCompleted(context.Background(), store.OrderCompletedInput{
 		EventID: "oc-" + order, OrderID: order, BuyerID: buyer, CompletedAt: at, ReleaseAt: releaseAt,
-		At: at, RewardXU: 10000, LifetimeCap: lifetimeCap,
+		At: at, OrderTotal: paidOrder, RewardXU: 10000, LifetimeCap: lifetimeCap,
 	})
 	if err != nil {
 		t.Fatalf("ApplyOrderCompleted(%s): %v", order, err)

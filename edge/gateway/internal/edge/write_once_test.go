@@ -115,6 +115,7 @@ var repeatableReads = []string{
 	"platform.promotion.v1.VoucherService/ListVouchers",
 	"platform.recommendation.v1.RecommendationService/Recommend",
 	"platform.referral.v1.ReferralService/GetMyReferral",
+	"platform.referral.v1.ReferralService/ListHeldRewards",
 	"platform.referral.v1.ReferralService/ListReferralRewards",
 	"platform.search.v1.SearchService/ListSavedSearches",
 	"platform.search.v1.SearchService/RunSavedSearch",
@@ -144,6 +145,7 @@ var moneyAndStockWrites = []string{
 	"platform.promotion.v1.SubscriptionService/Subscribe",
 	"platform.promotion.v1.VoucherService/ValidateAndReserve",
 	"platform.referral.v1.ReferralService/RedeemReferral",
+	"platform.referral.v1.ReferralService/ResolveHeldReward",
 }
 
 type downUpstream struct {

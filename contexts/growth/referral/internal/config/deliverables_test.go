@@ -162,6 +162,7 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50062")
 	t.Setenv("DATABASE_URL", testDSN)
+	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	cleanEnvKeepRequired(t)
 	s, err := config.Load()
 	if err != nil {
@@ -202,7 +203,7 @@ func cleanEnvKeepRequired(t *testing.T) {
 	t.Helper()
 	for _, k := range managedKeys {
 		switch k {
-		case "ENV", "GRPC_PORT", "DATABASE_URL":
+		case "ENV", "GRPC_PORT", "DATABASE_URL", "UPSTREAM_AUDIT_ADDR":
 			continue
 		}
 		t.Setenv(k, "")

@@ -4060,7 +4060,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab last and links it (KYC queue: Tab appears next to the existing tabs)"
+        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab after the queue and links it (KYC queue: Tab appears next to the existing tabs)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-oldest-first
