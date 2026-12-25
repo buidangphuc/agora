@@ -121,11 +121,12 @@ func (i edgeInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc)
 }
 
 // Interceptors returns the ordered edge interceptor chain (outermost first):
-// request-id -> auth (resolve Principal) -> logging -> rate limit. Every step
+// request-id -> trace -> auth (resolve Principal) -> logging -> rate limit. Every step
 // covers unary calls and server/bidi streams.
 func (e *Edge) Interceptors(logger *slog.Logger) []connect.Interceptor {
 	return []connect.Interceptor{
 		e.requestIDInterceptor(),
+		e.traceInterceptor(),
 		e.authInterceptor(logger),
 		e.loggingInterceptor(logger),
 		e.rateLimitInterceptor(),

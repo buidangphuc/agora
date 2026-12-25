@@ -1,6 +1,6 @@
 # Observability
 
-Optional OpenTelemetry export of HTTP traces and metrics over OTLP/HTTP. Off until `OTEL_EXPORTER_OTLP_ENDPOINT` is set; when off, nothing is imported or built.
+Optional OpenTelemetry export of HTTP and gRPC traces and metrics over OTLP/HTTP. Off until `OTEL_EXPORTER_OTLP_ENDPOINT` is set; when off, nothing is imported or built.
 
 Separately from OTel, `GET /metrics` always serves Prometheus text: `ai_grpc_requests_total` (gRPC requests handled by this process; KEDA scales ai on its rate), `chat_unverified_claim_total`, and the assistant series `eval_assistant_replies_total`, `eval_guard_decisions_total`, `eval_guard_skipped_total`, `eval_guard_duration_seconds` and `eval_guard_regenerate_duration_seconds` (each appears after its first event).
 
@@ -18,7 +18,8 @@ Separately from OTel, `GET /metrics` always serves Prometheus text: `ai_grpc_req
 ## What is emitted
 
 - FastAPI auto-instrumentation (HTTP server spans and metrics; `healthz` and `readyz` excluded).
-- Never request or response bodies.
+- One server span per gRPC call, in the trace of the caller (`traceparent` metadata), with the request id; health and reflection calls have none.
+- Never request or response bodies, and never a user id.
 
 Langfuse (`LANGFUSE_*`, on when both keys are set) is a separate, independent tracing integration for LLM calls.
 
@@ -37,4 +38,4 @@ Route to a real backend by changing the collector's exporters, not the app.
 
 ## Not covered
 
-gRPC request spans, trace-context propagation from gRPC metadata, and prompt/output capture.
+Trace context on the calls `ai` makes to `search` and `listing`, and prompt/output capture.

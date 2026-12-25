@@ -44,6 +44,13 @@ def test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in
     assert re.search(r"(?ms)^\s+secureJsonData:\s*\n\s+password:", block)
 
 
+def test_loki_datasource_is_provisioned():
+    block = blocks()["Loki"]
+    assert field(block, "type") == "loki"
+    assert field(block, "uid") == "loki"
+    assert field(block, "url") == "http://loki:3100"
+
+
 def test_no_literal_password_anywhere_in_file__scenario_password_not_in_repo():
     for m in re.finditer(r"(?mi)^\s*\w*password\w*:\s*(.+?)\s*$", DS_FILE.read_text()):
         assert m.group(1) == "$__env{GRAFANA_EVAL_DB_PASSWORD}"

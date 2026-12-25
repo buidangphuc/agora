@@ -2949,6 +2949,169 @@ features:
     status: not-testable
     notes: "VERIFIED BY gateway `internal/edge` `TestEdgeRequestLineKeepsFields`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
+  - id: observability.two-upstream-calls-of-one-request-share-one-trace
+    title: "Two upstream calls of one request share one trace"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When one request needs two upstream calls"
+      - "Then one server span holds the request id, and both upstream spans are in its trace"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestOneRequestWithTwoUpstreamCallsIsOneTrace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.a-client-cannot-choose-the-trace-id
+    title: "A client cannot choose the trace id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a client sends a `traceparent` header"
+      - "Then the server span has another trace id and no parent"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestClientTraceparentIsNotAdopted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-live-event-stream-has-no-server-span-and-a-chat-stream-has-one
+    title: "The live event stream has no server span and a chat stream has one"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a client opens and closes a live room and finishes one `StreamChat`"
+      - "Then only `StreamChat` has a span, exported after the stream ends"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestLiveRoomHasNoSpanAndAChatStreamHasOne"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.no-raw-user-id-in-spans-or-logs
+    title: "No raw user id in spans or logs"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a signed-in user makes a request"
+      - "Then no exported span and no log line holds the raw user id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/tracing_test.go::TestSpansAndLogsHoldNoRawUserID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-log-store-is-off-by-default
+    title: "The log store is off by default"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the compose file is read"
+      - "Then `loki` and `alloy` belong to the profile `observability`, and neither publishes a port"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_lint.py::test_a_plain_up_starts_no_observability_or_langfuse_service"
+        - "infra/observability/tests/test_log_search_files.py::test_the_log_store_is_reached_through_grafana_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.only-the-containers-of-this-environment-are-read
+    title: "Only the containers of this environment are read"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the collector starts in a compose project"
+      - "Then it reads only the containers of that project, without root, and skips its own lines"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_log_search_files.py::test_the_collector_reads_its_own_compose_project_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-size-and-the-age-of-the-logs-are-limited
+    title: "The size and the age of the logs are limited"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the settings of the store and the collector are read"
+      - "Then lines are deleted after 24 hours, cut at 16 KB and limited per second and service"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_log_search_files.py::test_the_size_and_the_age_of_the_logs_are_limited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-service-is-a-label-and-the-request-id-is-not
+    title: "The service is a label and the request id is not"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the collector labels a line"
+      - "Then its only label is `service`"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_log_search_files.py::test_the_service_is_the_only_label"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.grafana-finds-the-log-store
+    title: "Grafana finds the log store"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When Grafana reads its provisioned data sources"
+      - "Then one has the type `loki` and the address of the store"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_datasources_file.py::test_loki_datasource_is_provisioned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.every-kind-of-log-line-names-the-request-id-the-same-way
+    title: "Every kind of log line names the request id the same way"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a web app, a Go service and `ai` each write a line for one request"
+      - "Then each line holds the name `request_id` and the id"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/middleware.test.ts::the log line, the forwarded header and the refresh call hold one request id"
+        - "packages/go/pkg/logx/logx_test.go::TestHandlerAddsContextIDs"
+        - "contexts/ai/ai/tests/unit/core/test_logging.py::test_a_text_line_names_the_request_id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.sdk-a-token-never-reaches-the-logs
     title: "A token never reaches the logs"
     persona: admin
