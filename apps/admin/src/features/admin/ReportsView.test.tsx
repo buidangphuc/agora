@@ -1,3 +1,4 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import {
   cleanup,
   fireEvent,
@@ -13,7 +14,7 @@ import { moderateListingAction } from "./moderationActions";
 
 // Contract under test (implementer creates src/features/admin/ReportsView.tsx):
 //   <ReportsView reports nextCursor status />
-//   reports: { id, listingId, reasonCode, note, reporterId,
+//   reports: { id, listingId, reason, note, reporterId,
 //              status: "open"|"actioned"|"dismissed", createdAt /*ISO*/,
 //              resolutionNote }[]
 //   status: "OPEN" | "ACTIONED" | "DISMISSED" (current filter, from parseCasesParams)
@@ -37,7 +38,7 @@ afterEach(cleanup);
 const report = (over: Record<string, unknown> = {}) => ({
   id: "r-1",
   listingId: "l-1",
-  reasonCode: "scam",
+  reason: ModerationReason.SCAM,
   note: "Giá quá rẻ",
   reporterId: "u-9",
   status: "open" as const,
@@ -129,7 +130,7 @@ describe("ReportsView", () => {
       target: { value: "ban" },
     });
     fireEvent.change(within(dialog).getByLabelText("Lý do"), {
-      target: { value: "prohibited_item" },
+      target: { value: String(ModerationReason.PROHIBITED_ITEM) },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận" }));
     await waitFor(() =>
@@ -138,7 +139,7 @@ describe("ReportsView", () => {
     expect(moderateListingAction).toHaveBeenCalledWith(
       "l-1",
       "ban",
-      "prohibited_item",
+      ModerationReason.PROHIBITED_ITEM,
       "",
     );
     expect(screen.getByRole("button", { name: "Đóng báo cáo" })).toBeEnabled();

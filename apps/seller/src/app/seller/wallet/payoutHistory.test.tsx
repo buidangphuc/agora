@@ -1,3 +1,7 @@
+import {
+  WalletEntryStatus,
+  WalletTransactionType,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,9 +55,9 @@ beforeEach(() => {
     {
       id: "e1",
       sellerId: "seller-1",
-      type: "ORDER_SETTLEMENT",
+      type: WalletTransactionType.ORDER_SETTLEMENT,
       amount: 310000,
-      status: "COMPLETED",
+      status: WalletEntryStatus.COMPLETED,
       createdAt: "1/11/2026",
     },
   ]);

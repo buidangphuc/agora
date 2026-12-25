@@ -1,3 +1,7 @@
+import {
+  KycDocumentType,
+  KycRejectReason,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
@@ -14,8 +18,8 @@ import { reviewKycAction, viewKycDocumentAction } from "./kycActions";
 
 // Contract under test (implementer creates src/features/admin/KycQueueView.tsx):
 //   <KycQueueView items nextCursor status />
-//   items: KycSubmissionView[] (id, userId, docType, status, documentCount,
-//   reasonCode, createdAt ISO, reviewedAt) rendered in the given order as table
+//   items: KycSubmissionView[] (id, userId, documentType, status, documentCount,
+//   rejectReason, createdAt ISO, reviewedAt) rendered in the given order as table
 //   rows (role "row" after the header). createdAt shown as YYYY-MM-DD HH:mm:ss
 //   UTC+07:00. status: current filter "PENDING"|"VERIFIED"|"REJECTED".
 //   Empty list -> "Không có hồ sơ nào đang chờ duyệt.". nextCursor "" -> no
@@ -43,10 +47,10 @@ afterEach(cleanup);
 const row = (over: Record<string, unknown> = {}) => ({
   id: "k-1",
   userId: "u-seller-1",
-  docType: "cccd",
+  documentType: KycDocumentType.NATIONAL_ID,
   status: "PENDING" as const,
   documentCount: 2,
-  reasonCode: "",
+  rejectReason: KycRejectReason.UNSPECIFIED,
   createdAt: "2026-10-05T17:00:00.000Z",
   reviewedAt: "",
   ...over,
@@ -102,14 +106,14 @@ describe("KycQueueView", () => {
       [
         row({
           status: "REJECTED",
-          reasonCode: "document_unreadable",
+          rejectReason: KycRejectReason.DOCUMENT_UNREADABLE,
           reviewedAt: "2026-10-06T00:00:00.000Z",
         }),
       ],
       { status: "REJECTED" },
     );
     expect(screen.getByText("Đã từ chối")).toBeInTheDocument();
-    expect(screen.getByText("document_unreadable")).toBeInTheDocument();
+    expect(screen.getByText("Giấy tờ không đọc được")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Từ chối" })).toBeNull();
   });

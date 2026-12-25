@@ -1,3 +1,8 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  KycDocumentType,
+  KycRejectReason,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +64,7 @@ const UNAVAILABLE = "Không tải được danh sách báo cáo. Vui lòng thử
 const report = {
   id: "r-1",
   listingId: "l-77",
-  reasonCode: "scam",
+  reason: ModerationReason.SCAM,
   note: "Nghi lừa đảo",
   reporterId: "u-rep",
   status: "open",
@@ -88,10 +93,10 @@ const DISPUTES_UNAVAILABLE =
 const kycRow = {
   id: "k-1",
   userId: "u-seller-9",
-  docType: "cccd",
+  documentType: KycDocumentType.NATIONAL_ID,
   status: "PENDING",
   documentCount: 2,
-  reasonCode: "",
+  rejectReason: KycRejectReason.UNSPECIFIED,
   createdAt: "2026-10-05T17:00:00.000Z",
   reviewedAt: "",
 };

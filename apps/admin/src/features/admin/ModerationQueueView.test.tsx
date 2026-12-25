@@ -41,7 +41,7 @@ const item = (over: Record<string, unknown> = {}) => ({
   sellerId: "s-1",
   price: 120000,
   submittedAt: "2026-10-05T17:00:00.000Z",
-  screenFlags: ["keyword:thuoc la", "ai:review"],
+  screenFlags: ["Từ khóa: thuoc la", "AI: Khác"],
   ...over,
 });
 

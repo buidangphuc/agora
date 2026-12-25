@@ -1,3 +1,4 @@
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,7 +64,7 @@ function status(s: VerificationStatus) {
   vi.mocked(getVerificationStatus).mockResolvedValue({
     status: s,
     badge: s === VerificationStatus.VERIFIED,
-    rejectReasonCode: "",
+    rejectReason: KycRejectReason.UNSPECIFIED,
   });
 }
 
@@ -182,7 +183,7 @@ describe("/seller/plans", () => {
     vi.mocked(getEntitlements).mockResolvedValue({
       tier: 1,
       tierText: "Miễn phí",
-      limits: {},
+      maxListings: null,
     } as never);
     vi.mocked(getMySubscription).mockResolvedValue({
       tier: 1,

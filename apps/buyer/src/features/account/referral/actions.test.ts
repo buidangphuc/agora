@@ -1,3 +1,4 @@
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,10 +86,14 @@ describe("createReferralInviteLinkAction", () => {
       data: { shortCode: "sh0rt" },
     });
     expect(createShareLink).toHaveBeenCalledTimes(1);
-    expect(createShareLink).toHaveBeenCalledWith("referral", "ABC123", {
-      utm_source: "referral",
-      utm_medium: "invite",
-    });
+    expect(createShareLink).toHaveBeenCalledWith(
+      ShareTargetType.REFERRAL,
+      "ABC123",
+      {
+        utm_source: "referral",
+        utm_medium: "invite",
+      },
+    );
   });
 
   it("S3 resolves with the Vietnamese failure message when CreateShareLink fails", async () => {

@@ -3,10 +3,11 @@ import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoucherModal } from "./VoucherModal";
-import { type CheckoutState } from "./domain/checkoutParams";
+import type { CheckoutState } from "./domain/checkoutParams";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const toast = vi.hoisted(() => ({
@@ -50,7 +51,7 @@ function quote(extra: Partial<ViewVoucherQuote>): ViewVoucherQuote {
     scope: CheckoutVoucherScope.SHOP,
     sellerId: "",
     valid: true,
-    reason: "",
+    refusal: VoucherRefusal.UNSPECIFIED,
     discountAmount: 0,
     ...extra,
   };
@@ -207,22 +208,22 @@ describe("VoucherModal reasons", () => {
           code: "SHOPA10",
           sellerId: "s2",
           valid: false,
-          reason: "voucher belongs to another shop",
+          refusal: VoucherRefusal.WRONG_SELLER,
         }),
       ],
     });
     const b = screen.getByTestId("shop-voucher-s2");
     expect(
-      within(b).getByText("voucher belongs to another shop"),
+      within(b).getByText("Mã giảm giá không áp dụng cho shop này."),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("shop-voucher-s1")).queryByText(
-        "voucher belongs to another shop",
+        "Mã giảm giá không áp dụng cho shop này.",
       ),
     ).toBeNull();
     expect(
       within(screen.getByTestId("platform-voucher")).queryByText(
-        "voucher belongs to another shop",
+        "Mã giảm giá không áp dụng cho shop này.",
       ),
     ).toBeNull();
     expect(screen.getByTestId("shop-discount-s2").textContent?.trim()).toBe(
@@ -238,13 +239,13 @@ describe("VoucherModal reasons", () => {
           code: "NOPE",
           scope: CheckoutVoucherScope.PLATFORM,
           valid: false,
-          reason: "voucher expired",
+          refusal: VoucherRefusal.EXPIRED,
         }),
       ],
     });
     expect(
       within(screen.getByTestId("platform-voucher")).getByText(
-        "voucher expired",
+        "Mã giảm giá đã hết hạn.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("platform-share-s1").textContent?.trim()).toBe(
@@ -300,7 +301,7 @@ describe("VoucherModal tracking", () => {
             code: "NOPE",
             scope: CheckoutVoucherScope.PLATFORM,
             valid: false,
-            reason: "voucher not found",
+            refusal: VoucherRefusal.CODE_NOT_FOUND,
           }),
         ]}
       />,
@@ -357,6 +358,19 @@ describe("VoucherModal tracking", () => {
   });
 });
 
+describe("VoucherModal typed codes", () => {
+  it("applies a typed code in upper case", async () => {
+    const user = setupUser();
+    setup();
+    const slot = within(screen.getByTestId("platform-voucher"));
+    await user.type(slot.getByRole("textbox"), " sale10 ");
+    await user.click(slot.getByRole("button", { name: "Áp dụng" }));
+    expect(nav.replace).toHaveBeenCalledWith(
+      expect.stringContaining("pv=SALE10"),
+    );
+  });
+});
+
 describe("VoucherModal inactive reason", () => {
   it("V28a: a shop quote refused with reason inactive shows the Vietnamese text and no raw reason", () => {
     setup({
@@ -366,7 +380,7 @@ describe("VoucherModal inactive reason", () => {
           code: "STOPPED",
           sellerId: "s1",
           valid: false,
-          reason: "inactive",
+          refusal: VoucherRefusal.INACTIVE,
         }),
       ],
     });
@@ -385,7 +399,7 @@ describe("VoucherModal inactive reason", () => {
           code: "STOPPED",
           scope: CheckoutVoucherScope.PLATFORM,
           valid: false,
-          reason: "inactive",
+          refusal: VoucherRefusal.INACTIVE,
         }),
       ],
     });
@@ -397,7 +411,7 @@ describe("VoucherModal inactive reason", () => {
     expect(screen.queryByText("inactive")).toBeNull();
   });
 
-  it("V28b: a reason other than inactive keeps its text", () => {
+  it("V28b: a refusal other than inactive has its own Vietnamese text", () => {
     setup({
       state: { sv: { s1: "OLD" } },
       quotes: [
@@ -405,13 +419,13 @@ describe("VoucherModal inactive reason", () => {
           code: "OLD",
           sellerId: "s1",
           valid: false,
-          reason: "voucher expired",
+          refusal: VoucherRefusal.EXPIRED,
         }),
       ],
     });
     expect(
       within(screen.getByTestId("shop-voucher-s1")).getByText(
-        "voucher expired",
+        "Mã giảm giá đã hết hạn.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Mã giảm giá đã ngừng áp dụng.")).toBeNull();
@@ -533,12 +547,14 @@ describe("VoucherModal own vouchers", () => {
           code: "WELCOME50",
           scope: CheckoutVoucherScope.PLATFORM,
           valid: false,
-          reason: "below minimum spend",
+          refusal: VoucherRefusal.BELOW_MIN_SPEND,
         }),
       ],
     });
     const slot = within(screen.getByTestId("platform-voucher"));
-    expect(slot.getByText("below minimum spend")).toBeInTheDocument();
+    expect(
+      slot.getByText("Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá."),
+    ).toBeInTheDocument();
     expect(slot.getByRole("button", { name: "WELCOME50" })).toBeInTheDocument();
     expect(screen.getByTestId("platform-share-s1").textContent?.trim()).toBe(
       "-",

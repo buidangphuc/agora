@@ -1,3 +1,4 @@
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +49,7 @@ describe("VerificationPanel", () => {
     const { container } = render(
       <VerificationPanel
         status={VerificationStatus.REJECTED}
-        rejectReasonCode="document_unreadable"
+        rejectReason={KycRejectReason.DOCUMENT_UNREADABLE}
       />,
     );
     expect(screen.getByText("Bị từ chối")).toBeInTheDocument();
@@ -57,20 +58,18 @@ describe("VerificationPanel", () => {
         "Tài liệu mờ hoặc không đọc được, vui lòng chụp lại rõ nét",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/document_unreadable/)).toBeNull();
     expect(fileInputs(container)).toBe(1);
   });
 
-  it("An unknown reject reason code falls back to a generic text and never renders the raw code", () => {
+  it("An unknown reject reason falls back to a generic text", () => {
     render(
       <VerificationPanel
         status={VerificationStatus.REJECTED}
-        rejectReasonCode="zzz_unknown_code"
+        rejectReason={99 as KycRejectReason}
       />,
     );
     expect(
       screen.getByText("Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/zzz_unknown_code/)).toBeNull();
   });
 });

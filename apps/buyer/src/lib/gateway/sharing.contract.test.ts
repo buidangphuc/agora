@@ -1,4 +1,5 @@
 import { createRouterTransport } from "@connectrpc/connect";
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import { expect, it, vi } from "vitest";
 
 import { SharingService } from "@fe-platform/contract/platform/sharing/v1/sharing_connect";
@@ -28,14 +29,14 @@ it("createShareLink round trip", async () => {
   });
 
   await expect(
-    createShareLink("referral", "ABC123", {
+    createShareLink(ShareTargetType.REFERRAL, "ABC123", {
       utm_source: "referral",
       utm_medium: "copy",
     }),
   ).resolves.toBe("abC123");
   expect(requests.map((r) => r.toJson())).toEqual([
     {
-      targetType: "referral",
+      targetKind: "SHARE_TARGET_TYPE_REFERRAL",
       targetId: "ABC123",
       utm: { utm_source: "referral", utm_medium: "copy" },
     },

@@ -1,5 +1,9 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { createRouterTransport } from "@connectrpc/connect";
+import {
+  KycDocumentType,
+  KycRejectReason,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { expect, it, vi } from "vitest";
 
 import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
@@ -23,7 +27,7 @@ it("listKycSubmissions reads a generated response", async () => {
   const submission = (id: string, documentCount: number, at: string) => ({
     id,
     userId: `user-${id}`,
-    docType: "cccd",
+    documentType: KycDocumentType.NATIONAL_ID,
     status: VerificationStatus.PENDING,
     documentCount,
     createdAt: Timestamp.fromDate(new Date(at)),
@@ -47,10 +51,10 @@ it("listKycSubmissions reads a generated response", async () => {
   const view = (id: string, documentCount: number, createdAt: string) => ({
     id,
     userId: `user-${id}`,
-    docType: "cccd",
+    documentType: KycDocumentType.NATIONAL_ID,
     status: "PENDING",
     documentCount,
-    reasonCode: "",
+    rejectReason: KycRejectReason.UNSPECIFIED,
     createdAt,
     reviewedAt: "",
   });

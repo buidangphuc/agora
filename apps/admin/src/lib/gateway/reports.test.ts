@@ -1,5 +1,6 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -17,7 +18,7 @@ vi.mock("./session.js", () => ({
 }));
 
 // Contract under test (implementer creates src/lib/gateway/reports.ts):
-//   createReport(listingId, reasonCode, note) =>
+//   createReport(listingId, reason, note) =>
 //     { status: "ok"; report: ReportView } | { status: ErrStatus }
 //   listReports(status: "open" | "actioned" | "dismissed", cursor) =>
 //     { status: "ok"; items: ReportView[]; nextCursor: string } | { status: ErrStatus }
@@ -25,7 +26,7 @@ vi.mock("./session.js", () => ({
 //     { status: "ok" } | { status: ErrStatus }
 //   ErrStatus = "unauthenticated" | "forbidden" | "not_found" |
 //     "failed_precondition" | "invalid" | "resource_exhausted" | "unavailable"
-//   ReportView = { id, listingId, reasonCode, note, reporterId: string;
+//   ReportView = { id, listingId, reason, note, reporterId: string;
 //     status: "open" | "actioned" | "dismissed";
 //     createdAt: string /* ISO-8601 UTC */; resolutionNote: string }
 //   Results never carry err.message. All calls use a 5 s timeout.
@@ -40,7 +41,7 @@ function report(id: string, status = ReportStatus.OPEN) {
     id,
     targetType: ReportTargetType.LISTING,
     targetId: `l-${id}`,
-    reasonCode: "scam",
+    reason: ModerationReason.SCAM,
     note: "Giá quá rẻ",
     reporterId: "u-7",
     status,
@@ -87,7 +88,7 @@ describe("listReports gateway wrapper", () => {
       expect(res.items.map((i) => i.id)).toEqual(["r1", "r2"]);
       expect(res.items[0]).toMatchObject({
         listingId: "l-r1",
-        reasonCode: "scam",
+        reason: ModerationReason.SCAM,
         note: "Giá quá rẻ",
         reporterId: "u-7",
         status: s,

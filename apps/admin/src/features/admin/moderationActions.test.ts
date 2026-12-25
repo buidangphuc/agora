@@ -1,3 +1,4 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,10 +48,20 @@ afterEach(() => vi.restoreAllMocks());
 describe("moderateListingAction", () => {
   // Scenario: Moderation UI: Approve publishes and removes the row
   it("approve sends one call and revalidates", async () => {
-    const res = await moderateListingAction("l1", "approve", "", "");
+    const res = await moderateListingAction(
+      "l1",
+      "approve",
+      ModerationReason.UNSPECIFIED,
+      "",
+    );
     expect(res).toEqual({ ok: true, message: "Đã duyệt tin đăng." });
     expect(moderateListing).toHaveBeenCalledTimes(1);
-    expect(moderateListing).toHaveBeenCalledWith("l1", "approve", "", "");
+    expect(moderateListing).toHaveBeenCalledWith(
+      "l1",
+      "approve",
+      ModerationReason.UNSPECIFIED,
+      "",
+    );
     expect(revalidatePath).toHaveBeenCalledWith("/admin/listings");
     expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
   });
@@ -60,25 +71,30 @@ describe("moderateListingAction", () => {
     const res = await moderateListingAction(
       "l1",
       "reject",
-      "counterfeit",
+      ModerationReason.COUNTERFEIT,
       "Ảnh sản phẩm là hàng nhái",
     );
     expect(res).toEqual({ ok: true, message: "Đã từ chối tin đăng." });
     expect(moderateListing).toHaveBeenCalledWith(
       "l1",
       "reject",
-      "counterfeit",
+      ModerationReason.COUNTERFEIT,
       "Ảnh sản phẩm là hàng nhái",
     );
   });
 
   // Scenario: Moderation UI: Reject sends reason and note
-  it("trims reason and note before sending", async () => {
-    await moderateListingAction("l1", "reject", "  other ", "  ghi chú \n");
+  it("trims the note before sending", async () => {
+    await moderateListingAction(
+      "l1",
+      "reject",
+      ModerationReason.OTHER,
+      "  ghi chú \n",
+    );
     expect(moderateListing).toHaveBeenCalledWith(
       "l1",
       "reject",
-      "other",
+      ModerationReason.OTHER,
       "ghi chú",
     );
   });
@@ -87,7 +103,12 @@ describe("moderateListingAction", () => {
   it.each(["reject", "ban"] as const)(
     "%s without a reason is blocked locally",
     async (d) => {
-      for (const reason of ["", "   "]) {
+      for (const reason of [
+        ModerationReason.UNSPECIFIED,
+        ModerationReason.SELLER_ENFORCEMENT,
+        99 as ModerationReason,
+        "other" as unknown as ModerationReason,
+      ]) {
         const res = await moderateListingAction("l1", d, reason, "");
         expect(res).toEqual({ ok: false, error: "Vui lòng chọn lý do." });
       }
@@ -98,13 +119,18 @@ describe("moderateListingAction", () => {
 
   // Scenario: Moderation UI: Ban removes the listing from the queue
   it("ban sends one call", async () => {
-    const res = await moderateListingAction("l1", "ban", "prohibited_item", "");
+    const res = await moderateListingAction(
+      "l1",
+      "ban",
+      ModerationReason.PROHIBITED_ITEM,
+      "",
+    );
     expect(res).toEqual({ ok: true, message: "Đã khóa tin đăng." });
     expect(moderateListing).toHaveBeenCalledTimes(1);
     expect(moderateListing).toHaveBeenCalledWith(
       "l1",
       "ban",
-      "prohibited_item",
+      ModerationReason.PROHIBITED_ITEM,
       "",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/admin/listings");
@@ -115,7 +141,7 @@ describe("moderateListingAction", () => {
     const ok = await moderateListingAction(
       "l1",
       "reject",
-      "other",
+      ModerationReason.OTHER,
       "a".repeat(500),
     );
     expect(ok.ok).toBe(true);
@@ -125,7 +151,7 @@ describe("moderateListingAction", () => {
     const bad = await moderateListingAction(
       "l1",
       "reject",
-      "other",
+      ModerationReason.OTHER,
       "a".repeat(501),
     );
     expect(bad.ok).toBe(false);
@@ -137,14 +163,14 @@ describe("moderateListingAction", () => {
     const res = await moderateListingAction(
       "l1",
       "reject",
-      "other",
+      ModerationReason.OTHER,
       `  ${"a".repeat(500)}  `,
     );
     expect(res.ok).toBe(true);
     expect(moderateListing).toHaveBeenCalledWith(
       "l1",
       "reject",
-      "other",
+      ModerationReason.OTHER,
       "a".repeat(500),
     );
   });
@@ -152,7 +178,12 @@ describe("moderateListingAction", () => {
   // Scenario: Moderation UI: Audit unavailable leaves the row
   it("maps unavailable to the audit message", async () => {
     vi.mocked(moderateListing).mockResolvedValue({ status: "unavailable" });
-    const res = await moderateListingAction("l1", "approve", "", "");
+    const res = await moderateListingAction(
+      "l1",
+      "approve",
+      ModerationReason.UNSPECIFIED,
+      "",
+    );
     expect(res).toEqual({ ok: false, error: AUDIT });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
@@ -162,7 +193,12 @@ describe("moderateListingAction", () => {
     vi.mocked(moderateListing).mockResolvedValue({
       status: "failed_precondition",
     });
-    const res = await moderateListingAction("l1", "approve", "", "");
+    const res = await moderateListingAction(
+      "l1",
+      "approve",
+      ModerationReason.UNSPECIFIED,
+      "",
+    );
     expect(res).toEqual({
       ok: false,
       error: "Trạng thái hiện tại của tin đăng không cho phép thao tác này.",
@@ -173,7 +209,12 @@ describe("moderateListingAction", () => {
   // Scenario: Moderation UI: Listing is gone
   it("maps not found", async () => {
     vi.mocked(moderateListing).mockResolvedValue({ status: "not_found" });
-    const res = await moderateListingAction("l1", "approve", "", "");
+    const res = await moderateListingAction(
+      "l1",
+      "approve",
+      ModerationReason.UNSPECIFIED,
+      "",
+    );
     expect(res).toEqual({ ok: false, error: "Tin đăng không còn tồn tại." });
   });
 
@@ -185,7 +226,12 @@ describe("moderateListingAction", () => {
       scopes: [],
     });
     vi.mocked(moderateListing).mockResolvedValue({ status: "forbidden" });
-    const res = await moderateListingAction("l1", "ban", "other", "");
+    const res = await moderateListingAction(
+      "l1",
+      "ban",
+      ModerationReason.OTHER,
+      "",
+    );
     expect(res).toEqual({ ok: false, error: PERM });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
@@ -194,7 +240,7 @@ describe("moderateListingAction", () => {
   it("redirects to login when the gateway says unauthenticated", async () => {
     vi.mocked(moderateListing).mockResolvedValue({ status: "unauthenticated" });
     await expect(
-      moderateListingAction("l1", "approve", "", ""),
+      moderateListingAction("l1", "approve", ModerationReason.UNSPECIFIED, ""),
     ).rejects.toThrow("NEXT_REDIRECT");
     expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/listings");
   });
@@ -211,7 +257,7 @@ describe("moderateListingAction", () => {
     const res = await moderateListingAction(
       "l1",
       "reject",
-      "other",
+      ModerationReason.OTHER,
       "BÍ-MẬT-NOTE",
     );
     expect(res.ok).toBe(false);

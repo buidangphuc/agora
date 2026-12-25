@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   Listing,
   ListingStatus,
+  ModerationReason,
+  ScreenFlagSource,
 } from "../generated/platform/listing/v1/listing_pb";
 import { mapListing } from "./listings";
 
@@ -48,21 +50,20 @@ describe("listing view", () => {
       listing({
         status: ListingStatus.BANNED,
         moderation: {
-          reasonCode: "prohibited_item",
+          reason: ModerationReason.PROHIBITED_ITEM,
           note: "Vi pham chinh sach",
-          screenFlags: ["keyword:thuoc la"],
+          flags: [{ source: ScreenFlagSource.KEYWORD, keyword: "thuoc la" }],
           decidedAt: new Timestamp({ seconds: 1700000000n }),
         },
       }),
       imageUrlOf,
     );
     expect(l.moderation).toEqual({
-      reasonCode: "prohibited_item",
+      reason: ModerationReason.PROHIBITED_ITEM,
       note: "Vi pham chinh sach",
       decidedAt: "2023-11-14T22:13:20.000Z",
     });
-    expect(l).not.toHaveProperty("screenFlags");
-    expect(JSON.stringify(l)).not.toContain("keyword:");
+    expect(JSON.stringify(l)).not.toContain("thuoc la");
   });
 
   it("Moderation UI: Screen flags never reach a seller surface - listing without moderation has none", () => {
