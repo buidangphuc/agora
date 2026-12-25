@@ -57,8 +57,9 @@ func TestTrustContract_UserStatusMessagesHaveFixedNumbers(t *testing.T) {
 		"USER_STATUS_SUSPENDED": 3, "USER_STATUS_BANNED": 4, "USER_STATUS_DELETED": 5,
 	})
 	tcShape(t, fd, "AdminUser", map[string]string{
-		"id": "1 string", "username": "2 string", "roles": "3 repeated string", "status": "4 " + idStatus,
+		"id": "1 string", "roles": "3 repeated string", "status": "4 " + idStatus,
 		"status_reason": "5 string", "status_until": "6 " + idTS, "created_at": "7 " + idTS,
+		"display_name": "8 string", "login_hint": "9 string",
 	})
 	tcShape(t, fd, "ListUsersRequest", map[string]string{"query": "1 string", "status": "2 " + idStatus, "page": "3 " + idPageReq})
 	tcShape(t, fd, "ListUsersResponse", map[string]string{
@@ -97,7 +98,7 @@ func TestTrustContract_UserStatusChangedRoundTrips(t *testing.T) {
 // Scenario: Trust contract: Old readers tolerate unknown user status
 func TestTrustContract_OldReadersToleratedUnknownUserStatus(t *testing.T) {
 	fd, files := tcFile(t, idProto)
-	m := tcNew(t, tcMsg(t, fd, "AdminUser"), "id", "u-1", "username", "bob", "status", 4)
+	m := tcNew(t, tcMsg(t, fd, "AdminUser"), "id", "u-1", "display_name", "Bob", "status", 4)
 	old := tcOld(t, files, fd, func(p *descriptorpb.FileDescriptorProto) {
 		tcDropEnumValues(p, "UserStatus", func(n int32) bool { return n <= 2 })
 	})
@@ -125,7 +126,7 @@ func TestTrustContract_SetUserStatusAuthzAuditAndErrorsAreDocumented(t *testing.
 func TestTrustContract_ListUsersIsDocumentedAsARead(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	c := tcRPCComment(t, fd, "AccountAdminService", "ListUsers")
-	tcCheck(t, "ListUsers", c, "admin-only", "username prefix or an exact id", "UNSPECIFIED status means all", "not audited")
+	tcCheck(t, "ListUsers", c, "admin-only", "exact id, an exact phone number, an exact confirmed email address or a display name prefix", "UNSPECIFIED status means all", "not audited")
 }
 
 // Scenario: Trust contract: Event and login refusal are documented

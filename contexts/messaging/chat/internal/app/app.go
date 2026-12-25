@@ -102,7 +102,12 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		stack.Push(func(context.Context) error { return domainConn.Close() })
 		listings = upstream.NewListingClient(listingv1.NewListingServiceClient(domainConn))
 	}
-	h, err := rpc.NewHandler(chat.NewService(repo, listings, logger), logger)
+	profiles, err := upstream.NewProfileClient(s.Identity.Addr, logger)
+	if err != nil {
+		return err
+	}
+	stack.Push(func(context.Context) error { return profiles.Close() })
+	h, err := rpc.NewHandler(chat.NewService(repo, listings, logger), profiles, logger)
 	if err != nil {
 		return err
 	}

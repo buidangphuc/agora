@@ -31,7 +31,7 @@ def _version(value: str) -> str:
 def _register(world: World, terms: str, privacy: str, extra: dict | None = None) -> dict:
     username = fake.unique_username("legal")
     body = {
-        "username": username,
+        "phone": username,
         "password": get_settings().seed_password,
         "role": "buyer",
         "termsVersion": _version(terms),

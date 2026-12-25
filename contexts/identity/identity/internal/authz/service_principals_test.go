@@ -31,8 +31,10 @@ func TestEvalRunHeldOnlyByServiceAI(t *testing.T) { // scenario: eval.run is hel
 }
 
 func TestServicePrincipalTableKeepsExistingGrants(t *testing.T) { // scenario: eval.run is held only by service-ai
-	if !holds("service-notification", "identity.read") {
-		t.Error("service-notification must keep identity.read")
+	for _, p := range []string{"service-notification", "service-engagement", "service-chat"} {
+		if !holds(p, "identity.read") {
+			t.Errorf("%s must hold identity.read", p)
+		}
 	}
 }
 

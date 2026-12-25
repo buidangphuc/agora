@@ -23,7 +23,7 @@ func clientEnv(ctx context.Context, t *testing.T) *refreshEnv {
 	}
 	e.svc = newSvc(t, e.users, e.sess).WithClock(e.clock.Now)
 	ctx = identity.WithClient(ctx, identity.ClientInfo{IP: "203.0.113.1", UserAgent: "AgoraTest/1"})
-	res, err := e.svc.Register(ctx, "alice", "password123", "buyer")
+	res, err := e.svc.Register(ctx, storetest.Phone("alice"), "password123", "buyer")
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

@@ -2,6 +2,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { AccountShell } from "@/features/account/AccountShell";
 import { EmailBlock } from "@/features/account/EmailBlock";
+import { ProfileBlock } from "@/features/account/ProfileBlock";
 import { RetryButton } from "@/features/account/RetryButton";
 import { RevokeSessionButton } from "@/features/account/RevokeSessionButton";
 import {
@@ -10,7 +11,7 @@ import {
   parsePage,
 } from "@/features/account/domain/pagination";
 import { settle } from "@/features/account/domain/settle";
-import { getMyEmail } from "@/lib/gateway/account";
+import { getMyAccount } from "@/lib/gateway/account";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   type ViewLoginEvent,
@@ -135,8 +136,8 @@ export default async function SecurityPage(props: {
   const searchParams = await props.searchParams;
   if (!getPrincipal()) redirectGuestToLogin("/account/security", searchParams);
 
-  const [email, sessions, history] = await Promise.all([
-    settle(getMyEmail),
+  const [account, sessions, history] = await Promise.all([
+    settle(getMyAccount),
     settle(listSessions),
     settle(listLoginHistory),
   ]);
@@ -149,15 +150,32 @@ export default async function SecurityPage(props: {
     <AccountShell
       current="security"
       title="Bảo mật tài khoản"
-      description="Quản lý email, các phiên đăng nhập và xem lịch sử đăng nhập của bạn."
+      description="Quản lý tên hiển thị, email, các phiên đăng nhập và xem lịch sử đăng nhập của bạn."
     >
+      <section aria-label="Hồ sơ">
+        <Card>
+          <SectionHeader title="Hồ sơ" />
+          {account.failed ? (
+            <ReadError what="hồ sơ" />
+          ) : (
+            <ProfileBlock
+              phone={account.data.phone}
+              displayName={account.data.displayName}
+            />
+          )}
+        </Card>
+      </section>
+
       <section aria-label="Email">
         <Card>
           <SectionHeader title="Email" />
-          {email.failed ? (
+          {account.failed ? (
             <ReadError what="địa chỉ email" />
           ) : (
-            <EmailBlock {...email.data} />
+            <EmailBlock
+              email={account.data.email}
+              pendingEmail={account.data.pendingEmail}
+            />
           )}
         </Card>
       </section>

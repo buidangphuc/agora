@@ -46,7 +46,8 @@ const inputClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
 
 const HEADERS = [
-  "Tên đăng nhập",
+  "Tên hiển thị",
+  "Đăng nhập",
   "ID",
   "Vai trò",
   "Trạng thái",
@@ -171,7 +172,7 @@ export function UsersView({
       >
         <div className="flex flex-col gap-1">
           <label htmlFor="users-query" className="text-xs text-text-secondary">
-            Tên đăng nhập hoặc ID
+            Số điện thoại, email, tên hiển thị hoặc ID
           </label>
           <input
             id="users-query"
@@ -251,7 +252,8 @@ export function UsersView({
           <tbody>
             {users.map((u) => (
               <tr key={u.id} data-testid="users-row" className="align-top">
-                <td className="p-2">{u.username}</td>
+                <td className="p-2">{u.displayName}</td>
+                <td className="p-2">{u.loginHint}</td>
                 <td className="p-2">{u.id}</td>
                 <td className="p-2">{u.roles.join(", ")}</td>
                 <td className="p-2">{STATUS_LABEL[u.status]}</td>

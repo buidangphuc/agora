@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -126,7 +127,7 @@ func TestAccountMailEnqueueFailureRollsBack(t *testing.T) {
 	reg := func(store.Registration) (store.OutboxRow, error) {
 		return store.OutboxRow{EventID: "evt-reg", AggregateID: "u-new", EventType: "UserRegistered", Payload: []byte("x")}, nil
 	}
-	u := store.User{ID: "u-new", Username: "newcomer", PasswordHash: "x", Roles: []string{"buyer"}, PendingEmail: "new@example.com"}
+	u := store.User{ID: "u-new", Phone: storetest.Phone("newcomer"), PasswordHash: "x", Roles: []string{"buyer"}, PendingEmail: "new@example.com"}
 	if _, err := repo.CreateRegisteredWithMail(context.Background(), u, "", []store.ConsentInput{{Purpose: "TERMS", Granted: true, Version: "v", Source: "register"}}, reg, bad); err == nil {
 		t.Fatal("expected the enqueue failure")
 	}

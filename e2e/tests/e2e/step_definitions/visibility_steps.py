@@ -18,6 +18,7 @@ import httpx
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
+from src.utils import data as fake
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -41,7 +42,7 @@ def _subject(token: str) -> str:
 
 
 def _register(world: World, role: str) -> str:
-    username = f"e2e_{role}_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     return world.service_factory.auth.register(username, PASSWORD, role=role)
 
 

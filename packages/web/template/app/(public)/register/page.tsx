@@ -4,9 +4,9 @@ import { safeNext } from "../../../lib/session";
 import { register } from "./actions";
 
 const MESSAGES: Record<string, string> = {
-  taken: "That username or password was not accepted. Try another.",
+  taken: "That phone number or password was not accepted. Try another.",
   blocked: "This account cannot be created.",
-  credentials: "That username or password was not accepted. Try another.",
+  credentials: "That phone number or password was not accepted. Try another.",
   unavailable: "Registration is unavailable right now. Try again in a moment.",
 };
 
@@ -31,9 +31,9 @@ export default async function RegisterPage({
             </p>
           ) : null}
           <Input
-            label="Username"
-            name="username"
-            autoComplete="username"
+            label="Phone number"
+            name="phone"
+            autoComplete="tel"
             required
           />
           <Input

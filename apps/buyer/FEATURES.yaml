@@ -595,7 +595,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/auth/forms.test.tsx::blocks an empty username, shows help, marks it invalid and focuses it"
+        - "apps/buyer/src/features/auth/forms.test.tsx::blocks an empty identifier, shows help, marks it invalid and focuses it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.pending-submit-is-visible-and-inert
@@ -6639,6 +6639,40 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::selects the tab from ?tab= and lists only that group"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.display-name-the-buyer-edits-the-name-on-the-account-page
+    title: "Display name: The buyer edits the name on the account page"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (ui-account)."
+    entry_route: /account/security
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens `/account/security`, saves a name, and then one that is refused"
+      - "Then the form shows the stored name and the phone number, reports the success, and shows the refusal at the field with the typed value kept"
+    tags: [phone-email-login, buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/ProfileBlock.test.tsx::saves the display name and reports a refusal at the field"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.display-name-sign-up-works-with-and-without-a-name
+    title: "Display name: Sign-up works with and without a name"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (ui-account)."
+    entry_route: /register
+    services: [buyer]
+    acceptance:
+      - "When a visitor signs up with a display name and another one without"
+      - "Then `Register` receives the trimmed name in the first case and an empty one in the second"
+    tags: [phone-email-login, buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::register sends the phone number and the optional display name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: auth.login-inline-error
     title: Login and register use validated FormItems with an inline error Alert
     persona: guest
@@ -6668,7 +6702,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/auth/forms.test.tsx::keeps the typed username and clears the password after a failure"
+        - "apps/buyer/src/features/auth/forms.test.tsx::keeps the typed identifier and clears the password after a failure"
         - "apps/buyer/src/features/auth/actions.test.ts::maps Unauthenticated to an invalid-credentials error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -12058,6 +12092,25 @@ features:
         - "apps/admin/src/app/admin/users/page.test.tsx::non-admin sees 403 (Referrer hygiene: signed-in non-admin still sees the 403 view) (Users UI: Non-admin sees the 403 result)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: auth.users-ui-a-blocked-login-asks-to-wait
+    title: "Users UI: A blocked login asks to wait"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change phone-email-login (login-enforcement-ui)."
+    entry_route: /login
+    services: [buyer]
+    acceptance:
+      - "When `Login` answers `ResourceExhausted` in the buyer, the seller and the admin app"
+      - "Then the form error is \"Bạn thử sai nhiều lần, vui lòng đợi vài giây rồi thử lại.\" and no session cookie is set"
+    tags: [phone-email-login, buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::a blocked login asks to wait"
+        - "apps/seller/src/features/auth/actions.test.ts::a blocked login asks to wait"
+        - "apps/admin/src/features/auth/actions.test.ts::a blocked login asks to wait"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   # ---- frontend-checkout-coherence (initiative q11-checkout-coherence).
 
   - id: frontend.cc-two-shops-show-two-groups-with-their-own-shipping
@@ -13319,7 +13372,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/auth/actions.test.ts::S14 a failed register returns the taken-username error and keeps the cookie"
+        - "apps/buyer/src/features/auth/actions.test.ts::S14 a failed register returns the taken-phone error and keeps the cookie"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s15-no-code-no-field

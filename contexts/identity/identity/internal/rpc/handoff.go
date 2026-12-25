@@ -34,7 +34,7 @@ func (h *AuthHandler) PeekHandoffCode(ctx context.Context, req *identityv1.PeekH
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
-	return &identityv1.PeekHandoffCodeResponse{Username: res.Username, ExpiresAt: timestamppb.New(res.ExpiresAt)}, nil
+	return &identityv1.PeekHandoffCodeResponse{AccountLabel: res.AccountLabel, ExpiresAt: timestamppb.New(res.ExpiresAt)}, nil
 }
 
 func (h *AuthHandler) RedeemHandoffCode(ctx context.Context, req *identityv1.RedeemHandoffCodeRequest) (*identityv1.RedeemHandoffCodeResponse, error) {

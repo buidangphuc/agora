@@ -19,6 +19,7 @@ import {
 } from "@/lib/gateway/session-cookie";
 import { errorReason } from "@fe-platform/contract/errors";
 import { clientContextFrom } from "@fe-platform/gateway-server";
+import { validatePassword } from "@fe-platform/session/credentials";
 
 export type ChangePasswordResult =
   | { ok: true }
@@ -64,6 +65,8 @@ export async function changePasswordAction(
   if (newPassword === "") {
     return fieldFail({ newPassword: "Vui lòng nhập mật khẩu mới" });
   }
+  const lengthError = validatePassword(newPassword);
+  if (lengthError) return fieldFail({ newPassword: lengthError });
   if (newPassword !== confirmPassword) {
     return fieldFail({ confirmPassword: "Mật khẩu xác nhận không khớp" });
   }

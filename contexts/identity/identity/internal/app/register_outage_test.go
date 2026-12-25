@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
 	"time"
 
@@ -22,7 +23,7 @@ func TestRegisterDuringBrokerOutageDeliversReferralCodeLater(t *testing.T) {
 	defer cancel()
 	began := time.Now()
 	reg, err := identityv1.NewAuthServiceClient(down.conn).Register(ctx, &identityv1.RegisterRequest{
-		Username: "erin", Password: testPassword, Role: "buyer", ReferralCode: "DOWN1",
+		Phone: storetest.Phone("erin"), Password: testPassword, Role: "buyer", ReferralCode: "DOWN1",
 	})
 	if err != nil {
 		t.Fatalf("Register without a broker: %v", err)
