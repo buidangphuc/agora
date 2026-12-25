@@ -2,8 +2,9 @@ package rpc_test
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"

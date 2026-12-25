@@ -137,6 +137,8 @@ func (s *AuthService) comparePassword(hash, password []byte) error {
 	return bcrypt.CompareHashAndPassword(hash, password)
 }
 
+func (s *AuthService) Now() time.Time { return s.clock() }
+
 func (s *AuthService) clock() time.Time {
 	if s.now == nil {
 		return time.Now()

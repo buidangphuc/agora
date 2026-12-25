@@ -52,14 +52,14 @@ func newObligationsHandler(t *testing.T, ledger store.LedgerRepository) *rpc.Han
 func TestPayoutObligationsKeepTheirFieldsAndUseTheHoldPolicy(t *testing.T) {
 	ledger := &scriptedObligations{
 		InMemoryLedgerRepository: fake.NewInMemoryLedgerRepository(),
-		out:                      store.PayoutObligations{Available: 1, Held: 2, Pending: 3},
+		out:                      store.PayoutObligations{Available: 1, Held: 2, Pending: 3, Debt: 4},
 	}
 	res, err := newObligationsHandler(t, ledger).GetPayoutObligations(serviceCtx(internalScope), &paymentv1.GetPayoutObligationsRequest{UserId: "S"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.GetAvailableBalance() != 1 || res.GetHeldBalance() != 2 || res.GetPendingPayouts() != 3 {
-		t.Fatalf("got %v, want available 1, held 2, pending 3", res)
+	if res.GetAvailableBalance() != 1 || res.GetHeldBalance() != 2 || res.GetPendingPayouts() != 3 || res.GetDebtBalance() != 4 {
+		t.Fatalf("got %v, want available 1, held 2, pending 3, debt 4", res)
 	}
 	want := []obligationsCall{{"S", store.Holdback{Window: 7 * 24 * time.Hour, Now: obligationsNow}}}
 	if !slices.Equal(ledger.calls, want) {

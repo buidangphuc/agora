@@ -3,10 +3,11 @@ package identity_test
 import (
 	"encoding/base64"
 	"encoding/json"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )

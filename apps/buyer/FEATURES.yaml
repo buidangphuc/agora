@@ -16930,6 +16930,25 @@ features:
         - "contexts/ordering/order/internal/rpc/user_obligations_test.go::TestGetUserObligationsCounts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: privacy.ui.a-wallet-debt-is-explained
+    title: "PV32 A wallet debt is explained"
+    persona: buyer
+    priority: P2
+    summary: "The privacy page explains the refusal WALLET_DEBT (PV32)"
+    entry_route: /account/privacy
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the gateway answers `FailedPrecondition` with the reason `WALLET_DEBT`"
+      - "Then the modal shows \"Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua.\" without an amount"
+    tags: [buyer, privacy]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.typed-reward-reason-label
     title: "Typed values: The reward history is in Vietnamese"
     persona: buyer

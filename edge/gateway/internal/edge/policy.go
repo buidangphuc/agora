@@ -49,6 +49,7 @@ var adminProcedures = map[string]string{
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
 	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
+	identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 adminScope,
 	referralv1connect.ReferralServiceListHeldRewardsProcedure:                     adminScope,
 	referralv1connect.ReferralServiceResolveHeldRewardProcedure:                   adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     adminScope,

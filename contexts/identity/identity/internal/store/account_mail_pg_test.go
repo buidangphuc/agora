@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 

@@ -30,9 +30,10 @@ const (
 func TestTrustContract_AccountAdminServiceExists(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	tcRPCs(t, fd, "AccountAdminService", map[string][2]string{
-		"ListUsers":     {"ListUsersRequest", "ListUsersResponse"},
-		"SetUserStatus": {"SetUserStatusRequest", "SetUserStatusResponse"},
-		"CreateLabeler": {"CreateLabelerRequest", "CreateLabelerResponse"},
+		"ListUsers":       {"ListUsersRequest", "ListUsersResponse"},
+		"SetUserStatus":   {"SetUserStatusRequest", "SetUserStatusResponse"},
+		"CreateLabeler":   {"CreateLabelerRequest", "CreateLabelerResponse"},
+		"GetAccountStats": {"GetAccountStatsRequest", "GetAccountStatsResponse"},
 	})
 	for _, sr := range [][2]string{
 		{"AuthService", "Login"},

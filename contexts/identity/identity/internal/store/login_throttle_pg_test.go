@@ -75,8 +75,13 @@ func TestKnownLoginIPWindow(t *testing.T) {
 		ip    string
 		want  bool
 	}{
-		{phone, "10.0.0.1", true}, {email, "10.0.0.1", true}, {phone, "10.0.0.2", false}, {phone, "10.0.0.3", false},
-		{phone, "", false}, {store.LoginID{Phone: "other"}, "10.0.0.1", false}, {store.LoginID{}, "10.0.0.1", false},
+		{phone, "10.0.0.1", true},
+		{email, "10.0.0.1", true},
+		{phone, "10.0.0.2", false},
+		{phone, "10.0.0.3", false},
+		{phone, "", false},
+		{store.LoginID{Phone: "other"}, "10.0.0.1", false},
+		{store.LoginID{}, "10.0.0.1", false},
 	} {
 		if got, err := repo.KnownLoginIP(context.Background(), c.login, c.ip, mailNow); err != nil || got != c.want {
 			t.Errorf("%+v from %q = %v, %v, want %v", c.login, c.ip, got, err, c.want)

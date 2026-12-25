@@ -3,9 +3,10 @@ package identity_test
 import (
 	"context"
 	"errors"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"

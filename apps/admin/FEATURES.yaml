@@ -5129,7 +5129,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::renders all four panels"
+        - "apps/admin/src/features/admin/insights/InsightsSection.test.tsx::renders every panel"
       contract:
         - "contexts/analytics/analytics/internal/rpc/reports_test.go::TestReports_NonAdminDenied"
         - "apps/admin/src/features/admin/insights/insights.contract.test.tsx::the four panels render generated responses"
@@ -5204,6 +5204,57 @@ features:
     tags: [admin, analytics, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` `serialized output has no token or upstream text`. Asserts server-side mapping or component rendering that no browser-level e2e can force (upstream errors, parameter allowlists, escaped text)."
+
+  - id: admin-insights.account-numbers-the-rate-needs-20-answers
+    title: "Account numbers: The rate needs 20 answers"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (admin-insights-panels)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    acceptance:
+      - "When 15 users accepted and 4 refused, and then 15 accepted and 5 refused"
+      - "Then the panel shows the counts without a rate first, and then \"75.0%\""
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/AccountsPanel.test.tsx::shows the rate from 20 answers on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-insights.account-numbers-the-panel-without-numbers
+    title: "Account numbers: The panel without numbers"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (admin-insights-panels)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    acceptance:
+      - "When `GetAccountStats` fails"
+      - "Then the panel shows \"Tạm thời không có số liệu\" and no number, and the other panels stay"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/AccountsPanel.test.tsx::an outage shows a message without numbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-insights.account-numbers-the-cohort-stands-next-to-the-real-sign-ups
+    title: "Account numbers: The cohort stands next to the real sign-ups"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change account-numbers (admin-insights-panels)."
+    entry_route: /admin/cockpit
+    services: [admin]
+    acceptance:
+      - "When a cohort of 40 stands in a week with 50 new accounts, another in a week with 0, and `GetAccountStats` fails in a second case"
+      - "Then the first row shows 50 and \"80.0%\", the second 0 and \"—\", and in the second case both columns show \"—\" while the cohorts stay"
+    tags: [account-numbers, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/insights/RetentionPanel.test.tsx::shows new accounts and the share that analytics sees"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.insights-non-admin
     title: "Non-admin sees the 403 result and none of the insight panels"

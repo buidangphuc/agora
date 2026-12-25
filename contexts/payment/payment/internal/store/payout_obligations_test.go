@@ -54,8 +54,8 @@ func TestPayoutObligationsBalances(t *testing.T) {
 		payoutRow(t, pool, "p-1", "S", 50000, store.LedgerStatusPending, payoutPending)
 		payoutRow(t, pool, "p-2", "S", 50000, store.LedgerStatusPending, payoutPending)
 		got := obligations(t, pool, "S")
-		if got.Available != 200000 || got.Held != 200000 || got.Pending != 2 {
-			t.Fatalf("PAY-1 got %+v, want available 200000 held 200000 pending 2", got)
+		if got.Available != 200000 || got.Held != 200000 || got.Pending != 2 || got.Debt != 0 {
+			t.Fatalf("PAY-1 got %+v, want available 200000 held 200000 pending 2 debt 0", got)
 		}
 	})
 
@@ -81,8 +81,8 @@ func TestPayoutObligationsBalances(t *testing.T) {
 		pool := migratedPool(t)
 		ledgerRow(t, pool, "d-1", "S", store.LedgerTypeRefundDeduction, -50000, store.LedgerStatusCompleted, "rf-1", time.Hour)
 		got := obligations(t, pool, "S")
-		if got.Available != 0 || got.Held != 0 {
-			t.Fatalf("PAY-4 got %+v, want available 0 held 0", got)
+		if got.Available != 0 || got.Held != 0 || got.Debt != 50000 {
+			t.Fatalf("PAY-4 got %+v, want available 0 held 0 debt 50000", got)
 		}
 	})
 
@@ -103,6 +103,16 @@ func TestPayoutObligationsBalances(t *testing.T) {
 		payoutRow(t, pool, "p-1", "S", 50000, store.LedgerStatusPending, payoutProcessing)
 		if got := obligations(t, pool, "S"); got.Pending != 1 {
 			t.Fatalf("PAY-6 pending = %d, want 1", got.Pending)
+		}
+	})
+
+	t.Run("PAY-12 money that is all inside the hold window is not a debt", func(t *testing.T) {
+		pool := migratedPool(t)
+		ledgerRow(t, pool, "c-old", "S", store.LedgerTypeOrderSettlement, 100000, store.LedgerStatusCompleted, "pay-old", 30*24*time.Hour)
+		ledgerRow(t, pool, "c-new", "S", store.LedgerTypeOrderSettlement, 200000, store.LedgerStatusCompleted, "pay-new", time.Hour)
+		payoutRow(t, pool, "p-1", "S", 150000, store.LedgerStatusCompleted, payoutCompleted)
+		if got := obligations(t, pool, "S"); got.Available != 0 || got.Held != 200000 || got.Debt != 0 {
+			t.Fatalf("PAY-12 got %+v, want available 0 held 200000 debt 0", got)
 		}
 	})
 }

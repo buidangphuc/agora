@@ -62,6 +62,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
 		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
+		identityv1connect.AccountAdminServiceGetAccountStatsProcedure,
 		referralv1connect.ReferralServiceListHeldRewardsProcedure,
 		referralv1connect.ReferralServiceResolveHeldRewardProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,

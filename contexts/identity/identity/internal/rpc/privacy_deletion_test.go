@@ -16,12 +16,13 @@ package rpc_test
 import (
 	"context"
 	"errors"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"regexp"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
@@ -300,6 +301,17 @@ func TestRequestAccountDeletionWalletBalanceBlocks(t *testing.T) {
 	st := wantDelCode(t, err, codes.FailedPrecondition)
 	if !strings.Contains(strings.ToLower(st.Message()), "wallet balance") || regexp.MustCompile(`\d`).MatchString(st.Message()) || repo.pending("u-1") {
 		t.Fatalf("message %q pending=%v, want category wallet balance without any amount", st.Message(), repo.pending("u-1"))
+	}
+}
+
+// Scenario: Wallet debt blocks deletion
+func TestRequestAccountDeletionWalletDebtBlocks(t *testing.T) {
+	h, repo, ob := newDeletion(t, "u-1")
+	ob.payout["u-1"] = upstream.PayoutObligations{DebtBalance: 50000}
+	_, err := request(sessCtx("u-1", "sess-A"), h, delPassword)
+	st := wantDelCode(t, err, codes.FailedPrecondition)
+	if !strings.HasSuffix(st.Message(), ": wallet debt") || repo.pending("u-1") {
+		t.Fatalf("message %q pending=%v, want only the category wallet debt", st.Message(), repo.pending("u-1"))
 	}
 }
 

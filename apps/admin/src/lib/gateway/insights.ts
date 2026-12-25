@@ -64,15 +64,14 @@ export type ExperimentResult<T> =
   | { status: "no_flag" }
   | { status: "bad_flag" };
 
-type Clients = ReturnType<typeof makeClients>["analytics"];
+type Clients = ReturnType<typeof makeClients>;
 
 async function run<T>(
   call: (a: Clients) => Promise<T>,
   rows: (r: T) => number,
 ): Promise<ReportResult<T>> {
   try {
-    const { analytics } = makeClients(getToken());
-    const res = await call(analytics);
+    const res = await call(makeClients(getToken()));
     return rows(res) === 0 ? { status: "empty" } : { status: "ok", data: res };
   } catch (err) {
     if (err instanceof ConnectError) {
@@ -97,44 +96,52 @@ function range(days: number) {
 
 export function fetchRecommendationPerformance(windowHours: number) {
   return run(
-    (a) => a.getRecommendationPerformance({ windowHours }, opts),
+    ({ analytics }) =>
+      analytics.getRecommendationPerformance({ windowHours }, opts),
     (r) => r.rows.length,
   );
 }
 
 export function fetchSearchPerformance(windowHours: number) {
   return run(
-    (a) => a.getSearchPerformance({ windowHours }, opts),
+    ({ analytics }) => analytics.getSearchPerformance({ windowHours }, opts),
     (r) => r.rows.length,
   );
 }
 
+function weekSpan(weeks: number) {
+  return {
+    weeks,
+    from: Timestamp.fromDate(new Date(Date.now() - (weeks - 1) * 7 * DAY_MS)),
+  };
+}
+
 export function fetchRetentionCohorts(weeks: number) {
   return run(
-    (a) =>
-      a.getRetentionCohorts(
-        {
-          weeks,
-          from: Timestamp.fromDate(
-            new Date(Date.now() - (weeks - 1) * 7 * DAY_MS),
-          ),
-        },
-        opts,
-      ),
+    ({ analytics }) => analytics.getRetentionCohorts(weekSpan(weeks), opts),
     (r) => r.cohorts.length,
+  );
+}
+
+export function fetchAccountStats(weeks: number) {
+  return run(
+    ({ accountAdmin }) => accountAdmin.getAccountStats(weekSpan(weeks), opts),
+    (r) => r.weeks.length,
   );
 }
 
 export function fetchExperimentReadout(flag: string, rangeDays: number) {
   return run(
-    (a) => a.getExperimentReadout({ flag, ...range(rangeDays) }, opts),
+    ({ analytics }) =>
+      analytics.getExperimentReadout({ flag, ...range(rangeDays) }, opts),
     (r) => r.variants.length,
   );
 }
 
 export function fetchAiSurfaceReport(rangeDays: number) {
   return run(
-    (a) => a.getAiSurfaceReport({ ...range(rangeDays) }, opts),
+    ({ analytics }) =>
+      analytics.getAiSurfaceReport({ ...range(rangeDays) }, opts),
     (r) => r.rows.length,
   );
 }
@@ -148,13 +155,21 @@ export async function fetchInsights(params: InsightParams) {
             ? { status: "no_flag" as const }
             : { status: "bad_flag" as const },
         );
-  const [recommendation, search, retention, exp, aiSurfaces] =
+  const [recommendation, search, retention, exp, aiSurfaces, accounts] =
     await Promise.all([
       fetchRecommendationPerformance(params.windowHours),
       fetchSearchPerformance(params.windowHours),
       fetchRetentionCohorts(params.weeks),
       experiment,
       fetchAiSurfaceReport(params.rangeDays),
+      fetchAccountStats(params.weeks),
     ]);
-  return { recommendation, search, retention, experiment: exp, aiSurfaces };
+  return {
+    recommendation,
+    search,
+    retention,
+    experiment: exp,
+    aiSurfaces,
+    accounts,
+  };
 }

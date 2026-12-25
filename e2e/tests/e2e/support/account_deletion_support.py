@@ -38,7 +38,8 @@ TIMESTAMP_SKEW_S = 5.0
 CATEGORY_WORDS = {
     "open orders": r"order|đơn hàng|don hang",
     "open returns": r"return|trả hàng|tra hang",
-    "wallet balance": r"wallet|balance|số dư|so du|ví",
+    "wallet balance": r"wallet balance|số dư|so du",
+    "wallet debt": r"wallet debt|đang nợ|dang no",
     "pending payouts": r"payout|rút tiền|rut tien",
 }
 

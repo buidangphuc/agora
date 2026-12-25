@@ -3,10 +3,11 @@ package rpc_test
 import (
 	"context"
 	"fmt"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

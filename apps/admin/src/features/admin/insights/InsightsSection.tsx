@@ -1,5 +1,6 @@
 import type { InsightParams, fetchInsights } from "@/lib/gateway/insights";
 
+import { AccountsPanel } from "./AccountsPanel";
 import { AiSurfacesPanel } from "./AiSurfacesPanel";
 import { ExperimentsPanel } from "./ExperimentsPanel";
 import { PlacementsPanel } from "./PlacementsPanel";
@@ -21,7 +22,12 @@ export function InsightsSection({
         search={insights.search}
         windowHours={params.windowHours}
       />
-      <RetentionPanel result={insights.retention} weeks={params.weeks} />
+      <AccountsPanel result={insights.accounts} />
+      <RetentionPanel
+        result={insights.retention}
+        accounts={insights.accounts}
+        weeks={params.weeks}
+      />
       <ExperimentsPanel
         result={insights.experiment}
         flag={flagText}

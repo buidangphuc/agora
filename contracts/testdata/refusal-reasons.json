@@ -13,6 +13,7 @@
   {"domain": "identity", "reason": "PRIVACY_POLICY_OUTDATED", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "identity", "reason": "TERMS_OUTDATED", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "identity", "reason": "WALLET_BALANCE", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "WALLET_DEBT", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "listing", "reason": "PLAN_FEATURED_LIMIT", "code": "ResourceExhausted", "audience": ["seller"]},
   {"domain": "listing", "reason": "PLAN_LISTING_LIMIT", "code": "ResourceExhausted", "audience": ["seller"]},
   {"domain": "order", "reason": "ADDRESS_CHANGED", "code": "FailedPrecondition", "audience": ["buyer"]},

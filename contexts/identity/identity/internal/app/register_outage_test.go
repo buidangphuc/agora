@@ -2,12 +2,12 @@ package app
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"testing"
 	"time"
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"

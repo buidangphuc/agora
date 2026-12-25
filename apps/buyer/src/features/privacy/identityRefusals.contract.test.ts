@@ -105,6 +105,7 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   OPEN_ORDERS: deletionText,
   OPEN_RETURNS: deletionText,
   WALLET_BALANCE: deletionText,
+  WALLET_DEBT: deletionText,
   PENDING_PAYOUTS: deletionText,
 };
 

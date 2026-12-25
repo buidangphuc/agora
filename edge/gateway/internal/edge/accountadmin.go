@@ -77,3 +77,22 @@ func (f *AccountAdminForwarder) CreateLabeler(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *AccountAdminForwarder) GetAccountStats(
+	ctx context.Context,
+	req *connect.Request[identityv1.GetAccountStatsRequest],
+) (*connect.Response[identityv1.GetAccountStatsResponse], error) {
+	if err := requireAdmin(ctx); err != nil {
+		return nil, err
+	}
+	var out *identityv1.GetAccountStatsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.GetAccountStats(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
