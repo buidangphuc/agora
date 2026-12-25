@@ -140,40 +140,6 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 - **THEN** the "Gợi ý AI" button is absent and `chatCopilotAction` is never called
 - **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
-### Requirement: Flag variants are evaluated on the server and exposure is reported once
-
-`getVariant(flag, entityId)` SHALL be server-only and SHALL evaluate a Flipt string variant flag with the targeting key SHA-256(`FLAG_ENTITY_SALT` + entityId) as lowercase hex, never the raw id. It SHALL return `null` when flags are disabled, `entityId` is empty, the evaluation errors or takes longer than 50 ms. The `ExperimentExposure` client leaf SHALL send one `experiment_exposure` beacon with `properties` exactly `{flag, variant}` per mount, and SHALL send nothing when `variant` is `null` or empty.
-
-#### Scenario: A resolved variant is returned and the id is hashed
-- **WHEN** `getVariant("home-feed-ranker", "u-1")` runs and Flipt returns variant "b"
-- **THEN** it returns "b" and the targeting key passed to Flipt equals the SHA-256 hex of the salt plus "u-1", with no occurrence of "u-1"
-- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `hashes the entity id`
-
-#### Scenario: A slow or failing Flipt yields no variant
-- **WHEN** Flipt takes 80 ms or throws
-- **THEN** `getVariant` returns `null` within 60 ms and logs no entity id
-- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `times out to null`
-
-#### Scenario: Disabled flags or an empty entity yield no variant
-- **WHEN** `FEATURE_FLAGS_ENABLED` is "false", or `entityId` is ""
-- **THEN** `getVariant` returns `null` without calling Flipt
-- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `returns null when disabled or without entity`
-
-#### Scenario: Exposure is sent once per mount with only flag and variant
-- **WHEN** `<ExperimentExposure flag="home-feed-ranker" variant="b" />` mounts and the parent re-renders twice
-- **THEN** exactly one beacon is queued, with `type = "experiment_exposure"` and `properties` equal to `{ flag: "home-feed-ranker", variant: "b" }`
-- **VERIFIED BY**: `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx` `sends one exposure per mount` (unit-only: no page calls `getVariant` while the flags are off, so no browser journey can produce it, AGENTS.md 9b; its FEATURES entry is `not-testable`; storage of type 22 is covered by `analytics-experiment-reports`)
-
-#### Scenario: No variant sends no exposure
-- **WHEN** `<ExperimentExposure flag="home-feed-ranker" variant={null} />` mounts
-- **THEN** 0 beacons are queued
-- **VERIFIED BY**: `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx` `sends nothing without a variant`
-
-#### Scenario: A browser bundle never contains the flag client
-- **WHEN** the production client bundle is built
-- **THEN** no client chunk imports `@openfeature/server-sdk` or contains the Flipt address
-- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `is server-only`
-
 ### Requirement: Buyers with analytics consent can rate an assistant reply
 
 `/assistant` SHALL render a thumbs up and a thumbs down button under each AI reply that has a non-empty `requestId`,
@@ -290,3 +256,13 @@ When a buyer clicks "Xem Ngay" or "Mua Ngay" on a product card of a reply, the a
 - **WHEN** the buyer asks a question and clicks a card of the reply
 - **THEN** one `click` beacon is sent with the listing, the placement and the reply id, and no beacon holds the question or the reply text
 - **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx` `no beacon carries the prompt or the reply`
+
+### Requirement: Feature flags are evaluated on the server only
+
+The flag module of the buyer app SHALL be server-only. No client component SHALL reach it or the flag SDK, and no public setting SHALL hold the
+address of Flipt.
+
+#### Scenario: A browser bundle never contains the flag client
+- **WHEN** the imports of every client component of the buyer app are followed
+- **THEN** none reaches `@openfeature/server-sdk` or the flag module, and the flag module reads no `NEXT_PUBLIC_` setting
+- **VERIFIED BY**: `apps/buyer/src/lib/flags/index.test.ts` `no client component reaches the flag module or SDK, and the address is not public`

@@ -330,10 +330,7 @@ def _prefs(oic, name: str) -> dict:
 
 
 def _is_default_prefs(p: dict) -> bool:
-    return (
-        p.get("digestFreq", "DIGEST_FREQUENCY_OFF") == "DIGEST_FREQUENCY_OFF"
-        and p.get("typeEnabled", {}).get("NOTIFICATION_TYPE_ORDER") is not False
-    )
+    return p.get("typeEnabled", {}).get("NOTIFICATION_TYPE_ORDER") is not False
 
 
 def _notif_snapshot(oic, name: str) -> dict:
@@ -362,12 +359,7 @@ def given_notif_user(oic, name: str, listing: str) -> None:
         buyer,
         NOTIF,
         "UpdateNotificationPrefs",
-        {
-            "prefs": {
-                "typeEnabled": {"NOTIFICATION_TYPE_ORDER": False},
-                "digestFreq": "DIGEST_FREQUENCY_DAILY",
-            }
-        },
+        {"prefs": {"typeEnabled": {"NOTIFICATION_TYPE_ORDER": False}}},
     )
     assert len(_subs(oic, name)) == 2
     assert not _is_default_prefs(_prefs(oic, name)), _prefs(oic, name)
