@@ -1,6 +1,7 @@
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { PayoutRow } from "@/lib/gateway/payouts";
+import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -43,7 +44,11 @@ const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
       </span>
     ),
   },
-  { key: "bank", title: "Ngân hàng", dataIndex: "bankCode" },
+  {
+    key: "bank",
+    title: "Ngân hàng",
+    render: (p) => payoutBankName(p.bankCode),
+  },
   { key: "name", title: "Chủ tài khoản", dataIndex: "accountName" },
   {
     key: "number",
