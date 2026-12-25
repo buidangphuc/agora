@@ -184,6 +184,7 @@ func TestMigrationFilesAndDown(t *testing.T) {
 	if want := []string{
 		"0001_init.down.sql", "0001_init.up.sql",
 		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
+		"0003_variant_options.down.sql", "0003_variant_options.up.sql",
 	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
@@ -198,6 +199,10 @@ func TestMigrationFilesAndDown(t *testing.T) {
 		if _, err := pool.Exec(t.Context(), string(down)); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+	}
+	runDown("0003_variant_options.down.sql")
+	if _, err := pool.Exec(t.Context(), `SELECT options FROM listing_variants`); err == nil {
+		t.Error("the column options remains after its down migration")
 	}
 	runDown("0002_newest_first_index.down.sql")
 	if _, ok := listingIndexDef(t, pool, "listings_status_newest_idx"); ok {
