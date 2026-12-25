@@ -2,8 +2,7 @@
 
 Modelled on ofb_flow / fsm_job_flow: `docker run --rm --network <stack>` of the job image.
 
-* `make_export` builds a synthetic `order_facts.parquet` (inside the job image) in a temp dir.
-* `run_job` runs `python -m forecast run` on either that dir or the analytics volume, writing Redis DB 3,
+* `run_job` runs `python -m forecast run` on the analytics volume, writing Redis DB 3,
   and returns exit code, stdout and stderr apart (the stdout summary line is part of the contract).
 * `Redis` is the host RESP client for the stack Redis on DB 3 (GET, TTL, KEYS, DEL).
 
@@ -13,20 +12,15 @@ fsm_job_flow (FSM_ANALYTICS_VOLUME, FSM_REDIS_HOST, FSM_REDIS_PORT). STACK_NETWO
 
 from __future__ import annotations
 
-import json
 import os
-import shutil
 import subprocess
-import tempfile
 from dataclasses import dataclass
-from pathlib import Path
 
 from config.settings import get_settings
 from tests.e2e.flows import fsm_job_flow as fsm
 
 REDIS_DB = 3
 META_KEY = "fc:v1:meta"
-_DRIVER = Path(__file__).with_name("fnj_job_driver.py")
 _TIMEOUT_S = 600
 
 
@@ -41,31 +35,9 @@ class Result:
     stderr: str
 
 
-def make_export(
-    lines: list[dict], *, file: bool = True, drop_columns: tuple[str, ...] = ()
-) -> Path:
-    """Synthetic input dir holding order_facts.parquet from {seller, listing, day, qty, status} lines."""
-    work = Path(tempfile.mkdtemp(prefix="fnj-drv-"))
-    shutil.copy(_DRIVER, work / "driver.py")
-    plan = {"op": "mkexport", "lines": lines, "file": file, "drop_columns": list(drop_columns)}
-    (work / "plan.json").write_text(json.dumps(plan))
-    work.chmod(0o777)
-    args = ["docker", "run", "--rm", "-v", f"{work}:/work"]
-    args += ["--entrypoint", "python", image(), "/work/driver.py"]
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=_TIMEOUT_S, check=False)
-    assert proc.returncode == 0, f"export driver failed:\n{proc.stderr[-2000:]}"
-    inputs = work / "in"
-    inputs.chmod(0o755)
-    return inputs
-
-
-def drop(inputs: Path) -> None:
-    shutil.rmtree(inputs.parent, ignore_errors=True)
-
-
-def run_job(*, as_of: str, inputs: Path | None = None) -> Result:
-    """`python -m forecast run` over synthetic `inputs`, or over the analytics volume."""
-    src = f"{inputs}:/data:ro" if inputs else f"{fsm.analytics_volume()}:/data:ro"
+def run_job(*, as_of: str) -> Result:
+    """`python -m forecast run` over the analytics volume."""
+    src = f"{fsm.analytics_volume()}:/data:ro"
     env = {
         "INPUT_DIR": "/data",
         "REDIS_URL": f"redis://redis:6379/{REDIS_DB}",

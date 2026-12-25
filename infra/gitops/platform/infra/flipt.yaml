@@ -1,6 +1,4 @@
-# Flipt — self-hosted feature-flag (release-toggle) server. Shared infra, picked up
-# by the wave-0 `infra-shared` ArgoCD Application (directory.recurse over platform/infra),
-# so it is Ready before the wave-4 services that will evaluate flags. gRPC :9000 for
+# Flipt — self-hosted feature-flag (release-toggle) server. gRPC :9000 for
 # in-process SDK evaluation, HTTP + UI :8080. SQLite flag store on a PVC so toggles
 # survive pod reschedules. No SDK is wired yet (see wire-openfeature).
 apiVersion: v1

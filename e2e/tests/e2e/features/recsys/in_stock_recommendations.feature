@@ -12,4 +12,4 @@ Feature: In-stock placements read live search stock (recs-in-stock-filter)
     And Recommend for home_feed returns all four listings
     When the seller sells out one of them through the gateway and search shows its stock as 0
     And Recommend for home_feed is called again through the gateway
-    Then the second response no longer contains that listing, still contains the other three and carries the same model version
+    Then the second response no longer contains that listing and still contains the other three

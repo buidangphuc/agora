@@ -21,7 +21,6 @@ from __future__ import annotations
 import os
 import time
 import uuid
-from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -163,20 +162,6 @@ def _text(value: bytes | int) -> str:
     return bytes(value).decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
 
 
-@dataclass
-class Record:
-    partition: int
-    offset: int
-    key: str
-    value: bytes
-    type: str = ""
-    occurred_at_ns: int | None = None
-    change_type: int = 0
-    status: int = 0
-    stock: int | None = None
-    listing_id: str = ""
-
-
 def decode(raw: bytes) -> dict[str, Any]:
     """{type, occurred_at_ns, listing_id, change_type, status, stock} of one envelope."""
     out: dict[str, Any] = {
@@ -250,74 +235,6 @@ def publish(listing_id: str, value: bytes, *, topic: str = TOPIC) -> tuple[int, 
 
 
 # ── read ─────────────────────────────────────────────────────────────────
-def _scan(topic: str, needle: str, since_ms: int | None, budget_s: float = 30.0) -> list[Record]:
-    from confluent_kafka import OFFSET_BEGINNING, Consumer, TopicPartition
-
-    consumer = Consumer(
-        {
-            "bootstrap.servers": brokers(),
-            "group.id": f"e2e-srm-{uuid.uuid4().hex}",
-            "enable.auto.commit": False,
-        }
-    )
-    found: list[Record] = []
-    try:
-        meta = consumer.list_topics(topic, timeout=10).topics.get(topic)
-        if meta is None or meta.error is not None:
-            return found
-        assignments, ends = [], {}
-        for partition in meta.partitions:
-            low, high = consumer.get_watermark_offsets(TopicPartition(topic, partition), 10)
-            if high <= low:
-                continue
-            start = TopicPartition(topic, partition, OFFSET_BEGINNING)
-            if since_ms is not None:
-                resolved = consumer.offsets_for_times(
-                    [TopicPartition(topic, partition, since_ms)], timeout=10
-                )[0]
-                if resolved.offset < 0:
-                    continue
-                start = resolved
-            assignments.append(start)
-            ends[partition] = high
-        if not assignments:
-            return found
-        consumer.assign(assignments)
-        deadline = time.monotonic() + budget_s
-        while ends and time.monotonic() < deadline:
-            msg = consumer.poll(0.5)
-            if msg is None or msg.error():
-                continue
-            if msg.offset() + 1 >= ends.get(msg.partition(), 0):
-                ends.pop(msg.partition(), None)
-            raw = msg.value() or b""
-            if needle.encode() not in raw:
-                continue
-            info = decode(raw)
-            if info["listing_id"] != needle:
-                continue
-            found.append(
-                Record(
-                    partition=msg.partition(),
-                    offset=msg.offset(),
-                    key=(msg.key() or b"").decode("utf-8", "replace"),
-                    value=raw,
-                    type=info["type"],
-                    occurred_at_ns=info["occurred_at_ns"],
-                    change_type=info["change_type"],
-                    status=info["status"],
-                    stock=info["stock"],
-                    listing_id=info["listing_id"],
-                )
-            )
-    finally:
-        consumer.close()
-    return found
-
-
-def records_for(listing_id: str, since_ms: int | None = None) -> list[Record]:
-    """Every record about `listing_id` now on `listing.events`, in offset order."""
-    return sorted(_scan(TOPIC, listing_id, since_ms), key=lambda r: (r.partition, r.offset))
 
 
 def committed_offset(partition: int, group: str | None = None) -> int:

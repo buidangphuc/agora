@@ -1,0 +1,331 @@
+[
+  {
+    "name": "created draft",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_DRAFT",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ]
+      },
+      "changeType": "CHANGE_TYPE_CREATED"
+    }
+  },
+  {
+    "name": "submitted for review",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_PENDING_REVIEW",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ]
+      },
+      "changeType": "CHANGE_TYPE_UPDATED"
+    }
+  },
+  {
+    "name": "approved",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_PUBLISHED",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ],
+        "moderation": {
+          "decidedAt": "2026-10-01T09:00:00Z"
+        }
+      },
+      "changeType": "CHANGE_TYPE_UPDATED"
+    }
+  },
+  {
+    "name": "rejected",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_REJECTED",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ],
+        "moderation": {
+          "reasonCode": "counterfeit",
+          "decidedAt": "2026-10-01T09:00:00Z"
+        }
+      },
+      "changeType": "CHANGE_TYPE_UPDATED"
+    }
+  },
+  {
+    "name": "banned",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_BANNED",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ],
+        "moderation": {
+          "reasonCode": "prohibited_item",
+          "decidedAt": "2026-10-01T09:00:00Z"
+        }
+      },
+      "changeType": "CHANGE_TYPE_UPDATED"
+    }
+  },
+  {
+    "name": "held",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_HELD",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ],
+        "moderation": {
+          "reasonCode": "seller_enforcement"
+        }
+      },
+      "changeType": "CHANGE_TYPE_UPDATED"
+    }
+  },
+  {
+    "name": "deleted",
+    "type": "platform.listing.v1.ListingChanged",
+    "key": "L-1",
+    "payload": {
+      "listing": {
+        "id": "L-1",
+        "title": "Rain jacket",
+        "description": "Light and dry",
+        "price": "250000",
+        "currency": "VND",
+        "status": "LISTING_STATUS_PUBLISHED",
+        "sellerId": "seller-a",
+        "imageKeys": [
+          "img-1"
+        ],
+        "categoryId": "cat-1",
+        "stock": 5,
+        "variants": [
+          {
+            "id": "V-1",
+            "listingId": "L-1",
+            "name": "Red",
+            "sku": "RJ-R",
+            "price": "250000",
+            "stock": 4,
+            "imageUrl": "img-r"
+          },
+          {
+            "id": "V-2",
+            "listingId": "L-1",
+            "name": "Blue",
+            "sku": "RJ-B",
+            "price": "260000",
+            "stock": 2
+          }
+        ]
+      },
+      "changeType": "CHANGE_TYPE_DELETED"
+    }
+  },
+  {
+    "name": "base stock reserved",
+    "type": "platform.listing.v1.ListingStockChanged",
+    "key": "L-1",
+    "payload": {
+      "listingId": "L-1",
+      "stock": 3
+    }
+  },
+  {
+    "name": "variant stock reserved",
+    "type": "platform.listing.v1.ListingStockChanged",
+    "key": "L-1",
+    "payload": {
+      "listingId": "L-1",
+      "stock": 5,
+      "variants": [
+        {
+          "id": "V-2",
+          "listingId": "L-1",
+          "name": "Blue",
+          "sku": "RJ-B",
+          "price": "260000",
+          "stock": 0
+        }
+      ]
+    }
+  }
+]

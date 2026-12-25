@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from pytest_bdd import given, parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then
 
 from tests.e2e.step_definitions.oic_order_steps import *  # noqa: F401,F403
 from tests.e2e.support import audit_support as aud
@@ -21,16 +21,6 @@ scenarios("order/admin_audit.feature")
 @given("the seeded order admin")
 def given_order_admin(oic):
     s.login_admin(oic)
-
-
-@given("audit is stopped")
-def given_audit_stopped(oic, world: World):
-    aud.stop_audit(world)
-
-
-@when("audit is running again")
-def when_audit_running(oic, world: World):
-    aud.start_audit(world)
 
 
 def _target(oic, kind: str) -> tuple[str, str]:
@@ -73,8 +63,3 @@ def then_one_event(oic, world: World, action, kind, meta):
         actor_id=oic.actors["admin"].user_id,
         metadata=_meta(oic, meta or ""),
     )
-
-
-@then("no audit event exists for the order")
-def then_no_event(oic, world: World):
-    aud.assert_no_event(world, target_type="order", target_id=oic.orders["order"])

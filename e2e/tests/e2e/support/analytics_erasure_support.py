@@ -5,14 +5,11 @@
 
 * analytics: read-only copies of the DuckDB warehouse (`tii_support`), scanned over every
   column of every table; Parquet exports read through the featurestore job image (it ships duckdb);
-  consumer lag and DLQ topics through rpk.
+  DLQ topics through rpk.
 * recsys / ai / featurestore: the stack Redis and Qdrant on their host-published
   ports; the featurestore job is the real image (`fsm_job_flow`).
 
 Environment (defaults match the local stack):
-    ANALYTICS_ERASURE_GROUP   analytics.user-erasure   (ERASURE_CONSUMER_GROUP of analytics)
-    RECSYS_ERASURE_GROUP      recsys.erasure
-    AI_ERASURE_GROUP     ai.user-erasure
     AUE_REDIS_HOST/PORT/DB    localhost / 6379 / 0   (recs serving + ai keys)
     QDRANT_URL                http://localhost:6333
     AUE_EXPORT_WAIT_S         390  (PARQUET_EXPORT_INTERVAL_SECONDS is 300 locally)
@@ -35,9 +32,6 @@ from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.support import erasure_events_support as ev
 from tests.e2e.support import tii_support as tii
 
-ANALYTICS_GROUP = os.getenv("ANALYTICS_ERASURE_GROUP", "analytics.user-erasure")
-RECSYS_GROUP = os.getenv("RECSYS_ERASURE_GROUP", "recsys.erasure")
-AI_GROUP = os.getenv("AI_ERASURE_GROUP", "ai.user-erasure")
 ANALYTICS_DLQ = "identity.events.analytics.dlq"
 RECSYS_DLQ = "identity.events.recsys.dlq"
 AI_DLQ = "identity.events.ai.dlq"
@@ -108,9 +102,6 @@ def wait_rows(sql: str, params: list[Any], at_least: int, what: str) -> list[tup
 
 def count(sql: str, params: list[Any] | None = None) -> int:
     return int(tii.warehouse_query(sql, params or [])[0][0])
-
-
-# ── identity.events records ──────────────────────────────────────────────
 
 
 # ── Parquet exports ──────────────────────────────────────────────────────

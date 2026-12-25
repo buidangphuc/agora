@@ -67,11 +67,11 @@ def test_route_hits():
 
 
 def test_route_release_and_case_insensitive():
-    assert "release" in c.route(["infra/gitops/envs/staging/values.yaml"])
-    assert "release" in c.route(["infra/cluster/images/images.sh"])
+    assert "release" in c.route(["infra/gitops/envs/dev/values.yaml"])
+    assert "release" in c.route(["infra/gitops/dev/appset-dev.yaml"])
     assert "auth" in c.route(["team-x/JWT_Verify.go"])
     assert "auth" in c.route(["team-x/ScopeGate.go"])
-    assert "release" in c.route(["./Infra/Cluster/Images/x.sh"])
+    assert "release" in c.route(["./Infra/Gitops/Envs/x.yaml"])
 
 
 def test_route_strips_only_literal_leading_dot_slash():

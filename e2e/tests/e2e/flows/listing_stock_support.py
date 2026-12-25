@@ -19,8 +19,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -123,53 +121,3 @@ def ghz(ids: list[str], calls: int, principal: str = "service") -> dict[str, Any
     )  # fmt: skip
     assert proc.returncode == 0, f"ghz failed: {(proc.stderr + proc.stdout).strip()}"
     return json.loads(proc.stdout)
-
-
-def _line_time(line: str) -> float | None:
-    try:
-        stamp = json.loads(line)["time"]
-    except (ValueError, KeyError, TypeError):
-        return None
-    m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)$", str(stamp))
-    if not m:
-        return None
-    frac = (m.group(2) or ".0")[:7]
-    zone = "+00:00" if m.group(3) == "Z" else m.group(3)
-    return datetime.fromisoformat(f"{m.group(1)}{frac}{zone}").timestamp()
-
-
-def lines_after(container: str, started: float) -> list[str]:
-    proc = stack.docker("logs", "--since", str(int(started) - 1), container, check=False)
-    kept = []
-    for line in (proc.stdout + proc.stderr).splitlines():
-        at = _line_time(line)
-        if at is not None and at >= started:
-            kept.append(line)
-    return kept
-
-
-def gateway_edge_line(started: float, request_id: str) -> dict[str, Any] | None:
-    for raw in lines_after(get_settings().gateway_container, started):
-        if request_id not in raw or '"edge.request"' not in raw:
-            continue
-        try:
-            line = json.loads(raw)
-        except ValueError:
-            continue
-        if line.get("msg") == "edge.request" and line.get("request_id") == request_id:
-            return line
-    return None
-
-
-def search_calls_after(started: float) -> list[str]:
-    return [ln for ln in lines_after(search_container(), started) if METHOD in ln]
-
-
-def wait_search_healthy(timeout_s: float = 90.0) -> None:
-    from tests.e2e.flows.stack_flow import wait_for_search
-
-    wait_for_search(get_settings().gateway_url, timeout_s)
-
-
-def now() -> float:
-    return time.time()

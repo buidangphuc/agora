@@ -34,7 +34,7 @@ and a commit refused because the reservation was already released SHALL fail wit
 - **WHEN** a buyer checks out a cart with in-stock items from two sellers
 - **THEN** exactly two `Pending` orders are returned, one per seller, each listing's stock is reduced by its quantity, and
   the checked-out items are removed from the cart
-- **VERIFIED BY**: e2e `features/order/oic_checkout_correctness.feature` "A two-seller checkout places one order per seller"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/multiseller_test.go` `TestCheckout_TwoSellers_OneOrderEach`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_CommitReservation_Outcomes`
 
 #### Scenario: Fulfilment: A reservation left PENDING is released by compensation
 - **WHEN** `ReserveStock` succeeds for a seller group but the local write of its status `RESERVED` fails, and the checkout then fails
@@ -164,12 +164,14 @@ the buyer can retry.
 
 - **WHEN** a buyer places an order on the checkout page and the same checkout submission is sent a second time
 - **THEN** the buyer has exactly one new order and the listing's stock is reduced once
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `two submits of one attempt send the same key`; `apps/buyer/src/features/order/actions.test.ts` `Checkout coherence: only valid vouchers are placed - scoped vouchers, items and confirmed address reach createOrder and no legacy voucher is sent`; `apps/buyer/src/lib/gateway/orders.test.ts` `createOrder sends the Idempotency-Key call header when a key is given`; `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet`; `edge/gateway/internal/edge/headers_test.go` `TestIdempotencyKeyForwardedAndValidated`; `contexts/ordering/order/internal/rpc/checkout_ownership_replay_test.go` `TestCreateOrder_ReplayWithRefilledCartReturnsFirstOrders`; `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 #### Scenario: A new checkout after a completed one creates a new order
 
 - **WHEN** a buyer completes a checkout, adds the listing to the cart again and places a second order from the checkout
   page
 - **THEN** the buyer has two distinct new orders
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a new attempt after a success sends a new key`; `contexts/ordering/order/internal/rpc/checkout_ownership_replay_test.go` `TestCreateOrder_NewKeyPlacesANewOrder`
 
 ### Requirement: Only a user can place an order
 

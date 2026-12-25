@@ -277,9 +277,9 @@ The schema SHALL have the table `session_used_refresh_tokens` (token hash as pri
 - **THEN** the token is refused as expired, the row is unchanged and no outbox row is written
 - **VERIFIED BY**: `identity` `internal/store` `TestOlderGenerationOnExpiredSessionChangesNothing_Postgres`
 
-### Requirement: The refresh token key is a guarded required secret
+### Requirement: The refresh token key is a required secret with a guard
 
-`identity` SHALL read `REFRESH_TOKEN_HMAC_SECRET` and SHALL refuse to load in every ENV when it is empty, blank or shorter than 32 characters, with an error naming the variable. In a strict ENV it SHALL refuse the development value committed in `.env.example` and the compose file, with an error containing `refusing to start` and no secret text. The local Vault seed SHALL generate the value for `identity` only and keep an existing one, and no manifest SHALL hold a literal value.
+`identity` SHALL read `REFRESH_TOKEN_HMAC_SECRET` and SHALL refuse to load in every ENV when it is empty, blank or shorter than 32 characters, with an error naming the variable. In a strict ENV it SHALL refuse the development value committed in `.env.example` and the compose file, with an error containing `refusing to start` and no secret text. The secrets script of `dev` SHALL generate the value for `identity` only and keep an existing one, and no manifest SHALL hold a literal value.
 
 #### Scenario: The refresh token key is required in every ENV
 - **WHEN** settings load with `ENV=local` and `ENV=production` and the key is empty, blank, 31 characters or 32 characters long
@@ -291,7 +291,8 @@ The schema SHALL have the table `session_used_refresh_tokens` (token hash as pri
 - **THEN** the first two are refused with `refusing to start` and without the secret in the text, and `local` loads
 - **VERIFIED BY**: `identity` `internal/config` `TestStrictEnvRefusesDevRefreshTokenSecret`
 
-#### Scenario: The Vault seed generates the refresh token key once
-- **WHEN** the vault-config script is inspected
-- **THEN** it reads the existing `REFRESH_TOKEN_HMAC_SECRET` of `svc/identity/config`, generates a random one only when none exists, and writes it for no other service
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only`
+#### Scenario: The secrets script generates the refresh token key once
+
+- **WHEN** `infra/cluster/dev-secrets.sh` runs on a cluster without Secrets, and again when they exist
+- **THEN** the first run writes a random `REFRESH_TOKEN_HMAC_SECRET` for `identity` and for no other service, and the second run changes nothing
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_of_dev_are_generated_once`

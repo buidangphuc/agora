@@ -1,4 +1,4 @@
-"""Account privacy page (`/account/privacy`): consent card, export card and deletion card.
+"""Account privacy page (`/account/privacy`): consent card and deletion card.
 
 Standalone page object (not in the PageFactory) so step files instantiate it with `world.page`.
 Locators only; assertions live in the step definitions.
@@ -32,20 +32,8 @@ class PrivacyPage(AccountShellPage):
         )
 
     @property
-    def page_two_link(self) -> Locator:
-        return self.page.locator('a[href*="page=2"]')
-
-    @property
-    def export_button(self) -> Locator:
-        return self.page.get_by_role("button", name="Tải dữ liệu của tôi")
-
-    @property
     def delete_offer(self) -> Locator:
         return self.page.get_by_role("button", name="Xóa tài khoản", exact=True)
-
-    @property
-    def cancel_button(self) -> Locator:
-        return self.page.get_by_role("button", name="Hủy yêu cầu xóa")
 
     @property
     def dialog(self) -> Locator:

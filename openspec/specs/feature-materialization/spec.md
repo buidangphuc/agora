@@ -16,6 +16,7 @@ SHALL be replaced atomically, so a reader never sees a partial file.
 
 - **WHEN** a visitor posts a view of a unique listing and the next export cycle completes
 - **THEN** `tracking_events_resolved.parquet` on the analytics volume contains that listing with a `user_key`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestExportRelationWritesReadableParquetForTablesAndViews`; `contexts/analytics/analytics/internal/export/export_test.go` `TestCycle_WritesEveryFileBesideTheTrackingFile`
 
 ### Requirement: Features are materialised from a versioned registry, as of a point in time
 
@@ -45,6 +46,7 @@ facts: `occurred_at` at or before `AS_OF`). The buyers in the scenarios agreed t
   materialisation job runs
 - **THEN** the online features of that buyer under `user_activity@v3` have 3 views in the last 7 days and 1 current
   favourite, and the listing's `item_popularity@v2` features have at least 3 views and at least 1 current favourite
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_user_activity_features_and_windows`; `contexts/ai/featurestore/tests/test_materialize.py` `test_item_popularity_features`; `contexts/ai/featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`; `contexts/analytics/analytics/internal/export/schema_contract_test.go` `TestExportSchemasMatchTheGolden`; `contexts/ai/featurestore/tests/test_export_contract.py` `test_fixture_schemas_equal_the_analytics_golden`
 
 #### Scenario: Events after AS_OF are not used
 

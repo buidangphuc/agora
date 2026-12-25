@@ -69,9 +69,9 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "go.sum"
     - "{go-image}/go.Dockerfile*"
     - "{go-image}/migrations.Dockerfile*"
-  release:               # deploy surface: staging tags and image publishing
-    - "{gitops}/envs/staging/**"
-    - "{cluster}/images/**"
+  release:
+    - "{gitops}/envs/**"
+    - "{gitops}/dev/**"
 paths:
   gates_dir: tools/gates                      # versioned question sets: tools/gates/<gate>.v<N>.yaml
   kev_client: "~/tools/kev/kev.py"      # decision-engine client (local DGX model)

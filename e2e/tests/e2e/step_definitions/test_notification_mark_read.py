@@ -18,6 +18,7 @@ from tests.e2e.step_definitions.notification_alert_steps import (
     _subscribe_alert,
     _update_listing,
 )
+from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
 scenarios("notification/mark_read.feature")
@@ -101,6 +102,16 @@ def shows_none_unread(world: World) -> None:
 @then("the unread count of the first buyer is 0")
 def first_count_zero(world: World) -> None:
     assert _unread_count(world.state.extra["first_buyer"]) == 0
+
+
+@then("the first buyer is refused when marking a notification of the second buyer as read")
+def foreign_notification_refused(world: World) -> None:
+    first, second = world.state.extra["first_buyer"], world.state.extra["second_buyer"]
+    foreign = NotificationService(token=second.token).list_notifications()[0]["id"]
+    resp = ue.call(
+        "/platform.notification.v1.NotificationService/MarkAsRead", {"id": foreign}, first.token
+    )
+    assert (resp.status_code, ue.code_of(resp)) == (404, "not_found"), resp.text
 
 
 @then("the unread count of the second buyer is still 2")

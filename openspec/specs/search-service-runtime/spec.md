@@ -45,7 +45,7 @@ Defines how `search` starts, applies migrations, depends on Postgres and OpenSea
 
 - **WHEN** `app.Run` starts with `ENV=production` and a `DATABASE_URL` that points at a closed port
 - **THEN** it returns an error that wraps the postgres open failure within 10 seconds
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `e2e` `ops/boot_guard_search.feature` "`search` refuses to boot without a reachable database in production"
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `contexts/catalog/search/internal/app/boot_exit_test.go` `TestServerExitsNonZeroWithoutDatabaseURL`
 
 #### Scenario: An unreachable OpenSearch fails boot
 

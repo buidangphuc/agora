@@ -1,23 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 K=(kubectl --context kind-marketplace)
-SETTINGS="$(cd "$(dirname "$0")/../gitops/envs/dev/services" && pwd)"
+GITOPS="$(cd "$(dirname "$0")/../gitops" && pwd)"
+
+generate() {
+  case "$2" in
+    DATABASE_URL) printf 'postgres://%s_svc:%s_pass@postgres:5432/%s_db?sslmode=disable' "$1" "$1" "$1" ;;
+    JWT_KID) printf dev ;;
+    JWT_PRIVATE_KEY) openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 ;;
+    LOG_KEY_FP_SECRET | REFRESH_TOKEN_HMAC_SECRET) openssl rand -hex 32 | tr -d '\n' ;;
+    *)
+      echo "dev-secrets.sh cannot generate $2 of $1" >&2
+      return 1
+      ;;
+  esac
+}
 
 "${K[@]}" create namespace agora-dev --dry-run=client -o yaml | "${K[@]}" apply -f - >/dev/null
-for file in "${SETTINGS}"/*.yaml; do
+for file in "${GITOPS}"/envs/dev/services/*.yaml; do
   svc="$(basename "${file}" .yaml)"
-  [ "$(yq '.secrets.existingSecret // ""' "${file}")" = "${svc}-dev" ] || continue
-  if "${K[@]}" -n agora-dev get secret "${svc}-dev" >/dev/null 2>&1; then
-    echo "secret ${svc}-dev exists"
+  [ "$(yq '.secrets.enabled // false' "${file}")" = true ] || continue
+  if "${K[@]}" -n agora-dev get secret "${svc}-env" >/dev/null 2>&1; then
+    echo "secret ${svc}-env exists"
     continue
   fi
-  literals=("--from-literal=DATABASE_URL=postgres://${svc}_svc:${svc}_pass@postgres:5432/${svc}_db?sslmode=disable")
-  if [ "${svc}" = identity ]; then
-    key="$(openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048)"
-    "${K[@]}" -n agora-dev create secret generic identity-dev "${literals[@]}" --from-literal=JWT_KID=dev \
-      --from-file=JWT_PRIVATE_KEY=<(printf '%s\n' "${key}") \
-      --from-file=REFRESH_TOKEN_HMAC_SECRET=<(openssl rand -hex 32 | tr -d '\n')
-  else
-    "${K[@]}" -n agora-dev create secret generic "${svc}-dev" "${literals[@]}"
-  fi
+  keys="$(yq '.secrets.keys[]' "${GITOPS}/services/${svc}.yaml")"
+  manifest="$(printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: %s-env\ndata:' "${svc}")"
+  for key in ${keys}; do
+    value="$(generate "${svc}" "${key}" | base64 | tr -d '\n')"
+    manifest+=$'\n'"  ${key}: ${value}"
+  done
+  "${K[@]}" -n agora-dev create -f - <<<"${manifest}"
 done

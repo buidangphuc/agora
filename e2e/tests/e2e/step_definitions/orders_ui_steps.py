@@ -134,10 +134,3 @@ def no_order_items_rendered(world: World) -> None:
 
 
 # ── Then: layout / tracking ──────────────────────────────────────────────
-@then("the page has no horizontal scroll")
-def no_horizontal_scroll(world: World) -> None:
-    world.page.wait_for_load_state("networkidle")
-    widths = world.page.evaluate(
-        "() => ({scroll: document.documentElement.scrollWidth, inner: window.innerWidth})"
-    )
-    assert widths["scroll"] <= widths["inner"], f"horizontal scroll: {widths}"

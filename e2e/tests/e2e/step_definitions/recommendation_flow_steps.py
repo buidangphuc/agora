@@ -6,7 +6,7 @@ import re
 import time
 
 from playwright.sync_api import expect
-from pytest_bdd import given, then, when
+from pytest_bdd import given, then
 
 from src.api.services.recommendation_service import CONTEXT_HOMEPAGE, CONTEXT_SIMILAR_ITEMS
 from src.constants import PageName, timeouts
@@ -58,30 +58,6 @@ def row_shown(world: World) -> bool:
 @given("a seller has posted listings")
 def seller_posted_listings(world: World) -> None:
     _posted(world)
-
-
-@when("the buyer opens one of those listings")
-def buyer_opens_listing(world: World) -> None:
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=_posted(world)[0].listing_id)
-    detail = world.get_page(PageName.LISTING_DETAIL)
-    expect(detail.add_to_cart_button).to_be_visible(  # type: ignore[attr-defined]
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@when("the buyer adds one of those listings to the cart")
-def buyer_adds_listing(world: World) -> None:
-    world.service_factory.cart.add_to_cart(listing_id=_posted(world)[0].listing_id, quantity=1)
-
-
-@when("the buyer asks for home-feed recommendations through the gateway")
-def buyer_asks_home_feed(world: World) -> None:
-    _ask(world)
-
-
-@then("the gateway answers with recommendations, or reports unavailable while no model is trained")
-def answer_is_handled(world: World) -> None:
-    flow.assert_handled(world.state.extra["recs_response"])
 
 
 @then("the recommendations row shows cards, or the page has no row when there is nothing to show")

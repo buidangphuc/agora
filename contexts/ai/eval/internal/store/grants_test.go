@@ -228,8 +228,8 @@ func TestMigrationsCreateContract_EO20(t *testing.T) {
 		t.Fatalf("second run: %v", err)
 	}
 	var v int
-	if err := a.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&v); err != nil || v != 2 {
-		t.Errorf("schema_migrations version = %d, %v, want 2", v, err)
+	if err := a.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&v); err != nil || v != 3 {
+		t.Errorf("schema_migrations version = %d, %v, want 3", v, err)
 	}
 }
 

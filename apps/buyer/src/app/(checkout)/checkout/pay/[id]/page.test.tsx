@@ -248,6 +248,26 @@ describe("/checkout/pay/[id]", () => {
     noPaymentCalls();
   });
 
+  it("an order cancelled by an admin failure explains the released stock", async () => {
+    vi.mocked(getOrder).mockResolvedValue(
+      order(OrderStatus.CANCELLED, {
+        cancelReason: CancelReason.ADMIN_FORCE_FAIL,
+      }),
+    );
+    expect(await outcome()).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Đơn hàng đã bị hủy" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Đơn hàng đã bị hủy và tồn kho đã được giải phóng."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem đơn hàng" })).toHaveAttribute(
+      "href",
+      "/account/orders",
+    );
+    noPaymentCalls();
+  });
+
   it("shows the summary and the simulator for a pending transaction", async () => {
     expect(await outcome()).toBeNull();
     expect(screen.getByText("#order-12")).toBeInTheDocument();

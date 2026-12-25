@@ -379,7 +379,6 @@ units:
     risk: []
     calls: {}
     specs:
-      - backup-dr
       - context-releases
       - deploy-runtime
       - local-ci-platform
@@ -463,17 +462,48 @@ inputs:
     - package-lock.json
   ai:
     - "{proto}/"
+    - "{recsys}/tests/golden/"
+    - "{compose}/infra.yaml"
+  search:
+    - "{modelserve}/tests/golden/"
   gateway:
     - "{web}/analytics/testdata/"
+  admin:
+    - "{gateway}/internal/edge/testdata/"
   identity:
     - "{compose}/services.yaml"
+  verification:
+    - "{compose}/services.yaml"
+  order:
+    - "{payment}/internal/payment/testdata/"
+  payment:
+    - "{order}/internal/events/testdata/"
+    - "{identity}/internal/identity/testdata/"
   promotion:
     - "{compose}/services.yaml"
   referral:
     - "{compose}/services.yaml"
+  notification:
+    - "{chat}/internal/events/testdata/"
   recsys:
     - "{modelregistry}/"
+    - "{featurestore}/tests/golden/"
+    - "{ai}/app/modules/business/recommendation/contract/"
+    - "{compose}/infra.yaml"
+    - "{compose}/services.yaml"
+    - "{compose}/topics.txt"
+    - "{analytics}/internal/config/config.go"
+  forecast:
+    - "{analytics}/internal/export/testdata/"
   finetune:
     - "{modelregistry}/"
+    - "{compose}/services.yaml"
+    - "{gitops}/"
+  featurestore:
+    - "{analytics}/internal/export/testdata/"
+  analytics:
+    - "{forecast}/tests/golden/"
+  langfuse-setup:
+    - "{compose}/infra.yaml"
 
 other: [docs, metrics, openspec, plans, tools]

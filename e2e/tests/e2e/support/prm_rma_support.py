@@ -1,11 +1,9 @@
 """Gateway flows for payment-refund-model, return-refund-settlement (area prm-rma).
 
 Everything goes through the public edge (Connect JSON) with real, distinct users: one seller per
-scenario, distinct buyers for A-vs-B. The facts the order service emits are read off `order.events`
-with a Kafka consumer that scans to the end of the topic (bytes kept verbatim); what
+scenario, distinct buyers for A-vs-B. What
 payment applied is read from `GetPayment` and the seller's ledger (the reference of a row
-is not on the wire, so it is read with psql). Absence assertions follow a tail scan, never a
-bare sleep. It reuses the plp_* helpers (one-seller listings, payment waits, ledger reads).
+is not on the wire, so it is read with psql). It reuses the plp_* helpers (one-seller listings, payment waits, ledger reads).
 """
 
 from __future__ import annotations
@@ -28,45 +26,11 @@ PENDING = "RETURN_STATUS_PENDING"
 APPROVED = "RETURN_STATUS_APPROVED"
 REJECTED = "RETURN_STATUS_REJECTED"
 REFUNDED = "RETURN_STATUS_REFUNDED"
-REFUND_NOTIFICATION = "Yêu cầu trả hàng đã được hoàn tiền"
-MAX_AUTO_REFUND_WAIT_S = 180.0
-SWEEP_MARGIN_S = 30.0
 SRC_RETURN = "PAYMENT_REFUND_SOURCE_RETURN"
-SRC_SELLER = "PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN"
 PAY_PARTIAL = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
 PAY_REFUNDED = "PAYMENT_STATUS_REFUNDED"
 
-RETURN_REFUNDED_TYPE = b"platform.order.v1.ReturnRefunded"
-COD_MESSAGE = "order was not paid online; cash-on-delivery refunds are handled outside the system"
 SETTLE_WAIT_S = p.SETTLE_WAIT_S
-
-
-# ── orders ───────────────────────────────────────────────────────────────
-def paid_order(w: OicWorld, amount: int = 500_000, credited: bool = True, buyer_name: str = "b1"):
-    """The scenario's seller with a listing, and a buyer's order of `amount` paid online.
-
-    Returns (order id, transaction id). When `credited` the seller's credit is observed first.
-    """
-    seller = p.seller_with_listing(w, amount, "L")
-    b = p.buyer(w, buyer_name)
-    order_id, tx_id = p.place_and_pay(w, b, "L")
-    w.orders["order"] = order_id
-    w.data["tx_id"] = tx_id
-    w.data["amount"] = amount
-    if credited:
-        p.wait_rows(w, seller, p.SETTLEMENT, amount, 1)
-    return order_id, tx_id
-
-
-def cod_order_handed_over(w: OicWorld, amount: int = 500_000, buyer_name: str = "b1") -> str:
-    """A cash-on-delivery order the seller handed over (Shipped) without any online payment."""
-    seller = p.seller_with_listing(w, amount, "L")
-    b = p.buyer(w, buyer_name)
-    order_id = o.place_order(w, b, "L", 1)
-    o.put_in_status(w, order_id, b, seller, o.SHIPPED)
-    w.orders["order"] = order_id
-    w.data["amount"] = amount
-    return order_id
 
 
 # ── returns ──────────────────────────────────────────────────────────────
@@ -106,30 +70,6 @@ def return_status(w: OicWorld, actor: Actor, return_id: str) -> str:
     return get_return(w, actor, return_id).get("status", "")
 
 
-def wait_auto_refund(w: OicWorld, actor: Actor, return_id: str) -> None:
-    """Poll an approved return until the system refunds it, never before its stated deadline."""
-    ret = get_return(w, actor, return_id)
-    assert ret.get("status") == APPROVED and ret.get("autoRefundAt"), ret
-    due = p.parse_ts(ret["autoRefundAt"]).timestamp()
-    left = due - time.time()
-    assert left <= MAX_AUTO_REFUND_WAIT_S, (
-        f"the refund deadline is {left:.0f}s away: run the stack with compose/standing.yaml "
-        "(RETURN_AUTO_REFUND_AFTER)"
-    )
-    while time.time() < due + SWEEP_MARGIN_S:
-        ret = get_return(w, actor, return_id)
-        if ret.get("status") != APPROVED:
-            assert time.time() >= due - 1, f"moved before its deadline: {ret}"
-            assert not ret.get("autoRefundAt"), ret
-            return
-        time.sleep(1)
-    raise AssertionError(f"the return is still approved after its refund deadline: {ret}")
-
-
-def list_returns(w: OicWorld, actor: Actor, order_id: str) -> httpx.Response:
-    return post(w, actor, ORDER, "ListOrderReturns", {"orderId": order_id})
-
-
 def approve(w: OicWorld, seller: Actor, return_id: str) -> None:
     ok(set_return_status(w, seller, return_id, APPROVED))
 
@@ -150,24 +90,6 @@ def applied(refund: dict) -> int:
 
 def requested(refund: dict) -> int:
     return int(refund.get("requestedAmount", 0) or 0)
-
-
-def seller_refund(
-    w: OicWorld, seller: Actor, tx_id: str, amount: int, refund_id: str | None = None
-) -> httpx.Response:
-    """The order's seller refunds `amount` of the payment directly (explicit refund id)."""
-    return post(
-        w,
-        seller,
-        PAYMENT,
-        "RefundPayment",
-        {
-            "paymentId": tx_id,
-            "amount": amount,
-            "reason": "e2e direct refund",
-            "refundId": refund_id or f"e2e-{uuid.uuid4().hex[:12]}",
-        },
-    )
 
 
 def wait_refunded(
@@ -258,39 +180,3 @@ def scan(topic: str, needle: bytes, tail_s: float = 0.0) -> list[dict]:
     finally:
         c.close()
     return found
-
-
-def return_facts(return_id: str, tail_s: float = 0.0) -> list[dict]:
-    """The ReturnRefunded records of `return_id` on order.events."""
-    return [
-        r
-        for r in scan(stack.ORDER_EVENTS_TOPIC, return_id.encode(), tail_s)
-        if RETURN_REFUNDED_TYPE in r["value"]
-    ]
-
-
-def wait_fact(return_id: str, timeout: float = 40.0) -> list[dict]:
-    """Poll until the fact is on order.events, then read on for a duplicate."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if return_facts(return_id):
-            return return_facts(return_id, tail_s=3.0)
-        time.sleep(1)
-    return []
-
-
-def dlq_records(needle: str, tail_s: float = 0.0) -> list[dict]:
-    return scan(stack.DLQ_TOPIC, needle.encode(), tail_s)
-
-
-# ── hand-built ReturnRefunded (DLQ scenario) ─────────────────────────────
-def _varint(n: int) -> bytes:
-    out = bytearray()
-    while True:
-        b = n & 0x7F
-        n >>= 7
-        if n:
-            out.append(b | 0x80)
-        else:
-            out.append(b)
-            return bytes(out)

@@ -90,24 +90,6 @@ The gateway SHALL load `LOG_KEY_FP_SECRET` through `sdkconfig.LogKeyFP` and SHAL
 - **THEN** the string `s3cret` SHALL NOT appear in any captured log line, including the effective-config dump if any
 - **VERIFIED BY**: `edge/gateway/internal/edge/log_audit_test.go` `TestGWFP11_SecretNeverAppearsInGatewayLogs`
 
-### Requirement: Deployment declares the secret
-The secret SHALL be declared where the gateway env is declared, mirroring `identity` and `listing`.
-
-#### Scenario: GW-FP-12a compose and example env declare the key
-- **WHEN** a lint reads `infra/compose/services.yaml` (service `gateway`) and `edge/gateway/.env.example`
-- **THEN** each SHALL set `LOG_KEY_FP_SECRET` to a non-empty local-only value
-- **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12a_compose_declares_key_with_non_empty_local_value`
-
-#### Scenario: GW-FP-12b README documents the key
-- **WHEN** a lint reads the `edge/gateway/README.md` env table
-- **THEN** it SHALL contain a `LOG_KEY_FP_SECRET` row
-- **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12b_readme_env_table_has_key_row`
-
-#### Scenario: GW-FP-12c gitops injects the key from Vault with no literal
-- **WHEN** a lint reads `infra/gitops/platform/vault-config/vault-config.yaml` and `infra/gitops/services/gateway.yaml`
-- **THEN** the gateway SHALL have `secrets.enabled: true` with its Vault bag seeded with `LOG_KEY_FP_SECRET`, and neither file SHALL hold a literal secret value for the gateway
-- **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12c_vault_seeds_key_into_gateway_bag`
-
 ### Requirement: `principal` is a forbidden log key repo-wide
 `packages/go/.golangci.yml` SHALL list `principal` under sloglint `forbidden-keys`.
 
@@ -124,3 +106,22 @@ The secret SHALL be declared where the gateway env is declared, mirroring `ident
 #### Scenario: GW-FP-14 e2e-observable gateway log check
 - **WHEN** the e2e harness makes one authenticated request through the stack, then reads the `gateway` container log via `docker logs` (as `oic_inv_stack.container_logs` does for other services)
 - **THEN** the log SHALL contain an `edge.request` line with `principal_fp` matching `^[0-9a-f]{12}$` and `principal_kind="user"` and not the test user's id
+
+### Requirement: The deployment names the secret of the gateway
+The secret SHALL be declared where the gateway env is declared, mirroring `identity` and `listing`.
+
+#### Scenario: GW-FP-12a compose and example env declare the key
+- **WHEN** a lint reads `infra/compose/services.yaml` (service `gateway`) and `edge/gateway/.env.example`
+- **THEN** each SHALL set `LOG_KEY_FP_SECRET` to a non-empty local-only value
+- **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12a_compose_declares_key_with_non_empty_local_value`
+
+#### Scenario: GW-FP-12b README documents the key
+- **WHEN** a lint reads the `edge/gateway/README.md` env table
+- **THEN** it SHALL contain a `LOG_KEY_FP_SECRET` row
+- **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12b_readme_env_table_has_key_row`
+
+#### Scenario: GW-FP-12c gitops names the key with no literal
+
+- **WHEN** a lint reads `infra/gitops/services/gateway.yaml`
+- **THEN** the gateway SHALL have `secrets.enabled: true` and `LOG_KEY_FP_SECRET` in `secrets.keys`, and the file SHALL hold no value for it
+- **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12c_gitops_names_the_key_of_the_gateway_secret`

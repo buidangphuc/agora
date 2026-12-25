@@ -3,13 +3,12 @@
 Scenarios (specs/deploy-runtime/spec.md): "Every Go service renders a liveness probe by name",
 "Every Go service renders its environment", "Every Go service is deployed or named as left out",
 "Every database service renders a migrate Job and no
-other service does", "The secret exists before the migrate Job runs", "The Job takes no migrations from a
+other service does", "The pod and the migrate Job read one Secret", "The Job takes no migrations from a
 mounted volume", "The migrate Job precedes the new pods", "No values file carries a removed
 key", "The promotion kill-switch is live in every cluster", "A required upstream address is set in every
 rendered environment", "The domain service gets its container port", "The raw manifest bases boot locally with ENV and GRPC_PORT", "The
 Deployment never migrates at boot", "Deployed manifests never enable reflection or mock data", "The analytics consumer reads its secret
-through an ExternalSecret", "No literal secret is committed for a deployed environment", "The Vault seed
-covers the new key and the analytics service", "The dead-letter topics have a seven-day retention", "A failing migrate Job is bounded and fails the sync", "The migrate Job renders
+through an ExternalSecret", "No literal secret is committed for a deployed environment", "The dead-letter topics have a seven-day retention", "A failing migrate Job is bounded and fails the sync", "The migrate Job renders
 without an ExternalSecret", "A failed migrate Job in the first rollout is recoverable within the bound",
 "A database service renders one PreSync migrate Job", "The strategy value renders a Recreate Deployment",
 "Recreate is never committed to a deployed overlay".
@@ -66,20 +65,7 @@ def baseline(svc):
 
 def appset(path):
     return next(d for d in yq_docs((ROOT / path).read_text()) if d["kind"] == "ApplicationSet"
-                and d["metadata"]["name"] != "e2e-infra")
-
-
-def staging_services():
-    listed = appset("apps/appset-staging-kind.yaml")["spec"]["generators"][0]["list"]["elements"]
-    return [e["name"] for e in listed]
-
-
-def local_services():
-    files = appset("apps/services.yaml")["spec"]["generators"][0]["git"]["files"]
-    found, excluded = set(), set()
-    for f in files:
-        (excluded if f.get("exclude") else found).update(p.stem for p in ROOT.glob(f["path"]))
-    return sorted(found - excluded)
+                and d["metadata"]["name"] in ("dev-services", "e2e-services"))
 
 
 UNITS = {unit.get("name", key): unit for key, unit in yq_json(UNIT_MAP.read_text())["units"].items()}
@@ -96,12 +82,17 @@ def go_units():
 SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
 GO_SERVICES = [s for s in go_units() if s in SERVICES]
 DB_SERVICES = [s for s in GO_SERVICES if UNITS[s].get("db")]
-APPSETS = {"local": "apps/services.yaml", "staging": "apps/appset-staging-kind.yaml",
-           "e2e": "preview/appset-e2e.yaml"}
+DEV_SERVICES = sorted(p.stem for p in (ROOT / "envs/dev/services").glob("*.yaml"))
+APPSETS = {"dev": "dev/appset-dev.yaml", "e2e": "preview/appset-e2e.yaml"}
+SHARED = {"dev": "envs/dev/values.yaml", "e2e": "envs/e2e.yaml"}
 
 
 def rendered_envs(svc):
-    return [env for env in ("local", "staging") if env == "local" or svc in staging_services()]
+    return ["e2e", "dev"] if svc in DEV_SERVICES else ["e2e"]
+
+
+def shared_values(env):
+    return yq_json((ROOT / SHARED[env]).read_text())
 
 
 def layers(svc, env):
@@ -110,8 +101,8 @@ def layers(svc, env):
     return [f for f in files if "{{" not in str(f)]
 
 
-def helm(svc, env="local", sets=()):
-    cmd = ["helm", "template", svc, str(ROOT / "chart"), "--namespace", "marketplace"]
+def helm(svc, env="e2e", sets=()):
+    cmd = ["helm", "template", svc, str(ROOT / "chart"), "--namespace", "agora-dev"]
     for f in layers(svc, env):
         cmd += ["-f", str(f)]
     for s in sets:
@@ -133,7 +124,7 @@ def of_kind(docs, *kinds):
 
 
 def workload(docs):
-    found = of_kind(docs, "Deployment", "Rollout")
+    found = of_kind(docs, "Deployment")
     assert len(found) == 1, f"expected one workload, got {len(found)}"
     return found[0]
 
@@ -225,21 +216,21 @@ class StrictEnv(unittest.TestCase):
                 with self.subTest(env=env, svc=svc):
                     docs = helm(svc, env)
                     for c in [container(workload(docs))] + [container(j) for j in jobs(docs)]:
-                        self.assertEqual(env_of(c).get("ENV"), env)
+                        self.assertEqual(env_of(c).get("ENV"), shared_values(env)["global"]["env"]["ENV"])
 
     def test_every_go_unit_is_deployed_or_named_as_left_out(self):
         self.assertEqual(set(go_units()) - set(SERVICES), RAW_MANIFEST_UNITS | NOT_IN_CLUSTER)
-        self.assertLessEqual(set(GO_SERVICES), set(local_services()))
+        self.assertLessEqual(set(DEV_SERVICES), set(SERVICES))
 
     def test_env_comes_from_the_environment_file_only(self):
         for svc in SERVICES:
             with self.subTest(svc=svc):
                 self.assertNotIn("ENV", baseline(svc).get("env") or {})
                 self.assertNotIn("KAFKA_BROKERS", baseline(svc).get("env") or {})
-        for env in ("local", "staging"):
+        for env in APPSETS:
             shared = [f for f in layers("gateway", env) if "envs/" in str(f)]
             values = [yq_json(f.read_text()).get("global", {}).get("env", {}).get("ENV") for f in shared]
-            self.assertEqual([v for v in values if v], [env])
+            self.assertEqual([v for v in values if v], ["local"])
 
 
 class MigrateJob(unittest.TestCase):
@@ -260,7 +251,7 @@ class MigrateJob(unittest.TestCase):
                     self.assertEqual(found, [])
 
     def test_database_service_renders_one_presync_migrate_job(self):
-        docs = helm("order", sets=["global.env.ENV=staging"])
+        docs = helm("order", sets=["global.env.ENV=staging", "secrets.enabled=true"])
         found = jobs(docs)
         self.assertEqual([j["metadata"]["name"] for j in found], ["order-migrate"])
         job = found[0]
@@ -277,17 +268,18 @@ class MigrateJob(unittest.TestCase):
         self.assertEqual(len(jobs(helm("verification", sets=["migrate.enabled=true"]))), 1)
         self.assertEqual(jobs(helm("verification", sets=["migrate.enabled=false"])), [])
 
-    def test_secret_resources_precede_migrate_job(self):
-        docs = helm("order", sets=["migrate.enabled=true", "secrets.enabled=true"])
-        for kind in ("ServiceAccount", "SecretStore", "ExternalSecret"):
-            found = of_kind(docs, kind)
-            self.assertEqual(len(found), 1, kind)
-            ann = found[0]["metadata"].get("annotations", {})
-            self.assertEqual(ann.get(HOOK), "PreSync", kind)
-            self.assertEqual(ann.get(WAVE), "-1", kind)
-        ann = jobs(docs)[0]["metadata"]["annotations"]
-        self.assertEqual(ann.get(HOOK), "PreSync")
-        self.assertNotIn(WAVE, ann)
+    def test_the_pod_and_the_migrate_job_read_one_secret(self):
+        with_secret = [s for s in SERVICES if (baseline(s).get("secrets") or {}).get("enabled")]
+        self.assertGreater(len(with_secret), 10)
+        for svc in with_secret:
+            with self.subTest(svc=svc):
+                docs = helm(svc, sets=["secrets.enabled=true", "secrets.existingSecret=other"])
+                for d in [workload(docs), *jobs(docs)]:
+                    self.assertEqual(container(d)["envFrom"], [{"secretRef": {"name": f"{svc}-env"}}])
+                    self.assertNotIn("serviceAccountName", d["spec"]["template"]["spec"])
+                groups = {d["apiVersion"].split("/")[0] for d in docs}
+                self.assertLessEqual(groups, {"v1", "apps", "batch", "networking.k8s.io"})
+                self.assertEqual(of_kind(docs, "ServiceAccount", "Secret"), [])
 
     def test_migrate_job_failure_bounds(self):
         job = jobs(helm("order", sets=["migrate.enabled=true"]))[0]
@@ -306,9 +298,6 @@ class MigrateJob(unittest.TestCase):
         self.assertEqual(env.get("DATABASE_URL"), "postgres://x/y")
         self.assertEqual(env.get("ENV"), env_of(container(workload(docs))).get("ENV"))
         self.assertNotIn("envFrom", c)
-        for kind in ("ServiceAccount", "SecretStore", "ExternalSecret"):
-            for d in of_kind(docs, kind):
-                self.assertNotIn(HOOK, d["metadata"].get("annotations", {}), kind)
 
     def test_migrate_job_has_no_volume(self):
         for svc in DB_SERVICES:
@@ -425,6 +414,8 @@ class RawManifests(unittest.TestCase):
         idx = container(workload(kustomize(RAW["search-indexer"])), "indexer")
         self.assertEqual(env_of(idx).get("ENV"), "local")
         self.assertEqual(env_of(idx).get("GRPC_PORT"), "50052")
+        self.assertEqual(env_of(idx).get("KAFKA_BROKERS"), shared_values("e2e")["global"]["env"]["KAFKA_BROKERS"])
+        self.assertEqual(env_of(idx).get("OPENSEARCH_URL"), baseline("search")["env"]["OPENSEARCH_URL"])
 
     def test_the_indexer_is_probed_over_grpc(self):
         idx = container(workload(kustomize(RAW["search-indexer"])), "indexer")
@@ -471,43 +462,6 @@ class Guards(unittest.TestCase):
             with self.subTest(raw=raw.name):
                 for d in kustomize(raw):
                     self.assertEqual(literal_values(d, keys), [])
-
-    def test_vault_seed_has_log_key_secret(self):
-        docs = yq_docs((ROOT / "platform/vault-config/vault-config.yaml").read_text())
-        data = {}
-        for d in docs:
-            data.update(d.get("data", {}) if isinstance(d.get("data"), dict) else {})
-        services = data["SERVICES"].split()
-        self.assertIn("analytics", services)
-        script = "\n".join(v for v in data.values() if "vault kv" in v)
-        guard = re.search(r"kv get[^\n]*LOG_KEY_FP_SECRET", script)
-        write = re.search(r"LOG_KEY_FP_SECRET=", script)
-        self.assertTrue(guard and write, "seed must read then write LOG_KEY_FP_SECRET")
-        self.assertLess(guard.start(), write.start())
-
-    def test_vault_seed_keeps_existing_log_key_and_drops_removed_keys(self):
-        text = (ROOT / "platform/vault-config/vault-config.yaml").read_text()
-        data = {}
-        for d in yq_docs(text):
-            data.update(d.get("data", {}) if isinstance(d.get("data"), dict) else {})
-        self.assertIn("ga4-relay", data["SERVICES"].split())
-        script = "\n".join(v for v in data.values() if "vault kv" in v)
-        self.assertRegex(script, r'if \[ -z "\$log_key" \]')
-        self.assertNotIn("HTTP_PORT", script)
-        self.assertNotIn("LOG_KEY_FP_SECRET=\"dev", script)
-
-    def test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only(self):
-        data = {}
-        for d in yq_docs((ROOT / "platform/vault-config/vault-config.yaml").read_text()):
-            data.update(d.get("data", {}) if isinstance(d.get("data"), dict) else {})
-        script = "\n".join(v for v in data.values() if "vault kv" in v)
-        block = re.search(r'refresh_key=""\n\s*if \[ "\$svc" = "identity" \]; then\n(.*?)\n\s*vault kv put', script, re.S)
-        self.assertIsNotNone(block, "the secret is seeded for identity only")
-        self.assertRegex(block.group(1), r"kv get -field=REFRESH_TOKEN_HMAC_SECRET")
-        self.assertRegex(block.group(1), r'if \[ -z "\$refresh_key" \]')
-        self.assertIn("/dev/urandom", block.group(1))
-        self.assertIn('${refresh_key:+REFRESH_TOKEN_HMAC_SECRET="$refresh_key"}', script)
-        self.assertTrue(baseline("identity")["secrets"]["enabled"])
 
     def test_dlq_topics_have_seven_day_retention(self):
         text = (ROOT / "platform/infra/redpanda.yaml").read_text()

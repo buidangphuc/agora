@@ -11,7 +11,7 @@ The GA4 import job SHALL, for one export date, read the GA4 export `events_<date
 #### Scenario: Import of a fixture day produces sessions
 - **WHEN** the job runs with `MOCK_DATA=ga4export` for a fixture date containing 3 sessions of 2 distinct `user_pseudo_id`s
 - **THEN** `ga4_sessions` holds exactly 3 rows for that date, each with non-empty `source`, `medium` and `session_id`
-- **VERIFIED BY**: `analytics` `internal/ga4import` `TestImportOfAFixtureDayProducesSessions`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4import/ga4import_test.go` `TestImportOfAFixtureDayProducesSessions`; `contexts/analytics/analytics/internal/ga4import/importer_test.go` `TestTriggerImportsFixtureDateThroughTheConsumerWriter_TheImportRunsInsideTheConsumerWithoutASecondWriter`; `contexts/analytics/analytics/internal/ga4import/cli_test.go` `TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer`
 
 #### Scenario: Import of 5M rows meets the time budget
 - **WHEN** the job runs for a fixture date with 5,000,000 GA4 event rows

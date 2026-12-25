@@ -5,15 +5,15 @@ maintain a large multi-service system without the system drifting, breaking its 
 prove nothing. The marketplace in this repository ([overview](../../README.md)) is its testbed. It is big and coupled
 enough that unstructured "prompt and hope" development fails quickly.
 
-State on 2026-12-24:
+State on 2026-12-25:
 
 | | |
 |---|---|
 | System | **29** units in [`units.yaml`](../../units.yaml), 21 of them in **10** bounded contexts |
-| Commits | **5,975**, of which **4,807** are co-authored by an agent |
-| Requirement changes run through the lifecycle | **373** archived OpenSpec changes, **282** capability specs |
-| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **7,988**: 771 `automated` end to end, 7,205 `not-testable` end to end (proven by unit or integration tests), 12 `planned` |
-| End-to-end suite | **307** `.feature` files, run in a parallel and a serial part |
+| Commits | **6,643**, of which **5,417** are co-authored by an agent |
+| Requirement changes run through the lifecycle | **400** archived OpenSpec changes, **285** capability specs |
+| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **8,279**: 310 `automated` end to end, 7,958 `not-testable` end to end (proven by unit or integration tests), 11 `planned` |
+| End-to-end suite | **170** `.feature` files, run in a parallel and a serial part |
 | Gates | **4** question sets (`spec`, `task`, `feature`, `release`) with 32 questions, each traced to a standard; **10** default gate jobs and two on request |
 
 Process source of truth: [`ASDLC-v2.md`](ASDLC-v2.md); where this page differs, that file wins. One-page start:
@@ -36,7 +36,7 @@ predictable ways:
 | Tests written to match the code | Green suites that were never red | Test author ≠ implementer (`guard-tests` hook) + **red-first proof** (gate job `tdd`) |
 | Tests that test mocks | Green suites that never touch the system | `no_self_mock.py`; black-box e2e on the real stack |
 | Reviewer fatigue | One LLM pass over a whole diff misses things | Per-question checklist gates, script first, LLM only for what is uncertain |
-| Unproven releases | "Deployed" with no rollback ever tried | Release gate: canary with auto-abort, rollback drilled, alert route proven |
+| Unproven releases | "Deployed" with no rollback ever tried | Release gate: an unhealthy release is replaced by the last healthy one, rollback drilled |
 
 ## 2. The lifecycle (10 phases)
 
@@ -53,8 +53,8 @@ flowchart LR
   B --> V["5 · Verify<br/>gate"]
   V --> R{"6 · Review<br/>Feature gate"}
   R --> M["7 · Integrate<br/>merge · archive"]
-  M --> RL{"8 · Release<br/>staging · canary"}
-  RL --> O["9 · Operate<br/>alerts · runbooks"]
+  M --> RL{"8 · Release<br/>dev · rollback"}
+  RL --> O["9 · Operate<br/>health · runbooks"]
   O --> L["10 · Learn<br/>metrics → rules"]
   L -.-> I
 ```
@@ -68,8 +68,8 @@ flowchart LR
 | 5 | Verify | gate green | every default job | `tools/asdlc/ci_local.sh` |
 | 6 | Review | decision table per `FEATURES.yaml` entry | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
 | 7 | Integrate | branch merged, one fix = one commit, change archived | features-check + full e2e | human: merge, `openspec archive` |
-| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
-| 9 | Operate | health, logs, alerts, runbooks | alert reaches the local receiver | `incident-triager` (read-only), [`docs/runbooks/`](../runbooks) |
+| 8 | Release | release file per context in `dev` | Release gate (SRE PRR); rollback tried once | skill `release`, `tools/devenv/deploy.py dev <context>` |
+| 9 | Operate | health, logs, runbooks | the release is Healthy | `incident-triager` (read-only), [`docs/runbooks/`](../runbooks) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `tools/asdlc/metrics.py` vs `metrics/baseline.json` |
 
 **Red-first proof** (`tools/asdlc/red_first.sh`, gate job `tdd`): new unit/integration tests are
@@ -172,7 +172,7 @@ A change is done when **all** of these hold.
 - [ ] `NEEDS_HUMAN` items signed off by a human.
 
 **Release** (when shipped)
-- [ ] Image tagged by commit sha, staging smoke green, canary analysis passing, rollback drilled.
+- [ ] Release file names the commit, `dev` is Healthy, smoke green on a preview, rollback drilled.
 
 ## 7. Human in the loop
 
@@ -181,7 +181,7 @@ A change is done when **all** of these hold.
 | Lock the spec; answers to `spec-clarify` | Human (the build refuses without `LOCK.md`) |
 | Scope trade-offs, product behaviour | Human (the agent proposes options with a recommendation) |
 | Merge, push, `openspec archive`, branch protection | Human, per action |
-| Prod release | Human, after staging smoke + canary |
+| Prod release | Human; there is no prod yet |
 | Destructive operations (volumes, clusters, force pushes) | Human; reversible alternatives offered first |
 | Rule changes from Learn (`AGENTS.md`, ADRs, gate files) | Human |
 | Secrets | Never in git; dev defaults only where overridable |
@@ -224,11 +224,10 @@ $PY tools/devenv/agora_env.py e2e <id> <feature files>
 $PY tools/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src <worktree>
 $PY tools/devenv/agora_env.py preview e2e <id>
 
-# 8-9  Release to local staging, roll back
-make -C infra/cluster cluster-up
-make -C infra/cluster release-tag TAG=<sha> RELEASE_ENV=staging
-make -C infra/cluster gitops-push smoke-staging
-infra/cluster/rollback.sh <service> --env staging --to <sha>
+# 8-9  Release to dev, roll back
+make -C infra/cluster dev-cluster-up
+$PY tools/devenv/deploy.py dev <context>
+$PY tools/devenv/deploy.py dev <context> --rollback
 
 # 7    After the human merges: main env, full suite, teardown, archive
 $PY tools/devenv/agora_env.py promote

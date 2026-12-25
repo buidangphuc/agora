@@ -55,7 +55,9 @@ Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenti
 `RecommendationService.Recommend` rejects more than 50 `context_listing_ids` with `INVALID_ARGUMENT` before any upstream call (no truncation).
 
 Upstream calls get a deadline (`CALL_TIMEOUT_SECONDS`). Idempotent reads (`callRead`) retry up to
-`RETRY_MAX` times on `Unavailable`; writes (`callWrite`) never retry. Upstream gRPC statuses map to
+`RETRY_MAX` times on `Unavailable`; writes (`callWrite`) never retry, and
+a read that records something upstream (`ListSponsoredSlots`, `GetKycDocumentUrl`) is sent as a write.
+`ResolveShareLink` is retried although it counts a click: a lost visit loses the referral of a user, a retry only counts a click twice. Upstream gRPC statuses map to
 the matching Connect codes. An upstream `Unavailable` keeps its first `ErrorInfo` detail (domain, reason)
 behind the sanitized message, and every client-meaningful code (for example `RESOURCE_EXHAUSTED` with
 `listing/PLAN_LISTING_LIMIT`) keeps its first `ErrorInfo` next to the upstream message (`internal/edge/forward.go`); the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
@@ -219,7 +221,7 @@ is not covered by that gate.
 | `OTEL_ENABLED` | `false` | Tracer and meter providers; also needed for the gRPC RED metrics and revocation gauges |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | |
 | `OTEL_SERVICE_NAME` | `gateway` | |
-| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | HMAC key for the principal fingerprints in logs; required when `ENV` is staging or production. Seeded from Vault in gitops, never a literal. |
+| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | HMAC key for the principal fingerprints in logs; required when `ENV` is staging or production. On a cluster it comes from the Secret `gateway-env`, never a literal. |
 
 The root compose file sets `TRUSTED_PROXIES=buyer,seller,admin` (the three Next apps), `KAFKA_BROKERS=redpanda:9092` and `RATE_LIMIT_RPS=1000` (burst 2000).
 
@@ -256,7 +258,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (298 features: 19 `automated`, 279 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (298 features: 3 `automated`, 295 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.

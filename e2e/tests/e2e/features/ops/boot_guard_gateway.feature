@@ -1,8 +1,0 @@
-Feature: gateway refuses edge reflection in production
-  Black box: the real gateway image is run with `docker run --rm` on the stack network
-  with the compose environment, ENV=production and GRPC_REFLECTION_ENABLED=true.
-
-  @destructive
-  Scenario: The gateway refuses reflection in production
-    When the gateway image is started with ENV=production and GRPC_REFLECTION_ENABLED=true
-    Then the gateway process exits non-zero and its log names GRPC_REFLECTION_ENABLED

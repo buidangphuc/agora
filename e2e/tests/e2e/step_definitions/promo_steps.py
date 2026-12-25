@@ -1,4 +1,4 @@
-"""Step definitions for promotion e2e: voucher redemption + flash-sale storefront.
+"""Step definitions for promotion e2e: qualifying cart, voucher totals and the flash-sale listing.
 
 Self-contained: every precondition (seller, listing, buyer, address, cart, and the
 flash-sale campaign) is seeded through the gateway API by the same principal that the
@@ -9,19 +9,16 @@ cart/address. Mirrors the seeding + api-login pattern used by buyer/order steps.
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, timedelta
 
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, then
 
 from config.settings import get_settings
-from src.api.services import BaseService
 from src.constants import PageName, timeouts
 from src.models import Listing, User
-from src.pages import CheckoutPage, ListingDetailPage
+from src.pages import CheckoutPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
-from tests.e2e.support.voucher_seed import ensure_known_voucher
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -29,8 +26,6 @@ SETTINGS = get_settings()
 # Platform voucher already present in the promotion DB: 10% off, no min-spend.
 _SAVE10_PERCENT = 10
 _QUALIFYING_SUBTOTAL = 1_000_000  # >= 500k -> free shipping, so total = subtotal - discount
-_FLASH_SALE_PRICE = 499_000
-_FLASH_STOCK_CAP = 50
 
 
 def _vnd(text: str) -> int:
@@ -40,18 +35,6 @@ def _vnd(text: str) -> int:
     m = re.search(r"([\d.]+)\s*VND", text or "")
     cleaned = re.sub(r"[^\d]", "", m.group(1) if m else (text or ""))
     return int(cleaned) if cleaned else -1
-
-
-def _promotion_api(world: World, token: str | None = None) -> BaseService:
-    """A gateway client for promotion RPCs (no wrapper service exists yet).
-
-    The gateway rejects unauthenticated FlashSaleService/CreateCampaign with 401, so
-    callers pass the seeding seller's token."""
-    svc = world.state.extra.get("_promo_api")
-    if svc is None:
-        svc = BaseService(token=token)
-        world.state.extra["_promo_api"] = svc
-    return svc
 
 
 def _seed_seller_listing(world: World, price: int) -> Listing:
@@ -104,20 +87,6 @@ def promo_buyer_qualifying_cart(world: World) -> None:
     world.logger.info(f"Promo buyer {buyer_name} has cart subtotal {_QUALIFYING_SUBTOTAL}")
 
 
-@when(parsers.parse('the buyer applies the voucher code "{code}" at checkout'))
-def buyer_applies_voucher(world: World, code: str) -> None:
-    ensure_known_voucher(code)
-    # The voucher selector lives on the Thanh toán step of the checkout wizard.
-    world.navigate_to(PageName.CHECKOUT)
-    checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
-    expect(checkout.stepper).to_be_visible(timeout=timeouts.NAVIGATION)
-    checkout.continue_to("payment")
-    expect(checkout.voucher_input).to_be_visible(timeout=timeouts.DEFAULT)
-    world.state.extra["applied_code"] = code
-    checkout.voucher_input.fill(code)
-    checkout.apply_voucher_button.click()
-
-
 @then("the voucher discount is shown and the order total is reduced")
 def voucher_discount_shown(world: World) -> None:
     checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
@@ -138,73 +107,3 @@ def voucher_discount_shown(world: World) -> None:
     ), f"order total {total} != {subtotal - expected_discount}"
     assert total < subtotal, "order total was not reduced by the voucher"
     world.logger.info(f"Discount {expected_discount} applied; total {total} (< {subtotal})")
-
-
-@then("placing the order creates the order")
-def placing_order_creates_order(world: World) -> None:
-    checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
-    checkout.continue_to("confirm")  # the voucher is kept in ?voucher= across steps
-    expect(checkout.place_order_button).to_be_enabled(timeout=timeouts.DEFAULT)
-    checkout.place_order_button.click()
-    # COD success routes to /account/orders?success=1; a mock-pay method routes to /checkout/pay.
-    world.page.wait_for_url(
-        re.compile(r".*/(account/orders|checkout/pay).*"), timeout=timeouts.NAVIGATION
-    )
-    assert re.search(
-        r"/(account/orders|checkout/pay)", world.page.url
-    ), f"order was not created; landed on {world.page.url}"
-    world.logger.info(f"Order created; navigated to {world.page.url}")
-
-
-@then("a voucher error reason is shown and no discount is applied")
-def voucher_error_shown(world: World) -> None:
-    checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
-    expect(checkout.voucher_error).to_be_visible(timeout=timeouts.DEFAULT)
-    reason = checkout.voucher_error.inner_text().strip()
-    assert reason, "voucher error alert was empty"
-    # The discount row stays on the summary but carries no amount for an invalid code.
-    expect(checkout.voucher_discount).not_to_contain_text(re.compile(r"\d"))
-    subtotal = world.state.extra["subtotal"]
-    assert (
-        _vnd(checkout.order_total.inner_text()) == subtotal
-    ), "order total changed despite an invalid voucher"
-    world.logger.info(f"Invalid voucher rejected with reason: {reason!r}")
-
-
-# ── Flash-sale storefront ────────────────────────────────────────────────
-@given("a listing with an active flash-sale campaign")
-def listing_with_flash_sale(world: World) -> None:
-    listing = _seed_seller_listing(world, 5_000_000)
-    resp = _promotion_api(world, world.state.seeded_seller.token).post(
-        "/platform.promotion.v1.FlashSaleService/CreateCampaign",
-        {
-            "listingId": listing.listing_id,
-            "salePrice": _FLASH_SALE_PRICE,
-            "stockCap": _FLASH_STOCK_CAP,
-            "startsAt": "2026-09-01T00:00:00Z",
-            "endsAt": (datetime.now(UTC) + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        },
-    )
-    campaign_id = (resp.get("campaign") or {}).get("id", "")
-    assert campaign_id, f"CreateCampaign returned no id: {resp}"
-    world.state.extra["campaign_id"] = campaign_id
-    world.logger.info(f"Active flash-sale campaign {campaign_id} for listing {listing.listing_id}")
-
-
-@when("a visitor views that listing")
-def visitor_views_listing(world: World) -> None:
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=world.state.listing.listing_id)
-
-
-@then("the flash-sale meter shows the sale price and remaining stock")
-def flash_sale_meter_shown(world: World) -> None:
-    detail: ListingDetailPage = world.get_page(PageName.LISTING_DETAIL)  # type: ignore[assignment]
-    expect(detail.flash_sale_meter).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert (
-        detail.flash_sale_stock_cap() == _FLASH_STOCK_CAP
-    ), f"stock cap {detail.flash_sale_stock_cap()} != {_FLASH_STOCK_CAP}"
-    remaining = detail.flash_sale_remaining()
-    assert 0 <= remaining <= _FLASH_STOCK_CAP, f"remaining {remaining} out of range"
-    # Sale price rendered in the banner (formatPrice -> '₫499.000').
-    expect(detail.flash_sale_banner).to_contain_text("499.000", timeout=timeouts.DEFAULT)
-    world.logger.info(f"Flash-sale meter: remaining={remaining}/{_FLASH_STOCK_CAP}")

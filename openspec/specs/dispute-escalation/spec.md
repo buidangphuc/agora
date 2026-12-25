@@ -116,7 +116,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 #### Scenario: Dispute escalation: Audit down blocks the ruling
 - **WHEN** `audit` is down or `UPSTREAM_AUDIT_ADDR` is unset during ResolveDispute on an INVESTIGATING dispute
 - **THEN** the call returns `UNAVAILABLE`, the status stays INVESTIGATING and 0 DisputeResolved rows are written
-- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeAuditDownNoEvent`; e2e `engagement/dispute_escalation.feature` "Dispute escalation: Audit down blocks the ruling"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeAuditDownIsUnavailable`; `contexts/community/engagement/internal/engagement/dispute_test.go` `TestResolveDisputeAuditDownNoEvent`; `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`; `contexts/community/engagement/internal/rpc/disputes_audit_recovery_test.go` `TestResolveDisputeSucceedsAfterAuditRecovers`; `contexts/community/engagement/internal/upstream/audit_test.go` `TestAuditWriterUpstreamErrorIsReturned`
 
 #### Scenario: Dispute escalation: A failed update leaves no event
 - **WHEN** the audit write succeeds and the status update fails
@@ -208,12 +208,12 @@ With the q10 compose overlay (short seller answer time) and the e2e stack runnin
 #### Scenario: Dispute escalation: Rejected return to resolved dispute end to end
 - **WHEN** a buyer's return is rejected by the seller, the buyer escalates it, and an admin moves the dispute to INVESTIGATING and then to RESOLVED with ruling BUYER_FAVOUR through the gateway
 - **THEN** GetDispute shows RESOLVED with ruling BUYER_FAVOUR and the return_id, and QueryAuditLog for the dispute returns 2 `dispute.resolve` events, the last with metadata ruling "buyer_favour"
-- **VERIFIED BY**: e2e `engagement/dispute_escalation.feature` "Dispute escalation: Rejected return to resolved dispute end to end"
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/dispute_refund.feature` `Dispute refund: Ruling reaches the refund end to end`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`, `TestResolveDisputeInvestigatingWritesNoFact`, `TestResolveDisputeBuyerFavourAuditAndEvent`, `TestGetDisputeCarriesReturnAndRuling`; `contexts/community/engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeAuditsEveryStatus`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestDisputeReturnIDAndRulingRoundTrip`
 
 #### Scenario: Dispute escalation: Return keeps its status until the refund consumer acts
 - **WHEN** a dispute is moved to INVESTIGATING
 - **THEN** the linked return's status in `order` stays unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Rejected return to resolved dispute end to end`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestResolveDisputeInvestigatingWritesNoFact`
 
 #### Scenario: Dispute escalation: A buyer cannot rule on their own dispute end to end
 - **WHEN** the buyer who opened a return-linked dispute calls ResolveDispute with ruling BUYER_FAVOUR through the gateway without the admin scope

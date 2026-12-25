@@ -60,7 +60,8 @@ func submission(id string) *store.Submission {
 
 const (
 	sqlLockGrants = "SELECT object_key, user_id, content_type, size_bytes, issued_at, expires_at, used_at FROM kyc_upload_grants WHERE object_key = ANY($1) ORDER BY object_key FOR UPDATE"
-	sqlInsertSub  = "INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at) VALUES ($1, $2, $3, $4, $5, NOW()) RETURNING created_at"
+	sqlLockUser   = "SELECT pg_advisory_xact_lock(hashtext($1))"
+	sqlInsertSub  = "INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at) VALUES ($1, $2, $3, $4, $5, clock_timestamp()) RETURNING created_at"
 	sqlSupersede  = "UPDATE kyc_submissions SET superseded_at = $3 WHERE user_id = $1 AND id <> $2 AND superseded_at IS NULL"
 	sqlInsertDoc  = "INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes) VALUES ($1, $2, $3, $4, $5)"
 	sqlUseGrants  = "UPDATE kyc_upload_grants SET used_at = $2 WHERE object_key = ANY($1)"
@@ -84,7 +85,7 @@ func TestSubmitWithDocumentsStatementOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{"begin", sqlLockGrants, "verify kyc/u-1/b kyc/u-1/a", sqlInsertSub, sqlSupersede, sqlInsertDoc, sqlInsertDoc, sqlUseGrants, "commit"}
+	want := []string{"begin", sqlLockGrants, "verify kyc/u-1/b kyc/u-1/a", sqlLockUser, sqlInsertSub, sqlSupersede, sqlInsertDoc, sqlInsertDoc, sqlUseGrants, "commit"}
 	if !slices.Equal(tape.lines, want) {
 		t.Fatalf("statements =\n%s\nwant\n%s", strings.Join(tape.lines, "\n"), strings.Join(want, "\n"))
 	}
@@ -154,7 +155,7 @@ func TestSubmitWithDocumentsRefusalPrecedence(t *testing.T) {
 
 func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
 	const raise = `CREATE FUNCTION fail_step() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'step failed'; END $$;`
-	full := []string{"begin", sqlLockGrants, sqlInsertSub, sqlSupersede, sqlInsertDoc, sqlInsertDoc, sqlUseGrants, "commit"}
+	full := []string{"begin", sqlLockGrants, sqlLockUser, sqlInsertSub, sqlSupersede, sqlInsertDoc, sqlInsertDoc, sqlUseGrants, "commit"}
 
 	for _, tc := range []struct {
 		name  string
@@ -163,11 +164,11 @@ func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
 		ran   int
 	}{
 		{"lock_grants", `ALTER TABLE kyc_upload_grants RENAME COLUMN size_bytes TO size_moved`, "42703", 2},
-		{"insert_submission", raise + `CREATE TRIGGER f BEFORE INSERT ON kyc_submissions FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 3},
-		{"supersede_previous", raise + `CREATE TRIGGER f BEFORE UPDATE ON kyc_submissions FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 4},
-		{"insert_documents", raise + `CREATE TRIGGER f BEFORE INSERT ON kyc_documents FOR EACH ROW WHEN (NEW.doc_index = 1) EXECUTE FUNCTION fail_step()`, "P0001", 6},
-		{"use_grants", raise + `CREATE TRIGGER f BEFORE UPDATE ON kyc_upload_grants FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 7},
-		{"commit", raise + `CREATE CONSTRAINT TRIGGER f AFTER INSERT ON kyc_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 8},
+		{"insert_submission", raise + `CREATE TRIGGER f BEFORE INSERT ON kyc_submissions FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 4},
+		{"supersede_previous", raise + `CREATE TRIGGER f BEFORE UPDATE ON kyc_submissions FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 5},
+		{"insert_documents", raise + `CREATE TRIGGER f BEFORE INSERT ON kyc_documents FOR EACH ROW WHEN (NEW.doc_index = 1) EXECUTE FUNCTION fail_step()`, "P0001", 7},
+		{"use_grants", raise + `CREATE TRIGGER f BEFORE UPDATE ON kyc_upload_grants FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 8},
+		{"commit", raise + `CREATE CONSTRAINT TRIGGER f AFTER INSERT ON kyc_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()

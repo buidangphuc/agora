@@ -7,8 +7,6 @@ server assigns the variant ids, which are read back so URL assertions can compar
 
 from __future__ import annotations
 
-import re
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -83,59 +81,6 @@ def scroll_to_reviews(world: World) -> None:
     world.page.locator("#reviews").scroll_into_view_if_needed()
 
 
-# ── Variant selection ────────────────────────────────────────────────────
-# ── Purchase actions ─────────────────────────────────────────────────────
-@when("the add-to-cart request is slowed down")
-def slow_add_to_cart(world: World) -> None:
-    def delay(route) -> None:  # noqa: ANN001
-        # Server Actions are POSTs carrying the Next-Action header.
-        if route.request.method == "POST" and route.request.headers.get("next-action"):
-            world.page.wait_for_timeout(800)
-        route.continue_()
-
-    world.page.route("**/listing/**", delay)
-
-
-@when(parsers.parse("the buyer increases the quantity {times:d} times"))
-def increase_quantity(world: World, times: int) -> None:
-    plus = _detail(world).quantity_increase
-    for _ in range(times):
-        if plus.is_enabled():
-            plus.click()
-
-
-@when("the buyer clicks Thêm vào giỏ")
-def click_add_to_cart(world: World) -> None:
-    _detail(world).add_to_cart_button.click()
-
-
-@then("both purchase buttons are disabled and the clicked one is busy")
-def buttons_busy(world: World) -> None:
-    detail = _detail(world)
-    expect(detail.add_to_cart_button).to_have_attribute("aria-busy", "true", timeout=timeouts.SHORT)
-    expect(detail.add_to_cart_button).to_be_disabled()
-    expect(detail.buy_now_button).to_be_disabled()
-
-
-@then(parsers.parse('a toast "{text}" appears'))
-def toast_appears(world: World, text: str) -> None:
-    expect(_detail(world).toast(text)).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("both purchase buttons are enabled again")
-def buttons_enabled(world: World) -> None:
-    detail = _detail(world)
-    expect(detail.add_to_cart_button).to_be_enabled(timeout=timeouts.DEFAULT)
-    expect(detail.buy_now_button).to_be_enabled(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the browser navigates to "{path}"'))
-def browser_navigates_to(world: World, path: str) -> None:
-    expect(world.page).to_have_url(
-        re.compile(rf".*{re.escape(path)}(\?.*)?$"), timeout=timeouts.NAVIGATION
-    )
-
-
 # ── Mobile buy bar ───────────────────────────────────────────────────────
 @then(parsers.parse('the buy bar is visible with the price "{text}"'))
 def buy_bar_visible(world: World, text: str) -> None:
@@ -153,8 +98,3 @@ def no_buy_bar(world: World) -> None:
 def exactly_one_add_button(world: World) -> None:
     expect(_detail(world).add_to_cart_button).to_have_count(1, timeout=timeouts.DEFAULT)
     expect(_detail(world).add_to_cart_button).to_be_visible()
-
-
-# ── Anchor nav and sections ──────────────────────────────────────────────
-# ── Real data only ───────────────────────────────────────────────────────
-# ── Not found ────────────────────────────────────────────────────────────

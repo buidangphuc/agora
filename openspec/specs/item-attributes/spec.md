@@ -23,6 +23,7 @@ unaffected); the run then fails parity when the previous manifest has rows for t
 - **WHEN** a seller creates a listing with a category and a price, the export cycle completes, and the materialisation
   job runs
 - **THEN** the online features of that listing under item_attributes@v1 carry that category and price and the seller
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_item_attributes_carry_seller_category_price_and_null_when_unknown`; `contexts/ai/featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
 
 #### Scenario: A buyer's preferred categories follow their interactions
 
@@ -78,7 +79,7 @@ assigned for 2 minutes, or the group session is lost, the command SHALL fail.
 
 - **WHEN** a warehouse holds rows for listings `L1..L3` with null `status`, `listing.events` holds a status-bearing `ListingChanged` for each, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row per listing and each `status` equals the enum name of that listing's newest event
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`, `e2e/tests/e2e/features/featurestore/item_attributes.feature` "After replay every listing with a status event has its status in the export"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`; `contexts/analytics/analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: Replay does not touch the live consumer group
 
@@ -235,7 +236,7 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 - **WHEN** a seller creates a listing with a category and a price and the next export cycle completes
 - **THEN** `listing_sellers.parquet` on the analytics volume has a row for that listing with that `category_id` and `price`
-- **VERIFIED BY**: `e2e/tests/e2e/features/featurestore/item_attributes.feature` "A listing's category and price reach the listing export"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope`; `contexts/analytics/analytics/internal/query/duckdb_test.go` `TestDuckDBWriter_ExportsListingAttributes`
 
 #### Scenario: An edited listing's attributes replace the old ones
 

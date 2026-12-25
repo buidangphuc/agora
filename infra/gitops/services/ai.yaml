@@ -46,3 +46,4 @@ networkPolicy:
   allowFrom: [gateway, search-indexer, listing, prometheus]
 secrets:
   enabled: true
+  keys: [AUTH_API_KEYS]

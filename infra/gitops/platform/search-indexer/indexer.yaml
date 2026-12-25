@@ -1,6 +1,6 @@
 # search CQRS indexer (cmd/indexer) — separate consumer binary that reads
-# listing.events from Redpanda and indexes into OpenSearch. Reuses search-env
-# (Vault bag: KAFKA_BROKERS, OPENSEARCH_URL, ...). No Service: the gRPC port serves only the health probes.
+# listing.events from Redpanda and indexes into OpenSearch. The Secret search-env holds
+# DATABASE_URL. No Service: the gRPC port serves only the health probes.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,6 +23,8 @@ spec:
           env:
             - { name: ENV, value: "local" }
             - { name: GRPC_PORT, value: "50052" }
+            - { name: KAFKA_BROKERS, value: "redpanda:9092" }
+            - { name: OPENSEARCH_URL, value: "http://opensearch:9200" }
             - { name: KAFKA_LISTING_TOPIC, value: "listing.events" }
             - { name: KAFKA_CONSUMER_GROUP, value: "search.indexer" }
             - { name: IDENTITY_EVENTS_TOPIC, value: "identity.events" }

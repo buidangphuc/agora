@@ -13,7 +13,7 @@ The system SHALL provide an HTTP router endpoint on `:8100` that accepts `POST` 
 
 - **WHEN** a client sends `POST /embed` with `{"texts": ["apple", "banana"]}`
 - **THEN** the router returns HTTP 200 with `{"embeddings": [[...], [...]]}` where each embedding has the expected dimension (e.g. 384 or 768)
-- **VERIFIED BY**: `e2e/tests/e2e/features/modelserve/model_serving.feature` `Router serves embeddings conforming to ai parser`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_embed_golden.py` `test_the_router_answer_equals_the_golden_that_search_reads`; `contexts/catalog/search/internal/retrieval/embed_client_test.go` `TestHTTPEmbedClient_ReadsTheRecordedModelserveAnswer`; `contexts/ai/modelserve/tests/test_contract_conformance.py` `test_embed_conformance_ai`
 
 #### Scenario: Router accepts OpenAI format embeddings request
 

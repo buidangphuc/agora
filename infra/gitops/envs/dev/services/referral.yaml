@@ -1,2 +1,2 @@
 secrets:
-  existingSecret: referral-dev
+  enabled: true

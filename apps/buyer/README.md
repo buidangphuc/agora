@@ -77,7 +77,7 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 | `NEXT_PUBLIC_PRIVACY_POLICY_VERSION` | `2026-11` (build arg, 1-32 chars); must equal a value in identity `PRIVACY_POLICY_VERSIONS` and the `version` of `content/legal/chinh-sach-bao-mat.md` | `src/features/auth/actions.ts`, `src/features/legal/` |
 | `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (read at runtime, because the Dockerfile has no build arg for it); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
 | `NEXT_PUBLIC_APP_ENV` | unset; `staging` turns on GA4 `debug_mode` (build-time) | `src/lib/analytics/destinations/gtm.ts` |
-| `GA4_USER_ID_HMAC_KEY` | unset (server-only secret from Vault): `user_id` disabled, `/api/analytics/identity` returns 204 | `src/lib/analytics/ga4/userId.ts` |
+| `GA4_USER_ID_HMAC_KEY` | unset (server-only secret): `user_id` disabled, `/api/analytics/identity` returns 204 | `src/lib/analytics/ga4/userId.ts` |
 
 `NEXT_PUBLIC_*` values that are set at `next build` are baked in; changing them at runtime has no effect. `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, `NEXT_PUBLIC_BUYER_APP_URL`, `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_APP_ENV`, the two legal versions and `GA4_USER_ID_HMAC_KEY`. Feature flags are evaluated server-side only.
 
@@ -85,7 +85,7 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 
 No secret values are committed; set them per environment.
 
-- **`GA4_USER_ID_HMAC_KEY`**: server-only runtime secret, injected from Vault. Never `NEXT_PUBLIC_*`. Unset: `/api/analytics/identity` returns 204 and `user_id` is disabled.
+- **`GA4_USER_ID_HMAC_KEY`**: server-only runtime secret. Never `NEXT_PUBLIC_*`. Unset: `/api/analytics/identity` returns 204 and `user_id` is disabled.
 - **Build-time args**: `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_APP_ENV` (`staging` turns on `debug_mode`), `NEXT_PUBLIC_GATEWAY_URL`, `NEXT_PUBLIC_MEDIA_BASE_URL`. All are inlined at `next build` and also feed the Content-Security-Policy, so every environment needs its own image (`docker build --build-arg NEXT_PUBLIC_GTM_ID=... --build-arg NEXT_PUBLIC_APP_ENV=...`). Never promote a staging image to prod.
 - **GTM container**: import `analytics/gtm-container.json` into the environment's GTM workspace and fill the `GA4 Measurement ID` constant. It has two config tags: one on page load, and `ga4_identity` with `send_page_view` false.
 - **Identity flow**: `GET /api/analytics/identity` calls gateway `GET /api/session/principal` (verified bearer), then HMACs the principal into the GA4 `user_id`. Consent-gated: nothing is sent without analytics consent, and a withdrawal pushes `user_id: null` once when an id was pushed before.
@@ -128,7 +128,7 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 
 ## 7. Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (984 features: 178 `automated`, 800 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
+- Feature manifest: `FEATURES.yaml` (988 features: 83 `automated`, 899 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
 - E2E: `e2e` (pytest-bdd + Playwright) drives `buyer:3000` through the gateway `:8080`. Gates: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then e2e, then `npm run check`, per the root README's ASDLC.
 

@@ -316,6 +316,11 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestNextCursorIsNextPageNumber"
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestAPageThatEndsAtTheTotalHasNoNextCursor"
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestADefaultThreadPageThatEndsAtTheTotalHasNoNextCursor"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestNextCursorIsNextPageNumber`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.bad-cursor-and-negative-page-size-fall-back
@@ -400,6 +405,14 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    kind: invariant
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestChatHandler_GetThreadMessagesAndMarkRead"
+      property:
+        - "contexts/messaging/chat/internal/store/unread_property_test.go::TestUnreadIsWhatTheOtherSideSentSinceTheLastRead"
+      integration:
+        - "contexts/messaging/chat/internal/store/thread_race_pg_test.go::TestParallelMessagesAreAllCountedUnread"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetThreadMessagesAndMarkRead`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.thread-list-reports-last-message-and-unread
@@ -417,6 +430,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestAThreadWithoutMessagesHasNoLastMessage"
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestEveryThreadTimeAndUnreadCountHasItsOwnField"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListThreads`; `contexts/messaging/chat/internal/store` `TestUnreadCounts`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.the-same-thread-is-returned-for-the-same-triple
@@ -434,6 +451,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/chat/internal/store/thread_race_pg_test.go::TestParallelRequestsForOneConversationShareOneThread"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetOrCreateThread`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.an-unknown-thread-is-notfound-for-send-and-mark-read
@@ -574,6 +594,7 @@ features:
 
   - id: chat-runtime.messages-of-one-thread-publish-in-send-order
     title: "Messages of one thread publish in send order"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -587,6 +608,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/chat/internal/app/broker_test.go::TestTheRunningServicePublishesEachMessageOnceInSendOrder"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/app` `TestThreadEventsPublishInSendOrder` (Postgres, `testkit.Recorder`). Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-denied-sender-writes-no-event
@@ -625,6 +649,7 @@ features:
 
   - id: chat-runtime.the-event-carries-the-caller-and-request-id
     title: "The event carries the caller and request id"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -638,6 +663,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/events/publisher_test.go::TestEnvelopeCarriesPrincipalAndRequestID"
+        - "contexts/messaging/chat/internal/events/publisher_test.go::TestEnvelopeNamesTheKindAndScopesOfItsCaller"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.the-outbox-table-matches-the-sdk-schema
@@ -961,6 +990,10 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestInternalErrorIsMasked"
+        - "contexts/messaging/chat/internal/rpc/store_failure_test.go::TestAStoreFailureOnAnyChatRPCIsAMaskedInternalError"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestInternalErrorIsMasked`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.cancellation-and-deadline-are-not-internal
@@ -1101,6 +1134,7 @@ features:
 
   - id: chat-runtime.the-event-envelope-carries-no-more-than-today
     title: "The event envelope carries no more than today"
+    kind: contract
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -1114,6 +1148,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      contract:
+        - "contexts/messaging/chat/internal/events/contract_test.go::TestTheChatEventIsTheGoldenOneThatNotificationReads"
     notes: "VERIFIED BY `contexts/messaging/chat/internal/events` `TestEnvelopeCarriesNoMoreThanToday`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.a-non-participant-cannot-obtain-message-content
@@ -1348,9 +1385,13 @@ features:
       - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S2`"
       - "Then the call returns `InvalidArgument`, no thread row and no outbox row exist, and the message does not contain `S1`"
     tags: [chat, thread, e2e]
-    status: automated
-    covered_by: "chat/chat_thread_seller_ownership.feature::Another user cannot be named as seller"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing"
+      contract:
+        - "contexts/messaging/chat/internal/upstream/domain_test.go::TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.buyer-seller-thread.an-unknown-or-unpublished-listing-is-notfound
     title: "An unknown or unpublished listing is NotFound"
@@ -1507,9 +1548,18 @@ features:
       - "When a buyer opens a conversation of 60 messages in the buyer app, then presses \"Xem tin nhắn cũ hơn\", and the seller then sends message 61"
       - "Then message 59 is shown and message 10 is not; after the button message 1 is shown; message 61 appears without a reload and message 1 stays"
     tags: [chat-latest-page]
-    status: automated
-    covered_by: "chat/chat_latest_page.feature::A long conversation shows its newest messages and loads older ones on request"
-    notes: "chat-latest-page: the page order of chat and the paging of the buyer app meet only here; each lower test fakes its neighbour."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::adds the older page above the loaded messages and drops the button on the last page"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps loaded older messages when a refresh brings a new message"
+      contract:
+        - "apps/buyer/src/lib/gateway/chat.test.ts::getThreadMessages maps the newest page and its cursor"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::getOlderMessages asks for the page of the cursor and lets errors through"
+      integration:
+        - "contexts/messaging/chat/internal/store/chat_pg_test.go::TestThreadPagesStartAtTheNewestMessage"
+        - "contexts/messaging/chat/internal/app/run_test.go::TestThreadCursorWalksBackInTime"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.ctc-inbox-shows-product
     title: "A new thread shows the product's title and picture"
@@ -1521,9 +1571,15 @@ features:
       - "When a buyer opens a thread with a seller on a listing that has a title and a picture, then opens the inbox of the buyer app"
       - "Then the inbox shows that title and that picture"
     tags: [chat-thread-content]
-    status: automated
-    covered_by: "chat/chat_thread_listing.feature::A new thread shows the product's title and picture"
-    notes: "chat-thread-content: title and picture cross listing, chat, the gateway and the buyer app; each lower test fakes its neighbour. Green on a feature env, 2026-12-24."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows the product picture in the thread list and the header"
+      contract:
+        - "contexts/messaging/chat/internal/app/run_test.go::TestNewThreadStoresTheListingTitleAndFirstImage"
+        - "contexts/messaging/chat/internal/upstream/domain_test.go::TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::resolves the stored image key to a picture URL and keeps no image empty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.ctc-title-and-first-image-stored
     title: "The title and the first image key are stored"

@@ -91,7 +91,7 @@ Defines how `promotion` serves sponsored slots by placement, category and bid, i
 #### Scenario: Served slots are visible end to end
 - **WHEN** a buyer searches a category in which a seller has an ACTIVE campaign (e2e, real stack)
 - **THEN** the gateway answers ListSponsoredSlots with that listing in a slot carrying a non-empty impression_token
-- **VERIFIED BY**: `e2e/tests/e2e/features/ads/sponsored_click.feature` `Click and budget burn end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`; `contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go` `TestListSlotsLimitBounds`, `TestListSlotsHomeIgnoresCategory`; `contexts/growth/promotion/internal/rpc/sponsored_slots_test.go` `TestListSponsoredSlotsPublicAndMinimal`; `apps/buyer/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet maps slots`; `contexts/growth/promotion/internal/store/sponsored_serving_test.go` `TestServeInsertsTokensAndCountsImpressions`; `contexts/growth/promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksSameTokenChargeOnce`
 
 ### Requirement: Every served slot carries a single-use impression token
 
@@ -184,7 +184,7 @@ For each slot returned, `ListSponsoredSlots` SHALL persist one `ad_impressions` 
 #### Scenario: Click and budget burn end to end
 - **WHEN** a buyer clicks a served sponsored slot twice through the gateway (e2e, real stack)
 - **THEN** the first RecordAdClick is charged, the second is not, and the seller's campaign shows spent equal to one bid
-- **VERIFIED BY**: e2e `ads/sponsored_click.feature::Click and budget burn end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`; `contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go` `TestListSlotsLimitBounds`, `TestListSlotsHomeIgnoresCategory`; `contexts/growth/promotion/internal/rpc/sponsored_slots_test.go` `TestListSponsoredSlotsPublicAndMinimal`; `apps/buyer/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet maps slots`; `contexts/growth/promotion/internal/store/sponsored_serving_test.go` `TestServeInsertsTokensAndCountsImpressions`; `contexts/growth/promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksSameTokenChargeOnce`
 
 #### Scenario: Budget exhaustion stops serving end to end
 - **WHEN** clicks burn a campaign's budget below its bid (e2e, real stack)

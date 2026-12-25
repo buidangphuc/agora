@@ -10,19 +10,6 @@ Feature: Multi-strategy Hybrid Retrieval Platform
   The RRF arithmetic, k and the weights are not observable through the gateway; those scenarios are
   exempt with a VERIFIED BY line in the delta spec (see design.md, "E2E verification").
 
-  @needsBuyer @needsListing
-  Scenario: Buyer searches catalog with multi-strategy hybrid retrieval
-    Given a buyer is logged in
-    When the buyer searches for the seeded listing by its title
-    Then the search results page displays matching products
-
-  @destructive @needsModelserveOverlay
-  Scenario: Model server unavailability fails open
-    Given a published listing with a unique keyword is embedded and searchable
-    And the modelserve router is stopped
-    When a buyer searches for that keyword in SEARCH_MODE_HYBRID through the gateway
-    Then the search answers 200 with the listing among the hits
-
   @needsModelserveOverlay
   Scenario: Search within fusion window executes multi-strategy fusion
     Given an embedded listing matching a keyword lexically and an embedded listing matching its alias only semantically

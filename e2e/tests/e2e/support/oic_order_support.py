@@ -10,11 +10,8 @@ scenario can assert the Connect error code (``resource_exhausted`` ...) and send
 from __future__ import annotations
 
 import json
-import os
-import threading
 import time
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,7 +19,6 @@ import httpx
 
 from config.settings import get_settings
 from src.constants import legal_versions as legal
-from tests.e2e.flows.stack_flow import _docker
 
 ORDER = "/platform.order.v1.OrderService"
 CART = "/platform.order.v1.CartService"
@@ -40,13 +36,6 @@ CANCELLED = "ORDER_STATUS_CANCELLED"
 
 # Short-TTL overlay (e2e/compose/standing.yaml): RESERVATION_TTL=20s,
 # RESERVATION_SWEEP_INTERVAL=2s. TTL scenarios wait TTL + 2 x interval + margin.
-OVERLAY_TTL_S = float(os.getenv("OIC_RESERVATION_TTL_S", "20"))
-OVERLAY_SWEEP_S = float(os.getenv("OIC_SWEEP_INTERVAL_S", "2"))
-TTL_WAIT_S = OVERLAY_TTL_S + 2 * OVERLAY_SWEEP_S + 10
-
-
-def domain_container() -> str:
-    return os.getenv("LISTING_CONTAINER", "agora-listing-1")
 
 
 @dataclass
@@ -346,81 +335,3 @@ def stays_status(
         if time.monotonic() >= end:
             return
         time.sleep(1)
-
-
-def saga(w: OicWorld, actor: Actor, order_id: str) -> dict:
-    return ok(post(w, actor, ORDER, "GetSagaState", {"orderId": order_id}))
-
-
-def step(saga_view: dict, prefix: str) -> dict:
-    """The saga step whose name starts with ``prefix`` (e.g. ``3.``)."""
-    for s in saga_view.get("steps", []):
-        if s.get("name", "").startswith(prefix):
-            return s
-    raise AssertionError(f"no saga step {prefix!r} in {saga_view}")
-
-
-# ── concurrency ──────────────────────────────────────────────────────────
-def race(calls: list[Callable[[], httpx.Response]]) -> list[httpx.Response]:
-    """Run ``calls`` released together by a barrier; results in call order."""
-    barrier = threading.Barrier(len(calls))
-    results: list[httpx.Response | BaseException | None] = [None] * len(calls)
-
-    def run(i: int) -> None:
-        try:
-            barrier.wait(timeout=20)
-            results[i] = calls[i]()
-        except BaseException as exc:  # noqa: BLE001 - surfaced below
-            results[i] = exc
-
-    threads = [threading.Thread(target=run, args=(i,)) for i in range(len(calls))]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(60)
-    for r in results:
-        if isinstance(r, BaseException) or r is None:
-            raise AssertionError(f"racing call failed to complete: {r!r}")
-    return results  # type: ignore[return-value]
-
-
-# ── fault injection (destructive lane only) ──────────────────────────────
-def stop_domain(w: OicWorld) -> None:
-    """docker stop listing; registers the restart as a cleanup in ``w.data``."""
-    name = domain_container()
-    _docker("stop", name)
-    w.data["domain_stopped"] = name
-
-
-def start_domain(w: OicWorld) -> None:
-    name = w.data.pop("domain_stopped", None)
-    if name:
-        _docker("start", name)
-        wait_domain_up(w)
-
-
-def wait_domain_up(w: OicWorld, timeout: float = 90.0) -> None:
-    deadline = time.monotonic() + timeout
-    listing_id = next(iter(w.listings.values()))["id"]
-    buyer = next((a for a in w.actors.values() if a.role == "buyer"), None)
-
-    def gateway_reaches_domain() -> bool:
-        return post(w, None, LISTING, "GetListing", {"id": listing_id}).status_code == 200
-
-    def order_reaches_domain() -> bool:
-        if buyer is None:
-            return True
-        body = {"listingId": str(uuid.uuid4()), "quantity": 1}
-        return post(w, buyer, CART, "AddToCart", body).status_code != 503
-
-    for probe in (gateway_reaches_domain, order_reaches_domain):
-        while True:
-            try:
-                if probe():
-                    break
-            except httpx.HTTPError:
-                pass
-            if time.monotonic() >= deadline:
-                raise TimeoutError("listing did not come back")
-            time.sleep(1)
-            time.sleep(1)

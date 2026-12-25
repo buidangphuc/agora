@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,5 +129,14 @@ describe("ShopVoucherForm", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Mã voucher/)).toHaveValue("GIAM10");
     expect(screen.getByLabelText(/Số lượt dùng/)).toHaveValue(100);
+  });
+});
+
+describe("ShopVoucherForm accessibility", () => {
+  it("a refused submit has no axe violations", async () => {
+    render(<ShopVoucherForm />);
+    submit();
+    expect(document.querySelectorAll("[aria-invalid=true]")).toHaveLength(5);
+    expect(await violations(document.body)).toEqual([]);
   });
 });

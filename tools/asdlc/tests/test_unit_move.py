@@ -99,6 +99,10 @@ def update_map(root: Path) -> None:
     data["units"] = {(NEW if k == OLD.id else k): (moved if k == OLD.id else v) for k, v in data["units"].items()}
     for unit in data["units"].values():
         unit["calls"] = {(NEW if k == OLD.id else k): v for k, v in unit["calls"].items()}
+    data["inputs"] = {
+        (NEW if k == OLD.id else k): [path.replace(f"{{{OLD.id}}}", f"{{{NEW}}}") for path in paths]
+        for k, paths in data["inputs"].items()
+    }
     (root / units.MAP).write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 

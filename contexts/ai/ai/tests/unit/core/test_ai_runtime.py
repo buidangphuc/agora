@@ -19,7 +19,6 @@ from tests.factories import api_client_for, api_key_entry, build_test_settings
 
 REPO = Path(__file__).resolve().parents[3]
 
-# Production values of infra/gitops/apps/ai.yaml, as OS env vars.
 GITOPS_ENV = {
     "GRPC_ENABLED": "true",
     "GRPC_HOST": "0.0.0.0",

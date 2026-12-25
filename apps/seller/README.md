@@ -84,7 +84,7 @@ Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `bui
 
 - OpenSpec change `openspec/changes/archive/2026-11-02-team-frontend-seller-app`.
 - E2E: `e2e` drives this app at `SELLER_BASE_URL` (default `http://localhost:3001`); seller page objects set `app = "seller"` and `e2e/tests/e2e/support/apps.py` routes `/seller*` and `/sell` here.
-- Feature manifest: `FEATURES.yaml` in this directory (391 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (395 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
 
 ## 8. Shared platform packages
 
@@ -98,4 +98,4 @@ Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `bui
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=buyer,seller,admin` (service `gateway` in `infra/compose/services.yaml`). The gitops gateway config still trusts only `buyer` (`TRUSTED_PROXIES` in `infra/gitops/services/gateway.yaml`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.
 - Compose passes `NEXT_PUBLIC_BUYER_APP_URL` as a runtime variable, which has no effect on the built image; the image bakes the `http://localhost:3000` default. Other hosts need `--build-arg NEXT_PUBLIC_BUYER_APP_URL=...`.
 - `OTEL_SERVICE_NAME` defaults to `buyer` in `@fe-platform/gateway-server`; set it to `seller` in deployed environments.
-- Nothing deploys this app: `infra/gitops/services/seller.yaml` exists, but the ApplicationSet excludes it (`infra/gitops/apps/services.yaml`), it has no image tag, and no overlay sets `COOKIE_SECURE` for it (`infra/gitops/README.md` known gaps).
+- Nothing deploys this app: `infra/gitops/services/seller.yaml` exists, but no environment has settings for it (`infra/gitops/envs/dev/services/`), and none sets `COOKIE_SECURE` for it (`infra/gitops/README.md` known gaps).

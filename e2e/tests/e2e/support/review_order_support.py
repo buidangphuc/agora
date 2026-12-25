@@ -24,7 +24,6 @@ ENGAGEMENT = "/platform.engagement.v1.EngagementService"
 ORDER = "/platform.order.v1.OrderService"
 CART = "/platform.order.v1.CartService"
 ADDRESS = "/platform.identity.v1.AddressService"
-AUDIT = "/platform.audit.v1.AuditService"
 COMPLETED = "ORDER_STATUS_COMPLETED"
 SHIPPED = "ORDER_STATUS_SHIPPED"
 
@@ -39,16 +38,6 @@ def post(token: str | None, service: str, method: str, body: dict | None = None)
         headers=headers,
         timeout=45,
     )
-
-
-def code_of(resp: httpx.Response) -> str:
-    """Connect error code of a failed call (`ok` for a 2xx)."""
-    if resp.status_code < 400:
-        return "ok"
-    try:
-        return str(resp.json().get("code", f"http_{resp.status_code}"))
-    except ValueError:
-        return f"http_{resp.status_code}"
 
 
 def ok(resp: httpx.Response) -> dict[str, Any]:
@@ -136,10 +125,6 @@ def list_reviews(listing_id: str, rating: int = 0, page_size: int = 100) -> dict
     if rating:
         body["ratingFilter"] = rating
     return ok(post(None, ENGAGEMENT, "ListReviews", body))
-
-
-def listing_summary(listing_id: str) -> dict[str, Any]:
-    return ok(post(None, ENGAGEMENT, "GetListingRatingSummary", {"listingId": listing_id}))
 
 
 # ── direct SQL (engagement_db) ───────────────────────────────────────────

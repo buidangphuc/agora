@@ -64,6 +64,31 @@ async def test_similar_queries_by_producer_point_id_in_the_generation_collection
     assert all(c.in_stock is None for c in got)
 
 
+async def test_similar_leaves_out_the_neighbours_of_another_generation() -> None:
+    client = await _seeded_client()
+    await client.create_collection(
+        collection_name="item_als_vectors__g2",
+        vectors_config=models.VectorParams(size=4, distance=models.Distance.COSINE),
+    )
+    await client.upsert(
+        collection_name="item_als_vectors__g2",
+        points=[
+            models.PointStruct(
+                id=point_id(listing),
+                vector=[1.0, 0.0, 0.0, 0.0],
+                payload={"listing_id": listing, "model_version": "g2"},
+            )
+            for listing in ("a", "only-g2")
+        ],
+    )
+    source = _source(client)
+    for generation, expected in (("g1", ["b", "c"]), ("g2", ["only-g2"])):
+        got = await source.similar("a", top_k=5, generation=generation)
+        assert [c.listing_id for c in got] == expected
+        batch = await source.similar_batch(["a"], top_k=5, generation=generation)
+        assert [c.listing_id for c in batch["a"]] == expected
+
+
 async def test_similar_without_a_generation_reads_the_bare_collection_name() -> None:
     client = await _seeded_client("item_als_vectors")
     got = await _source(client).similar("a", top_k=1, generation=None)

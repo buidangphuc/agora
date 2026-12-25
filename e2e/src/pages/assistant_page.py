@@ -23,10 +23,6 @@ class AssistantPage(BasePage):
         return self.page.get_by_role("button", name="Gửi").first
 
     @property
-    def ai_replies(self) -> Locator:
-        return self.page.locator("div.rounded-2xl")
-
-    @property
     def thumbs_up(self) -> Locator:
         return self.page.get_by_role("button", name=re.compile(r"^(thumbs?[- ]?up|hữu ích|👍)$", re.I))
 

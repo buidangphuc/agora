@@ -1037,30 +1037,6 @@ The SDK SHALL provide the settings group `config.MockData` with variable `MOCK_D
 - **THEN** the code stays `PermissionDenied` and the message stays `missing scope`
 - **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusGRPCStatusBeatsUniqueViolation`
 
-### Requirement: The shared service chart can probe liveness on the liveness health service
-
-The `infra/gitops/chart` value `probes.livenessService` SHALL default to the empty string. When `grpcPort` is greater than 0 and `probes.livenessService` is non-empty, the rendered gRPC `livenessProbe` SHALL carry `grpc.service` set to that value; the `readinessProbe` and `startupProbe` SHALL NOT carry `grpc.service` and SHALL keep probing the overall status. When the value is empty, the rendered container SHALL be identical to the one rendered before this change. An HTTP service (`healthPath`) SHALL be unaffected by the value. A service that adopts the SDK SHALL set `probes.livenessService: liveness` in its own values file; a service that has not adopted the SDK SHALL NOT set it.
-
-#### Scenario: A gRPC service with the value set probes liveness by name
-- **WHEN** `infra/gitops/chart` is rendered for `verification` (`grpcPort` 50064) with `--set probes.livenessService=liveness`
-- **THEN** the container `livenessProbe` is a `grpc:` probe with `service: liveness`, and the `readinessProbe` and `startupProbe` have no `service` key
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
-
-#### Scenario: The default render matches the with-liveness golden
-- **WHEN** `infra/gitops/chart` is rendered for `verification` with its service values and `--set migrate.enabled=false`
-- **THEN** the output is byte-identical to the golden render `infra/gitops/tests/golden/verification.with-liveness.yaml`, and the liveness probe alone carries `service: liveness`
-- **VERIFIED BY**: `infra/gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
-
-#### Scenario: An HTTP service ignores the value
-- **WHEN** `infra/gitops/chart` is rendered for `gateway` (`healthPath=/healthz`, no `grpcPort`) with `--set probes.livenessService=liveness`
-- **THEN** the container probes are `httpGet` probes and the rendered output contains no `service: liveness`
-- **VERIFIED BY**: `infra/gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`
-
-#### Scenario: The canary Rollout renders the same liveness probe
-- **WHEN** `infra/gitops/chart` is rendered for `verification` with `--set rollout.enabled=true --set probes.livenessService=liveness`
-- **THEN** the Rollout container `livenessProbe` carries `service: liveness`
-- **VERIFIED BY**: `infra/gitops/tests/test_chart_render.py` `test_canary_rollout_carries_the_liveness_service`
-
 ### Requirement: gRPC servers share one interceptor chain, safe errors and opt-in reflection
 
 `grpcx.NewServer(opts)` SHALL return a `*grpc.Server` with:
@@ -1370,3 +1346,22 @@ The shared Go packages SHALL be source of the root module under `packages/go`, a
 - **WHEN** the handler returns a `PartialError` that names record 5 of a batch of 2
 - **THEN** both records are on the DLQ and the batch is committed
 - **VERIFIED BY**: `packages/go/pkg/consume` `TestPartialErrorOutsideTheBatchDeadLettersAll`
+
+### Requirement: The service chart can probe liveness on the liveness health service
+
+The `infra/gitops/chart` value `probes.livenessService` SHALL default to the empty string. When `grpcPort` is greater than 0 and `probes.livenessService` is non-empty, the rendered gRPC `livenessProbe` SHALL carry `grpc.service` set to that value; the `readinessProbe` and `startupProbe` SHALL NOT carry `grpc.service` and SHALL keep probing the overall status. When the value is empty, the rendered container SHALL be identical to the one rendered before this change. An HTTP service (`healthPath`) SHALL be unaffected by the value. A service that adopts the SDK SHALL set `probes.livenessService: liveness` in its own values file; a service that has not adopted the SDK SHALL NOT set it.
+
+#### Scenario: A gRPC service with the value set probes liveness by name
+- **WHEN** `infra/gitops/chart` is rendered for `verification` (`grpcPort` 50064) with `--set probes.livenessService=liveness`
+- **THEN** the container `livenessProbe` is a `grpc:` probe with `service: liveness`, and the `readinessProbe` and `startupProbe` have no `service` key
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
+
+#### Scenario: The default render matches the with-liveness golden
+- **WHEN** `infra/gitops/chart` is rendered for `verification` with its service values and `--set migrate.enabled=false`
+- **THEN** the output is byte-identical to the golden render `infra/gitops/tests/golden/verification.with-liveness.yaml`, and the liveness probe alone carries `service: liveness`
+- **VERIFIED BY**: `infra/gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
+
+#### Scenario: An HTTP service ignores the value
+- **WHEN** `infra/gitops/chart` is rendered for `buyer` (`healthPath`, without `grpcPort`) with `--set probes.livenessService=liveness`
+- **THEN** the container probes are `httpGet` probes and the rendered output contains no `service: liveness`
+- **VERIFIED BY**: `infra/gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`

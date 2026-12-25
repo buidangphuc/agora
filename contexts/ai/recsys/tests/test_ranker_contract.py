@@ -12,7 +12,7 @@ from recsys.ranker import contract, gbdt
 
 REPO = pathlib.Path(__file__).resolve().parents[4]
 REGISTRY = REPO / "contexts/ai/featurestore" / "registry" / "features.yaml"
-AI = REPO / "contexts/ai/ai" / "app" / "modules" / "business" / "recommend" / "features.py"
+AI = REPO / "contexts/ai/ai" / "app" / "modules" / "business" / "recommendation" / "contract" / "features.py"
 
 
 def test_the_list_is_the_item_popularity_features_in_registry_order_then_price():
@@ -44,16 +44,24 @@ def test_the_list_matches_the_featurestore_registry():
     assert views[("item_attributes", 1)]["features"]["price"] == "int"
 
 
-@pytest.mark.skipif(not AI.exists(), reason="ai is not checked out")
-def test_the_list_matches_ais():
-    tree = ast.parse(AI.read_text())
+def _ai_constant(name: str):
     values = [
         ast.literal_eval(node.value)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "RANKING_FEATURES"
+        for node in ast.parse(AI.read_text()).body
+        for target in (node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)])
+        if getattr(target, "id", "") == name
     ]
-    assert values, "ai recommend/features.py has no RANKING_FEATURES"
-    assert tuple(values[0]) == contract.RANKING_FEATURES
+    assert len(values) == 1, f"{AI.name} of ai defines {name} {len(values)} times"
+    return values[0]
+
+
+def test_the_list_matches_ais():
+    assert _ai_constant("RANKING_FEATURES") == contract.RANKING_FEATURES
+
+
+def test_ai_accepts_the_artifact_format_of_the_trainer():
+    artifact = gbdt.to_artifact(gbdt.Model([], 0.1), model_version="gbdt-x", generation="x", metrics={})
+    assert artifact["format"] == _ai_constant("GBDT_ARTIFACT_FORMAT")
 
 
 def test_the_artifact_carries_the_contract():

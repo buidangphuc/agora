@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -200,5 +201,34 @@ func TestLangfuseBaseURLTargetsPublishedLangfusePort(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), "\nLANGFUSE_BASE_URL="+want+"\n") {
 		t.Fatalf(".env.example LANGFUSE_BASE_URL is not %s", want)
+	}
+}
+
+func TestEachEvalKeyIsRequiredOnItsOwnInAStrictEnv(t *testing.T) {
+	const user, pseudonym = "EVAL_USER_HMAC_KEY", "EVAL_PSEUDONYM_KEY"
+	for name, tc := range map[string]struct {
+		env, userKey, pseudonymKey string
+		missing                    []string
+	}{
+		"prod without the pseudonym key":  {"prod", "k-user", "", []string{pseudonym}},
+		"prod without the user key":       {"prod", "", "k-pseudo", []string{user}},
+		"prod with a blank user key":      {"prod", "   ", "k-pseudo", []string{user}},
+		"prod with a blank pseudonym key": {"prod", "k-user", " \t", []string{pseudonym}},
+		"staging without both":            {"staging", "", "", []string{user, pseudonym}},
+		"prod with both":                  {"prod", "k-user", "k-pseudo", nil},
+		"local without both":              {"local", "", "", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := config.Eval{UserHMACKey: tc.userKey, PseudonymKey: tc.pseudonymKey}.ResolveFor(sdkconfig.Runtime{Env: tc.env})
+			var named []string
+			for _, key := range []string{user, pseudonym} {
+				if err != nil && strings.Contains(err.Error(), key) {
+					named = append(named, key)
+				}
+			}
+			if (err == nil) != (tc.missing == nil) || !slices.Equal(named, tc.missing) {
+				t.Errorf("err = %v, want it to name %v", err, tc.missing)
+			}
+		})
 	}
 }

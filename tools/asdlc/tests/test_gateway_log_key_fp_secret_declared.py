@@ -12,8 +12,7 @@ KEY = "LOG_KEY_FP_SECRET"
 COMPOSE = ROOT / "infra/compose/services.yaml"
 ENV_EXAMPLE = ROOT / "edge/gateway" / ".env.example"
 README = ROOT / "edge/gateway" / "README.md"
-VAULT = ROOT / "infra/gitops" / "platform" / "vault-config" / "vault-config.yaml"
-ENV_VALUES = ROOT / "infra/gitops" / "services" / "gateway.yaml"
+SETTINGS = ROOT / "infra/gitops" / "services" / "gateway.yaml"
 
 
 def _compose_gateway_env() -> dict:
@@ -50,24 +49,14 @@ def test_GW_FP_12b_readme_env_table_has_key_row():
     assert rows
 
 
-def test_GW_FP_12c_vault_seeds_key_into_gateway_bag():
-    text = VAULT.read_text()
-    m = re.search(r'SERVICES:\s*"([^"]*)"', text)
-    assert m and "gateway" in m.group(1).split()
-    assert f'-field={KEY} "svc/${{svc}}/config"' in text
-    assert re.search(rf'{KEY}="\$log_key"', text)
-
-
-def test_GW_FP_12c_gitops_secrets_enabled_for_gateway():
-    assert yaml.safe_load(ENV_VALUES.read_text())["secrets"]["enabled"] is True
+def test_GW_FP_12c_gitops_names_the_key_of_the_gateway_secret():
+    secrets = yaml.safe_load(SETTINGS.read_text())["secrets"]
+    assert secrets["enabled"] is True
+    assert KEY in secrets["keys"]
 
 
 def test_GW_FP_12c_no_literal_secret_in_gitops_gateway_files():
-    for path in (VAULT, ENV_VALUES):
-        for ln in path.read_text().splitlines():
-            if KEY not in ln:
-                continue
-            m = re.search(rf'{KEY}["\']?\s*[:=]\s*(\S+)', ln)
-            if m:
-                assert m.group(1).strip("\"'").startswith("$"), f"{path.name}: literal {KEY}"
-    assert f"{KEY}:" not in ENV_VALUES.read_text()
+    values = [SETTINGS, *sorted((ROOT / "infra/gitops/envs").rglob("*.yaml"))]
+    assert len(values) > 3
+    for path in values:
+        assert not re.search(rf"{KEY}[\"']?\s*[:=]", path.read_text()), f"{path.name}: literal {KEY}"

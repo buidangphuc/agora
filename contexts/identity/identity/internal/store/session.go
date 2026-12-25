@@ -92,6 +92,7 @@ type LoginEvent struct {
 type SessionRepository interface {
 	// CreateSession records a new active session for the user.
 	CreateSession(ctx context.Context, s Session) (Session, error)
+	CreateSessionForPassword(ctx context.Context, s Session, passwordHash string) (Session, error)
 	// ListSessions returns the user's sessions, newest activity first.
 	ListSessions(ctx context.Context, userID string) ([]Session, error)
 	// RevokeSession marks the given session revoked; ErrSessionNotFound if the
@@ -159,6 +160,14 @@ func nullTime(t time.Time) *time.Time {
 }
 
 func (r *PostgresSessionRepository) CreateSession(ctx context.Context, s Session) (Session, error) {
+	return r.createSession(ctx, s, nil)
+}
+
+func (r *PostgresSessionRepository) CreateSessionForPassword(ctx context.Context, s Session, passwordHash string) (Session, error) {
+	return r.createSession(ctx, s, &passwordHash)
+}
+
+func (r *PostgresSessionRepository) createSession(ctx context.Context, s Session, checkedHash *string) (Session, error) {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
 	}
@@ -176,14 +185,20 @@ func (r *PostgresSessionRepository) CreateSession(ctx context.Context, s Session
 		return Session{}, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// Share-lock the user row so a concurrent SetStatus (FOR UPDATE) either
+	// Share-lock the user row so a concurrent SetStatus or password change (FOR UPDATE) either
 	// finishes first (and this insert is refused) or sees and revokes this session.
-	var status string
-	if err := tx.QueryRow(ctx, `SELECT status FROM users WHERE id = $1 FOR SHARE`, s.UserID).Scan(&status); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	var status, passwordHash string
+	if err := tx.QueryRow(ctx, `SELECT status, password_hash FROM users WHERE id = $1 FOR SHARE`, s.UserID).Scan(&status, &passwordHash); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, fmt.Errorf("lock user for session: %w", err)
 	}
 	if status == StatusSuspended || status == StatusBanned {
 		return Session{}, ErrAccountLocked
+	}
+	if status == StatusDeleted {
+		return Session{}, ErrUserErased
+	}
+	if checkedHash != nil && *checkedHash != passwordHash {
+		return Session{}, ErrPasswordChanged
 	}
 	var out Session
 	if err := scanSession(tx.QueryRow(ctx, q, s.ID, s.UserID, s.Device, s.IP, s.CreatedAt, s.LastSeen, s.Revoked,
@@ -342,11 +357,15 @@ func (r *PostgresSessionRepository) RecordLogin(ctx context.Context, e LoginEven
 		e.CreatedAt = time.Now().UTC()
 	}
 	const q = `INSERT INTO login_history (id, user_id, ip, user_agent, success, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		SELECT $1::text, id, $3::text, $4::text, $5::boolean, $6::timestamptz FROM users
+		WHERE id = $2 AND status <> 'deleted' FOR KEY SHARE
 		RETURNING id, user_id, ip, user_agent, success, created_at`
 	var out LoginEvent
 	if err := r.pool.QueryRow(ctx, q, e.ID, e.UserID, e.IP, e.UserAgent, e.Success, e.CreatedAt).
 		Scan(&out.ID, &out.UserID, &out.IP, &out.UserAgent, &out.Success, &out.CreatedAt); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return LoginEvent{}, ErrNotFound
+		}
 		return LoginEvent{}, fmt.Errorf("record login: %w", err)
 	}
 	return out, nil

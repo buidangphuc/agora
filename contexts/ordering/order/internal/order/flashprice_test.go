@@ -335,6 +335,14 @@ func TestCheckoutEndedSaleRefusedAndRepriced(t *testing.T) {
 	if r.orderCount(t, "b1") != 0 {
 		t.Error("no order may exist")
 	}
+
+	orders, err := r.checkout("b1", "")
+	if err != nil || len(orders) != 1 {
+		t.Fatalf("retry: %v (%d orders)", err, len(orders))
+	}
+	if got := orders[0].Items[0].UnitPrice; got != 500000 {
+		t.Errorf("item unit_price = %d, want the regular 500000", got)
+	}
 }
 
 func TestCheckoutSaleStartedRefusedAndRepriced(t *testing.T) {

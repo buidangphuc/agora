@@ -57,8 +57,14 @@ features:
       - Then the produced EventEnvelope principal identifies the buyer
       - And the TrackingEvent payload contains no authenticated user id in its own fields
     tags: [buyer, tracking]
-    status: automated
-    covered_by: "tracking/emit_tracking.feature::Authenticated browsing attributes the event via the envelope"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/ecommerce.test.ts::carries behavioral context only — no authenticated identity (no PII)"
+      contract:
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
+        - "edge/gateway/internal/edge/collector_tape_test.go::TestTrackTapeMapsEveryField"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.best-effort-delivery
     title: A browsing action still succeeds when the tracking event cannot be delivered
@@ -93,6 +99,7 @@ features:
     title: A client cannot spoof the forwarded IP
     persona: guest
     priority: P1
+    kind: invariant
     summary: >-
       The gateway builds x-client-ip / x-client-user-agent from what it observed and
       overwrites any inbound value; X-Forwarded-For is honoured only from a peer listed in
@@ -111,6 +118,9 @@ features:
     tags: [auth]
     status: not-testable
     tests:
+      property:
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestClientIPIsTheFirstUntrustedHopFromTheRightWhateverStandsLeftOfIt"
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestAnUnreadableHopHidesEverythingLeftOfIt"
       unit:
         - "edge/gateway/internal/edge/clientctx_test.go::TestClientContextDirectIgnoresSpoofedHeaders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -119,6 +129,7 @@ features:
     title: Internal stock and voucher saga RPCs are not routed at the edge
     persona: seller
     priority: P0
+    kind: authz
     summary: The saga-internal RPCs answer unimplemented (501) for every caller without contacting the upstream.
     entry_route: /
     services:
@@ -142,9 +153,13 @@ features:
     tags:
     - security
     - edge
-    status: automated
-    covered_by: security/edge_route_policy.feature::Internal stock and voucher saga RPCs answer 501 at the
-      edge
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
+      contract:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.audit-write-not-routed
     title: Writing an audit event is not exposed at the edge
@@ -169,8 +184,11 @@ features:
     tags:
     - security
     - edge
-    status: automated
-    covered_by: "security/edge_route_policy.feature::Internal stock and voucher saga RPCs answer 501 at the edge"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.admin-rpc-anonymous-401
     title: Anonymous callers are refused on admin-only RPCs
@@ -252,8 +270,12 @@ features:
     tags:
     - security
     - edge
-    status: automated
-    covered_by: security/edge_route_policy.feature::Admin may query the audit log
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
+        - "edge/gateway/internal/edge/audit_test.go::TestQueryAuditLogForwardsFilters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.upstream-unavailable-no-detail
     title: An unreachable upstream is reported without internal detail
@@ -603,10 +625,12 @@ features:
       - "When the gateway image is started with ENV=production and GRPC_REFLECTION_ENABLED=true"
       - "Then the process exits non-zero and its log names GRPC_REFLECTION_ENABLED"
     tags: [security]
-    status: automated
-    covered_by: "ops/boot_guard_gateway.feature::The gateway refuses reflection in production"
-    notes: >-
-      Scenario "The gateway refuses reflection in production" in ops/boot_guard_gateway.feature. Written red-first (code not merged); the integrator flips this to automated with covered_by after the merge.
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/config/config_test.go::TestStrictEnvRefusesReflection"
+        - "edge/gateway/cmd/server/main_test.go::TestServerExitsNonZeroOnRefusedConfig"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.upstream-recovers-after-recreate
     title: A recreated upstream is reachable again within seconds
@@ -777,9 +801,14 @@ features:
       - "When a logged-in buyer opens a StreamChat the model provider holds open on a gateway that checks revocation every second, then revokes that session"
       - "Then the stream ends with unauthenticated within 4 seconds of the revoke"
     tags: [security]
-    status: automated
-    covered_by: "security/ar2_stream_lifetime.feature::A stream is ended when its session is revoked"
-    notes: "green after rebuild: security/ar2_stream_lifetime.feature::A stream is ended when its session is revoked"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/stream_lifetime_test.go::TestStreamEndsUnauthenticatedWhenSessionRevoked"
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerFeedsDenylistFromTopic"
+        - "edge/gateway/internal/app/stream_revocation_test.go::TestRevocationEventEndsOpenStreams"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.ar2-stream-finishing-before-expiry-unaffected
     title: "A stream that finishes before expiry is unaffected"
@@ -838,9 +867,14 @@ features:
       - "When a logged-in buyer opens /api/events/live for their own user:{id} room on a gateway that checks revocation every second, then revokes that session"
       - "Then the gateway sends an unauthenticated event and closes the connection within 4 seconds of the revoke"
     tags: [security]
-    status: automated
-    covered_by: "security/ssl_sse_lifetime.feature::An SSE connection is ended when its session is revoked"
-    notes: "needs rebuild (security/ssl_sse_lifetime.feature::An SSE connection is ended when its session is revoked)"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/sse_lifetime_test.go::TestSSEEndsWithUnauthenticatedWhenSessionRevoked"
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerFeedsDenylistFromTopic"
+        - "edge/gateway/internal/app/stream_revocation_test.go::TestRevocationEventEndsOpenStreams"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.sse-public-room-unaffected-by-expiry
     title: "A public SSE room is unaffected by token expiry"
@@ -876,6 +910,10 @@ features:
       - "GA4 alias accepted (unit-verified)"
     tags: [tracking, unit]
     status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
+        - "packages/web/analytics/src/wire.contract.test.ts::every event of the browser has the wire shape that the gateway test posts"
     notes: "add-ga4-gtm-datalayer: unit-verified: edge/gateway/internal/edge/collector_test.go. Not producible end to end."
 
   - id: tracking.unit-batch-of-101-rejected
@@ -1251,8 +1289,11 @@ features:
     acceptance:
       - "See spec scenario: Anonymous caller reaches identity"
     tags: [auth, buyer]
-    status: automated
-    covered_by: "auth/session_refresh.feature::Successful rotation keeps the session id"
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/auth_refresh_test.go::TestRefreshSessionForwardedPublic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-unit-upstream-unavailable-is-not-retried
     title: "Upstream Unavailable is not retried"
@@ -2027,10 +2068,16 @@ features:
       - "When a buyer holds an open notification SSE stream and an admin bans them"
       - "Then the stream ends within 60 s"
     tags: [admin, audit, auth]
-    status: automated
-    covered_by: "admin/user_enforcement.feature::User enforcement edge: Banned user's open stream ends"
-    notes: "identity-user-enforcement: e2e written red-first; spec VERIFIED BY: e2e `features/admin/user_enforcement.feature` \"Banned user's open stream ends\""
+    status: not-testable
   # ---- order-receipt-completion (initiative q10-order-lifecycle; written from the spec, planned until the code lands).
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_lifetime_test.go::TestSSEEndsWithUnauthenticatedWhenSessionRevoked"
+        - "edge/gateway/internal/edge/stream_lifetime_test.go::TestStreamEndsUnauthenticatedWhenSessionRevoked"
+        - "edge/gateway/internal/edge/stream_lifetime_test.go::TestStreamOfAnotherSessionIsNotCutByRevocation"
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerFeedsDenylistFromTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.receipt-anonymous-caller-cannot-confirm-receipt
     title: "Order receipt: Anonymous caller cannot confirm receipt"
     persona: buyer
@@ -2737,6 +2784,7 @@ features:
     title: "A write and an AI call make one attempt"
     persona: admin
     priority: P2
+    kind: invariant
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2744,12 +2792,17 @@ features:
       - "A write and an AI call make one attempt"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/read_retry_test.go::TestWriteAndAICallsAreSingleAttempt"
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
     notes: "VERIFIED BY gateway `internal/edge` `TestWriteAndAICallsAreSingleAttempt`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-spoofed-principal-headers-are-overwritten
     title: "Spoofed principal headers are overwritten"
     persona: admin
     priority: P2
+    kind: authz
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2757,12 +2810,16 @@ features:
       - "Spoofed principal headers are overwritten"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
     notes: "VERIFIED BY gateway `internal/edge` `TestRefreshSessionForwardedPublicDropsSpoofedPrincipalHeaders`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-the-anonymous-principal-is-forwarded-with-the-public-scopes
     title: "The anonymous principal is forwarded with the public scopes"
     persona: admin
     priority: P2
+    kind: authz
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2770,6 +2827,9 @@ features:
       - "The anonymous principal is forwarded with the public scopes"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
     notes: "VERIFIED BY gateway `internal/edge` `TestAnonymousPrincipalIsForwardedWithPublicScopes`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-a-valid-idempotency-key-is-forwarded
@@ -2960,9 +3020,15 @@ features:
       - "And that line has no principal key"
       - "And the gateway log since the scenario started does not contain the user's id"
     tags: [security, gateway]
-    kind: invariant
-    status: automated
-    covered_by: "security/gateway_principal_log_fingerprint.feature::GW-FP-14 e2e-observable gateway log check"
+    kind: contract
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/lintcfg/principal_forbidden_test.go::TestGWFP13b_NoPrincipalFindingsInGateway"
+      contract:
+        - "edge/gateway/internal/edge/principal_log_test.go::TestGWFP1_GRPCUserLogsFingerprintAndKind"
+        - "edge/gateway/internal/edge/edge_logging_test.go::TestEdgeRequestLineKeepsFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.fp-2-http-user
     title: "GW-FP-2 HTTP request by a user logs fingerprint and kind"
@@ -3253,17 +3319,17 @@ features:
     notes: "VERIFIED BY a repo lint test over edge/gateway/README.md. Not producible end to end through the stack (unit or lint level)."
 
   - id: gateway.fp-12c
-    title: "GW-FP-12c gitops injects the key from Vault with no literal"
+    title: "GW-FP-12c gitops names the key with no literal"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change gateway-principal-log-fingerprint."
     entry_route: /
     services: [gateway]
     acceptance:
-      - "GW-FP-12c gitops injects the key from Vault with no literal"
+      - "GW-FP-12c gitops names the key with no literal"
     tags: [security, gateway, unit]
     status: not-testable
-    notes: "VERIFIED BY a gitops lint over vault-config, envs and argocd app. Not producible end to end through the stack (unit or lint level)."
+    notes: "VERIFIED BY a gitops lint over the settings of the gateway and the environment files. Not producible end to end through the stack (unit or lint level)."
 
   - id: gateway.fp-13a
     title: "GW-FP-13a lint rejects the raw key"
@@ -3332,7 +3398,7 @@ features:
     title: "Promotion admin edge: the seeded admin lists campaigns"
     persona: admin
     priority: P0
-    kind: authz
+    kind: contract
     summary: "Promotion admin edge: the seeded admin lists campaigns (promotion-admin-scope)."
     entry_route: /
     services: [gateway, promotion]
@@ -3342,8 +3408,13 @@ features:
       - "When the seeded admin calls `ListCampaigns` through the gateway"
       - "Then the request succeeds with a campaigns list"
     tags: [security, edge]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: the admin deactivates a platform voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
+      contract:
+        - "edge/gateway/internal/edge/promotion_campaigns_test.go::TestAdminListCampaignsForwarded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.ccs-gateway-rejects-51-ids
     title: "Gateway rejects 51 ids"
@@ -3396,9 +3467,15 @@ features:
       - "When the seeded admin calls the three procedures through the gateway"
       - "Then each returns 200 with the analytics response unchanged"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/experiment_reports_access.feature::Admin reads each report through the gateway"
-    notes: "analytics-experiment-reports: e2e analytics/experiment_reports_access.feature::Admin reads each report through the gateway passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/reports_test.go::TestWilson_KnownValues_WindowDaysIsSeven"
+        - "contexts/analytics/analytics/internal/rpc/reports_test.go::TestReports_NonAdminDenied"
+      contract:
+        - "edge/gateway/internal/edge/analytics_test.go::TestExperimentReportForwarder_AdminReadsEachReport"
+        - "edge/gateway/internal/edge/analytics_test.go::TestExperimentReportForwarder_EdgeRefusesNonAdmins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.aer-buyer-or-seller-is-refused-at-the-edge
     title: "Buyer or seller is refused at the edge"
@@ -3582,10 +3659,13 @@ features:
       - "When a logged-in labeler calls NextTask through the gateway"
       - "Then the gateway answers HTTP 200 with a task envelope"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::A labeler gets a task through the gateway"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler gets a task through the gateway"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestLabelingForwardsPrincipal"
+        - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestNextTaskStableUntilAnswered_EB08"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-anonymous-refused-task
     title: "An anonymous caller is refused a task"
     persona: guest
@@ -3701,10 +3781,16 @@ features:
       - "When the seeded admin calls CreateBatch through the gateway"
       - "Then the gateway answers HTTP 200 with a batch id readable through GetBatchReport"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::The seeded admin creates a batch"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The seeded admin creates a batch"
+    kind: contract
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/labeler_role_test.go::TestAdminTokenCarriesEvalScopes"
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestEvalAdminForwardsPrincipal"
+      integration:
+        - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchDrawsEqualQuotaPerStratum_EB01"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-labeler-refused-admin-rpc
     title: "A labeler cannot call an admin procedure"
     persona: admin
@@ -3837,10 +3923,14 @@ features:
       - "When a logged-in buyer calls RecordAssistantFeedback with a request id and helpful true"
       - "Then the gateway answers HTTP 200"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::A buyer records thumbs through the gateway"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A buyer records thumbs through the gateway"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestFeedbackForwardsPrincipal"
+      integration:
+        - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentingBuyerThumbStored_ER09"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-anonymous-refused-thumbs
     title: "An anonymous caller is refused thumbs"
     persona: guest
@@ -3936,10 +4026,14 @@ features:
       - "When eval is stopped and an anonymous client calls SearchListings"
       - "Then the gateway answers HTTP 200"
     tags: [eval-gateway-routes, authz]
-    kind: authz
-    status: automated
-    covered_by: "security/eval_gateway_routes.feature::Other routes keep working while eval is down"
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Other routes keep working while eval is down"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/eval_forward_test.go::TestEvalUpstreamDownUnavailable"
+      integration:
+        - "edge/gateway/internal/app/run_test.go::TestOtherRoutesAnswerWhileEvalIsDown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-admin-creates-labeler
     title: "An admin creates a labeler through the gateway"
     persona: admin
@@ -4164,6 +4258,7 @@ features:
     title: "A forwarded address from an untrusted peer is ignored (permission)"
     persona: guest
     priority: P1
+    kind: invariant
     summary: "Scenario of change gateway-edge-hardening: A forwarded address from an untrusted peer is ignored (permission)"
     entry_route: /
     services: [gateway]
@@ -4174,6 +4269,9 @@ features:
       - "Then every call is charged to the one bucket of the peer's own address and the 41st call is answered `resource_exhausted`"
     tags: [gateway-edge-hardening, security, unit]
     status: not-testable
+    tests:
+      property:
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestAnUntrustedPeerIsAlwaysItsOwnClient"
     notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A forwarded address from an untrusted peer is ignored (permission)\". VERIFIED BY gateway `internal/edge` `TestAnonymousLimitIgnoresForwardedForFromUntrustedPeer`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
 
   - id: gateway.heh-a-trusted-proxy-that-forwards-no-client-ip-falls-back-to-its-own-addre

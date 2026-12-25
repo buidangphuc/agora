@@ -343,6 +343,21 @@ func TestRevocationCheckWaitsForCatchUp(t *testing.T) {
 	}
 }
 
+func TestOtherRoutesAnswerWhileEvalIsDown(t *testing.T) {
+	addr, up := startSearchUpstream(t, false)
+	g := startGateway(t, map[string]string{
+		"UPSTREAM_EVAL_ADDR": closedAddr(t), "UPSTREAM_SEARCH_ADDR": addr,
+	})
+	waitLive(t, g)
+
+	if err := searchCall(g, ""); err != nil {
+		t.Fatalf("anonymous search while eval is down: %v", err)
+	}
+	if n := up.calls.Load(); n != 1 {
+		t.Fatalf("search upstream calls = %d, want 1", n)
+	}
+}
+
 func TestHealthCheckBypassesAuthAndRateLimit(t *testing.T) {
 	addr, up := startSearchUpstream(t, false)
 	g := startGateway(t, map[string]string{

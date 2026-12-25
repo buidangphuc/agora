@@ -14,6 +14,7 @@ import pipeline  # noqa: E402
 
 CI = {"audit": "contexts/audit/ci.yaml", "growth": "contexts/growth/ci.yaml", "edge": "edge/gateway/ci.yaml"}
 WORKFLOWS = ROOT / ".gitea/workflows"
+INPUTS = {entry for entry in pipeline.BORROWED if entry.startswith("units.yaml: ")}
 
 
 def ci(root, name, text="environments: { dev: { deploy: auto } }\n"):
@@ -29,7 +30,7 @@ def repo(world, steps, monkeypatch):  # noqa: F811
     save(world)
     gitea.publish(world)
     monkeypatch.setattr(deploy, "running", lambda env: True)
-    monkeypatch.setattr(pipeline, "BORROWED", set())
+    monkeypatch.setattr(pipeline, "BORROWED", INPUTS)
     return world
 
 
@@ -188,15 +189,22 @@ def test_a_context_that_uses_another_context_is_refused(repo, monkeypatch):
     (repo / name).write_text('import "github.com/x/agora/contexts/audit/audit/internal"\n')
     save(repo)
     assert pipeline.errors(repo) == [f"{name} uses contexts/audit; a context may use only its own folder and the shared inputs"]
-    monkeypatch.setattr(pipeline, "BORROWED", {name})
+    monkeypatch.setattr(pipeline, "BORROWED", INPUTS | {name})
     assert pipeline.errors(repo) == []
     (repo / name).write_text("1")
     save(repo)
     assert pipeline.errors(repo) == [f"{name} uses no other context any more; remove it from BORROWED"]
-    monkeypatch.setattr(pipeline, "BORROWED", set())
+    monkeypatch.setattr(pipeline, "BORROWED", INPUTS)
     units = pipeline.ae.unit_map(repo)
     monkeypatch.setitem(units.inputs, "promotion", ["{audit}/"])
     assert pipeline.errors(repo) == ["units.yaml: inputs of promotion use contexts/audit; a context may use only its own folder and the shared inputs"]
+    monkeypatch.setattr(pipeline, "BORROWED", INPUTS | {"units.yaml: promotion {audit}/"})
+    assert pipeline.errors(repo) == []
+    monkeypatch.setitem(units.inputs, "promotion", ["{audit}/internal/"])
+    assert pipeline.errors(repo) == [
+        "units.yaml: inputs of promotion use contexts/audit; a context may use only its own folder and the shared inputs",
+        "units.yaml: promotion {audit}/ uses no other context any more; remove it from BORROWED",
+    ]
 
 
 def test_the_repository_passes_its_own_check():

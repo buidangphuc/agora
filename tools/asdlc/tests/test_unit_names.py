@@ -58,13 +58,10 @@ def test_the_map_compose_and_the_cluster_use_the_id(uid):
 
 
 @pytest.mark.parametrize("uid", CHART)
-def test_the_chart_the_image_list_and_the_secret_lists_use_the_id(uid):
+def test_the_chart_and_the_database_list_use_the_id(uid):
     unit = REAL.unit(uid)
     chart = documents(f"{GITOPS}/services/{uid}.yaml")[0]
     assert (chart["name"], chart["env"]["GRPC_PORT"]) == (uid, str(unit.port))
-    local = documents(f"{GITOPS}/envs/local.yaml")[0]
-    assert f"agora-{uid}" in local["images"] and f"agora-{uid}" not in local["imageSources"]
-    assert uid in service_list(f"{GITOPS}/platform/vault-config/vault-config.yaml")
     if unit.db:
         assert uid in service_list(f"{GITOPS}/platform/postgres/postgres.yaml")
 

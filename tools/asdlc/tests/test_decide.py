@@ -115,12 +115,12 @@ def test_config_error_defaults_the_mode_but_never_guesses_the_routing(monkeypatc
     assert decide.default_mode() == "advisory"
     assert "WARNING" in capsys.readouterr().err
     with pytest.raises(ValueError, match="bad cfg"):
-        decide.route(["team-x/JWT.go", "infra/cluster/images/a.sh"])
+        decide.route(["team-x/JWT.go", "infra/gitops/envs/a.yaml"])
 
 
 def test_route_uses_config_globs():
     assert "auth" in decide.route(["team-x/internal/scope_gate.go"])
-    assert "release" in decide.route(["infra/gitops/envs/staging/values.yaml"])
+    assert "release" in decide.route(["infra/gitops/envs/dev/values.yaml"])
 
 
 def test_kev_engine_passes_timeout_consistent_with_wait(monkeypatch):

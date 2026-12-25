@@ -8,7 +8,6 @@ API; see support/langfuse_support.py.
 
 from __future__ import annotations
 
-import httpx
 from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import apr_support as apr
@@ -40,18 +39,6 @@ def ai_on_local_langfuse(world: World) -> None:
     x["lf_token"] = token
     apr.fake_set_mode(judge="ok")
     lf.apply_overlay_and_restore(world, token)
-
-
-@when("GET /api/public/health is called on Langfuse")
-def call_health(world: World) -> None:
-    _x(world)["lf_health"] = httpx.get(f"{lf.base_url()}/api/public/health", timeout=15)
-
-
-@then("Langfuse answers 200 with a version equal to the pinned Langfuse version")
-def health_version(world: World) -> None:
-    resp = _x(world)["lf_health"]
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:200]}"
-    assert resp.json().get("version") == lf.PINNED_VERSION, resp.text[:200]
 
 
 @when("langfuse-setup runs once")
@@ -158,46 +145,6 @@ def assistant_four_pass_scores(world: World) -> None:
 def assistant_all_fail(world: World) -> None:
     x = _x(world)
     trace = lf.find_trace(x["lf_request_id"], x["lf_since"], tag="assistant")
-    _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "fail")
-
-
-@when(
-    "the llm-fake mode for model judge is set to 500 and a buyer calls AIService.ShoppingAssistant"
-)
-def judge_broken_assistant(world: World) -> None:
-    x = _x(world)
-    apr.fake_set_mode(judge="500")
-    resp = lf.assistant_ask(x["lf_token"], "câu hỏi khi judge hỏng")
-    x["lf_assistant_resp"] = resp
-    if resp.status_code == 200:
-        x["lf_failing_id"] = resp.json().get("requestId")
-
-
-@then(
-    "the buyer receives a complete reply and the second assistant trace has no judge score after 120 seconds"
-)
-def assistant_failure_isolated(world: World) -> None:
-    x = _x(world)
-    resp = x["lf_assistant_resp"]
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
-    body = resp.json()
-    assert body.get("replyText") and body.get("requestId"), body
-    failing = lf.find_trace(body["requestId"], x["lf_since"], tag="assistant")
-    lf.assert_no_scores(failing["id"], x["lf_since"])
-
-
-@when("a buyer streams a chat message containing the directive judge_verdict=fail")
-def stream_steered(world: World) -> None:
-    _stream_traced(world, "tư vấn giúp tôi chọn áo khoác", directive="judge_verdict=fail")
-
-
-@then(
-    "within 120 seconds every judge score on that chat's trace has value fail and a non-empty comment"
-)
-def chat_scores_fail(world: World) -> None:
-    x = _x(world)
-    assert x["lf_reply"].ok, x["lf_reply"].describe()
-    trace = lf.find_trace(x["lf_request_id"], x["lf_since"])
     _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "fail")
 
 

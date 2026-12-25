@@ -73,12 +73,13 @@ func TestDeleteSavedSearch(t *testing.T) {
 // TestRunSavedSearch runs a saved search back through the index path and expects
 // the SearchListings-shaped results (the mock index returns two hits + facets).
 func TestRunSavedSearch(t *testing.T) {
-	h := newSavedHandler(t)
+	mi := &mockIndex{}
+	h := newHandler(t, mi, newFakeSaved())
 	ctx := userCtx("buyer_1", "search:read", "search:write")
 
 	saved, err := h.SaveSearch(ctx, &searchv1.SaveSearchRequest{
 		Query:       "iPhone",
-		FiltersJson: `{"category_id":"cat_phones"}`,
+		FiltersJson: `{"category_id":"cat_phones","seller_id":"seller_1"}`,
 	})
 	if err != nil {
 		t.Fatalf("SaveSearch: %v", err)
@@ -87,6 +88,9 @@ func TestRunSavedSearch(t *testing.T) {
 	res, err := h.RunSavedSearch(ctx, &searchv1.RunSavedSearchRequest{Id: saved.GetSavedSearch().GetId()})
 	if err != nil {
 		t.Fatalf("RunSavedSearch: %v", err)
+	}
+	if mi.lastFilters["seller_id"] != "seller_1" || mi.lastFilters["category_id"] != "cat_phones" {
+		t.Errorf("the stored filters did not reach the index: %v", mi.lastFilters)
 	}
 	if len(res.GetHits()) != 2 {
 		t.Errorf("expected 2 hits, got %d", len(res.GetHits()))

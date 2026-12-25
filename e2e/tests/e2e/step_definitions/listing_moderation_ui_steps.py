@@ -1,6 +1,5 @@
-"""Steps for the four frontend moderation features (change frontend-listing-moderation,
-initiative q6-trust-enforcement): seller_listing_status_ui, listing_report_ui,
-admin_listing_moderation_ui, admin_cases_ui.
+"""Steps for the frontend moderation features (change frontend-listing-moderation,
+initiative q6-trust-enforcement): listing_report_ui, admin_listing_moderation_ui, admin_cases_ui.
 
 Listings, reports and moderation decisions that are only set-up go through the gateway (Connect
 JSON); everything the change promises is asserted on the rendered page, plus the stored state read
@@ -24,7 +23,6 @@ from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.models import User
 from src.pages.admin_moderation_page import (
-    FORBIDDEN_TITLE,
     AdminModerationPage,
     page_text,
 )
@@ -152,10 +150,6 @@ def _admin_actor(world: World) -> Actor:
     return Actor("admin", token, "admin", s.subject(token))
 
 
-def _listing_title(world: World, which: str) -> str:
-    return _x(world)[f"{which}_title"]
-
-
 # ── Givens ───────────────────────────────────────────────────────────────
 @given("a moderation seller who published a clean and a flagged listing")
 def seller_clean_and_flagged(world: World) -> None:
@@ -198,7 +192,6 @@ def buyer_signed_in(world: World) -> None:
 
 
 @given("the moderation seller is signed in the browser")
-@when("the moderation seller is signed in the browser")
 def seller_signed_in(world: World) -> None:
     _sign_in(world, _x(world)["seller"])
 
@@ -210,26 +203,6 @@ def admin_signed_in(world: World) -> None:
 
     _anonymous(world)
     login_via_api(world, get_test_data_manager().get_user_by_role("admin"))
-
-
-@given(
-    parsers.parse(
-        'an admin has rejected the flagged listing with reason "{reason}" through the gateway'
-    )
-)
-def admin_rejected(world: World, reason: str) -> None:
-    x = _x(world)
-    resp = s.post(
-        LISTING + "ModerateListing",
-        {
-            "listingId": x["flagged_id"],
-            "decision": "MODERATION_DECISION_REJECT",
-            "reasonCode": reason,
-            "note": "Ảnh là hàng nhái",
-        },
-        _admin_token(world),
-    )
-    assert resp.status_code == 200, f"setup ModerateListing {resp.status_code}: {resp.text}"
 
 
 @given(
@@ -245,16 +218,6 @@ def buyer_reported(world: World, note: str) -> None:
     x["report_note"] = note
 
 
-@given("audit is down for moderation")
-def audit_down(world: World) -> None:
-    aud.stop_audit(world)
-
-
-@when("audit is up again for moderation")
-def audit_up(world: World) -> None:
-    aud.start_audit(world)
-
-
 # ── Whens: seller surfaces ───────────────────────────────────────────────
 @when("the seller opens the seller center")
 def open_seller_center(world: World) -> None:
@@ -266,40 +229,19 @@ def _open_edit(world: World, listing_id: str) -> None:
     goto_streamed(world.page, app_url(world.settings, f"/seller/{listing_id}/edit"))
 
 
-@when("the seller opens the edit page of the flagged listing")
-def open_edit_flagged(world: World) -> None:
-    _ensure_seller(world)
-    _open_edit(world, _x(world)["flagged_id"])
-
-
 @when("the seller opens the edit page of the listing")
 def open_edit_listing(world: World) -> None:
     _ensure_seller(world)
     _open_edit(world, _x(world)["listing_id"])
 
 
-@when("the seller saves an edit of the flagged listing in the browser")
-def seller_saves_edit(world: World) -> None:
-    x = _x(world)
-    _ensure_seller(world)
-    _open_edit(world, x["flagged_id"])
-    title = world.page.locator("#title")
-    expect(title).to_be_visible(timeout=timeouts.NAVIGATION)
-    submit = world.page.get_by_role("button", name="Lưu thay đổi")
-    _admin_page(world).wait_until_interactive(submit)
-    title.fill(f"{x['flagged_title']} v2")
-    submit.click()
-
-
 # ── Whens: report from the PDP ───────────────────────────────────────────
-@when("the visitor opens the reported listing page")
 def open_reported_page(world: World) -> None:
     world.page.goto(
         f"{_base(world)}/listing/{_x(world)['listing_id']}", wait_until="domcontentloaded"
     )
 
 
-@when(parsers.parse('the visitor clicks "{name}"'))
 def click_report_control(world: World, name: str) -> None:
     # A guest sees a login link (returnUrl) instead of a button; accept either role.
     page = world.page
@@ -345,23 +287,6 @@ def admin_presses(world: World, name: str) -> None:
     page.press(row, name)
 
 
-@when(
-    parsers.parse(
-        'the admin rejects the flagged listing with reason "{reason}" and the note "{note}"'
-    )
-)
-def admin_rejects(world: World, reason: str, note: str) -> None:
-    page = _admin_page(world)
-    row = page.find_row(_x(world)["flagged_title"])
-    assert row is not None, "flagged listing is not in the moderation queue"
-    page.press(row, "Từ chối")
-    dialog = page.dialog
-    expect(dialog).to_be_visible(timeout=timeouts.NAVIGATION)
-    page.choose(dialog, "Lý do", reason)
-    page.fill_note(dialog, note)
-    page.confirm(dialog)
-
-
 def _report_row(world: World):
     page = _admin_page(world)
     row = page.find_row(_x(world)["listing_id"])
@@ -397,23 +322,6 @@ def admin_closes_report(world: World, outcome: str, note: str) -> None:
 
 
 # ── Thens: seller surfaces ───────────────────────────────────────────────
-def _seller_row(world: World, which: str):
-    return SellerListingsPage(world.page).product_row(_listing_title(world, which))
-
-
-@then(parsers.parse('the seller list shows the {which} listing with the tag "{tag}"'))
-def seller_tag(world: World, which: str, tag: str) -> None:
-    row = _seller_row(world, which)
-    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
-    expect(row).to_contain_text(tag, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the {which} listing has no tag "{tag}" in the seller list'))
-@then(parsers.parse('the flagged listing has no tag "{tag}" in the seller list'))
-def seller_no_tag(world: World, tag: str, which: str = "flagged") -> None:
-    row = _seller_row(world, which)
-    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
-    expect(row).not_to_contain_text(tag)
 
 
 @then("the seller list shows the listing")
@@ -427,24 +335,6 @@ def edit_shows_title(world: World) -> None:
     expect(world.page.locator("#title")).to_have_value(
         _x(world)["listing_title"], timeout=timeouts.NAVIGATION
     )
-
-
-@then(parsers.parse('the edit page shows "{text}"'))
-@then(parsers.parse('the edit form shows "{text}"'))
-def edit_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the edit page shows the reason "{reason}" and the note "{note}"'))
-def edit_shows_reason_note(world: World, reason: str, note: str) -> None:
-    expect(world.page.get_by_text(reason).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_text(note).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("an anonymous visitor can open the clean listing page")
-def anon_clean_page(world: World) -> None:
-    _anonymous(world)
-    _anon_page(world, _x(world)["clean_id"], _x(world)["clean_title"])
 
 
 @then("an anonymous visitor can open the flagged listing page")
@@ -463,11 +353,6 @@ def _assert_not_found(listing_id: str) -> None:
     assert (
         code == 404 and body.get("code") == "not_found"
     ), f"listing visible to an anonymous reader: {code} {body}"
-
-
-@then("an anonymous reader gets not_found for the flagged listing")
-def anon_not_found_flagged(world: World) -> None:
-    _assert_not_found(_x(world)["flagged_id"])
 
 
 @then("an anonymous reader gets not_found for the reported listing")
@@ -503,11 +388,6 @@ def open_reports_row_reporter(world: World, reason: str) -> None:
     expect(row).to_contain_text(x["buyer"]["id"], timeout=timeouts.NAVIGATION)
 
 
-@then("the open reports show a row for the listing")
-def open_reports_row(world: World) -> None:
-    expect(_report_row(world)).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
 @then("the page text hides the reporter and the report note")
 def hides_reporter(world: World) -> None:
     x = _x(world)
@@ -521,21 +401,6 @@ def hides_reporter(world: World) -> None:
 
 
 # ── Thens: admin pages ───────────────────────────────────────────────────
-
-
-@then("the moderation queue is shown")
-def queue_shown(world: World) -> None:
-    page = _admin_page(world)
-    expect(page.content_or_empty).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.forbidden).to_have_count(0)
-
-
-@then(parsers.parse('the moderation page shows "{text}" and no table'))
-def forbidden_no_table(world: World, text: str) -> None:
-    assert text == FORBIDDEN_TITLE
-    page = _admin_page(world)
-    expect(page.forbidden.first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.table).to_have_count(0)
 
 
 @then("the queue lists the flagged listing with a screen flag")
@@ -561,27 +426,6 @@ def row_leaves(world: World) -> None:
     expect(page.rows_of(_x(world)["flagged_title"])).to_have_count(0, timeout=timeouts.NAVIGATION)
     open_queue(world)
     assert page.find_row(_x(world)["flagged_title"]) is None, "row came back after reload"
-
-
-@then(parsers.parse('the page shows "{text}"'))
-def page_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the browser is on "{path}"'))
-def browser_on(world: World, path: str) -> None:
-    world.page.wait_for_url(
-        re.compile(re.escape(f"{_host(world, path)}{path}") + r"(\?.*)?$"),
-        timeout=timeouts.NAVIGATION,
-    )
-
-
-@then(parsers.parse('the "{name}" tab is selected'))
-def tab_selected(world: World, name: str) -> None:
-    tab = world.page.get_by_role("navigation", name="Hồ sơ cần xử lý").get_by_role(
-        "link", name=name, exact=True
-    )
-    expect(tab).to_have_attribute("aria-current", "page", timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the report is listed under "{filt}" and no longer under "Đang mở"'))

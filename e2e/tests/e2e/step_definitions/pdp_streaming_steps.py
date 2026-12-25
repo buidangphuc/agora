@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 
 from playwright.sync_api import expect
-from pytest_bdd import when
 
 from src.constants import PageName, timeouts
 from src.pages import ListingDetailPage
@@ -74,11 +73,3 @@ def _open_listing_recording(world: World) -> None:
     _record_beacons(world)
     world.navigate_to(PageName.LISTING_DETAIL, listing_id=listing.listing_id)
     expect(_detail(world).add_to_cart_button).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when("the buyer opens the seeded listing while recording tracking beacons")
-def open_seeded_listing_recording(world: World) -> None:
-    _open_listing_recording(world)
-
-
-# ── Tracking ─────────────────────────────────────────────────────────────

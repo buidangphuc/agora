@@ -22,7 +22,6 @@ from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from tests.e2e.flows.recsys_job_flow import JobRun, run_recsys_job
 from tests.e2e.support.world import World
 
-ITEM_ALIAS = "item_als_vectors"
 ALS = "recsys-als"
 # The registry is MLflow (recsys-auto-train). The gate is the `recsys-als` policy (+1 % ndcg@10 over
 # the champion): `better_b` genuinely scores far above `good_a` and `regressing` is `good_a`'s own
@@ -103,8 +102,6 @@ def _await_gateway_version(world: World, expected: str, timeout_s: float) -> flo
 
 
 # ── Given ─────────────────────────────────────────────────────────────────
-@given("a model has been promoted on the good dataset")
-@given("only one generation was ever promoted")
 def rgp_one_model_promoted(world: World) -> None:
     (run,) = _publish(world, [{"@fixture": "good_a"}], reset=True)
     assert run.state["serving"] == run.summary["model_version"], run.state
@@ -116,14 +113,6 @@ def rgp_one_model_promoted_and_visible(world: World) -> None:
     rgp_one_model_promoted(world)
     # The pointer is memoised by ai: let it hold the first model before the next promotion.
     _await_gateway_version(world, _version(world, "first"), _SETTLE_S)
-
-
-@given("two models have been promoted")
-@given("two models were promoted")
-def rgp_two_models_promoted(world: World) -> None:
-    first, second = _publish(world, [{"@fixture": "good_a"}, {"@fixture": "better_b"}], reset=True)
-    assert first.summary["decision"] == second.summary["decision"] == "promoted"
-    _ctx(world)["before"] = second.state
 
 
 # ── When ──────────────────────────────────────────────────────────────────

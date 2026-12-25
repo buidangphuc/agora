@@ -1,13 +1,10 @@
 {{/*
-Shared pod/container spec so the Deployment (default) and the canary Rollout
-(rollout.enabled) render from ONE source and cannot drift (add-canary-deploys D2).
+Shared parts of the Deployment and the migrate Job.
 
 - "service.container" renders the single container list item (image, ports,
   resources, envFrom/env, and the gRPC/HTTP probe blocks) at base indent 0.
-- "service.podSpec" renders the pod `spec` body (serviceAccountName + containers)
+- "service.podSpec" renders the pod `spec` body (containers)
   at base indent 0; callers `include` it with `nindent 6` under `template.spec:`.
-
-The output is byte-identical to the pre-canary inline Deployment pod spec.
 */}}
 {{- define "service.image" -}}
 {{- $image := printf "agora-%s" .Values.name -}}
@@ -47,10 +44,10 @@ The output is byte-identical to the pre-canary inline Deployment pod spec.
   resources:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- if or .Values.secrets.enabled .Values.secrets.existingSecret }}
+  {{- if .Values.secrets.enabled }}
   envFrom:
     - secretRef:
-        name: {{ ternary (printf "%s-env" .Values.name) .Values.secrets.existingSecret .Values.secrets.enabled }}
+        name: {{ .Values.name }}-env
   {{- end }}
   {{- with include "service.env" . | fromYaml }}
   env:
@@ -108,18 +105,7 @@ The output is byte-identical to the pre-canary inline Deployment pod spec.
   {{- end }}
 {{- end -}}
 
-{{- define "service.presyncAnnotations" -}}
-{{- if .Values.migrate.enabled -}}
-annotations:
-  argocd.argoproj.io/hook: PreSync
-  argocd.argoproj.io/sync-wave: "-1"
-{{- end -}}
-{{- end -}}
-
 {{- define "service.podSpec" -}}
-{{- if .Values.secrets.enabled -}}
-serviceAccountName: {{ .Values.name }}
-{{ end -}}
 containers:
   {{- include "service.container" . | nindent 2 }}
 {{- end -}}

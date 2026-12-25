@@ -17,7 +17,7 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   cross-user access checks).
 - **Kafka** (`confluent-kafka`): consumers of `analytics.events` (tracking envelopes
   produced by the gateway) and `order.events` (`order` outbox facts); flows:
-  `tests/e2e/flows/tracking_flow.py`, `order_events_flow.py`. Some scenarios also read
+  `tests/e2e/flows/tracking_flow.py`. Some scenarios also read
   `identity.events`, `listing.events`, `engagement.events` and `referral.events`, and several
   produce records themselves (for example `UserErased` in `tests/e2e/support/erasure_events_support.py`).
 - **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably
@@ -42,9 +42,8 @@ fails collection). Select with `pytest -m <marker>`.
 | With overlays | `tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
-(`checkout-enabled`) or need an idle stack (`frontend/seo` posts 5000 listings, which keeps the search indexer busy
-for minutes); they restore state in teardown and must never run in parallel. List the files that hold them with
-`grep -rl "@destructive" tests/e2e/features` (59 today).
+(`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in parallel. List the files that hold them with
+`grep -rl "@destructive" tests/e2e/features` (18 today).
 Headed mode: `HEADLESS=false make smoke`.
 
 Run files in parallel with `pytest -n`, not as separate pytest processes: the recsys and featurestore jobs isolate
@@ -74,7 +73,7 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
-| `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the search backend-failure scenario |
+| `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the assistant grounding scenario |
 | `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
 | `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
 | `RECSYS_IMAGE` | `agora-recsys:local` | Image run by the recsys job scenarios |
@@ -124,7 +123,7 @@ of `RECSYS_IMAGE` on `STACK_NETWORK`, with `recsys_job_driver.py` mounted as the
 driver writes the Parquet from the scenario events, runs `python -m recsys` and snapshots the
 stores. The job refuses a run without an `item_attributes@v2` snapshot (exit 2), so the driver
 writes one marking every dataset listing published unless the run sets `@item_attributes` (a dict
-of statuses, or `null` for no snapshot). The other recsys job drivers (`fir`, `mlr`, `rgt`, and the auto-train runner `src/api/recsys_job_runner.py`) get the same default from `tests/e2e/flows/item_attributes_support.py`, copied next to each driver like `registry_support.py`. Live plans train at `RECS_VECTOR_DIM` (default 64), the
+of statuses, or `null` for no snapshot). The other recsys job drivers (`fir`, `mlr`, `rgt`) get the same default from `tests/e2e/flows/item_attributes_support.py`, copied next to each driver like `registry_support.py`. Live plans train at `RECS_VECTOR_DIM` (default 64), the
 size ai serves; namespace plans keep rank 4. Prerequisites: the image must be built beforehand (the root compose service
 `recsys`, profile `jobs`, tags it `agora-recsys:local`), and Redis and Qdrant must
 be running on the network (hosts `redis`, `qdrant`). Isolation is per xdist worker: Redis DB
@@ -140,7 +139,6 @@ shortens them, and it points the services at the fakes the tests control:
   Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
 - `payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
 - `search-indexer`: 30s tombstone TTL, 2s purge interval.
-- `promotion`: 2s new-user verdict timeout.
 - `ai`: the `llm-fake` provider, a 200 ms recommendation budget.
 - `search` and its indexer: `modelserve` in front of `tei-fake`.
 
@@ -252,8 +250,8 @@ env/        .env.staging (committed), .env.local (gitignored)
 ## Known gaps
 
 - `AGENTS.md` rule 2 forbids `wait_for_timeout`, but it is used in
-  `BasePage.wait_until_interactive` (100 ms poll), in 27 step files and in
-  `support/ai_events_support.py` (`grep -rl wait_for_timeout tests`).
+  `BasePage.wait_until_interactive` (100 ms poll) and in 25 step files
+  (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.
 - No CI workflow in this repo, and no `.env.example` drift gate.

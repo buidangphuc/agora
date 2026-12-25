@@ -12,41 +12,22 @@ The infra compose stack SHALL run an MLflow server of version 3.18.2 reachable a
 #### Scenario: Server is up with the pinned version
 - **WHEN** the infra stack is started and `GET http://localhost:5050/version` is called
 - **THEN** the response status is 200 and the body is `3.18.2`
-- **VERIFIED BY**: `e2e/tests/e2e/features/model_registry/model_registry.feature` `mlflow_server_up`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/test_infra_config.py` `test_mlflow_pinned_v3_18_2_on_5050`
 
 #### Scenario: A run and a registered model version are stored with artifacts in MinIO
 - **WHEN** a client logs one run with a model artifact and creates a version of registered model `e2e-registry-probe` against `http://localhost:5050`
 - **THEN** the version exists in the registry and the artifact object exists in bucket `mlflow-artifacts`
-- **VERIFIED BY**: `e2e/tests/e2e/features/model_registry/model_registry.feature` `run_and_artifact_stored`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/integration/test_real_server.py` `test_run_and_artifact_are_stored_in_minio`; `packages/python/modelregistry/tests/test_infra_config.py` `test_mlflow_artifacts_on_minio`
 
 #### Scenario: Bucket creation is idempotent
 - **WHEN** `minio-init` runs a second time on a stack where `mlflow-artifacts` already exists
 - **THEN** the job exits with status 0 and the bucket and its objects are unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/model_registry/model_registry.feature` `bucket_init_idempotent`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/integration/test_real_server.py` `test_a_second_init_run_keeps_the_stored_objects`; `packages/python/modelregistry/tests/test_registry_bucket.py` `test_minio_init_only_creates_the_registry_bucket`; `packages/python/modelregistry/tests/test_infra_config.py` `test_minio_init_creates_registry_bucket_idempotently`
 
 #### Scenario: Backend store is not the shared postgres
 - **WHEN** the rendered infra compose config is inspected
 - **THEN** the `mlflow` backend store URI points at host `postgres-mlflow` and no `mlflow` database exists in the shared `postgres` init script
 - **VERIFIED BY**: `packages/python/modelregistry/tests/test_infra_config.py::test_backend_store_is_dedicated`
-
-### Requirement: Registry is deployed cluster-internal through gitops
-
-The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD application `mlflow`. The manifests SHALL define a ClusterIP Service on port 5050, a `postgres-mlflow` backend, and SHALL define no Ingress. Database and S3 credentials SHALL come from Vault references, never as literals in a manifest.
-
-#### Scenario: No ingress is rendered
-- **WHEN** `kustomize build infra/gitops/platform/mlflow` is rendered
-- **THEN** the output contains zero resources of kind `Ingress` and exactly one Service of type ClusterIP exposing port 5050
-- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only`
-
-#### Scenario: Manifests without a literal secret
-- **WHEN** the rendered manifests are scanned for `password`, `secret` and `access_key` values
-- **THEN** every such value is a reference to a Secret or ExternalSecret and a literal credential string fails the test
-- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs`
-
-#### Scenario: ArgoCD application points at the manifests
-- **WHEN** `infra/gitops/apps/mlflow.yaml` is parsed
-- **THEN** its source path is `platform/mlflow` and it defines a destination namespace
-- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path`
 
 ### Requirement: ADR-0017 records the decision
 
@@ -89,3 +70,17 @@ ADR-0017 SHALL state the version states (`pending`, `promotable`, `promoted`, `r
 - **WHEN** the ADR text lacks `concurrencyPolicy: Forbid` or any of the four state names
 - **THEN** the check fails and names the missing term
 - **VERIFIED BY**: `tests/test_adr.py::test_adr_rejects_missing_sections`
+
+### Requirement: The registry manifests are cluster-internal
+
+The gitops repo SHALL contain `platform/mlflow` manifests, which no environment deploys today. The manifests SHALL define a ClusterIP Service on port 5050, a `postgres-mlflow` backend, and SHALL define no Ingress. Database and S3 credentials SHALL come from Vault references, never as literals in a manifest.
+
+#### Scenario: No ingress is rendered
+- **WHEN** `kustomize build infra/gitops/platform/mlflow` is rendered
+- **THEN** the output contains zero resources of kind `Ingress` and exactly one Service of type ClusterIP exposing port 5050
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only`
+
+#### Scenario: Manifests without a literal secret
+- **WHEN** the rendered manifests are scanned for `password`, `secret` and `access_key` values
+- **THEN** every such value is a reference to a Secret or ExternalSecret and a literal credential string fails the test
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs`

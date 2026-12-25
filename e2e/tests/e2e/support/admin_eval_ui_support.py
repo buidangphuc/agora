@@ -31,7 +31,6 @@ ASSISTANT = "/platform.ai.v1.AIService/ShoppingAssistant"
 ONE_TIME_PASSWORD = re.compile(r"^[A-Za-z0-9_-]{22}$")
 SEED_TIMEOUT_S = 150.0
 POLL_S = 3.0
-EVAL_WORDS = ("eval", "label", "judge", "guard", "AI quality", "pass", "fail")
 LEAK_KEYS = ("verdict", "source", "arm", "model", "goldVerdict", "guardVerdict", "gold_verdict", "guard_verdict")
 
 
@@ -41,10 +40,6 @@ def bag(world: World) -> dict[str, Any]:
 
 def labeler_username() -> str:
     return f"lbl-{uuid.uuid4().hex[:12]}"
-
-
-def whole_word_hits(text: str, words: tuple[str, ...] = EVAL_WORDS) -> list[str]:
-    return [w for w in words if re.search(rf"\b{re.escape(w)}\b", text, re.IGNORECASE)]
 
 
 def admin_token(world: World) -> str:
@@ -143,38 +138,6 @@ def wait_for_tasks(token: str, timeout_s: float = SEED_TIMEOUT_S) -> dict[str, A
             return last
         time.sleep(POLL_S)
     raise AssertionError(f"no labelling task became available for the labeler within {timeout_s}s: {last}")
-
-
-def seed_review_items(world: World, count: int) -> list[str]:
-    """Pending review items stored as the eval selector stores them, observed through ListReviewItems."""
-    tok = admin_token(world)
-    markers: list[str] = []
-    for _ in range(count):
-        marker = f"giá áo thun {uuid.uuid4().hex[:8]}"
-        st.psql(
-            "INSERT INTO eval_review_items (trace_id, question, answer, cards) VALUES ("
-            f"{st.sql_lit('fe-review-' + uuid.uuid4().hex)}, {st.sql_lit('Áo thun giá bao nhiêu?')}, "
-            f"{st.sql_lit(marker + ': áo thun cotton 150.000đ.')}, '[]'::jsonb)"
-        )
-        markers.append(marker)
-    deadline = time.monotonic() + SEED_TIMEOUT_S
-    while time.monotonic() < deadline:
-        items = list_review_items(tok)
-        if all(any(m in (i.get("answer") or "") for i in items) for m in markers):
-            bag(world)["review_markers"] = markers
-            return markers
-        time.sleep(POLL_S)
-    raise AssertionError(f"review items for {markers} never appeared in ListReviewItems")
-
-
-def list_review_items(token: str) -> list[dict[str, Any]]:
-    resp = s.post(EVAL_ADMIN + "ListReviewItems", {"pageSize": 100}, token)
-    assert resp.status_code == 200, f"ListReviewItems {resp.status_code}: {resp.text[:300]}"
-    return resp.json().get("items") or []
-
-
-def review_item_present(token: str, marker: str) -> bool:
-    return any(marker in (i.get("answer") or "") for i in list_review_items(token))
 
 
 def browser_state(page, context) -> dict[str, str]:

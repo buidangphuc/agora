@@ -13,8 +13,6 @@ networkPolicy:
   enabled: false
 autoscaling:
   enabled: false
-rollout:
-  enabled: false
 replicas: 1
 resources:
   requests: { cpu: 10m, memory: 32Mi }

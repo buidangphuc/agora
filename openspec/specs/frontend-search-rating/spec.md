@@ -42,6 +42,7 @@ while a rating is selected.
 - **GIVEN** listings with `rating_avg` 4.5 and 2 match the keyword
 - **WHEN** a buyer selects "Từ 4 sao"
 - **THEN** the URL contains `minRating=4`, the results list only the 4.5 listing, "Từ 4 sao" is marked selected, and opening the same URL in a new tab shows the same results and selection
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `Choosing a rating filters the results by URL: links carry minRating, keep q and sort, drop page and never carry rating=`, `apps/buyer/src/features/search/FilterSidebar.test.tsx` `The rating group keeps both options while one is selected, marking the selected one and linking it back to unfiltered`, `apps/buyer/src/app/(shop)/search/page.test.tsx` `Choosing a rating filters the results by URL: minRating=4 and 3 reach the state`, `apps/buyer/src/lib/gateway/search.test.ts` `Choosing a rating filters the results by URL: sends min_rating on every page request`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR13_BR15_MinRatingKeepsOnlyListingsAtOrAboveIt`, `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`
 
 #### Scenario: The rating group keeps both options while one is selected
 

@@ -17,14 +17,11 @@ from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.pages.admin_eval_labelers_page import AdminEvalLabelersPage
 from src.pages.admin_label_page import AdminLabelPage, forbidden_word_hits
-from src.pages.admin_moderation_page import AdminModerationPage, page_text
 from src.pages.change_password_page import ChangePasswordPage
 from src.pages.login_page import LoginPage
 from tests.e2e.support import admin_eval_ui_support as ui
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
-
-REPLY_TYPE = "Trả lời trợ lý"
 
 
 def _admin_base(world: World) -> str:
@@ -78,15 +75,9 @@ def given_batch(world: World) -> None:
 
 
 @given("the labeler signs in on the admin login page")
-@when("the labeler signs in on the admin login page")
 def labeler_signs_in(world: World) -> None:
     acct = _bag(world)["labeler"]
     _sign_in_form(world, acct["username"], acct["password"])
-
-
-@given("two assistant replies waiting for review")
-def given_review_items(world: World) -> None:
-    ui.seed_review_items(world, 2)
 
 
 # ── Whens: labelling ─────────────────────────────────────────────────────
@@ -135,37 +126,6 @@ def new_labeler_signs_in(world: World) -> None:
 @when(parsers.parse('the labeler sets a new password "{new}"'))
 def labeler_sets_password(world: World, new: str) -> None:
     ChangePasswordPage(world.page).change(_bag(world)["one_time"], new)
-
-
-# ── Whens: moderation ────────────────────────────────────────────────────
-def _row(world: World, index: int):
-    marker = _bag(world)["review_markers"][index]
-    return AdminModerationPage(world.page).rows_of(marker).first, marker
-
-
-@when(parsers.parse('the admin presses "{name}" on the first assistant reply'))
-def press_on_first(world: World, name: str) -> None:
-    row, _ = _row(world, 0)
-    button = row.get_by_role("button", name=name, exact=True)
-    AdminModerationPage(world.page).wait_until_interactive(button)
-    button.click()
-
-
-@when(
-    parsers.parse(
-        'the admin presses "{name}" on the second assistant reply and gives the reason "{reason}"'
-    )
-)
-def press_on_second(world: World, name: str, reason: str) -> None:
-    row, _ = _row(world, 1)
-    button = row.get_by_role("button", name=name, exact=True)
-    AdminModerationPage(world.page).wait_until_interactive(button)
-    button.click()
-    field = world.page.get_by_label("Lý do")
-    expect(field).to_be_visible(timeout=timeouts.NAVIGATION)
-    field.fill(reason)
-    AdminModerationPage(world.page).confirm(world.page)
-    _bag(world)["reject_reason"] = reason
 
 
 # ── Thens: labelling ─────────────────────────────────────────────────────
@@ -315,51 +275,3 @@ def absent_no_text(world: World) -> None:
 )
 def absent_with_text(world: World) -> None:
     _assert_absent(world, with_text=True)
-
-
-# ── Thens: moderation ────────────────────────────────────────────────────
-@then(parsers.parse('both assistant replies are listed as "{type_name}" rows'))
-def both_listed(world: World, type_name: str) -> None:
-    assert type_name == REPLY_TYPE
-    page = AdminModerationPage(world.page)
-    for marker in _bag(world)["review_markers"]:
-        row = page.find_row(marker)
-        assert row is not None, f"no row for the reply {marker!r}"
-        assert REPLY_TYPE in row.inner_text(), f"row of {marker!r} is not typed {REPLY_TYPE!r}"
-
-
-@then("the moderation page text has no eval wording")
-def no_eval_wording(world: World) -> None:
-    text = page_text(world.page)
-    hits = ui.whole_word_hits(text)
-    assert hits == [], f"eval wording on the moderation page: {hits}"
-
-
-def _leaves(world: World, index: int) -> None:
-    marker = _bag(world)["review_markers"][index]
-    expect(AdminModerationPage(world.page).rows_of(marker)).to_have_count(
-        0, timeout=timeouts.NAVIGATION
-    )
-
-
-@then("the first assistant reply leaves the queue")
-def first_leaves(world: World) -> None:
-    _leaves(world, 0)
-
-
-@then("the second assistant reply leaves the queue")
-def second_leaves(world: World) -> None:
-    _leaves(world, 1)
-
-
-@then("the second assistant reply is still listed")
-def second_listed(world: World) -> None:
-    marker = _bag(world)["review_markers"][1]
-    assert AdminModerationPage(world.page).rows_of(marker).count() == 1
-
-
-@then("neither assistant reply is waiting for review any more")
-def none_waiting(world: World) -> None:
-    tok = ui.admin_token(world)
-    still = [m for m in _bag(world)["review_markers"] if ui.review_item_present(tok, m)]
-    assert still == [], f"still pending in ListReviewItems: {still}"

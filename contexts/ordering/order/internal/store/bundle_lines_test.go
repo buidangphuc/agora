@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -9,7 +10,7 @@ import (
 // Interface fixed by these tests (order-bundle-checkout T1):
 //   CartItem and OrderItem gain BundleID string and BundleDiscount int64.
 //   PostgresCartRepository gains
-//     AddBundleLines(ctx, userID string, lines []CartItem) ([]CartItem, error)
+//     AddBundleLines(ctx, userID string, lines []CartItem, discounts func(quantity int32) ([]int64, error)) ([]CartItem, error)
 //       one transaction; each line is upserted on (user, listing, variant, bundle_id);
 //       an existing line gets quantity += line.Quantity and its price/discount/title replaced.
 //     DropBundleTag(ctx, userID, bundleID string) ([]CartItem, error)
@@ -22,6 +23,16 @@ func bundleLine(user, listing, bundle string, qty int32, price, disc int64) stor
 		UserID: user, ListingID: listing, Quantity: qty, UnitPrice: price,
 		Title: "t", SellerID: "s1", BundleID: bundle, BundleDiscount: disc,
 	}
+}
+
+func addPricedLines(ctx context.Context, repo *store.PostgresCartRepository, user string, lines []store.CartItem) ([]store.CartItem, error) {
+	return repo.AddBundleLines(ctx, user, lines, func(int32) ([]int64, error) {
+		shares := make([]int64, len(lines))
+		for i, l := range lines {
+			shares[i] = l.BundleDiscount
+		}
+		return shares, nil
+	})
 }
 
 func findLine(items []store.CartItem, listing, bundle string) (store.CartItem, bool) {
@@ -42,7 +53,7 @@ func TestBundleLineStaysSeparateFromPlainLine(t *testing.T) {
 	if _, err := repo.AddItem(ctx, store.CartItem{UserID: u, ListingID: "X", Quantity: 1, UnitPrice: 500, Title: "t", SellerID: "s1"}); err != nil {
 		t.Fatal(err)
 	}
-	items, err := repo.AddBundleLines(ctx, u, []store.CartItem{
+	items, err := addPricedLines(ctx, repo, u, []store.CartItem{
 		bundleLine(u, "X", "B1", 2, 500, 100),
 		bundleLine(u, "Y", "B1", 2, 300, 60),
 	})
@@ -68,12 +79,12 @@ func TestBundleReAddIncreasesEveryLine(t *testing.T) {
 	repo := store.NewPostgresCartRepository(pool)
 	ctx := t.Context()
 	u := uid("u")
-	if _, err := repo.AddBundleLines(ctx, u, []store.CartItem{
+	if _, err := addPricedLines(ctx, repo, u, []store.CartItem{
 		bundleLine(u, "X", "B1", 1, 500, 50), bundleLine(u, "Y", "B1", 1, 300, 30),
 	}); err != nil {
 		t.Fatal(err)
 	}
-	items, err := repo.AddBundleLines(ctx, u, []store.CartItem{
+	items, err := addPricedLines(ctx, repo, u, []store.CartItem{
 		bundleLine(u, "X", "B1", 2, 500, 150), bundleLine(u, "Y", "B1", 2, 300, 90),
 	})
 	if err != nil {
@@ -101,7 +112,7 @@ func TestBundleDropTagMergesIntoPlainLine(t *testing.T) {
 	if _, err := repo.AddItem(ctx, store.CartItem{UserID: u, ListingID: "X", Quantity: 1, UnitPrice: 500, Title: "t", SellerID: "s1"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.AddBundleLines(ctx, u, []store.CartItem{
+	if _, err := addPricedLines(ctx, repo, u, []store.CartItem{
 		bundleLine(u, "X", "B1", 2, 500, 100), bundleLine(u, "Y", "B1", 2, 300, 60),
 	}); err != nil {
 		t.Fatal(err)
@@ -135,7 +146,7 @@ func TestBundleDropTagOnlyAffectsCaller(t *testing.T) {
 	ctx := t.Context()
 	a, b := uid("a"), uid("b")
 	for _, u := range []string{a, b} {
-		if _, err := repo.AddBundleLines(ctx, u, []store.CartItem{
+		if _, err := addPricedLines(ctx, repo, u, []store.CartItem{
 			bundleLine(u, "X", "B1", 1, 500, 50), bundleLine(u, "Y", "B1", 1, 300, 30),
 		}); err != nil {
 			t.Fatal(err)

@@ -213,6 +213,7 @@ client JavaScript.
 - **GIVEN** listings with `sold_count` 7, 3 and 0 match the keyword
 - **WHEN** a buyer selects "Bán chạy"
 - **THEN** the results appear in the order 7, 3, 0 and opening `/search?q=<keyword>&sort=best_selling` in a new tab shows the same order
+- **VERIFIED BY**: `apps/buyer/src/features/search/SortBar.test.tsx` `Sort options match what the server honours: Bán chạy link keeps the query, resets the page and keeps minRating`, `apps/buyer/src/features/search/data.test.ts` `Best-selling sort: sort=best_selling maps to SORT_BY_BEST_SELLING`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR9_BestSellingOrdersBySoldCountMissingCountsAsZero`
 
 #### Scenario: An unknown sort value falls back to relevance
 
@@ -357,6 +358,7 @@ remain visible only to principals with scope `listing.write`. The page SHALL hav
 
 - **WHEN** `/vouchers` is rendered at 375px
 - **THEN** voucher cards are one per row and the tabs scroll horizontally without page overflow
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `lays out one column at 375px and two from lg, with scrollable tabs`; `e2e/tests/e2e/features/frontend/account_ui.feature` `No horizontal scroll on mobile`
 
 ### Requirement: Search bar suggests, submits and degrades
 
@@ -369,6 +371,7 @@ failed suggestion request SHALL hide suggestions without an error toast. An empt
 
 - **WHEN** a visitor types "ao khoac" and presses Enter
 - **THEN** the browser navigates to `/search?q=ao%20khoac`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBar.test.tsx` `submits the typed query to /search?q=`
 
 #### Scenario: Empty submit is ignored
 
@@ -412,6 +415,7 @@ The rework SHALL NOT change the tracking behaviour of discovery routes except th
 
 - **WHEN** the recommendations row streams in after the hero
 - **THEN** its list impression carries `item_list_id="home_feed"` and its card click events carry `placementId="home_feed"`
+- **VERIFIED BY**: `apps/buyer/src/features/home/listIds.test.tsx` `RecommendationsRow home_feed beacons carry the response request id (served placement %j)`; `apps/buyer/src/features/listing/ListingCard.test.tsx` `keeps the tracking payloads unchanged`
 
 ### Requirement: Search page 1 shows labelled sponsored slots
 
@@ -424,7 +428,7 @@ that page SHALL be shown only as the sponsored slot. The page SHALL NOT request 
 
 - **WHEN** a guest opens `/search?category=<c>` where an ACTIVE campaign exists for a published listing L in category c
 - **THEN** the page shows L in an element `sponsored-slot` that contains the text "Tài trợ", positioned before the first organic card
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Sponsored slot is shown labelled in its category`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `Sponsored slot is shown labelled in its category`; `apps/buyer/src/features/search/SearchBlocks.test.tsx` `Sponsored slot precedes the organic results`; `apps/buyer/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet maps slots`; `contexts/growth/promotion/internal/sponsored/sponsored_serving_test.go` `TestListSlotsSearchExcludesOtherCategory`
 
 #### Scenario: Sponsored listing is not duplicated in organic results
 

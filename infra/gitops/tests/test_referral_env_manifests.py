@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "services/referral.yaml"
-OVERLAYS = {"local": ROOT / "envs/local.yaml", "staging": ROOT / "envs/staging/values.yaml"}
+OVERLAYS = {"dev": ROOT / "envs/dev/values.yaml", "e2e": ROOT / "envs/e2e.yaml"}
 
 
 def yq_json(text: str) -> dict:
@@ -38,7 +38,7 @@ class ReferralEnvManifests(unittest.TestCase):
     def test_env_rendered_per_overlay_missing_env_is_refused(self):
         for name, overlay in OVERLAYS.items():
             with self.subTest(env=name):
-                self.assertEqual(env_of(render(overlay)).get("ENV"), name)
+                self.assertEqual(env_of(render(overlay)).get("ENV"), "local")
 
     def test_grpc_port_is_the_container_port(self):
         for name, overlay in OVERLAYS.items():

@@ -193,6 +193,7 @@ The frontend `map.ts` SHALL NOT map the internal `purchase` event to a browser G
 #### Scenario: Other events unchanged
 - **WHEN** a `begin_checkout` is tracked
 - **THEN** `window.dataLayer` contains one `begin_checkout` entry as before
+- **VERIFIED BY**: `apps/buyer/src/features/order/BeginCheckoutBeacon.test.tsx` `fires begin_checkout once with the cart items and value, not on re-render`; `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `mounts exactly one begin_checkout beacon-driven event for the page`; `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Cart selection: checkout uses only the selected ids: selected ids reach preview and beacon`
 
 #### Scenario: Warehouse purchase still recorded
 - **WHEN** the beacon `purchase` for `o1` is consumed by the warehouse consumer
