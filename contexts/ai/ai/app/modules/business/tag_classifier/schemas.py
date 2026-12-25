@@ -21,8 +21,6 @@ class FacetGroup(str, Enum):
     CAPACITY = "capacity"  # 128gb, 256gb, 512gb, 1tb, 10000mah, 20000mah, 5-lit
     RAM = "ram"  # 8gb-ram, 16gb-ram, 32gb-ram
     POWER = "power"  # 20w, 65w, 100w, 120w, sac-nhanh-pd
-    COLOR = "color"  # titan-tu-nhien, xanh-navy, den-nham, trang-ngoc-trai, hong-pastel
-    SIZE = "size"  # size-s, size-m, size-l, size-xl, 6-7-inch, 14-inch
     STYLE = "style"  # oversize, slimfit, vintage, toi-gian
     USAGE = "usage"  # the-thao, van-phong, du-lich, hoc-tap, gaming
     EDITION = "edition"  # ban-tieu-chuan, combo-phu-kien, ban-pro
@@ -116,7 +114,7 @@ class SkuVariantInput(BaseModel):
     stock: int = Field(default=0, ge=0, description="Available inventory count")
     options: dict[str, str] = Field(
         default_factory=dict,
-        description="Key-value options e.g. {'color': 'Xanh', 'size': 'XL'}",
+        description="Key-value options e.g. {'capacity': '512GB'}",
     )
 
 
@@ -129,7 +127,7 @@ class SkuClassificationResult(BaseModel):
     is_in_stock: bool
     sku_specific_tags: list[TagItem] = Field(
         default_factory=list,
-        description="Tags specific only to this variant (e.g. 512GB, Xanh Titan)",
+        description="Tags specific only to this variant (e.g. 512GB)",
     )
     inherited_spu_tags: list[TagItem] = Field(
         default_factory=list,
@@ -141,7 +139,7 @@ class SkuClassificationResult(BaseModel):
     )
     variant_facets: dict[str, str] = Field(
         default_factory=dict,
-        description="Exact facet key-values (e.g. {'capacity': '512gb', 'color': 'xanh-titan'})",
+        description="Exact facet key-values (e.g. {'capacity': '512gb'})",
     )
 
 

@@ -20,8 +20,8 @@
 
 ## 5. ai
 
-- [ ] 5.1 Red tests: no colour or size from words, and no promotion into these groups
-- [ ] 5.2 Seed tags and both facet groups removed; recorded answers updated
+- [x] 5.1 Red tests: no colour or size from words, and no promotion into these groups
+- [x] 5.2 Seed tags and both facet groups removed; recorded answers updated
 
 ## 6. Web
 

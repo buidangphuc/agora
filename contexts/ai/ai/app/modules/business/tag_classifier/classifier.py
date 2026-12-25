@@ -20,8 +20,6 @@ from app.modules.business.tag_classifier.schemas import (
 )
 
 VARIANT_FACET_GROUPS = (
-    FacetGroup.COLOR,
-    FacetGroup.SIZE,
     FacetGroup.CAPACITY,
     FacetGroup.RAM,
     FacetGroup.POWER,
@@ -92,7 +90,7 @@ def classify_spu(
 def classify_sku_hierarchy(
     registry: TaxonomyRegistry, request: ClassifySkuHierarchyRequest
 ) -> ClassifySkuHierarchyResponse:
-    """SPU common tags once, then each variant's color/size/capacity-style facets."""
+    """SPU common tags once, then each variant's capacity-style facets."""
     start_time = time.perf_counter()
 
     spu_res = classify_spu(
