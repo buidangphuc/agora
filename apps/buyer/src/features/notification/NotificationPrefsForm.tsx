@@ -1,13 +1,10 @@
 "use client";
 
 import type { ViewNotificationPrefs } from "@/lib/gateway/notification";
-import { DigestFrequency } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
-import { FormItem } from "@fe-platform/ui/adapters/FormItem";
-import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { type FormEvent, useState } from "react";
 import { updateNotificationPrefsAction } from "./actions";
@@ -17,12 +14,6 @@ import { updateNotificationPrefsAction } from "./actions";
 const TYPE_ROWS: { key: string; label: string }[] = [
   { key: "NOTIFICATION_TYPE_ORDER", label: "Cập nhật đơn hàng" },
   { key: "NOTIFICATION_TYPE_CHAT", label: "Tin nhắn từ shop" },
-];
-
-const DIGEST_OPTIONS = [
-  { value: String(DigestFrequency.OFF), label: "Tắt (thông báo tức thời)" },
-  { value: String(DigestFrequency.DAILY), label: "Tổng hợp hằng ngày" },
-  { value: String(DigestFrequency.WEEKLY), label: "Tổng hợp hằng tuần" },
 ];
 
 export function NotificationPrefsForm({
@@ -37,7 +28,6 @@ export function NotificationPrefsForm({
     }
     return seed;
   });
-  const [digest, setDigest] = useState<DigestFrequency>(initial.digestFreq);
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
@@ -45,7 +35,7 @@ export function NotificationPrefsForm({
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void run(async () => {
-      const res = await updateNotificationPrefsAction(enabled, digest);
+      const res = await updateNotificationPrefsAction(enabled);
       if (res.ok) toast.success("Đã lưu tùy chọn thông báo.");
       else toast.error(res.error);
     });
@@ -59,7 +49,7 @@ export function NotificationPrefsForm({
             Tùy chọn thông báo
           </h2>
           <p className="mt-0.5 text-xs text-text-secondary">
-            Chọn loại thông báo bạn muốn nhận và tần suất tổng hợp.
+            Chọn loại thông báo bạn muốn nhận.
           </p>
         </div>
       </CardHeader>
@@ -82,16 +72,6 @@ export function NotificationPrefsForm({
               />
             ))}
           </fieldset>
-
-          <Select
-            label="Tần suất tổng hợp"
-            name="digest"
-            value={String(digest)}
-            onChange={(e) =>
-              setDigest(Number(e.target.value) as DigestFrequency)
-            }
-            options={DIGEST_OPTIONS}
-          />
 
           <Button type="submit" isLoading={pending} fullWidth="mobile">
             Lưu tùy chọn

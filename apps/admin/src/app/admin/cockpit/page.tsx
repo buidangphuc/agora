@@ -1,12 +1,12 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { Cockpit } from "@/features/admin/Cockpit";
 import { InsightsSection } from "@/features/admin/insights/InsightsSection";
 import { fetchCockpit } from "@/lib/gateway/cockpit";
 import { fetchInsights, parseInsightParams } from "@/lib/gateway/insights";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

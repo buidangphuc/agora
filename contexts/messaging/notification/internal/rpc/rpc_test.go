@@ -49,17 +49,17 @@ func TestUsersDoNotSeeEachOthersData(t *testing.T) {
 	}
 
 	if _, err := e.h.UpdateNotificationPrefs(alice, &notificationv1.UpdateNotificationPrefsRequest{
-		Prefs: &notificationv1.NotificationPrefs{DigestFreq: notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY},
+		Prefs: &notificationv1.NotificationPrefs{TypeEnabled: map[string]bool{"NOTIFICATION_TYPE_CHAT": false}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	pa, _ := e.h.GetNotificationPrefs(alice, &notificationv1.GetNotificationPrefsRequest{})
 	pb, _ := e.h.GetNotificationPrefs(bob, &notificationv1.GetNotificationPrefsRequest{})
-	if pa.Prefs.DigestFreq != notificationv1.DigestFrequency_DIGEST_FREQUENCY_WEEKLY {
-		t.Fatalf("alice digest = %v", pa.Prefs.DigestFreq)
+	if pa.Prefs.TypeEnabled["NOTIFICATION_TYPE_CHAT"] {
+		t.Fatalf("alice prefs = %v", pa.Prefs)
 	}
-	if pb.Prefs.DigestFreq != notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF {
-		t.Fatalf("bob inherited alice's digest: %v", pb.Prefs.DigestFreq)
+	if !pb.Prefs.TypeEnabled["NOTIFICATION_TYPE_CHAT"] {
+		t.Fatalf("bob inherited alice's prefs: %v", pb.Prefs)
 	}
 }
 
@@ -266,7 +266,7 @@ func TestSubscribeAlertValidationIsInvalidArgument(t *testing.T) {
 		t.Fatal("a rejected call stored a row")
 	}
 	p, err := e.h.GetNotificationPrefs(ctx, &notificationv1.GetNotificationPrefsRequest{})
-	if err != nil || p.Prefs.DigestFreq != notificationv1.DigestFrequency_DIGEST_FREQUENCY_OFF {
+	if err != nil || len(p.Prefs.TypeEnabled) != 6 {
 		t.Fatalf("defaults after rejection: %v %v", p, err)
 	}
 }
