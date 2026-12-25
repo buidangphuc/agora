@@ -13,7 +13,7 @@ import (
 const (
 	resetMailTTL       = 15 * time.Minute
 	resetQueueSize     = 1000
-	maxResetUsername   = 256
+	maxResetIdentifier = 256
 	resetAttempts      = 8
 	resetRetryDelay    = 100 * time.Millisecond
 	resetAttemptBudget = 5 * time.Second
@@ -29,11 +29,11 @@ var (
 )
 
 type ResetMailRepository interface {
-	CreateResetMail(ctx context.Context, username string, mail store.NewAccountMail, limit store.MailCap) error
+	CreateResetMail(ctx context.Context, login store.LoginID, mail store.NewAccountMail, limit store.MailCap) error
 }
 
 type resetRequest struct {
-	username  string
+	login     store.LoginID
 	requestID string
 }
 
@@ -62,19 +62,16 @@ func (p *PasswordResets) WithRetryDelay(d time.Duration) *PasswordResets {
 	return p
 }
 
-func (p *PasswordResets) Request(ctx context.Context, username string) error {
+func (p *PasswordResets) Request(ctx context.Context, identifier string) error {
 	if p == nil {
 		return errPasswordResetsNotWired
 	}
-	if len(username) > maxResetUsername || strings.ContainsRune(username, 0) {
+	if len(identifier) > maxResetIdentifier || strings.ContainsRune(identifier, 0) || strings.TrimSpace(identifier) == "" {
 		return ErrInvalidInput
 	}
-	username = strings.TrimSpace(username)
-	if username == "" {
-		return ErrInvalidInput
-	}
+	login, _ := ParseLoginID(identifier)
 	select {
-	case p.queue <- resetRequest{username: username, requestID: requestIDFromCtx(ctx)}:
+	case p.queue <- resetRequest{login: login, requestID: requestIDFromCtx(ctx)}:
 		return nil
 	default:
 		return ErrTooManyResets
@@ -131,7 +128,7 @@ func (p *PasswordResets) handle(ctx context.Context, r resetRequest) bool {
 func (p *PasswordResets) send(ctx context.Context, r resetRequest) error {
 	ctx, cancel := context.WithTimeout(ctx, resetAttemptBudget)
 	defer cancel()
-	err := p.mails.CreateResetMail(ctx, r.username, newAccountMail(p.now(), resetMailTTL, r.requestID), resetMailCap)
+	err := p.mails.CreateResetMail(ctx, r.login, newAccountMail(p.now(), resetMailTTL, r.requestID), resetMailCap)
 	if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrMailCapReached) {
 		return nil
 	}

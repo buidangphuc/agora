@@ -34,39 +34,39 @@ func TestAuthService(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("Register success", func(t *testing.T) {
-		res, err := svc.Register(ctx, "testuser", "password123", "buyer")
+		res, err := svc.Register(ctx, storetest.Phone("testuser"), "password123", "buyer")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if res.Username != "testuser" {
-			t.Errorf("expected testuser, got %s", res.Username)
+		if res.UserID == "" {
+			t.Error("no user id")
 		}
 		if res.Token == "" {
 			t.Errorf("expected non-empty token")
 		}
 	})
 
-	t.Run("Register duplicate username fails", func(t *testing.T) {
-		_, err := svc.Register(ctx, "testuser", "password123", "buyer")
+	t.Run("Register duplicate phone number fails", func(t *testing.T) {
+		_, err := svc.Register(ctx, storetest.Phone("testuser"), "password123", "buyer")
 		if err == nil {
-			t.Errorf("expected duplicate username error")
+			t.Errorf("expected duplicate phone number error")
 		}
 	})
 
 	t.Run("Register short password fails", func(t *testing.T) {
-		_, err := svc.Register(ctx, "newuser", "12", "buyer")
+		_, err := svc.Register(ctx, storetest.Phone("newuser"), "12", "buyer")
 		if err == nil {
 			t.Errorf("expected short password error")
 		}
 	})
 
 	t.Run("Login success", func(t *testing.T) {
-		res, err := svc.Login(ctx, "testuser", "password123")
+		res, err := svc.Login(ctx, storetest.Phone("testuser"), "password123")
 		if err != nil {
 			t.Fatalf("unexpected error logging in: %v", err)
 		}
-		if res.Username != "testuser" {
-			t.Errorf("expected testuser, got %s", res.Username)
+		if res.UserID == "" {
+			t.Error("no user id")
 		}
 		if res.Token == "" {
 			t.Errorf("expected non-empty token")
@@ -74,21 +74,21 @@ func TestAuthService(t *testing.T) {
 	})
 
 	t.Run("Login wrong password fails", func(t *testing.T) {
-		_, err := svc.Login(ctx, "testuser", "wrongpassword")
+		_, err := svc.Login(ctx, storetest.Phone("testuser"), "wrongpassword")
 		if err == nil {
 			t.Errorf("expected wrong password error")
 		}
 	})
 
 	t.Run("Login non-existent user fails", func(t *testing.T) {
-		_, err := svc.Login(ctx, "nonexistent", "password123")
+		_, err := svc.Login(ctx, storetest.Phone("nonexistent"), "password123")
 		if err == nil {
 			t.Errorf("expected not found error")
 		}
 	})
 
 	t.Run("ChangePassword success", func(t *testing.T) {
-		reg, err := svc.Register(ctx, "changepass_user", "oldpass123", "buyer")
+		reg, err := svc.Register(ctx, storetest.Phone("changepass_user"), "oldpass123", "buyer")
 		if err != nil {
 			t.Fatalf("unexpected register error: %v", err)
 		}
@@ -99,20 +99,20 @@ func TestAuthService(t *testing.T) {
 		}
 
 		// Old password fails
-		_, err = svc.Login(ctx, "changepass_user", "oldpass123")
+		_, err = svc.Login(ctx, storetest.Phone("changepass_user"), "oldpass123")
 		if err == nil {
 			t.Errorf("expected login with old password to fail")
 		}
 
 		// New password succeeds
-		_, err = svc.Login(ctx, "changepass_user", "newpass456")
+		_, err = svc.Login(ctx, storetest.Phone("changepass_user"), "newpass456")
 		if err != nil {
 			t.Fatalf("unexpected login with new password error: %v", err)
 		}
 	})
 
 	t.Run("ChangePassword wrong old password fails", func(t *testing.T) {
-		reg, err := svc.Register(ctx, "changepass_user2", "oldpass123", "buyer")
+		reg, err := svc.Register(ctx, storetest.Phone("changepass_user2"), "oldpass123", "buyer")
 		if err != nil {
 			t.Fatalf("unexpected register error: %v", err)
 		}
@@ -124,7 +124,7 @@ func TestAuthService(t *testing.T) {
 	})
 
 	t.Run("ChangePassword short new password fails", func(t *testing.T) {
-		reg, err := svc.Register(ctx, "changepass_user3", "oldpass123", "buyer")
+		reg, err := svc.Register(ctx, storetest.Phone("changepass_user3"), "oldpass123", "buyer")
 		if err != nil {
 			t.Fatalf("unexpected register error: %v", err)
 		}
@@ -143,7 +143,7 @@ func TestAuthService(t *testing.T) {
 	})
 
 	t.Run("ResetPassword success and prevents reuse", func(t *testing.T) {
-		registered, err := svc.Register(ctx, "reset_user2", "originalpass123", "buyer")
+		registered, err := svc.Register(ctx, storetest.Phone("reset_user2"), "originalpass123", "buyer")
 		if err != nil {
 			t.Fatalf("unexpected register error: %v", err)
 		}
@@ -156,13 +156,13 @@ func TestAuthService(t *testing.T) {
 		}
 
 		// Login with new password succeeds
-		_, err = svc.Login(ctx, "reset_user2", "brandnewpass789")
+		_, err = svc.Login(ctx, storetest.Phone("reset_user2"), "brandnewpass789")
 		if err != nil {
 			t.Fatalf("unexpected login with reset password error: %v", err)
 		}
 
 		// Login with old password fails
-		_, err = svc.Login(ctx, "reset_user2", "originalpass123")
+		_, err = svc.Login(ctx, storetest.Phone("reset_user2"), "originalpass123")
 		if err == nil {
 			t.Errorf("expected login with old password to fail")
 		}

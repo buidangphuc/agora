@@ -86,7 +86,7 @@ def register_user(role: str = "buyer", prefix: str = "ue") -> dict:
     username = fake.unique_username(prefix)
     password = get_settings().seed_password
     resp = call(
-        REGISTER, {"username": username, "password": password, "role": role, **legal.versions()}
+        REGISTER, {"phone": username, "password": password, "role": role, **legal.versions()}
     )
     assert resp.status_code == 200, f"Register({role}) failed: {resp.status_code} {resp.text}"
     user = {"username": username, "password": password, "role": role}
@@ -111,7 +111,7 @@ def login(user: dict, password: str | None = None) -> dict:
 
 
 def login_raw(username: str, password: str) -> httpx.Response:
-    return call(LOGIN, {"username": username, "password": password})
+    return call(LOGIN, {"identifier": username, "password": password})
 
 
 def _psql(sql: str) -> None:

@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"math"
 	"regexp"
@@ -32,7 +33,7 @@ var reasonCodeRE = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
 
 // UserLister is the read surface for admin listing.
 type UserLister interface {
-	ListUsers(ctx context.Context, query, status, cursor string, limit int) ([]store.User, string, error)
+	ListUsers(ctx context.Context, f store.UserFilter, cursor string, limit int) ([]store.User, string, error)
 }
 
 // AccountAdminHandler implements identityv1.AccountAdminServiceServer.
@@ -70,7 +71,8 @@ func toAdminUser(u store.User) *identityv1.AdminUser {
 	}
 	out := &identityv1.AdminUser{
 		Id:           u.ID,
-		Username:     u.Username,
+		DisplayName:  u.DisplayName,
+		LoginHint:    identity.LoginHint(u),
 		Roles:        u.Roles,
 		Status:       protoUserStatus(st),
 		StatusReason: u.StatusReason,
@@ -107,7 +109,8 @@ func (h *AccountAdminHandler) ListUsers(ctx context.Context, req *identityv1.Lis
 	if len(req.GetQuery()) > maxQueryBytes {
 		return nil, status.Error(codes.InvalidArgument, "query too long")
 	}
-	users, next, err := h.users.ListUsers(ctx, req.GetQuery(), repoStatus(req.GetStatus()),
+	login, _ := identity.ParseLoginID(req.GetQuery())
+	users, next, err := h.users.ListUsers(ctx, store.UserFilter{Query: req.GetQuery(), Login: login, Status: repoStatus(req.GetStatus())},
 		req.GetPage().GetCursor(), int(req.GetPage().GetPageSize()))
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)
@@ -150,7 +153,10 @@ func (h *AccountAdminHandler) CreateLabeler(ctx context.Context, req *identityv1
 	if err != nil {
 		return nil, err
 	}
-	id, otp, err := h.svc.CreateLabeler(ctx, p.ID, req.GetUsername())
+	id, otp, err := h.svc.CreateLabeler(ctx, p.ID, req.GetIdentifier())
+	if errors.Is(err, store.ErrConflict) {
+		return nil, status.Error(codes.AlreadyExists, "account already exists")
+	}
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}

@@ -30,7 +30,7 @@ def buyer_with_confirmed_email() -> dict:
 
 
 def request_reset(username: str) -> httpx.Response:
-    return ue.call(REQUEST_RESET, {"username": username})
+    return ue.call(REQUEST_RESET, {"identifier": username})
 
 
 def reset_password(token: str, new_password: str) -> httpx.Response:

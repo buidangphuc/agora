@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import base64
 import json
-import uuid
 
 import httpx
 from pytest_bdd import given, parsers, then, when
 
+from src.utils import data as fake
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -28,7 +28,7 @@ def _subject(token: str) -> str:
 
 def _register_seller(world: World) -> tuple[str, str]:
     """Register a fresh seller; returns (token, seller_id). Leaves the token active."""
-    username = f"e2e_seller_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     token = world.service_factory.auth.register(username, PASSWORD, role="seller")
     return token, _subject(token)
 

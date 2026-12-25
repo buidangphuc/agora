@@ -33,4 +33,4 @@ secrets:
   enabled: true      # DATABASE_URL, REFRESH_TOKEN_HMAC_SECRET + RS256 signing key from Vault (svc/identity + shared/jwt)
   jwtShared: true    # now the RS256 PRIVATE key + kid (JWT_PRIVATE_KEY, JWT_KID); identity-only
 networkPolicy:
-  allowFrom: [gateway, order, notification, eval]
+  allowFrom: [gateway, order, notification, engagement, chat, eval]

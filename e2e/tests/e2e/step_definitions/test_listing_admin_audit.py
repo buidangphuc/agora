@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import base64
 import json
-import uuid
 
 import httpx
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from config.settings import get_settings
+from src.utils import data as fake
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support.world import World
 
@@ -56,7 +56,7 @@ def _update(token: str, listing_id: str, **changes) -> httpx.Response:
 
 
 def _register_seller(world: World) -> str:
-    username = f"e2e_seller_{uuid.uuid4().hex[:10]}"
+    username = fake.unique_username()
     return world.service_factory.auth.register(username, PASSWORD, role="seller")
 
 

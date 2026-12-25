@@ -25,7 +25,8 @@ const SUCCESS = (n: number) =>
   `Đã cập nhật trạng thái; đã đăng xuất ${n} phiên.`;
 const USER_VIEW = {
   id: "u-1",
-  username: "buyer1",
+  displayName: "buyer1",
+  loginHint: "",
   roles: ["buyer"],
   status: "active" as const,
   statusReason: "",

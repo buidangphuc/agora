@@ -32,7 +32,7 @@ func handoffPG(t *testing.T) (*pgxpool.Pool, *store.PostgresHandoffRepository) {
 	pool := latestPool(t)
 	ctx := context.Background()
 	for _, q := range []string{
-		`INSERT INTO users (id, username, password_hash) VALUES ('u-ho1','u-ho1','x'), ('u-ho2','u-ho2','x')`,
+		`INSERT INTO users (id, phone, password_hash) VALUES ('u-ho1','u-ho1','x'), ('u-ho2','u-ho2','x')`,
 		`INSERT INTO sessions (id, user_id) VALUES ('sid-1','u-ho1')`,
 	} {
 		if _, err := pool.Exec(ctx, q); err != nil {

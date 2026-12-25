@@ -42,7 +42,7 @@ func statusPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := latestPool(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ('u-st1','u-st1','x'), ('u-st2','u-st2','x')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash) VALUES ('u-st1','u-st1','x'), ('u-st2','u-st2','x')`); err != nil {
 		t.Fatalf("seed users: %v", err)
 	}
 	return pool
@@ -111,7 +111,7 @@ func TestUserStatusCheckConstraint(t *testing.T) {
 	}
 	_, err := pool.Exec(ctx, `UPDATE users SET status='frozen' WHERE id='u-st1'`)
 	assertCheck("update frozen", err)
-	_, err = pool.Exec(ctx, `INSERT INTO users (id, username, password_hash, status) VALUES ('u-st3','u-st3','x','frozen')`)
+	_, err = pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash, status) VALUES ('u-st3','u-st3','x','frozen')`)
 	assertCheck("insert frozen", err)
 
 	var status string

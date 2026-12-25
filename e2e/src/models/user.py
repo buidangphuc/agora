@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 @dataclass
 class User:
-    username: str
+    username: str  # the login: a phone number or a confirmed email address
     password: str
     role: str  # "buyer" | "seller" | "admin"
     token: str | None = None  # JWT captured after API login

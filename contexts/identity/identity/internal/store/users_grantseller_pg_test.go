@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"errors"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"slices"
 	"sync"
 	"testing"
@@ -34,7 +35,7 @@ func (e grantEnv) seed(t *testing.T, id string, roles ...string) {
 	if roles == nil {
 		roles = []string{"buyer"}
 	}
-	if _, err := e.users.Create(context.Background(), store.User{ID: id, Username: id, PasswordHash: "x", Roles: roles}); err != nil {
+	if _, err := e.users.Create(context.Background(), store.User{ID: id, Phone: storetest.Phone(id), PasswordHash: "x", Roles: roles}); err != nil {
 		t.Fatalf("seed %s: %v", id, err)
 	}
 }
