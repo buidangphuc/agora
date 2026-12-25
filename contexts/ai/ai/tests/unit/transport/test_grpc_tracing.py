@@ -2,6 +2,7 @@
 
 import sys
 
+import grpc
 import pytest
 
 pytest.importorskip("opentelemetry.sdk")
@@ -12,7 +13,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
-from opentelemetry.trace import SpanKind
+from opentelemetry.trace import SpanKind, StatusCode
 
 from app.bootstrap.grpc import rpc_span_starter
 from app.transport.grpc.interceptors.tracing import TracingInterceptor
@@ -60,3 +61,36 @@ def test_without_an_endpoint_no_telemetry_module_is_loaded(
     monkeypatch.setitem(sys.modules, "app.core.telemetry_otel", None)
 
     assert rpc_span_starter(build_test_settings()) is None
+
+
+@pytest.mark.parametrize(
+    ("code", "status"),
+    [
+        (grpc.StatusCode.INTERNAL, StatusCode.ERROR),
+        (grpc.StatusCode.NOT_FOUND, StatusCode.UNSET),
+    ],
+)
+async def test_only_a_server_error_marks_the_span(
+    spans: InMemorySpanExporter, code: grpc.StatusCode, status: StatusCode
+):
+    async def fail(request: bytes, context: grpc.aio.ServicerContext) -> bytes:
+        await context.abort(code, "secret detail")
+
+    starter = rpc_span_starter(
+        build_test_settings(OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:1")
+    )
+    server = grpc.aio.server(interceptors=(TracingInterceptor(starter),))
+    handler = grpc.unary_unary_rpc_method_handler(fail)
+    server.add_generic_rpc_handlers(
+        (grpc.method_handlers_generic_handler("t.Svc", {"Fail": handler}),)
+    )
+    port = server.add_insecure_port("127.0.0.1:0")
+    await server.start()
+    async with grpc.aio.insecure_channel(f"127.0.0.1:{port}") as channel:
+        with pytest.raises(grpc.aio.AioRpcError):
+            await channel.unary_unary("/t.Svc/Fail")(b"")
+    await server.stop(None)
+
+    (span,) = spans.get_finished_spans()
+    assert span.status.status_code is status
+    assert "secret detail" not in span.to_json()

@@ -55,6 +55,9 @@ OTEL_ENABLED=true docker compose --profile observability up -d   # plus Grafana,
 docker compose --profile jobs run --rm recsys
 ```
 
+The spans and metrics of `ai` are off on their own. To see `gateway` and `ai` in one Jaeger trace, also set
+`AI_OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318` (OTLP over HTTP, not 4317).
+
 Infra only, from the repository root:
 
 ```bash

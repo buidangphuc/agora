@@ -178,7 +178,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	// The cockpit handler is admin-gated; it queries Prometheus (fixed PromQL),
 	// the analytics service (admin RPCs) and Jaeger (fixed query) server-side and shapes
 	// the results — it never exposes raw upstream payloads to the browser.
-	mux.Handle("/api/events/live", e.edgeHTTP(NewSSEHandler(e, GlobalBroker, clients.Chat, logger), "/api/events/live", e.limiter, logger))
+	mux.Handle(liveEventsRoute, e.edgeHTTP(NewSSEHandler(e, GlobalBroker, clients.Chat, logger), liveEventsRoute, e.limiter, logger))
 	mux.Handle("/api/admin/metrics", e.edgeHTTP(NewCockpitHandler(e, cockpit, clients.AnalyticsQuery), "/api/admin/metrics", e.limiter, logger))
 
 	return mux

@@ -554,8 +554,8 @@ services:
       additional_contexts:
         contract: ./contracts
       args:
-        # ai: LangChain and Langfuse. kafka: aiokafka (+ snappy) for the user-erasure consumer.
-        UV_EXTRAS: "ai kafka"
+        # ai: LangChain and Langfuse. kafka: aiokafka (+ snappy) for the user-erasure consumer. otel: spans and metrics.
+        UV_EXTRAS: "ai kafka otel"
     image: agora-ai:local
     restart: on-failure:5
     depends_on:
@@ -586,6 +586,9 @@ services:
       # Promoted/explored tags always survive restarts (tag-taxonomy-persistence): Redis DB 5, tagtax:v1:*.
       # The gRPC rate limit, the per-principal HTTP rate limit and the chat quota are always on, in this Redis.
       - CHAT_BACKEND=mock
+      # Empty turns telemetry off. The exporter speaks OTLP over HTTP: http://otel-collector:4318, not 4317.
+      - OTEL_SERVICE_NAME=ai
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${AI_OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # Recommendations (serve-recommendations-teamai) — reuses GRPC_PORT, no new
       # port. Served from what the recsys job (below, profile "jobs")
       # writes to Qdrant + Redis; until it has run, Recommend answers empty and the
