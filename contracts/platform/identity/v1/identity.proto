@@ -571,6 +571,39 @@ service AccountAdminService {
   // identifier is a phone number or an email address, which is stored as
   // confirmed; ALREADY_EXISTS when it has an account.
   rpc CreateLabeler(CreateLabelerRequest) returns (CreateLabelerResponse);
+  // GetAccountStats is admin-only (scope admin; PERMISSION_DENIED otherwise,
+  // UNAUTHENTICATED without a principal). It counts accounts and returns no
+  // personal data. Accounts with the role admin or labeler never count.
+  // INVALID_ARGUMENT for weeks below 0 or above 26. It is a read and not audited.
+  rpc GetAccountStats(GetAccountStatsRequest) returns (GetAccountStatsResponse);
+}
+
+message GetAccountStatsRequest {
+  // Any instant of the first week. Unset: the span ends with the current week.
+  google.protobuf.Timestamp from = 1;
+  // 1 to 26; 0 means 12.
+  int32 weeks = 2;
+}
+
+message AccountWeek {
+  // ISO date of the Monday; the week starts at 00:00 in Vietnam.
+  string week = 1;
+  // Accounts created in the week, erased ones included.
+  int64 new_accounts = 2;
+}
+
+// PersonalisationAnswers counts accounts that are not erased by their latest
+// PERSONALIZATION consent record.
+message PersonalisationAnswers {
+  int64 accepted = 1;
+  int64 refused = 2;
+  int64 no_answer = 3;
+}
+
+message GetAccountStatsResponse {
+  // One row per week in order, also for a week without accounts.
+  repeated AccountWeek weeks = 1;
+  PersonalisationAnswers personalisation = 2;
 }
 
 message CreateLabelerRequest {

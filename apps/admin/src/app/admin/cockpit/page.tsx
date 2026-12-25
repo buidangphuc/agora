@@ -74,6 +74,7 @@ export default async function CockpitPage(props?: {
     insights.retention,
     insights.experiment,
     insights.aiSurfaces,
+    insights.accounts,
   ];
   if (reports.some((r) => r.status === "unauthenticated")) {
     redirectGuestToLogin("/admin/cockpit");

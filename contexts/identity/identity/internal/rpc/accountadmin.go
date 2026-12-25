@@ -34,6 +34,7 @@ var reasonCodeRE = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
 // UserLister is the read surface for admin listing.
 type UserLister interface {
 	ListUsers(ctx context.Context, f store.UserFilter, cursor string, limit int) ([]store.User, string, error)
+	AccountStats(ctx context.Context, from time.Time, weeks int) (store.AccountStats, error)
 }
 
 // AccountAdminHandler implements identityv1.AccountAdminServiceServer.

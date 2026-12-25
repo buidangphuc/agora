@@ -19,6 +19,17 @@ type InMemoryUserRepository struct {
 	throttle map[string]store.LoginThrottle
 
 	sessions *InMemorySessionRepository
+
+	Stats      store.AccountStats
+	StatsFrom  time.Time
+	StatsWeeks int
+}
+
+func (r *InMemoryUserRepository) AccountStats(_ context.Context, from time.Time, weeks int) (store.AccountStats, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.StatsFrom, r.StatsWeeks = from, weeks
+	return r.Stats, nil
 }
 
 // AttachSessions links this twin with a session twin (shared sessions, outbox and
