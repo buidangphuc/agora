@@ -4,12 +4,12 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-25.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. N-25 is taken by package K16. The next free one is N-35.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
 
-Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19, which have no design yet.
+Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19 and N-26 to N-34, which have no design yet.
 
 | Id | Point | Owner | Trigger |
 |---|---|---|---|
@@ -25,6 +25,15 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-17 | Show which searches return nothing, and how often. The search report counts only searches that showed a result. | Owner | Real buyers search every day. |
 | N-18 | Measure how fast the pages load and respond for real visitors (LCP, INP, CLS). | Owner | The owner plans a public launch. |
 | N-19 | Delete old carts and uploaded images that no listing uses. Nothing removes them today. | Owner | The tables or the bucket grow noticeably, or a retention period is set. |
+| N-26 | Events of an erased user that arrive late create data again in promotion, referral and recsys. Remember erased users by a keyed hash, as analytics and eval do, and decide how long. | Owner | The owner decides. |
+| N-27 | A variant price has no maximum; the listing price ends at 1,000,000,000,000. Proposed: the same maximum, and a limit for the quantity. | Owner | The owner decides. |
+| N-28 | When a user is erased, the favourite count of a listing and the helpful count of a review keep their part. Proposed: keep it and say so in the spec. | Owner | The owner decides. |
+| N-29 | The admin users page shows an erased account as active. Proposed: a label "Đã xóa" and no status form. | Owner | The owner decides. |
+| N-30 | eval cannot read the export of analytics: it wants a column `action` and an event `card_click` that nothing writes. Which event is a click on a card of the assistant? | Owner | The owner decides. |
+| N-31 | The recall of the two-tower model is measured with features that contain the held-out data (0.156 against 0.063 on synthetic data). Proposed: a split by time; old champions are then not comparable. | Owner | The owner decides. |
+| N-32 | The forecast uses a higher safety factor below a service level of 0.90 than at 0.90. Proposed: refuse such a level. | Owner | A caller sends a service level. |
+| N-33 | The assistant does not read a budget written as "1tr2", "1 triệu 200 nghìn" or "1.500k". | Owner | A real language model is to answer buyers. |
+| N-34 | RequestAccountDeletion checks the password before the lock, so a password replaced at that moment can still schedule the deletion. The owner can cancel it within 48 hours. | Owner | The next change of account deletion. |
 
 ## Questions for the DPO and legal
 

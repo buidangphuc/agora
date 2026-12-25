@@ -29,6 +29,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | V2 | Property tests for money and stock | M | high | 5 | N-21 |
 | C8 | One Vietnamese document with all questions for the DPO and legal | M | high | 7 | - |
 | V3 | Accessibility scan of the real main pages | M | medium | 8 | N-22 |
+| V5 | Small leftovers of the test rework | M | medium | 8 | - |
 | K1 | Checkout shows only the payment methods the payment service can serve | S | medium | 8 | X-35 |
 | C1 | The staging gateway starts with its own secret and runs one canary | S | low | 9 | N-06 |
 | C9 | A backup can be restored, and the restore is timed | M | medium | 9 | N-12 |
