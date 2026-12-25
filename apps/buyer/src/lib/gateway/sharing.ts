@@ -13,6 +13,7 @@ import { createPromiseClient } from "@connectrpc/connect";
 
 import { SharingService } from "@fe-platform/contract/platform/sharing/v1/sharing_connect";
 
+import type { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
@@ -22,7 +23,7 @@ function sharing() {
 }
 
 export interface ViewShareLink {
-  targetType: string;
+  target: ShareTargetType;
   targetId: string;
   utm: Record<string, string>;
   ogTitle: string;
@@ -31,14 +32,14 @@ export interface ViewShareLink {
   clickCount: number;
 }
 
-/** Create a short link pointing at a target (listing, storefront, etc.). */
+/** Create a short link pointing at a target. */
 export async function createShareLink(
-  targetType: string,
+  target: ShareTargetType,
   targetId: string,
   utm?: Record<string, string>,
 ): Promise<string> {
   const res = await sharing().createShareLink({
-    targetType,
+    targetKind: target,
     targetId,
     utm: utm ?? {},
   });
@@ -52,7 +53,7 @@ export async function resolveShareLink(
   try {
     const res = await sharing().resolveShareLink({ shortCode });
     return {
-      targetType: res.targetType,
+      target: res.targetKind,
       targetId: res.targetId,
       utm: res.utm ?? {},
       ogTitle: res.ogMeta?.title ?? "",

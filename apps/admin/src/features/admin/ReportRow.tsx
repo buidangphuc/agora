@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
+import { moderationReasonText } from "@fe-platform/contract/views/moderation";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 
@@ -11,14 +12,6 @@ import { ModerateDialog } from "./ModerateDialog";
 import type { ReportItem } from "./ReportsView";
 import { reviewsHref } from "./domain/reviewParams";
 
-const REASON_LABEL: Record<string, string> = {
-  prohibited_item: "Hàng cấm",
-  counterfeit: "Hàng giả",
-  scam: "Lừa đảo",
-  misleading: "Thông tin gây hiểu lầm",
-  inappropriate: "Nội dung không phù hợp",
-  other: "Khác",
-};
 const STATUS_LABEL: Record<ReportItem["status"], string> = {
   open: "Đang mở",
   actioned: "Đã xử lý",
@@ -34,9 +27,7 @@ export function ReportRow({ report }: { report: ReportItem }) {
   return (
     <tr className="align-top">
       <td className="p-2">{report.listingId}</td>
-      <td className="p-2">
-        {REASON_LABEL[report.reasonCode] ?? report.reasonCode}
-      </td>
+      <td className="p-2">{moderationReasonText(report.reason)}</td>
       <td className="p-2">{report.note}</td>
       <td className="p-2">{report.reporterId}</td>
       <td className="p-2">{formatVnSeconds(report.createdAt)}</td>

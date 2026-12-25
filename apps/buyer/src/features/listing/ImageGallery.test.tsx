@@ -113,6 +113,7 @@ describe("ImageGallery", () => {
           price: 0,
           stock: 5,
           imageUrl: "",
+          options: [],
         },
         {
           id: "b",
@@ -122,6 +123,7 @@ describe("ImageGallery", () => {
           price: 0,
           stock: 5,
           imageUrl: IMAGES[2],
+          options: [],
         },
       ],
     };

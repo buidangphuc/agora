@@ -90,10 +90,11 @@ func TestTrustContract_ReportMessagesHaveFixedNumbers(t *testing.T) {
 		"id": "1 string", "target_type": "2 enum:platform.engagement.v1.ReportTargetType", "target_id": "3 string",
 		"reason_code": "4 string", "note": "5 string", "reporter_id": "6 string", "status": "7 " + rptStatus,
 		"created_at": "8 " + engTS, "resolved_at": "9 " + engTS, "resolution_note": "10 string",
+		"reason": "11 enum:platform.listing.v1.ModerationReason",
 	})
 	tcShape(t, fd, "CreateReportRequest", map[string]string{
 		"target_type": "1 enum:platform.engagement.v1.ReportTargetType", "target_id": "2 string",
-		"reason_code": "3 string", "note": "4 string",
+		"reason_code": "3 string", "note": "4 string", "reason": "5 enum:platform.listing.v1.ModerationReason",
 	})
 	tcShape(t, fd, "CreateReportResponse", map[string]string{"report": "1 message:platform.engagement.v1.Report"})
 	tcShape(t, fd, "ListReportsRequest", map[string]string{"status": "1 " + rptStatus, "target_id": "2 string", "page": "3 " + engPageReq})
@@ -110,14 +111,14 @@ func TestTrustContract_ReportRoundTrips(t *testing.T) {
 	rep := tcMsg(t, fd, "Report")
 	note := strings.Repeat("r", 500)
 	m := tcNew(t, rep, "id", "r-1", "target_type", 1, "target_id", "3f2b8c1e-0000-4000-8000-000000000001",
-		"reason_code", "scam", "note", note, "reporter_id", "u-1", "status", 2,
+		"reason", 3, "note", note, "reporter_id", "u-1", "status", 2,
 		"created_at", tcTS(tcFld(t, rep, "created_at"), 1760000000), "resolved_at", tcTS(tcFld(t, rep, "resolved_at"), 1760000900))
 	got := tcRoundEqual(t, m)
 	if got.Get(tcFld(t, rep, "note")).String() != note || got.Get(tcFld(t, rep, "status")).Enum() != 2 {
 		t.Errorf("note or status changed in round trip")
 	}
 	req := tcMsg(t, fd, "CreateReportRequest")
-	gotReq := tcRoundEqual(t, tcNew(t, req, "target_type", 1, "target_id", "x", "reason_code", "other"))
+	gotReq := tcRoundEqual(t, tcNew(t, req, "target_type", 1, "target_id", "x", "reason", 8))
 	if gotReq.Get(tcFld(t, req, "note")).String() != "" {
 		t.Errorf("empty note not preserved")
 	}
@@ -128,7 +129,7 @@ func TestTrustContract_CreateReportRulesAreDocumented(t *testing.T) {
 	fd, _ := tcFile(t, engProto)
 	c := tcRPCComment(t, fd, "EngagementService", "CreateReport")
 	tcCheck(t, "CreateReport", c, "UNAUTHENTICATED", "anonymous", "INVALID_ARGUMENT", "target type UNSPECIFIED",
-		"not a UUID", "prohibited_item | counterfeit | scam | misleading | inappropriate | other", "note over 500",
+		"not a UUID", "PROHIBITED_ITEM, COUNTERFEIT, SCAM, MISLEADING, INAPPROPRIATE or OTHER", "note over 500",
 		"FAILED_PRECONDITION", "caller owns the listing", "RESOURCE_EXHAUSTED", "20 OPEN reports",
 		"idempotent per (reporter, target) while OPEN", "returns the existing report", "not checked for existence")
 }

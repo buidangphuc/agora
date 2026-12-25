@@ -36,4 +36,4 @@ Feature: Admin KYC verification queue in the browser (admin-kyc-queue)
     And the submission of seller "A" is no longer listed as pending
     And the gateway lists the submission of seller "A" as rejected with reason code "document_unreadable"
     When the visitor opens the KYC tab with status "REJECTED"
-    Then the row of seller "A" shows "Đã từ chối" and "document_unreadable"
+    Then the row of seller "A" shows "Đã từ chối" and "Giấy tờ không đọc được"

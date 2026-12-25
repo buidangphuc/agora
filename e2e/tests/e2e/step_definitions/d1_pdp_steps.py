@@ -14,7 +14,7 @@ from playwright.sync_api import Locator, expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.api.services import AuthService, ListingService
+from src.api.services import AuthService, ListingService, variant_options
 from src.constants import PageName, timeouts
 from src.core.base_page import goto_streamed
 from src.models import Listing, User
@@ -30,9 +30,9 @@ from tests.e2e.support.world import World
 SETTINGS = get_settings()
 BASE = SETTINGS.base_url.rstrip("/")
 _VARIANTS = [
-    {"name": "128GB", "sku": "SKU-A", "price": 100_000, "stock": 10},
-    {"name": "256GB", "sku": "SKU-B", "price": 150_000, "stock": 3},
-    {"name": "512GB", "sku": "SKU-C", "price": 200_000, "stock": 0},
+    {"options": variant_options(other_size="128GB"), "sku": "SKU-A", "price": 100_000, "stock": 10},
+    {"options": variant_options(other_size="256GB"), "sku": "SKU-B", "price": 150_000, "stock": 3},
+    {"options": variant_options(other_size="512GB"), "sku": "SKU-C", "price": 200_000, "stock": 0},
 ]
 
 

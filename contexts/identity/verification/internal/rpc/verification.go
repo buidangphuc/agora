@@ -19,6 +19,7 @@ import (
 	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
@@ -44,7 +45,7 @@ func NewHandler(svc *verification.VerificationService, audit auditx.Writer, logg
 	}
 	errs, err := grpcx.NewErrorTable(
 		grpcx.Rule{Target: verification.ErrEmptyUser, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: verification.ErrEmptyDocType, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: verification.ErrInvalidDocType, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrEmptyDocRef, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrEmptyID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: verification.ErrInvalidReview, Code: codes.InvalidArgument},
@@ -102,7 +103,7 @@ func (h *Handler) SubmitKyc(ctx context.Context, req *verificationv1.SubmitKycRe
 		return nil, err
 	}
 	refs := append([]string{req.GetDocRef()}, req.GetAdditionalDocRefs()...)
-	sub, err := h.svc.SubmitDocuments(ctx, p.ID, req.GetDocType(), refs)
+	sub, err := h.svc.SubmitDocuments(ctx, p.ID, enumtext.Of(req.GetDocumentType()), refs)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -138,7 +139,7 @@ func (h *Handler) GetVerificationStatus(ctx context.Context, req *verificationv1
 	}
 	resp := &verificationv1.GetVerificationStatusResponse{Status: toProtoStatus(sub.Status), Badge: sub.Status == store.StatusVerified}
 	if showReason && sub.Status == store.StatusRejected {
-		resp.RejectReasonCode = sub.ReasonCode
+		resp.RejectReason, _ = enumtext.Parse[verificationv1.KycRejectReason](sub.ReasonCode)
 	}
 	return resp, nil
 }
@@ -183,10 +184,12 @@ func (h *Handler) ListKycSubmissions(ctx context.Context, req *verificationv1.Li
 	}
 	out := make([]*verificationv1.KycSubmission, 0, len(page.Submissions))
 	for _, s := range page.Submissions {
+		docType, _ := enumtext.Parse[verificationv1.KycDocumentType](s.DocType)
+		reason, _ := enumtext.Parse[verificationv1.KycRejectReason](s.ReasonCode)
 		m := &verificationv1.KycSubmission{
-			Id: s.ID, UserId: s.UserID, DocType: s.DocType, Status: toProtoStatus(s.Status),
+			Id: s.ID, UserId: s.UserID, DocumentType: docType, Status: toProtoStatus(s.Status),
 			DocumentCount: int32(s.DocumentCount), //nolint:gosec // bounded by per-submission document cap
-			ReasonCode:    s.ReasonCode, CreatedAt: timestamppb.New(s.CreatedAt),
+			RejectReason:  reason, CreatedAt: timestamppb.New(s.CreatedAt),
 		}
 		if s.ReviewedAt != nil {
 			m.ReviewedAt = timestamppb.New(*s.ReviewedAt)
@@ -265,7 +268,7 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	if sub.Status != store.StatusPending {
 		return nil, h.fail(ctx, store.ErrAlreadyReviewed)
 	}
-	if err := verification.ValidateReason(decision, req.GetReasonCode()); err != nil {
+	if err := verification.ValidateReason(decision, req.GetRejectReason()); err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	if decision == "approve" {
@@ -278,12 +281,12 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 		Action:     auditx.ActionKycReview,
 		TargetType: auditx.TargetKycSubmission,
 		TargetID:   sub.ID,
-		Metadata:   map[string]string{"user_id": sub.UserID, "decision": decision, "reason_code": req.GetReasonCode()},
+		Metadata:   map[string]string{"user_id": sub.UserID, "decision": decision, "reason_code": enumtext.Of(req.GetRejectReason())},
 	}
 	var st store.Status
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var rerr error
-		st, rerr = h.svc.ReviewWithReason(ctx, req.GetId(), decision, req.GetReasonCode())
+		st, rerr = h.svc.ReviewWithReason(ctx, req.GetId(), decision, req.GetRejectReason())
 		return rerr
 	})
 	if err != nil {

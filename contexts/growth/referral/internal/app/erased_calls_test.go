@@ -58,7 +58,7 @@ func TestCallsWithTheTokenOfAnErasedUserAreNotFoundAndStoreNothing(t *testing.T)
 			return err
 		},
 		"CreateShareLink": func(ctx context.Context) error {
-			_, err := sharing.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"})
+			_, err := sharing.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l1"})
 			return err
 		},
 	}

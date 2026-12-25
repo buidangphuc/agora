@@ -750,6 +750,58 @@ features:
         - "apps/admin/src/features/eval/LabelTask.test.tsx::replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.typed-report-reasons-can-be-given
+    title: "Typed values: A moderator can give the reason of a report"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A moderator can give the reason of a report (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the shared lists of report reasons and decision reasons are compared"
+      - "Then every report reason is a decision reason, scam included, and only the reason of the server is missing from the decisions"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::lets a moderator give every reason a report can have"
+        - "packages/web/contract/src/views/typed-sets.test.ts::keeps only the reason of the server out of the moderation choices"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-labels-cover-the-enums
+    title: "Typed values: Every value has its own label"
+    persona: admin
+    priority: P2
+    summary: "Typed values: Every value has its own label (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the shared label functions receive every named value of their enum"
+      - "Then each has its own Vietnamese text"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::has its own Vietnamese text for every value of the contract"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-unknown-value-shows-no-code
+    title: "Typed values: An unknown value shows no code"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown value shows no code (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When a label function receives a number that this build does not know"
+      - "Then it answers the generic text and not the number"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::shows a value that this build does not know as unknown"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-audit-viewer.a-name-outside-the-catalogue-is-refused
     title: "A name outside the catalogue is refused"
     persona: admin
@@ -4385,7 +4437,7 @@ features:
       exercised: [verification.v1.ListKycSubmissions, verification.v1.GetKycDocumentUrl, verification.v1.ReviewKyc]
     acceptance:
       - "When an admin clicks \"Từ chối\", picks \"Giấy tờ không đọc được\" and confirms"
-      - "Then `ReviewKyc` is called with decision `reject` and `reason_code` `document_unreadable`, a toast \"Đã từ chối hồ sơ xác minh.\" shows, and the `REJECTED` filter lists the row with that reason code"
+      - "Then `ReviewKyc` is called with decision `reject` and `reject_reason` `DOCUMENT_UNREADABLE`, a toast \"Đã từ chối hồ sơ xác minh.\" shows, and the `REJECTED` filter lists the row with \"Giấy tờ không đọc được\""
     tags: [admin, kyc_queue]
     status: automated
     covered_by: "admin/kyc_queue.feature::KYC queue: Reject with a reason code"

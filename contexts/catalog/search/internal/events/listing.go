@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"google.golang.org/protobuf/proto"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
@@ -77,6 +79,7 @@ func (p *listingProjector) listingChanged(ctx context.Context, env *eventsv1.Eve
 		return p.idx.Delete(ctx, l.GetId(), version)
 	}
 	doc := toDoc(l, version)
+	doc.SKUs = skuDocs(ctx, l)
 	classifyDoc(ctx, p.classifier, l, &doc)
 	// D7: the creation time is the CREATED envelope's occurred_at; the
 	// index keeps the earliest, so UPDATED events never touch it.
@@ -229,7 +232,7 @@ func classifyFields(ctx context.Context, c taxonomy.Classifier, base *listingv1.
 	fields["tags_pending"] = false
 }
 
-// classifyDoc fills the doc's SPU tags and nested SKUs from the classifier; on
+// classifyDoc adds the classifier's tags to the doc and its nested SKUs; on
 // error it only sets TagsPending so the write guard keeps the stored tags.
 func classifyDoc(ctx context.Context, c taxonomy.Classifier, l *listingv1.Listing, doc *index.ListingDoc) {
 	if c == nil {
@@ -249,8 +252,40 @@ func classifyDoc(ctx context.Context, c taxonomy.Classifier, l *listingv1.Listin
 	}
 	doc.FacetTags = res.FacetTags
 	doc.TagLabels = res.TagLabels
-	doc.SKUs = res.SKUs
 	doc.SKULabels = res.SKULabels
+	for i := range doc.SKUs {
+		s := &doc.SKUs[i]
+		s.Attrs = append(s.Attrs, res.VariantTags[s.VariantID]...)
+		slices.Sort(s.Attrs)
+	}
+}
+
+func skuDocs(ctx context.Context, l *listingv1.Listing) []index.SkuDoc {
+	var out []index.SkuDoc
+	for _, v := range l.GetVariants() {
+		out = append(out, index.SkuDoc{
+			VariantID: v.GetId(), SkuCode: v.GetSku(), Name: v.GetName(), Price: v.GetPrice(),
+			Stock: v.GetStock(), InStock: v.GetStock() > 0, Attrs: optionAttrs(ctx, l.GetId(), v),
+		})
+	}
+	return out
+}
+
+func optionAttrs(ctx context.Context, listingID string, v *listingv1.Variant) []string {
+	attrs := []string{}
+	for _, o := range v.GetOptions() {
+		if _, listed := o.GetChoice().(*listingv1.VariantOption_Value); !listed {
+			continue
+		}
+		group := variantoptions.GroupID(o.GetGroup())
+		if _, known := variantoptions.List().Label(group, o.GetValue()); !known {
+			slog.WarnContext(ctx, "unknown variant option left out", "listing_id", listingID, "group", o.GetGroup().String(), "value", o.GetValue())
+			continue
+		}
+		attrs = append(attrs, index.AttrKey(group, o.GetValue()))
+	}
+	slices.Sort(attrs)
+	return attrs
 }
 
 func nonNil(s []string) []string {

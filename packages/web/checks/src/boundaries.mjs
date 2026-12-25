@@ -114,8 +114,10 @@ const CONTRACT_FORBIDDEN = [
   /^@fe-platform\//,
 ];
 
+const CONTRACT_DATA = /^(?:\.\.\/){4}contracts\/(?:[\w-]+\/)*[\w-]+\.json$/;
+
 function leavesContract(path, spec) {
-  if (!/^\.{1,2}(?:\/|$)/.test(spec)) return false;
+  if (!/^\.{1,2}(?:\/|$)/.test(spec) || CONTRACT_DATA.test(spec)) return false;
   const inside = path.slice(
     path.lastIndexOf("packages/web/contract/") +
       "packages/web/contract/".length,

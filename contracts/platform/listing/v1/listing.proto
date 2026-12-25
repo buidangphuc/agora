@@ -41,7 +41,7 @@ service ListingService {
   // PERMISSION_DENIED for non-owners. Stock changes only through the explicit
   // signed deltas stock_delta and variant_stock_deltas; Listing.stock and
   // Variant.stock on an existing row are ignored. Variants are matched by id
-  // (name, sku, price and image updated, stock untouched); a variant without an
+  // (options, sku, price and image updated, stock untouched); a variant without an
   // id is inserted with its initial stock; a variant id that is not the
   // listing's is INVALID_ARGUMENT; a variant absent from the request is removed
   // only when it has no active reservation (FAILED_PRECONDITION otherwise).
@@ -100,7 +100,8 @@ service ListingService {
   // session, PERMISSION_DENIED for non-admin callers). The listing.moderate
   // audit entry is written first; if the audit store is down the call fails
   // UNAVAILABLE with no change. INVALID_ARGUMENT for an empty listing_id, an
-  // UNSPECIFIED decision, a missing reason_code on REJECT or BAN, or a note over
+  // UNSPECIFIED decision, a missing reason on REJECT or BAN, a reason that is
+  // unknown or SELLER_ENFORCEMENT (set by the server only), or a note over
   // 500 characters. NOT_FOUND for an unknown listing. FAILED_PRECONDITION for a
   // disallowed transition: APPROVE from PENDING_REVIEW only; REJECT and BAN from
   // PENDING_REVIEW or PUBLISHED; nothing from DRAFT, HELD, REJECTED or BANNED.
@@ -119,13 +120,46 @@ enum ModerationDecision {
   MODERATION_DECISION_BAN = 3;
 }
 
+// The one list of reasons against a listing: moderation decisions, buyer reports
+// (platform.engagement.v1) and the AI screen (platform.ai.v1) use it.
+enum ModerationReason {
+  MODERATION_REASON_UNSPECIFIED = 0;
+  MODERATION_REASON_PROHIBITED_ITEM = 1;
+  MODERATION_REASON_COUNTERFEIT = 2;
+  MODERATION_REASON_SCAM = 3;
+  MODERATION_REASON_MISLEADING = 4;
+  MODERATION_REASON_INAPPROPRIATE = 5;
+  MODERATION_REASON_DUPLICATE = 6;
+  // Set by listing when the account of the seller is suspended or banned.
+  MODERATION_REASON_SELLER_ENFORCEMENT = 7;
+  MODERATION_REASON_OTHER = 8;
+}
+
+enum ScreenFlagSource {
+  SCREEN_FLAG_SOURCE_UNSPECIFIED = 0;
+  // A term of the keyword list; keyword is set.
+  SCREEN_FLAG_SOURCE_KEYWORD = 1;
+  // The AI screen; reason is set.
+  SCREEN_FLAG_SOURCE_AI = 2;
+  // The AI screen gave an answer that could not be read.
+  SCREEN_FLAG_SOURCE_AI_UNREADABLE = 3;
+}
+
+message ScreenFlag {
+  ScreenFlagSource source = 1;
+  ModerationReason reason = 2;
+  string keyword = 3;
+}
+
 message ModerateListingRequest {
   string listing_id = 1;
   ModerationDecision decision = 2;
-  // Required for REJECT and BAN.
-  string reason_code = 3;
+  // Never read: use reason.
+  string reason_code = 3 [deprecated = true];
   // Optional, at most 500 characters.
   string note = 4;
+  // Required for REJECT and BAN.
+  ModerationReason reason = 5;
 }
 
 message ModerateListingResponse {
@@ -147,17 +181,20 @@ message ListModerationQueueResponse {
 }
 
 // ModerationInfo is the admin/seller-visible moderation outcome of a listing.
-// It is server-owned: ignored on writes. reason_code is one of prohibited_item,
-// counterfeit, misleading, inappropriate, duplicate, seller_enforcement, other.
-// The note and screen_flags are for the owner and admin only; the
-// ListingChanged event carries ModerationInfo with no note and no screen_flags.
-// A decision takes reason_code and note from the moderation RPC; note is at
+// It is server-owned: ignored on writes.
+// The note is for the owner and admin only and flags are for admin only; the
+// ListingChanged event carries ModerationInfo with no note and no flags.
+// A decision takes reason and note from the moderation RPC; note is at
 // most 500 characters.
 message ModerationInfo {
-  string reason_code = 1;
+  // Never set: use reason.
+  string reason_code = 1 [deprecated = true];
   string note = 2;
-  repeated string screen_flags = 3;
+  // Never set: use flags.
+  repeated string screen_flags = 3 [deprecated = true];
   google.protobuf.Timestamp decided_at = 4;
+  ModerationReason reason = 5;
+  repeated ScreenFlag flags = 6;
 }
 
 // A seller-defined bundle of listings sold together at bundle_price.
@@ -254,10 +291,28 @@ message BatchGetStorefrontsResponse {
   repeated ShopSummary shops = 1;
 }
 
+enum VariantOptionGroup {
+  VARIANT_OPTION_GROUP_UNSPECIFIED = 0;
+  VARIANT_OPTION_GROUP_COLOR = 1;
+  VARIANT_OPTION_GROUP_SIZE = 2;
+}
+
+// One dimension of a variant: a value of contracts/variant-options/options.json
+// for the category of the listing, or a custom text of 1 to 50 characters.
+// Search filters use only the values.
+message VariantOption {
+  VariantOptionGroup group = 1;
+  oneof choice {
+    string value = 2;
+    string custom_text = 3;
+  }
+}
+
 message Variant {
   string id = 1;
   string listing_id = 2;
-  string name = 3; // e.g. "Xanh Navy / Size L", "128GB / Đen"
+  // Derived by listing from the options, e.g. "Đỏ / L"; ignored on writes.
+  string name = 3;
   string sku = 4; // e.g. "IP15-128-BLK"
   int64 price = 5; // minor units (override price; if 0, use listing.price)
   // Available inventory count. On CreateListing it is the initial stock; on
@@ -265,6 +320,8 @@ message Variant {
   // ignored for an existing variant (use VariantStockDelta).
   int32 stock = 6;
   string image_url = 7; // optional thumbnail
+  // At least one option, at most one per group; INVALID_ARGUMENT otherwise.
+  repeated VariantOption options = 8;
 }
 
 message ReserveStockRequest {

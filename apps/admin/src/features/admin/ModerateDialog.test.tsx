@@ -1,3 +1,5 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { DECISION_REASONS } from "@fe-platform/contract/views/moderation";
 import {
   cleanup,
   fireEvent,
@@ -59,17 +61,9 @@ describe("ModerateDialog", () => {
     open();
     const select = screen.getByLabelText("Lý do") as HTMLSelectElement;
     const values = Array.from(select.options).map((o) => o.value);
-    expect(values).not.toContain("seller_enforcement");
-    for (const v of [
-      "prohibited_item",
-      "counterfeit",
-      "misleading",
-      "inappropriate",
-      "duplicate",
-      "other",
-    ]) {
-      expect(values).toContain(v);
-    }
+    expect(values).not.toContain(String(ModerationReason.SELLER_ENFORCEMENT));
+    expect(values).toEqual(["", ...DECISION_REASONS.map(String)]);
+    expect(screen.getByRole("option", { name: "Lừa đảo" })).toBeInTheDocument();
   });
 
   it("caps the note at 500 characters (Moderation UI: Moderation note length boundary)", () => {
@@ -88,7 +82,7 @@ describe("ModerateDialog", () => {
     });
     const { onClose } = open();
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "counterfeit" },
+      target: { value: String(ModerationReason.COUNTERFEIT) },
     });
     fireEvent.change(screen.getByLabelText(/Ghi chú/), {
       target: { value: "Ảnh sản phẩm là hàng nhái" },
@@ -99,7 +93,7 @@ describe("ModerateDialog", () => {
     expect(moderateListingAction).toHaveBeenCalledWith(
       "l-1",
       "reject",
-      "counterfeit",
+      ModerationReason.COUNTERFEIT,
       "Ảnh sản phẩm là hàng nhái",
     );
     expect(toastSuccess).toHaveBeenCalledWith("Đã từ chối tin đăng.");
@@ -112,14 +106,14 @@ describe("ModerateDialog", () => {
     });
     open({ decision: "ban" });
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "prohibited_item" },
+      target: { value: String(ModerationReason.PROHIBITED_ITEM) },
     });
     fireEvent.click(confirm());
     await waitFor(() => expect(moderateListingAction).toHaveBeenCalledTimes(1));
     expect(moderateListingAction).toHaveBeenCalledWith(
       "l-1",
       "ban",
-      "prohibited_item",
+      ModerationReason.PROHIBITED_ITEM,
       "",
     );
   });
@@ -133,7 +127,7 @@ describe("ModerateDialog", () => {
     );
     open();
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "other" },
+      target: { value: String(ModerationReason.OTHER) },
     });
     fireEvent.click(confirm());
     fireEvent.click(confirm());
@@ -152,7 +146,7 @@ describe("ModerateDialog", () => {
     });
     const { onClose } = open();
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "other" },
+      target: { value: String(ModerationReason.OTHER) },
     });
     fireEvent.click(confirm());
     await waitFor(() =>
@@ -173,14 +167,14 @@ describe("ModerateDialog", () => {
       target: { value: "ban" },
     });
     fireEvent.change(screen.getByLabelText("Lý do"), {
-      target: { value: "other" },
+      target: { value: String(ModerationReason.OTHER) },
     });
     fireEvent.click(confirm());
     await waitFor(() => expect(moderateListingAction).toHaveBeenCalledTimes(1));
     expect(moderateListingAction).toHaveBeenCalledWith(
       "l-1",
       "ban",
-      "other",
+      ModerationReason.OTHER,
       "",
     );
   });

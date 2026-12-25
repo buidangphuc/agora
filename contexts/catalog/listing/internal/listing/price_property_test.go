@@ -39,7 +39,7 @@ func drawPriced(rt *rapid.T, variantIDs []string) (l store.Listing, pricesValid,
 	pricesValid = l.Price >= 1 && l.Price <= 1_000_000_000_000
 	stocksValid = true
 	for i, id := range variantIDs {
-		v := store.Variant{ID: id, Name: fmt.Sprintf("v%d", i), Price: drawVariantPrice(rt), Stock: drawStock(rt, "variant stock")}
+		v := store.Variant{ID: id, Name: fmt.Sprintf("v%d", i), Options: named(fmt.Sprintf("v%d", i)), Price: drawVariantPrice(rt), Stock: drawStock(rt, "variant stock")}
 		pricesValid = pricesValid && v.Price >= 0 && v.Price <= 1_000_000_000_000
 		if id == "" {
 			stocksValid = stocksValid && v.Stock >= 0
@@ -61,7 +61,7 @@ func TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange(t *test
 		ctx := context.Background()
 		seed := store.Listing{
 			ID: "L-1", Title: "Phone", Currency: "VND", Status: "draft", SellerID: "seller-1", Price: 100, Stock: 3,
-			Variants: []store.Variant{{ID: "V-1", Name: "Red", Price: 100, Stock: 2}},
+			Variants: []store.Variant{{ID: "V-1", Name: "Red", Options: named("Red"), Price: 100, Stock: 2}},
 		}
 		repo := storetest.NewInMemoryListingRepository(seed)
 		writer := storetest.NewInMemoryTxWriter(repo)

@@ -60,6 +60,13 @@ enum WalletTransactionType {
   WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK = 8;
 }
 
+enum WalletEntryStatus {
+  WALLET_ENTRY_STATUS_UNSPECIFIED = 0;
+  WALLET_ENTRY_STATUS_PENDING = 1;
+  WALLET_ENTRY_STATUS_COMPLETED = 2;
+  WALLET_ENTRY_STATUS_REJECTED = 3;
+}
+
 // How an admin or service resolves a PENDING payout.
 enum PayoutOutcome {
   PAYOUT_OUTCOME_UNSPECIFIED = 0;
@@ -256,13 +263,17 @@ message GetPayoutObligationsResponse {
 message WalletEntry {
   string id = 1;
   string seller_id = 2;
-  string type = 3;      // e.g. "ORDER_SETTLEMENT", "PAYOUT", "REFUND_DEDUCTION"
+  // Never set: use entry_type.
+  string type = 3 [deprecated = true];
   int64 amount = 4;     // minor units; sign indicates credit/debit
-  string status = 5;    // e.g. "PENDING", "COMPLETED", "REJECTED"
+  // Never set: use entry_status.
+  string status = 5 [deprecated = true];
   google.protobuf.Timestamp created_at = 6;
   // What the entry is about: the payment for ORDER_SETTLEMENT, the refund for
   // REFUND_DEDUCTION; empty for payouts and legacy credits.
   string reference_id = 7;
+  WalletTransactionType entry_type = 8;
+  WalletEntryStatus entry_status = 9;
 }
 
 message GetWalletBalanceRequest {

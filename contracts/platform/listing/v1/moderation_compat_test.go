@@ -43,7 +43,8 @@ func TestTrustContract_ModerationInfoFieldsAreFixed(t *testing.T) {
 	fd, _ := tcFile(t, listingProto)
 	tcShape(t, fd, "ModerationInfo", map[string]string{
 		"reason_code": "1 string", "note": "2 string", "screen_flags": "3 repeated string",
-		"decided_at": "4 " + tsKind,
+		"decided_at": "4 " + tsKind, "reason": "5 enum:platform.listing.v1.ModerationReason",
+		"flags": "6 repeated message:platform.listing.v1.ScreenFlag",
 	})
 	tcShape(t, fd, "Listing", map[string]string{
 		"id": "1 string", "title": "2 string", "description": "3 string", "price": "4 int64",
@@ -57,8 +58,14 @@ func TestTrustContract_ModerationInfoFieldsAreFixed(t *testing.T) {
 func heldListing(t *testing.T, fd protoreflect.FileDescriptor) *dynamicpb.Message {
 	t.Helper()
 	listing, mi := tcMsg(t, fd, "Listing"), tcMsg(t, fd, "ModerationInfo")
-	mod := tcNew(t, mi, "reason_code", "seller_enforcement", "note", "repeat offender",
-		"screen_flags", []string{"weapon", "keyword:x"}, "decided_at", tcTS(tcFld(t, mi, "decided_at"), 1760000000))
+	mod := tcNew(t, mi, "reason", 7, "note", "repeat offender",
+		"decided_at", tcTS(tcFld(t, mi, "decided_at"), 1760000000))
+	flag := tcMsg(t, fd, "ScreenFlag")
+	for _, f := range []*dynamicpb.Message{
+		tcNew(t, flag, "source", 2, "reason", 1), tcNew(t, flag, "source", 1, "keyword", "x"),
+	} {
+		mod.Mutable(tcFld(t, mi, "flags")).List().Append(protoreflect.ValueOfMessage(f))
+	}
 	return tcNew(t, listing, "id", "l-1", "title", "t", "status", 6, "moderation", mod)
 }
 
@@ -72,8 +79,8 @@ func TestTrustContract_ListingWithModerationRoundTrips(t *testing.T) {
 		t.Errorf("status = %v, want 6 (HELD)", got.Get(tcFld(t, listing, "status")).Enum())
 	}
 	mod := got.Get(tcFld(t, listing, "moderation")).Message()
-	if mod.Get(mod.Descriptor().Fields().ByName("screen_flags")).List().Len() != 2 {
-		t.Errorf("screen_flags lost in round trip")
+	if mod.Get(mod.Descriptor().Fields().ByName("flags")).List().Len() != 2 {
+		t.Errorf("flags lost in round trip")
 	}
 	// Without field 12 the parsed Listing has moderation unset.
 	bare := tcRound(t, tcNew(t, listing, "id", "l-2", "status", 2))
@@ -114,8 +121,7 @@ func TestTrustContract_StatusIsDocumentedAsServerOwned(t *testing.T) {
 	}
 	tcCheck(t, "Listing.status/moderation/ModerationInfo", pool,
 		"server-owned", "ignored on writes", "DRAFT or publish", "keeps the stored status",
-		"admin only", "reason_code and note", "ListingChanged", "no note", "no screen_flags",
-		"prohibited_item", "counterfeit", "misleading", "inappropriate", "duplicate", "seller_enforcement", "other",
+		"admin only", "reason and note", "ListingChanged", "no note", "no flags",
 		"500 characters")
 	tcCheck(t, "Listing.status", tcComment(fd, tcFld(t, listing, "status")), "server-owned")
 }
@@ -185,7 +191,12 @@ func TestTrustContract_ModerationMessagesHaveFixedNumbers(t *testing.T) {
 	})
 	tcShape(t, fd, "ModerateListingRequest", map[string]string{
 		"listing_id": "1 string", "decision": "2 enum:platform.listing.v1.ModerationDecision",
-		"reason_code": "3 string", "note": "4 string",
+		"reason_code": "3 string", "note": "4 string", "reason": "5 enum:platform.listing.v1.ModerationReason",
+	})
+	tcEnum(t, fd, "ModerationReason", map[string]int{
+		"MODERATION_REASON_UNSPECIFIED": 0, "MODERATION_REASON_PROHIBITED_ITEM": 1, "MODERATION_REASON_COUNTERFEIT": 2,
+		"MODERATION_REASON_SCAM": 3, "MODERATION_REASON_MISLEADING": 4, "MODERATION_REASON_INAPPROPRIATE": 5,
+		"MODERATION_REASON_DUPLICATE": 6, "MODERATION_REASON_SELLER_ENFORCEMENT": 7, "MODERATION_REASON_OTHER": 8,
 	})
 	tcShape(t, fd, "ModerateListingResponse", map[string]string{"listing": "1 message:platform.listing.v1.Listing"})
 	tcShape(t, fd, "ListModerationQueueRequest", map[string]string{"page": "1 " + pageReq})
@@ -202,7 +213,7 @@ func TestTrustContract_ModerationRequestRoundTrips(t *testing.T) {
 	fd, _ := tcFile(t, listingProto)
 	req := tcMsg(t, fd, "ModerateListingRequest")
 	note := strings.Repeat("n", 500)
-	m := tcNew(t, req, "listing_id", "l-1", "decision", 3, "reason_code", "counterfeit", "note", note)
+	m := tcNew(t, req, "listing_id", "l-1", "decision", 3, "reason", 2, "note", note)
 	got := tcRoundEqual(t, m)
 	if got.Get(tcFld(t, req, "note")).String() != note || got.Get(tcFld(t, req, "decision")).Enum() != 3 {
 		t.Errorf("note or decision changed in round trip")
@@ -226,7 +237,7 @@ func TestTrustContract_ModerationErrorsAndTransitionsAreDocumented(t *testing.T)
 	fd, _ := tcFile(t, listingProto)
 	mod := tcRPCComment(t, fd, "ListingService", "ModerateListing")
 	tcCheck(t, "ModerateListing", mod, "INVALID_ARGUMENT", "empty listing_id", "UNSPECIFIED decision",
-		"reason_code", "note over 500", "NOT_FOUND", "FAILED_PRECONDITION",
+		"missing reason", "SELLER_ENFORCEMENT", "note over 500", "NOT_FOUND", "FAILED_PRECONDITION",
 		"APPROVE from PENDING_REVIEW only", "REJECT and BAN from PENDING_REVIEW or PUBLISHED",
 		"nothing from DRAFT, HELD, REJECTED or BANNED", "ListingChanged(UPDATED)", "without the note or screen flags")
 }

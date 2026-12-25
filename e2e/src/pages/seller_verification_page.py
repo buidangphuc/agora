@@ -18,6 +18,10 @@ class SellerVerificationPage(BasePage):
         return self.page.locator("input[type=file]")
 
     @property
+    def document_type(self) -> Locator:
+        return self.page.get_by_label("Loại giấy tờ")
+
+    @property
     def consent_checkbox(self) -> Locator:
         return self.page.get_by_role("checkbox")
 

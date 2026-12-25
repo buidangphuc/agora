@@ -7,6 +7,8 @@ import {
   moderateListing,
 } from "@/lib/gateway/moderation";
 import { getPrincipal } from "@/lib/gateway/session";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { DECISION_REASONS } from "@fe-platform/contract/views/moderation";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ModerateListingActionResult =
@@ -32,24 +34,25 @@ const PERM = "Bạn không có quyền thực hiện thao tác này.";
 export async function moderateListingAction(
   listingId: string,
   decision: ModerationDecisionName,
-  reasonCode: string,
+  reason: ModerationReason,
   note: string,
 ): Promise<ModerateListingActionResult> {
   const principal = getPrincipal();
   if (!principal) redirectGuestToLogin(PATH);
   if (!principal.scopes.includes("admin")) return fail(PERM);
 
-  const reason = reasonCode.trim();
   const trimmedNote = note.trim();
   if (!listingId || !(decision in DONE)) {
     return fail("Dữ liệu không hợp lệ; tin đăng không thay đổi.");
   }
-  if (decision !== "approve" && !reason) return fail("Vui lòng chọn lý do.");
+  const given = decision === "approve" ? ModerationReason.UNSPECIFIED : reason;
+  if (decision !== "approve" && !DECISION_REASONS.includes(reason))
+    return fail("Vui lòng chọn lý do.");
   if (trimmedNote.length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
 
   let res: Awaited<ReturnType<typeof moderateListing>>;
   try {
-    res = await moderateListing(listingId, decision, reason, trimmedNote);
+    res = await moderateListing(listingId, decision, given, trimmedNote);
   } catch {
     res = { status: "unavailable" };
   }

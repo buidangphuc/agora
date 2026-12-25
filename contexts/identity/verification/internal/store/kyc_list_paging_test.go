@@ -18,13 +18,13 @@ func queue(t *testing.T, pending int) *verification.VerificationService {
 	for i := range pending {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at)
-			VALUES ($1, $1, 'id_card', 'ref', 'PENDING', $2)`, fmt.Sprintf("p-%02d", i), t0.Add(time.Duration((i+1)/2)*time.Second)); err != nil {
+			VALUES ($1, $1, 'national_id', 'ref', 'PENDING', $2)`, fmt.Sprintf("p-%02d", i), t0.Add(time.Duration((i+1)/2)*time.Second)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at)
-		VALUES ('v-00', 'v', 'id_card', 'ref', 'VERIFIED', $1)`, t0); err != nil {
+		VALUES ('v-00', 'v', 'national_id', 'ref', 'VERIFIED', $1)`, t0); err != nil {
 		t.Fatal(err)
 	}
 	return verification.NewVerificationService(store.NewPostgresKycRepo(pool))

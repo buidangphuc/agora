@@ -4,18 +4,29 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import {
+  KYC_DOCUMENT_TYPES,
+  kycDocumentTypeText,
+} from "@fe-platform/contract/views/kyc";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
+import { Select } from "@fe-platform/ui/adapters/Select";
 
 import { validateKycFiles } from "../domain/verificationStatus";
 import { createKycUploadUrlAction, submitKycAction } from "./actions";
+
+const DOCUMENT_TYPES = KYC_DOCUMENT_TYPES.map((type) => ({
+  value: String(type),
+  label: kycDocumentTypeText(type),
+}));
 
 const UPLOAD_FAILED = "Tải tệp thất bại, vui lòng thử lại";
 
 export function KycUploadForm() {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
+  const [documentType, setDocumentType] = useState("");
   const [consent, setConsent] = useState(false);
   const { isRunning: pending, run } = useAsyncAction();
   const [error, setError] = useState("");
@@ -23,7 +34,7 @@ export function KycUploadForm() {
   const refs = useRef(new Map<File, { uploadUrl: string; docRef: string }>());
 
   const validation = validateKycFiles(files);
-  const canSubmit = validation.ok && consent && !pending;
+  const canSubmit = validation.ok && documentType !== "" && consent && !pending;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,7 +75,7 @@ export function KycUploadForm() {
           const ref = issued.docRef;
           docRefs.push(ref);
         }
-        const res = await submitKycAction("national_id", docRefs);
+        const res = await submitKycAction(Number(documentType), docRefs);
         if (!res.ok) {
           setError(res.error);
           return;
@@ -78,6 +89,14 @@ export function KycUploadForm() {
 
   return (
     <form onSubmit={submit} noValidate className="max-w-xl space-y-4">
+      <Select
+        label="Loại giấy tờ"
+        placeholder="Chọn loại giấy tờ"
+        options={DOCUMENT_TYPES}
+        value={documentType}
+        disabled={pending}
+        onChange={(e) => setDocumentType(e.target.value)}
+      />
       <div className="space-y-2">
         <input
           type="file"

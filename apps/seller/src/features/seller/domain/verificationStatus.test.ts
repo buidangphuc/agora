@@ -1,3 +1,4 @@
+import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { describe, expect, it } from "vitest";
 
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
@@ -84,17 +85,19 @@ describe("status and reason texts", () => {
   });
 
   it("A rejected submission shows the reason and allows resubmission: known code has its own text", () => {
-    const text = rejectReasonText("document_unreadable");
+    const text = rejectReasonText(KycRejectReason.DOCUMENT_UNREADABLE);
     expect(text).not.toBe("");
     expect(text).not.toBe("Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại");
-    expect(text).not.toContain("document_unreadable");
   });
 
   it("names a wrong document type and keeps suspected fraud generic", () => {
-    expect(rejectReasonText("document_type_invalid")).toBe(
+    expect(rejectReasonText(KycRejectReason.DOCUMENT_TYPE_INVALID)).toBe(
       "Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu",
     );
-    for (const code of ["suspected_fraud", "other"]) {
+    for (const code of [
+      KycRejectReason.SUSPECTED_FRAUD,
+      KycRejectReason.OTHER,
+    ]) {
       expect(rejectReasonText(code)).toBe(
         "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại",
       );
@@ -102,10 +105,10 @@ describe("status and reason texts", () => {
   });
 
   it("falls back to the generic text for an unknown reject reason code", () => {
-    expect(rejectReasonText("zzz_unknown_code")).toBe(
+    expect(rejectReasonText(99 as KycRejectReason)).toBe(
       "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại",
     );
-    expect(rejectReasonText("")).toBe(
+    expect(rejectReasonText(KycRejectReason.UNSPECIFIED)).toBe(
       "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại",
     );
   });

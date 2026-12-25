@@ -14,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
@@ -87,7 +88,7 @@ func allCalls() []rpcCall {
 			return e(h.CheckIn(c, &engagementv1.CheckInRequest{}))
 		}},
 		{"CreateReport", gateWrite, func(h *rpc.Handler, c context.Context) error {
-			return e(h.CreateReport(c, &engagementv1.CreateReportRequest{TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: reportListing, ReasonCode: "counterfeit"}))
+			return e(h.CreateReport(c, &engagementv1.CreateReportRequest{TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: reportListing, Reason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT}))
 		}},
 		{"CreateCollection", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.CreateCollection(c, &engagementv1.CreateCollectionRequest{Name: "wish"}))

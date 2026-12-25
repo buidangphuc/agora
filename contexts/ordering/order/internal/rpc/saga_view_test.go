@@ -60,16 +60,16 @@ func (r *sagaRig) view(t *testing.T) *orderv1.GetSagaStateResponse {
 func steps(res *orderv1.GetSagaStateResponse) map[string]*orderv1.SagaStep {
 	out := map[string]*orderv1.SagaStep{}
 	for _, s := range res.GetSteps() {
-		switch {
-		case strings.Contains(s.GetName(), "Order Created"):
+		switch s.GetKind() {
+		case orderv1.SagaStepKind_SAGA_STEP_KIND_ORDER_CREATED:
 			out["created"] = s
-		case strings.Contains(s.GetName(), "Stock Reserved"):
+		case orderv1.SagaStepKind_SAGA_STEP_KIND_STOCK_RESERVED:
 			out["reserved"] = s
-		case strings.Contains(s.GetName(), "Payment"):
+		case orderv1.SagaStepKind_SAGA_STEP_KIND_PAYMENT:
 			out["payment"] = s
-		case strings.Contains(s.GetName(), "Order Confirmed"):
+		case orderv1.SagaStepKind_SAGA_STEP_KIND_CONFIRMATION:
 			out["confirmation"] = s
-		case strings.Contains(s.GetName(), "Compensation"):
+		case orderv1.SagaStepKind_SAGA_STEP_KIND_COMPENSATION:
 			out["compensation"] = s
 		}
 	}
@@ -80,8 +80,8 @@ func TestSagaView_PendingOrder(t *testing.T) {
 	r := newSagaRig(t)
 	res := r.view(t)
 	st := steps(res)
-	if st["created"].GetStatus() != "SUCCESS" || st["reserved"].GetStatus() != "SUCCESS" ||
-		st["payment"].GetStatus() != "PENDING" || st["confirmation"].GetStatus() != "PENDING" || res.GetIsCompensated() {
+	if st["created"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS || st["reserved"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS ||
+		st["payment"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING || st["confirmation"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING || res.GetIsCompensated() {
 		t.Fatalf("pending view wrong: %v", res)
 	}
 	if st["payment"].GetTimestamp() != nil || st["confirmation"].GetTimestamp() != nil {
@@ -100,7 +100,7 @@ func TestSagaView_PaidOrderShowsPaymentTime(t *testing.T) {
 	}
 	res := r.view(t)
 	st := steps(res)
-	if st["payment"].GetStatus() != "SUCCESS" || !st["payment"].GetTimestamp().AsTime().Equal(*paid.PaidAt) {
+	if st["payment"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS || !st["payment"].GetTimestamp().AsTime().Equal(*paid.PaidAt) {
 		t.Fatalf("payment step: %v", st["payment"])
 	}
 	if res.GetIsCompensated() || st["compensation"] != nil {
@@ -115,7 +115,7 @@ func TestSagaView_CancelledAllReleased(t *testing.T) {
 	}
 	res := r.view(t)
 	st := steps(res)
-	if st["payment"].GetStatus() != "SKIPPED" || st["compensation"].GetStatus() != "COMPENSATED" || !res.GetIsCompensated() {
+	if st["payment"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED || st["compensation"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED || !res.GetIsCompensated() {
 		t.Fatalf("cancelled view wrong: %v", res)
 	}
 	if res.GetCompensationReason() != "order cancelled" {
@@ -130,7 +130,7 @@ func TestSagaView_CancelledWithParkedRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := r.view(t)
-	if st := steps(res); st["compensation"].GetStatus() != "PENDING" || res.GetIsCompensated() {
+	if st := steps(res); st["compensation"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING || res.GetIsCompensated() {
 		t.Fatalf("parked release must show compensation PENDING: %v", res)
 	}
 }

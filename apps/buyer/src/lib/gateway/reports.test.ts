@@ -1,5 +1,6 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -17,11 +18,11 @@ vi.mock("./session.js", () => ({
 }));
 
 // Contract under test (implementer creates src/lib/gateway/reports.ts):
-//   createReport(listingId, reasonCode, note) =>
+//   createReport(listingId, reason, note) =>
 //     { status: "ok"; report: ReportView } | { status: ErrStatus }
 //   ErrStatus = "unauthenticated" | "forbidden" | "not_found" |
 //     "failed_precondition" | "invalid" | "resource_exhausted" | "unavailable"
-//   ReportView = { id, listingId, reasonCode, note, reporterId: string;
+//   ReportView = { id, listingId, reason, note, reporterId: string;
 //     status: "open" | "actioned" | "dismissed";
 //     createdAt: string /* ISO-8601 UTC */; resolutionNote: string }
 //   Results never carry err.message. All calls use a 5 s timeout.
@@ -36,7 +37,7 @@ function report(id: string, status = ReportStatus.OPEN) {
     id,
     targetType: ReportTargetType.LISTING,
     targetId: `l-${id}`,
-    reasonCode: "scam",
+    reason: ModerationReason.SCAM,
     note: "Giá quá rẻ",
     reporterId: "u-7",
     status,
@@ -64,13 +65,13 @@ describe("createReport gateway wrapper", () => {
     const engagement = stub({
       createReport: vi.fn().mockResolvedValue({ report: report("r1") }),
     });
-    const res = await createReport("l1", "scam", "Giá quá rẻ");
+    const res = await createReport("l1", ModerationReason.SCAM, "Giá quá rẻ");
     expect(engagement.createReport).toHaveBeenCalledTimes(1);
     const [req, opts] = engagement.createReport.mock.calls[0];
     expect(req).toMatchObject({
       targetType: ReportTargetType.LISTING,
       targetId: "l1",
-      reasonCode: "scam",
+      reason: ModerationReason.SCAM,
       note: "Giá quá rẻ",
     });
     expect(opts).toMatchObject({ timeoutMs: 5000 });
@@ -87,7 +88,7 @@ describe("createReport gateway wrapper", () => {
           .fn()
           .mockRejectedValue(new ConnectError("pg-1:5432 secret", code)),
       });
-      const res = await createReport("l1", "scam", "");
+      const res = await createReport("l1", ModerationReason.SCAM, "");
       expect(res).toEqual({ status });
       expect(JSON.stringify(res)).not.toContain("pg-1");
     },
@@ -96,7 +97,7 @@ describe("createReport gateway wrapper", () => {
   // Scenario: Moderation UI: Report backend unavailable
   it("maps a non-Connect failure to unavailable", async () => {
     stub({ createReport: vi.fn().mockRejectedValue(new Error("boom")) });
-    expect(await createReport("l1", "scam", "")).toEqual({
+    expect(await createReport("l1", ModerationReason.SCAM, "")).toEqual({
       status: "unavailable",
     });
   });

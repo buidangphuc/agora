@@ -12,13 +12,13 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const maxModerationNoteChars = 500
 
-var moderationReasonCodes = map[string]bool{
-	"prohibited_item": true, "counterfeit": true, "misleading": true,
-	"inappropriate": true, "duplicate": true, "seller_enforcement": true, "other": true,
+func adminMayGive(reason listingv1.ModerationReason) bool {
+	return enumtext.Of(reason) != "" && reason != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT
 }
 
 func decisionFromWire(d listingv1.ModerationDecision) (listing.ModerationDecision, bool) {
@@ -44,16 +44,16 @@ func (h *ListingHandler) ModerateListing(ctx context.Context, req *listingv1.Mod
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	case !ok:
 		return nil, status.Error(codes.InvalidArgument, "decision is required")
-	case dec != listing.DecisionApprove && req.GetReasonCode() == "":
-		return nil, status.Error(codes.InvalidArgument, "reason_code is required")
-	case req.GetReasonCode() != "" && !moderationReasonCodes[req.GetReasonCode()]:
-		return nil, status.Error(codes.InvalidArgument, "unknown reason_code")
+	case dec != listing.DecisionApprove && req.GetReason() == listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED:
+		return nil, status.Error(codes.InvalidArgument, "reason is required")
+	case req.GetReason() != listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED && !adminMayGive(req.GetReason()):
+		return nil, status.Error(codes.InvalidArgument, "reason is unknown or reserved for the server")
 	case utf8.RuneCountInString(req.GetNote()) > maxModerationNoteChars:
 		return nil, status.Error(codes.InvalidArgument, "note exceeds 500 characters")
 	}
 	actor, _ := principalOwner(ctx)
 	l, err := h.svc.ModerateListing(ctx, listing.ModerateInput{
-		ListingID: req.GetListingId(), Decision: dec, ReasonCode: req.GetReasonCode(), Note: req.GetNote(),
+		ListingID: req.GetListingId(), Decision: dec, ReasonCode: enumtext.Of(req.GetReason()), Note: req.GetNote(),
 	}, actor, h.enqueueListingChanged(ctx, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
 	if err != nil {
 		return nil, fail(ctx, err)

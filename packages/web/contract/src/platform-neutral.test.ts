@@ -8,9 +8,15 @@ import { describe, expect, it } from "vitest";
 const SRC = dirname(fileURLToPath(import.meta.url));
 const ALLOWED = new Set(["@bufbuild/protobuf", "@connectrpc/connect"]);
 
+const OPTIONS = resolve(
+  SRC,
+  "../../../../contracts/variant-options/options.json",
+);
+
 const isOwnFile = (from: string, spec: string) =>
   spec.startsWith(".") &&
-  resolve(dirname(from), spec).startsWith(`${SRC}${sep}`);
+  (resolve(dirname(from), spec).startsWith(`${SRC}${sep}`) ||
+    resolve(dirname(from), spec) === OPTIONS);
 
 const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
@@ -25,7 +31,7 @@ describe("contract runs outside a browser, Next and Node", () => {
     );
   });
 
-  it("imports only protobuf, connect and its own files", () => {
+  it("imports only protobuf, connect, the option list and its own files", () => {
     const foreign = files.flatMap((f) =>
       importsOf(readFileSync(f, "utf8"), f)
         .filter(({ spec }) => !isOwnFile(f, spec) && !ALLOWED.has(spec))

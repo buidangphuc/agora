@@ -6,6 +6,7 @@ package platform.engagement.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
+import "platform/listing/v1/listing.proto";
 
 // Owned by engagement (DB-per-service). Favorites and reviews require an authenticated
 // user; views, stats, and review listings are public.
@@ -80,8 +81,8 @@ service EngagementService {
   // ── Reports ──
   // CreateReport files a report against a listing. UNAUTHENTICATED for an
   // anonymous caller. INVALID_ARGUMENT for target type UNSPECIFIED, a target_id
-  // that is not a UUID, a reason_code outside prohibited_item | counterfeit |
-  // scam | misleading | inappropriate | other, or a note over 500 characters.
+  // that is not a UUID, a reason other than PROHIBITED_ITEM, COUNTERFEIT,
+  // SCAM, MISLEADING, INAPPROPRIATE or OTHER, or a note over 500 characters.
   // FAILED_PRECONDITION when the caller owns the listing. RESOURCE_EXHAUSTED
   // beyond 20 OPEN reports per reporter. The call is idempotent per (reporter, target) while OPEN:
   // a repeat returns the existing report. The target is not checked for existence.
@@ -428,7 +429,8 @@ message Report {
   string id = 1;
   ReportTargetType target_type = 2;
   string target_id = 3;
-  string reason_code = 4;
+  // Never set: use reason.
+  string reason_code = 4 [deprecated = true];
   string note = 5;
   // Reporter identity is returned to the reporter and to admin only, never to the reported seller.
   string reporter_id = 6;
@@ -436,13 +438,16 @@ message Report {
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp resolved_at = 9;
   string resolution_note = 10;
+  platform.listing.v1.ModerationReason reason = 11;
 }
 
 message CreateReportRequest {
   ReportTargetType target_type = 1;
   string target_id = 2;
-  string reason_code = 3;
+  // Never read: use reason.
+  string reason_code = 3 [deprecated = true];
   string note = 4;
+  platform.listing.v1.ModerationReason reason = 5;
 }
 
 message CreateReportResponse {
