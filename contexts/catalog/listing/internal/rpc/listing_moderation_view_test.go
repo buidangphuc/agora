@@ -2,7 +2,6 @@ package rpc_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 	"time"
 

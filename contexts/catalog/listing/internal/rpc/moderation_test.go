@@ -315,7 +315,7 @@ func TestModerateListingValidatesBeforeLoad(t *testing.T) {
 func TestModerateListingRejectNeedsReason(t *testing.T) {
 	for _, d := range []listingv1.ModerationDecision{decReject, decBan} {
 		f := newMHFixture()
-		_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", d, "", "note"))
+		_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", d, 0, "note"))
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("%v: code = %v, want InvalidArgument", d, status.Code(err))
 		}
@@ -377,7 +377,7 @@ func TestModerateListingNoteBoundary500(t *testing.T) {
 // Scenario: Moderation: Unspecified decision is invalid.
 func TestModerateListingUnspecifiedDecision(t *testing.T) {
 	f := newMHFixture()
-	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", listingv1.ModerationDecision_MODERATION_DECISION_UNSPECIFIED, "other", ""))
+	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", listingv1.ModerationDecision_MODERATION_DECISION_UNSPECIFIED, listingv1.ModerationReason_MODERATION_REASON_OTHER, ""))
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("code = %v, want InvalidArgument", status.Code(err))
 	}
@@ -419,7 +419,7 @@ func TestModerateListingNonAdminDenied(t *testing.T) {
 // Scenario: Moderation: Seller cannot moderate (denied before validation, no scope oracle).
 func TestModerateListingNonAdminDeniedBeforeValidation(t *testing.T) {
 	f := newMHFixture()
-	_, err := f.h.ModerateListing(ownerCtx(), modReq("", listingv1.ModerationDecision_MODERATION_DECISION_UNSPECIFIED, "", ""))
+	_, err := f.h.ModerateListing(ownerCtx(), modReq("", listingv1.ModerationDecision_MODERATION_DECISION_UNSPECIFIED, 0, ""))
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("code = %v, want PermissionDenied", status.Code(err))
 	}
