@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
@@ -13,6 +12,8 @@ import (
 const entitlementsTimeout = 2 * time.Second
 
 var ErrEntitlementsUnavailable = errors.New("entitlements unavailable")
+
+const unlimited int64 = -1
 
 type Entitlements struct {
 	MaxListings      int64
@@ -38,25 +39,25 @@ func (g *grpcEntitlements) Get(ctx context.Context, sellerID string) (Entitlemen
 	if err != nil {
 		return Entitlements{}, fmt.Errorf("%w: %w", ErrEntitlementsUnavailable, err)
 	}
-	maxL, err := parseLimit(resp.GetLimits(), "max_listings")
+	maxL, err := allowance(resp.GetPlanLimits().GetMaxListings(), "max_listings")
 	if err != nil {
 		return Entitlements{}, err
 	}
-	featured, err := parseLimit(resp.GetLimits(), "featured_listings")
+	featured, err := allowance(resp.GetPlanLimits().GetFeaturedListings(), "featured_listings")
 	if err != nil {
 		return Entitlements{}, err
 	}
 	return Entitlements{MaxListings: maxL, FeaturedListings: featured}, nil
 }
 
-func parseLimit(limits map[string]string, key string) (int64, error) {
-	raw, ok := limits[key]
-	if !ok {
-		return 0, fmt.Errorf("%w: limit %s missing", ErrEntitlementsUnavailable, key)
+func allowance(a *promotionv1.PlanAllowance, name string) (int64, error) {
+	switch {
+	case a == nil:
+		return 0, fmt.Errorf("%w: limit %s missing", ErrEntitlementsUnavailable, name)
+	case a.GetUnlimited():
+		return unlimited, nil
+	case a.GetCount() < 0:
+		return 0, fmt.Errorf("%w: limit %s is negative", ErrEntitlementsUnavailable, name)
 	}
-	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || n < -1 {
-		return 0, fmt.Errorf("%w: limit %s malformed", ErrEntitlementsUnavailable, key)
-	}
-	return n, nil
+	return a.GetCount(), nil
 }

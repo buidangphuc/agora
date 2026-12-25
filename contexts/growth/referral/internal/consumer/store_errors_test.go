@@ -45,11 +45,11 @@ func TestStoreFailureIsRetryableAndTheRetryAppliesOnce(t *testing.T) {
 	}{
 		"UserRegistered": {
 			seed:    func(*env) {},
-			deliver: func(e *env) error { return e.registered(t, "ev", "invitee", "CODE-inviter") },
+			deliver: func(e *env) error { return e.registered(t, "ev", "invitee", "CODE-INVITER") },
 			applied: func(e *env) bool { return len(e.rowsOfType(typeAttributed)) == 1 },
 		},
 		"OrderCompleted": {
-			seed:    func(e *env) { e.mustRegister(t, "invitee", "CODE-inviter") },
+			seed:    func(e *env) { e.mustRegister(t, "invitee", "CODE-INVITER") },
 			deliver: func(e *env) error { return e.completed(t, "ev", "o-1", "invitee", windowEnd) },
 			applied: func(e *env) bool {
 				totals, _ := e.repo.RewardTotals(context.Background(), "inviter")
@@ -58,7 +58,7 @@ func TestStoreFailureIsRetryableAndTheRetryAppliesOnce(t *testing.T) {
 		},
 		"ReturnRequested": {
 			seed: func(e *env) {
-				e.mustRegister(t, "invitee", "CODE-inviter")
+				e.mustRegister(t, "invitee", "CODE-INVITER")
 				e.mustComplete(t, "o-1", "invitee", windowEnd)
 			},
 			deliver: func(e *env) error { return e.returned(t, "ev", "o-1") },
@@ -70,7 +70,7 @@ func TestStoreFailureIsRetryableAndTheRetryAppliesOnce(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
-			if _, err := e.repo.CreateCode(context.Background(), "inviter", "CODE-inviter"); err != nil {
+			if _, err := e.repo.CreateCode(context.Background(), "inviter", "CODE-INVITER"); err != nil {
 				t.Fatal(err)
 			}
 			tc.seed(e)

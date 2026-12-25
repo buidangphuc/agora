@@ -1,5 +1,9 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
+import {
+  KycDocumentType,
+  KycRejectReason,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
@@ -24,7 +28,7 @@ it("listKycSubmissions reads a generated response", async () => {
   const submission = (id: string, documentCount: number, at: string) => ({
     id,
     userId: `user-${id}`,
-    docType: "cccd",
+    documentType: KycDocumentType.NATIONAL_ID,
     status: VerificationStatus.PENDING,
     documentCount,
     createdAt: Timestamp.fromDate(new Date(at)),
@@ -48,10 +52,10 @@ it("listKycSubmissions reads a generated response", async () => {
   const view = (id: string, documentCount: number, createdAt: string) => ({
     id,
     userId: `user-${id}`,
-    docType: "cccd",
+    documentType: KycDocumentType.NATIONAL_ID,
     status: "PENDING",
     documentCount,
-    reasonCode: "",
+    rejectReason: KycRejectReason.UNSPECIFIED,
     createdAt,
     reviewedAt: "",
   });
@@ -88,12 +92,16 @@ it("KYC queue: A replaced document leaves only the rejection - reads DOCUMENT_CH
   expect(await getKycDocumentUrl("k-1", 0)).toEqual({
     status: "document_changed",
   });
-  expect(await reviewKyc("k-1", "approve", "")).toEqual({
+  expect(
+    await reviewKyc("k-1", "approve", KycRejectReason.UNSPECIFIED),
+  ).toEqual({
     status: "document_changed",
   });
 
   serve("ANOTHER_REASON");
-  expect(await reviewKyc("k-1", "approve", "")).toEqual({
+  expect(
+    await reviewKyc("k-1", "approve", KycRejectReason.UNSPECIFIED),
+  ).toEqual({
     status: "failed_precondition",
   });
 });

@@ -113,7 +113,8 @@ func (s *Service) Preview(ctx context.Context, code, buyerID string, cartSubtota
 }
 
 func (s *Service) check(ctx context.Context, code, buyerID string, cartSubtotal int64, sellerID string) (store.Voucher, time.Time, *ReserveResult, error) {
-	if strings.TrimSpace(code) == "" {
+	code = normalizeCode(code)
+	if code == "" {
 		return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Refusal: promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_REQUIRED}, nil
 	}
 

@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package platform.ai.v1;
 
+import "platform/listing/v1/listing.proto";
+
 service AIService {
   // Shopping Assistant RAG query: returns text reply + interactive product cards
   rpc ShoppingAssistant(ShoppingAssistantRequest) returns (ShoppingAssistantResponse);
@@ -41,10 +43,14 @@ message ScreenListingRequest {
 
 message ScreenListingResponse {
   ScreenVerdict verdict = 1;
-  // Machine labels for what triggered REVIEW, e.g. "weapon", "keyword:x".
-  repeated string labels = 2;
+  // Never set: use reasons and unreadable.
+  repeated string labels = 2 [deprecated = true];
   // Which backend produced the verdict, e.g. "mock".
   string backend = 3;
+  // What triggered REVIEW; empty when the model named no reason of the list.
+  repeated platform.listing.v1.ModerationReason reasons = 4;
+  // The model gave an answer that could not be read; the verdict is REVIEW.
+  bool unreadable = 5;
 }
 
 message ProductCardSnippet {

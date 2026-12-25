@@ -93,7 +93,7 @@ type Listing struct {
 	// Moderation state.
 	ModerationReasonCode string
 	ModerationNote       string
-	ScreenFlags          []string
+	ScreenFlags          []ScreenFlag
 	ModerationDecidedAt  time.Time
 	SubmittedAt          time.Time
 

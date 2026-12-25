@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/screen"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
@@ -105,7 +106,7 @@ func TestScreenListingUsesServicePrincipal(t *testing.T) {
 // Scenario: Auto-screen: Screen call uses the service principal (verdict and labels pass through).
 func TestScreenListingReturnsVerdictAndLabels(t *testing.T) {
 	f := &fakeAI{resp: &aiv1.ScreenListingResponse{
-		Verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, Labels: []string{"keyword:replica"}, Backend: "mock",
+		Verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, Reasons: []listingv1.ModerationReason{listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT}, Backend: "mock",
 	}}
 	c, err := screen.NewAIClient(startAI(t, f), time.Second)
 	if err != nil || c == nil {
@@ -119,8 +120,8 @@ func TestScreenListingReturnsVerdictAndLabels(t *testing.T) {
 	if res.GetVerdict() != aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW {
 		t.Errorf("verdict = %v, want REVIEW", res.GetVerdict())
 	}
-	if l := res.GetLabels(); len(l) != 1 || l[0] != "keyword:replica" {
-		t.Errorf("labels = %v, want [keyword:replica]", l)
+	if l := res.GetReasons(); len(l) != 1 || l[0] != listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT {
+		t.Errorf("reasons = %v, want [COUNTERFEIT]", l)
 	}
 }
 

@@ -214,7 +214,7 @@ func TestCreateReportNoteLengthBoundary_Service(t *testing.T) {
 // Scenario: Listing reports: Unknown reason code is rejected
 func TestCreateReportUnknownReasonRejected(t *testing.T) {
 	e := newRptEnv()
-	for _, bad := range []string{"spam", "", "SCAM"} {
+	for _, bad := range []string{"spam", "", "SCAM", "duplicate", "seller_enforcement"} {
 		if _, err := e.svc.CreateReport(context.Background(), "u1", rptListingA, bad, ""); !errors.Is(err, engagement.ErrInvalidReportReason) {
 			t.Errorf("reason %q err = %v, want ErrInvalidReportReason", bad, err)
 		}

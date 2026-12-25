@@ -11,6 +11,8 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
@@ -28,7 +30,7 @@ func (h *Handler) CreateReport(
 	if req.GetTargetType() != engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING {
 		return nil, status.Error(codes.InvalidArgument, "target_type must be LISTING")
 	}
-	rep, err := h.reportSvc.CreateReport(ctx, userID(ctx), req.GetTargetId(), req.GetReasonCode(), req.GetNote())
+	rep, err := h.reportSvc.CreateReport(ctx, userID(ctx), req.GetTargetId(), enumtext.Of(req.GetReason()), req.GetNote())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -112,11 +114,12 @@ func toWireReportStatus(s store.ReportStatus) engagementv1.ReportStatus {
 }
 
 func toWireReport(r store.Report) *engagementv1.Report {
+	reason, _ := enumtext.Parse[listingv1.ModerationReason](r.ReasonCode)
 	out := &engagementv1.Report{
 		Id:             r.ID,
 		TargetType:     engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING,
 		TargetId:       r.TargetID,
-		ReasonCode:     r.ReasonCode,
+		Reason:         reason,
 		Note:           r.Note,
 		ReporterId:     r.ReporterID,
 		Status:         toWireReportStatus(r.Status),

@@ -13,14 +13,14 @@ _SVC = "/platform.verification.v1.VerificationService"
 
 
 class VerificationService(BaseService):
-    def submit_kyc(self, doc_type: str, doc_ref: str) -> dict:
-        return self.post(f"{_SVC}/SubmitKyc", {"docType": doc_type, "docRef": doc_ref})
+    def submit_kyc(self, document_type: str, doc_ref: str) -> dict:
+        return self.post(f"{_SVC}/SubmitKyc", {"documentType": document_type, "docRef": doc_ref})
 
     def submit_kyc_response(
-        self, doc_type: str, doc_ref: str, additional_doc_refs: list[str] | None = None
+        self, document_type: str, doc_ref: str, additional_doc_refs: list[str] | None = None
     ) -> httpx.Response:
         """SubmitKyc without raising on 4xx: the document scenarios assert the error code."""
-        body: dict = {"docType": doc_type, "docRef": doc_ref}
+        body: dict = {"documentType": document_type, "docRef": doc_ref}
         if additional_doc_refs:
             body["additionalDocRefs"] = additional_doc_refs
         return self.send("POST", f"{_SVC}/SubmitKyc", json_body=body)
@@ -34,12 +34,12 @@ class VerificationService(BaseService):
         return self.send("POST", f"{_SVC}/GetVerificationStatus", json_body=payload)
 
     def review_kyc_response(
-        self, submission_id: str, decision: str, reason_code: str | None = None
+        self, submission_id: str, decision: str, reject_reason: str | None = None
     ) -> httpx.Response:
         """ReviewKyc without raising on 4xx: the access scenarios assert the status code."""
         body: dict = {"id": submission_id, "decision": decision}
-        if reason_code:
-            body["reasonCode"] = reason_code
+        if reject_reason:
+            body["rejectReason"] = reject_reason
         return self.send("POST", f"{_SVC}/ReviewKyc", json_body=body)
 
     def create_kyc_upload_url_response(self, content_type: str, size_bytes: int) -> httpx.Response:

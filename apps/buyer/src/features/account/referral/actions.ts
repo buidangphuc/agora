@@ -11,6 +11,7 @@ import {
 } from "@/lib/action-result";
 import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
 import { createShareLink } from "@/lib/gateway/sharing";
+import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
 const CODE_NOT_FOUND = "Mã giới thiệu không tồn tại.";
@@ -23,7 +24,7 @@ export async function createReferralInviteLinkAction(): Promise<
   try {
     const { code } = await getMyReferral();
     if (!code) return fail(INVITE_LINK_ERROR);
-    const shortCode = await createShareLink("referral", code, {
+    const shortCode = await createShareLink(ShareTargetType.REFERRAL, code, {
       utm_source: "referral",
       utm_medium: "invite",
     });

@@ -111,7 +111,7 @@ func (e *feeEnv) feeEntries(ctx context.Context, t *testing.T) []*paymentv1.Wall
 	}
 	var out []*paymentv1.WalletEntry
 	for _, en := range res.GetEntries() {
-		if en.GetType() == "SUBSCRIPTION_FEE" {
+		if en.GetEntryType() == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE {
 			out = append(out, en)
 		}
 	}
@@ -140,7 +140,7 @@ func TestChargeSellerFee(t *testing.T) {
 					t.Fatalf("want created with entry id, got %+v", res)
 				}
 				fees := e.feeEntries(base, t)
-				if len(fees) != 1 || fees[0].GetAmount() != -199000 || fees[0].GetStatus() != store.LedgerStatusCompleted ||
+				if len(fees) != 1 || fees[0].GetAmount() != -199000 || fees[0].GetEntryStatus() != paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_COMPLETED ||
 					fees[0].GetId() != res.GetEntryId() || fees[0].GetReferenceId() != "sub:a:1" {
 					t.Fatalf("fee entries: %+v", fees)
 				}

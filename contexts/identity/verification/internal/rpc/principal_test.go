@@ -18,7 +18,7 @@ type kycAPI interface {
 }
 
 func attempts(ctx context.Context, h kycAPI, id string) map[string]error {
-	_, s := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: "r"})
+	_, s := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: "r"})
 	_, r := h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
 	_, g := h.GetVerificationStatus(ctx, &verificationv1.GetVerificationStatusRequest{UserId: "alice"})
 	return map[string]error{"SubmitKyc": s, "ReviewKyc": r, "GetVerificationStatus other user": g}

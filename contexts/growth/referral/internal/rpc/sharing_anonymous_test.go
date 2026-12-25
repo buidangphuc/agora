@@ -10,7 +10,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
-var createReq = &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"}
+var createReq = &sharingv1.CreateShareLinkRequest{TargetKind: sharingv1.ShareTargetType_SHARE_TARGET_TYPE_LISTING, TargetId: "l1"}
 
 // Scenario: The creator is the forwarded principal.
 func TestSharingHandlerCreateAttributesPrincipal(t *testing.T) {

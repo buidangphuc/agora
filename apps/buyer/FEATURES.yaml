@@ -16391,6 +16391,23 @@ features:
         - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.typed-saga-steps-in-vietnamese
+    title: "Typed values: The order timeline names every step"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The order timeline names every step (change typed-value-sets)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When an order shows its saga steps"
+      - "Then every step kind has a Vietnamese title and an unknown kind or status stays neutral"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::names every step of the contract in Vietnamese and keeps an unknown one neutral"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: privacy.ui.unit-pv20-obligation-service-outage-fails-closed
     title: "PV20 Obligation service outage fails closed"
     persona: buyer

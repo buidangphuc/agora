@@ -2,6 +2,7 @@ package consumer_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
@@ -18,6 +19,16 @@ func aliceCode(t *testing.T, e *env) string {
 		t.Fatal(err)
 	}
 	return code
+}
+
+func TestUserRegisteredAttributesACodeInLowerCase(t *testing.T) {
+	e := newEnv(t)
+	if err := e.registered(t, "ev-1", "bob", strings.ToLower(aliceCode(t, e))); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if ref, err := e.repo.GetReferral(context.Background(), "bob"); err != nil || ref.ReferrerID != "alice" {
+		t.Fatalf("referral = %+v, %v, want the inviter alice", ref, err)
+	}
 }
 
 func TestUserRegisteredAttributes(t *testing.T) {

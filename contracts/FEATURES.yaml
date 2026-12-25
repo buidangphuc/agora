@@ -11555,6 +11555,23 @@ features:
         - "contracts/audit_catalogue_contract_test.go::TestEveryAuditEventUsesTheCatalogueConstants"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: contracts.typed-closed-sets-are-enums
+    title: "Typed values: Every closed set is an enum"
+    persona: admin
+    priority: P2
+    summary: "Typed values: Every closed set is an enum (change typed-value-sets)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the contract test reads the messages that carried a closed set as text"
+      - "Then each has a typed field beside a deprecated text field"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/typed_sets_contract_test.go::TestAFixedSetIsAnEnumAndItsTextFieldIsDeprecated"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
     title: "Payout queue: A catalogue without the payout resolve is rejected"
     persona: guest

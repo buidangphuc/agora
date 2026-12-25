@@ -5779,3 +5779,21 @@ features:
     tags: [seller, listing, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestCreateListingRequiresWriteScopeBeforeValidation`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.typed-flags-name-source
+    title: "Typed values: A flag names its source and its reason"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A flag names its source and its reason (change typed-value-sets)"
+    entry_route: /admin/listings
+    services: [listing]
+    acceptance:
+      - "When an admin reads the queue with a keyword hit, an AI reason and an unreadable AI answer"
+      - "Then each flag carries its source with the keyword or the reason"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/screen_flags_test.go::TestTheQueueNamesTheSourceAndReasonOfEveryFlag"
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventKeepsThatTheAIAnswerWasUnreadable"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

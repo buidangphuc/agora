@@ -112,7 +112,7 @@ func TestListingEventsMatchTheSharedContract(t *testing.T) {
 		_, err := f.h.UpdateListing(ownerCtx(), &listingv1.UpdateListingRequest{Listing: contractWire(listingv1.ListingStatus_LISTING_STATUS_PUBLISHED)})
 		return err
 	}
-	moderate := func(d listingv1.ModerationDecision, reason string) func(*testing.T, *mhFixture) error {
+	moderate := func(d listingv1.ModerationDecision, reason listingv1.ModerationReason) func(*testing.T, *mhFixture) error {
 		return func(_ *testing.T, f *mhFixture) error {
 			_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", d, reason, "internal note"))
 			return err
@@ -134,9 +134,9 @@ func TestListingEventsMatchTheSharedContract(t *testing.T) {
 			return err
 		}},
 		"submitted for review": {"draft", update},
-		"approved":             {"pending_review", moderate(decApprove, "")},
-		"rejected":             {"pending_review", moderate(decReject, "counterfeit")},
-		"banned":               {"published", moderate(decBan, "prohibited_item")},
+		"approved":             {"pending_review", moderate(decApprove, 0)},
+		"rejected":             {"pending_review", moderate(decReject, listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT)},
+		"banned":               {"published", moderate(decBan, listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM)},
 		"held":                 {"published", suspendSeller},
 		"deleted": {"published", func(_ *testing.T, f *mhFixture) error {
 			_, err := f.h.DeleteListing(ownerCtx(), &listingv1.DeleteListingRequest{Id: "L-1"})

@@ -15,7 +15,7 @@ Feature: Seller verification page and ID document upload
     When the seller opens the verification page
     Then the verification page shows "Chưa gửi hồ sơ" and the upload form
     And the verification page shows only the signed-in seller's own status
-    When the seller selects 3 valid files, ticks the consent checkbox and presses "Gửi hồ sơ xác minh"
+    When the seller chooses the document type "Giấy phép kinh doanh", selects 3 valid files, ticks the consent checkbox and presses "Gửi hồ sơ xác minh"
     Then the browser sent 3 uploads with the matching Content-Type and Content-Length
     And the seller's KYC submission holds 3 documents
     And the verification page shows "Đang chờ duyệt" and renders 0 file inputs

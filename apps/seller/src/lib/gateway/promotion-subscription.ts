@@ -31,10 +31,15 @@ export interface ViewSubscription {
   autoRenew: boolean;
 }
 
+export interface ViewAllowance {
+  unlimited: boolean;
+  count: number;
+}
+
 export interface ViewEntitlements {
   tier: PlanTier;
   tierText: string;
-  limits: Record<string, string>;
+  maxListings: ViewAllowance | null;
 }
 
 export function planTierText(t: PlanTier): string {
@@ -123,16 +128,22 @@ export async function getEntitlements(
 ): Promise<ViewEntitlements> {
   try {
     const res = await promotion().subscription.getEntitlements({ sellerId });
+    const maxListings = res.planLimits?.maxListings;
     return {
       tier: res.plan,
       tierText: planTierText(res.plan),
-      limits: res.limits ?? {},
+      maxListings: maxListings
+        ? {
+            unlimited: maxListings.unlimited,
+            count: Number(maxListings.count),
+          }
+        : null,
     };
   } catch {
     return {
       tier: PlanTier.UNSPECIFIED,
       tierText: planTierText(PlanTier.UNSPECIFIED),
-      limits: {},
+      maxListings: null,
     };
   }
 }

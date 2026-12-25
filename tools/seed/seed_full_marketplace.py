@@ -54,7 +54,7 @@ SELLERS_DATA = [
         "shop_name": "Điện Máy Xanh Official Store",
         "email": "dienmayxanh@official.vn",
         "category": "cat-appliances",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_dmx_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_dmx_license.pdf"},
     },
     {
         "id": "seller-coolmate",
@@ -62,7 +62,7 @@ SELLERS_DATA = [
         "shop_name": "Coolmate Official Store",
         "email": "support@coolmate.me",
         "category": "cat-fashion",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_coolmate_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_coolmate_license.pdf"},
     },
     {
         "id": "seller-anker",
@@ -70,7 +70,7 @@ SELLERS_DATA = [
         "shop_name": "Anker Flagship Store VN",
         "email": "anker.flagship@anker.vn",
         "category": "cat-electronics",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_anker_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_anker_license.pdf"},
     },
     {
         "id": "seller-locknlock",
@@ -78,7 +78,7 @@ SELLERS_DATA = [
         "shop_name": "Lock&Lock Vietnam Official",
         "email": "cs@locknlock.vn",
         "category": "cat-home",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_locknlock_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_locknlock_license.pdf"},
     },
     {
         "id": "seller-nike",
@@ -86,7 +86,7 @@ SELLERS_DATA = [
         "shop_name": "Nike Vietnam Store",
         "email": "contact@nike.vn",
         "category": "cat-sports",
-        "kyc": {"doc_type": "business_license", "doc_ref": "docs/kyc_nike_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_nike_license.pdf"},
     },
 ]
 
@@ -1240,7 +1240,7 @@ class MarketplaceSeeder:
             requests.put(url, data=body, headers={"Host": parts.netloc, "Content-Type": "image/jpeg"}, timeout=30)
         code, sub = self.client.post(
             f"{svc}/SubmitKyc",
-            {"docType": doc_type, "docRef": grant["docRef"]},
+            {"documentType": doc_type, "docRef": grant["docRef"]},
             token=token,
         )
         sub = sub.get("result", sub) if isinstance(sub, dict) else {}

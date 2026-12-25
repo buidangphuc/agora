@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -33,16 +32,36 @@ const (
 	SubscriptionStatusCancelled = "cancelled"
 )
 
+// Analytics levels of a plan: the enumtext form of platform.promotion.v1.PlanAnalytics.
+const (
+	PlanAnalyticsBasic    = "basic"
+	PlanAnalyticsAdvanced = "advanced"
+)
+
+// PlanAllowance is how many of something a plan allows; Count is 0 when Unlimited.
+type PlanAllowance struct {
+	Unlimited bool  `json:"unlimited"`
+	Count     int64 `json:"count"`
+}
+
+// PlanLimits is the limits column of subscription_plans.
+type PlanLimits struct {
+	MaxListings      PlanAllowance `json:"max_listings"`
+	FeaturedListings PlanAllowance `json:"featured_listings"`
+	Analytics        string        `json:"analytics"`
+	PrioritySupport  bool          `json:"priority_support"`
+}
+
 // Plan is the persistence-layer view of a subscription plan (reference data).
 // Field semantics mirror platform.promotion.v1.Plan plus the entitlement limits
 // surfaced by GetEntitlements.
 type Plan struct {
 	ID       string
 	Tier     int32
-	Price    int64             // minor units per billing period
-	TermDays int32             // billing term length in days
-	Features []string          // human-readable bullets (Vietnamese copy)
-	Limits   map[string]string // entitlement limits keyed by feature
+	Price    int64    // minor units per billing period
+	TermDays int32    // billing term length in days
+	Features []string // human-readable bullets (Vietnamese copy)
+	Limits   PlanLimits
 }
 
 // SellerSubscription is the persistence-layer view of a seller's subscription.
@@ -78,11 +97,10 @@ func DefaultPlans() []Plan {
 				"Đăng tối đa 10 tin",
 				"Thống kê cơ bản",
 			},
-			Limits: map[string]string{
-				"max_listings":      "10",
-				"featured_listings": "0",
-				"analytics":         "basic",
-				"priority_support":  "false",
+			Limits: PlanLimits{
+				MaxListings:      PlanAllowance{Count: 10},
+				FeaturedListings: PlanAllowance{Count: 0},
+				Analytics:        PlanAnalyticsBasic,
 			},
 		},
 		{
@@ -95,11 +113,10 @@ func DefaultPlans() []Plan {
 				"5 tin nổi bật mỗi tháng",
 				"Thống kê nâng cao",
 			},
-			Limits: map[string]string{
-				"max_listings":      "100",
-				"featured_listings": "5",
-				"analytics":         "advanced",
-				"priority_support":  "false",
+			Limits: PlanLimits{
+				MaxListings:      PlanAllowance{Count: 100},
+				FeaturedListings: PlanAllowance{Count: 5},
+				Analytics:        PlanAnalyticsAdvanced,
 			},
 		},
 		{
@@ -113,11 +130,11 @@ func DefaultPlans() []Plan {
 				"Thống kê nâng cao",
 				"Hỗ trợ ưu tiên",
 			},
-			Limits: map[string]string{
-				"max_listings":      "-1", // unlimited
-				"featured_listings": "50",
-				"analytics":         "advanced",
-				"priority_support":  "true",
+			Limits: PlanLimits{
+				MaxListings:      PlanAllowance{Unlimited: true},
+				FeaturedListings: PlanAllowance{Count: 50},
+				Analytics:        PlanAnalyticsAdvanced,
+				PrioritySupport:  true,
 			},
 		},
 	}
@@ -131,7 +148,7 @@ func FreePlan() Plan {
 			return p
 		}
 	}
-	return Plan{ID: "plan_free", Tier: PlanTierFree, Limits: map[string]string{}}
+	return Plan{ID: "plan_free", Tier: PlanTierFree}
 }
 
 // SubscriptionRepository is the persistence seam for subscription plans and
@@ -170,17 +187,8 @@ func (r *PostgresSubscriptionRepository) WithTombstoneSecret(secret string) *Pos
 }
 
 func scanPlan(row pgx.Row, p *Plan) error {
-	var limitsRaw []byte
-	if err := row.Scan(&p.ID, &p.Tier, &p.Price, &p.TermDays, &p.Features, &limitsRaw); err != nil {
-		return err
-	}
-	p.Limits = map[string]string{}
-	if len(limitsRaw) > 0 {
-		if err := json.Unmarshal(limitsRaw, &p.Limits); err != nil {
-			return fmt.Errorf("decode plan limits: %w", err)
-		}
-	}
-	return nil
+	p.Limits = PlanLimits{}
+	return row.Scan(&p.ID, &p.Tier, &p.Price, &p.TermDays, &p.Features, &p.Limits)
 }
 
 func (r *PostgresSubscriptionRepository) ListPlans(ctx context.Context) ([]Plan, error) {

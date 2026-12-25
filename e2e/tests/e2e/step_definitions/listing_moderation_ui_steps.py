@@ -371,7 +371,7 @@ def gateway_has_report(world: World) -> None:
     x = _x(world)
     reports = rs.reports_of(_admin_actor(world), x["listing_id"], rs.OPEN)
     assert len(reports) == 1, reports
-    assert reports[0].get("reasonCode") == "scam", reports
+    assert reports[0].get("reason") == "MODERATION_REASON_SCAM", reports
     assert reports[0].get("reporterId") == x["buyer"]["id"], reports
     x["report_id"] = reports[0]["id"]
 
@@ -407,7 +407,7 @@ def hides_reporter(world: World) -> None:
 def queue_lists_flagged(world: World) -> None:
     row = _admin_page(world).find_row(_x(world)["flagged_title"])
     assert row is not None, "flagged listing is missing from the moderation queue"
-    expect(row).to_contain_text(re.compile(r"(keyword|ai):"))
+    expect(row).to_contain_text(re.compile(r"(Từ khóa|AI):"))
     expect(row).to_contain_text(_x(world)["seller"]["id"])
 
 

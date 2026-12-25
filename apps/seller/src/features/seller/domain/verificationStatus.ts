@@ -1,4 +1,7 @@
-import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import {
+  KycRejectReason,
+  VerificationStatus,
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 export const MAX_KYC_FILES = 3;
 export const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024;
@@ -10,17 +13,22 @@ export const KYC_ACCEPTED_TYPES = [
 
 const GENERIC_REASON = "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại";
 
-const REASON_TEXTS: Record<string, string> = {
-  document_unreadable:
+const REASON_TEXTS: Record<KycRejectReason, string> = {
+  [KycRejectReason.UNSPECIFIED]: GENERIC_REASON,
+  [KycRejectReason.DOCUMENT_UNREADABLE]:
     "Tài liệu mờ hoặc không đọc được, vui lòng chụp lại rõ nét",
-  document_expired: "Giấy tờ đã hết hạn, vui lòng gửi giấy tờ còn hiệu lực",
-  document_mismatch: "Thông tin trên giấy tờ không khớp với hồ sơ",
-  document_type_invalid:
+  [KycRejectReason.DOCUMENT_EXPIRED]:
+    "Giấy tờ đã hết hạn, vui lòng gửi giấy tờ còn hiệu lực",
+  [KycRejectReason.DOCUMENT_MISMATCH]:
+    "Thông tin trên giấy tờ không khớp với hồ sơ",
+  [KycRejectReason.DOCUMENT_TYPE_INVALID]:
     "Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu",
+  [KycRejectReason.SUSPECTED_FRAUD]: GENERIC_REASON,
+  [KycRejectReason.OTHER]: GENERIC_REASON,
 };
 
-export function rejectReasonText(code: string): string {
-  return REASON_TEXTS[code] ?? GENERIC_REASON;
+export function rejectReasonText(reason: KycRejectReason): string {
+  return REASON_TEXTS[reason] ?? GENERIC_REASON;
 }
 
 export function verificationStatusLabel(status: VerificationStatus): string {

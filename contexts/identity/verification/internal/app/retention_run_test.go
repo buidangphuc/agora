@@ -30,7 +30,7 @@ func TestRunSweepsRejectedDocumentsAfterRetention(t *testing.T) {
 	t.Cleanup(func() { _ = db.Close(context.Background()) })
 	for user, days := range map[string]int{"u-old": 91, "u-recent": 89} {
 		for _, q := range []string{
-			`INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, reviewed_at) VALUES ('s-' || $1::text, $1, 'id_card', 'kyc/' || $1 || '/a', 'REJECTED', now() - $2 * interval '1 day')`,
+			`INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, reviewed_at) VALUES ('s-' || $1::text, $1, 'national_id', 'kyc/' || $1 || '/a', 'REJECTED', now() - $2 * interval '1 day')`,
 			`INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes) SELECT 's-' || $1::text, 0, 'kyc/' || $1 || '/a', 'image/jpeg', $2::int`,
 		} {
 			if _, err := db.Exec(ctx, q, user, days); err != nil {

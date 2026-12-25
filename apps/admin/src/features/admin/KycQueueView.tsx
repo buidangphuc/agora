@@ -9,14 +9,9 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { KycDocuments } from "./KycDocuments";
+import { KycDocumentTypeText, KycStatusText } from "./KycLabels";
 import { KycRowControls } from "./KycRowControls";
 import type { KycStatus } from "./domain/casesParams";
-
-const STATUS_LABELS: Record<KycStatus, string> = {
-  PENDING: "Chờ duyệt",
-  VERIFIED: "Đã xác minh",
-  REJECTED: "Đã từ chối",
-};
 
 const FILTERS: { status: KycStatus; label: string }[] = [
   { status: "PENDING", label: "Đang chờ" },
@@ -46,7 +41,11 @@ const columns = (
       </span>
     ),
   },
-  { key: "doc", title: "Loại giấy tờ", render: (it) => it.docType },
+  {
+    key: "doc",
+    title: "Loại giấy tờ",
+    render: (it) => <KycDocumentTypeText type={it.documentType} />,
+  },
   {
     key: "created",
     title: "Gửi lúc",
@@ -59,14 +58,7 @@ const columns = (
   {
     key: "status",
     title: "Trạng thái",
-    render: (it) => (
-      <span className="text-sm">
-        {STATUS_LABELS[it.status]}
-        {it.reasonCode ? (
-          <span className="block text-text-secondary">{it.reasonCode}</span>
-        ) : null}
-      </span>
-    ),
+    render: (it) => <KycStatusText item={it} />,
   },
   {
     key: "docs",

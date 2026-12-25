@@ -6768,3 +6768,21 @@ features:
       unit:
         - "contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py::test_a_failed_user_list_read_logs_no_user_id"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.typed-prompt-names-reasons
+    title: "Typed values: The prompt offers the reasons of the contract"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The prompt offers the reasons of the contract (change typed-value-sets)"
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the screen builds its prompt"
+      - "Then it names every reason that a report can have and never the reason of the server"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/screen/test_llm_screen.py::test_the_prompt_names_every_reason_the_screen_may_give"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_screen_listing_sends_the_reasons_and_the_unreadable_mark"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

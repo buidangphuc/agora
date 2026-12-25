@@ -1,5 +1,6 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { createRouterTransport } from "@connectrpc/connect";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { expect, it, vi } from "vitest";
 
 import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
@@ -71,9 +72,9 @@ it("getListing reads a generated Listing with moderation", async () => {
             title: "Túi hiệu",
             status: ListingStatus.REJECTED,
             moderation: {
-              reasonCode: "counterfeit",
+              reason: ModerationReason.COUNTERFEIT,
               note: "Thiếu giấy tờ",
-              screenFlags: ["SECRET-FLAG"],
+              flags: [{ keyword: "SECRET-FLAG" }],
               decidedAt: Timestamp.fromDate(
                 new Date("2026-10-14T05:00:00.000Z"),
               ),
@@ -86,7 +87,7 @@ it("getListing reads a generated Listing with moderation", async () => {
   const listing = await getListing("l1");
   expect(listing).toMatchObject({ id: "l1", status: "rejected" });
   expect(listing?.moderation).toEqual({
-    reasonCode: "counterfeit",
+    reason: ModerationReason.COUNTERFEIT,
     note: "Thiếu giấy tờ",
     decidedAt: "2026-10-14T05:00:00.000Z",
   });

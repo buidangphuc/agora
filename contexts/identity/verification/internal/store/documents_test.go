@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 var _ store.DocumentRepository = (*store.PostgresKycRepo)(nil)
@@ -285,6 +287,45 @@ func TestNewSubmissionSupersedesEarlierOnes(t *testing.T) {
 	}
 }
 
+func TestTheTableKeepsOnlyKnownDocumentTypesAndRejectReasons(t *testing.T) {
+	pool := migratedPool(t)
+	insert := func(id, docType string, reason *string) error {
+		_, err := pool.Exec(t.Context(), `INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, reason_code) VALUES ($1, 'u', $2, 'r', $3)`, id, docType, reason)
+		return err
+	}
+	docTypes := texts[verificationv1.KycDocumentType](t)
+	for _, docType := range docTypes {
+		if err := insert("d-"+docType, docType, nil); err != nil {
+			t.Errorf("document type %s: %v", docType, err)
+		}
+	}
+	for _, reason := range texts[verificationv1.KycRejectReason](t) {
+		if err := insert("r-"+reason, docTypes[0], &reason); err != nil {
+			t.Errorf("reject reason %s: %v", reason, err)
+		}
+	}
+	unknown := "blurry_document"
+	if insert("bad-1", "id_card", nil) == nil || insert("bad-2", "", nil) == nil || insert("bad-3", docTypes[0], &unknown) == nil {
+		t.Error("the table stored a value outside the contract")
+	}
+}
+
+func texts[E enumtext.Enum](t *testing.T) []string {
+	t.Helper()
+	var out []string
+	var zero E
+	values := zero.Descriptor().Values()
+	for i := range values.Len() {
+		if text := enumtext.Of(E(values.Get(i).Number())); text != "" {
+			out = append(out, text)
+		}
+	}
+	if len(out) == 0 {
+		t.Fatalf("%T has no values", zero)
+	}
+	return out
+}
+
 func TestReasonCodePersisted(t *testing.T) {
 	const sc = "scenario Concurrent submits cannot share a key: reason_code column round-trips"
 	ctx := context.Background()
@@ -293,11 +334,11 @@ func TestReasonCodePersisted(t *testing.T) {
 	if _, err := repo.Create(ctx, pending("kyc_1", "u-1")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE kyc_submissions SET reason_code='blurry_document' WHERE id='kyc_1'`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE kyc_submissions SET reason_code='document_unreadable' WHERE id='kyc_1'`); err != nil {
 		t.Fatalf("%s: %v", sc, err)
 	}
 	got, err := repo.GetByID(ctx, "kyc_1")
-	if err != nil || got.ReasonCode != "blurry_document" {
+	if err != nil || got.ReasonCode != "document_unreadable" {
 		t.Fatalf("%s: got = %+v, %v", sc, got, err)
 	}
 }

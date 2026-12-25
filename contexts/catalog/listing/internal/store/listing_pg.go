@@ -47,9 +47,14 @@ const listingColumns = `id, title, description, price, currency, status, seller_
 
 func scanListing(row pgx.Row, l *Listing) error {
 	var decided, submitted *time.Time
+	var flags []string
 	if err := row.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.Currency, &l.Status, &l.SellerID, &l.ImageKeys, &l.CategoryID, &l.Stock,
-		&l.ModerationReasonCode, &l.ModerationNote, &l.ScreenFlags, &decided, &submitted, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		&l.ModerationReasonCode, &l.ModerationNote, &flags, &decided, &submitted, &l.CreatedAt, &l.UpdatedAt); err != nil {
 		return err
+	}
+	l.ScreenFlags = make([]ScreenFlag, 0, len(flags))
+	for _, f := range flags {
+		l.ScreenFlags = append(l.ScreenFlags, screenFlagOf(f))
 	}
 	l.ModerationDecidedAt, l.SubmittedAt = time.Time{}, time.Time{}
 	if decided != nil {

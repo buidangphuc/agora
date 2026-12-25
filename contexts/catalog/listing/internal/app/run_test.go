@@ -33,8 +33,10 @@ type fakeSubscriptions struct {
 
 func (fakeSubscriptions) GetEntitlements(context.Context, *promotionv1.GetEntitlementsRequest) (*promotionv1.GetEntitlementsResponse, error) {
 	return &promotionv1.GetEntitlementsResponse{
-		Plan:   promotionv1.PlanTier_PLAN_TIER_FREE,
-		Limits: map[string]string{"max_listings": "-1", "featured_listings": "-1"},
+		Plan: promotionv1.PlanTier_PLAN_TIER_FREE,
+		PlanLimits: &promotionv1.PlanLimits{
+			MaxListings: &promotionv1.PlanAllowance{Unlimited: true}, FeaturedListings: &promotionv1.PlanAllowance{Unlimited: true},
+		},
 	}, nil
 }
 
