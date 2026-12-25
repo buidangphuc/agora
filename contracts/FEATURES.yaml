@@ -4487,6 +4487,40 @@ features:
     status: not-testable
     notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go round-trip test `lifecycle_compat_test.go` (tasks 2.1)"
 
+  - id: order-lifecycle-contract.the-ship-reminder-has-fixed-fields-and-documented-semantics
+    title: "Order lifecycle contract: The ship reminder has fixed fields and documented semantics"
+    persona: guest
+    priority: P2
+    summary: "Order lifecycle contract: The ship reminder has fixed fields and documented semantics (change order-visibility-fixes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `OrderShipReminder`"
+      - "Then its fields equal the list above, a message with every field set round-trips, and the comment states the rules above"
+    tags: [order-lifecycle-contract, unit]
+    status: not-testable
+    tests:
+      contract:
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ShipReminderIsFixedAndDocumented"
+    notes: "order-visibility-fixes (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order-lifecycle-contract.the-ship-reminder-envelope-matches-the-contract
+    title: "Order lifecycle contract: The ship reminder envelope matches the contract"
+    persona: guest
+    priority: P2
+    summary: "Order lifecycle contract: The ship reminder envelope matches the contract (change order-visibility-fixes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `order` builds the outbox row of a reminded order"
+      - "Then the envelope type is the full message name, the key is the order id, the occurrence time is the stamp and the event id is the same for every build of that order"
+    tags: [order-lifecycle-contract, unit]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestShipReminderEnvelopeMatchesContract"
+    notes: "order-visibility-fixes (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order-lifecycle-contract.reminder-and-return-events-round-trip
     title: "Order lifecycle contract: Reminder and return events round-trip"
     persona: guest

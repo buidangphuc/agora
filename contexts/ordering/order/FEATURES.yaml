@@ -3910,6 +3910,163 @@ features:
         - "contexts/ordering/order/internal/order/banned_seller_test.go::TestPaymentExpiryNeverCancelsAPaidOrder"
     notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.late-a-paid-and-a-cash-on-delivery-order-are-reminded-after-their-ship-by-date
+    title: "Late shipment: A paid and a cash-on-delivery order are reminded after their ship-by date"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: A paid and a cash-on-delivery order are reminded after their ship-by date (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the ship-by date of a `Paid` order and of a `Pending` cash-on-delivery order is reached, and then passes"
+      - "Then neither is reminded at the date itself, each has one `OrderShipReminder` row with its seller and its `ship_by` afterwards, and both keep their status"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/late_shipment_test.go::TestALateOrderIsRemindedAfterItsShipByDate"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-later-sweeps-do-not-remind-again
+    title: "Late shipment: Later sweeps do not remind again"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: Later sweeps do not remind again (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When three more ticks run after the reminder"
+      - "Then the order still has one `OrderShipReminder` row"
+    tags: [order, unit]
+    status: not-testable
+    kind: invariant
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/late_shipment_test.go::TestALateOrderIsRemindedOnce"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-two-replicas-send-one-reminder
+    title: "Late shipment: Two replicas send one reminder"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: Two replicas send one reminder (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When eight replicas stamp the same late order at the same time"
+      - "Then one of them wins, the others get a status conflict, and one outbox row exists"
+    tags: [order, unit]
+    status: not-testable
+    kind: invariant
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/late_shipment_test.go::TestConcurrentShipRemindersHaveOneWinner"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-orders-that-need-no-reminder-get-none
+    title: "Late shipment: Orders that need no reminder get none"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: Orders that need no reminder get none (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the ship-by date has passed for a shipped, a completed, a cancelled and an unpaid online order and for an order of a banned seller, and an order has no ship-by date"
+      - "Then none of them is selected, a stamp is refused for each, and no outbox row exists"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/late_shipment_test.go::TestOnlyUnshippedOrdersOfActiveSellersAreLate"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-an-order-that-ships-after-it-was-selected-gets-no-reminder
+    title: "Late shipment: An order that ships after it was selected gets no reminder"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: An order that ships after it was selected gets no reminder (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order is selected as late and is shipped before it is stamped"
+      - "Then the stamp is refused and no outbox row exists"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/late_shipment_test.go::TestAnOrderShippedAfterTheReadGetsNoReminder"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-the-stamp-and-the-event-commit-together
+    title: "Late shipment: The stamp and the event commit together"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: The stamp and the event commit together (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When building the outbox row fails"
+      - "Then the order has no stamp and is still selected"
+    tags: [order, unit]
+    status: not-testable
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/late_shipment_test.go::TestAFailedShipReminderEventLeavesNoStamp"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-one-tick-handles-one-batch
+    title: "Late shipment: One tick handles one batch"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: One tick handles one batch (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 105 orders are late"
+      - "Then the first read returns the 100 with the earliest ship-by dates, and the read after they are stamped returns the other 5"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/late_shipment_test.go::TestLateShipmentsAreReadInBatches"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-a-failed-read-stops-no-other-pass
+    title: "Late shipment: A failed read stops no other pass"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: A failed read stops no other pass (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the read of the late orders fails"
+      - "Then the error is logged and every other pass of the tick does its work"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/lifecycle_isolation_test.go::TestLifecyclePassThatCannotReadItsWorkStopsNoOtherPass"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.late-the-running-service-writes-the-reminder
+    title: "Late shipment: The running service writes the reminder"
+    persona: seller
+    priority: P2
+    summary: "Late shipment: The running service writes the reminder (change order-visibility-fixes)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the service runs its sweep while a paid order is late"
+      - "Then exactly one `OrderShipReminder` row exists for the order after several ticks"
+    tags: [order, unit]
+    status: not-testable
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
+    notes: "order-visibility-fixes (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.ban-the-buyer-is-not-asked-to-pay-an-order-of-a-banned-seller
     title: "Seller ban: The buyer is not asked to pay an order of a banned seller"
     persona: buyer

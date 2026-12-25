@@ -5356,6 +5356,23 @@ features:
     status: not-testable
     notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderStatusBadge.test.tsx › OrderStatusBadge › renders an unknown status as a neutral tag with its text. NOT E2E-TESTABLE: the gateway never returns an unrecognised order status."
 
+  - id: uior.orders-of-one-checkout-are-labelled
+    title: "Order visibility: Orders of one checkout are labelled"
+    persona: buyer
+    priority: P2
+    summary: "Order visibility: Orders of one checkout are labelled (change order-visibility-fixes)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the list shows two orders of one checkout, one order of another checkout and two orders without a checkout id"
+      - "Then the two orders of the shared checkout show the label and the other three do not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::labels the orders that share a checkout and no other order"
+    notes: "order-visibility-fixes (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uior.a-buyer-with-no-orders-sees-empty-with-a-shopping-actio
     title: "A buyer with no orders sees Empty with a shopping action"
     persona: buyer
