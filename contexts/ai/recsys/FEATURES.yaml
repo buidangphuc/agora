@@ -3245,6 +3245,57 @@ features:
         - "contexts/ai/recsys/tests/test_late_events.py::test_the_secret_is_never_empty_and_never_the_local_value_in_a_strict_env"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: recsys.user-erasure.session-state-without-a-session
+    title: "AUE-57 Session state without a session id is removed"
+    persona: buyer
+    priority: P1
+    summary: "AUE-57 Session state without a session id is removed (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When tracking events without a session id were applied for U and for a user whose id starts with the id of U, and a `UserErased` for U arrives"
+      - "Then `recs:nearline:session:<U>:items` no longer exists and the keys of the other user are unchanged"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_late_events.py::test_the_erasure_deletes_the_session_state_of_events_without_a_session"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.erased-before-the-switch
+    title: "AUE-58 A user erased between the read and the switch is not published"
+    persona: buyer
+    priority: P1
+    summary: "AUE-58 A user erased between the read and the switch is not published (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When a user is erased after the job read its dataset: before the publish, before the lists, before the vectors or before the compatibility keys are written"
+      - "Then the generation serves with the other users, and no Redis key and no Qdrant point of the erased user exists"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_publish_erased.py::test_a_user_erased_between_the_read_and_the_switch_is_not_published"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.user-erasure.training-needs-the-key
+    title: "AUE-59 A training run needs the key of the hash"
+    persona: buyer
+    priority: P1
+    summary: "AUE-59 A training run needs the key of the hash (change erased-users-late-events)"
+    entry_route: /
+    services: [recsys]
+    acceptance:
+      - "When the job starts with `ENV` prod and no `ERASURE_TOMBSTONE_SECRET`"
+      - "Then it stops with a configuration error that names the variable"
+    tags: [recsys, user-erasure, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_publish_erased.py::test_a_training_run_needs_the_secret_of_the_consumers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: recsys.stale-dataset-featurestore-manifest
     title: "A manifest written by featurestore passes the age guard"
     persona: guest

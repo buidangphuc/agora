@@ -38,3 +38,22 @@ The erasure SHALL store the lowercase hex HMAC-SHA256 of the user id in `promoti
 - **WHEN** `promotion` starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod
 - **THEN** loading the settings fails and names the variable
 - **VERIFIED BY**: `contexts/growth/promotion/internal/config/erasure_secret_test.go` `TestEmptyTombstoneSecretIsRefused`, `contexts/growth/promotion/internal/config/erasure_secret_test.go` `TestStrictEnvRequiresTombstoneSecret`
+
+### Requirement: promotion stores nothing for an erased caller
+
+`CreateVoucher`, `ValidateAndReserve` (for its buyer), `CreateCampaign`, `Subscribe` and `CreateAdCampaign` SHALL look the user whose id they would store up under the lock per user that the erasure takes, in the transaction of the write, and SHALL store nothing when the user is remembered as erased. The caller SHALL get `NOT_FOUND` with the message `user not found`, as from `identity`. The renewal sweep SHALL pass over a seller who was erased meanwhile without an error and without a charge.
+
+#### Scenario: PRO-17 A call with the token of an erased user is not found
+- **WHEN** an erased user, whose access token is still valid, creates a shop voucher, a flash sale or an ad campaign or subscribes to a plan, or `order` reserves a voucher for that user
+- **THEN** each call returns `NOT_FOUND` with `user not found` and no row holds the user id
+- **VERIFIED BY**: `contexts/growth/promotion/internal/app/erased_calls_test.go` `TestCallsWithTheTokenOfAnErasedUserAreNotFoundAndStoreNothing`
+
+#### Scenario: PRO-18 A call and the erasure of its user overlap
+- **WHEN** one of these calls runs while the erasure of its user is not committed
+- **THEN** the call waits, is refused as erased and stores nothing, and the same call of another user succeeds
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/erased_calls_pg_test.go` `TestACallDuringTheErasureOfItsUserStoresNothing`, `contexts/growth/promotion/internal/store/erased_calls_pg_test.go` `TestTheCallsWorkForAUserWhoIsNotErased`
+
+#### Scenario: PRO-19 The renewal sweep passes over an erased seller
+- **WHEN** a seller is erased after the renewal sweep selected the subscription
+- **THEN** the sweep reports no error for that seller
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/renewal_erased_test.go` `TestTheRenewalSweepGoesOnWhenASellerWasErasedMeanwhile`

@@ -33,3 +33,22 @@ The erasure SHALL store the lowercase hex HMAC-SHA256 of the user id in `referra
 - **WHEN** `referral` starts with an empty `ERASURE_TOMBSTONE_SECRET`, or without it and `ENV` staging or prod
 - **THEN** loading the settings fails and names the variable
 - **VERIFIED BY**: `contexts/growth/referral/internal/config/tombstone_secret_test.go` `TestEmptyTombstoneSecretIsRefused`, `contexts/growth/referral/internal/config/tombstone_secret_test.go` `TestTombstoneSecretIsDeclaredAndOptionalOnlyLocally`
+
+### Requirement: referral stores nothing for an erased caller
+
+`CreateReferralCode`, `GetMyReferral`, `RedeemReferral` and `CreateShareLink` SHALL look their caller up under the lock per user that the erasure takes, in the transaction of the write, and SHALL store nothing when the caller is remembered as erased. The caller SHALL get `NOT_FOUND` with the message `user not found`, as from `identity`. An anonymous `CreateShareLink` SHALL NOT be affected.
+
+#### Scenario: REF-18 A call with the token of an erased user is not found
+- **WHEN** an erased user, whose access token is still valid, creates or reads the own referral code, redeems a code or creates a share link
+- **THEN** each call returns `NOT_FOUND` with `user not found` and no row holds the user id
+- **VERIFIED BY**: `contexts/growth/referral/internal/app/erased_calls_test.go` `TestCallsWithTheTokenOfAnErasedUserAreNotFoundAndStoreNothing`
+
+#### Scenario: REF-19 A call and the erasure of its user overlap
+- **WHEN** a referral code, a redemption or a share link is stored while the erasure of that user is not committed
+- **THEN** the call waits, is refused as erased and stores nothing, and the same call of another user succeeds
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/erased_calls_pg_test.go` `TestACallDuringTheErasureOfItsUserStoresNothing`, `contexts/growth/referral/internal/store/erased_calls_pg_test.go` `TestTheCallsWorkForAUserWhoIsNotErased`
+
+#### Scenario: REF-20 An anonymous share link needs no user
+- **WHEN** a caller without a principal creates a share link after a user was erased
+- **THEN** the link is stored without a creator
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/erased_calls_pg_test.go` `TestAnAnonymousShareLinkNeedsNoUser`

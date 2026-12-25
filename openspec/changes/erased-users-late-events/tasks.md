@@ -19,6 +19,13 @@
 - [x] 4.1 Red tests: late event, other users in the batch, race on a real Redis, keyed hash without expiry
 - [x] 4.2 Redis set `recs:erased_users`, look-up under the watch of the nearline write
 
-## 5. Specs and docs
+## 5. Calls, publish and session state
 
-- [x] 5.1 Deltas, `FEATURES.yaml` and `README.md` of the three units
+- [x] 5.1 Red tests: calls of an erased user over gRPC and during the erasure in `referral` and `promotion`, renewal sweep
+- [x] 5.2 Lock and look-up in the writes of both services, `NOT_FOUND`
+- [x] 5.3 Red tests: erasure at four points of a publish on real stores, session state without a session id
+- [x] 5.4 Look-up before the writes and before the switch of a publish, session key in the erasure
+
+## 6. Specs and docs
+
+- [x] 6.1 Deltas, `FEATURES.yaml` and `README.md` of the three units
