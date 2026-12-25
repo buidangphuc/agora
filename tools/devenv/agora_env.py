@@ -60,6 +60,7 @@ CODE_DEFAULTS = {
 }
 RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10
+RECONNECT_WAIT = 30
 SLOTS = 10
 PORT_BASE = 20000
 GA4_MOCK = 18120
@@ -1046,6 +1047,8 @@ def run_overlay_stages(st, wt, paths, expr, files):
             codes.append(run_pytest(layered, wt, [*paths, "-m", both(expr, " or ".join(stage))]))
         finally:
             recreate(dict(st), services)
+    if codes:
+        time.sleep(RECONNECT_WAIT)
     return codes
 
 
