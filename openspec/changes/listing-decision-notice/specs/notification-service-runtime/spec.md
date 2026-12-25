@@ -6,7 +6,7 @@ For a `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` whose `mo
 that listing, `notification` SHALL store that time in `listing_decision_seen` and SHALL create one `SYSTEM` notification for
 `seller_id`, in the same transaction, with a link to `/seller/<listing id>/edit`. A rejection or a ban SHALL name the reason. A decision
 with the reason `seller_enforcement` SHALL be stored and SHALL NOT create a notification. Any other change of the listing SHALL NOT
-create one. Notification preferences SHALL NOT be read, as for the low-stock notice. The stored time SHALL be deleted with the listing.
+create one. A decision without a `seller_id` SHALL be neither stored nor told. Notification preferences SHALL NOT be read, as for the low-stock notice. The stored time SHALL be deleted with the listing.
 
 #### Scenario: Moderation: A banned listing sends its seller one notice
 - **WHEN** an admin bans a listing with a reason code
@@ -32,6 +32,11 @@ create one. Notification preferences SHALL NOT be read, as for the low-stock not
 - **WHEN** a listing is published without a moderation, held and released with its seller, or decided with the reason `seller_enforcement`
 - **THEN** no notification is created
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestChangesWithoutADecisionSendNoNotice`
+
+#### Scenario: Decision notice: A decision without a seller is not seen
+- **WHEN** the event of a ban has no `seller_id`
+- **THEN** no notification is created and no row of `listing_decision_seen` is stored
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestADecisionWithoutASellerIsNotSeen`
 
 #### Scenario: Decision notice: A hold after a decision repeats nothing
 - **WHEN** an approved listing is held with its seller and then released

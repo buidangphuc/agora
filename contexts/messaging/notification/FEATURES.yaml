@@ -997,6 +997,23 @@ features:
       integration:
         - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestChangesWithoutADecisionSendNoNotice"
     notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-decision-without-a-seller-is-not-seen
+    title: "Decision notice: A decision without a seller is not seen"
+    kind: async_event
+    persona: seller
+    priority: P2
+    summary: "no notification is created and no row of listing_decision_seen is stored"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When the event of a ban has no seller_id"
+      - "Then no notification is created and no row of listing_decision_seen is stored"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestADecisionWithoutASellerIsNotSeen"
+    notes: "VERIFIED BY the test above; no e2e scenario."
   - id: notification.decision-notice.a-hold-after-a-decision-repeats-nothing
     title: "Decision notice: A hold after a decision repeats nothing"
     kind: async_event
