@@ -25,6 +25,11 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "VOUCHER_REJECTED",
     "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
   ],
+  ["XU_SHORT", "Bạn không đủ xu. Vui lòng giảm số xu muốn dùng."],
+  [
+    "XU_AMOUNT_CHANGED",
+    "Số tiền cần trả đã thay đổi. Vui lòng xem lại đơn hàng.",
+  ],
   ["VOUCHER_COMBINATION_INVALID", "Các mã giảm giá này không dùng chung được."],
   [
     "CHECKOUT_DISABLED",

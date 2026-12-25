@@ -60,7 +60,7 @@ The SDK logs the full error behind a reason at Info, so never format a user id, 
 ### Multi-shop voucher routing and lifecycle (`internal/order/redemption.go`, `checkoutquote.go`)
 
 - A shop voucher discounts only its own seller group; a platform voucher in a shop slot (or the reverse), or a shop voucher for a seller outside the selection, is refused. The scope and seller id echoed by promotion are checked.
-- The platform voucher is reserved once, on the selection's items subtotal (so `min_spend` is checked on the whole selection), under the id `platform:<checkout_id>`. Its discount is split across groups by `items_subtotal` with integer division (`proRata`, no overflow); the remainder goes to the largest group, ties to the lowest seller id, and what would exceed the items of that group moves to the next largest. A group may carry its shop voucher and its platform share; the group total is clamped at 0.
+- The platform voucher is reserved once, on the selection's items subtotal (so `min_spend` is checked on the whole selection), under the id `platform:<checkout_id>`. Its discount is split across groups by `items_subtotal` with integer division (`proRata`, no overflow); the remainder goes to the largest group, ties to the lowest seller id, and what would exceed the items of that group moves to the next largest. A group may carry its shop voucher and its platform share; the share is cut at what the group still costs, so the figures of every order add up.
 - Every order of a checkout stores `checkout_id`, `platform_voucher_code` and `platform_discount_amount`. The sum of the placed `total_amount` equals the preview total.
 - The platform voucher is committed on the first paid order of the checkout. It is released only when every order of the checkout is cancelled before any was paid, including the system cancel of an unpaid order (`CancelOrderWithReason`).
 
@@ -72,6 +72,15 @@ The SDK logs the full error behind a reason at Info, so never format a user id, 
 - **Commit and release.** The inline `CommitReservation`/`ReleaseReservation` attempt stays, bounded by a detached timeout, and clears the state with a compare-and-set on success. Online orders commit in the `PaymentSettled` consumer (its error is still returned for redelivery). A COD order commits at `Completed`, from `UpdateOrderStatus`, `ConfirmReceipt` or the auto-complete sweep; the platform hold is committed with it, idempotently in promotion. A failing settlement call never fails the status change.
 - **Sweep.** Each lifecycle sweep tick (`LIFECYCLE_SWEEP_INTERVAL`) retries the orders with a non-zero state (oldest `updated_at` first, paged by an `(updated_at, id)` cursor in batches of 100 so failing rows cannot starve newer ones) until the call succeeds, then clears the state. Promotion answers a refusal as success with `committed=false` / `released=false`; that counts as settled (warning logged without ids), so a refused call is not retried forever. A transport error keeps the state for the next tick.
 - **Deploy.** Promotion with `BindReservation` must be live before this service, else every voucher checkout fails `Unavailable`.
+
+### Xu (`internal/order/xu.go`)
+
+- `CreateOrder.xu_amount` is the last reduction: after flash price, bundle discount, vouchers and shipping fee. Each order takes `floor(X * payable / total)` xu, and the rest goes one by one to the largest fractions, ties by seller id (`splitXu`). `total_amount` is the money still to pay; the value of an order is `total_amount + xu_amount`.
+- More xu than the balance is `XU_SHORT`. More than the orders cost, a total other than `expected_total_amount`, and a hold that ended before the bind are `XU_AMOUNT_CHANGED`. Nothing is lowered silently and nothing stays held.
+- The saga sets `order_sagas.xu_held`, calls promotion `HoldXu` with the saga id and one share per order, and `BindXu` after the vouchers. A checkout without `xu_amount` makes no xu call.
+- A checkout that placed no order calls `ReleaseXu` by its saga id. When that fails the saga stays PENDING and the sweep repeats it. An unknown placement result releases nothing.
+- The write that cancels an order sets `orders.xu_release_owed` when it has xu and `paid_at` is null. A single cancel releases inline within its 2 s budget; the ban pass leaves it to the sweep. `SweepOwedReleases` handles owed flash and xu releases and stops a tick at the first answer that promotion is down.
+- `PreviewCheckout` reads the balance (at most 1 s), shows `xu_usable` and prices with at most that. Without an answer `xu_available` is false and the quote is without xu.
 
 ### Purchase saga (`CreateOrdersFromCart`: `internal/order/checkout.go`, `saga.go`, `idempotency.go`, `redemption.go`)
 
@@ -86,7 +95,7 @@ A checkout places **every order or none** (design D6 of `port-order-inventory-co
 7. The cart is cleared after C (best effort).
 8. Payment is **not** a synchronous step. The order moves PENDING -> PAID when `PaymentSettled` arrives (see Events).
 
-The code runs this as the ordered `checkoutSteps` list (`reserve_groups`, `resolve_vouchers`, `quote`, `record_flash_holds`, `commit_flash`, `commit_stock`, `record_voucher_holds`, `bind_vouchers`, `place_orders`). A failed checkout logs `checkout step failed` with `saga_id` and `step`. `internal/order/testdata/checkout_sequence.golden` pins the call order, clean and with a failure at each call; after an intended change, rewrite it with `UPDATE_GOLDEN=1 go test ./internal/order -run TestCheckoutCallSequence` and review its diff.
+The code runs this as the ordered `checkoutSteps` list (`reserve_groups`, `resolve_vouchers`, `quote`, `hold_xu`, `record_flash_holds`, `commit_flash`, `commit_stock`, `record_voucher_holds`, `bind_vouchers`, `bind_xu`, `place_orders`). A failed checkout logs `checkout step failed` with `saga_id` and `step`. `internal/order/testdata/checkout_sequence.golden` pins the call order, clean and with a failure at each call; after an intended change, rewrite it with `UPDATE_GOLDEN=1 go test ./internal/order -run TestCheckoutCallSequence` and review its diff.
 
 **Bundle pricing** (`internal/order/bundle.go`). A bundle adds one cart line per listing at the listing price; the discount `(sum of listing prices - bundle_price) x quantity` is split pro rata to price, each share floored and the remainder on the last line, or on the line before it when a discount would exceed its line value, so the line discounts sum exactly to the bundle discount. Line, cart (`bundle_discount_total`), preview and order subtotals are `unit_price x quantity - bundle_discount`. Adding the same bundle again raises every line, and the discount is split for the quantity that the add itself wrote, so concurrent adds keep the whole discount; a bundle line never merges with a plain line of the same listing. Dropping a tag (quantity change, removal, or at checkout) clears `bundle_id` and `bundle_discount` on all the bundle's lines and merges each into an existing plain line of the same listing. Before pricing a checkout or a checkout preview, a bundle whose lines are not all selected with one common quantity, or whose bundle, listings, prices or allocation changed, is untagged and the checkout is refused with `price changed` like a flash re-price. Order items keep `bundle_id` and `bundle_discount`.
 
@@ -181,16 +190,16 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 
 Postgres `order_db` (compose credentials `order_svc` / `order_pass`, shared Postgres host `postgres:5432`). Migrations are in `internal/store/migrations/` as golang-migrate pairs (`.up.sql` / `.down.sql`).
 
-`0001_initial` creates the schema; `0002_return_auto_refund` adds `order_returns.auto_refund_at` and the partial index of the refund pass; `0003_seller_enforcement` adds `seller_enforcement`; `0004_ship_reminder` adds `orders.ship_reminder_sent_at` and the partial index of the late shipment pass:
+`0001_initial` creates the schema; `0002_return_auto_refund` adds `order_returns.auto_refund_at` and the partial index of the refund pass; `0003_seller_enforcement` adds `seller_enforcement`; `0004_ship_reminder` adds `orders.ship_reminder_sent_at` and the partial index of the late shipment pass; `0005_xu` adds `orders.xu_amount`, `orders.xu_release_owed` and `order_sagas.xu_held`:
 
 | Table | Notes |
 |---|---|
 | `cart_items` | One line per `(user_id, listing_id, variant_id, bundle_id)` (`cart_items_unique_user_item_bundle`); `bundle_id` default `''`, `bundle_discount` default 0 |
-| `orders` | `orders_status_check` keeps the status in 1..5. `payment_due_at` is NULL for COD orders, which are never auto-expired. `voucher_settle_state` (default 0) and `flash_release_owed` (default false) mark work the sweeps still owe; `flash_held` is NULL when it is not known whether the order took a flash hold. Partial indexes back each sweep; `(seller_id, status, created_at DESC, id DESC)` backs the paged seller list |
+| `orders` | `orders_status_check` keeps the status in 1..5. `payment_due_at` is NULL for COD orders, which are never auto-expired. `voucher_settle_state` (default 0) and `flash_release_owed` (default false) mark work the sweeps still owe, as does `xu_release_owed`; `flash_held` is NULL when it is not known whether the order took a flash hold. Partial indexes back each sweep; `(seller_id, status, created_at DESC, id DESC)` backs the paged seller list |
 | `order_items` | Lines of an order, with `bundle_id` and `bundle_discount` |
 | `order_returns` | Returns, with `auto_approve_at` and `auto_refund_at` (set only while APPROVED on an order paid online) |
 | `shipments`, `shipment_checkpoints` | `shipments.tracking_code` is NULL without a tracking number and unique when present |
-| `order_sagas`, `order_reservations` | Purchase saga: `idempotency_key` unique per buyer when set, `voucher_holds` and `flash_holds` (`TEXT[]`, default empty), stock reservations |
+| `order_sagas`, `order_reservations` | Purchase saga: `idempotency_key` unique per buyer when set, `voucher_holds` and `flash_holds` (`TEXT[]`, default empty), `xu_held`, stock reservations |
 | `listing_sales`, `listing_sales_orders` | `sold_count` >= 0 per listing and the per `(order_id, listing_id)` ledger, state `counted` / `reversed` |
 | `seller_enforcement` | Newest status of a user by `changed_at`: `banned` is true only for `BANNED`. Written by the `identity.events` consumer, read by the ban pass and both reminder passes, deleted on `UserErased` |
 | `processed_events` | Consumer dedupe ledger, primary key `(consumer, event_id)` |

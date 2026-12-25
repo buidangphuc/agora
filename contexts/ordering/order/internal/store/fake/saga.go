@@ -120,6 +120,10 @@ func (r *InMemorySagaRepository) ClearVoucherHold(_ context.Context, sagaID, hol
 	return r.updateSaga(sagaID, func(s *store.Saga) { s.VoucherHolds = withoutHold(s.VoucherHolds, holdID) })
 }
 
+func (r *InMemorySagaRepository) SetXuHeld(_ context.Context, sagaID string, held bool) error {
+	return r.updateSaga(sagaID, func(s *store.Saga) { s.XuHeld = held })
+}
+
 func (r *InMemorySagaRepository) RecordFlashHolds(_ context.Context, sagaID string, holdIDs []string) error {
 	return r.updateSaga(sagaID, func(s *store.Saga) { s.FlashHolds = unionHolds(s.FlashHolds, holdIDs) })
 }
