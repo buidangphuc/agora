@@ -10,7 +10,15 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { KycRejectDialog } from "./KycRejectDialog";
 import { reviewKycAction } from "./kycActions";
 
-export function KycRowControls({ item }: { item: KycSubmissionView }) {
+export function KycRowControls({
+  item,
+  documentChanged,
+  onChanged,
+}: {
+  item: KycSubmissionView;
+  documentChanged: boolean;
+  onChanged: (error: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
@@ -24,15 +32,18 @@ export function KycRowControls({ item }: { item: KycSubmissionView }) {
     if (!result.ok) return;
     const res = result.value;
     if (res.ok) toast.success(res.message);
+    else if (res.documentChanged) onChanged(res.error);
     else toast.error(res.error);
   }
 
   return (
     <>
       <div className="flex gap-2">
-        <Button size="sm" onClick={approve} disabled={pending}>
-          Duyệt
-        </Button>
+        {documentChanged ? null : (
+          <Button size="sm" onClick={approve} disabled={pending}>
+            Duyệt
+          </Button>
+        )}
         <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
           Từ chối
         </Button>
