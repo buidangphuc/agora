@@ -232,10 +232,13 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_healthy
+      modelserve:
+        condition: service_healthy
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *search-db
       OPENSEARCH_URL: http://opensearch:9200
+      MODEL_SERVER_URL: http://modelserve:8100
       GRPC_PORT: "50052"
 
   search-indexer:
@@ -250,12 +253,15 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_healthy
+      modelserve:
+        condition: service_healthy
       ai:
         condition: service_started
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *search-db
       OPENSEARCH_URL: http://opensearch:9200
+      MODEL_SERVER_URL: http://modelserve:8100
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
       UPSTREAM_AI_ADDR: ai:50060
@@ -426,6 +432,7 @@ services:
       DATABASE_URL: *referral-db
       LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
       ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
+      UPSTREAM_AUDIT_ADDR: audit:50066
       GRPC_PORT: "50062"
 
   verification:
@@ -560,8 +567,8 @@ services:
       additional_contexts:
         contract: ./contracts
       args:
-        # ai: LangChain and Langfuse. kafka: aiokafka (+ snappy) for the user-erasure consumer.
-        UV_EXTRAS: "ai kafka"
+        # ai: LangChain and Langfuse. kafka: aiokafka (+ snappy) for the user-erasure consumer. otel: spans and metrics.
+        UV_EXTRAS: "ai kafka otel"
     image: agora-ai:local
     restart: on-failure:5
     depends_on:
@@ -592,6 +599,9 @@ services:
       # Promoted/explored tags always survive restarts (tag-taxonomy-persistence): Redis DB 5, tagtax:v1:*.
       # The gRPC rate limit, the per-principal HTTP rate limit and the chat quota are always on, in this Redis.
       - CHAT_BACKEND=mock
+      # Empty turns telemetry off. The exporter speaks OTLP over HTTP: http://otel-collector:4318, not 4317.
+      - OTEL_SERVICE_NAME=ai
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${AI_OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # Recommendations (serve-recommendations-teamai) — reuses GRPC_PORT, no new
       # port. Served from what the recsys job (below, profile "jobs")
       # writes to Qdrant + Redis; until it has run, Recommend answers empty and the
@@ -618,7 +628,7 @@ services:
       - "${AI_HOST_PORT:-8001}:8000"   # override when 8001 is taken on the host
       - "50060:50060"
 
-  # Embedding and reranking path of search (e2e/compose/standing.yaml sets its address). tei-fake is a lightweight deterministic
+  # Embedding and reranking path of search. tei-fake is a lightweight deterministic
   # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
   # No host ports here; e2e/compose/standing.yaml publishes them for the tests.
   tei-fake:

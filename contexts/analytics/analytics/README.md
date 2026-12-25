@@ -201,7 +201,7 @@ Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics
 | `make test UNIT=contexts/analytics/analytics` | `go test -race ./...` |
 | `make docker UNIT=contexts/analytics/analytics` | Image `agora-analytics:dev`: `golang:1.26`, `CGO_ENABLED=1`, runs on `distroless/cc-debian12:nonroot`; `/data` is pre-created and owned by nonroot |
 
-There is no CI workflow in this directory; `make check UNIT=contexts/analytics/analytics` is the gate. Go is 1.26 (root `go.mod`, ADR-0023). The image is built by `contexts/analytics/analytics/Dockerfile` from the repository root.
+The gate is `make check UNIT=contexts/analytics/analytics`. Go is 1.26 (root `go.mod`, ADR-0023). The image is built by `contexts/analytics/analytics/Dockerfile` from the repository root.
 
 ## 7. Spec and verification
 

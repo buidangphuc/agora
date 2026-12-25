@@ -83,6 +83,22 @@ describe("authInterceptor", () => {
     expect(req.header.has(USER_AGENT_HEADER)).toBe(false);
   });
 
+  it("two calls of one page carry the request id of the page", async () => {
+    const next = vi.fn(async (req) => req);
+    inbound.headers = { "x-request-id": "req-page-1" };
+    const [a, b, own] = [makeReq(), makeReq(), makeReq()];
+    try {
+      await authInterceptor()(next)(a);
+      await authInterceptor()(next)(b);
+      await authInterceptor({ requestId: "corr-1" })(next)(own);
+    } finally {
+      inbound.headers = null;
+    }
+    expect(a.header.get(REQUEST_ID_HEADER)).toBe("req-page-1");
+    expect(b.header.get(REQUEST_ID_HEADER)).toBe("req-page-1");
+    expect(own.header.get(REQUEST_ID_HEADER)).toBe("corr-1");
+  });
+
   it("generates an x-request-id when none is supplied", async () => {
     const next = vi.fn(async (req) => req);
     const req = makeReq();

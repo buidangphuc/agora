@@ -3,6 +3,7 @@ from typing import Any
 import grpc
 import pytest
 
+from app.core.request_context import reset_request_id, set_request_id
 from app.modules.business.ai_assistant.adapters.errors import RetrievalError
 from app.modules.business.ai_assistant.adapters.listing import GrpcListingReader
 from app.modules.business.ai_assistant.adapters.search import GrpcListingSearch
@@ -200,3 +201,23 @@ async def test_listing_reader_deadline_exceeded_raises_timeout():
 
     with pytest.raises(TimeoutError):
         await _reader(channel).get("l-1", timeout_s=0.5)
+
+
+async def test_outbound_calls_carry_the_request_id_of_the_served_call():
+    channel = FakeChannel(
+        {
+            "SearchListings": search_pb2.SearchListingsResponse(),
+            "GetListing": listing_pb2.GetListingResponse(),
+        }
+    )
+    search, reader = _search(channel), _reader(channel)
+
+    token = set_request_id("req-42")
+    try:
+        await search.search("giày", max_price=None, page_size=5, timeout_s=0.8)
+        await reader.get("l-1", timeout_s=0.8)
+    finally:
+        reset_request_id(token)
+
+    sent = {method: dict(meta)["x-request-id"] for method, _, _, meta in channel.calls}
+    assert sent == {"SearchListings": "req-42", "GetListing": "req-42"}

@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
 
@@ -55,6 +56,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
 		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
+		referralv1connect.ReferralServiceListHeldRewardsProcedure,
+		referralv1connect.ReferralServiceResolveHeldRewardProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
 		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,

@@ -289,6 +289,26 @@ describe("/account/referral xu totals and statuses", () => {
     expect(within(pending).getByText(/10\.000 xu/)).toBeInTheDocument();
   });
 
+  it("S26 shows a held reward as under review without a reason or a date", async () => {
+    vi.mocked(listReferralRewards).mockResolvedValue([
+      {
+        id: "h",
+        amount: 10000,
+        reason: "Thưởng giữ lại",
+        createdAt: "01/11",
+        status: "HELD",
+        releaseAt: "20/11/2026",
+      },
+    ]);
+    render(await ReferralPage());
+    const held = screen
+      .getByText("Thưởng giữ lại")
+      .closest("li") as HTMLElement;
+    expect(within(held).getByText("Đang xem xét")).toBeInTheDocument();
+    expect(within(held).getByText(/10\.000 xu/)).toBeInTheDocument();
+    expect(within(held).queryByText(/Dự kiến nhận|20\/11/)).toBeNull();
+  });
+
   it("S19 renders 0 xu twice and the empty text when nothing is earned", async () => {
     render(await ReferralPage());
     expect(screen.getAllByText("0 xu")).toHaveLength(2);

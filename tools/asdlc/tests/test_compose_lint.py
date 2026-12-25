@@ -10,7 +10,7 @@ INFRA = ROOT / "infra/compose/infra.yaml"
 SERVICES = ROOT / "infra/compose/services.yaml"
 TOPICS = ROOT / "infra/compose/topics.txt"
 OVERLAYS = ROOT / "e2e/compose"
-OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector"}
+OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector", "loki", "alloy"}
 LANGFUSE = {"postgres-langfuse", "clickhouse", "redis-langfuse", "langfuse-worker", "langfuse-web"}
 
 
@@ -101,6 +101,24 @@ def test_a_plain_up_starts_no_observability_or_langfuse_service():
     infra = services(INFRA)
     assert {n for n, s in infra.items() if s.get("profiles") == ["observability"]} == OBSERVABILITY
     assert {n for n, s in infra.items() if s.get("profiles") == ["langfuse"]} == LANGFUSE
+
+
+def test_ai_can_export_spans_and_does_not_by_default():
+    ai = services(SERVICES)["ai"]
+    assert "otel" in ai["build"]["args"]["UV_EXTRAS"].split()
+    env = dict(item.split("=", 1) for item in ai["environment"])
+    assert env["OTEL_EXPORTER_OTLP_ENDPOINT"] == "${AI_OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+    assert env["OTEL_SERVICE_NAME"] == "ai"
+
+
+def test_search_uses_the_model_server_of_the_plain_stack():
+    standing = services(OVERLAYS / "standing.yaml")
+    for name in ("search", "search-indexer"):
+        svc = services(SERVICES)[name]
+        assert svc["environment"]["MODEL_SERVER_URL"] == "http://modelserve:8100"
+        assert svc["depends_on"]["modelserve"] == {"condition": "service_healthy"}
+        assert "MODEL_SERVER_URL" not in standing[name]["environment"]
+        assert "depends_on" not in standing[name]
 
 
 def test_a_plain_up_is_complete_on_its_own():
