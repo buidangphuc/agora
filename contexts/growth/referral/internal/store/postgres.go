@@ -149,12 +149,13 @@ func (r *PostgresReferralRepo) ListRewards(ctx context.Context, userID string, l
 	for rows.Next() {
 		var rw referralv1.ReferralReward
 		var createdAt, releaseAt time.Time
-		var status string
-		if err := rows.Scan(&rw.Id, &rw.Amount, &rw.Reason, &createdAt, &status, &releaseAt); err != nil {
+		var reason, status string
+		if err := rows.Scan(&rw.Id, &rw.Amount, &reason, &createdAt, &status, &releaseAt); err != nil {
 			return nil, err
 		}
 		rw.CreatedAt = timestamppb.New(createdAt)
 		rw.ReleaseAt = timestamppb.New(releaseAt)
+		rw.RewardReason = RewardReasonProto(reason)
 		rw.Status = RewardStatusProto(status)
 		out = append(out, &rw)
 	}
