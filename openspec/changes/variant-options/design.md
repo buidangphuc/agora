@@ -25,8 +25,9 @@
 
 - A set is a colour family or a size scale. Its `categories` say where its values may be used. A slug is unique in its group.
 - Go: the package `contracts/variant-options` embeds and checks the file. The shared Go image gets the folder through its allow-list.
-- Web: `npm run proto` copies the file next to the generated client in `packages/web/contract/src/generated`, so the package keeps
-  its rule to import only its own files, and the images need no new path.
+- Web: `packages/web/contract/src/variant-options.ts` imports the file from `contracts`. The boundary check lets the contract
+  package import JSON data of `contracts` and nothing else outside itself. The buyer and seller images get the folder through
+  their allow-lists.
 - Not chosen: an RPC that serves the list. It adds a call to the search page and to the form for data that changes with a release.
 - Not chosen: a proto enum for the values. Labels and categories would need a second source.
 

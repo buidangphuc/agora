@@ -295,6 +295,25 @@ describe("platform-neutral contract package", () => {
     }
   });
 
+  it("allows JSON data of the contract and no other file outside", () => {
+    const spec = (path) => `import data from "${path}";`;
+    const at = "packages/web/contract/src/variant-options.ts";
+    expect(
+      scanImports(
+        at,
+        spec("../../../../contracts/variant-options/options.json"),
+      ),
+    ).toEqual([]);
+    for (const path of [
+      "../../../../contracts/variant-options/options",
+      "../../../../contexts/catalog/data.json",
+      "../../../contracts/options.json",
+      "../../../../contracts/../apps/x.json",
+    ]) {
+      expect(scanImports(at, spec(path))).toHaveLength(1);
+    }
+  });
+
   it("leaves its tests and the other packages alone", () => {
     const text = 'import { readFileSync } from "node:fs";';
     expect(

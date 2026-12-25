@@ -343,6 +343,13 @@ describe("FilterSidebar dynamic facets", () => {
     expect(navy).toHaveAttribute("href", "/search?q=ao&sku.color=xanh-navy");
   });
 
+  it("shows the Vietnamese label of a colour", () => {
+    const { container } = setup({ facets: dyn });
+    const colors = within(inlineOf(container)).getByTestId("facet-sku-color");
+    expect(within(colors).getByText("Đen")).toBeInTheDocument();
+    expect(within(colors).getByText("Xanh navy")).toBeInTheDocument();
+  });
+
   it("toggles a value in the URL: a second value is added, a selected one removed", () => {
     const { container } = setup({
       facets: dyn,

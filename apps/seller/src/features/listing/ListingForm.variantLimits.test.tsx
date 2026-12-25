@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { ListingForm } from "./ListingForm";
+import { type FormVariant, ListingForm } from "./ListingForm";
 import { saveListingAction } from "./actions";
 
 vi.mock("./actions", () => ({
@@ -19,15 +19,16 @@ const STOCK_MESSAGE =
   "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.";
 const DELTA_MESSAGE = "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";
 
+const named = (text: string) => [
+  { group: "color" as const, value: "", customText: text },
+];
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(saveListingAction).mockResolvedValue({ ok: false, message: "x" });
 });
 
-function renderForm(
-  variants: { id?: string; name: string; price?: number; stock?: number }[],
-  listingId?: string,
-) {
+function renderForm(variants: FormVariant[], listingId?: string) {
   render(
     <ListingForm
       listingId={listingId}
@@ -59,7 +60,7 @@ it.each([
 ])(
   "names a variant over the maximum at %s and sends the maximum",
   async (label, over, highest, message) => {
-    renderForm([{ name: "Đỏ" }, { name: "Xanh" }]);
+    renderForm([{ options: named("Đỏ") }, { options: named("Xanh") }]);
     const [red, blue] = screen.getAllByLabelText(label);
     type(blue, over);
     submit();
@@ -75,7 +76,7 @@ it.each([
 );
 
 it("names a stock change that takes a saved variant over the maximum", async () => {
-  renderForm([{ id: "v1", name: "Đỏ", stock: 2147483646 }], "l1");
+  renderForm([{ id: "v1", options: named("Đỏ"), stock: 2147483646 }], "l1");
   const change = screen.getByLabelText("Điều chỉnh tồn kho (Đỏ)");
   type(change, "2");
   submit();
