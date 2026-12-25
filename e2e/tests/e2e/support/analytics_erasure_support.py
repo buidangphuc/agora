@@ -12,7 +12,7 @@
 Environment (defaults match the local stack):
     AUE_REDIS_HOST/PORT/DB    localhost / 6379 / 0   (recs serving + ai keys)
     QDRANT_URL                http://localhost:6333
-    AUE_EXPORT_WAIT_S         390  (PARQUET_EXPORT_INTERVAL_SECONDS is 300 locally)
+    AUE_EXPORT_WAIT_S         390  (compose/standing.yaml exports every 15 s, plain compose every 300 s)
 """
 
 from __future__ import annotations
@@ -160,7 +160,7 @@ def wait_parquet(needles: list[str], present: bool, timeout: float = EXPORT_WAIT
         total = sum(seen.values())
         if (total > 0) == present:
             return seen
-        time.sleep(10.0)
+        time.sleep(5.0)
     raise AssertionError(
         f"export files {'never contained' if present else 'still contain'} {needles} "
         f"after {timeout:.0f}s: {seen!r}"

@@ -49,8 +49,8 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
      `src/constants/pages.py`. Assertions only in steps.
    - Binder `test_<area>.py`: `scenarios(...)` + `from ..._steps import *`.
    - Seeding: reuse tag hooks (`@needsSeller/@needsBuyer/@needsListing/@needsAddress/@needsOrder`).
-3. **Run** against the live stack: `cd e2e && . .venv/bin/activate &&
-   HEADLESS=true python -m pytest tests/e2e/step_definitions/test_<area>.py`.
+3. **Run** against the live stack: `e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env>
+   tests/e2e/step_definitions/test_<area>.py`.
    Fix locators/timing (wait on real signals, never `wait_for_timeout`). If a
    scenario is blocked by a real backend gap, keep it `planned`/`manual` and add a
    `notes: BLOCKED: ...` line rather than papering over it.

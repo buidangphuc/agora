@@ -28,7 +28,7 @@ esac
 NC = '#!/usr/bin/env bash\nexit "$FAKE_NC"\n'
 PYTHON = """#!/usr/bin/env bash
 echo "args=$*"
-env | grep -E '^(BASE_URL|GATEWAY_URL|QDRANT_URL|FSM_REDIS_HOST|FSM_REDIS_PORT|HEADLESS)='
+env | grep -E '^(AGORA_ENV|BASE_URL|GATEWAY_URL|QDRANT_URL|FSM_REDIS_HOST|FSM_REDIS_PORT|HEADLESS)='
 exit "$FAKE_PYTEST"
 """
 
@@ -93,6 +93,7 @@ class Smoke(unittest.TestCase):
                 lines = res.stdout.splitlines()
                 self.assertIn("args=-m pytest -m smoke --slowmo 500 -q", lines)
                 for line in (
+                    f"AGORA_ENV=cluster-{site}",
                     f"BASE_URL=https://{site}",
                     f"GATEWAY_URL=http://{api}",
                     "QDRANT_URL=http://127.0.0.1:56333",
