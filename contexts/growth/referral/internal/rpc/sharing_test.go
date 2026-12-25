@@ -21,6 +21,7 @@ import (
 )
 
 type fakeShareLinks struct {
+	sharelink.Repository
 	mu    sync.Mutex
 	links map[string]*sharelink.ShareLink
 }
@@ -183,7 +184,7 @@ func TestSharingHandlerRepoFailureHidesCause(t *testing.T) {
 	}
 }
 
-type failingShareLinks struct{}
+type failingShareLinks struct{ sharelink.Repository }
 
 func (failingShareLinks) Create(context.Context, *sharelink.ShareLink) (*sharelink.ShareLink, error) {
 	return nil, io.ErrClosedPipe

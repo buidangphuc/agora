@@ -9,7 +9,7 @@ import (
 )
 
 func TestAVoucherIsStoredInUpperCaseAndFoundInAnySpelling(t *testing.T) {
-	svc, _, _ := newVoucherSvc(t)
+	svc, _ := newVoucherSvc(t)
 	created, err := svc.CreateVoucher(t.Context(), shopParams(" Sale10 "))
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestAVoucherIsStoredInUpperCaseAndFoundInAnySpelling(t *testing.T) {
 }
 
 func TestTheSameCodeInAnotherSpellingIsADuplicate(t *testing.T) {
-	svc, _, _ := newVoucherSvc(t)
+	svc, _ := newVoucherSvc(t)
 	if _, err := svc.CreateVoucher(t.Context(), shopParams("SALE10")); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestTheSameCodeInAnotherSpellingIsADuplicate(t *testing.T) {
 }
 
 func TestABlankCodeIsRefusedAsMissing(t *testing.T) {
-	svc, _, _ := newVoucherSvc(t)
+	svc, _ := newVoucherSvc(t)
 	res, err := svc.Preview(t.Context(), "  ", "buyer", 10000, "")
 	if err != nil || res.Valid || res.Refusal != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_REQUIRED {
 		t.Fatalf("Preview of a blank code = %+v, %v", res, err)

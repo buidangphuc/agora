@@ -42,10 +42,14 @@ describe("gaps.md", () => {
     expect(rowIds).not.toContain("G1");
   });
 
-  it("V35 other gaps untouched: G3-G5 rows remain", () => {
-    for (const n of [3, 4, 5]) {
-      expect(rowIds).toContain(`G${n}`);
+  it("small-leftovers gaps removed: no row with id G3 or G5", () => {
+    for (const id of ["G3", "G5"]) {
+      expect(rowIds).not.toContain(id);
     }
+  });
+
+  it("V35 other gaps untouched: row G4 remains", () => {
+    expect(rowIds).toContain("G4");
   });
 
   it("V35 table format intact: every table row has the header cell count", () => {

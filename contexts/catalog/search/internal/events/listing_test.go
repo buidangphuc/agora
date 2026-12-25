@@ -21,16 +21,14 @@ import (
 )
 
 type mockIndex struct {
-	lastUpsertDoc  index.ListingDoc
-	lastPartialDoc map[string]interface{}
-	lastPartialID  string
-	lastDeleteID   string
-	lastDeleteVer  int64
-	deletes        int
-	stockCalls     []stockCall
-	salesCalls     []salesCall
-	ratingCalls    []ratingCall
-	updateErr      error
+	lastUpsertDoc index.ListingDoc
+	lastDeleteID  string
+	lastDeleteVer int64
+	deletes       int
+	stockCalls    []stockCall
+	salesCalls    []salesCall
+	ratingCalls   []ratingCall
+	updateErr     error
 }
 
 type salesCall struct {
@@ -78,12 +76,6 @@ func (m *mockIndex) Ping(context.Context) error          { return nil }
 func (m *mockIndex) EnsureIndex(_ context.Context) error { return nil }
 func (m *mockIndex) Upsert(_ context.Context, doc index.ListingDoc) error {
 	m.lastUpsertDoc = doc
-	return nil
-}
-
-func (m *mockIndex) PartialUpdate(_ context.Context, id string, partialDoc map[string]interface{}) error {
-	m.lastPartialID = id
-	m.lastPartialDoc = partialDoc
 	return nil
 }
 
@@ -187,35 +179,6 @@ func TestListingEventHandler_EmbeddingFailureMarksVectorPending(t *testing.T) {
 	}
 }
 
-func TestListingEventHandler_PricingChangePreservesEmbedding(t *testing.T) {
-	idx := &mockIndex{}
-	embed := &retrieval.MockEmbedClient{Dim: 4}
-	handler := events.NewListingEventHandler(idx, embed, classified())
-
-	pricing := &listingv1.ListingPricingChanged{
-		ListingId:     "l-102",
-		OriginalPrice: 450000,
-		Currency:      "VND",
-	}
-
-	envBytes := makeEnvelope(t, "platform.listing.v1.ListingPricingChanged", pricing)
-	err := handler(context.Background(), rec(envBytes))
-	if err != nil {
-		t.Fatalf("handler error: %v", err)
-	}
-
-	if idx.lastPartialID != "l-102" {
-		t.Errorf("expected partial update ID l-102, got %s", idx.lastPartialID)
-	}
-	// Partial update must only touch price/currency/version, not overwrite embedding
-	if _, ok := idx.lastPartialDoc["embedding"]; ok {
-		t.Errorf("pricing change must not touch embedding field")
-	}
-	if idx.lastPartialDoc["price"] != int64(450000) {
-		t.Errorf("expected price 450000, got %v", idx.lastPartialDoc["price"])
-	}
-}
-
 func envelopeAt(t *testing.T, eventType string, msg proto.Message, at time.Time) []byte {
 	t.Helper()
 	payload, err := proto.Marshal(msg)
@@ -244,12 +207,6 @@ func TestListingEventHandler_DeletePathsCarryVersion(t *testing.T) {
 		"ListingChanged DELETED": {"platform.listing.v1.ListingChanged", &listingv1.ListingChanged{
 			Listing: &listingv1.Listing{Id: "l-del"}, ChangeType: listingv1.ChangeType_CHANGE_TYPE_DELETED,
 		}},
-		"ListingBaseInfoChanged DELETED": {"platform.listing.v1.ListingBaseInfoChanged", &listingv1.ListingBaseInfoChanged{
-			ListingId: "l-del", ChangeType: listingv1.ChangeType_CHANGE_TYPE_DELETED,
-		}},
-		"ListingStatusChanged REJECTED": {"platform.listing.v1.ListingStatusChanged", &listingv1.ListingStatusChanged{
-			ListingId: "l-del", Status: listingv1.ListingStatus_LISTING_STATUS_REJECTED,
-		}},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -260,8 +217,8 @@ func TestListingEventHandler_DeletePathsCarryVersion(t *testing.T) {
 			if idx.deletes != 1 || idx.lastDeleteID != "l-del" || idx.lastDeleteVer != at.UnixNano() {
 				t.Errorf("want one Delete(l-del, %d), got %d x (%q, %d)", at.UnixNano(), idx.deletes, idx.lastDeleteID, idx.lastDeleteVer)
 			}
-			if idx.lastUpsertDoc.ID != "" || idx.lastPartialID != "" {
-				t.Errorf("a delete must not upsert or partially update")
+			if idx.lastUpsertDoc.ID != "" {
+				t.Errorf("a delete must not upsert")
 			}
 		})
 	}
@@ -385,39 +342,6 @@ func TestListingEventHandler_ClassifierOutageDoesNotFailIngestion(t *testing.T) 
 	d := idx.lastUpsertDoc
 	if d.ID != "l-tag" || d.Title == "" || !d.TagsPending || len(d.FacetTags) != 0 || len(d.SKUs) != 0 {
 		t.Errorf("doc = %+v, want indexed with tags_pending and no tags", d)
-	}
-}
-
-func TestListingBaseInfoChanged_RefreshesSpuTags(t *testing.T) {
-	idx := &mockIndex{}
-	cls := classified()
-	h := events.NewListingEventHandler(idx, nil, cls)
-	ev := &listingv1.ListingBaseInfoChanged{
-		ListingId: "l-tag", Title: "Tai nghe Bluetooth 5.3", CategoryId: "cat-electronics", SellerId: "s1",
-		Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
-	}
-	if err := h(context.Background(), rec(makeEnvelope(t, "platform.listing.v1.ListingBaseInfoChanged", ev))); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := idx.lastPartialDoc["facet_tags"].([]string); len(got) != 1 || got[0] != "connectivity:bluetooth-5-3" {
-		t.Errorf("partial = %v", idx.lastPartialDoc)
-	}
-	if idx.lastPartialDoc["tags_pending"] != false {
-		t.Errorf("tags_pending = %v", idx.lastPartialDoc["tags_pending"])
-	}
-	if _, has := idx.lastPartialDoc["skus"]; has {
-		t.Error("a base-info event carries no variants and must not touch skus")
-	}
-
-	cls.Err = errors.New("down")
-	if err := h(context.Background(), rec(makeEnvelope(t, "platform.listing.v1.ListingBaseInfoChanged", ev))); err != nil {
-		t.Fatalf("outage failed the event: %v", err)
-	}
-	if idx.lastPartialDoc["tags_pending"] != true {
-		t.Errorf("outage must set tags_pending: %v", idx.lastPartialDoc)
-	}
-	if _, has := idx.lastPartialDoc["facet_tags"]; has {
-		t.Error("outage must leave stored facet_tags untouched")
 	}
 }
 

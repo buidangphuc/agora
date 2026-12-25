@@ -26,12 +26,9 @@ type fakeIndex struct {
 	lexSize    int
 }
 
-func (f *fakeIndex) EnsureIndex(_ context.Context) error                { return nil }
-func (f *fakeIndex) Ping(context.Context) error                         { return nil }
-func (f *fakeIndex) Upsert(_ context.Context, _ index.ListingDoc) error { return nil }
-func (f *fakeIndex) PartialUpdate(_ context.Context, _ string, _ map[string]interface{}) error {
-	return nil
-}
+func (f *fakeIndex) EnsureIndex(_ context.Context) error                       { return nil }
+func (f *fakeIndex) Ping(context.Context) error                                { return nil }
+func (f *fakeIndex) Upsert(_ context.Context, _ index.ListingDoc) error        { return nil }
 func (f *fakeIndex) Delete(_ context.Context, _ string, _ int64) error         { return nil }
 func (f *fakeIndex) PurgeTombstones(context.Context, time.Time) (int64, error) { return 0, nil }
 func (f *fakeIndex) UpdateStock(context.Context, string, int32, int64) error   { return nil }

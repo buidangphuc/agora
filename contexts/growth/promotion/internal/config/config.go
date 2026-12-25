@@ -113,17 +113,6 @@ func (a Ads) Validate() error {
 	return errors.Join(errs...)
 }
 
-type Events struct {
-	Topic string `env:"PROMOTION_EVENTS_TOPIC" default:"promotion.events"`
-}
-
-func (e Events) Validate() error {
-	if strings.TrimSpace(e.Topic) == "" {
-		return errors.New("PROMOTION_EVENTS_TOPIC is required")
-	}
-	return nil
-}
-
 type Erasure struct {
 	TombstoneSecret string `env:"ERASURE_TOMBSTONE_SECRET"`
 }
@@ -148,12 +137,10 @@ type Settings struct {
 	Postgres sdkconfig.Postgres
 	OTel     sdkconfig.OTel
 	Kafka    sdkconfig.Kafka
-	Outbox   sdkconfig.Outbox
 	Flags    sdkconfig.Flags
 	Audit    sdkconfig.Audit
 	Upstream Upstream
 	Ads      Ads
-	Events   Events
 	NewUser  NewUser
 	Xu       Xu
 	Erasure  Erasure

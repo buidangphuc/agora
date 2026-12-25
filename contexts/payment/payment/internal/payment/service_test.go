@@ -52,7 +52,7 @@ func provider(t *testing.T, adapters string) payment.Provider {
 	if err != nil {
 		t.Fatalf("mockdata.New: %v", err)
 	}
-	return payment.NewProvider(set)
+	return mustProvider(set, fake.NewInMemoryMockProviderStore())
 }
 
 func newRig(t *testing.T, adapters string) *rig {
@@ -67,6 +67,7 @@ func newRig(t *testing.T, adapters string) *rig {
 		orders,
 		slog.New(slog.DiscardHandler),
 		writer,
+		fake.NewInMemoryAttemptStore(payments, writer),
 		ledger,
 		fake.NewInMemorySettlementLedger(payments, ledger),
 		payment.WithProvider(provider(t, adapters)),
@@ -101,6 +102,7 @@ func TestNewServiceRequiresTxWriter(t *testing.T) {
 		&orderStub{},
 		slog.New(slog.DiscardHandler),
 		nil,
+		fake.NewInMemoryAttemptStore(payments, nil),
 		ledger,
 		fake.NewInMemorySettlementLedger(payments, ledger),
 	)
@@ -121,10 +123,10 @@ func TestNewServiceRequiresLedgerAndSettlementLedger(t *testing.T) {
 	writer := fake.NewInMemoryTxWriter(payments)
 	logger := slog.New(slog.DiscardHandler)
 
-	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, nil, fake.NewInMemorySettlementLedger(payments, ledger)); err == nil {
+	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, fake.NewInMemoryAttemptStore(payments, writer), nil, fake.NewInMemorySettlementLedger(payments, ledger)); err == nil {
 		t.Error("scenario 'The service refuses a missing transaction writer': nil ledger must be refused")
 	}
-	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, ledger, nil); err == nil {
+	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, fake.NewInMemoryAttemptStore(payments, writer), ledger, nil); err == nil {
 		t.Error("scenario 'The service refuses a missing transaction writer': nil settlement ledger must be refused")
 	}
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1/sharingv1connect"
 )
 
-// SharingForwarder forwards short-link create/resolve calls to the referral service.
+// SharingForwarder forwards short-link calls to the referral service.
 type SharingForwarder struct {
 	sharingv1connect.UnimplementedSharingServiceHandler
 	client sharingv1.SharingServiceClient
@@ -44,6 +44,38 @@ func (f *SharingForwarder) ResolveShareLink(
 	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
 		out, e = f.client.ResolveShareLink(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *SharingForwarder) ListMyShareLinks(
+	ctx context.Context,
+	req *connect.Request[sharingv1.ListMyShareLinksRequest],
+) (*connect.Response[sharingv1.ListMyShareLinksResponse], error) {
+	var out *sharingv1.ListMyShareLinksResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListMyShareLinks(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *SharingForwarder) DeleteShareLink(
+	ctx context.Context,
+	req *connect.Request[sharingv1.DeleteShareLinkRequest],
+) (*connect.Response[sharingv1.DeleteShareLinkResponse], error) {
+	var out *sharingv1.DeleteShareLinkResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.DeleteShareLink(c, req.Msg)
 		return e
 	})
 	if err != nil {

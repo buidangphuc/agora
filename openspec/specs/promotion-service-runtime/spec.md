@@ -1,13 +1,13 @@
 # promotion-service-runtime Specification
 
 ## Purpose
-Defines how `promotion` starts, loads its settings, applies migrations, reports health and publishes changes through its outbox.
+Defines how `promotion` starts, loads its settings, applies migrations and reports health. It publishes no event.
 
 ## Requirements
 
 ### Requirement: Settings load through the SDK and refuse unsafe configuration
 
-`promotion` SHALL load its settings with `config.Load` from go-sdk. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required with no default in every `ENV`; an upstream the service calls has no mode where its address may be empty. The service SHALL read no environment variable that switches a dependency on or off; the only allowed flags are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused unless `ENV` is `local` or `test`. IF `ENV` is staging or prod, THEN `KAFKA_BROKERS` SHALL be required. `MAX_AD_BID` and `MAX_AD_BUDGET` SHALL be greater than zero. `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL NOT exist: upstream calls use the SDK 2 s bound. Durations (`SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `FEATURE_FLAGS_EVAL_TIMEOUT`, `OUTBOX_*`) SHALL be Go durations. The subcommand `migrate up` SHALL need only `ENV` and `DATABASE_URL`. `.env.example` SHALL list every declared key.
+`promotion` SHALL load its settings with `config.Load` from go-sdk. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required with no default in every `ENV`; an upstream the service calls has no mode where its address may be empty. The service SHALL read no environment variable that switches a dependency on or off; the only allowed flags are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused unless `ENV` is `local` or `test`. IF `ENV` is staging or prod, THEN `KAFKA_BROKERS` SHALL be required. `MAX_AD_BID` and `MAX_AD_BUDGET` SHALL be greater than zero. `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL NOT exist: upstream calls use the SDK 2 s bound. Durations (`SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `FEATURE_FLAGS_EVAL_TIMEOUT`) SHALL be Go durations. The subcommand `migrate up` SHALL need only `ENV` and `DATABASE_URL`. `.env.example` SHALL list every declared key.
 
 #### Scenario: Missing ENV is refused
 - **WHEN** settings load with `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` set and `ENV` unset
@@ -54,50 +54,6 @@ Defines how `promotion` starts, loads its settings, applies migrations, reports 
 - **THEN** every declared key is present once in the file and every key in the file is declared
 - **VERIFIED BY**: `promotion` `internal/config` `TestEnvExampleInSync`
 
-### Requirement: Boot fails fast without a database and migrations run only through migrate up
-
-`app.Run` SHALL open Postgres with `postgres.Open` and SHALL return an error, opening no listener, when the database is unreachable. `app.Run` SHALL NOT apply migrations. The service binary SHALL provide the subcommand `server migrate up`, which SHALL apply the embedded migrations with the SDK `migrate.Up` and exit; it SHALL be idempotent, and a migration error, including a dirty version, SHALL make it return an error and exit non-zero. Any other subcommand SHALL be refused and start nothing. The production binary SHALL contain no in-memory repository: the fakes in `internal/store/storefake` SHALL be imported only by test files.
-
-#### Scenario: Unreachable database fails boot
-- **WHEN** `app.Run` starts with a `DATABASE_URL` that points to a closed port
-- **THEN** it returns an error within 8 s and the gRPC port is not listening
-- **VERIFIED BY**: `promotion` `internal/app` `TestRunFailsOnUnreachableDatabase`
-
-#### Scenario: Boot does not migrate
-- **WHEN** `app.Run` starts against a reachable empty database
-- **THEN** no table `vouchers` and no table `schema_migrations` exists after boot
-- **VERIFIED BY**: `promotion` `internal/app` `TestRunDoesNotMigrate`
-
-#### Scenario: migrate up applies migrations to an empty database
-- **WHEN** `migrate up` runs against an empty database
-- **THEN** the tables `vouchers`, `voucher_reservations`, `flash_sale_campaigns`, `flash_sale_holds` and `promotion_outbox` exist and `schema_migrations` is at the last embedded version and not dirty
-- **VERIFIED BY**: `promotion` `internal/app` `TestMigrateUpMigratesEmptyDatabase`
-
-#### Scenario: migrate up twice is a no-op
-- **WHEN** `migrate up` runs twice in a row against an empty database
-- **THEN** both runs return no error and the version stays the same
-- **VERIFIED BY**: `promotion` `internal/app` `TestMigrateUpTwiceIsNoop`
-
-#### Scenario: A dirty migration state fails migrate up
-- **WHEN** `migrate up` runs against a database whose `schema_migrations` row is dirty
-- **THEN** it returns an error and the version row is unchanged
-- **VERIFIED BY**: `promotion` `internal/app` `TestMigrateUpFailsOnDirtyState`
-
-#### Scenario: An unknown subcommand is refused
-- **WHEN** the binary entry runs with the arguments `migrate down` and with `serve`
-- **THEN** each returns an error naming the subcommand, no listener opens and no migration runs
-- **VERIFIED BY**: `promotion` `internal/app` `TestExecuteRejectsUnknownSubcommand`
-
-#### Scenario: The outbox migration equals the SDK schema
-- **WHEN** the `promotion_outbox` table of a migrated database is compared with the one `outbox.SchemaSQL("promotion_outbox")` creates
-- **THEN** the columns, defaults and indexes are identical
-- **VERIFIED BY**: `promotion` `internal/store` `TestOutboxMigrationMatchesSDKSchema`
-
-#### Scenario: Production code has no in-memory backend
-- **WHEN** `go list -deps ./cmd/server` runs
-- **THEN** the output does not contain `internal/store/storefake`
-- **VERIFIED BY**: `promotion` `internal/store` `TestFakesNotImportedByProductionCode`
-
 ### Requirement: Readiness follows the database and liveness does not
 
 `promotion` SHALL serve gRPC health with the overall status `""` driven by a `postgres` checker and the service `liveness` reporting process liveness only. Overall health SHALL turn NOT_SERVING within two check intervals after the database stops answering; `liveness` SHALL stay SERVING in that case. WHEN shutdown starts, THEN both statuses SHALL turn NOT_SERVING before the server stops accepting RPCs, and an in-flight RPC SHALL complete. Readiness SHALL consist of the `postgres` check only; Kafka and Flipt SHALL NOT be readiness checkers, and no upstream check is registered (a `listing` or `audit` outage fails only the calls that need it, closed).
@@ -121,65 +77,6 @@ Defines how `promotion` starts, loads its settings, applies migrations, reports 
 - **WHEN** the brokers are unreachable and a health check runs
 - **THEN** health `""` returns SERVING
 - **VERIFIED BY**: `promotion` `internal/app` `TestKafkaOutageKeepsReadiness`
-
-### Requirement: Voucher and campaign changes are published through a transactional outbox
-
-`CreateVoucher` and `CreateCampaign` SHALL insert the entity and one `promotion_outbox` row in one database transaction. The row SHALL have `aggregate_type` `voucher` or `flash_sale`, `aggregate_id` equal to the entity id, `event_type` `platform.promotion.v1.VoucherChanged` or `platform.promotion.v1.FlashSaleChanged`, the topic `PROMOTION_EVENTS_TOPIC`, and a proto-marshalled `EventEnvelope` payload carrying the event id, the verified principal, the request id and the traceparent. A relayer component SHALL publish rows to Kafka keyed by the entity id, in order per aggregate. IF the transaction rolls back, THEN no outbox row SHALL exist. IF Kafka is down, THEN the RPC SHALL still succeed and the row SHALL be published after recovery. Published rows SHALL be purged 7 days after publication by the SDK `Store.Purge`, run on a schedule inside the service (every hour and at start). Redemption RPCs (`ValidateAndReserve`, `CommitReservation`, `ReleaseReservation`, flash hold RPCs) SHALL write no outbox row.
-
-#### Scenario: Creating a voucher stores one outbox row
-- **WHEN** an admin creates a platform voucher
-- **THEN** `promotion_outbox` holds exactly one row with `aggregate_type` `voucher`, `aggregate_id` equal to the voucher id and `event_type` `platform.promotion.v1.VoucherChanged`
-- **VERIFIED BY**: `promotion` `internal/store` `TestCreateVoucherEnqueuesOutboxRow`
-
-#### Scenario: Creating a campaign stores one outbox row
-- **WHEN** a seller creates a flash-sale campaign on their own listing
-- **THEN** `promotion_outbox` holds exactly one row with `aggregate_type` `flash_sale` and `event_type` `platform.promotion.v1.FlashSaleChanged`
-- **VERIFIED BY**: `promotion` `internal/store` `TestCreateCampaignEnqueuesFlashSaleChanged`
-
-#### Scenario: The envelope carries identity and ids
-- **WHEN** an admin with principal id `u-admin` and request id `req-1` creates a voucher
-- **THEN** the unmarshalled envelope has `principal.id` `u-admin`, `request_id` `req-1`, a non-empty `event_id` equal to the row's event id, and a payload that unmarshals to `VoucherChanged`
-- **VERIFIED BY**: `promotion` `internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`
-
-#### Scenario: An envelope without a principal omits it
-- **WHEN** a voucher is created from a context that holds no principal, and from one whose principal id is empty
-- **THEN** both outbox payloads unmarshal to an `EventEnvelope` whose `principal` is nil and whose `payload` is the `VoucherChanged`
-- **VERIFIED BY**: `promotion` `internal/events` `TestEnvelopeWithoutPrincipalOmitsIt`
-
-#### Scenario: A call without a request id still gets one
-- **WHEN** an admin calls `CreateVoucher` through the running server with no `x-request-id` metadata
-- **THEN** the outbox envelope's `request_id` is a non-empty value equal to the id the server logged for the call, and a call that sends `x-request-id` `req-9` stores `req-9`
-- **VERIFIED BY**: `promotion` `internal/rpc` `TestCallWithoutRequestIDGetsOneInEnvelope`
-
-#### Scenario: A failed insert leaves no outbox row
-- **WHEN** a voucher with an existing code is created
-- **THEN** the call returns `AlreadyExists` and the outbox row count is unchanged
-- **VERIFIED BY**: `promotion` `internal/store` `TestVoucherInsertFailureLeavesNoOutboxRow`
-
-#### Scenario: A Kafka outage does not fail the write
-- **WHEN** the publisher fails every record and an admin creates a voucher, then the publisher recovers
-- **THEN** the create call returns OK, the row is unpublished during the outage, and the relayer publishes the record after recovery
-- **VERIFIED BY**: `promotion` `internal/app` `TestKafkaOutageKeepsWriteAndRelaysLater`
-
-#### Scenario: The relayed record is keyed by the entity id
-- **WHEN** the relayer publishes the row of voucher `V1`
-- **THEN** the record is on topic `promotion.events`, its key is the id of `V1`, and its headers include `event-id` and `event-type`
-- **VERIFIED BY**: `promotion` `internal/events` `TestRelayedRecordKeyAndHeaders`
-
-#### Scenario: A refused caller writes no outbox row
-- **WHEN** a seller without the `admin` scope calls `CreateVoucher` with scope PLATFORM
-- **THEN** the call returns `PermissionDenied` and the outbox row count is unchanged
-- **VERIFIED BY**: `promotion` `internal/rpc` `TestRefusedCallerWritesNoOutboxRow`
-
-#### Scenario: Redemption RPCs write no event
-- **WHEN** the order service reserves, commits and releases a voucher and a flash-sale hold
-- **THEN** the outbox row count is unchanged
-- **VERIFIED BY**: `promotion` `internal/store` `TestRedemptionWritesNoOutboxRow`
-
-#### Scenario: Old published rows are purged
-- **WHEN** the purge component runs with a row published 8 days ago, a row published 6 days ago and an unpublished row
-- **THEN** only the 8-day-old published row is deleted
-- **VERIFIED BY**: `promotion` `internal/app` `TestOutboxPurgeKeepsRecentAndUnpublished`
 
 ### Requirement: The flash-sale kill-switch is evaluated through the SDK flags and fails open
 
@@ -354,3 +251,67 @@ The packages `internal/service`, `internal/handler`, `internal/repository`, `int
 - **WHEN** the directory list of `contexts/growth/promotion/internal` is read
 - **THEN** none of the removed package names is present
 - **VERIFIED BY**: `promotion` `internal/docs` `TestRemovedPackagesAreGone`
+
+### Requirement: Boot fails fast without a database and migrations run only through migrate up, without an outbox
+
+`app.Run` SHALL open Postgres with `postgres.Open` and SHALL return an error, opening no listener, when the database is unreachable. `app.Run` SHALL NOT apply migrations. The service binary SHALL provide the subcommand `server migrate up`, which SHALL apply the embedded migrations with the SDK `migrate.Up` and exit; it SHALL be idempotent, and a migration error, including a dirty version, SHALL make it return an error and exit non-zero. Any other subcommand SHALL be refused and start nothing. The production binary SHALL contain no in-memory repository: the fakes in `internal/store/storefake` SHALL be imported only by test files.
+
+#### Scenario: Unreachable database fails boot
+- **WHEN** `app.Run` starts with a `DATABASE_URL` that points to a closed port
+- **THEN** it returns an error within 8 s and the gRPC port is not listening
+- **VERIFIED BY**: `promotion` `internal/app` `TestRunFailsOnUnreachableDatabase`
+
+#### Scenario: Boot does not migrate
+- **WHEN** `app.Run` starts against a reachable empty database
+- **THEN** no table `vouchers` and no table `schema_migrations` exists after boot
+- **VERIFIED BY**: `promotion` `internal/app` `TestRunDoesNotMigrate`
+
+#### Scenario: migrate up applies migrations to an empty database
+- **WHEN** `migrate up` runs against an empty database
+- **THEN** the tables `vouchers`, `voucher_reservations`, `flash_sale_campaigns` and `flash_sale_holds` exist and `schema_migrations` is at the last embedded version and not dirty
+- **VERIFIED BY**: `promotion` `internal/app` `TestMigrateUpMigratesEmptyDatabase`
+
+#### Scenario: migrate up twice is a no-op
+- **WHEN** `migrate up` runs twice in a row against an empty database
+- **THEN** both runs return no error and the version stays the same
+- **VERIFIED BY**: `promotion` `internal/app` `TestMigrateUpTwiceIsNoop`
+
+#### Scenario: A dirty migration state fails migrate up
+- **WHEN** `migrate up` runs against a database whose `schema_migrations` row is dirty
+- **THEN** it returns an error and the version row is unchanged
+- **VERIFIED BY**: `promotion` `internal/app` `TestMigrateUpFailsOnDirtyState`
+
+#### Scenario: An unknown subcommand is refused
+- **WHEN** the binary entry runs with the arguments `migrate down` and with `serve`
+- **THEN** each returns an error naming the subcommand, no listener opens and no migration runs
+- **VERIFIED BY**: `promotion` `internal/app` `TestExecuteRejectsUnknownSubcommand`
+
+#### Scenario: Production code has no in-memory backend
+- **WHEN** `go list -deps ./cmd/server` runs
+- **THEN** the output does not contain `internal/store/storefake`
+- **VERIFIED BY**: `promotion` `internal/store` `TestFakesNotImportedByProductionCode`
+
+### Requirement: Voucher and campaign writes publish no event
+
+`promotion` SHALL own no outbox table and SHALL produce no domain event. `CreateVoucher` and `CreateCampaign` SHALL not depend on Kafka. The service
+SHALL use a Kafka producer only for the dead-letter topics of its consumers. A call without a request id SHALL get one, and its log lines SHALL carry it.
+
+#### Scenario: Creating a voucher or a campaign publishes nothing
+- **WHEN** a voucher and a campaign are created in a migrated database
+- **THEN** both are stored and the database has no table `promotion_outbox`
+- **VERIFIED BY**: `promotion` `internal/store` `TestCreatesWorkWithoutTheOutboxTable`
+
+#### Scenario: A Kafka outage does not fail the write
+- **WHEN** the brokers are unreachable and a seller creates a voucher
+- **THEN** the call returns OK with the id of the voucher
+- **VERIFIED BY**: `promotion` `internal/app` `TestKafkaOutageDoesNotFailAWrite`
+
+#### Scenario: A refused caller stores no voucher
+- **WHEN** a seller without the `admin` scope calls `CreateVoucher` with scope PLATFORM
+- **THEN** the call returns `PermissionDenied` and no voucher is stored
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestRefusedCallerStoresNoVoucher`
+
+#### Scenario: A call without a request id still gets one
+- **WHEN** an admin calls `CreateVoucher` with no `x-request-id` metadata, and again with `req-9`
+- **THEN** every log line of the first call has the same generated id, and the log line of the second has `req-9`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCallWithoutRequestIDGetsOneInTheLog`

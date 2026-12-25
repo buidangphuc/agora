@@ -371,6 +371,7 @@ services:
       GRPC_PORT: "50056"
       # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
       MOCK_DATA: payment-provider
+      MOCK_PROVIDER_SECRET: local-dev-mock-provider-secret
 
   chat:
     build:

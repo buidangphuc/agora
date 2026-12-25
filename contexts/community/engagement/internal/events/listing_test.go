@@ -80,9 +80,7 @@ func TestUnpublishAndDeleteRemoveFromFeed(t *testing.T) {
 	handle(t, h, changed(t, "l3", "seller", published, created, t0.Add(2*time.Minute)))
 
 	handle(t, h, changed(t, "l1", "seller", draft, updated, t0.Add(time.Hour)))
-	handle(t, h, envelopeOf(t, "evt-st", statusType, &listingv1.ListingStatusChanged{
-		ListingId: "l2", Status: listingv1.ListingStatus_LISTING_STATUS_REJECTED,
-	}, t0.Add(time.Hour)))
+	handle(t, h, changed(t, "l2", "seller", rejected, updated, t0.Add(time.Hour)))
 	if got := feed(t, r, "buyer"); len(got) != 1 || got[0] != "l3" {
 		t.Fatalf("feed = %v, want [l3]", got)
 	}
@@ -114,9 +112,15 @@ func TestRedeliveryIsIdempotent(t *testing.T) {
 
 // Scenario: Engagement SDK: Other event types are ignored and invalid ones fail
 func TestIgnoredAndMalformedEvents(t *testing.T) {
-	_, h := listingSetup(t)
+	r, h := listingSetup(t)
 	ctx := context.Background()
-	handle(t, h, envelopeOf(t, "evt-px", "platform.listing.v1.ListingPricingChanged", &listingv1.ListingPricingChanged{ListingId: "l1"}, t0))
+	handle(t, h, changed(t, "l1", "seller", published, created, t0))
+	handle(t, h, envelopeOf(t, "evt-st", "platform.listing.v1.ListingStatusChanged", &listingv1.ListingStockChanged{
+		ListingId: "l1", Stock: int32(rejected),
+	}, t0.Add(time.Hour)))
+	if got := feed(t, r, "buyer"); len(got) != 1 {
+		t.Fatalf("feed after an unknown event type = %v, want [l1]", got)
+	}
 
 	permanentType := reflect.TypeOf(consume.Permanent(errors.New("x")))
 	garbage := h(ctx, consume.Record{Value: []byte("\xff\xff not proto")})

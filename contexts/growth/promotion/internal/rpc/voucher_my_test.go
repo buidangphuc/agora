@@ -22,7 +22,7 @@ func seedOwned(t *testing.T, r *rig, code, owner string, mod func(*store.Voucher
 	if mod != nil {
 		mod(&v)
 	}
-	out, err := r.vouchers.Create(t.Context(), v, voucherRow)
+	out, err := r.vouchers.Create(t.Context(), v)
 	if err != nil {
 		t.Fatalf("seed %s: %v", code, err)
 	}

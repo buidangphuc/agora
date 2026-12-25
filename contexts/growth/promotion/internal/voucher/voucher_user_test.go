@@ -14,7 +14,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const (
@@ -73,7 +72,7 @@ func newUserEnv(t *testing.T) *userEnv {
 	vrepo := storefake.NewInMemoryVoucherRepository()
 	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)
 	orders := &fakeOrders{}
-	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
+	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithOrderClient(orders)
 	clock := userT0
 	svc.nowFn = func() time.Time { return clock }
 	return &userEnv{svc: svc, vrepo: vrepo, rrepo: rrepo, orders: orders, clock: &clock}
@@ -98,7 +97,7 @@ func (e *userEnv) seed(t *testing.T, v store.Voucher) store.Voucher {
 	if v.Kind == 0 {
 		v.Kind = store.VoucherKindStandard
 	}
-	out, err := e.vrepo.Create(t.Context(), v, func(store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil })
+	out, err := e.vrepo.Create(t.Context(), v)
 	if err != nil {
 		t.Fatalf("seed %s: %v", v.Code, err)
 	}
@@ -236,12 +235,12 @@ func TestZeroPerUserLimitUnchanged(t *testing.T) {
 	vrepo := storefake.NewInMemoryVoucherRepository()
 	rrepo := &countingReservations{ReservationRepository: storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)}
 	orders := &fakeOrders{}
-	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
+	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithOrderClient(orders)
 	svc.nowFn = func() time.Time { return userT0 }
 	if _, err := vrepo.Create(t.Context(), store.Voucher{
 		Code: "Q5", Scope: scopePlatformWant, DiscountType: discountTypeFixed, DiscountValue: 1000, Quota: 5,
 		Kind: store.VoucherKindStandard,
-	}, func(store.Voucher) (outbox.Row, error) { return outbox.Row{}, nil }); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"r1", "r2", "r3"} {

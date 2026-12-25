@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
-import { createShareLink } from "@/lib/gateway/sharing";
+import { createShareLink, deleteShareLink } from "@/lib/gateway/sharing";
 
 import {
   createReferralInviteLinkAction,
+  deleteShareLinkAction,
   redeemReferralAction,
 } from "./actions";
 
@@ -16,7 +17,10 @@ vi.mock("@/lib/gateway/referral", () => ({
   getMyReferral: vi.fn(),
   redeemReferral: vi.fn(),
 }));
-vi.mock("@/lib/gateway/sharing", () => ({ createShareLink: vi.fn() }));
+vi.mock("@/lib/gateway/sharing", () => ({
+  createShareLink: vi.fn(),
+  deleteShareLink: vi.fn(),
+}));
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
 
@@ -157,5 +161,36 @@ describe("redeemReferralAction refusal and success", () => {
       ok: false,
       error: GENERIC,
     });
+  });
+});
+
+describe("deleteShareLinkAction", () => {
+  it("deletes the link once and refreshes the page", async () => {
+    vi.mocked(deleteShareLink).mockResolvedValue(undefined);
+    await expect(deleteShareLinkAction("Ab3dE9x")).resolves.toEqual({
+      ok: true,
+    });
+    expect(deleteShareLink).toHaveBeenCalledTimes(1);
+    expect(deleteShareLink).toHaveBeenCalledWith("Ab3dE9x");
+    expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
+  });
+
+  it("S29 turns a refused delete into a Vietnamese text", async () => {
+    for (const [code, error] of [
+      [Code.NotFound, "Link này không còn tồn tại."],
+      [
+        Code.FailedPrecondition,
+        "Không thể xóa link mời, vì bạn bè có thể đang dùng.",
+      ],
+      [Code.Unavailable, GENERIC],
+    ] as const) {
+      vi.mocked(deleteShareLink).mockRejectedValue(
+        new ConnectError("referral:50062 says no", code),
+      );
+      await expect(deleteShareLinkAction("Ab3dE9x")).resolves.toEqual({
+        ok: false,
+        error,
+      });
+    }
   });
 });

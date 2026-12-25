@@ -180,6 +180,14 @@ func TestGetListingStockInvalidRequest(t *testing.T) {
 	}
 }
 
+func TestGetListingStockChecksTheCallerFirst(t *testing.T) {
+	h := newHandler(t, &stockLookupIndex{}, newFakeSaved())
+	_, err := h.GetListingStock(principalCtx("", ""), &searchv1.GetListingStockRequest{})
+	if status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("code %v (%v), want Unauthenticated", status.Code(err), err)
+	}
+}
+
 func TestGetListingStockPrincipals(t *testing.T) {
 	cases := []struct {
 		name string

@@ -32,7 +32,7 @@ func seedCampaign(t *testing.T, r *rig, variant string, stockCap int64) store.Fl
 	c, err := r.campaigns.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l1", VariantID: variant, SalePrice: 90000, StockCap: stockCap,
 		StartsAt: time.Now().Add(-time.Hour), EndsAt: time.Now().Add(time.Hour),
-	}, campaignRow)
+	})
 	if err != nil {
 		t.Fatalf("seed: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestReserveRefusalReasonsReachTheCallerAndHoldNothing(t *testing.T) {
 	ended, err := f.campaigns.Create(t.Context(), store.FlashSaleCampaign{
 		ListingID: "l2", SalePrice: 90000, StockCap: 5,
 		StartsAt: time.Now().Add(-2 * time.Hour), EndsAt: time.Now().Add(-time.Hour),
-	}, campaignRow)
+	})
 	if err != nil {
 		t.Fatalf("seed ended: %v", err)
 	}

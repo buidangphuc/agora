@@ -81,6 +81,22 @@ func (c Commission) ResolveFor(sdkconfig.Runtime) error {
 	return nil
 }
 
+type Provider struct {
+	MockSecret    string        `env:"MOCK_PROVIDER_SECRET"`
+	SweepInterval time.Duration `env:"PAYMENT_SWEEP_INTERVAL" default:"1m"`
+	CheckAfter    time.Duration `env:"PAYMENT_CHECK_AFTER" default:"5m"`
+}
+
+func (p Provider) ResolveFor(sdkconfig.Runtime) error {
+	if p.SweepInterval <= 0 {
+		return fmt.Errorf("PAYMENT_SWEEP_INTERVAL must be positive, got %s", p.SweepInterval)
+	}
+	if p.CheckAfter <= 0 {
+		return fmt.Errorf("PAYMENT_CHECK_AFTER must be positive, got %s", p.CheckAfter)
+	}
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -94,6 +110,7 @@ type Settings struct {
 	Upstream   Upstream
 	Payout     Payout
 	Commission Commission
+	Provider   Provider
 }
 
 func Load() (Settings, error) {

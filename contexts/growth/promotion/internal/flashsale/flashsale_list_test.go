@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type listRepo struct {
@@ -21,7 +20,7 @@ type listRepo struct {
 
 func (r *listRepo) seed(t *testing.T, c store.FlashSaleCampaign) store.FlashSaleCampaign {
 	t.Helper()
-	got, err := r.Create(t.Context(), c, noEvent)
+	got, err := r.Create(t.Context(), c)
 	if err != nil {
 		t.Fatalf("seed campaign: %v", err)
 	}
@@ -77,13 +76,9 @@ var listNow = time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
 func newListSvc(t *testing.T, flagEnabled bool) (*Service, *listRepo) {
 	t.Helper()
 	repo := &listRepo{InMemoryFlashSaleRepository: storefake.NewInMemoryFlashSaleRepository()}
-	svc := New(repo, nil, newFlags(t, flagProvider(flagEnabled)), nil, auditx.NewGate(&recordingAuditWriter{}, nil), noEventBuilder, nil)
+	svc := New(repo, nil, newFlags(t, flagProvider(flagEnabled)), nil, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
 	svc.nowFn = func() time.Time { return listNow }
 	return svc, repo
-}
-
-func noEventBuilder(context.Context, store.FlashSaleCampaign) (outbox.Row, error) {
-	return outbox.Row{}, nil
 }
 
 func campaignAt(listing string, starts, ends time.Time) store.FlashSaleCampaign {

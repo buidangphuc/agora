@@ -1,15 +1,7 @@
 import { formatDateTime } from "@/domain/dateTime";
-import { buyerPaymentRefusal } from "@/features/order/refusals";
-import {
-  PaymentSimulator,
-  type SimulatorPhase,
-} from "@/features/payment/PaymentSimulator";
-import { listBuyerOrdersResult } from "@/lib/gateway/orders";
-import {
-  type ViewPaymentTransaction,
-  createPayment,
-  getPayment,
-} from "@/lib/gateway/payment";
+import { PayButton } from "@/features/payment/PayButton";
+import { type ViewOrder, listBuyerOrdersResult } from "@/lib/gateway/orders";
+import { getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   CancelReason,
@@ -37,37 +29,23 @@ import { loadOrder } from "./data";
 
 export const dynamic = "force-dynamic";
 
-const inflightTransactions = new Map<string, Promise<ViewPaymentTransaction>>();
-
-function ensureTransaction(
-  orderId: string,
-  method: PaymentMethod,
-): Promise<ViewPaymentTransaction> {
-  const pending = inflightTransactions.get(orderId);
-  if (pending) return pending;
-  const created = (async () =>
-    (await getPayment(undefined, orderId)) ??
-    (await createPayment(orderId, method)).transaction)().finally(() => {
-    inflightTransactions.delete(orderId);
-  });
-  inflightTransactions.set(orderId, created);
-  return created;
+async function unpaidOrdersOfCheckout(order: ViewOrder): Promise<ViewOrder[]> {
+  if (!order.checkoutId) return [order];
+  const siblings = await listBuyerOrdersResult();
+  if (!siblings.ok) return [order];
+  const now = Date.now();
+  const others = siblings.orders.filter(
+    (o) =>
+      o.id !== order.id &&
+      o.checkoutId === order.checkoutId &&
+      o.status === OrderStatus.PENDING &&
+      o.paymentMethod === order.paymentMethod &&
+      !(o.paymentDueAt && now >= Date.parse(o.paymentDueAt)),
+  );
+  return [order, ...others];
 }
 
-async function openTransaction(
-  orderId: string,
-  method: PaymentMethod,
-): Promise<ViewPaymentTransaction | string> {
-  try {
-    return await ensureTransaction(orderId, method);
-  } catch (err: unknown) {
-    const refusal = buyerPaymentRefusal(err);
-    if (!refusal) throw err;
-    return refusal;
-  }
-}
-
-export default async function MockPaymentPage(props: {
+export default async function PayPage(props: {
   params: Promise<{ id: string }>;
 }) {
   const params = await props.params;
@@ -90,6 +68,7 @@ export default async function MockPaymentPage(props: {
     !Number.isNaN(due) &&
     Date.now() >= due;
 
+  let paying = [order];
   let state: ReactNode = null;
   if (order.status !== OrderStatus.PENDING) {
     if (order.status === OrderStatus.CANCELLED) {
@@ -134,54 +113,24 @@ export default async function MockPaymentPage(props: {
       />
     );
   } else {
-    const transaction = await openTransaction(params.id, order.paymentMethod);
-    if (typeof transaction === "string") {
-      state = (
-        <Result
-          status="warning"
-          title={transaction}
-          extra={accountLink(`/account/orders/${order.id}`)}
-        />
-      );
-    } else {
-      let nextOrderId: string | undefined;
-      if (order.checkoutId) {
-        const siblings = await listBuyerOrdersResult();
-        if (siblings.ok) {
-          nextOrderId = siblings.orders
-            .filter(
-              (o) =>
-                o.checkoutId === order.checkoutId &&
-                o.id !== order.id &&
-                o.status === OrderStatus.PENDING &&
-                o.paymentMethod !== PaymentMethod.COD,
-            )
-            .sort((a, b) => a.sellerId.localeCompare(b.sellerId))[0]?.id;
-        }
-      }
-      const phase: SimulatorPhase =
-        transaction.status === PaymentStatus.PAID
-          ? "success"
-          : transaction.status === PaymentStatus.FAILED
-            ? "failed"
-            : "idle";
-      state = (
-        <>
-          {phase === "failed" && due !== null && !Number.isNaN(due) ? (
-            <Alert
-              type="info"
-              description={`Đơn hàng vẫn được giữ đến ${formatDateTime(due)}. Bạn có thể thử thanh toán lại.`}
-            />
-          ) : null}
-          <PaymentSimulator
-            orderId={order.id}
-            transactionId={transaction.id}
-            initialPhase={phase}
-            nextOrderId={nextOrderId}
+    const [unpaid, transaction] = await Promise.all([
+      unpaidOrdersOfCheckout(order),
+      getPayment(undefined, order.id),
+    ]);
+    paying = unpaid;
+    state = (
+      <>
+        {transaction?.status === PaymentStatus.FAILED &&
+        due !== null &&
+        !Number.isNaN(due) ? (
+          <Alert
+            type="info"
+            description={`Đơn hàng vẫn được giữ đến ${formatDateTime(due)}. Bạn có thể thử thanh toán lại.`}
           />
-        </>
-      );
-    }
+        ) : null}
+        <PayButton orderId={order.id} orderIds={paying.map((o) => o.id)} />
+      </>
+    );
   }
 
   return (
@@ -197,12 +146,17 @@ export default async function MockPaymentPage(props: {
               {
                 key: "order",
                 label: "Mã đơn hàng",
-                children: `#${order.id.slice(0, 8)}`,
+                children: paying.map((o) => `#${o.id.slice(0, 8)}`).join(", "),
               },
               {
                 key: "amount",
                 label: "Số tiền",
-                children: <PriceTag price={order.totalAmount} size="lg" />,
+                children: (
+                  <PriceTag
+                    price={paying.reduce((sum, o) => sum + o.totalAmount, 0)}
+                    size="lg"
+                  />
+                ),
               },
               {
                 key: "method",

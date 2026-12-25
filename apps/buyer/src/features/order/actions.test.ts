@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reorder } from "@/lib/gateway/cart";
 import { cancelOrder, confirmReceipt, createOrder } from "@/lib/gateway/orders";
-import { createPayment, processMockPayment } from "@/lib/gateway/payment";
+import { startPayment } from "@/lib/gateway/payment";
 import { CancelReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -13,7 +13,6 @@ import {
   cancelOrderAction,
   checkoutAction,
   confirmReceiptAction,
-  processMockPaymentAction,
   reorderAction,
 } from "./actions";
 import {
@@ -30,10 +29,7 @@ vi.mock("@/lib/gateway/orders", () => ({
   cancelOrder: vi.fn(),
   confirmReceipt: vi.fn(),
 }));
-vi.mock("@/lib/gateway/payment", () => ({
-  createPayment: vi.fn(),
-  processMockPayment: vi.fn(),
-}));
+vi.mock("@/lib/gateway/payment", () => ({ startPayment: vi.fn() }));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -69,7 +65,7 @@ describe("checkoutAction", () => {
       itemIds: ["it1"],
       paymentMethod: PaymentMethod.MOCK_MOMO,
     });
-    expect(createPayment).toHaveBeenCalledTimes(0);
+    expect(startPayment).toHaveBeenCalledTimes(0);
     expect(res).toEqual({
       ok: true,
       data: { orderIds: ["o1", "o2"], paymentUrl: "/checkout/pay/o1" },
@@ -83,7 +79,7 @@ describe("checkoutAction", () => {
       itemIds: ["it1"],
       paymentMethod: PaymentMethod.COD,
     });
-    expect(createPayment).not.toHaveBeenCalled();
+    expect(startPayment).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: true,
       data: { orderIds: ["o1"], paymentUrl: undefined },
@@ -102,14 +98,14 @@ describe("checkoutAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("Checkout coherence: placing an online order goes to the first pay page - an online order never calls createPayment even when it would fail", async () => {
+  it("Checkout coherence: placing an online order goes to the first pay page - an online order never starts a payment even when it would fail", async () => {
     vi.mocked(createOrder).mockResolvedValue([{ id: "o9" }] as never);
-    vi.mocked(createPayment).mockRejectedValue(new Error("pay down"));
+    vi.mocked(startPayment).mockRejectedValue(new Error("pay down"));
     const res = await checkoutAction({
       addressId: "addr1",
       paymentMethod: PaymentMethod.MOCK_BANK,
     });
-    expect(createPayment).not.toHaveBeenCalled();
+    expect(startPayment).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: true,
       data: { orderIds: ["o9"], paymentUrl: "/checkout/pay/o9" },
@@ -199,7 +195,7 @@ describe("checkoutAction error mapping", () => {
       addressChanged: true,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/checkout");
-    expect(createPayment).not.toHaveBeenCalled();
+    expect(startPayment).not.toHaveBeenCalled();
   });
 
   it("Checkout coherence: a missing address is explained - maps address not found and leaves other preconditions generic", async () => {
@@ -339,7 +335,7 @@ describe("checkoutAction price change", () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith("/cart");
     expect(revalidatePath).toHaveBeenCalledWith("/checkout");
-    expect(createPayment).not.toHaveBeenCalled();
+    expect(startPayment).not.toHaveBeenCalled();
   });
 });
 
@@ -438,34 +434,6 @@ describe("reorderAction", () => {
       ok: false,
       error: GENERIC,
     });
-  });
-});
-
-describe("payment actions", () => {
-  it("processMockPaymentAction reflects the transaction success flag", async () => {
-    vi.mocked(processMockPayment).mockResolvedValue({
-      transaction: {} as never,
-      success: true,
-      message: "paid",
-    });
-    const res = await processMockPaymentAction("tx1", true);
-    expect(res).toEqual({ ok: true, data: { message: "paid" } });
-  });
-
-  it("processMockPaymentAction returns error shape on throw", async () => {
-    vi.mocked(processMockPayment).mockRejectedValue(new Error("gateway"));
-    const res = await processMockPaymentAction("tx1", false);
-    expect(res).toEqual({ ok: false, error: GENERIC });
-  });
-
-  it("processMockPaymentAction maps a failed simulation to an error", async () => {
-    vi.mocked(processMockPayment).mockResolvedValue({
-      transaction: {} as never,
-      success: false,
-      message: "card declined",
-    });
-    const res = await processMockPaymentAction("tx1", false);
-    expect(res).toEqual({ ok: false, error: "card declined" });
   });
 });
 

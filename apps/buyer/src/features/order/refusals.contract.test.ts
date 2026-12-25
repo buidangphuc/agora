@@ -18,7 +18,6 @@ vi.mock("@/lib/gateway/cart", () => ({
   reorder: vi.fn(),
 }));
 vi.mock("@/lib/gateway/orders", () => ({ createOrder: vi.fn() }));
-vi.mock("@/lib/gateway/payment", () => ({ processMockPayment: vi.fn() }));
 
 interface RefusalRow {
   domain: string;

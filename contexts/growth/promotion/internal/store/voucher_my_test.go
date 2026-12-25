@@ -22,11 +22,11 @@ func newUserVoucher(code, owner string, endsAt time.Time) store.Voucher {
 func TestListByOwnerLimit(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	for i := 0; i < 60; i++ {
 		v := newUserVoucher(fmt.Sprintf("OWN-%02d", i), "owner-1", myNow.Add(time.Duration(60-i)*time.Hour))
 		v.Kind = store.VoucherKindStandard
-		if _, err := vrepo.Create(ctx, v, voucherEvent); err != nil {
+		if _, err := vrepo.Create(ctx, v); err != nil {
 			t.Fatalf("create %d: %v", i, err)
 		}
 	}
@@ -53,7 +53,7 @@ func TestListByOwnerLimit(t *testing.T) {
 func TestListByOwnerOrdersByEndsAtThenCode(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	same := myNow.Add(48 * time.Hour)
 	for _, c := range []struct {
 		code string
@@ -61,7 +61,7 @@ func TestListByOwnerOrdersByEndsAtThenCode(t *testing.T) {
 	}{{"B-CODE", same}, {"A-CODE", same}, {"Z-FIRST", myNow.Add(time.Hour)}} {
 		v := newUserVoucher(c.code, "owner-1", c.end)
 		v.Kind = store.VoucherKindStandard
-		if _, err := vrepo.Create(ctx, v, voucherEvent); err != nil {
+		if _, err := vrepo.Create(ctx, v); err != nil {
 			t.Fatalf("create %s: %v", c.code, err)
 		}
 	}
@@ -81,12 +81,12 @@ func TestListByOwnerOrdersByEndsAtThenCode(t *testing.T) {
 func TestListByOwnerFilters(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	mk := func(code string, mod func(*store.Voucher)) {
 		v := newUserVoucher(code, "owner-1", myNow.Add(time.Hour))
 		v.Kind = store.VoucherKindStandard
 		mod(&v)
-		created, err := vrepo.Create(ctx, v, voucherEvent)
+		created, err := vrepo.Create(ctx, v)
 		if err != nil {
 			t.Fatalf("create %s: %v", code, err)
 		}
@@ -129,15 +129,15 @@ func TestListByOwnerFilters(t *testing.T) {
 func TestListExcludesOwned(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	for i := 0; i < 3; i++ {
-		if _, err := vrepo.Create(ctx, newUserVoucher(fmt.Sprintf("NEWU-%d", i), fmt.Sprintf("user-%d", i), myNow.Add(time.Hour)), voucherEvent); err != nil {
+		if _, err := vrepo.Create(ctx, newUserVoucher(fmt.Sprintf("NEWU-%d", i), fmt.Sprintf("user-%d", i), myNow.Add(time.Hour))); err != nil {
 			t.Fatalf("create new-user %d: %v", i, err)
 		}
 	}
 	for i := 0; i < 2; i++ {
 		v := store.Voucher{Code: fmt.Sprintf("PUB-%d", i), Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 5, Active: true}
-		if _, err := vrepo.Create(ctx, v, voucherEvent); err != nil {
+		if _, err := vrepo.Create(ctx, v); err != nil {
 			t.Fatalf("create public %d: %v", i, err)
 		}
 	}

@@ -66,20 +66,24 @@ export function variantStockError(stock?: number): string | undefined {
     : FIELD_MESSAGES.variantStock;
 }
 
+export function listingPriceError(price: number): string | undefined {
+  if (!Number.isSafeInteger(price) || price <= 0) return FIELD_MESSAGES.price;
+  return price > MAX_PRICE ? PRICE_OVER_MESSAGE : undefined;
+}
+
+export function listingStockError(stock: number): string | undefined {
+  if (!Number.isInteger(stock) || stock < 0) return FIELD_MESSAGES.stock;
+  return stock > MAX_STOCK ? STOCK_MAX_MESSAGE : undefined;
+}
+
 /** Errors for the required fields: title, whole price > 0, stock >= 0, category. */
 export function validateListingFields(f: ListingFields): FieldErrors {
   const errors: FieldErrors = {};
   if (!f.title.trim()) errors.title = FIELD_MESSAGES.title;
-  if (!Number.isSafeInteger(f.price) || f.price <= 0) {
-    errors.price = FIELD_MESSAGES.price;
-  } else if (f.price > MAX_PRICE) {
-    errors.price = PRICE_OVER_MESSAGE;
-  }
-  if (!Number.isInteger(f.stock) || f.stock < 0) {
-    errors.stock = FIELD_MESSAGES.stock;
-  } else if (f.stock > MAX_STOCK) {
-    errors.stock = STOCK_MAX_MESSAGE;
-  }
+  const priceError = listingPriceError(f.price);
+  if (priceError) errors.price = priceError;
+  const stockError = listingStockError(f.stock);
+  if (stockError) errors.stock = stockError;
   if (f.stockDelta !== undefined) {
     if (!Number.isInteger(f.stockDelta)) {
       errors.stockDelta = FIELD_MESSAGES.stockDelta;

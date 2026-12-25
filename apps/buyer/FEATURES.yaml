@@ -4416,9 +4416,9 @@ features:
     title: Payment outcome shown as a Result
     persona: buyer
     priority: P1
-    summary: /checkout/pay/[id] shows the order summary and the mock simulator, then a success or error Result with recovery links.
+    summary: /checkout/pay/[id] starts one payment for the checkout; after the page of the provider, /checkout/pay/return shows a success or error Result with recovery links.
     entry_route: /checkout/pay/{order_id}
-    related_routes: ["/account/orders"]
+    related_routes: ["/account/orders", "/checkout/pay/return"]
     services: [buyer, gateway, order, payment]
     preconditions:
       login: buyer
@@ -4426,21 +4426,19 @@ features:
       data: Order with a pending mock payment transaction.
     api:
       seed: [payment.v1.CreatePayment]
-      exercised: [payment.v1.ProcessMockPayment]
+      exercised: [payment.v1.StartPayment, payment.v1.CompleteMockPayment, payment.v1.GetPaymentAttempt]
     acceptance:
       - Given a buyer has an order awaiting mock payment
       - When the buyer presses "Thanh toán thành công"
       - Then a success Result links to the order list
       - When the buyer presses "Thanh toán thất bại" on another order
-      - Then an error Result offers Thử lại and Đổi phương thức
+      - Then an error Result offers Thử lại and Xem đơn hàng
     tags: [buyer, payment]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows a success Result with links to the orders and home"
-        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows an error Result with Thử lại and Đổi phương thức and an error toast on failure"
-        - "apps/buyer/src/features/order/actions.test.ts::processMockPaymentAction maps a failed simulation to an error"
-        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::shows the error Result with recovery actions for a FAILED transaction"
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::shows a success Result with links to the orders and home"
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::offers to pay again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.tracking-events
@@ -5091,14 +5089,14 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the buyer presses \"Thanh toán thành công\" for a pending transaction"
-      - "Then both simulator buttons are disabled while pending, and afterwards a success `Result` with a link to the order list is shown and the order status becomes PAID"
+      - "When the buyer presses \"Thanh toán thành công\" on the page of the mock provider"
+      - "Then both buttons are disabled while pending, and afterwards the return page shows a success `Result` with a link to the order list and the order status becomes PAID"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::disables both buttons while pending and loads only the pressed one"
-        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows a success Result with links to the orders and home"
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::shows a success Result with links to the orders and home"
         - "contexts/ordering/order/internal/events/payment_test.go::TestPaymentConsumer_IdempotentDoubleConsume"
     notes: "VERIFIED BY the tests above. A payment on the page makes the order PAID in frontend/checkout_coherence_ui.feature::Checkout coherence: both orders of a two-shop checkout are payable."
 
@@ -5112,15 +5110,67 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the buyer presses \"Thanh toán thất bại\""
-      - "Then an error `Result` is shown with \"Thử lại\" and \"Đổi phương thức\", and an error toast is displayed"
+      - "When the buyer presses \"Thanh toán thất bại\", or the attempt expired or was replaced"
+      - "Then a `Result` names the case and offers \"Thử lại\" to the pay page and \"Xem đơn hàng\" to the order"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows an error Result with Thử lại and Đổi phương thức and an error toast on failure"
-        - "apps/buyer/src/features/order/actions.test.ts::processMockPaymentAction maps a failed simulation to an error"
+        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::goes to the result page"
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::offers to pay again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.the-return-page-waits-for-the-server
+    title: "The return page waits for the server"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/return
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the buyer comes back before the callback arrived, with outcome=paid in the address"
+      - "Then the page waits, asks the server until the payment is settled, and stops after 45 questions"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/attempt-pages.test.tsx::believes the server and not the address"
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::asks the server until the payment is settled"
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::stops asking after a while and tells the buyer not to pay again"
+    notes: "Change checkout-provider-redirect. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.money-that-not-every-order-took-is-explained
+    title: "Money that not every order took is explained"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/return
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When an attempt is settled and only some, or none, of its orders are paid"
+      - "Then the page says so and says that the rest of the money is returned"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/PaymentOutcome.test.tsx::says that the rest is returned"
+        - "apps/buyer/src/features/payment/domain/attemptOutcome.test.ts::from the attempt"
+    notes: "Change checkout-provider-redirect. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.an-attempt-belongs-to-its-buyer
+    title: "An attempt belongs to its buyer"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/return
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When a guest or another buyer opens the page of an attempt, or the address names no attempt"
+      - "Then the guest goes to /login and the others see not found"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/attempt-pages.test.tsx::is hidden from guests and from other buyers"
+        - "apps/buyer/src/app/(checkout)/checkout/pay/attempt-pages.test.tsx::hides an attempt of another buyer and sends a guest to login"
+    notes: "Change checkout-provider-redirect. VERIFIED BY the tests above; no e2e scenario."
 
   - id: uicc.saga-compensation-is-explained
     title: "Saga compensation is explained"
@@ -11038,7 +11088,7 @@ features:
       - "Order lifecycle: the pay page opens a transaction when none exists"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a transaction when none exists`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order without a transaction can be paid`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-the-pay-page-reuses-a-failed-transaction
     title: "Order lifecycle: the pay page reuses a failed transaction"
@@ -11051,7 +11101,7 @@ features:
       - "Order lifecycle: the pay page reuses a failed transaction"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `failed transaction is reused and the order is kept`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `a failed payment keeps the order and can be tried again`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-an-expired-order-shows-the-expiry-message-and-no-pay-action
     title: "Order lifecycle: an expired order shows the expiry message and no pay action"
@@ -11116,7 +11166,7 @@ features:
       - "Order lifecycle: a payment refused after expiry refreshes the page"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `a failed payment refreshes the page`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `apps/buyer/src/features/payment/PayButton.test.tsx` `refreshes the page after any other failure, so that an expired order shows`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-a-failed-payment-does-not-claim-the-order-was-cancelled
     title: "Order lifecycle: a failed payment does not claim the order was cancelled"
@@ -11194,7 +11244,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::creates a transaction when none exists"
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::an order without a transaction can be paid"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-an-unpaid-order-expires-and-the-pay-page-says-so
@@ -12397,7 +12447,7 @@ features:
       - "Checkout coherence: the pay page creates a missing transaction"
     tags: [buyer, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a missing transaction for a pending online order`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order without a transaction can be paid`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cc-the-pay-page-does-not-create-a-payment-where-none-is-due
     title: "Checkout coherence: the pay page does not create a payment where none is due"
@@ -12436,7 +12486,7 @@ features:
       - "Checkout coherence: the next unpaid order of the checkout is offered"
     tags: [buyer, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `offers the next unpaid order of the checkout`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `one payment covers every unpaid order of the checkout`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cc-a-failed-lookup-of-the-next-order-does-not-break-the-pay-page
     title: "Checkout coherence: a failed lookup of the next order does not break the pay page"
@@ -12449,7 +12499,7 @@ features:
       - "Checkout coherence: a failed lookup of the next order does not break the pay page"
     tags: [buyer, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `next order lookup failure degrades to no link`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `a failed lookup of the other orders still pays this one`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cc-both-orders-of-a-two-shop-checkout-are-payable
     title: "Checkout coherence: both orders of a two-shop checkout are payable"
@@ -12478,7 +12528,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::creates a transaction when none exists"
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::an order without a transaction can be paid"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.cc-items-survive-every-checkout-step
@@ -13584,6 +13634,74 @@ features:
         - "apps/buyer/src/lib/gateway/referral.test.ts::S26 maps a held reward"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend-referral-invite.s27-the-links-are-listed-with-their-clicks
+    title: "S27 The links are listed with their clicks"
+    persona: buyer
+    priority: P1
+    summary: "S27 The links are listed with their clicks (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When the caller has a listing link with 4 clicks and an invite link"
+      - "Then show both with target, short address and clicks, and \"Xóa link\" only on the first"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S27 lists the shared links and offers no delete for an invite"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-referral-invite.s28-a-delete-is-confirmed-first
+    title: "S28 A delete is confirmed first"
+    persona: buyer
+    priority: P1
+    summary: "S28 A delete is confirmed first (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When the caller opens \"Xóa link\", closes the dialog, opens it again and confirms"
+      - "Then call the delete once, with that short code, and show \"Đã xóa link.\""
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S28 deletes a link only after the dialog is confirmed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-referral-invite.s29-a-refused-delete-reads-in-vietnamese
+    title: "S29 A refused delete reads in Vietnamese"
+    persona: buyer
+    priority: P1
+    summary: "S29 A refused delete reads in Vietnamese (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When the delete is refused as unknown, as an invite, or fails"
+      - "Then show a Vietnamese text for each and never a backend text"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/referral/actions.test.ts::S29 turns a refused delete into a Vietnamese text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-referral-invite.s30-the-links-cannot-be-read
+    title: "S30 The links cannot be read"
+    persona: buyer
+    priority: P1
+    summary: "S30 The links cannot be read (change share-link-lifecycle)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When `ListMyShareLinks` fails, or the caller has no link"
+      - "Then show an error text or \"Bạn chưa chia sẻ link nào.\" in the section, and the rest of the page"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S30 shows the rest of the page when the links cannot be read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-welcome-checklist.w1-own-vouchers-listed-above-the-platform-list
     title: "W1 Own vouchers listed above the platform list"
     persona: buyer
@@ -13958,6 +14076,22 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W20 renders neither banner nor checklist for a 30 day old account even with no cookies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-welcome-checklist.w27-an-old-account-costs-one-read
+    title: "W27 An old account costs one read"
+    persona: buyer
+    priority: P2
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a buyer whose account is 30 days old, or whose age is unknown, opens `/`"
+      - "Then `GetMyAccount` is called once and none of the other four reads is made"
+    tags: [buyer, welcome]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W27 an account outside the window costs one read"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w21-slow-read-times-out-at-2-s
@@ -18286,6 +18420,24 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers cash on delivery only when the methods cannot be read"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: cc.the-buyer-goes-to-the-page-that-payment-names
+    title: "Checkout coherence: the buyer goes to the page that payment names"
+    persona: buyer
+    priority: P1
+    entry_route: "/checkout/pay/{order_id}"
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When StartPayment returns a path of the shop, an https address, or //evil.example"
+      - "Then the browser follows the first two, and for the third stays on the page with an error"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/PayButton.test.tsx::starts one payment for every order and follows a page of the shop"
+        - "apps/buyer/src/features/payment/PayButton.test.tsx::leaves the shop for a page of the provider"
+        - "apps/buyer/src/features/payment/actions.test.ts::does not follow an unsafe address"
+    notes: "Change checkout-provider-redirect. VERIFIED BY the tests above; no e2e scenario."
+
   - id: cc.a-refused-method-is-shown-on-the-pay-page
     title: "Checkout coherence: a refused method is shown on the pay page"
     persona: buyer
@@ -18293,27 +18445,27 @@ features:
     entry_route: /checkout/pay/{order_id}
     services: [buyer, gateway, payment]
     acceptance:
-      - "When CreatePayment fails with the reason PAYMENT_METHOD_DISABLED for a PENDING online order"
+      - "When StartPayment fails with the reason PAYMENT_METHOD_DISABLED for a PENDING online order"
       - "Then the pay page says that the method is not available, links to the order and shows no payment button"
     tags: [buyer, checkout]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::shows a refused payment method with a link to the order"
+        - "apps/buyer/src/features/payment/PayButton.test.tsx::shows a refused payment method with a link to the order"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
 
-  - id: cc.another-payment-failure-still-reaches-the-error-page
-    title: "Checkout coherence: another payment failure still reaches the error page"
+  - id: cc.another-payment-failure-hides-its-cause
+    title: "Checkout coherence: another payment failure hides its cause"
     persona: buyer
     priority: P1
     entry_route: /checkout/pay/{order_id}
     services: [buyer, gateway, payment]
     acceptance:
-      - "When CreatePayment fails with `unavailable`"
-      - "Then the page render fails with that error"
+      - "When the start of a payment fails with `unavailable`"
+      - "Then the page shows a general error and is refreshed, and the button stays"
     tags: [buyer, checkout]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::leaves every other payment failure to the error page"
+        - "apps/buyer/src/features/payment/actions.test.ts::names a refused method and hides every other cause"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."

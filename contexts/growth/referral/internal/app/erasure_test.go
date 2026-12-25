@@ -92,7 +92,7 @@ func TestErasureConsumerWiredOnIdentityTopic(t *testing.T) {
 	if !hasRow(t, pool, `SELECT count(*) FROM referral_codes WHERE user_id = 'W'`) || !hasRow(t, pool, `SELECT count(*) FROM referral_accounts WHERE user_id = 'W'`) {
 		t.Error("REF-3 another user's rows were deleted")
 	}
-	if strings.Contains(topicText(t, brokers, "referral.identity.dlq"), "evt-erase-u") {
+	if strings.Contains(topicText(t, brokers, "identity.events.referral-signup.dlq"), "evt-erase-u") {
 		t.Error("REF-8 the identity consumer failed on UserErased and parked it")
 	}
 

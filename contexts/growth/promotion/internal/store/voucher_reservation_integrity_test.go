@@ -12,9 +12,9 @@ func TestPostgresReservationBindCommitRelease(t *testing.T) {
 	pool := newTestPool(t)
 	ctx := t.Context()
 	now := time.Date(2026, 12, 18, 3, 0, 0, 0, time.UTC)
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	rrepo := store.NewPostgresReservationRepository(pool)
-	v, err := vrepo.Create(ctx, store.Voucher{Code: "BIND1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 10, Active: true}, voucherEvent)
+	v, err := vrepo.Create(ctx, store.Voucher{Code: "BIND1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 10, Active: true})
 	if err != nil {
 		t.Fatalf("voucher create: %v", err)
 	}
@@ -129,9 +129,9 @@ func TestPostgresReservationHeldBeforeDeactivationStillCommitsAndReleases(t *tes
 	pool := newTestPool(t)
 	ctx := t.Context()
 	now := time.Date(2026, 12, 18, 3, 0, 0, 0, time.UTC)
-	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	vrepo := store.NewPostgresVoucherRepository(pool)
 	rrepo := store.NewPostgresReservationRepository(pool)
-	v, err := vrepo.Create(ctx, store.Voucher{Code: "STOP1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 5, Active: true}, voucherEvent)
+	v, err := vrepo.Create(ctx, store.Voucher{Code: "STOP1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 5, Active: true})
 	if err != nil {
 		t.Fatalf("voucher create: %v", err)
 	}

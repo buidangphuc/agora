@@ -33,6 +33,7 @@ const (
 	serviceName        = "referral"
 	closeGrace         = 2 * time.Second
 	consumeRetryBudget = 25 * time.Second
+	linkPurgeInterval  = 24 * time.Hour
 )
 
 func Run(ctx context.Context, s config.Settings) (err error) {
@@ -97,7 +98,18 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
-	sharing, err := rpc.NewSharingHandler(sharelink.NewService(store.NewPostgresShareLinkRepo(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)), logger)
+	links := store.NewPostgresShareLinkRepo(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
+	sharing, err := rpc.NewSharingHandler(sharelink.NewService(links), logger)
+	if err != nil {
+		return err
+	}
+	linkPurge, err := lifecycle.Every(linkPurgeInterval, func(ctx context.Context) error {
+		n, err := links.PurgeUnused(ctx, time.Now().Add(-sharelink.UnusedRetention))
+		if n > 0 {
+			logger.InfoContext(ctx, "unused share links deleted", "deleted", n)
+		}
+		return err
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err
 	}
@@ -159,7 +171,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, identity, orders, erasure, sweeper))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, identity, orders, erasure, sweeper, linkPurge))
 }
 
 func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Options {

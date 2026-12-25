@@ -128,7 +128,7 @@ func TestAppAttributesFromIdentityEventsAndDeadLettersMalformedOnes(t *testing.T
 	testkit.Produce(t, brokers, "identity.events", "bob", envelopeBytes(t, "ev-ok", "platform.identity.v1.UserRegistered",
 		&identityv1.UserRegistered{UserId: "bob", ReferralCode: created.GetCode(), RegisteredAt: timestamppb.Now()}))
 
-	dlq := testkit.ReadAll(t, brokers, "referral.identity.dlq", 1, 30*time.Second)
+	dlq := testkit.ReadAll(t, brokers, "identity.events.referral-signup.dlq", 1, 30*time.Second)
 	if len(dlq) != 1 {
 		t.Fatalf("dead-letter records = %d, want 1", len(dlq))
 	}

@@ -20,9 +20,5 @@ Feature: Checkout coherence in the buyer UI
     Given a cc buyer in "Đà Nẵng" has one item of each price 300000 from two shops
     When the cc buyer places the order paying with MoMo
     Then the cc browser lands on the pay page of one of the two orders
-    When the cc buyer pays successfully on the pay page
-    Then the cc success state links to "Thanh toán đơn tiếp theo"
-    When the cc buyer follows "Thanh toán đơn tiếp theo"
-    Then the cc browser lands on the pay page of the other order
-    When the cc buyer pays successfully on the pay page
+    When the cc buyer pays both orders at once with the mock provider
     Then both cc orders reach status PAID with exactly one payment transaction each

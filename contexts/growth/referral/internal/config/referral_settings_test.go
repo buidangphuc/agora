@@ -28,8 +28,8 @@ func TestReferralSettingsDefaults(t *testing.T) {
 		r.IdentityTopic:    "identity.events",
 		r.OrderTopic:       "order.events",
 		r.EventsTopic:      "referral.events",
-		r.IdentityDLQTopic: "referral.identity.dlq",
-		r.OrderDLQTopic:    "referral.order.dlq",
+		r.IdentityDLQTopic: "identity.events.referral-signup.dlq",
+		r.OrderDLQTopic:    "order.events.referral.dlq",
 	}
 	for got, w := range want {
 		if got != w {
