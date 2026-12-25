@@ -3539,6 +3539,39 @@ features:
       unit:
         - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.edge-route-policy.xu-edge-the-report-needs-promotion-admin
+    title: "Xu edge: the report needs promotion.admin"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a caller with `admin` only, and a caller with `admin` and `promotion.admin`, call `GetXuLiability` through the gateway, and a signed-in user without a scope calls the other three"
+      - "Then the first gets HTTP 403 and `promotion` receives no call, and each other call reaches `promotion` once"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/xu_test.go::TestXuCallsNeedNoScopeExceptTheReport"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.xu-account.xu-5-a-visitor-cannot-check-in
+    title: "XU-5 A visitor cannot check in"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a request without a token calls `CheckIn` through the gateway"
+      - "Then the gateway answers HTTP 401 and `promotion` receives 0 calls"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/xu_test.go::TestXuCallsOfAVisitorAreRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: edge.pas-an-anonymous-caller-is-refused
     title: "Promotion admin edge: an anonymous caller is refused"
     persona: guest

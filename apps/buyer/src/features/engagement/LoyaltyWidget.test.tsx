@@ -14,10 +14,15 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 import { LoyaltyWidget } from "./LoyaltyWidget";
 
-const initial = { streak: 2, coinBalance: 10 } as never;
+const initial = {
+  streak: 2,
+  balance: 1200,
+  nextExpiryXu: 0,
+  nextExpiryDate: "",
+};
 const result = (streak: number) => ({
   ok: true,
-  result: { streak, coinBalance: 20, coinsEarned: 5 },
+  result: { streak, balance: 1400, earned: 200 },
 });
 
 beforeEach(() => vi.clearAllMocks());
@@ -51,26 +56,59 @@ describe("LoyaltyWidget loop events", () => {
 });
 
 describe("LoyaltyWidget display", () => {
-  it("shows the streak and coin balance it was given, with no earned amount", () => {
+  it("shows streak, balance and the next expiry", () => {
     render(
-      <LoyaltyWidget initial={{ streak: 2, coinBalance: 1200 } as never} />,
+      <LoyaltyWidget
+        initial={{
+          ...initial,
+          nextExpiryXu: 200,
+          nextExpiryDate: "25/12/2027",
+        }}
+      />,
     );
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("1.200 xu")).toBeInTheDocument();
+    expect(
+      screen.getByText("200 xu hết hạn ngày 25/12/2027"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/^\(\+/)).toBeNull();
   });
 
-  it("shows the new streak, balance and earned coins after a check-in", async () => {
+  it("shows no expiry line when nothing expires", () => {
+    render(<LoyaltyWidget initial={initial} />);
+    expect(screen.queryByText(/hết hạn/)).toBeNull();
+  });
+
+  it("shows the new streak, balance and earned xu after a check-in", async () => {
+    checkInAction.mockResolvedValue(result(3));
+    render(<LoyaltyWidget initial={initial} />);
+    fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
+    expect(await screen.findByText("1.400 xu")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("(+200)")).toBeInTheDocument();
+  });
+
+  it("says that today is already done and tracks nothing on a second check-in", async () => {
     checkInAction.mockResolvedValue({
       ok: true,
-      result: { streak: 3, coinBalance: 1205, coinsEarned: 5 },
+      result: { streak: 2, balance: 1200, earned: 0 },
     });
-    render(
-      <LoyaltyWidget initial={{ streak: 2, coinBalance: 1200 } as never} />,
-    );
+    render(<LoyaltyWidget initial={initial} />);
     fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
-    expect(await screen.findByText("1.205 xu")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
-    expect(screen.getByText("(+5)")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith("Hôm nay bạn đã điểm danh rồi."),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(trackEcommerce).not.toHaveBeenCalled();
+  });
+
+  it("says that the xu could not be read and shows no zero", async () => {
+    checkInAction.mockResolvedValue(result(3));
+    render(<LoyaltyWidget initial={null} />);
+    expect(screen.getByText("Chưa tải được số xu")).toBeInTheDocument();
+    expect(screen.queryByText(/0 xu/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
+    expect(await screen.findByText("1.400 xu")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa tải được số xu")).toBeNull();
   });
 });

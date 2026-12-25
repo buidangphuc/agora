@@ -90,6 +90,7 @@ var cockpitRoster = []serviceRow{
 	{name: "promotion", port: 50061, rpcServices: []string{
 		"platform.promotion.v1.VoucherService", "platform.promotion.v1.FlashSaleService",
 		"platform.promotion.v1.SubscriptionService", "platform.promotion.v1.SponsoredService",
+		"platform.promotion.v1.XuService",
 	}},
 	{name: "referral", port: 50062, rpcServices: []string{"platform.referral.v1.ReferralService", "platform.sharing.v1.SharingService"}},
 	{name: "verification", port: 50064, rpcServices: []string{"platform.verification.v1.VerificationService"}},

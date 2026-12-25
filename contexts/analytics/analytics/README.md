@@ -92,7 +92,7 @@ Database-per-service; there are no SQL migration files.
 
 Times are stored in UTC. A business day is a calendar day in Vietnam (UTC+7 all year): the revenue days, and the days and weeks of the
 retention cohorts. In SQL `vietnamTime` (`internal/query/vietnam_time.go`) shifts the column, in Go `packages/go/pkg/vntime` gives the day and
-the Monday. `forecast`, the check-in of `engagement` and the reward caps of `referral` use Vietnam days too. These days stay UTC:
+the Monday. `forecast`, the check-in and the xu expiry of `promotion` and the reward caps of `referral` use Vietnam days too. These days stay UTC:
 
 | Day | Where | Why it stays UTC |
 |---|---|---|

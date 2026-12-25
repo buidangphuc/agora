@@ -56,6 +56,13 @@ beforeEach(() => {
 });
 
 describe("/account/referral", () => {
+  it("links to the xu account", async () => {
+    render(await ReferralPage());
+    expect(
+      screen.getByRole("link", { name: "Xem số dư và lịch sử xu" }),
+    ).toHaveAttribute("href", "/account/xu");
+  });
+
   it("S19 shows Empty when there are no rewards", async () => {
     render(await ReferralPage());
     expect(screen.getByText("Chưa có phần thưởng nào.")).toBeInTheDocument();

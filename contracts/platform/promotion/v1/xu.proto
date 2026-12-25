@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+// The xu account of a user, owned by promotion (ADR-0024). Xu are earned, expire and are never
+// money: this service pays nothing out.
+package platform.promotion.v1;
+
+import "google/protobuf/timestamp.proto";
+import "platform/common/v1/common.proto";
+
+// Every amount earned is a lot with its own expiry: the end of the same calendar day in Vietnam
+// 12 months later. The balance is the sum of the lots that are not expired.
+service XuService {
+  // Any signed-in USER principal; the user is the principal and never a request field. Anonymous
+  // gets UNAUTHENTICATED, a service principal PERMISSION_DENIED, an erased user NOT_FOUND.
+  // Counts once per calendar day in Vietnam; a second call of the day earns 0 and changes nothing.
+  rpc CheckIn(CheckInRequest) returns (CheckInResponse);
+  // Same caller rule as CheckIn. A user without an account gets zeros.
+  rpc GetMyXu(GetMyXuRequest) returns (GetMyXuResponse);
+  // Same caller rule as CheckIn. Newest first; page_size defaults to 20 and is at most 50.
+  rpc ListMyXuEntries(ListMyXuEntriesRequest) returns (ListMyXuEntriesResponse);
+  // admin-only (scopes `admin` and `promotion.admin`). A read, so it is not audited.
+  rpc GetXuLiability(GetXuLiabilityRequest) returns (GetXuLiabilityResponse);
+}
+
+enum XuEntryKind {
+  XU_ENTRY_KIND_UNSPECIFIED = 0;
+  XU_ENTRY_KIND_CHECK_IN = 1;
+  XU_ENTRY_KIND_REFERRAL = 2;
+  XU_ENTRY_KIND_EXPIRE = 3;
+}
+
+message CheckInRequest {}
+
+message CheckInResponse {
+  // Consecutive days of check-ins, this one included.
+  int32 streak = 1;
+  // 0 when the user has already checked in today.
+  int64 earned_xu = 2;
+  int64 balance_xu = 3;
+}
+
+message GetMyXuRequest {}
+
+message GetMyXuResponse {
+  int64 balance_xu = 1;
+  int32 streak = 2;
+  // The Vietnam day of the last check-in as midnight UTC of that date; unset before the first one.
+  google.protobuf.Timestamp last_checkin = 3;
+  // The next moment at which xu expire and how many do; unset and 0 when nothing expires.
+  google.protobuf.Timestamp next_expiry_at = 4;
+  int64 next_expiry_xu = 5;
+}
+
+message XuEntry {
+  string id = 1;
+  XuEntryKind kind = 2;
+  // Positive when xu come in, negative when they leave.
+  int64 amount_xu = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListMyXuEntriesRequest {
+  platform.common.v1.PageRequest page = 1;
+}
+
+message ListMyXuEntriesResponse {
+  repeated XuEntry entries = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message GetXuLiabilityRequest {}
+
+message XuEarned {
+  XuEntryKind kind = 1;
+  int64 amount_xu = 2;
+}
+
+message GetXuLiabilityResponse {
+  // Xu of all users that are not expired.
+  int64 open_xu = 1;
+  // The part of open_xu that expires within the next 30 days.
+  int64 expiring_xu = 2;
+  // Xu earned in the last 30 days, one row per source that earned any.
+  repeated XuEarned earned = 3;
+}

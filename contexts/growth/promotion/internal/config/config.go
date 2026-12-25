@@ -82,6 +82,17 @@ func (n NewUser) Validate() error {
 	return errors.Join(errs...)
 }
 
+type Xu struct {
+	CheckInAmount int64 `env:"XU_CHECKIN_AMOUNT" default:"200"`
+}
+
+func (x Xu) Validate() error {
+	if x.CheckInAmount <= 0 {
+		return errors.New("XU_CHECKIN_AMOUNT must be > 0")
+	}
+	return nil
+}
+
 type Ads struct {
 	MaxBid    int64 `env:"MAX_AD_BID" default:"1000000"`
 	MaxBudget int64 `env:"MAX_AD_BUDGET" default:"1000000000"`
@@ -144,6 +155,7 @@ type Settings struct {
 	Ads      Ads
 	Events   Events
 	NewUser  NewUser
+	Xu       Xu
 	Erasure  Erasure
 
 	Subscription Subscription

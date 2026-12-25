@@ -29,7 +29,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to ai (`UPSTREAM_AI_ADDR`) |
 | ai `AIService` | ai (`UPSTREAM_AI_ADDR`) |
 | recommendation `RecommendationService` | ai (`UPSTREAM_RECOMMENDATION_ADDR`) |
-| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
+| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService`, `XuService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
 | notification `NotificationService` | `notification` (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | `analytics` (`UPSTREAM_ANALYTICS_ADDR`) |
 | referral `ReferralService`, sharing `SharingService` | `referral` (`UPSTREAM_REFERRAL_ADDR`) |
@@ -37,6 +37,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | `eval` (`UPSTREAM_EVAL_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
+
+`XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
 
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
@@ -277,7 +279,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (312 features: 3 `automated`, 309 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (316 features: 3 `automated`, 313 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.

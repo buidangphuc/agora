@@ -103,6 +103,9 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	sponsoredPath, sponsoredHandler := promotionv1connect.NewSponsoredServiceHandler(NewSponsoredForwarder(clients.Sponsored, e), opts)
 	mux.Handle(sponsoredPath, sponsoredHandler)
 
+	xuPath, xuHandler := promotionv1connect.NewXuServiceHandler(NewXuForwarder(clients.Xu, e), opts)
+	mux.Handle(xuPath, xuHandler)
+
 	analyticsQueryPath, analyticsQueryHandler := analyticsv1connect.NewAnalyticsQueryServiceHandler(NewAnalyticsQueryForwarder(clients.AnalyticsQuery, e), opts)
 	mux.Handle(analyticsQueryPath, analyticsQueryHandler)
 
@@ -149,6 +152,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 			promotionv1connect.FlashSaleServiceName,
 			promotionv1connect.SubscriptionServiceName,
 			promotionv1connect.SponsoredServiceName,
+			promotionv1connect.XuServiceName,
 			notificationv1connect.NotificationServiceName,
 			analyticsv1connect.AnalyticsQueryServiceName,
 			referralv1connect.ReferralServiceName,

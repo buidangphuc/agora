@@ -17,3 +17,7 @@ breaking:
       - platform/notification/v1/notification.proto
     ENUM_NO_DELETE:
       - platform/notification/v1/notification.proto
+    RPC_NO_DELETE:
+      - platform/engagement/v1/engagement.proto
+    MESSAGE_NO_DELETE:
+      - platform/engagement/v1/engagement.proto

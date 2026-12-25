@@ -60,6 +60,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure,
 		evalv1connect.LabelingServiceNextTaskProcedure,
 		evalv1connect.LabelingServiceSubmitLabelProcedure,
 		evalv1connect.EvalAdminServiceCreateBatchProcedure,
@@ -167,6 +168,7 @@ func TestPromotionAdminPolicyEntries(t *testing.T) {
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure,
 	}
 	adminOnly := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "order.admin"}}
 	promoAdmin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin", "promotion.admin"}}

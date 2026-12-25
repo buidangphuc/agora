@@ -103,9 +103,11 @@ type rigOpts struct {
 	logger       *slog.Logger
 	payment      *paymentfake.Charger
 	flags        flags.Evaluator
+	xu           *rpc.XuHandler
 }
 
 type rig struct {
+	conn         *grpc.ClientConn
 	vc           promotionv1.VoucherServiceClient
 	fc           promotionv1.FlashSaleServiceClient
 	sub          promotionv1.SubscriptionServiceClient
@@ -165,8 +167,13 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	sh := rpc.NewSubscriptionHandler(subSvc, o.logger)
 	ah := rpc.NewSponsoredHandler(adSvc, o.logger)
 
-	conn := serve(t, o.logger, vh, fh, sh, ah)
+	if o.xu == nil {
+		o.xu = rpc.NewXuHandler(nil, 1, o.logger)
+	}
+
+	conn := serve(t, o.logger, vh, fh, sh, ah, o.xu)
 	return &rig{
+		conn:         conn,
 		vc:           promotionv1.NewVoucherServiceClient(conn),
 		fc:           promotionv1.NewFlashSaleServiceClient(conn),
 		sub:          promotionv1.NewSubscriptionServiceClient(conn),
@@ -183,14 +190,14 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	}
 }
 
-func serve(t *testing.T, logger *slog.Logger, vh *rpc.VoucherHandler, fh *rpc.FlashSaleHandler, sh *rpc.SubscriptionHandler, ah *rpc.SponsoredHandler) *grpc.ClientConn {
+func serve(t *testing.T, logger *slog.Logger, vh *rpc.VoucherHandler, fh *rpc.FlashSaleHandler, sh *rpc.SubscriptionHandler, ah *rpc.SponsoredHandler, xh *rpc.XuHandler) *grpc.ClientConn {
 	t.Helper()
 	hl, err := healthx.New(healthx.DefaultInterval, logger)
 	if err != nil {
 		t.Fatalf("healthx.New: %v", err)
 	}
 	srv := grpcx.NewServer(grpcx.ServerOptions{Logger: logger, Health: hl})
-	rpc.Register(srv, vh, fh, sh, ah)
+	rpc.Register(srv, vh, fh, sh, ah, xh)
 	lis := bufconn.Listen(1024 * 1024)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)

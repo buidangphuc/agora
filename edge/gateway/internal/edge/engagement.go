@@ -126,38 +126,6 @@ func (f *EngagementForwarder) GetListingStats(
 	return connect.NewResponse(out), nil
 }
 
-// ── Loyalty / Check-in ──
-
-func (f *EngagementForwarder) CheckIn(
-	ctx context.Context, req *connect.Request[engagementv1.CheckInRequest],
-) (*connect.Response[engagementv1.CheckInResponse], error) {
-	var out *engagementv1.CheckInResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.CheckIn(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
-func (f *EngagementForwarder) GetLoyalty(
-	ctx context.Context, req *connect.Request[engagementv1.GetLoyaltyRequest],
-) (*connect.Response[engagementv1.GetLoyaltyResponse], error) {
-	var out *engagementv1.GetLoyaltyResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.GetLoyalty(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
 // ── Listing reports ──
 
 func (f *EngagementForwarder) CreateReport(

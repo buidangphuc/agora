@@ -1,4 +1,5 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import Link from "next/link";
 
 import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
@@ -98,6 +99,9 @@ export default async function ReferralPage() {
                 }
               />
             </div>
+            <Link href="/account/xu" className="text-sm underline">
+              Xem số dư và lịch sử xu
+            </Link>
           </div>
         </CardContent>
       </Card>
