@@ -35,6 +35,7 @@ const (
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
 	ActionVoucherDeactivate       = "voucher.deactivate"
+	ActionVoucherDelete           = "voucher.delete"
 	ActionVoucherPlatformCreate   = "voucher.platform_create"
 	ActionVoucherUpdate           = "voucher.update"
 )
@@ -89,6 +90,7 @@ var actions = []string{
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,
 	ActionVoucherDeactivate,
+	ActionVoucherDelete,
 	ActionVoucherPlatformCreate,
 	ActionVoucherUpdate,
 }

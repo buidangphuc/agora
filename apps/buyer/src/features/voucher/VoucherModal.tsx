@@ -38,12 +38,14 @@ function describeVoucher(v: ViewVoucher): string {
  */
 export function VoucherModal({
   vouchers,
+  myVouchers = [],
   subtotal,
   sellerId,
   appliedCode,
   appliedDiscount,
 }: {
   vouchers: ViewVoucher[];
+  myVouchers?: ViewVoucher[];
   subtotal: number;
   sellerId: string;
   appliedCode?: string;
@@ -58,6 +60,14 @@ export function VoucherModal({
   const [error, setError] = useState("");
   const apply = useAsyncAction();
   const applying = apply.isRunning;
+  const mine = new Set(myVouchers.map((v) => v.code));
+  const offers = [
+    { legend: "Voucher của bạn", vouchers: myVouchers },
+    {
+      legend: "Voucher khả dụng",
+      vouchers: vouchers.filter((v) => !mine.has(v.code)),
+    },
+  ].filter((group) => group.vouchers.length > 0);
 
   function setVoucherParam(next: string | null) {
     const params = new URLSearchParams(searchParams.toString());
@@ -181,21 +191,23 @@ export function VoucherModal({
             </span>
           </form>
 
-          {vouchers.length === 0 ? (
+          {offers.length === 0 && (
             <Empty description="Chưa có voucher khả dụng" />
-          ) : (
+          )}
+          {offers.map((group) => (
             <RadioGroup
-              legend="Voucher khả dụng"
+              key={group.legend}
+              legend={group.legend}
               name="available_voucher"
               value={code}
               onChange={setCode}
-              options={vouchers.map((v) => ({
+              options={group.vouchers.map((v) => ({
                 value: v.code,
                 label: v.code,
                 description: describeVoucher(v),
               }))}
             />
-          )}
+          ))}
         </div>
       </Modal>
     </>

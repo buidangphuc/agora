@@ -2710,6 +2710,107 @@ features:
     status: automated
     covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer becomes a seller in the browser"
 
+  - id: seller-onboarding-ui.first-shop-name-the-field-is-filled-from-the-account
+    title: "First shop name: The field is filled from the account"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: The field is filled from the account (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the onboarding screen renders for an account with the display name \"An\", for one without a display name, and while `GetMyAccount` fails"
+      - "Then the field holds \"Shop An\" in the first case and is empty in the others"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::fills the shop name from the display name of the account"
+        - "apps/seller/src/lib/gateway/account.test.ts::an account without a name or an answer suggests nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-the-name-is-saved-with-the-new-token
+    title: "First shop name: The name is saved with the new token"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: The name is saved with the new token (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the buyer accepts with the name \" Shop An \""
+      - "Then `UpsertStorefront` runs after `BecomeSeller` with the new token, the id of the caller and the name \"Shop An\", and then the action redirects to `/seller/new`"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::saves the shop name with the new token before the redirect"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-an-invalid-name-stops-before-the-role
+    title: "First shop name: An invalid name stops before the role"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: An invalid name stops before the role (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the buyer accepts with an empty name, a name of 81 characters or one with a control character"
+      - "Then the screen shows the text of the shop name rule, `BecomeSeller` is not called and no cookie changes"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::an invalid shop name asks for no seller role"
+        - "apps/seller/src/features/seller/SellerOnboarding.test.tsx::an invalid shop name is shown at the field and sends nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-a-failed-save-lets-the-seller-in
+    title: "First shop name: A failed save lets the seller in"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: A failed save lets the seller in (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When `BecomeSeller` succeeds and `GetStorefront` or `UpsertStorefront` answers UNAVAILABLE"
+      - "Then the session cookie holds the new token and the action redirects to `/seller/new` without an error"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::a failed shop name still lets the seller in"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-a-stored-shop-keeps-its-other-fields
+    title: "First shop name: A stored shop keeps its other fields"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: A stored shop keeps its other fields (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the account already has a shop with a banner and a tagline"
+      - "Then `UpsertStorefront` carries them with the new name"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::keeps the other fields of a stored shop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-the-shop-page-shows-the-chosen-name
+    title: "First shop name: The shop page shows the chosen name"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: The shop page shows the chosen name (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When a freshly registered buyer accepts the terms in the browser with a shop name"
+      - "Then the shop page of the buyer app shows that name instead of \"Shop #\""
+    tags: [first-shop-name]
+    status: automated
+    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer becomes a seller in the browser"
+
   - id: seller-onboarding-ui.no-source-file-shows-the-removed-text
     title: "Seller onboarding UI: no source file shows the removed text"
     persona: buyer

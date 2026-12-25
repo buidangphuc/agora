@@ -99,7 +99,9 @@ func adminRules() []docRule {
 	cc.contains = append(cc.contains, "idempotency_key", "8..64", "[A-Za-z0-9_-]", "ALREADY_EXISTS")
 	uc := reasonRule("UpdateCampaign", "AUDIT_UNAVAILABLE", "PROMOTION_UNAVAILABLE", "LISTING_UNAVAILABLE")
 	uc.contains = append(uc.contains, "campaign.update")
-	return []docRule{deact, upd, cv, cancel, list, cc, uc}
+	del := reasonRule("DeleteVoucher", "AUDIT_UNAVAILABLE", "PROMOTION_UNAVAILABLE", "VOUCHER_NOT_DELETABLE")
+	del.contains = append(del.contains, "voucher.delete", "archived")
+	return []docRule{deact, upd, del, cv, cancel, list, cc, uc}
 }
 
 func identityRules() []docRule {
@@ -117,8 +119,8 @@ func catalogueProblems(src string, actions []string) []string {
 		return []string{"audit catalogue: WriteAuditEventRequest not found"}
 	}
 	var problems []string
-	if !strings.Contains(c, "Action catalogue (34)") {
-		problems = append(problems, "audit catalogue: header is not 'Action catalogue (34)'")
+	if !strings.Contains(c, "Action catalogue (35)") {
+		problems = append(problems, "audit catalogue: header is not 'Action catalogue (35)'")
 	}
 	for _, a := range actions {
 		if !strings.Contains(c, a) {
@@ -263,8 +265,8 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 			t.Error(p)
 		}
 		c, _ := leadingComment(audit, "message", "WriteAuditEventRequest")
-		if !strings.Contains(c, "Action catalogue (34)") {
-			t.Error("header does not read 'Action catalogue (34)'")
+		if !strings.Contains(c, "Action catalogue (35)") {
+			t.Error("header does not read 'Action catalogue (35)'")
 		}
 	})
 	t.Run("stale_header_is_rejected", func(t *testing.T) {
@@ -278,10 +280,10 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 func TestAuditCatalogueListsThePayoutResolve(t *testing.T) {
 	const action = "payment.resolve_payout"
 	audit := readSrc(t, auditPath)
-	for _, p := range catalogueProblems(audit, []string{action, "return.cod_flag_resolve"}) {
+	for _, p := range catalogueProblems(audit, []string{action, "return.cod_flag_resolve", "voucher.delete"}) {
 		t.Error(p)
 	}
-	lacking := "// Action catalogue (34):\n//   review.hide, payment.admin_refund\nmessage WriteAuditEventRequest {\n}\n"
+	lacking := "// Action catalogue (35):\n//   review.hide, payment.admin_refund\nmessage WriteAuditEventRequest {\n}\n"
 	if got := catalogueProblems(lacking, []string{action}); len(got) != 1 || !strings.Contains(got[0], action) {
 		t.Errorf("problems of a catalogue without %s = %v, want exactly that one", action, got)
 	}

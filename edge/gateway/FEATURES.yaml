@@ -3760,6 +3760,43 @@ features:
         - "edge/gateway/internal/edge/xu_test.go::TestXuCallsNeedNoScopeExceptTheReport"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: edge-route-policy.saved-vouchers-edge-saving-needs-a-session-and-no-scope
+    title: "Saved vouchers edge: Saving needs a session and no scope"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers edge: Saving needs a session and no scope (change saved-vouchers)"
+    entry_route: /
+    services: [gateway, promotion]
+    acceptance:
+      - "When a visitor and a signed-in buyer without a scope call `SaveVoucher` and `UnsaveVoucher` through the gateway"
+      - "Then the visitor gets HTTP 401 and `promotion` receives no call, and each call of the buyer reaches `promotion` once with the principal of the buyer"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/voucher_save_test.go::TestSavingAVoucherNeedsASessionAndNoScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge-route-policy.voucher-delete-edge-the-call-needs-promotion-admin
+    title: "Voucher delete edge: The call needs promotion.admin"
+    persona: buyer
+    priority: P1
+    summary: "Voucher delete edge: The call needs promotion.admin (change platform-voucher-delete)"
+    entry_route: /
+    services: [gateway, promotion]
+    acceptance:
+      - "When a visitor, a token with `admin` only and a token with `promotion.admin` call `DeleteVoucher` through the gateway"
+      - "Then the answers are HTTP 401, 403 and 200, and `promotion` receives one call"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresAnonymousUnauthenticated"
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: edge.xu-account.xu-5-a-visitor-cannot-check-in
     title: "XU-5 A visitor cannot check in"
     persona: buyer

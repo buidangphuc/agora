@@ -6,7 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isCheckoutEnabled } from "@/lib/flags";
 import type { ViewCart, ViewCartItem } from "@/lib/gateway/cart";
 import { getCartWithShopNames } from "@/lib/gateway/cart";
-import { listVouchers, previewVoucher } from "@/lib/gateway/promotion";
+import {
+  type ViewVoucher,
+  listMyVouchers,
+  listVouchers,
+  previewVoucher,
+} from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
 import { redirect } from "next/navigation";
 
@@ -16,6 +21,7 @@ vi.mock("@/lib/flags", () => ({ isCheckoutEnabled: vi.fn() }));
 vi.mock("@/lib/gateway/cart", () => ({ getCartWithShopNames: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
   listVouchers: vi.fn(),
+  listMyVouchers: vi.fn(),
   previewVoucher: vi.fn(),
 }));
 vi.mock("@/features/cart/actions", () => ({
@@ -71,6 +77,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({ id: "u1" } as never);
   vi.mocked(isCheckoutEnabled).mockResolvedValue(true);
   vi.mocked(listVouchers).mockResolvedValue([]);
+  vi.mocked(listMyVouchers).mockResolvedValue({ ok: true, vouchers: [] });
   vi.mocked(previewVoucher).mockResolvedValue({
     valid: false,
     refusal: VoucherRefusal.UNSPECIFIED,
@@ -345,5 +352,45 @@ describe("/cart accessibility", () => {
     );
     await renderPage();
     expect(await violations(document.body)).toEqual([]);
+  });
+});
+
+describe("/cart page: vouchers of the buyer", () => {
+  const offer = (code: string, scope: number, sellerId = "") =>
+    ({ id: code, code, scope, sellerId }) as ViewVoucher;
+  const codes = (group: string) =>
+    within(screen.getByRole("group", { name: group }))
+      .getAllByRole("radio")
+      .map((r) => (r as HTMLInputElement).value);
+
+  beforeEach(() => {
+    vi.mocked(getCartWithShopNames).mockResolvedValue(
+      cartOf([item("a", "s1", "Shop A")]),
+    );
+    vi.mocked(listVouchers).mockResolvedValue([offer("SHOPA", 1, "s1")]);
+  });
+
+  it("offers the buyer's vouchers that fit the shop of the cart", async () => {
+    vi.mocked(listMyVouchers).mockResolvedValue({
+      ok: true,
+      vouchers: [
+        offer("WELCOME", 2),
+        offer("PLATFORM", 2),
+        offer("SAVEDA", 1, "s1"),
+        offer("SAVEDB", 1, "s2"),
+      ],
+    });
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Chọn hoặc nhập mã" }));
+    expect(codes("Voucher của bạn")).toEqual(["WELCOME", "PLATFORM", "SAVEDA"]);
+    expect(codes("Voucher khả dụng")).toEqual(["SHOPA"]);
+  });
+
+  it("keeps the shop vouchers when the buyer's list fails", async () => {
+    vi.mocked(listMyVouchers).mockResolvedValue({ ok: false });
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Chọn hoặc nhập mã" }));
+    expect(codes("Voucher khả dụng")).toEqual(["SHOPA"]);
+    expect(screen.queryByRole("group", { name: "Voucher của bạn" })).toBeNull();
   });
 });

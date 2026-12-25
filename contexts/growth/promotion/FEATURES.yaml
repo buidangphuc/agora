@@ -4416,6 +4416,59 @@ features:
         - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherNonAdminDeniedLeavesNoTrace_V6_V6a"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.promotion-admin-vouchers.voucher-delete-the-control-shows-on-finished-vouchers-only
+    title: "Voucher delete: The control shows on finished vouchers only"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The control shows on finished vouchers only (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [admin, gateway, promotion]
+    acceptance:
+      - "When the list has a running, an upcoming, a used-up, a stopped and an ended voucher"
+      - "Then only the last two rows have \"Xoá voucher\""
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::shows on stopped and ended vouchers only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-the-admin-confirms-the-deletion
+    title: "Voucher delete: The admin confirms the deletion"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The admin confirms the deletion (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [admin, gateway, promotion]
+    acceptance:
+      - "When the admin presses \"Xoá voucher\", reads the dialog and confirms"
+      - "Then `DeleteVoucher` runs once with the voucher id, the dialog closes, and the voucher page leads to the list"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::deletes once after the confirmation"
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::returns to the list from the voucher page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-a-refusal-stays-in-the-dialog
+    title: "Voucher delete: A refusal stays in the dialog"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A refusal stays in the dialog (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [admin, gateway, promotion]
+    acceptance:
+      - "When the call fails because audit is down, because the voucher runs again or because it is gone"
+      - "Then the dialog stays open with a Vietnamese text for that case"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherDelete.test.tsx::keeps the dialog open with the reason of a refusal"
+        - "apps/admin/src/features/vouchers/actions.test.ts::a refused deletion has a text for each reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.admin-vouchers-v33-create-dialog-no-longer-claims-immutability
     title: "V33 create dialog no longer claims immutability"
     persona: admin
@@ -9525,6 +9578,122 @@ features:
     status: not-testable
     notes: "VERIFIED BY Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestConcurrentCommitIncrementsOnce`; unit `contexts/growth/promotion/internal/voucher` `TestCommitIdempotentAndRelease`. Service-level only, no e2e scenario."
 
+  - id: promotion.my-vouchers.saved-vouchers-follow-the-owned-ones
+    title: "Saved vouchers follow the owned ones"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers follow the owned ones (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer owns 2 vouchers and saved 60 public ones that end earlier, one more that is stopped, one that ended, one that is used up and one that starts later"
+      - "Then the response has 50 vouchers: the 2 owned ones first with `saved` false, then 48 saved ones by end date with `saved` true, and none of the last four"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestSavedVouchersFollowTheOwnedOnes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-a-saved-voucher-is-listed-until-it-is-removed
+    title: "Saved vouchers: A saved voucher is listed until it is removed"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A saved voucher is listed until it is removed (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer saves a public voucher twice, lists their vouchers, removes it twice and lists again"
+      - "Then every call succeeds, the first list has the voucher once with `saved` true, the second list is empty, and `used` of the voucher is unchanged"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestASavedVoucherIsListedUntilItIsRemoved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-only-a-public-running-voucher-can-be-saved
+    title: "Saved vouchers: Only a public running voucher can be saved"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: Only a public running voucher can be saved (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a visitor, a service and a buyer try to save, and the buyer picks a voucher of another buyer, an own bound voucher, an unknown id, a stopped voucher and one that has ended"
+      - "Then the visitor gets `UNAUTHENTICATED`, the service `PERMISSION_DENIED`, the first and third voucher `NOT_FOUND`, the others `FAILED_PRECONDITION` with `VOUCHER_NOT_SAVABLE`, and nothing is saved"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestOnlyAPublicRunningVoucherCanBeSaved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-a-user-keeps-at-most-100
+    title: "Saved vouchers: A user keeps at most 100"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A user keeps at most 100 (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer with 100 saves saves another voucher and one of the 100 again"
+      - "Then the first call gets `FAILED_PRECONDITION` with `VOUCHER_SAVE_LIMIT` and the second succeeds"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_save_test.go::TestAUserKeepsAtMost100Saves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-dead-saves-do-not-fill-the-limit
+    title: "Saved vouchers: Dead saves do not fill the limit"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: Dead saves do not fill the limit (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a buyer has 100 saves, one of those vouchers is stopped and another one ends, and the buyer saves two more"
+      - "Then both are saved and the two dead saves are gone"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestDeadSavesDoNotFillTheLimit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.my-vouchers.saved-vouchers-a-buyer-saves-and-uses-a-voucher-in-the-browser
+    title: "Saved vouchers: A buyer saves and uses a voucher in the browser"
+    persona: buyer
+    priority: P1
+    summary: "Saved vouchers: A buyer saves and uses a voucher in the browser (change saved-vouchers)"
+    entry_route: /vouchers
+    services: [promotion, gateway]
+    acceptance:
+      - "When a signed-in buyer presses \"Lưu\" on a voucher of `/vouchers` and reloads the page"
+      - "Then the voucher is in \"Voucher của bạn\" with \"Đã lưu\", and an order placed with it gets the discount"
+    tags: [saved-vouchers]
+    status: automated
+    covered_by: "frontend/saved_vouchers.feature::A buyer saves a voucher, uses it, and an admin deletes it"
+
+  - id: promotion.promotion-user-erasure.pro-23-the-saves-of-an-erased-user-are-gone
+    title: "PRO-23 The saves of an erased user are gone"
+    persona: buyer
+    priority: P1
+    summary: "PRO-23 The saves of an erased user are gone (change saved-vouchers)"
+    entry_route: /
+    services: [promotion, identity]
+    acceptance:
+      - "When two users save the same voucher, one of them is erased, and that user saves the voucher again"
+      - "Then the late save is refused, only the save of the other user exists, and the voucher is unchanged"
+    tags: [saved-vouchers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestTheErasureDeletesTheSaves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.voucher-reservation-integrity.commit-racing-release-has-one-winner
     title: "Commit racing release has one winner"
     persona: seller
@@ -10051,6 +10220,74 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/app` `TestVoucherReservationPurgeRemovesOldReleasedAndExpired`. Service-level only, no e2e scenario."
 
+  - id: promotion.voucher-reservation-integrity.voucher-delete-a-used-voucher-cannot-be-removed-from-the-table
+    title: "Voucher delete: A used voucher cannot be removed from the table"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A used voucher cannot be removed from the table (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a statement deletes a voucher row that a reservation points to"
+      - "Then the database refuses it and the reservation stays"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAReservationKeepsItsVoucherRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.voucher-delete-the-archive-keeps-the-reservations-and-drops-the-saves
+    title: "Voucher delete: The archive keeps the reservations and drops the saves"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The archive keeps the reservations and drops the saves (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a voucher with a committed and a released reservation and two saves is deleted through the store"
+      - "Then it has `archived_at`, both reservations are unchanged, and the saves are gone"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestTheArchiveKeepsReservationsAndDropsSaves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.voucher-delete-a-reservation-and-a-deletion-at-the-same-time
+    title: "Voucher delete: A reservation and a deletion at the same time"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A reservation and a deletion at the same time (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When a reservation and a deletion of the same voucher run at the same time, many times, for a voucher with and without a quota"
+      - "Then each time either the reservation is stored and the voucher is archived, or the voucher is gone and the reservation is refused"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAReservationAndADeletionNeverMissEachOther"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.voucher-delete-a-late-reservation-is-a-refusal-not-an-error
+    title: "Voucher delete: A late reservation is a refusal, not an error"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A late reservation is a refusal, not an error (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion]
+    acceptance:
+      - "When the voucher is archived or removed between the check of a reservation and its insert"
+      - "Then the caller gets `valid` false with `INACTIVE` or `CODE_NOT_FOUND`"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_delete_test.go::TestAReservationThatLosesTheRaceIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.promotion-admin-vouchers.a-failed-update-of-several-fields-changes-none
     title: "A failed update of several fields changes none"
     persona: seller
@@ -10078,6 +10315,105 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-an-unused-voucher-is-removed-and-its-code-is-free
+    title: "Voucher delete: An unused voucher is removed and its code is free"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: An unused voucher is removed and its code is free (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a stopped platform voucher that nobody used, and creates a voucher with the same code"
+      - "Then the response has `archived` false, one `voucher.delete` event names the code, the list no longer has the old voucher, and the new one is created"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestDeletingAnUnusedVoucherFreesItsCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-a-used-voucher-is-archived
+    title: "Voucher delete: A used voucher is archived"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A used voucher is archived (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a voucher that ended after one redemption, and the same reservation is replayed, a new one is tried, and the code is created again"
+      - "Then the response has `archived` true, the replay gets the stored discount, the new reservation is refused as inactive, the lists and `GetVoucher` no longer show the voucher, and the code is `ALREADY_EXISTS`"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestDeletingAUsedVoucherArchivesIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-only-a-finished-platform-voucher-can-be-deleted
+    title: "Voucher delete: Only a finished platform voucher can be deleted"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Only a finished platform voucher can be deleted (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin tries to delete a running voucher, one that has not started, a stopped shop voucher, a stopped voucher of a buyer, an unknown id and an archived voucher"
+      - "Then the first four get `FAILED_PRECONDITION` with `VOUCHER_NOT_DELETABLE`, the others `NOT_FOUND`, no audit event is written and nothing changes"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestOnlyAFinishedPlatformVoucherCanBeDeleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-only-promotion-admin-may-delete
+    title: "Voucher delete: Only promotion.admin may delete"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Only promotion.admin may delete (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When a visitor, a seller and an admin without `promotion.admin` delete a stopped voucher"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and no audit event is written"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestOnlyAPromotionAdminDeletesAVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-audit-down-changes-nothing
+    title: "Voucher delete: Audit down changes nothing"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Audit down changes nothing (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a stopped voucher while audit is down"
+      - "Then the call answers `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and the voucher is still listed"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestNoVoucherIsDeletedWhileAuditIsDown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.voucher-delete-a-deleted-voucher-leaves-the-lists-in-the-browser
+    title: "Voucher delete: A deleted voucher leaves the lists in the browser"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: A deleted voucher leaves the lists in the browser (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin stops and deletes a voucher that a buyer saved and used"
+      - "Then it is neither in the admin list nor on `/vouchers` of the buyer, and the old order still shows its discount"
+    tags: [platform-voucher-delete]
+    status: automated
+    covered_by: "frontend/saved_vouchers.feature::A buyer saves a voucher, uses it, and an admin deletes it"
 
   - id: promotion.typed-voucher-code-any-spelling
     title: "Typed values: A voucher is found in any spelling"

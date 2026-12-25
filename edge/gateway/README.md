@@ -70,7 +70,7 @@ the matching Connect codes. An upstream `Unavailable` keeps its `ErrorInfo` deta
 behind the sanitized message, and every client-meaningful code (for example `RESOURCE_EXHAUSTED` with
 `listing/PLAN_LISTING_LIMIT`) keeps them next to the upstream message (`internal/edge/forward.go`); the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
 when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `FlashSaleService` `ListMyCampaigns` / `CancelMyCampaign` and `VoucherService` `ListMyShopVouchers` / `DeactivateMyShopVoucher` are forwarded for any authenticated principal (`UNAUTHENTICATED` for anonymous) with no edge scope gate; `promotion` enforces `listing.write` and ownership.
-`VoucherService.ListMyVouchers` needs any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
+`VoucherService` `ListMyVouchers`, `SaveVoucher` and `UnsaveVoucher` need any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and are forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
 
 Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHandoffCode` needs an
 authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
@@ -318,11 +318,11 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
-  in `policy.go` (46 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
+  in `policy.go` (49 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
   `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag`, `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
   `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
-  `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
+  `DeactivateVoucher`, `UpdateVoucher`, `DeleteVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at
   this hop).

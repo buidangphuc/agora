@@ -10,6 +10,8 @@ import {
 
 const rpc = vi.hoisted(() => ({
   listMyVouchers: vi.fn(),
+  saveVoucher: vi.fn(),
+  unsaveVoucher: vi.fn(),
   listVouchers: vi.fn(),
   listSponsoredSlots: vi.fn(),
   validateAndReserve: vi.fn(),
@@ -36,6 +38,8 @@ import {
   listSponsoredSlotSet,
   listVouchers,
   previewVoucher,
+  saveVoucher,
+  unsaveVoucher,
 } from "./promotion.js";
 
 function protoVoucher(over: Record<string, unknown> = {}) {
@@ -201,5 +205,56 @@ describe("listSponsoredSlotSet", () => {
     await expect(
       listSponsoredSlotSet({ placement: "home", categoryId: "", limit: 2 }),
     ).resolves.toEqual([]);
+  });
+});
+
+describe("saved vouchers", () => {
+  it("a voucher is savable only while it can be used", async () => {
+    const at = (offset: number) =>
+      new Timestamp({
+        seconds: BigInt(Math.floor(Date.now() / 1000) + offset),
+      });
+    const usable = {
+      active: true,
+      ownerUserId: "",
+      quota: 5n,
+      used: 4n,
+      startsAt: at(-60),
+      endsAt: at(60),
+    };
+    rpc.listVouchers.mockResolvedValue({
+      vouchers: [
+        usable,
+        { ...usable, quota: 0n, startsAt: undefined, endsAt: undefined },
+        { ...usable, active: false },
+        { ...usable, endsAt: at(-1) },
+        { ...usable, startsAt: at(60) },
+        { ...usable, used: 5n },
+        { ...usable, ownerUserId: "u1" },
+      ].map((over) => protoVoucher(over)),
+    });
+    expect((await listVouchers()).map((v) => v.savable)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("carries the saved flag and calls promotion with the voucher id only", async () => {
+    rpc.listMyVouchers.mockResolvedValue({
+      vouchers: [protoVoucher({ saved: true }), protoVoucher({ saved: false })],
+    });
+    const res = await listMyVouchers();
+    expect(res.ok && res.vouchers.map((v) => v.saved)).toEqual([true, false]);
+    rpc.saveVoucher.mockResolvedValue({});
+    rpc.unsaveVoucher.mockResolvedValue({});
+    await saveVoucher("v1");
+    await unsaveVoucher("v1");
+    expect(rpc.saveVoucher.mock.calls[0][0]).toEqual({ voucherId: "v1" });
+    expect(rpc.unsaveVoucher.mock.calls[0][0]).toEqual({ voucherId: "v1" });
   });
 });

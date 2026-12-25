@@ -1,7 +1,55 @@
 "use server";
 
-import { type VoucherPreview, previewVoucher } from "@/lib/gateway/promotion";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type VoucherPreview,
+  previewVoucher,
+  saveVoucher,
+  unsaveVoucher,
+} from "@/lib/gateway/promotion";
+import { Code } from "@connectrpc/connect";
+import { codeOf, errorReason } from "@fe-platform/contract/errors";
 import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
+import { revalidatePath } from "next/cache";
+
+const VOUCHERS_PATH = "/vouchers";
+
+function saveError(err: unknown): string {
+  if (errorReason(err) === "VOUCHER_SAVE_LIMIT") {
+    return "Bạn đã lưu tối đa 100 voucher. Hãy bỏ lưu bớt rồi thử lại.";
+  }
+  switch (codeOf(err)) {
+    case Code.FailedPrecondition:
+    case Code.NotFound:
+      return "Voucher này không còn áp dụng nên không lưu được.";
+    case Code.Unauthenticated:
+      return "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.";
+    default:
+      return "Chưa cập nhật được voucher đã lưu. Vui lòng thử lại.";
+  }
+}
+
+async function change(call: () => Promise<void>): Promise<ActionResult> {
+  try {
+    await call();
+  } catch (err) {
+    return fail(saveError(err));
+  }
+  revalidatePath(VOUCHERS_PATH);
+  return ok();
+}
+
+export async function saveVoucherAction(
+  voucherId: string,
+): Promise<ActionResult> {
+  return change(() => saveVoucher(voucherId));
+}
+
+export async function unsaveVoucherAction(
+  voucherId: string,
+): Promise<ActionResult> {
+  return change(() => unsaveVoucher(voucherId));
+}
 
 /**
  * Server Action: preview a voucher's discount at checkout through the gateway

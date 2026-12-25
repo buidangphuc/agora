@@ -21,6 +21,7 @@ func TestAuditAcceptsPromotionVoucherEvents(t *testing.T) {
 		{ActorId: "adm-2", Action: "voucher.admin_create", TargetType: "voucher", TargetId: "SHOP10", Metadata: map[string]string{"discount_type": percent, "value": "10", "seller_id": "s-1"}},
 		{ActorId: "adm-1", Action: "voucher.update", TargetType: "voucher", TargetId: "SALE10", Metadata: map[string]string{"quota": "20", "ends_at": "2027-01-01T00:00:00Z"}},
 		{ActorId: "adm-1", Action: "voucher.deactivate", TargetType: "voucher", TargetId: "OLD10"},
+		{ActorId: "adm-1", Action: "voucher.delete", TargetType: "voucher", TargetId: "GONE10", Metadata: map[string]string{"used": "true"}},
 	}
 	for _, ev := range events {
 		if _, err := c.WriteAuditEvent(promotion, ev); err != nil {

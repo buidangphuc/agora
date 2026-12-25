@@ -50,6 +50,8 @@ No database, no migrations.
 
 `build` settings are build args of the `Dockerfile` and are fixed in the image: a value in the container environment has no effect. `packages/web/scripts/app-settings.test.mjs` compares this table, the `Dockerfile` and compose.
 
+The onboarding screen asks for the shop name ("Tên shop", filled with "Shop " and the display name of the account). `acceptSellerTerms` checks it before `BecomeSeller` and saves it with the new token (`UpsertStorefront`); when only that fails, the seller still enters and the getting-started card shows the step.
+
 The terms version sent to `BecomeSeller` is the constant in `src/features/seller/domain/onboardingTerms.ts`; a test compares it with the first `SELLER_TERMS_VERSIONS` entry of `identity` and with the legal page of the buyer app.
 
 ## 5. Run locally
@@ -84,7 +86,7 @@ Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `bui
 
 - OpenSpec change `openspec/changes/archive/2026-11-02-team-frontend-seller-app`.
 - E2E: `e2e` drives this app at `SELLER_BASE_URL` (default `http://localhost:3001`); seller page objects set `app = "seller"` and `e2e/tests/e2e/support/apps.py` routes `/seller*` and `/sell` here.
-- Feature manifest: `FEATURES.yaml` in this directory (407 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (426 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
 
 ## 8. Shared platform packages
 

@@ -67,6 +67,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		referralv1connect.ReferralServiceResolveHeldRewardProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
 		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
+		promotionv1connect.VoucherServiceDeleteVoucherProcedure,
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
@@ -175,6 +176,7 @@ func TestPromotionAdminPolicyEntries(t *testing.T) {
 	promotionProcs := []string{
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
 		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
+		promotionv1connect.VoucherServiceDeleteVoucherProcedure,
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,

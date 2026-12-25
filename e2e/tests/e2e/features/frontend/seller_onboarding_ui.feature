@@ -9,7 +9,7 @@ Feature: Seller onboarding in the seller app (seller-onboarding-ui, initiative p
     And the buyer is signed in on the seller app
     When the buyer opens "/sell" on the seller app
     Then the onboarding button is shown
-    When the buyer clicks the onboarding button
+    When the buyer names the shop and clicks the onboarding button
     Then the browser ends on "/seller/new" with the new-listing form visible
     And the seller_session cookie carries listing.write
     And the seller_refresh cookie value is unchanged
@@ -19,3 +19,4 @@ Feature: Seller onboarding in the seller app (seller-onboarding-ui, initiative p
     When the buyer opens "/seller" on the seller app
     Then the seller centre renders
     And the onboarding button is not shown
+    And the shop page of the buyer app shows the chosen shop name

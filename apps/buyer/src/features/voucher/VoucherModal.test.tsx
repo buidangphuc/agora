@@ -3,7 +3,7 @@ import { setupUser } from "@/test/user";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoucherModal } from "./VoucherModal";
 import { previewVoucherAction } from "./actions";
@@ -43,6 +43,8 @@ const voucher: ViewVoucher = {
   endsAt: "",
   kind: 0,
   ownerUserId: "",
+  savable: true,
+  saved: false,
 };
 
 function setup(over: Partial<React.ComponentProps<typeof VoucherModal>> = {}) {
@@ -167,6 +169,25 @@ describe("VoucherModal", () => {
     expect(
       screen.getByRole("textbox", { name: "Nhập mã giảm giá" }),
     ).toHaveValue("SAVE10");
+  });
+
+  it("lists the buyer's vouchers before those of the shop and repeats no code", async () => {
+    const user = setupUser();
+    setup({
+      vouchers: [voucher, { ...voucher, id: "v2", code: "SHOP5" }],
+      myVouchers: [{ ...voucher, id: "v3", code: "WELCOME" }, voucher],
+    });
+    await user.click(screen.getByRole("button", { name: "Chọn hoặc nhập mã" }));
+    const codes = (group: string) =>
+      within(screen.getByRole("group", { name: group }))
+        .getAllByRole("radio")
+        .map((r) => (r as HTMLInputElement).value);
+    expect(codes("Voucher của bạn")).toEqual(["WELCOME", "SAVE10"]);
+    expect(codes("Voucher khả dụng")).toEqual(["SHOP5"]);
+    await user.click(screen.getByRole("radio", { name: /WELCOME/ }));
+    expect(
+      screen.getByRole("textbox", { name: "Nhập mã giảm giá" }),
+    ).toHaveValue("WELCOME");
   });
 
   it("removes an applied voucher through its Tag", async () => {

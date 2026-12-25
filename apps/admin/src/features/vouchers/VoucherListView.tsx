@@ -4,6 +4,7 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
+import { VoucherDelete } from "./VoucherDelete";
 import {
   VoucherStateBadge,
   describeDiscount,
@@ -101,7 +102,12 @@ export function VoucherListView({
               {
                 key: "actions",
                 title: "Thao tác",
-                render: (v) => <VoucherRowStop voucher={v} />,
+                render: (v) => (
+                  <div className="flex flex-wrap gap-2">
+                    <VoucherRowStop voucher={v} />
+                    <VoucherDelete voucher={v} now={now} />
+                  </div>
+                ),
               },
             ]}
           />

@@ -8,6 +8,7 @@ import {
   type VoucherView,
   createPlatformVoucher,
   deactivateVoucher,
+  deleteVoucher,
   updateVoucher,
 } from "@/lib/gateway/vouchers";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -77,7 +78,11 @@ export async function createPlatformVoucherAction(
   }
 }
 
-function changeFailure(status: string): ChangeVoucherActionResult {
+export type DeleteVoucherActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function changeFailure(status: string): { ok: false; error: string } {
   switch (status) {
     case "forbidden":
       return { ok: false, error: VOUCHER_MESSAGES.forbidden };
@@ -89,6 +94,8 @@ function changeFailure(status: string): ChangeVoucherActionResult {
       return { ok: false, error: VOUCHER_MESSAGES.promotionDownChange };
     case "timeout":
       return { ok: false, error: VOUCHER_MESSAGES.timeout };
+    case "not_deletable":
+      return { ok: false, error: VOUCHER_MESSAGES.notDeletable };
     default:
       return { ok: false, error: VOUCHER_MESSAGES.failedChange };
   }
@@ -109,6 +116,27 @@ export async function deactivateVoucherAction(
     return { ok: true, voucher: res.voucher };
   }
   if (res.status === "unauthenticated") return redirectGuestToLogin(LIST_PATH);
+  return changeFailure(res.status);
+}
+
+export async function deleteVoucherAction(
+  voucherId: string,
+): Promise<DeleteVoucherActionResult> {
+  const principal = getPrincipal();
+  if (!principal) return redirectGuestToLogin(LIST_PATH);
+  if (!isPromotionAdmin(principal)) {
+    return { ok: false, error: VOUCHER_MESSAGES.forbidden };
+  }
+
+  const res = await deleteVoucher(voucherId);
+  if (res.status === "ok") {
+    revalidatePath(LIST_PATH);
+    return { ok: true };
+  }
+  if (res.status === "unauthenticated") return redirectGuestToLogin(LIST_PATH);
+  if (res.status === "not_found") {
+    return { ok: false, error: VOUCHER_MESSAGES.gone };
+  }
   return changeFailure(res.status);
 }
 

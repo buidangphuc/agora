@@ -65,6 +65,8 @@ export interface ViewVoucher {
   endsAt: string;
   kind: VoucherKind;
   ownerUserId: string;
+  savable: boolean;
+  saved: boolean;
 }
 
 export interface VoucherPreview {
@@ -99,6 +101,17 @@ function tsToString(ts?: Timestamp): string {
   return formatDate(Number(ts.seconds) * 1000);
 }
 
+function isSavable(v: Voucher): boolean {
+  const now = Date.now();
+  return (
+    v.active &&
+    v.ownerUserId === "" &&
+    (v.quota === 0n || v.used < v.quota) &&
+    (!v.startsAt || v.startsAt.toDate().getTime() <= now) &&
+    (!v.endsAt || v.endsAt.toDate().getTime() > now)
+  );
+}
+
 function mapVoucher(v: Voucher): ViewVoucher {
   return {
     id: v.id,
@@ -117,6 +130,8 @@ function mapVoucher(v: Voucher): ViewVoucher {
     endsAt: tsToString(v.endsAt),
     kind: v.kind,
     ownerUserId: v.ownerUserId,
+    savable: isSavable(v),
+    saved: v.saved,
   };
 }
 
@@ -198,6 +213,22 @@ export async function listMyVouchers(): Promise<MyVouchersResult> {
   } catch {
     return { ok: false };
   }
+}
+
+const SAVE_TIMEOUT_MS = 5000;
+
+export async function saveVoucher(voucherId: string): Promise<void> {
+  await promotion().voucher.saveVoucher(
+    { voucherId },
+    { timeoutMs: SAVE_TIMEOUT_MS },
+  );
+}
+
+export async function unsaveVoucher(voucherId: string): Promise<void> {
+  await promotion().voucher.unsaveVoucher(
+    { voucherId },
+    { timeoutMs: SAVE_TIMEOUT_MS },
+  );
 }
 
 export async function getActiveFlashSale(

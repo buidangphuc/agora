@@ -167,6 +167,8 @@ describe("vouchers over the generated contract", () => {
         endsAt: "31/10/2026",
         kind: VoucherKind.STANDARD,
         ownerUserId: "",
+        savable: false,
+        saved: false,
       },
     ]);
     expect(voucherSellers).toEqual(["s1"]);
