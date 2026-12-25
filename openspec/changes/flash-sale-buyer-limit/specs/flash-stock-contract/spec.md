@@ -91,5 +91,10 @@
 
 #### Scenario: Flash buyer limit: The fields have fixed names and numbers
 - **WHEN** the descriptor test reads the messages above
-- **THEN** the fields have these numbers and types, `buyer_remaining` has presence, and `GetActiveFlashSaleRequest` has only `listing_id`
+- **THEN** the fields have these numbers and types, and `buyer_remaining` has presence
+- **VERIFIED BY**: `contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go` `TestTheBuyerLimitFieldsAreFixed`
+
+#### Scenario: Flash buyer limit: A read cannot name another buyer
+- **WHEN** the descriptor test reads `GetActiveFlashSaleRequest`
+- **THEN** it has only `listing_id`, so a caller cannot ask what another buyer bought
 - **VERIFIED BY**: `contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go` `TestTheBuyerLimitFieldsAreFixed`
