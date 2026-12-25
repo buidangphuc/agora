@@ -3515,6 +3515,25 @@ features:
         - "apps/buyer/src/lib/gateway/outage.test.ts::listNotifications: empty stays empty, an RPC error throws"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.referral-no-code-to-show
+    title: "No code to show"
+    persona: buyer
+    priority: P2
+    summary: "The referral page without a code offers no button that creates one"
+    entry_route: /account/referral
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the read of the referral code returns no code"
+      - "Then the page shows \"Bạn chưa có mã giới thiệu.\" and no button \"Tạo mã giới thiệu\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::without a code shows the text and no button that creates one"
+    notes: "VERIFIED BY the tests above; no e2e scenario. Not producible end to end: GetMyReferral creates the code on the first read."
+
   # ---- d1-entries-end (append new d1 entries above this line)
   # ---- ui-foundation (design tokens + Exception shells).
 

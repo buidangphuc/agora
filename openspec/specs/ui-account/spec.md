@@ -142,32 +142,6 @@ with a toast. Rows beyond 20 SHALL be paginated with `Pagination` via `?page=`.
   route, and the history section still renders
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `a failed sessions read shows an inline Alert with retry`, `apps/buyer/src/lib/gateway/outage.test.ts` `listSessions: empty list stays empty, an RPC error throws`
 
-### Requirement: Referral page uses Statistic, Descriptions and Timeline
-
-`/account/referral` SHALL show the referral code (brand-coloured, with a copy `Button`), `Statistic`s for
-invited count and total rewards (`PriceTag`/price role), a redeem `FormItem` form, and the rewards ledger as a
-`Timeline` with an `Empty` state. Generate-code and redeem SHALL be Server Actions with pending state and
-toasts and SHALL revalidate `/account/referral`.
-
-#### Scenario: Generating a code
-
-- **WHEN** a buyer without a code presses "Tạo mã"
-- **THEN** the button is pending, a success toast appears and the code is displayed after revalidation
-- **VERIFIED BY**: Vitest `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` › /account/referral › generating a code is pending, then toasts. Not verifiable end to end: `referral` mints the code on the first GetMyReferral read, so a buyer without a code never reaches the "Tạo mã" button through the edge.
-
-#### Scenario: Redeeming an invalid code
-
-- **WHEN** a buyer redeems a code the server rejects
-- **THEN** an error toast is shown and the redeem `FormItem` displays the server message as help with
-  `aria-invalid="true"`
-- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`
-
-#### Scenario: No rewards yet
-
-- **WHEN** the rewards list is empty
-- **THEN** the `Timeline` area renders `Empty` "Chưa có phần thưởng nào."
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S19 shows Empty when there are no rewards`
-
 ### Requirement: Following page is URL-tabbed and skeleton-backed
 
 `/account/following` SHALL render a summary `Card` and `Tabs` for "Gian hàng" and "Sản phẩm" selected by
@@ -479,3 +453,29 @@ The login pages of the buyer and the seller app SHALL link to `/forgot-password`
 - **WHEN** a seller opens the seller `/login` page
 - **THEN** "Quên mật khẩu?" links to `/forgot-password` on the buyer app
 - **VERIFIED BY**: `apps/seller/src/features/auth/LoginForm.test.tsx` `sends a seller who forgot the password to the buyer app`
+
+### Requirement: Referral page shows the code, the totals, a redeem form and the rewards
+
+`/account/referral` SHALL show the referral code (brand-coloured, with a copy `Button`), `Statistic`s for
+invited count and total rewards (`PriceTag`/price role), a redeem `FormItem` form, and the rewards ledger as a
+`Timeline` with an `Empty` state. The page SHALL offer no control that creates a code, because `referral` creates it on the
+first read. Redeem SHALL be a Server Action with pending state and toasts and SHALL revalidate `/account/referral`.
+
+#### Scenario: No code to show
+
+- **WHEN** the read of the referral code returns no code
+- **THEN** the page shows "Bạn chưa có mã giới thiệu." and no button "Tạo mã giới thiệu"
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `without a code shows the text and no button that creates one`
+
+#### Scenario: Redeeming an invalid code
+
+- **WHEN** a buyer redeems a code the server rejects
+- **THEN** an error toast is shown and the redeem `FormItem` displays the server message as help with
+  `aria-invalid="true"`
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`
+
+#### Scenario: No rewards yet
+
+- **WHEN** the rewards list is empty
+- **THEN** the `Timeline` area renders `Empty` "Chưa có phần thưởng nào."
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S19 shows Empty when there are no rewards`
