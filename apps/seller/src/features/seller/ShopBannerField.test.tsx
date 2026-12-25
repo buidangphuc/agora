@@ -82,6 +82,10 @@ describe("ShopBannerField", () => {
     expect(
       await screen.findByText("Kích thước file không vượt quá 10MB."),
     ).toBeInTheDocument();
+    pick(fileOf(0, "image/png", "empty.png"));
+    expect(
+      await screen.findByText("File ảnh không có dữ liệu."),
+    ).toBeInTheDocument();
     expect(getUploadUrlAction).toHaveBeenCalledTimes(0);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(onValue).not.toHaveBeenCalled();
