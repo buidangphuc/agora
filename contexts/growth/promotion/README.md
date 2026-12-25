@@ -303,6 +303,7 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 - Commit adds the held quantity to `stock_sold` (idempotent; refused once released or expired).
 - Release returns the units, also after commit (it then decrements `stock_sold` once).
 - `GetFlashSaleStock` reports `remaining = stock_cap - stock_sold - active holds`, floored at 0.
+- The RPC layer logs the text of an unexpected error, so an error of the store never holds a user id or a voucher code.
 - Released and expired holds older than 30 days are purged daily; committed holds are kept.
 
 ## Known gaps

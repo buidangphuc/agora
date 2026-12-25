@@ -276,7 +276,7 @@ func (r *PostgresSubscriptionRepository) GetActiveSubscriptionBySeller(ctx conte
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SellerSubscription{}, ErrSubscriptionNotFound
 		}
-		return SellerSubscription{}, fmt.Errorf("get subscription for seller %q: %w", sellerID, err)
+		return SellerSubscription{}, fmt.Errorf("get subscription of a seller: %w", err)
 	}
 	return out, nil
 }

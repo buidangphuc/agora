@@ -206,7 +206,7 @@ func (r *PostgresVoucherRepository) GetByCode(ctx context.Context, code string) 
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Voucher{}, ErrVoucherNotFound
 		}
-		return Voucher{}, fmt.Errorf("get voucher by code %q: %w", code, err)
+		return Voucher{}, fmt.Errorf("get voucher by code: %w", err)
 	}
 	return v, nil
 }
