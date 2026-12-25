@@ -6,7 +6,7 @@ description: Release a built and reviewed change through the local GitOps plane 
 Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull.
 
 ## Steps (stop at the first red; each line is `step -> check`)
-1. Gates green -> Feature gate decision table has no veto; `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`) and the full-stack e2e (`agora_env.py e2e`) are green; working tree committed (tags are commit shas). Say which checks were run.
+1. Gates green -> every entry of the `feature-reviewer` table passes; `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`) and the full-stack e2e (`agora_env.py e2e`) are green; working tree committed (tags are commit shas). Say which checks were run.
 2. Confirm the stack with the human -> `make -C infra/cluster status`; do not start/stop the cluster or compose stacks unless the user approves.
 3. Build + tag -> images built from the commit; `make -C infra/cluster release-tag DRY_RUN=1` first, then `make -C infra/cluster release-tag` (TAG defaults to `git rev-parse --short=12 HEAD`, RELEASE_ENV=staging). Record the previous tag from `git diff infra/gitops/envs/staging/values.yaml`: that is the rollback target.
 4. Publish -> first check the order rules in `docs/asdlc/release.md` ("Before publishing"): a new required secret is in Vault and in the service Secret before the image goes out. Then `make -C infra/cluster gitops-push` (local Gitea only; never commits to the agora repo).

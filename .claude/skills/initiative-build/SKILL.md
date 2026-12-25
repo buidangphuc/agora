@@ -71,8 +71,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    ```
    Plus the gate: `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`).
    Plus the `docs-sync` skill on `main..asdlc/<id>` (READMEs match the landed code).
-   Then ONE message: `feature-reviewer` per change (decide.py feature gate, advisory) and
-   `privacy-reviewer` for each change routed `pii`.
+   Then ONE message: `feature-reviewer` per change and `privacy-reviewer` for each change routed `pii`.
 5. **Preview env (CI/CD stand-in), once the PR is open and before the human merges.** Same chart and
    `services/<svc>.yaml` files as the `marketplace` cluster, with `envs/e2e.yaml` on top, deployed by ArgoCD on the local kind cluster into namespace `e2e-<id>` (own infra):
    ```bash
@@ -99,8 +98,6 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    regression on main → fix forward or revert; bisect by merge commit to find the slice.
 
 ## Failure handling
-- `decide.py` `ENGINE_DOWN` / missing → reviewers use their own checklists (LLM fallback); the
-  converge table shows `ENGINE_DOWN (LLM fallback)` per affected gate.
 - A slice escalates (3 rounds) → finish independent slices of the wave, hold its dependents,
   report at step 6 or earlier if nothing else can progress.
 - Initiative env cannot start (`agora_env.py up` fails: missing main image, busy port) → steps 1-3
