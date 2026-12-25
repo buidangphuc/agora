@@ -1,0 +1,8 @@
+[
+  {"tier": "user_precomputed", "fallback": false},
+  {"tier": "seed_vector_similarity", "fallback": false},
+  {"tier": "cart_cross_similarity", "fallback": false},
+  {"tier": "category_popular", "fallback": false},
+  {"tier": "popular", "fallback": true},
+  {"tier": "serving-fallback", "fallback": true}
+]

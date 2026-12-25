@@ -64,7 +64,7 @@ func TestDuckDBRecommendationPerformance(t *testing.T) {
 		ev("c-none", "click", "l1", "u3", "", "", "", 4*h),
 		ev("c-unk", "click", "l1", "u3", "Ix", "", "", 4*h),
 		// serving-fallback placement, 1 impression each.
-		ev("f1", "impression", "l3", "u4", "F1", "cart_cross_sell", "serving-fallback", 2*h),
+		ev("f1", "impression", "l3", "u4", "F1", "cart_cross_sell", "serving-fallback/serving-fallback/similarity/none", 2*h),
 		ev("f2", "impression", "l3", "u4", "F2", "cart_cross_sell", "M2", 2*h),
 		// impression outside the window is ignored
 		ev("old", "impression", "l1", "u5", "Iold", "home_feed", "M1", 50*h),
@@ -93,7 +93,7 @@ func TestDuckDBRecommendationPerformance(t *testing.T) {
 	if m1 != want {
 		t.Fatalf("home_feed/M1 = %+v, want %+v (purchase credited once, unclicked and unattributed purchases excluded)", m1, want)
 	}
-	if f := by["cart_cross_sell/serving-fallback"]; f.Impressions != 1 || f.Clicks != 0 || f.Purchases != 0 {
+	if f := by["cart_cross_sell/serving-fallback/serving-fallback/similarity/none"]; f.Impressions != 1 || f.Clicks != 0 || f.Purchases != 0 {
 		t.Fatalf("fallback row = %+v", f)
 	}
 	if _, ok := by["cart_cross_sell/M2"]; !ok {
@@ -193,7 +193,7 @@ func TestGetRecommendationPerformance(t *testing.T) {
 	admin := asPrincipal("admin-1", "user", "admin")
 	stub := &stubPerf{rows: []query.PerformanceRow{
 		{PlacementID: "cart", ModelVersion: "M", Impressions: 3, ItemImpressions: 10, Clicks: 4, AddToCarts: 1, Purchases: 3, MatureClicks: 2, MaturePurchases: 1},
-		{PlacementID: "cart", ModelVersion: "serving-fallback", Impressions: 1, ItemImpressions: 4},
+		{PlacementID: "cart", ModelVersion: "serving-fallback/serving-fallback/similarity/none", Impressions: 1, ItemImpressions: 4},
 		{PlacementID: "home", ModelVersion: "M", Impressions: 2, ItemImpressions: 2},
 	}}
 	svc := mustHandler(stub, rpc.WithClock(func() time.Time { return now }), rpc.WithAttributionWindowHours(12))
