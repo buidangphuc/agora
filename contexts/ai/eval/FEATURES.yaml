@@ -1879,7 +1879,63 @@ features:
     integration:
       - "contexts/ai/eval/internal/analytics/behaviour_test.go::TestBehaviourYieldsWeakLabels_ER16"
       - "contexts/ai/eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
-  notes: "VERIFIED BY the tests above; no e2e scenario. Known gap: the files that analytics exports have no action column, so eval cannot read them; no test covers that boundary."
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.the-file-that-analytics-exports-yields-the-card-clicks
+  title: "The file that analytics exports yields the card clicks"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::The file that analytics exports yields the card clicks"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/analytics/export_contract_test.go::TestTheFileThatAnalyticsExportsYieldsTheCardClicks"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.a-click-outside-an-assistant-answer-does-not-count
+  title: "A click outside an assistant answer does not count"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::A click outside an assistant answer does not count"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestOnlyCardsOfAnAnswerCount"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.an-export-without-clicks-still-reads
+  title: "An export without clicks still reads"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::An export without clicks still reads"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestAnExportWithoutClicksStillReads"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.the-other-files-of-the-export-are-not-read
+  title: "The other files of the export are not read"
+  persona: admin
+  priority: P1
+  entry_route: /
+  services: [eval, analytics]
+  acceptance:
+    - "eval-covert::The other files of the export are not read"
+  tags: [eval, eval-covert]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestOnlyTheTrackingFileOfTheFolderIsRead"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-31-the-repeat-window-is-30-minutes
   title: ER-31 The repeat window is 30 minutes
   persona: admin

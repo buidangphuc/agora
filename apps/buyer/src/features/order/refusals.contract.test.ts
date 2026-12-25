@@ -33,7 +33,8 @@ const table: RefusalRow[] = JSON.parse(
     "utf8",
   ),
 );
-const rows = table.filter((row) => row.audience.includes("buyer"));
+const shown = table.filter((row) => row.audience.includes("buyer"));
+const rows = shown.filter((row) => row.domain === "order");
 
 const refused = (row: RefusalRow) =>
   new ConnectError("raw server text", Code[row.code], undefined, [
@@ -63,9 +64,10 @@ const handledByCode: Record<string, (err: ConnectError) => Promise<string>> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a buyer", () => {
-  it("come from the order service only", () => {
-    expect(rows.length).toBeGreaterThan(0);
-    expect(new Set(rows.map((row) => row.domain))).toEqual(new Set(["order"]));
+  it("come from the order service, and from identity in its own test", () => {
+    expect(new Set(shown.map((row) => row.domain))).toEqual(
+      new Set(["order", "identity"]),
+    );
   });
 
   it.each(rows)("$reason has its own text", async (row) => {

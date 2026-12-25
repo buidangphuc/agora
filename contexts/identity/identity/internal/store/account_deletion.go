@@ -48,20 +48,19 @@ type DueErasure struct {
 	EraseAfter time.Time
 }
 
-func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration, revoke EnqueueFn) (DeletionSchedule, error) {
+func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, checkedHash, keepSessionID string, now time.Time, window time.Duration, revoke EnqueueFn) (DeletionSchedule, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return DeletionSchedule{}, fmt.Errorf("begin schedule deletion: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := lockUserWithPassword(ctx, tx, userID, checkedHash); err != nil {
+		return DeletionSchedule{}, err
+	}
 	var requested, erase *time.Time
-	err = tx.QueryRow(ctx, `SELECT deletion_requested_at, erase_after FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&requested, &erase)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DeletionSchedule{}, ErrNotFound
-		}
-		return DeletionSchedule{}, fmt.Errorf("lock user for deletion: %w", err)
+	if err := tx.QueryRow(ctx, `SELECT deletion_requested_at, erase_after FROM users WHERE id = $1`, userID).Scan(&requested, &erase); err != nil {
+		return DeletionSchedule{}, fmt.Errorf("read pending deletion: %w", err)
 	}
 	if requested != nil && erase != nil {
 		return DeletionSchedule{RequestedAt: *requested, EraseAfter: *erase}, nil

@@ -1,6 +1,6 @@
 # After Track D: plan for the open backlog and half-settled specs
 
-Status: FINAL, 2026-12-23. Wave 1 is merged (PRs 154 and 156, 2026-12-24), except the deletion of the 26 finished plan folders, which the owner postponed. T8 change B is merged with PR 153. Wave 2 is next. Written against `refactor/bounded-contexts` at `9d7f8d5d3`; paths are the ones after Track D, but check them against the current code.
+Status: FINAL, 2026-12-23. Waves 1 to 4 are merged, with the packages that backlog.md pulled into them: T8 change B (PR 153), wave 1 (PRs 154 and 156), wave 2 (PR 161), wave 3 (PR 162), wave 4a (PR 167) and wave 4 (PR 173, 2026-12-25). Still open from wave 1: the deletion of the 26 finished plan folders, which the owner postponed. Wave 5 is next; read its notes in section 4 first. Written against `refactor/bounded-contexts` at `9d7f8d5d3`; paths are the ones after Track D, but check them against the current code.
 Starts when Track D is merged to `main`. Package details: [packages.md](packages.md). One package is one or more OpenSpec changes; there are no tickets.
 Every finding comes from reading code. No defect has been reproduced: each package starts with its red test.
 
@@ -93,9 +93,16 @@ From wave 4 on, waves are built with the skill `wave-build`. A wave starts when 
 
 **Wave 4a - built ahead on 2026-12-25** ([record](run/wave-4a.md)): K6, F1 and T8 change A.
 
-**Wave 4 - password reset, seller uploads, small order fixes, AI removals** (built 2026-12-25, [record](run/wave-4.md)): T2, T6, M6, T8 (changes A, B, C, without the README lines). T2 needs T1. T6 follows W6 (listing.proto and listing service) and T1 (notification migrations). M6 needs the seller_enforcement table of M2 and follows M5 in the order service. T8 follows T7 (ai bootstrap), T1 (compose, topics, units.yaml) and D1 and D2 (skills, AGENTS.md). Only T6 adds a notification migration, only T2 an identity one and only M6 an order one. In notification, T2 edits the mail templates, M6 events/order.go and T6 the listing handler.
+**Wave 4 - password reset, seller uploads, small order fixes, AI removals** (merged 2026-12-25, PR 173, [record](run/wave-4.md)): T2, T6, M6, T8 (changes A, B, C, without the README lines). T2 needs T1. T6 follows W6 (listing.proto and listing service) and T1 (notification migrations). M6 needs the seller_enforcement table of M2 and follows M5 in the order service. T8 follows T7 (ai bootstrap), T1 (compose, topics, units.yaml) and D1 and D2 (skills, AGENTS.md). Only T6 adds a notification migration, only T2 an identity one and only M6 an order one. In notification, T2 edits the mail templates, M6 events/order.go and T6 the listing handler.
 
 **Wave 5 - account follow-ups, voucher codes, search, digest**: T3, W4, W7, W3 (change B: digest removal). T3 follows T1 and T2 in identity and W1 in chat, and is alone in compose, GitOps services and CONTEXT_MAP. W4 follows M6 in order.proto and must precede M7 in promotion. W7 follows W5 on the product page and must precede M7, D5 and D6 in search. W3B is alone in notification.proto, buf.yaml and the preferences code; T3 touches only the notification name tests.
+
+Notes before wave 5, from wave 4:
+
+- T3 also refuses a password over 72 bytes at sign-up and at password change, with `INVALID_ARGUMENT` and a message in the forms. `ResetPassword` does it since wave 4; the other two answer `INTERNAL`.
+- T3 and K19 (login by phone number or email, in backlog.md) change the same login. T3 keys its throttle by the submitted username and adds a display name, which K19 needs too. Design K19 before T3 is built, or build them together.
+- W4 and K17 (closed value lists, in backlog.md) both turn voucher refusals into codes. The branch of K17 has the backend. Compare it with W4 first; W4 may be finished by it.
+- Add to step 4 of the skill `wave-build`: after a merge that changes the contract, run `npm run proto` in packages/web/contract. `make proto` makes only the Go stubs.
 
 **Wave 6 - seller debt, promotion events and COD refund abuse**: M4, M7, M8. M8 merges after M7, because both edit order.proto. M4 needs a completed payout (M3) and waits for T1 to T3 in identity. M7 follows W4 in promotion, W7 in search and T1 in topics.txt and redpanda.yaml. M4 is in payment, identity and the buyer privacy screen; M7 is in promotion, referral, search, listing, the buyer welcome panel, the order.proto comments and the order README; M8 is in order, order.proto, audit.proto, the gateway admin policy, the admin cases screen and the buyer return view. M8 shares files with M7 only in order.proto and the order unit, and with M4 none except shared additive files.
 

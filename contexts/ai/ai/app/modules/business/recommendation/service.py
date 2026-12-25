@@ -45,7 +45,6 @@ from app.modules.business.recommendation.schemas import (
 from app.modules.business.recommendation.stock import RequestStock
 
 _RECHECK_S = 30.0
-_OVERRIDABLE_MODELS = ("cosine_rank", "gbdt")
 
 
 @dataclass(slots=True)
@@ -135,7 +134,7 @@ class RecommendationService:
                 assignment_task.cancel()
         arm = _arm_name(placement, assignment)
         override = assignment.ranking_model
-        if override in _OVERRIDABLE_MODELS:
+        if override is not None:
             placement = placement.model_copy(
                 update={
                     "ranking": placement.ranking.model_copy(update={"model": override})

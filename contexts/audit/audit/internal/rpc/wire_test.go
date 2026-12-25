@@ -22,11 +22,11 @@ func TestWireAuthorization(t *testing.T) {
 	if _, err := c.QueryAuditLog(bare, &auditv1.QueryAuditLogRequest{}); code(err) != codes.Unauthenticated {
 		t.Fatalf("bare query: got %v, want Unauthenticated", code(err))
 	}
-	if _, err := c.WriteAuditEvent(bare, &auditv1.WriteAuditEventRequest{Action: "x"}); code(err) != codes.Unauthenticated {
+	if _, err := c.WriteAuditEvent(bare, &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"}); code(err) != codes.Unauthenticated {
 		t.Fatalf("bare write: got %v, want Unauthenticated", code(err))
 	}
 	svc := wire("x-principal-id", "service-x", "x-principal-type", "service", "x-principal-scopes", "audit.write")
-	if _, err := c.WriteAuditEvent(svc, &auditv1.WriteAuditEventRequest{ActorId: "u1", Action: "login", TargetType: "user"}); err != nil {
+	if _, err := c.WriteAuditEvent(svc, &auditv1.WriteAuditEventRequest{ActorId: "u1", Action: "auth.become_seller", TargetType: "user"}); err != nil {
 		t.Fatalf("service write over the wire: %v", err)
 	}
 	res, err := c.QueryAuditLog(wireAdmin(), &auditv1.QueryAuditLogRequest{})

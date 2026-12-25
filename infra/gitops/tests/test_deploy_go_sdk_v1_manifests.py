@@ -453,7 +453,7 @@ class Guards(unittest.TestCase):
                     self.assertEqual(sorted(names_in(d) & banned), [])
 
     def test_no_literal_secret_in_committed_values(self):
-        keys = {"LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL", "REFRESH_TOKEN_HMAC_SECRET",
+        keys = {"ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL", "REFRESH_TOKEN_HMAC_SECRET",
                 "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"}
         for f in committed_values():
             with self.subTest(file=str(f.relative_to(ROOT))):

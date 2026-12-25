@@ -11,7 +11,7 @@ State on 2026-12-25:
 |---|---|
 | System | **29** units in [`units.yaml`](../../units.yaml), 21 of them in **10** bounded contexts |
 | Commits | **6,643**, of which **5,417** are co-authored by an agent |
-| Requirement changes run through the lifecycle | **400** archived OpenSpec changes, **285** capability specs |
+| Requirement changes run through the lifecycle | **413** archived OpenSpec changes, **286** capability specs |
 | Scenarios with a machine-readable contract (`FEATURES.yaml`) | **8,279**: 310 `automated` end to end, 7,958 `not-testable` end to end (proven by unit or integration tests), 11 `planned` |
 | End-to-end suite | **170** `.feature` files, run in a parallel and a serial part |
 | Gates | **10** default gate jobs and two on request; reviewer checklists for the spec, task and feature gates, based on published standards |

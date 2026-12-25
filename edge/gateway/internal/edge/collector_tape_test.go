@@ -57,7 +57,7 @@ const tapeFullBeacon = `{"type":" View_Item ","listingId":"0912345678","sessionI
 "placementId":"pl a@b.co","impressionId":"im a@b.co","modelVersion":"mv a@b.co","properties":{"a@b.co":"a@b.co","n":"1"},
 "currency":"VNDVNDVNDVND","value":5,"price":6,"quantity":7,"transactionId":"tx a@b.co","coupon":"cp a@b.co",
 "itemCategory":"ic a@b.co","itemListId":"il a@b.co","itemListName":"in a@b.co","eventGroupId":"eg a@b.co",
-"shippingTier":"st a@b.co","paymentType":"pt a@b.co","eventId":"5B0D3C1E-6A61-4D8C-8F6B-0A3D6B0C7A11","gaClientId":"ga a@b.co"}`
+"shippingTier":"STANDARD","paymentType":"COD","eventId":"5B0D3C1E-6A61-4D8C-8F6B-0A3D6B0C7A11","gaClientId":"ga a@b.co"}`
 
 func tapeFullEvent() *analyticsv1.TrackingEvent {
 	return &analyticsv1.TrackingEvent{
@@ -83,8 +83,8 @@ func tapeFullEvent() *analyticsv1.TrackingEvent {
 		ItemListId:    "il [email]",
 		ItemListName:  "in [email]",
 		EventGroupId:  "eg a@b.co",
-		ShippingTier:  "st [email]",
-		PaymentType:   "pt [email]",
+		ShippingTier:  "STANDARD",
+		PaymentType:   "COD",
 		GaClientId:    "ga a@b.co",
 		Consent:       &analyticsv1.ConsentState{Analytics: true, Personalization: true, Version: 1},
 	}

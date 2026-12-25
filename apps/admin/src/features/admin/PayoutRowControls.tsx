@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { formatPrice } from "@/components/ui/format";
 import type { PayoutRow } from "@/lib/gateway/payouts";
+import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -121,7 +122,11 @@ export function PayoutRowControls({ payout }: { payout: PayoutRow }) {
                 label: "Số tiền",
                 children: formatPrice(payout.amount),
               },
-              { key: "bank", label: "Ngân hàng", children: payout.bankCode },
+              {
+                key: "bank",
+                label: "Ngân hàng",
+                children: payoutBankName(payout.bankCode),
+              },
               {
                 key: "number",
                 label: "Số tài khoản",

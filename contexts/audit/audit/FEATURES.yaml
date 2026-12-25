@@ -33,6 +33,42 @@ features:
       unit:
         - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: audit.typed-unknown-name-is-refused
+    title: "Typed values: An unknown audit name is refused"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown audit name is refused (change typed-app-values)"
+    entry_route: /admin/audit
+    services: [audit]
+    acceptance:
+      - "When a service writes an event with the action `review.hidden`, the target type `Review` or no target type"
+      - "Then the write fails `INVALID_ARGUMENT` and the log stays empty"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/catalogue_test.go::TestWriteAuditEventRefusesANameOutsideTheCatalogue"
+        - "contexts/audit/audit/internal/audit/audit_test.go::TestWriteValidation"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: audit.typed-every-name-is-accepted
+    title: "Typed values: Every name of the catalogue is accepted"
+    persona: admin
+    priority: P2
+    summary: "Typed values: Every name of the catalogue is accepted (change typed-app-values)"
+    entry_route: /admin/audit
+    services: [audit]
+    acceptance:
+      - "When a service writes each action and each target type of the shared list"
+      - "Then every write succeeds"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/catalogue_test.go::TestWriteAuditEventAcceptsEveryNameOfTheCatalogue"
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: audit.qf-target-id-and-target-type-narrow-to-one-target
     title: Target id and target type narrow to one target
     persona: admin

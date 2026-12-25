@@ -107,7 +107,7 @@ def test_erasing_a_user_leaves_every_other_user_in_the_real_stores(
     consumer = ErasureConsumer(source, redis, qdrant, producer, settings)
     consumer.run(should_stop=lambda: consumer.stats.erased == 1)
 
-    assert set(redis.scan_iter(match="*")) == keys_before - keys_of_victim
+    assert set(redis.scan_iter(match="*")) == keys_before - keys_of_victim | {"recs:erased_users"}
     assert _users_with_points(qdrant) == {
         name: [owner for owner in owners if owner != victim] for name, owners in points_before.items()
     }

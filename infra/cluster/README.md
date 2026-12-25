@@ -87,7 +87,7 @@ since the newest commit that was tried. If the cluster is off it does nothing; s
 - Go services only so far. A Python service or a web app is refused.
 - To add a service: a file in `infra/gitops/envs/dev/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it sets `secrets.enabled: true`, then run `infra/cluster/dev-secrets.sh`, which creates the Secret `<service>-env`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
-- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the random ones (the keys of `identity`, and `LOG_KEY_FP_SECRET` of `identity` and `referral`), so a new cluster makes old sessions invalid. It never changes a Secret that exists.
+- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the random ones (the keys of `identity`, `LOG_KEY_FP_SECRET` of `identity` and `referral`, `ERASURE_TOMBSTONE_SECRET` of `promotion` and `referral`), so a new cluster makes old sessions invalid. It never changes a Secret that exists.
 - A cluster from before 2026-12-25 has Secrets named `<service>-dev`. Create it again, and release the contexts again: an older release still asks for the old names.
 
 ## Smoke

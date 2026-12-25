@@ -1,15 +1,16 @@
 import Link from "next/link";
 
 import type { ViewCategory } from "@/lib/gateway/listings";
-import type { ViewAttributeFacet, ViewFacets } from "@/lib/gateway/search";
+import type {
+  ViewAttributeFacet,
+  ViewFacets,
+  ViewPriceBucket,
+} from "@/lib/gateway/search";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import { FilterDrawer } from "./FilterDrawer";
 import { PriceRangeForm } from "./PriceRangeForm";
-import {
-  attributeGroupLabel,
-  attributeSlugLabel,
-} from "./domain/attributeLabels";
+import { attributeGroupLabel, attributeLabel } from "./domain/attributeLabels";
 import {
   type SearchState,
   activeFilterCount,
@@ -22,48 +23,14 @@ function formatVnd(n: number): string {
   return `${n.toLocaleString("vi-VN")}₫`;
 }
 
-/**
- * A price-range facet key: "min-max" (closed) or "min+" / "min-" (open-ended, which is what
- * search emits for the top bucket, e.g. "1000000+").
- */
-function parsePriceKey(key: string): { min: number; max: number | undefined } {
-  const match = /^(\d+)(?:-(\d*)|\+)?$/.exec(key);
-  if (!match) return { min: 0, max: undefined };
-  return {
-    min: Number(match[1]),
-    max: match[2] ? Number(match[2]) : undefined,
-  };
+function priceRangeLabel({ from, to }: ViewPriceBucket): string {
+  if (to === undefined) return `Trên ${formatVnd(from ?? 0)}`;
+  if (from === undefined) return `Dưới ${formatVnd(to)}`;
+  return `${formatVnd(from)} - ${formatVnd(to)}`;
 }
 
-/** Human label for a price-range facet key like "0-100000" or "1000000+". */
-function priceRangeLabel(key: string): string {
-  const { min, max } = parsePriceKey(key);
-  if (!max) return `Trên ${formatVnd(min)}`;
-  if (min === 0) return `Dưới ${formatVnd(max)}`;
-  return `${formatVnd(min)} - ${formatVnd(max)}`;
-}
-
-/** Parse a price-range facet key into the minPrice / maxPrice URL values. */
-function priceRangeValues(key: string): {
-  minPrice: number | undefined;
-  maxPrice: number | undefined;
-} {
-  const { min, max } = parsePriceKey(key);
-  return {
-    minPrice: min > 0 ? min : undefined,
-    maxPrice: max && max > 0 ? max : undefined,
-  };
-}
-
-/** Canonical "min-max" key for the applied price filter (matches the facet keys). */
-function currentPriceKey(min?: number, max?: number): string {
-  return `${min ?? 0}-${max ?? ""}`;
-}
-
-/** Facet key in the same "min-max" shape as `currentPriceKey`. */
-function normalizePriceKey(key: string): string {
-  const { min, max } = parsePriceKey(key);
-  return `${min}-${max ?? ""}`;
+function priceFilter({ from, to }: ViewPriceBucket) {
+  return { minPrice: from, maxPrice: to === undefined ? undefined : to - 1 };
 }
 
 function ratingFloor(key: string): 3 | 4 | undefined {
@@ -194,7 +161,7 @@ function AttributeGroups({
                       attrs: toggleAttr(state.attrs, key, b.key),
                     })}
                     dataKey={b.key}
-                    label={attributeSlugLabel(b.key)}
+                    label={attributeLabel(b)}
                     count={b.count}
                     active={active}
                   />
@@ -227,7 +194,9 @@ function FilterContent({
     buildSearchHref(state, changes);
   const categoryName = (id: string) =>
     categories.find((c) => c.id === id)?.name || id;
-  const priceKey = currentPriceKey(state.minPrice, state.maxPrice);
+  const priceRanges = facets.priceRanges.filter(
+    (b) => b.from !== undefined || b.to !== undefined,
+  );
 
   const hidden: Record<string, string> = {};
   if (state.q) hidden.q = state.q;
@@ -257,21 +226,24 @@ function FilterContent({
         </Group>
       )}
 
-      {facets.priceRanges.length > 0 && (
+      {priceRanges.length > 0 && (
         <Group title="Khoảng giá" testId="facet-price_ranges">
           <div className="space-y-1">
-            {facets.priceRanges.map((b) => {
-              const active = priceKey === normalizePriceKey(b.key);
+            {priceRanges.map((b) => {
+              const filter = priceFilter(b);
+              const active =
+                state.minPrice === filter.minPrice &&
+                state.maxPrice === filter.maxPrice;
               return (
                 <Bucket
                   key={b.key}
                   href={href(
                     active
                       ? { minPrice: undefined, maxPrice: undefined }
-                      : priceRangeValues(b.key),
+                      : filter,
                   )}
                   dataKey={b.key}
-                  label={priceRangeLabel(b.key)}
+                  label={priceRangeLabel(b)}
                   count={b.count}
                   active={active}
                 />

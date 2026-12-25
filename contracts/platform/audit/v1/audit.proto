@@ -22,7 +22,7 @@ service AuditService {
 message AuditEvent {
   string id = 1;
   string actor_id = 2;
-  string action = 3;       // e.g. "listing.update", "payout.request"
+  string action = 3;       // e.g. "listing.moderate", "payment.resolve_payout"
   string target_type = 4;  // e.g. "listing", "order"
   string target_id = 5;
   map<string, string> metadata = 6;
@@ -37,7 +37,12 @@ message AuditEvent {
 // own order) is never audited, and a caller whose request is permission denied
 // writes no event.
 //
-// Action catalogue (28):
+// An unknown action or target type is refused with INVALID_ARGUMENT. Both lists are
+// contracts/testdata/audit-catalogue.json, the constants are packages/go/pkg/auditx.
+// Target types: ad_campaign, dispute, flash_sale, kyc_submission, listing, order, payment,
+// payout, report, return_request, review, user, voucher.
+//
+// Action catalogue (30):
 //   review.hide, kyc.review, dispute.resolve, listing.admin_update,
 //   listing.admin_delete, order.force_fail, order.admin_status_update,
 //   return.admin_status_update, shipment.admin_create, payment.admin_refund,
@@ -45,7 +50,7 @@ message AuditEvent {
 //   listing.moderate, user.set_status, report.resolve, return.dispute_refund, voucher.admin_create,
 //   voucher.deactivate, voucher.update, campaign.cancel, campaign.update,
 //   auth.handoff_mint, auth.handoff_redeem, auth.become_seller, kyc.document_view, labeler.create,
-//   payment.resolve_payout
+//   payment.resolve_payout, account.deletion_request, account.deletion_cancel
 message WriteAuditEventRequest {
   string actor_id = 1;
   string action = 2;

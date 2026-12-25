@@ -490,6 +490,8 @@ inputs:
     - "{compose}/services.yaml"
     - "{compose}/topics.txt"
     - "{analytics}/internal/config/config.go"
+  eval:
+    - "{analytics}/internal/export/testdata/"
   forecast:
     - "{analytics}/internal/export/testdata/"
   finetune:

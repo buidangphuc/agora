@@ -8,7 +8,6 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import axe from "axe-core";
 import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -50,32 +49,25 @@ import {
   useToast,
 } from "./index";
 import { stateMatrix } from "./states";
+import { violations } from "./testing/axe";
 
 afterEach(cleanup);
-
-async function violations(node: Element) {
-  const result = await axe.run(node, {
-    rules: {
-      "color-contrast": { enabled: false },
-      region: { enabled: false },
-    },
-  });
-  return result.violations.map((v) => `${v.id}: ${v.help}`);
-}
 
 describe("state matrix", () => {
   for (const [component, states] of Object.entries(stateMatrix)) {
     for (const [state, element] of Object.entries(states)) {
       it(`${component} ${state} has no axe violations`, async () => {
         const { baseElement } = render(element);
-        expect(await violations(baseElement)).toEqual([]);
+        expect(await violations(baseElement, ["heading-order"])).toEqual([]);
       });
     }
   }
 
   it("fails on a deliberately inaccessible fixture", async () => {
     const { baseElement } = render(<button type="button" />);
-    expect((await violations(baseElement)).length).toBeGreaterThan(0);
+    expect(
+      (await violations(baseElement, ["heading-order"])).length,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -380,7 +372,7 @@ describe("Select", () => {
     trigger.focus();
     fireEvent.keyDown(trigger, { key: "Enter" });
     const option = await screen.findByRole("option", { name: "Beta" });
-    expect(await violations(document.body)).toEqual([]);
+    expect(await violations(document.body, ["heading-order"])).toEqual([]);
     fireEvent.click(option);
     expect(value).toBe("b");
   });

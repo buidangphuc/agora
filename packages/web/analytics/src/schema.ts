@@ -50,6 +50,10 @@ export type InternalEventType =
   | "ai_interaction"
   | "experiment_exposure";
 
+export type ShippingTier = "FREE" | "STANDARD";
+
+export type PaymentType = "COD" | "MOCK_MOMO" | "MOCK_BANK" | "MOCK_CARD";
+
 export interface EcommerceItem {
   itemId: string;
   itemName?: string;
@@ -70,8 +74,8 @@ export interface EcommerceParams {
   value?: number;
   coupon?: string;
   transactionId?: string;
-  shippingTier?: string;
-  paymentType?: string;
+  shippingTier?: ShippingTier;
+  paymentType?: PaymentType;
   items?: EcommerceItem[];
   path?: string;
   referrer?: string;
@@ -109,8 +113,8 @@ export interface WireTrackBeacon {
   itemListId?: string;
   itemListName?: string;
   eventGroupId?: string;
-  shippingTier?: string;
-  paymentType?: string;
+  shippingTier?: ShippingTier;
+  paymentType?: PaymentType;
   /** GA4 client id (`<a>.<b>` from the _ga cookie); only sent with analytics consent. */
   gaClientId?: string;
 }

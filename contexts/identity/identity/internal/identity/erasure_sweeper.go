@@ -84,8 +84,8 @@ func erasedEvent(e store.Erasure) (store.OutboxRow, error) {
 func (s *ErasureSweeper) blocked(ctx context.Context, userID string) bool {
 	cctx, cancel := context.WithTimeout(ctx, obligationCheckTimeout)
 	defer cancel()
-	cats, err := obligationCategories(cctx, s.obligations, userID)
-	return err != nil || len(cats) > 0
+	blockers, err := deletionBlockers(cctx, s.obligations, userID)
+	return err != nil || len(blockers) > 0
 }
 
 func (s *ErasureSweeper) SweepOnce(ctx context.Context, now time.Time) (store.ErasureResult, error) {

@@ -24,6 +24,6 @@ migrate:
   enabled: true
 secrets:
   enabled: true
-  keys: [DATABASE_URL]
+  keys: [DATABASE_URL, ERASURE_TOMBSTONE_SECRET]
 networkPolicy:
   allowFrom: [gateway, order, listing]

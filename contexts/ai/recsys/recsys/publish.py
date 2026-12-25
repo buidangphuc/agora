@@ -19,6 +19,7 @@ import logging
 
 from . import registry_client
 from .config import Settings
+from .erased import ErasedUsers
 from .load import attributes as attributes_load
 from .load import qdrant as qdrant_load
 from .load import redis_cache
@@ -59,6 +60,13 @@ def publish_generation(
     if attributes is None:
         attributes = attributes_load.load_attributes(settings)
 
+    user_rows = list(user_rows)
+    users = list({*user_recs, *(user for user, _ in user_rows)})
+    erased_users = ErasedUsers(settings)
+    erased = erased_users.among(redis_client, users)
+    user_recs = {user: recs for user, recs in user_recs.items() if user not in erased}
+    user_rows = [row for row in user_rows if row[0] not in erased]
+
     cache_counts = redis_cache.load_cache(
         settings,
         model_version,
@@ -86,6 +94,12 @@ def publish_generation(
     redis_cache.load_legacy_cache(
         settings, user_recs, item_recs, popular, client=redis_client, attributes=attributes
     )
+    erased_meanwhile = sorted(erased_users.among(redis_client, users) - erased)
+    if erased_meanwhile:
+        redis_cache.delete_users(settings, model_version, erased_meanwhile, client=redis_client)
+        qdrant_load.delete_users(settings, model_version, erased_meanwhile, client=qdrant_client)
+    if erased or erased_meanwhile:
+        log.info("left out %d erased users", len(erased) + len(erased_meanwhile))
     replaced = redis_cache.activate_generation(settings, model_version, client=redis_client)
 
     previous, dropped_keys, dropped_collections = _clean_up_after_switch(

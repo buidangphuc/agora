@@ -15,11 +15,17 @@ class ChangePasswordPage(BasePage):
 
     @property
     def old_password(self) -> Locator:
-        return self.page.get_by_label("Mật khẩu hiện tại").or_(self.page.locator("#oldPassword")).first
+        return (
+            self.page.get_by_label("Mật khẩu hiện tại").or_(self.page.locator("#oldPassword")).first
+        )
 
     @property
     def new_password(self) -> Locator:
-        return self.page.get_by_label("Mật khẩu mới", exact=True).or_(self.page.locator("#newPassword")).first
+        return (
+            self.page.get_by_label("Mật khẩu mới", exact=True)
+            .or_(self.page.locator("#newPassword"))
+            .first
+        )
 
     @property
     def confirm_password(self) -> Locator:

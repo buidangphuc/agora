@@ -378,7 +378,7 @@ func TestScheduleDeletionRevokesOtherSessionsKeepsCurrent(t *testing.T) {
 		execAll(t, pool, `INSERT INTO sessions (id, user_id) VALUES ($1, $2)`, s[0], s[1])
 	}
 
-	got, err := repo.ScheduleDeletion(ctx, "u-sch", "s-cur", base, 48*time.Hour, revokeEnqueue)
+	got, err := repo.ScheduleDeletion(ctx, "u-sch", "hash", "s-cur", base, 48*time.Hour, revokeEnqueue)
 	if err != nil {
 		t.Fatalf("ScheduleDeletion: %v", err)
 	}
@@ -412,13 +412,13 @@ func TestScheduleDeletionFailureRevokesNothing(t *testing.T) {
 		IF NEW.erase_after IS NOT NULL THEN RAISE EXCEPTION 'scheduling denied'; END IF; RETURN NEW; END $$`)
 	execAll(t, pool, `CREATE TRIGGER deny_deletion_schedule BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION deny_deletion_schedule()`)
 
-	if _, err := repo.ScheduleDeletion(ctx, "u-fail", "s-cur", base, 48*time.Hour, revokeEnqueue); err == nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-fail", "hash", "s-cur", base, 48*time.Hour, revokeEnqueue); err == nil {
 		t.Fatal("expected scheduling to fail")
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM sessions WHERE user_id = 'u-fail' AND revoked`); n != 0 {
 		t.Fatalf("sessions revoked despite failed scheduling = %d", n)
 	}
-	if _, err := repo.ScheduleDeletion(ctx, "u-ghost", "s-cur", base, 48*time.Hour, revokeEnqueue); !errors.Is(err, store.ErrNotFound) {
+	if _, err := repo.ScheduleDeletion(ctx, "u-ghost", "hash", "s-cur", base, 48*time.Hour, revokeEnqueue); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("unknown user err = %v, want ErrNotFound", err)
 	}
 }
@@ -430,11 +430,11 @@ func TestScheduleDeletionKeepsFirstDeadline(t *testing.T) {
 	repo := store.NewPostgresUserRepository(pool)
 	seedUser(t, pool, "u-rep", "'{buyer}'")
 
-	first, err := repo.ScheduleDeletion(ctx, "u-rep", "", base, 48*time.Hour, revokeEnqueue)
+	first, err := repo.ScheduleDeletion(ctx, "u-rep", "hash", "", base, 48*time.Hour, revokeEnqueue)
 	if err != nil || !first.Created {
 		t.Fatalf("first = %+v, %v", first, err)
 	}
-	second, err := repo.ScheduleDeletion(ctx, "u-rep", "", base.Add(10*time.Hour), 48*time.Hour, revokeEnqueue)
+	second, err := repo.ScheduleDeletion(ctx, "u-rep", "hash", "", base.Add(10*time.Hour), 48*time.Hour, revokeEnqueue)
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -456,7 +456,7 @@ func TestCancelDeletionNothingPendingIsRejected(t *testing.T) {
 	if err := repo.CancelDeletion(ctx, "u-nop"); !errors.Is(err, store.ErrNoPendingDeletion) {
 		t.Fatalf("cancel with nothing pending err = %v, want ErrNoPendingDeletion", err)
 	}
-	if _, err := repo.ScheduleDeletion(ctx, "u-nop", "", base, 48*time.Hour, revokeEnqueue); err != nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-nop", "hash", "", base, 48*time.Hour, revokeEnqueue); err != nil {
 		t.Fatalf("schedule: %v", err)
 	}
 	if err := repo.CancelDeletion(ctx, "u-nop"); err != nil {
@@ -485,7 +485,7 @@ func TestScheduleDeletionEnqueuesSessionRevokedPerRevokedSession(t *testing.T) {
 	repo := store.NewPostgresUserRepository(pool)
 	seedUser(t, pool, "u-ann", "'{buyer}'")
 	seedSessions(t, pool, "u-ann", "s-cur", "s-b", "s-c")
-	if _, err := repo.ScheduleDeletion(ctx, "u-ann", "s-cur", base, 48*time.Hour, revokeEnqueue); err != nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-ann", "hash", "s-cur", base, 48*time.Hour, revokeEnqueue); err != nil {
 		t.Fatal(err)
 	}
 	if n := revokedRows(t, pool, "u-ann"); n != 2 {
@@ -502,11 +502,11 @@ func TestScheduleDeletionRepeatEnqueuesNothing(t *testing.T) {
 	repo := store.NewPostgresUserRepository(pool)
 	seedUser(t, pool, "u-rep2", "'{buyer}'")
 	seedSessions(t, pool, "u-rep2", "s-cur", "s-b")
-	if _, err := repo.ScheduleDeletion(ctx, "u-rep2", "s-cur", base, 48*time.Hour, revokeEnqueue); err != nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-rep2", "hash", "s-cur", base, 48*time.Hour, revokeEnqueue); err != nil {
 		t.Fatal(err)
 	}
 	seedSessions(t, pool, "u-rep2", "s-late")
-	got, err := repo.ScheduleDeletion(ctx, "u-rep2", "s-cur", base.Add(time.Hour), 48*time.Hour, revokeEnqueue)
+	got, err := repo.ScheduleDeletion(ctx, "u-rep2", "hash", "s-cur", base.Add(time.Hour), 48*time.Hour, revokeEnqueue)
 	if err != nil || got.Created {
 		t.Fatalf("repeat = %+v, %v", got, err)
 	}
@@ -529,7 +529,7 @@ func TestScheduleDeletionRollbackLeavesNoOutboxRow(t *testing.T) {
 		}
 		return revokeEnqueue(s)
 	}
-	if _, err := repo.ScheduleDeletion(ctx, "u-rb", "s-cur", base, 48*time.Hour, failing); err == nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-rb", "hash", "s-cur", base, 48*time.Hour, failing); err == nil {
 		t.Fatal("expected failure")
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = 'u-rb'`); n != 0 {

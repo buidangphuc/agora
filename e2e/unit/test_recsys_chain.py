@@ -51,3 +51,21 @@ def test_an_empty_current_snapshot_stops_the_chain(monkeypatch):
     runs = chain(monkeypatch, [(0, ""), (3, EMPTY)])
     assert [r.step for r in runs] == STEPS[:2]
     assert not runs[-1].succeeded
+
+
+def test_the_lists_are_shorter_than_the_catalogue_of_a_test_stack(monkeypatch):
+    calls = []
+
+    def run(args, **_):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    # asdlc: allow-mock the docker command line is external; the chain logic under test is real
+    monkeypatch.setattr(recsys_job.subprocess, "run", run)
+    recsys_job.compose_chain("dc", job_env={"MLFLOW_TRACKING_URI": "http://m"})
+    assert [("TOP_N=5" in c, "MLFLOW_TRACKING_URI=http://m" in c) for c in calls] == [
+        (False, False),
+        (False, False),
+        (False, False),
+        (True, True),
+    ]

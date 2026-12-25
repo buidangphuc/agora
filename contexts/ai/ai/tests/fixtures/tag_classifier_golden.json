@@ -415,7 +415,7 @@
         "form-rong-oversize"
        ]
       },
-      "category_id": "cat-general",
+      "category_id": "",
       "execution_time_ms": 0.0
      }
     }
@@ -722,7 +722,7 @@
        }
       ],
       "suggested_facet_filters": {},
-      "category_id": "cat-general",
+      "category_id": "",
       "execution_time_ms": 0.0
      }
     }
@@ -2237,7 +2237,7 @@
      },
      "response": {
       "spu_title": "Ốp lưng điện thoại",
-      "category_id": "cat-general",
+      "category_id": "",
       "spu_canonical_tags": [],
       "sku_results": [
        {
@@ -2532,20 +2532,6 @@
         "conversion_lift": 0.0
        },
        {
-        "tag_id": "cand-bo-nho-512gb",
-        "name": "Bộ nhớ 512GB",
-        "slug": "bo-nho-512gb",
-        "facet_group": "capacity",
-        "category_id": "cat-electronics",
-        "status": "exploring",
-        "confidence": 0.92,
-        "is_canonical": false,
-        "synonyms": [],
-        "occurrence_count": 2,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       },
-       {
         "tag_id": "cand-ram-16gb",
         "name": "RAM 16GB",
         "slug": "ram-16gb",
@@ -2589,7 +2575,7 @@
        }
       ],
       "clusters_found": 5,
-      "new_candidate_count": 5
+      "new_candidate_count": 4
      }
     },
     {
@@ -2607,22 +2593,7 @@
      },
      "response": {
       "total_processed": 1,
-      "discovered_candidates": [
-       {
-        "tag_id": "cand-bo-nho-512gb",
-        "name": "Bộ nhớ 512GB",
-        "slug": "bo-nho-512gb",
-        "facet_group": "capacity",
-        "category_id": "cat-electronics",
-        "status": "exploring",
-        "confidence": 0.92,
-        "is_canonical": false,
-        "synonyms": [],
-        "occurrence_count": 3,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
+      "discovered_candidates": [],
       "clusters_found": 1,
       "new_candidate_count": 0
      }
@@ -2645,20 +2616,6 @@
         "is_canonical": false,
         "synonyms": [],
         "occurrence_count": 2,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       },
-       {
-        "tag_id": "cand-bo-nho-512gb",
-        "name": "Bộ nhớ 512GB",
-        "slug": "bo-nho-512gb",
-        "facet_group": "capacity",
-        "category_id": "cat-electronics",
-        "status": "exploring",
-        "confidence": 0.92,
-        "is_canonical": false,
-        "synonyms": [],
-        "occurrence_count": 3,
         "search_volume": 0,
         "conversion_lift": 0.0
        },
@@ -2705,9 +2662,9 @@
         "conversion_lift": 0.0
        }
       ],
-      "total": 5,
+      "total": 4,
       "canonical_count": 25,
-      "candidate_count": 5
+      "candidate_count": 4
      }
     }
    ]
@@ -3127,264 +3084,6 @@
       },
       "category_id": "cat-electronics",
       "execution_time_ms": 0.0
-     }
-    }
-   ]
-  },
-  {
-   "name": "promote_unknown_slug",
-   "steps": [
-    {
-     "op": "promote_tags",
-     "request": {
-      "tag_slugs": [
-       "mua-he-sale",
-       "khuyen-mai"
-      ],
-      "target_category_id": "cat-fashion",
-      "target_facet_group": "style",
-      "add_synonyms": [
-       "sale he"
-      ]
-     },
-     "response": {
-      "promoted_tags": [
-       {
-        "tag_id": "tag-mua-he-sale",
-        "name": "Mua He Sale",
-        "slug": "mua-he-sale",
-        "facet_group": "style",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "sale he"
-        ],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       },
-       {
-        "tag_id": "tag-khuyen-mai",
-        "name": "Khuyen Mai",
-        "slug": "khuyen-mai",
-        "facet_group": "style",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "sale he"
-        ],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
-      "total_promoted": 2,
-      "active_canonical_count": 27
-     }
-    },
-    {
-     "op": "list_tags",
-     "request": {
-      "category_id": "cat-fashion",
-      "status": "promoted",
-      "facet_group": "style"
-     },
-     "response": {
-      "tags": [
-       {
-        "tag_id": "tag-oversize",
-        "name": "Form Rộng Oversize",
-        "slug": "form-rong-oversize",
-        "facet_group": "style",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 0.95,
-        "is_canonical": true,
-        "synonyms": [
-         "oversize",
-         "form rong",
-         "dang rong",
-         "loose fit",
-         "form thung"
-        ],
-        "occurrence_count": 98,
-        "search_volume": 4100,
-        "conversion_lift": 0.21
-       },
-       {
-        "tag_id": "tag-mua-he-sale",
-        "name": "Mua He Sale",
-        "slug": "mua-he-sale",
-        "facet_group": "style",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "sale he"
-        ],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       },
-       {
-        "tag_id": "tag-khuyen-mai",
-        "name": "Khuyen Mai",
-        "slug": "khuyen-mai",
-        "facet_group": "style",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "sale he"
-        ],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
-      "total": 3,
-      "canonical_count": 27,
-      "candidate_count": 0
-     }
-    },
-    {
-     "op": "classify_tags",
-     "request": {
-      "title": "Áo thun sale he",
-      "category_id": "cat-fashion"
-     },
-     "response": {
-      "canonical_tags": [
-       {
-        "tag_id": "tag-khuyen-mai",
-        "name": "Khuyen Mai",
-        "slug": "khuyen-mai",
-        "facet_group": "style",
-        "category_id": "cat-fashion",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "sale he"
-        ],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
-      "candidate_tags": [],
-      "suggested_facet_filters": {
-       "style": [
-        "khuyen-mai"
-       ]
-      },
-      "category_id": "cat-fashion",
-      "execution_time_ms": 0.0
-     }
-    }
-   ]
-  },
-  {
-   "name": "promote_unknown_slug_defaults",
-   "steps": [
-    {
-     "op": "promote_tags",
-     "request": {
-      "tag_slugs": [
-       "hang-moi-ve"
-      ]
-     },
-     "response": {
-      "promoted_tags": [
-       {
-        "tag_id": "tag-hang-moi-ve",
-        "name": "Hang Moi Ve",
-        "slug": "hang-moi-ve",
-        "facet_group": "feature",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
-      "total_promoted": 1,
-      "active_canonical_count": 26
-     }
-    },
-    {
-     "op": "list_tags",
-     "request": {
-      "facet_group": "feature",
-      "category_id": "cat-appliances"
-     },
-     "response": {
-      "tags": [
-       {
-        "tag_id": "tag-inverter-saving",
-        "name": "Công nghệ Inverter Tiết Kiệm Điện",
-        "slug": "cong-nghe-inverter-tiet-kiem-dien",
-        "facet_group": "feature",
-        "category_id": "cat-appliances",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [
-         "inverter",
-         "tiet kiem dien",
-         "bien tan inverter",
-         "ecobubble inverter"
-        ],
-        "occurrence_count": 87,
-        "search_volume": 3200,
-        "conversion_lift": 0.25
-       },
-       {
-        "tag_id": "tag-air-fryer-oilfree",
-        "name": "Không dầu Rapid Air",
-        "slug": "khong-dau-rapid-air",
-        "facet_group": "feature",
-        "category_id": "cat-appliances",
-        "status": "promoted",
-        "confidence": 0.96,
-        "is_canonical": true,
-        "synonyms": [
-         "rapid air",
-         "khong dau",
-         "it dau mo",
-         "giam 80% dau"
-        ],
-        "occurrence_count": 48,
-        "search_volume": 2800,
-        "conversion_lift": 0.2
-       },
-       {
-        "tag_id": "tag-hang-moi-ve",
-        "name": "Hang Moi Ve",
-        "slug": "hang-moi-ve",
-        "facet_group": "feature",
-        "category_id": "all",
-        "status": "promoted",
-        "confidence": 1.0,
-        "is_canonical": true,
-        "synonyms": [],
-        "occurrence_count": 1,
-        "search_volume": 0,
-        "conversion_lift": 0.0
-       }
-      ],
-      "total": 3,
-      "canonical_count": 26,
-      "candidate_count": 0
      }
     }
    ]

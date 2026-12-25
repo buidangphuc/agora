@@ -220,6 +220,7 @@ func TestStrictEnvRequiresKafkaBrokers(t *testing.T) {
 	localEnv(t)
 	t.Setenv("ENV", "staging")
 	t.Setenv("KAFKA_BROKERS", "kafka:9092")
+	t.Setenv("ERASURE_TOMBSTONE_SECRET", "strict-secret")
 	if _, err := config.Load(); err != nil {
 		t.Fatalf("fully configured strict ENV must load: %v", err)
 	}

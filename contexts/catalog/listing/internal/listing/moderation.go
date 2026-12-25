@@ -81,7 +81,7 @@ func (s *ListingService) ModerateListing(ctx context.Context, in ModerateInput, 
 		return store.Listing{}, errors.New("moderation writer not configured")
 	}
 	ev := auditx.Event{
-		ActorID: actorID, Action: "listing.moderate", TargetType: "listing", TargetID: existing.ID,
+		ActorID: actorID, Action: auditx.ActionListingModerate, TargetType: auditx.TargetListing, TargetID: existing.ID,
 		Metadata: map[string]string{
 			"seller_id": existing.SellerID, "decision": string(in.Decision), "reason_code": in.ReasonCode, "note": in.Note,
 			"from_status": existing.Status, "to_status": to,

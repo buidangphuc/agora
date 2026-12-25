@@ -1,5 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import type { ViewPayout } from "@/lib/gateway/payment";
+import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -12,7 +13,7 @@ import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { LinkButton } from "./LinkButton";
 import { SellerPagination } from "./SellerPagination";
 import { slicePage } from "./domain/listParams";
-import { PAYOUT_STATUS_TAGS, bankName } from "./domain/payout";
+import { PAYOUT_STATUS_TAGS } from "./domain/payout";
 
 const PAGE_SIZE = 10;
 
@@ -27,7 +28,11 @@ const columns: TableColumn<ViewPayout>[] = [
       </span>
     ),
   },
-  { key: "bank", title: "Ngân hàng", render: (p) => bankName(p.bankCode) },
+  {
+    key: "bank",
+    title: "Ngân hàng",
+    render: (p) => payoutBankName(p.bankCode),
+  },
   { key: "createdAt", title: "Ngày yêu cầu", dataIndex: "createdAt" },
   {
     key: "status",

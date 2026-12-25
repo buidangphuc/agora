@@ -47,6 +47,10 @@ func (c Config) logger() *slog.Logger {
 	return slog.Default()
 }
 
+func (c Config) logSkipped(ctx context.Context, env *eventsv1.EventEnvelope) {
+	c.logger().InfoContext(ctx, "event of an erased user skipped", "type", env.GetType())
+}
+
 func decode(r consume.Record) (*eventsv1.EventEnvelope, error) {
 	var env eventsv1.EventEnvelope
 	if err := proto.Unmarshal(r.Value, &env); err != nil {
@@ -104,6 +108,10 @@ func NewIdentityHandler(repo store.ReferralRepository, cfg Config) consume.Handl
 			At:           now,
 			LifetimeCap:  cfg.LifetimeCap,
 		})
+		if errors.Is(err, store.ErrUserErased) {
+			cfg.logSkipped(ctx, env)
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -150,6 +158,10 @@ func applyOrderCompleted(ctx context.Context, repo store.ReferralRepository, cfg
 		RewardXU:    cfg.RewardXU,
 		LifetimeCap: cfg.LifetimeCap,
 	})
+	if errors.Is(err, store.ErrUserErased) {
+		cfg.logSkipped(ctx, env)
+		return nil
+	}
 	if err != nil {
 		return err
 	}

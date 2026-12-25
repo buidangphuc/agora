@@ -5,7 +5,11 @@ import type {
   ConfirmedAddressInput,
   ViewVoucherQuote,
 } from "@/lib/gateway/orders";
-import { type EcommerceItem, trackEcommerce } from "@fe-platform/analytics";
+import {
+  type EcommerceItem,
+  type ShippingTier,
+  trackEcommerce,
+} from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -16,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useCheckoutPending } from "./CheckoutPending";
 import { checkoutAction } from "./actions";
+import { PAYMENT_TYPES } from "./domain/paymentOptions";
 
 export const PLACE_ORDER_FORM_ID = "place-order-form";
 
@@ -46,7 +51,7 @@ export interface PlaceOrderFormProps {
   confirmedAddress: ConfirmedAddressInput;
   /** Payable total, for the `purchase` event. */
   total: number;
-  shippingTier: "FREE" | "STANDARD";
+  shippingTier: ShippingTier;
   items: EcommerceItem[];
   backHref: string;
 }
@@ -146,7 +151,7 @@ export function PlaceOrderForm({
         value: total,
         coupon: platformVoucherCode || undefined,
         shippingTier,
-        paymentType: String(method),
+        paymentType: PAYMENT_TYPES[method],
         items,
       });
       attempt.current = null; // the next checkout is a new attempt

@@ -263,6 +263,29 @@ describe("/seller Workplace", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["published", ListingStatus.PUBLISHED, "Đang bán"],
+    ["draft", ListingStatus.DRAFT, "Bản nháp"],
+    ["pending_review", ListingStatus.PENDING_REVIEW, "Chờ duyệt"],
+    ["rejected", ListingStatus.REJECTED, "Bị từ chối"],
+    ["held", ListingStatus.HELD, "Tạm ẩn"],
+    ["banned", ListingStatus.BANNED, "Bị khóa"],
+  ])(
+    "[Every listing status can be filtered] status=%s is offered and sent",
+    async (value, status, label) => {
+      givenListings([listing(1, { status: value })]);
+      await renderPage({ status: value });
+      expect(listMyListings).toHaveBeenCalledWith(
+        expect.objectContaining({ pageSize: 20, statuses: [status] }),
+      );
+      expect(screen.getByRole("option", { name: label })).toHaveValue(value);
+      expect(screen.getByRole("option", { name: label })).toHaveProperty(
+        "selected",
+        true,
+      );
+    },
+  );
+
   it("[Title search runs in listing] q is sent as query and rows are not filtered again in the app", async () => {
     givenListings([listing(1, { title: "Quần jean" })]);
     await renderPage({ q: "áo thun" });

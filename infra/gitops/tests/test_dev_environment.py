@@ -104,8 +104,8 @@ class DevEnvironment(unittest.TestCase):
         read = {e["secretRef"]["name"] for service in SERVICES for d in of_kind(render(service), "Deployment", "Job")
                 for c in d["spec"]["template"]["spec"]["containers"] for e in c.get("envFrom", [])}
         self.assertEqual(set(first), {f"{name}/{key}" for name in read for key in baseline(name.removesuffix("-env"))["secrets"]["keys"]})
-        random = [value for name, value in first.items() if name.endswith(("/LOG_KEY_FP_SECRET", "/REFRESH_TOKEN_HMAC_SECRET"))]
-        self.assertGreaterEqual(len(random), 3)
+        random = [value for name, value in first.items() if name.endswith(("/ERASURE_TOMBSTONE_SECRET", "/LOG_KEY_FP_SECRET", "/REFRESH_TOKEN_HMAC_SECRET"))]
+        self.assertGreaterEqual(len(random), 5)
         self.assertEqual(len(set(random)), len(random))
         for value in random:
             self.assertRegex(value, r"\A[0-9a-f]{64}\Z")

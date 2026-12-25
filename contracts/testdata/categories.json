@@ -1,0 +1,10 @@
+[
+  {"id": "cat-electronics", "name": "Điện tử & Công nghệ"},
+  {"id": "cat-fashion", "name": "Thời trang & Phụ kiện"},
+  {"id": "cat-home", "name": "Nhà cửa & Đời sống"},
+  {"id": "cat-beauty", "name": "Sắc đẹp & Sức khỏe"},
+  {"id": "cat-sports", "name": "Thể thao & Du lịch"},
+  {"id": "cat-books", "name": "Sách & Văn phòng phẩm"},
+  {"id": "cat-food", "name": "Bách hóa & Thực phẩm"},
+  {"id": "cat-appliances", "name": "Thiết bị gia dụng"}
+]

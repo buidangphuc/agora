@@ -15,6 +15,8 @@ type osAggregations struct {
 	PriceRanges osKeyedAgg  `json:"price_ranges"`
 	TagFacets   osTermsAgg  `json:"tag_facets"`
 	SkuFacets   osSkuAgg    `json:"sku_facets"`
+	TagLabels   osTermsAgg  `json:"tag_labels"`
+	SkuLabels   osTermsAgg  `json:"sku_labels"`
 	Floor4      *osCountAgg `json:"rating_floor_4"`
 	Floor3      *osCountAgg `json:"rating_floor_3"`
 	FloorScope  *struct {
@@ -44,7 +46,7 @@ type osKeyedAgg struct {
 
 // priceRangeBucket is a fixed price facet bucket. from/to are the OpenSearch
 // range bounds (0 == unbounded on that side); label is the emitted FacetBucket
-// key and drives a stable output order.
+// key, an opaque id for callers, and drives a stable output order.
 type priceRangeBucket struct {
 	label string
 	from  int64
@@ -122,8 +124,8 @@ func parseFacets(aggs osAggregations) Facets {
 		Sellers:     make([]FacetBucket, 0, len(aggs.Sellers.Buckets)),
 		PriceRanges: make([]FacetBucket, 0, len(priceRangeBuckets)),
 		Ratings:     []FacetBucket{},
-		Tags:        parseTagFacets(aggs.TagFacets),
-		SKUs:        parseSkuFacets(aggs.SkuFacets),
+		Tags:        parseTagFacets(aggs.TagFacets, parseLabels(aggs.TagLabels)),
+		SKUs:        parseSkuFacets(aggs.SkuFacets, parseLabels(aggs.SkuLabels)),
 	}
 	for _, b := range aggs.Categories.Buckets {
 		f.Categories = append(f.Categories, FacetBucket{Key: termKey(b.Key), Count: b.DocCount})
@@ -139,7 +141,7 @@ func parseFacets(aggs osAggregations) Facets {
 		f.Ratings = append(f.Ratings, FacetBucket{Key: "4", Count: f4.DocCount}, FacetBucket{Key: "3", Count: f3.DocCount})
 	}
 	for _, b := range priceRangeBuckets {
-		f.PriceRanges = append(f.PriceRanges, FacetBucket{Key: b.label, Count: aggs.PriceRanges.Buckets[b.label].DocCount})
+		f.PriceRanges = append(f.PriceRanges, FacetBucket{Key: b.label, Count: aggs.PriceRanges.Buckets[b.label].DocCount, PriceFrom: b.from, PriceTo: b.to})
 	}
 	return f
 }

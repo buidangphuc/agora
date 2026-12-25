@@ -105,9 +105,7 @@ def seed_buyer(world: World, *, address_city: str | None = "Hà Nội") -> User:
             is_default=True,
         )
     user = User(username=username, password=SETTINGS.seed_password, role="buyer", token=token)
-    world.context.add_cookies(
-        session_cookies(world.settings, token)
-    )
+    world.context.add_cookies(session_cookies(world.settings, token))
     world.service_factory.set_token(token)
     world.state.current_user = user
     world.state.extra["d2_buyer"] = user
@@ -204,9 +202,7 @@ def seed_seller_session(
         else:
             svc.create_listing(listing)
         items.append({"id": listing.listing_id, "title": listing.title, "stock": stock})
-    world.context.add_cookies(
-        session_cookies(world.settings, token)
-    )
+    world.context.add_cookies(session_cookies(world.settings, token))
     world.service_factory.set_token(token)
     seller = {
         "username": username,

@@ -10,14 +10,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
+	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
 type PostgresShareLinkRepo struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	tombstoneSecret string
 }
 
 func NewPostgresShareLinkRepo(pool *pgxpool.Pool) *PostgresShareLinkRepo {
 	return &PostgresShareLinkRepo{pool: pool}
+}
+
+func (r *PostgresShareLinkRepo) WithTombstoneSecret(secret string) *PostgresShareLinkRepo {
+	r.tombstoneSecret = secret
+	return r
 }
 
 func (r *PostgresShareLinkRepo) Create(ctx context.Context, link *sharelink.ShareLink) (*sharelink.ShareLink, error) {
@@ -36,12 +43,22 @@ func (r *PostgresShareLinkRepo) Create(ctx context.Context, link *sharelink.Shar
 		ON CONFLICT (short_code) DO NOTHING
 		RETURNING created_at`
 	var createdAt time.Time
-	err = r.pool.QueryRow(ctx, q,
-		link.ShortCode, link.TargetType, link.TargetID, raw,
-		link.OgTitle, link.OgDescription, link.OgImageURL, link.CreatedBy,
-	).Scan(&createdAt)
+	err = postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if link.CreatedBy != "" {
+			if err := lockLiveUser(ctx, tx, r.tombstoneSecret, link.CreatedBy); err != nil {
+				return err
+			}
+		}
+		return tx.QueryRow(ctx, q,
+			link.ShortCode, link.TargetType, link.TargetID, raw,
+			link.OgTitle, link.OgDescription, link.OgImageURL, link.CreatedBy,
+		).Scan(&createdAt)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharelink.ErrShortCodeExists
+	}
+	if errors.Is(err, ErrUserErased) {
+		return nil, sharelink.ErrUserErased
 	}
 	if err != nil {
 		return nil, err

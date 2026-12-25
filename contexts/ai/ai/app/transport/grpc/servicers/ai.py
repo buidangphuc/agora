@@ -19,6 +19,7 @@ from app.modules.business.ai_assistant.schemas import (
     ChatCopilotRequest,
     MagicListingRequest,
     ReviewItem,
+    ReviewSentiment,
     ShoppingAssistantRequest,
     SummarizeReviewsRequest,
 )
@@ -37,6 +38,13 @@ from app.transport.grpc.registry import GrpcServiceRegistration
 from app.transport.grpc.scopes import ADMIN_SCOPE, AI_SERVICE_SCOPES, ai_use_scopes
 
 _SERVICE_NAME = "platform.ai.v1.AIService"
+_SENTIMENTS = {
+    ReviewSentiment.UNKNOWN: ai_pb2.REVIEW_SENTIMENT_UNSPECIFIED,
+    ReviewSentiment.POSITIVE: ai_pb2.REVIEW_SENTIMENT_POSITIVE,
+    ReviewSentiment.MIXED: ai_pb2.REVIEW_SENTIMENT_MIXED,
+    ReviewSentiment.NEUTRAL: ai_pb2.REVIEW_SENTIMENT_NEUTRAL,
+    ReviewSentiment.NEGATIVE: ai_pb2.REVIEW_SENTIMENT_NEGATIVE,
+}
 
 
 class AIServicer(ai_pb2_grpc.AIServiceServicer):
@@ -196,7 +204,7 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
             summary=result.summary,
             pros=result.pros,
             cons=result.cons,
-            sentiment=result.sentiment,
+            review_sentiment=_SENTIMENTS[result.sentiment],
             request_id=uuid.uuid4().hex,
             model_version="rules-v1",
         )

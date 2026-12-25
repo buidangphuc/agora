@@ -145,8 +145,8 @@ func TestChangePassword_WrongOldPasswordRevokesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := e.svc.ChangePassword(context.Background(), e.uid, "", "wrong-old", "newpass456")
-	if !errors.Is(err, identity.ErrInvalidCredentials) {
-		t.Fatalf("err = %v, want ErrInvalidCredentials", err)
+	if !errors.Is(err, identity.ErrPasswordMismatch) {
+		t.Fatalf("err = %v, want ErrPasswordMismatch", err)
 	}
 	if n := len(e.liveSessions(t)); n != 2 {
 		t.Fatalf("live sessions = %d, want 2", n)

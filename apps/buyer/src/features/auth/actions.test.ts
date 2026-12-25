@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import type { CredentialState } from "@fe-platform/session/credentials";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -306,7 +307,9 @@ describe("registerAction", () => {
       register: vi
         .fn()
         .mockRejectedValue(
-          new ConnectError("invalid email", Code.InvalidArgument),
+          new ConnectError("refused", Code.InvalidArgument, undefined, [
+            new ErrorInfo({ domain: "identity", reason: "EMAIL_INVALID" }),
+          ]),
         ),
     });
     const res = await registerAction(
@@ -380,17 +383,16 @@ describe("registerAction legal acceptance", () => {
     },
   );
 
-  it.each(["terms_version", "privacy_version"])(
+  it.each(["TERMS_OUTDATED", "PRIVACY_POLICY_OUTDATED"])(
     "[A stale version is reported to the user] INVALID_ARGUMENT on %s shows the reload message and creates no session",
-    async (name) => {
+    async (reason) => {
       stubAuth({
         register: vi
           .fn()
           .mockRejectedValue(
-            new ConnectError(
-              `${name}: not an accepted version`,
-              Code.InvalidArgument,
-            ),
+            new ConnectError("refused", Code.InvalidArgument, undefined, [
+              new ErrorInfo({ domain: "identity", reason }),
+            ]),
           ),
       });
       const res = await registerAction(

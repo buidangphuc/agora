@@ -1,4 +1,13 @@
+import type { PaymentType } from "@fe-platform/analytics";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+
+export const PAYMENT_TYPES: Record<PaymentMethod, PaymentType | undefined> = {
+  [PaymentMethod.UNSPECIFIED]: undefined,
+  [PaymentMethod.COD]: "COD",
+  [PaymentMethod.MOCK_MOMO]: "MOCK_MOMO",
+  [PaymentMethod.MOCK_BANK]: "MOCK_BANK",
+  [PaymentMethod.MOCK_CARD]: "MOCK_CARD",
+};
 
 export interface PaymentOption {
   method: PaymentMethod;

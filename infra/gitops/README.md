@@ -68,7 +68,7 @@ written only to the local Gitea by `tools/devenv/agora_env.py preview up|down`, 
 With `secrets.enabled: true` the container and the migrate Job read the Secret `<svc>-env` of their own namespace (`envFrom`). The chart does not create it, and no value is in git.
 `secrets.keys` in `services/<svc>.yaml` names the keys the Secret holds; `test_config_agreement.py` compares them with the code.
 
-- `dev`: `infra/cluster/dev-secrets.sh` creates the Secrets before the first sync. It writes every key that `secrets.keys` of the service names, with a random `LOG_KEY_FP_SECRET`
+- `dev`: `infra/cluster/dev-secrets.sh` creates the Secrets before the first sync. It writes every key that `secrets.keys` of the service names, with a random `ERASURE_TOMBSTONE_SECRET`, `LOG_KEY_FP_SECRET`
   and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key, and stops at a key it cannot generate. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`.
 - Previews: `secrets.enabled` is false, and the values come from the preview file.
 
@@ -88,7 +88,7 @@ need it: it contends for resources and caused flakes. Commands, releases and rol
 ## Known gaps
 
 - An order cannot be placed over plain `http`: `crypto.randomUUID` exists only in a secure context.
-- Nothing deploys `ga4-relay`. An environment that does has to generate `ERASURE_TOMBSTONE_SECRET` once and keep it: with a new one the relay no longer recognises the users it erased before.
+- `promotion`, `referral` and `ga4-relay` need an `ERASURE_TOMBSTONE_SECRET` that never changes: with a new one a service no longer recognises the users it erased before. `dev-secrets.sh` generates it once for `promotion` and `referral`; nothing deploys `ga4-relay`.
 - `modelserve` names the tei-fake stand-in for TEI (no real embeddings).
 - `eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
 - `payment` has no payment provider and `notification` no mail sender in the cluster: `MOCK_DATA` stays out of manifests, and a requested account mail ends on `identity.events.notification-mail.dlq`.

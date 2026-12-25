@@ -143,7 +143,9 @@ def assert_one_event(
     """Exactly one event of `action` for the target, actor equal, every `metadata` key equal."""
     found = events_for(world, target_type, target_id, action=action)
     found = [e for e in found if e.get("action") == action]
-    assert len(found) == 1, f"expected exactly 1 '{action}' event for {target_type}/{target_id}, got {found}"
+    assert (
+        len(found) == 1
+    ), f"expected exactly 1 '{action}' event for {target_type}/{target_id}, got {found}"
     event = found[0]
     assert event.get("actorId") == actor_id, f"actor mismatch: {event}"
     got = event.get("metadata") or {}
@@ -158,7 +160,9 @@ def assert_no_event(
     found = events_for(world, target_type, target_id, action=action)
     if action:
         found = [e for e in found if e.get("action") == action]
-    assert not found, f"expected no event for {target_type}/{target_id} (action={action}), got {found}"
+    assert (
+        not found
+    ), f"expected no event for {target_type}/{target_id} (action={action}), got {found}"
 
 
 def _sql_lit(value: str) -> str:
@@ -172,7 +176,9 @@ def seed_events(rows: list[dict]) -> list[str]:
     for row in rows:
         eid = f"e2e-aud-{uuid.uuid4().hex[:8]}"
         ids.append(eid)
-        created = _sql_lit(row["created_at"]) + "::timestamptz" if row.get("created_at") else "NOW()"
+        created = (
+            _sql_lit(row["created_at"]) + "::timestamptz" if row.get("created_at") else "NOW()"
+        )
         meta = json.dumps(row.get("metadata") or {})
         stmts.append(
             "INSERT INTO audit_events (id, actor_id, action, target_type, target_id, metadata, created_at) "
@@ -183,8 +189,20 @@ def seed_events(rows: list[dict]) -> list[str]:
     if not stmts:
         return ids
     proc = subprocess.run(
-        ["docker", "exec", "-i", _pg_container(), "psql", "-U", "postgres", "-d", "audit_db",
-         "-v", "ON_ERROR_STOP=1", "-q"],
+        [
+            "docker",
+            "exec",
+            "-i",
+            _pg_container(),
+            "psql",
+            "-U",
+            "postgres",
+            "-d",
+            "audit_db",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-q",
+        ],
         input="\n".join(stmts),
         capture_output=True,
         text=True,
