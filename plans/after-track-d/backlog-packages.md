@@ -256,25 +256,6 @@ Wave 8, size M, value medium. Covers N-22.
 - Real pages in e2e, not each component. Reason: heading order, landmarks and contrast depend on the whole page, and the forms and shared components are covered already.
 - Only serious and critical count. Reason: a check with many small findings is soon ignored.
 
-## V5. Small leftovers of the test rework
-
-Wave 8, size M, value medium. Covers no single point.
-
-**Goal.** The scenarios that stayed in e2e only because a lower test is missing can leave, and the last known holes are closed.
-
-**Steps**
-
-1. Lower tests, then remove the scenario: createReturnRequest and askQuestion of the buyer gateway client, Postgres test of LatestStatuses (badges), message after a status change on the admin users page, reason_code in ListKycSubmissions, recovery of the assistant after a search outage -> verify: `make -C e2e features-check`
-2. New tests without a scenario: referral still publishes ReferralAttributed after a stop during a registration; the chat router passes the quota -> verify: each is red under its mutation
-3. The gate starts a throwaway OpenSearch for the index tests of `search`, which are skipped today -> verify: 0 skipped
-4. The real image build of finetune runs once with `--docker-tools`; then the scenario leaves -> verify: green build
-5. Smoke: choose one scenario per release of the deploy platform and tag it; three scenarios carry `@smoke` today -> verify: `make -C infra/cluster smoke`
-6. Dead e2e code from before the rework: 44 unused step definitions, the flows fir_job and rgt_job, two page objects, two markers -> verify: collection and the step check
-
-**Depends on.** nothing
-
-**Touches.** apps/buyer, apps/admin, contexts/identity/verification, contexts/growth/referral, contexts/ai/ai, tools/asdlc/ci_local.sh, e2e
-
 ## K1. Checkout shows only the payment methods the payment service can serve
 
 Wave 8, size S, value medium. Covers X-35.
