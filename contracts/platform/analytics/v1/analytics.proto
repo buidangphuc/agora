@@ -144,7 +144,7 @@ message GetDemandForecastRequest {
   string listing_id = 2;
   int32 horizon_days = 3;      // e.g. 14 or 28 days
   int32 lead_time_days = 4;    // e.g. 3 days
-  double service_level = 5;    // e.g. 0.95 (safety factor z = 1.65)
+  double service_level = 5;    // 0 = 0.95 (safety factor z = 1.65); any other value below 0.90 is INVALID_ARGUMENT
 }
 
 message GetDemandForecastResponse {
