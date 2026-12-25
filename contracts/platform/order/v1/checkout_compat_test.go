@@ -297,7 +297,7 @@ func TestCheckoutContract_QuoteIsDocumentedAsBuyerOnly(t *testing.T) {
 func addressVals() map[string]any {
 	return map[string]any{
 		"id": "a-1", "user_id": "u-1", "recipient_name": "Nguyen Van A", "phone": "0900000000",
-		"street": "1 Le Loi", "province": "PROVINCE_HO_CHI_MINH", "ward_code": "26740", "ward_name": "Phường Sài Gòn", "province_name": "Hồ Chí Minh", "is_default": true,
+		"street": "1 Le Loi", "province": 79, "ward_code": "26740", "ward_name": "Phường Sài Gòn", "province_name": "Hồ Chí Minh", "is_default": true,
 	}
 }
 

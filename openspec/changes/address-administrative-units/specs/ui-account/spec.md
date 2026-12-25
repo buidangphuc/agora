@@ -20,6 +20,7 @@ its button, and finish with a success or error toast.
 - **WHEN** a buyer clicks "Xóa" on a non-default address
 - **THEN** a confirm `Modal` names the recipient, and the address is deleted only after the confirm button is
   pressed; cancelling or pressing Escape leaves the list unchanged and returns focus to "Xóa"
+- **VERIFIED BY**: `apps/buyer/src/features/address/address.test.tsx` `delete asks for confirmation naming the recipient`, `apps/buyer/src/features/address/address.test.tsx` `cancelling with Escape leaves the list unchanged and refocuses Xóa`, `apps/buyer/src/features/address/address.test.tsx` `deletes only after the confirm button is pressed`
 
 #### Scenario: A failed mutation reports an error and keeps state
 

@@ -835,6 +835,24 @@ features:
         - "packages/web/contract/src/views/orders.test.ts::joins the address with the names of its units"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.units-delete-requires-confirmation
+    title: "Delete requires confirmation"
+    persona: buyer
+    priority: P2
+    summary: "Delete requires confirmation (change address-administrative-units)"
+    entry_route: /account/addresses
+    services: [buyer]
+    acceptance:
+      - "When a buyer clicks \"Xóa\" on a non-default address"
+      - "Then a confirm dialog names the recipient, and the address is deleted only after the confirm button is pressed"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/address/address.test.tsx::delete asks for confirmation naming the recipient"
+        - "apps/buyer/src/features/address/address.test.tsx::deletes only after the confirm button is pressed"
+    notes: "address-administrative-units (ui-account): VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.a-failed-mutation-reports-an-error-and-keeps-state
     title: "A failed mutation reports an error and keeps state"
     persona: buyer
