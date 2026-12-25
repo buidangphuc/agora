@@ -17,3 +17,8 @@
 
 - [x] 4.1 Deltas, FEATURES.yaml of `buyer`, `eval` and `analytics`, the READMEs of `eval` and `analytics`
 - [x] 4.2 `openspec validate --strict` and `spec_sync.py --strict`
+
+## 5. Verification
+
+- [x] 5.1 Go suites of the changed packages with real stores, the check of the buyer app and the local gate
+- [ ] 5.2 On a feature env: `eval/consent_sweep.feature` and the eval erasure scenario, which use the changed export helper
