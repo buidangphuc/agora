@@ -225,6 +225,7 @@ func classifyFields(ctx context.Context, c taxonomy.Classifier, base *listingv1.
 		return
 	}
 	fields["facet_tags"] = nonNil(res.FacetTags)
+	fields["tag_labels"] = nonNil(res.TagLabels)
 	fields["tags_pending"] = false
 }
 
@@ -247,7 +248,9 @@ func classifyDoc(ctx context.Context, c taxonomy.Classifier, l *listingv1.Listin
 		return
 	}
 	doc.FacetTags = res.FacetTags
+	doc.TagLabels = res.TagLabels
 	doc.SKUs = res.SKUs
+	doc.SKULabels = res.SKULabels
 }
 
 func nonNil(s []string) []string {
