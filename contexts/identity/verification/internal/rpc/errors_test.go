@@ -52,7 +52,7 @@ func uploadedReq(ctx context.Context, t *testing.T, h *rpc.Handler) *verificatio
 		t.Fatalf("CreateKycUploadUrl: %v", err)
 	}
 	objectsOf(h).Put(up.GetDocRef(), "image/jpeg", 1024)
-	return &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: up.GetDocRef()}
+	return &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: up.GetDocRef()}
 }
 
 func newFault() *faultRepo { return &faultRepo{KycRepository: storetest.NewInMemoryKycRepo()} }
@@ -72,13 +72,13 @@ func TestMapErrHidesInternalCause(t *testing.T) {
 func TestErrorTableMapsDomainErrors(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	_, e1 := h.SubmitKyc(buyer("u"), &verificationv1.SubmitKycRequest{DocType: "", DocRef: "r"})
-	_, e2 := h.SubmitKyc(buyer("u"), &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: ""})
+	_, e1 := h.SubmitKyc(buyer("u"), &verificationv1.SubmitKycRequest{DocRef: "r"})
+	_, e2 := h.SubmitKyc(buyer("u"), &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: ""})
 	_, e3 := h.ReviewKyc(admin("adm"), &verificationv1.ReviewKycRequest{Id: "", Decision: "approve"})
 	_, e4 := h.ReviewKyc(admin("adm"), &verificationv1.ReviewKycRequest{Id: id, Decision: "maybe"})
 	_, e5 := h.ReviewKyc(admin("adm"), &verificationv1.ReviewKycRequest{Id: "kyc_missing", Decision: "approve"})
 	_, _ = h.ReviewKyc(admin("adm"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
-	_, e6 := h.ReviewKyc(admin("adm2"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", ReasonCode: "document_expired"})
+	_, e6 := h.ReviewKyc(admin("adm2"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	want := []struct {
 		name string
 		err  error
@@ -141,7 +141,7 @@ func TestPanicReturnsInternalAndKeepsServing(t *testing.T) {
 			t.Fatalf("CreateKycUploadUrl: %v", err)
 		}
 		objectsOf(h).Put(up.GetDocRef(), "image/jpeg", 1024)
-		return &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: up.GetDocRef()}
+		return &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: up.GetDocRef()}
 	}
 
 	_, err = client.SubmitKyc(ctx, mkReq())

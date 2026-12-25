@@ -89,7 +89,7 @@ func submit(ctx context.Context, t *testing.T, h *rpc.Handler) string {
 		t.Fatalf("CreateKycUploadUrl: %v", err)
 	}
 	objectsOf(h).Put(up.GetDocRef(), "image/jpeg", 1024)
-	sub, err := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: up.GetDocRef()})
+	sub, err := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: up.GetDocRef()})
 	if err != nil {
 		t.Fatalf("SubmitKyc: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestTwoUsersDoNotSeeEachOthersStatus(t *testing.T) {
 func TestAnonymousAndNoPrincipalAreUnauthenticated(t *testing.T) {
 	h := newHandler()
 	for name, ctx := range map[string]context.Context{"anonymous": anonymous(), "no principal": context.Background()} {
-		_, err := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: "r"})
+		_, err := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: "r"})
 		if status.Code(err) != codes.Unauthenticated {
 			t.Fatalf("%s submit: expected Unauthenticated, got %v", name, err)
 		}
@@ -169,7 +169,7 @@ func TestAnonymousAndNoPrincipalAreUnauthenticated(t *testing.T) {
 
 // Scenario: A service principal cannot submit.
 func TestServicePrincipalCannotSubmit(t *testing.T) {
-	_, err := newHandler().SubmitKyc(service1(), &verificationv1.SubmitKycRequest{DocType: "national_id", DocRef: "r"})
+	_, err := newHandler().SubmitKyc(service1(), &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: "r"})
 	wantCode(t, err, codes.PermissionDenied)
 }
 
@@ -191,7 +191,7 @@ func TestBuyerCannotReview(t *testing.T) {
 func TestAdminCanReviewSomeoneElse(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	rev, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", ReasonCode: "document_expired"})
+	rev, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	if err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
@@ -250,7 +250,7 @@ func TestReviewIsFinal(t *testing.T) {
 	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"}); err != nil {
 		t.Fatalf("first review: %v", err)
 	}
-	_, err := h.ReviewKyc(admin("admin_2"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", ReasonCode: "document_expired"})
+	_, err := h.ReviewKyc(admin("admin_2"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("second review: want FailedPrecondition, got %v", err)
 	}
