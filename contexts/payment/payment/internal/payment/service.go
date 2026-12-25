@@ -57,6 +57,7 @@ type Service struct {
 	ledgerRepo  store.LedgerRepository
 	orderClient upstream.OrderClient
 	txWriter    store.PaymentTxWriter
+	attempts    store.AttemptStore
 	settle      store.SettlementLedger
 	provider    Provider
 	logger      *slog.Logger
@@ -65,6 +66,7 @@ type Service struct {
 	holdWindow time.Duration
 	now        func() time.Time
 	commission int64
+	checkAfter time.Duration
 }
 
 type Option func(*Service)
@@ -85,12 +87,17 @@ func WithProvider(p Provider) Option {
 	return func(s *Service) { s.provider = p }
 }
 
+func WithStatusCheckAfter(d time.Duration) Option {
+	return func(s *Service) { s.checkAfter = d }
+}
+
 func NewService(
 	paymentRepo store.PaymentRepository,
 	walletRepo store.WalletRepository,
 	orderClient upstream.OrderClient,
 	logger *slog.Logger,
 	txWriter store.PaymentTxWriter,
+	attempts store.AttemptStore,
 	ledgerRepo store.LedgerRepository,
 	settle store.SettlementLedger,
 	opts ...Option,
@@ -104,6 +111,8 @@ func NewService(
 		return nil, errors.New("payment service: order client is required")
 	case txWriter == nil:
 		return nil, errors.New("payment service: transaction writer is required")
+	case attempts == nil:
+		return nil, errors.New("payment service: attempt store is required")
 	case ledgerRepo == nil:
 		return nil, errors.New("payment service: ledger repository is required")
 	case settle == nil:
@@ -117,11 +126,13 @@ func NewService(
 		walletRepo:  walletRepo,
 		orderClient: orderClient,
 		txWriter:    txWriter,
+		attempts:    attempts,
 		ledgerRepo:  ledgerRepo,
 		settle:      settle,
 		provider:    liveProvider{},
 		logger:      logger,
 		now:         time.Now,
+		checkAfter:  defaultCheckAfter,
 	}
 	for _, opt := range opts {
 		opt(s)

@@ -10,7 +10,7 @@ or card is ever contacted. `method` values (COD, MoMo, bank, card) are labels on
 ## Contract
 
 Proto: `contracts/platform/payment/v1/payment.proto`, service `platform.payment.v1.PaymentService`
-(15 RPCs). Plus `grpc.health.v1.Health`, and gRPC reflection when `GRPC_REFLECTION_ENABLED=true`.
+(19 RPCs). Plus `grpc.health.v1.Health`, and gRPC reflection when `GRPC_REFLECTION_ENABLED=true`.
 
 The service does not verify tokens. The gateway verifies the JWT (ADR-0006) and forwards
 `x-principal-id`, `x-principal-type` (`user`/`service`/`anonymous`) and `x-principal-scopes`
@@ -22,6 +22,10 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 | `ListPaymentMethods` | None: open to visitors | Cash on delivery, then the online methods of the adapter chosen with `MOCK_DATA` (`Provider.Methods` in `internal/payment/provider.go`): `MOCK_MOMO`, `MOCK_BANK`, `MOCK_CARD` with `payment-provider`, none without it. Reads no database. |
 | `CreatePayment` | Authenticated; caller must be the order's buyer as reported by `order` (`PermissionDenied` otherwise) | Calls `order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; an unreachable `order` gives `Unavailable`; an unknown order gives `NotFound`, and so does any other `GetOrder` error. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). The method is read from the order and the `method` of the request is ignored. Without an open transaction, cash on delivery, an order without a method and a method that the active adapter does not name are `FailedPrecondition` with reason `PAYMENT_METHOD_DISABLED`, and nothing is stored. `payment_url` is `/checkout/pay/<order_id>`. |
 | `GetPayment` | Authenticated; the transaction's buyer (user principal), a principal with scope `admin`, or the order's seller (user principal, resolved via `order.GetOrder` only for callers who are neither); else `PermissionDenied`. A failed seller lookup is `Unavailable` when `order` is unreachable, else `NotFound`, never success | By `id` or `order_id`. Carries `refunded_amount` and `refunds` (oldest first). |
+| `StartPayment` | A user who is the buyer of every order; an admin or a service is `PermissionDenied` | 1 to 20 PENDING orders of one checkout with one online method, see [Payment through a provider](#payment-through-a-provider). Answers the attempt and the page of the provider; an order with a total of 0 is paid at once |
+| `GetPaymentAttempt` | The attempt's buyer or a principal with scope `admin` | The only proof of a payment a page may show. A STARTED attempt past `expires_at` reads EXPIRED unless its money is being confirmed |
+| `HandleProviderCallback` | Service principal with scope `payment.callback` (`auth.RequireService`); not routed at the gateway | The raw request of a provider, from `/api/payments/callback/{provider}` of the gateway. Answers the status and body the adapter builds; an unknown provider is `NotFound` |
+| `CompleteMockPayment` | The attempt's buyer only | Mock provider only (`FailedPrecondition` without it). Outcomes: paid, refused, paid with a lost callback, paid with a wrong amount. Returns the signed callback query |
 | `ProcessMockPayment` | Authenticated; the transaction's buyer or an admin (`requireBuyerOrAdmin`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
 | `RefundPayment` | Authenticated; the order's seller (user principal, seller id resolved via `order.GetOrder`) or a principal with scope `admin`, else `PermissionDenied` | `refund_id` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument`) and is the idempotency key, stored as `rpc:<refund_id>`. `amount` > 0 (`InvalidArgument`) and at most the refundable remainder (`FailedPrecondition` `refund amount exceeds the refundable remainder`); a `REFUNDED` or unpaid payment is `FailedPrecondition`; the same id with another payment or amount is `AlreadyExists`; the same id and amount again succeeds and writes nothing. See Refund model. Never blocked by balance or hold (the balance may go negative). `payment_id` may also be an order id. |
 | `GetSellerWallet` | `sellerAccess`, admin read allowed | Balance = `SUM(wallet_ledger.amount)`, currency VND. Same data as `GetWalletBalance`. |
@@ -65,6 +69,24 @@ the own transaction. The
   `OUTBOX_CLAIM_LOCK`), produced with the shared Kafka producer to `payment.events`. Published rows are purged after 7 days
   by an hourly job owned by `internal/app`. `internal/events` holds the envelope builder.
 - The relayer and the consumer always run; there are no enable flags. Kafka and Postgres are required dependencies.
+
+### Payment through a provider
+
+ADR-0024. `internal/payment/provider.go` is the port (`Start`, `VerifyCallback`, `Ack`, `Query`), `mock_provider.go` the only adapter,
+`attempt.go` and `callback.go` the flow, `internal/store/attempt.go` and `receipt.go` the storage.
+
+1. `StartPayment` reads every order, opens one PENDING payment per order and one attempt over them. It ends after 15 minutes or at the first
+   payment deadline. The same orders return the open attempt; other orders that share one mark it SUPERSEDED.
+2. A callback is verified by the adapter. A paid result is committed to `provider_receipts` first, one row per provider transaction id; only then
+   are the orders read again and the receipt applied in one transaction (lock order: payments by id, attempt, receipt).
+3. Each item is settled with its `PaymentSettled` row when its order is still PENDING. Everything else becomes `unmatched_money` with a
+   reason: `ORDER_CANCELLED`, `ORDER_NOT_PENDING`, `ALREADY_PAID`, `WRONG_AMOUNT`, `DUPLICATE_PAYMENT`, `UNKNOWN_ATTEMPT`. Settled and unmatched
+   parts add up to the received amount.
+4. The sweep (`PAYMENT_SWEEP_INTERVAL`) applies receipts that waited for `order` and asks the provider about attempts without a callback,
+   `PAYMENT_CHECK_AFTER` after their start and until 15 minutes after they expired.
+
+`ProcessMockPayment` runs the same path: one attempt for one payment and one signed callback. It reads the order first, so that nobody pays for a
+cancelled order there.
 
 ### Seller settlement credit (`internal/settlement`)
 
@@ -196,7 +218,7 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, and `0002_payout_queue`, the index of `ListPayouts` on status, request time and id. Compose applies them
+The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, and `0004_payment_attempts`, the tables of the provider flow. Compose applies them
 with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 
@@ -207,6 +229,10 @@ The service never migrates at startup.
 | `wallet_ledger` | single-entry signed rows: `type`, `amount`, `status`, `reference_id`, `commission_rate_bps`. Unique `(type, reference_id)`; type/sign and reference-required CHECKs | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ChargeSellerFee`, settlement credit, `ApplyRefund` |
 | `payout_requests` | bank details, status, `ledger_entry_id`, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
+| `payment_attempts`, `payment_attempt_items` | one try to pay and the payments it covers; `next_check_at` is NULL once the provider is not asked any more | `StartPayment`, `GetPaymentAttempt`, sweep |
+| `provider_receipts` | received money, primary key `(provider, provider_txn_id)`, `RECEIVED` until it is applied, then `DONE`. `payment_transactions.settled_provider*` names the receipt that paid an order | callbacks, sweep |
+| `unmatched_money` | received money that settled no order, with its reason | callbacks, sweep |
+| `mock_provider_payments` | what was paid at the mock provider; written by the mock adapter only | mock adapter |
 | `seller_wallets`, `wallet_transactions` | nothing; no longer read or written | none |
 
 The **wallet ledger is the single source of truth** for seller money:
@@ -252,7 +278,10 @@ Kafka, `order`, `audit` and `verification` are required.
 | `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address |
 | `UPSTREAM_VERIFICATION_ADDR` | required | `verification` gRPC address. Payouts need a VERIFIED seller; the service refuses to boot without it |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address. Every admin `RefundPayment` writes a `payment.admin_refund` audit event (target `payment/<id>`, metadata `order_id`, `refund_id`, `amount`) before the refund, and every `ResolvePayout` writes a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`) before the resolve; an audit failure returns `UNAVAILABLE` and nothing is written. Seller refunds are not audited |
-| `MOCK_DATA` | empty | Comma-separated mock adapters; `MOCK_DATA=payment-provider` enables the fixture adapter behind `ProcessMockPayment`. Refused in staging and prod |
+| `MOCK_DATA` | empty | Comma-separated mock adapters; `MOCK_DATA=payment-provider` enables the mock provider. Refused in staging and prod |
+| `MOCK_PROVIDER_SECRET` | empty | HMAC key of the mock provider's callbacks, at least 16 characters; required when `MOCK_DATA` names `payment-provider` |
+| `PAYMENT_SWEEP_INTERVAL` | `1m` | How often open receipts are applied and due attempts are checked |
+| `PAYMENT_CHECK_AFTER` | `5m` | First status check of an attempt after its start, and the interval after that |
 | `PAYOUT_HOLD_DAYS` | `7` | Payout hold window in days, 0-3650; `0` disables the hold. Invalid refuses startup |
 | `PAYOUT_HOLD_WINDOW` | empty | Optional Go duration (0 to 3650 days, e.g. `20s`) overriding `PAYOUT_HOLD_DAYS`; invalid refuses startup |
 | `COMMISSION_RATE_BPS` | `500` | Platform commission in basis points (500 = 5%), 0-3000; `0` disables it. Invalid refuses startup |
@@ -307,7 +336,7 @@ Standalone (needs your own Postgres, Kafka, `order`, `audit` and `verification`,
 ```bash
 cp contexts/payment/payment/.env.example contexts/payment/payment/.env     # the service does not load .env itself; export the variables
 make migrate UNIT=contexts/payment/payment
-MOCK_DATA=payment-provider make run UNIT=contexts/payment/payment
+MOCK_DATA=payment-provider MOCK_PROVIDER_SECRET=local-dev-mock-provider-secret make run UNIT=contexts/payment/payment
 ```
 
 Before pushing, run `make check UNIT=contexts/payment/payment` (vet, lint and format, race tests, `.env.example` check).
@@ -348,7 +377,7 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (358 features: 21 `automated`, 337 `not-testable`), including
+- Feature manifest: `FEATURES.yaml` (366 features: 21 `automated`, 345 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `e2e`.
 - Verify e2e coverage with `make -C e2e features-check`, and for an OpenSpec change with
@@ -363,13 +392,16 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The seller credit lags the payment (outbox -> `order` -> outbox -> consumer). With the
   default 7-day hold a seller cannot withdraw a sale right after it settles.
-- `ProcessMockPayment`'s status writes are compare-and-sets from `PENDING` or `FAILED` (`updatePaymentStatusTx`), so a
+- The status writes of a payment are compare-and-sets from `PENDING` or `FAILED` (`updatePaymentStatusTx`), so a
   racing failure call cannot overwrite `PAID`; the loser reads the row again and reports what it finds.
 - `coverage.out` and `coverage.summary` in the directory are local test artifacts.
 
 ## Known gaps
 
 - `RefundPayment` emits no event.
+- `unmatched_money` is only stored: no screen shows it and it is not sent back to the buyer.
+- An order with a total of 0 is paid, but the credit of its seller is refused (`CreditSettlement` needs a positive payment), so a platform
+  voucher that covers a whole order never reaches the seller.
 - The outbox payload carries ids and status only, not the amount.
 
 ## Links

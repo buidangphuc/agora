@@ -88,6 +88,7 @@ func Run(ctx context.Context, s config.Settings) error {
 		s.Edge.RateLimitBurst,
 	).
 		WithTrackLimit(s.Edge.TrackRateLimitRPS, s.Edge.TrackRateLimitBurst).
+		WithCallbackLimit(s.Edge.CallbackRateLimitRPS, s.Edge.CallbackRateLimitBurst).
 		WithTrackPublishTimeout(s.Events.TrackPublishTimeout).
 		WithAICallTimeout(time.Duration(s.Edge.AICallTimeoutSecs * float64(time.Second))).
 		WithStreamMaxBytes(s.Edge.StreamMaxRequestBytes).

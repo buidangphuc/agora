@@ -14,7 +14,7 @@ gateway:
 identity:
   the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
 payment:
-  mock payment provider: [MOCK_DATA]
+  mock payment provider: [MOCK_DATA, MOCK_PROVIDER_SECRET]
 notification:
   mock mail sender: [MOCK_DATA]
 verification:
