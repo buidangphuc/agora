@@ -17,6 +17,7 @@ breaking:
       - platform/identity/v1/identity.proto
       - platform/notification/v1/notification.proto
     MESSAGE_NO_DELETE:
+      - platform/identity/v1/identity.proto
       - platform/listing/v1/listing.proto
     ENUM_NO_DELETE:
       - platform/notification/v1/notification.proto

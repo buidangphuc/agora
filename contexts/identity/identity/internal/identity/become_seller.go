@@ -5,43 +5,19 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 type sellerGranter interface {
-	GrantSeller(ctx context.Context, userID, version string, now time.Time, enqueue store.SellerEnqueueFn, inTx func(context.Context) error) (store.SellerGrantResult, error)
+	GrantSeller(ctx context.Context, userID, version string, now time.Time, inTx func(context.Context) error) (store.SellerGrantResult, error)
 }
 
 func (s *AuthService) WithSellerTerms(versions []string) *AuthService {
 	s.sellerTerms = append([]string(nil), versions...)
 	return s
-}
-
-func (s *AuthService) roleGrantedEvent(ctx context.Context) store.SellerEnqueueFn {
-	requestID := requestIDFromCtx(ctx)
-	return func(g store.SellerGrant) (store.OutboxRow, error) {
-		eventID := uuid.NewString()
-		principal := &commonv1.Principal{Id: g.UserID, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER}
-		payload, err := events.BuildUserRoleGranted(eventID, g.UserID, g.Role, g.GrantedAt, principal, requestID)
-		if err != nil {
-			return store.OutboxRow{}, err
-		}
-		return store.OutboxRow{
-			EventID:       eventID,
-			AggregateType: "User",
-			AggregateID:   g.UserID,
-			EventType:     events.UserRoleGrantedEventType,
-			Payload:       payload,
-			RequestID:     requestID,
-		}, nil
-	}
 }
 
 func (s *AuthService) BecomeSeller(ctx context.Context, sid, termsVersion string) (AuthResult, error) {
@@ -80,7 +56,7 @@ func (s *AuthService) BecomeSeller(ctx context.Context, sid, termsVersion string
 	audit := func(txCtx context.Context) error {
 		return s.gate.Do(txCtx, ev, func(context.Context) error { return nil })
 	}
-	res, err := granter.GrantSeller(ctx, p.ID, termsVersion, s.clock(), s.roleGrantedEvent(ctx), audit)
+	res, err := granter.GrantSeller(ctx, p.ID, termsVersion, s.clock(), audit)
 	if err != nil {
 		return AuthResult{}, err
 	}

@@ -90,7 +90,7 @@ Two facts follow:
 
 One side is missing for these event types:
 
-- `UserRoleGranted`, `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
+- `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
 
 ## Relationships
 

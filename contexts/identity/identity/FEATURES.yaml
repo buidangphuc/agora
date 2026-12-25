@@ -5172,7 +5172,7 @@ features:
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_RequiresWriteScope"
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_EnqueuesEvent"
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.a-buyer-becomes-a-seller
     title: "Seller onboarding: a buyer becomes a seller"
@@ -5193,7 +5193,7 @@ features:
       contract:
         - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCReturnsSellerToken"
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.acceptance-is-recorded
     title: "Seller onboarding: acceptance is recorded"
@@ -5212,7 +5212,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.the-refresh-token-is-unchanged
     title: "Seller onboarding: the refresh token is unchanged"
@@ -5355,11 +5355,11 @@ features:
       unit:
         - "edge/gateway/internal/edge/auth_become_seller_test.go::TestBecomeSellerRequiresUserPrincipalAnonymous"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: seller-onboarding.the-first-grant-emits-one-event
-    title: "Seller onboarding: the first grant emits one event"
+  - id: seller-onboarding.the-first-grant-is-stored-once
+    title: "Seller onboarding: the first grant is stored once"
     persona: buyer
     priority: P1
-    summary: "Seller onboarding: the first grant emits one event"
+    summary: "Seller onboarding: the first grant is stored once"
     entry_route: /
     services: [identity, gateway]
     preconditions:
@@ -5367,16 +5367,14 @@ features:
     api:
       exercised: [identity.v1.BecomeSeller]
     acceptance:
-      - "Seller onboarding: the first grant emits one event"
+      - "Seller onboarding: the first grant is stored once"
     tags: [auth, seller]
     status: not-testable
     tests:
-      contract:
-        - "contexts/identity/identity/internal/events/userrolegranted_test.go::TestBuildUserRoleGrantedEnvelope"
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentOneEvent"
-        - "contexts/identity/identity/internal/app/outbox_test.go::TestRelayedRecordCarriesKeyTopicAndHeaders"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantIsStoredOnce"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentGrantsOnce"
+        - "contexts/identity/identity/internal/app/become_seller_test.go::TestBecomeSellerIsStoredAndAuditedOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.a-second-call-is-idempotent
     title: "Seller onboarding: a second call is idempotent"
@@ -5399,11 +5397,11 @@ features:
       integration:
         - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerSecondCallIsIdempotent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: seller-onboarding.concurrent-calls-emit-one-event
-    title: "Seller onboarding: concurrent calls emit one event"
+  - id: seller-onboarding.concurrent-calls-grant-once
+    title: "Seller onboarding: concurrent calls grant once"
     persona: buyer
     priority: P1
-    summary: "Seller onboarding: concurrent calls emit one event"
+    summary: "Seller onboarding: concurrent calls grant once"
     entry_route: /
     services: [identity, gateway]
     preconditions:
@@ -5411,12 +5409,12 @@ features:
     api:
       exercised: [identity.v1.BecomeSeller]
     acceptance:
-      - "Seller onboarding: concurrent calls emit one event"
+      - "Seller onboarding: concurrent calls grant once"
     tags: [auth, seller]
     status: not-testable
     tests:
       integration:
-        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentOneEvent"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerConcurrentGrantsOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: seller-onboarding.an-admin-restriction-after-onboarding-still-applies
     title: "Seller onboarding: an admin restriction after onboarding still applies"
@@ -5437,20 +5435,6 @@ features:
       unit:
         - "contexts/identity/identity/internal/identity/refresh_enforcement_test.go::TestRefreshRestrictedDropsListingWrite"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: seller-onboarding.a-failed-transaction-leaves-no-event
-    title: "Seller onboarding: a failed transaction leaves no event"
-    persona: buyer
-    priority: P1
-    summary: "Seller onboarding: a failed transaction leaves no event"
-    entry_route: /
-    services: [identity, gateway]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "Seller onboarding: a failed transaction leaves no event (unit-verified)"
-    tags: [auth, seller, unit]
-    status: not-testable
-    notes: "identity-seller-onboarding: unit-verified, see the VERIFIED BY line in the spec: identity `internal/store` `TestGrantSellerRollsBackOutbox`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
   - id: seller-onboarding.an-admin-restriction-is-not-bypassed-by-a-concurrent-call
     title: "Seller onboarding: an admin restriction is not bypassed by a concurrent call"
     persona: buyer
