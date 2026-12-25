@@ -29,7 +29,7 @@ def _unit_price_of_one_more(world: World, label: str) -> int:
     cart = _cart(world, label)
     cart.clear_cart()
     cart.add_to_cart(adv._x(world)["listing"], 1)
-    return int(cart.get_cart()["items"][0]["unitPrice"])
+    return int(cart.get_cart()["cart"]["items"][0]["unitPrice"])
 
 
 @given(
@@ -70,6 +70,6 @@ def lowers_and_places(world: World, label: str, qty: int) -> None:
 
 @then(parsers.parse('the next line of "{label}" has the unit price {price:d}'))
 def next_line_price(world: World, label: str, price: int) -> None:
-    assert poll(lambda: _unit_price_of_one_more(world, label) == price, timeout_s=10), (
-        f"unit price {_unit_price_of_one_more(world, label)}, want {price}"
-    )
+    assert poll(
+        lambda: _unit_price_of_one_more(world, label) == price, timeout_s=10
+    ), f"unit price {_unit_price_of_one_more(world, label)}, want {price}"

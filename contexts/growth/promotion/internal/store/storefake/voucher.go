@@ -215,7 +215,7 @@ func (r *InMemoryVoucherRepository) Unsave(_ context.Context, userID, voucherID 
 	return nil
 }
 
-func (r *InMemoryVoucherRepository) Delete(_ context.Context, id string, now time.Time) (bool, error) {
+func (r *InMemoryVoucherRepository) Delete(_ context.Context, id string, now time.Time, confirm store.DeletionConfirm) (bool, error) {
 	reserved := r.reserved(id)
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -224,6 +224,9 @@ func (r *InMemoryVoucherRepository) Delete(_ context.Context, id string, now tim
 		return false, store.ErrVoucherNotFound
 	}
 	if err := v.CheckDeletable(now); err != nil {
+		return false, err
+	}
+	if err := confirm(v, reserved); err != nil {
 		return false, err
 	}
 	for _, saves := range r.saves {

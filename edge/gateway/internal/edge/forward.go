@@ -466,18 +466,48 @@ func toConnectErr(err error) error {
 	ce := connect.NewError(code, errors.New(st.Message()))
 	for _, d := range st.Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
-			addErrorInfo(ce, info.GetDomain(), info.GetReason())
+			var public map[string]string
+			if st.Code() == codes.FailedPrecondition {
+				public = publicMetadata(info)
+			}
+			addErrorDetail(ce, &errdetails.ErrorInfo{Domain: info.GetDomain(), Reason: info.GetReason(), Metadata: public})
 		}
 	}
 	return ce
 }
 
+type metadataKey struct{ domain, reason, key string }
+
+// publicMetadataKeys is all upstream metadata a client may see; the rest is dropped.
+var publicMetadataKeys = []metadataKey{
+	{"order", "FLASH_BUYER_LIMIT", "allowed"},
+}
+
+func publicMetadata(info *errdetails.ErrorInfo) map[string]string {
+	var out map[string]string
+	for _, k := range publicMetadataKeys {
+		value, ok := info.GetMetadata()[k.key]
+		if !ok || k.domain != info.GetDomain() || k.reason != info.GetReason() {
+			continue
+		}
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[k.key] = value
+	}
+	return out
+}
+
 func addErrorInfo(err error, domain, reason string) {
+	addErrorDetail(err, &errdetails.ErrorInfo{Domain: domain, Reason: reason})
+}
+
+func addErrorDetail(err error, info *errdetails.ErrorInfo) {
 	var ce *connect.Error
 	if !errors.As(err, &ce) {
 		return
 	}
-	if d, e := connect.NewErrorDetail(&errdetails.ErrorInfo{Domain: domain, Reason: reason}); e == nil {
+	if d, e := connect.NewErrorDetail(info); e == nil {
 		ce.AddDetail(d)
 	}
 }

@@ -10,6 +10,6 @@ The `WriteAuditEventRequest` comment, `contracts/testdata/audit-catalogue.json` 
 - **VERIFIED BY**: `contracts/platform/audit/v1/auditquery_roundtrip_test.go` `TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPathWording`, `packages/go/pkg/auditx/catalogue_test.go` `TestTheCatalogueIsTheSharedList`
 
 #### Scenario: Voucher delete: Audit stores the event
-- **WHEN** `promotion` writes a `voucher.delete` event with the code and whether the voucher had been used
+- **WHEN** `promotion` writes a `voucher.delete` event with the code and `used`, whether a reservation pointed to the voucher
 - **THEN** `audit` accepts it and returns it for that code
 - **VERIFIED BY**: `contexts/audit/audit/internal/rpc/producers_contract_test.go` `TestAuditAcceptsPromotionVoucherEvents`

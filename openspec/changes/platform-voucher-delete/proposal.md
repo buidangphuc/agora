@@ -45,7 +45,7 @@ None.
 
 ## Data classification
 
-`vouchers.archived_at` is internal. No personal data is added. The audit event holds the id of the admin, the code and whether the voucher had been used, as for the other voucher actions.
+`vouchers.archived_at` is internal. No personal data is added. The audit event holds the id of the admin, the code and whether a reservation pointed to the voucher (`used`), as for the other voucher actions.
 
 ## Threat model
 
