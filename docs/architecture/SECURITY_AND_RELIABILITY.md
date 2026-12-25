@@ -47,8 +47,7 @@ browser ─▶ Next.js app (httpOnly session cookie)
 This is not zero trust. Services accept the `x-principal-*` metadata of any caller that reaches their port, and the
 connections between services have no TLS (`packages/go/pkg/upstream/upstream.go` uses insecure credentials). mTLS is not built.
 [ADR-0010](../adr/0010-service-zero-trust.md) closes the gap at the network with a NetworkPolicy. The chart can render one for
-each service from its `networkPolicy.allowFrom`, but the switch is off in every environment file; only `ai` turns its own
-policy on (`infra/gitops/services/ai.yaml`), and the e2e preview turns that one off again (`infra/gitops/envs/e2e.yaml`). Some of the raw manifests (for example `modelserve`, `qdrant`, `mlflow`) carry
+each service from its `networkPolicy.allowFrom`, but the switch is off in every environment file. Some of the raw manifests (for example `modelserve`, `qdrant`, `mlflow`) carry
 their own policy. The compose stack has none.
 
 ---
@@ -122,7 +121,7 @@ request ─▶ gateway ─▶ [ deadline 5 s per attempt ] ─▶ service ─▶
 
 | Item | State |
 |---|---|
-| PostgreSQL backup | the CronJob `postgres-backup` (`infra/gitops/platform/backup`) runs `pg_dump` for each service database every day at 02:00 UTC, uploads to the MinIO bucket `postgres-backups` and deletes dumps older than 7 days. Up to 24 hours of data can be lost |
+| PostgreSQL backup | none. The databases of `dev` and of the previews can be reset, and there is no production |
 | Point-in-time recovery | not built: no WAL archiving and no streaming replica |
 | Restore | not automated and no runbook describes it |
 | Kafka | one broker, 1 replica per topic: losing its volume loses the events that were not consumed |

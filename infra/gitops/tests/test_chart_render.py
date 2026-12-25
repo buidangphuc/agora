@@ -14,11 +14,11 @@ def render_text(svc, sets=()):
         svc,
         str(ROOT / "chart"),
         "--namespace",
-        "marketplace",
-        "-f",
-        str(ROOT / "envs/local.yaml"),
+        "agora-dev",
         "-f",
         str(ROOT / "services" / f"{svc}.yaml"),
+        "-f",
+        str(ROOT / "envs/dev/values.yaml"),
     ]
     for s in sets:
         cmd += ["--set", s]
@@ -30,7 +30,7 @@ class ChartRender(unittest.TestCase):
         golden = (ROOT / "tests/golden/verification.with-liveness.yaml").read_text()
         raw = render_text(
             "verification",
-            ["migrate.enabled=false", "networkPolicy.enabled=true", "images.agora-verification=local"],
+            ["secrets.enabled=true", "migrate.enabled=false", "networkPolicy.enabled=true", "images.agora-verification=local"],
         )
         self.assertEqual(raw, golden)
         docs = yq_docs(raw)
@@ -48,15 +48,6 @@ class ChartRender(unittest.TestCase):
         for probe in present:
             self.assertIn("httpGet", c[probe], probe)
         self.assertNotIn("service: liveness", raw)
-
-    def test_canary_rollout_carries_the_liveness_service(self):
-        docs = yq_docs(render_text("verification", ["rollout.enabled=true", LIVENESS]))
-        rollout = workload(docs)
-        self.assertEqual(rollout["kind"], "Rollout")
-        c = container(rollout)
-        self.assertEqual(c["livenessProbe"]["grpc"].get("service"), "liveness")
-        self.assertNotIn("service", c["readinessProbe"]["grpc"])
-        self.assertNotIn("service", c["startupProbe"]["grpc"])
 
 
 if __name__ == "__main__":

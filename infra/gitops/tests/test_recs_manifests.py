@@ -12,7 +12,6 @@ from test_deploy_go_sdk_v1_manifests import (
 )
 
 from test_config_agreement import code_defaults
-from test_local_image_wiring import push_list
 
 WORKSPACE = ROOT.parents[1]
 DNS = ("kube-dns", (53, 53))
@@ -32,11 +31,6 @@ def services():
         for doc in of_kind(yq_docs(path.read_text()), "Service"):
             found[doc["metadata"]["name"]] = {p["port"] for p in doc["spec"]["ports"]}
     return found
-
-
-def applications():
-    for path in sorted((ROOT / "apps").glob("*.yaml")):
-        yield from of_kind(yq_docs(path.read_text()), "Application")
 
 
 def egress(policy):
@@ -157,39 +151,6 @@ class Nearline(unittest.TestCase):
         self.assertEqual(
             cron["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]["app"], "recsys"
         )
-
-
-class Delivery(unittest.TestCase):
-    def test_recommendation_images_are_on_the_push_list(self):
-        push = {key: source for key, source in push_list()}
-        self.assertEqual(push.get("agora-featurestore"), "agora-featurestore:local")
-        self.assertEqual(push.get("agora-recsys"), "agora-recsys:local")
-        values = docs_of("envs/local.yaml")[0]["images"]
-        self.assertLessEqual({"agora-featurestore", "agora-recsys"}, set(values))
-        used = set()
-        for rel in (
-            "platform/recsys/cronjob.yaml",
-            "platform/recsys/nearline.yaml",
-            "platform/featurestore/featurestore.yaml",
-        ):
-            used |= set(re.findall(r"localhost:5001/([a-z0-9-]+)", (ROOT / rel).read_text()))
-        self.assertEqual(used, {"agora-recsys", "agora-featurestore"})
-
-    def test_qdrant_and_nearline_are_synced_by_an_application(self):
-        for rel in ("platform/infra/qdrant.yaml", "platform/recsys/nearline.yaml"):
-            with self.subTest(manifest=rel):
-                self.assertTrue((ROOT / rel).is_file())
-                parent = rel.rsplit("/", 1)[0]
-                syncing = []
-                for app in applications():
-                    source = app["spec"].get("source", {})
-                    paths = {s.get("path") for s in [source, *app["spec"].get("sources", [])]}
-                    if parent in paths and (
-                        (source.get("directory") or {}).get("recurse")
-                        or (ROOT / parent / "kustomization.yaml").is_file()
-                    ):
-                        syncing.append(app["metadata"]["name"])
-                self.assertTrue(syncing)
 
 
 if __name__ == "__main__":

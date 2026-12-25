@@ -142,8 +142,8 @@ this) before the service starts; standalone use `make migrate UNIT=contexts/iden
 fails the subcommand and needs manual repair. A database created before the single initial migration has a higher
 version there and cannot be migrated; drop and recreate it.
 
-Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `identity-env` first (on an existing cluster `vault-config` syncs before
-this service, `docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. Outbox rows
+Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in the Secret `identity-env` first (`docs/asdlc/release.md`, "Before a
+release"), then run `migrate up`, then roll out the service. Outbox rows
 parked as `failed` are requeued with `packages/go/cmd/outbox-requeue -table identity_outbox_events`
 (`docs/runbooks/alerts.md`, "OutboxRowsParked").
 
@@ -180,7 +180,7 @@ and the session sweeper are always on.
 | `JWT_KID` | empty | Required |
 | `JWKS_HTTP_PORT` | `50063` | |
 | `JWT_TTL_SECONDS` | `3600` | Must be > 0 |
-| `REFRESH_TOKEN_HMAC_SECRET` | empty | Required, >= 32 characters. Key that derives the next refresh token from the presented one. The committed development value is refused when `ENV` is staging or production. Changing it logs nobody out; only a replay in progress gets an empty `refresh_token`. Vault: `svc/identity/config` |
+| `REFRESH_TOKEN_HMAC_SECRET` | empty | Required, >= 32 characters. Key that derives the next refresh token from the presented one. The committed development value is refused when `ENV` is staging or production. Changing it logs nobody out; only a replay in progress gets an empty `refresh_token`. On a cluster: the Secret `identity-env` |
 | `SEED_ADMIN_ENABLED` | `false` | Opt-in first admin |
 | `SEED_ADMIN_EMAIL` | `admin@agora.test` | Login of the seeded admin, stored as a confirmed address |
 | `SEED_ADMIN_PASSWORD` | empty | Required, >= 12 chars, when seeding is enabled |

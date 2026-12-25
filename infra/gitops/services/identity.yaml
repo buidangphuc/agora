@@ -30,7 +30,7 @@ probes:
 migrate:
   enabled: true
 secrets:
-  enabled: true      # DATABASE_URL, REFRESH_TOKEN_HMAC_SECRET + RS256 signing key from Vault (svc/identity + shared/jwt)
-  jwtShared: true    # now the RS256 PRIVATE key + kid (JWT_PRIVATE_KEY, JWT_KID); identity-only
+  enabled: true
+  keys: [DATABASE_URL, LOG_KEY_FP_SECRET, JWT_KID, JWT_PRIVATE_KEY, REFRESH_TOKEN_HMAC_SECRET]
 networkPolicy:
   allowFrom: [gateway, order, notification, engagement, chat, eval]

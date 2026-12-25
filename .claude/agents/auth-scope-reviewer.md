@@ -12,7 +12,7 @@ correctness — not general logic or style.
 ## The auth model you enforce
 
 - **identity** signs an **RS256** JWT (roles admin/seller/buyer → scopes) with
-  a private key it alone holds (`JWT_PRIVATE_KEY` + `JWT_KID` from Vault), and
+  a private key it alone holds (`JWT_PRIVATE_KEY` + `JWT_KID` from the Secret `identity-env`), and
   publishes public keys at `GET /.well-known/jwks.json`.
 - **`gateway` is the ONLY JWT verifier.** It fetches + caches identity's JWKS,
   verifies the bearer by `kid`, resolves `Principal{id,type,scopes}`, and forwards it

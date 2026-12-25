@@ -23,5 +23,6 @@ migrate:
   enabled: true
 secrets:
   enabled: true
+  keys: [DATABASE_URL, LOG_KEY_FP_SECRET]
 networkPolicy:
   allowFrom: [gateway]

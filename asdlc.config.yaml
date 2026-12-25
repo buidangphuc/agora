@@ -63,9 +63,9 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "go.mod"
     - "go.sum"
     - "{go-image}/go.Dockerfile*"
-  release:               # deploy surface: staging tags and image publishing
-    - "{gitops}/envs/staging/**"
-    - "{cluster}/images/**"
+  release:
+    - "{gitops}/envs/**"
+    - "{gitops}/dev/**"
 
 # --- per-profile strictness (both profiles must define exactly the same keys) ---
 profiles:

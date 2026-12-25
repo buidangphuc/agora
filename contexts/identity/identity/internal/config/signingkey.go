@@ -16,8 +16,7 @@ import (
 const DevJWTKID = "dev-2026"
 
 // devKeyFingerprint is the hex SHA-256 of the DER (PKIX) public key of the
-// development signing key committed to the repo (local compose / kind vault
-// config). Only the public-key hash lives here, so no extra copy of the private
+// development signing key committed to the repo (local compose). Only the public-key hash lives here, so no extra copy of the private
 // key is committed. Matching by fingerprint (not only kid) also catches the dev
 // key re-labelled under another kid.
 const devKeyFingerprint = "dfc8b00fc06a698bf1236d331e87ed80143197ebfcaff4f88213d9f8399f18f3"
@@ -45,7 +44,7 @@ func requireNonDevSigningKey(rt sdkconfig.Runtime, kid string, pub *rsa.PublicKe
 		return nil
 	}
 	if strings.EqualFold(strings.TrimSpace(kid), DevJWTKID) {
-		return fmt.Errorf("refusing to start: JWT_KID=%q is the committed development key id in a strict ENV (ENV=%q); provision a real signing key and kid (Vault svc/shared/jwt)", kid, rt.Env)
+		return fmt.Errorf("refusing to start: JWT_KID=%q is the committed development key id in a strict ENV (ENV=%q); provision a real signing key and kid (Secret identity-env)", kid, rt.Env)
 	}
 	if pub == nil {
 		return nil
@@ -55,7 +54,7 @@ func requireNonDevSigningKey(rt sdkconfig.Runtime, kid string, pub *rsa.PublicKe
 		return err
 	}
 	if fp == devKeyFingerprint {
-		return fmt.Errorf("refusing to start: JWT_PRIVATE_KEY is the development signing key committed to the repository, which is not allowed in a strict ENV (ENV=%q); provision a real signing key (Vault svc/shared/jwt)", rt.Env)
+		return fmt.Errorf("refusing to start: JWT_PRIVATE_KEY is the development signing key committed to the repository, which is not allowed in a strict ENV (ENV=%q); provision a real signing key (Secret identity-env)", rt.Env)
 	}
 	return nil
 }

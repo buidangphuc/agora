@@ -4,12 +4,12 @@ features:
   automated: 346
   automated_or_planned: 346
   manual: 0
-  not-testable: 8571
+  not-testable: 8556
 compose_services: 47
 codegen_files: 3
 routed_files:
-  auth: 618
+  auth: 620
   payment: 195
-  pii: 275
+  pii: 277
   proto: 112
-  release: 4
+  release: 10

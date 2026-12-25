@@ -1,6 +1,6 @@
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, of_kind, yq_json
+from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, of_kind
 
 MANIFESTS = "platform/finetune"
 
@@ -32,11 +32,6 @@ class FinetuneManifests(unittest.TestCase):
         (container,) = self.pod["containers"]
         self.assertIn({"configMapRef": {"name": config["metadata"]["name"]}}, container["envFrom"])
         self.assertEqual(config["data"]["MLFLOW_TRACKING_URI"], "http://mlflow:5050")
-
-    def test_argo_application_deploys_the_manifests(self):
-        app = yq_json((ROOT / "apps/finetune.yaml").read_text())
-        self.assertEqual(app["kind"], "Application")
-        self.assertEqual(app["spec"]["source"]["path"], MANIFESTS)
 
     def test_job_lands_on_a_gpu_node(self):
         self.assertEqual(self.pod["nodeSelector"], {"node-pool": "gpu"})

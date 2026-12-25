@@ -1,5 +1,6 @@
 import unittest
 
+from test_cluster_run_manifests import platform_docs
 from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, of_kind
 
 
@@ -32,6 +33,12 @@ class ForecastManifests(unittest.TestCase):
                 target = labels.get("app") or labels.get("k8s-app")
                 egress |= {(target, p["port"]) for p in rule["ports"]}
         self.assertEqual(egress, {("kube-dns", 53), ("valkey", 6379)})
+
+    def test_analytics_reads_the_store_the_forecast_job_writes(self):
+        config = next(d for d in platform_docs("ConfigMap") if d["metadata"]["name"] == "forecast-config")
+        analytics = next(d for d in platform_docs("Deployment") if d["metadata"]["name"] == "analytics")
+        env = {e["name"]: e.get("value") for e in analytics["spec"]["template"]["spec"]["containers"][0]["env"]}
+        self.assertEqual(env.get("FORECAST_REDIS_URL"), config["data"]["REDIS_URL"])
 
 
 if __name__ == "__main__":

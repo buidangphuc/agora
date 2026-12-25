@@ -1,13 +1,24 @@
 """Code, compose and the cluster values agree on the settings and topics of every chart service.
 
-A key reaches a cluster pod from services/<svc>.yaml, from global.env of envs/local.yaml, from the Vault bag
-of the service or from an ENV of its image. local-only-keys.yaml lists the compose keys that stay out.
+A key reaches a cluster pod from services/<svc>.yaml, from global.env of the environment file, from the Secret
+of the service (secrets.keys) or from an ENV of its image. local-only-keys.yaml lists the compose keys that stay out.
 Run: python -m pytest infra/gitops/tests/test_config_agreement.py -q   (from the repo root)
 """
 import re
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import GO_SERVICES, ROOT, SERVICES, WORKSPACE, baseline, unit_dir, yq_docs, yq_json
+from test_deploy_go_sdk_v1_manifests import (
+    APPSETS,
+    GO_SERVICES,
+    ROOT,
+    SERVICES,
+    WORKSPACE,
+    baseline,
+    shared_values,
+    unit_dir,
+    yq_docs,
+    yq_json,
+)
 
 COMPOSE_FILES = ("infra/compose/services.yaml", "compose.yaml")
 TOPICS = WORKSPACE / "infra/compose/topics.txt"
@@ -16,7 +27,7 @@ SDK_CONFIG = WORKSPACE / "packages/go/pkg/config/groups.go"
 STRUCT = re.compile(r"(?ms)^type (\w+) struct \{\n(.*?)^\}")
 FIELD = re.compile(r'`env:"([A-Z0-9_]+)([^"]*)"(?:\s+default:"([^"]*)")?')
 KEPT_DEFAULTS = re.compile(r"^(UPSTREAM_\w+_ADDR|PROMETHEUS_URL|JAEGER_\w+_URL)$")
-SECRET_KEYS = {"DATABASE_URL", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID", "REFRESH_TOKEN_HMAC_SECRET",
+SECRET_KEYS = {"DATABASE_URL", "ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID", "REFRESH_TOKEN_HMAC_SECRET",
                "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "AUTH_API_KEYS"}
 
 
@@ -80,26 +91,9 @@ def compose_env(svc):
     return {k: re.sub(r"^\$\{\w+:-(.*)\}$", r"\1", v) for k, v in raw_compose_env(svc).items()}
 
 
-def vault_keys(svc):
-    values = baseline(svc)
-    if not (values.get("secrets") or {}).get("enabled"):
-        return set()
-    docs = yq_docs((ROOT / "platform/vault-config/vault-config.yaml").read_text())
-    data = next(d["data"] for d in docs if "SERVICES" in (d.get("data") or {}))
-    if svc not in data["SERVICES"].split():
-        return set()
-    script = data["config.sh"]
-    own = re.search(rf'vault kv put "svc/{svc}/config"(.*?)>/dev/null', script, re.S)
-    bag = own[1] if own else re.search(r'vault kv put "svc/\$\{svc\}/config"(.*?)>/dev/null', script, re.S)[1]
-    keys = set()
-    for variable, key in re.findall(r"\$\{(\w+):\+([A-Z0-9_]+)=", bag):
-        owner = re.search(rf'if \[ "\$svc" = "([\w-]+)" \]; then\n\s*{variable}=', script)
-        if owner and owner[1] == svc:
-            keys.add(key)
-    keys |= set(re.findall(r"(?:^|\s)([A-Z][A-Z0-9_]+)=", re.sub(r"\$\{\w+:\+[^}]*\}", "", bag)))
-    if values["secrets"].get("jwtShared"):
-        keys |= {"JWT_PRIVATE_KEY", "JWT_KID"}
-    return keys
+def secret_keys(svc):
+    secrets = baseline(svc).get("secrets") or {}
+    return set(secrets.get("keys") or []) if secrets.get("enabled") else set()
 
 
 def image_env(svc):
@@ -109,7 +103,7 @@ def image_env(svc):
 
 
 def global_env():
-    return yq_json((ROOT / "envs/local.yaml").read_text())["global"]["env"]
+    return set.intersection(*(set(shared_values(env)["global"]["env"]) for env in APPSETS))
 
 
 def local_only():
@@ -118,7 +112,7 @@ def local_only():
 
 
 def cluster_keys(svc):
-    return set(baseline(svc).get("env") or {}) | set(global_env()) | vault_keys(svc) | image_env(svc)
+    return set(baseline(svc).get("env") or {}) | global_env() | secret_keys(svc) | image_env(svc)
 
 
 class Settings(unittest.TestCase):
@@ -129,8 +123,8 @@ class Settings(unittest.TestCase):
         self.assertLessEqual({"STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "DATABASE_URL"},
                              required_keys("verification"))
         self.assertIn("UPSTREAM_VERIFICATION_ADDR", required_keys("payment"))
-        self.assertIn("STORAGE_SECRET_KEY", vault_keys("verification"))
-        self.assertNotIn("STORAGE_SECRET_KEY", vault_keys("payment"))
+        self.assertIn("STORAGE_SECRET_KEY", secret_keys("verification"))
+        self.assertNotIn("STORAGE_SECRET_KEY", secret_keys("payment"))
 
     def test_every_required_and_compose_key_reaches_the_cluster_or_is_local_only(self):
         excused = local_only()
@@ -165,9 +159,13 @@ class Settings(unittest.TestCase):
                             if defaults.get(k) == v and not k.startswith("UPSTREAM_") and not KEPT_DEFAULTS.match(k)]
                 self.assertEqual(repeated, [])
 
-    def test_secrets_come_from_vault_not_from_values(self):
+    def test_secrets_are_named_not_set_in_values(self):
         for svc in SERVICES:
             with self.subTest(svc=svc):
+                self.assertLessEqual(secret_keys(svc), SECRET_KEYS)
+                if svc in GO_SERVICES:
+                    migrates = {"DATABASE_URL"} if (baseline(svc).get("migrate") or {}).get("enabled") else set()
+                    self.assertLessEqual(secret_keys(svc), set(go_settings(svc)) | migrates)
                 self.assertEqual(sorted(SECRET_KEYS & set(baseline(svc).get("env") or {})), [])
 
 

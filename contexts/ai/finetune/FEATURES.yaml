@@ -724,7 +724,6 @@ features:
     unit:
       - "infra/gitops/tests/test_finetune_manifests.py::test_cronjob_is_weekly_non_overlapping_and_bounded"
       - "infra/gitops/tests/test_finetune_manifests.py::test_job_reads_the_tracking_server_from_its_config_map"
-      - "infra/gitops/tests/test_finetune_manifests.py::test_argo_application_deploys_the_manifests"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: finetune.cronjob.the-schedule-is-suspended
   title: The schedule is suspended

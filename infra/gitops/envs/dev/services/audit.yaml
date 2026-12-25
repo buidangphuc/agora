@@ -1,2 +1,2 @@
 secrets:
-  existingSecret: audit-dev
+  enabled: true

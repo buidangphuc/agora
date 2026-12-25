@@ -1,5 +1,5 @@
 # Shared Postgres (1 instance) — logical isolation: each service its own database +
-# role. Names match what Vault hands out in DATABASE_URL (<svc_underscored>_db /
+# role. Names match DATABASE_URL in the Secret of the service (<svc_underscored>_db /
 # _svc / _pass). Local: emptyDir (ephemeral, re-inits each start).
 apiVersion: v1
 kind: ConfigMap

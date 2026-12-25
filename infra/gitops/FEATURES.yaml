@@ -363,12 +363,12 @@ features:
       data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the featurestore and recsys CronJobs are rendered"
-      - "Then the featurestore schedule fires earlier in the day than recsys and an Application syncs platform/featurestore"
+      - "Then the featurestore schedule fires earlier in the day than recsys"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_featurestore_manifests.py::test_featurestore_is_scheduled_before_recsys_and_synced_by_an_application"
+        - "infra/gitops/tests/test_featurestore_manifests.py::test_featurestore_is_scheduled_before_recsys"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-dataset-volume-shared
     title: "The dataset volume is shared"
@@ -617,43 +617,24 @@ features:
       unit:
         - "infra/gitops/tests/test_recs_manifests.py::test_recsys_and_nearline_reach_only_dns_and_their_stores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.roc-images-pushed
-    title: "The recommendation images are on the push list"
-    persona: admin
-    priority: P1
-    summary: "The recommendation images are on the push list"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static parse of gitops raw manifests and helm template of chart."
-    acceptance:
-      - "When the image script and the local values are read"
-      - "Then the push list names featurestore and recsys, the local values carry both image keys, and every localhost:5001 image the recsys and featurestore manifests use is on the push list"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_recs_manifests.py::test_recommendation_images_are_on_the_push_list"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-argocd-registered
-    title: "Qdrant and nearline are synced by an Application"
+    title: "Nothing deploys recsys, and a preview can ask for Qdrant"
     persona: admin
     priority: P1
-    summary: "Qdrant and nearline are synced by an Application"
+    summary: "Nothing deploys recsys, and a preview can ask for Qdrant"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
-      - "When the manifest paths and the Applications are read"
-      - "Then an Application syncs the directory holding the Qdrant manifest and one syncs the directory holding the nearline manifest"
+      - "When the stores a preview can ask for and the paths of the ApplicationSets are read"
+      - "Then Qdrant is one of the stores, and no folder of machine learning is"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_recs_manifests.py::test_qdrant_and_nearline_are_synced_by_an_application"
+        - "infra/gitops/tests/test_service_layout.py::test_nothing_deploys_the_ml_data_and_monitoring_folders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-no-hardcoded-tag
     title: "No recsys manifest hardcodes a local tag"
@@ -673,44 +654,6 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_raw_apps_take_every_local_image_tag_from_their_kustomization"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.lcw-kustomize-follows-values
-    title: "Kustomize tags follow the local values"
-    persona: admin
-    priority: P1
-    summary: "Kustomize tags follow the local values"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
-    acceptance:
-      - "When the local values and the kustomizations of the raw-manifest apps are read"
-      - "Then each kustomization image tag equals the images value of its image key, and their Applications set no directory"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_kustomization_tags_equal_the_local_values"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.lcw-push-list-matches-compose
-    title: "The push list names real compose images"
-    persona: admin
-    priority: P1
-    summary: "The push list names real compose images"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
-    acceptance:
-      - "When the image script, the compose files and the local values are read"
-      - "Then every source image of the push list is an image of the compose files, every values image key is on the list, and every repo a gitops manifest pulls from localhost:5001 is on the list"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_push_list_names_compose_images_and_covers_every_pulled_repo"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-gitops-push-local-only
     title: "gitops-push does not target origin"
@@ -1123,7 +1066,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When each service with settings for `dev` is rendered"
-      - "Then its containers run the tag of the release, every object is in `agora-dev`, no address names another environment, and it needs no Vault"
+      - "Then its containers run the tag of the release, every object is in `agora-dev`, and no address names another environment"
     tags: [ops]
     status: not-testable
     tests:
@@ -1812,26 +1755,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_modelserve_runs_only_pushed_local_images"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.moc-one-owner-per-path
-    title: "No two Applications sync the same path"
-    persona: admin
-    priority: P1
-    summary: "No two Applications sync the same path"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static parse of gitops manifests."
-    acceptance:
-      - "When the gitops manifests are read"
-      - "Then every Application under apps has a distinct source path, and modelserve syncs platform/modelserve"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_no_two_applications_sync_the_same_path"
+        - "infra/gitops/tests/test_local_image_wiring.py::test_modelserve_runs_only_images_that_compose_builds"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.mci-third-party-images-pinned
     title: "No third-party image floats on latest"
@@ -1981,26 +1905,6 @@ features:
       unit:
         - "infra/gitops/tests/test_chart_render.py::test_http_service_ignores_the_liveness_service_value"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.go-sdk-the-canary-rollout-renders-the-same-liveness-probe
-    title: "The canary Rollout renders the same liveness probe"
-    persona: admin
-    priority: P1
-    summary: "The canary Rollout renders the same liveness probe"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static `helm template` render of infra/gitops/chart."
-    acceptance:
-      - "When `chart` is rendered for verification with `--set rollout.enabled=true --set probes.livenessService=liveness`"
-      - "Then the Rollout container `livenessProbe` carries `service: liveness`"
-    tags: [ops, go-sdk]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_chart_render.py::test_canary_rollout_carries_the_liveness_service"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.dgsv1-grpc-service-renders-all-three-probes
     title: "gRPC service renders all three probes"
     persona: admin
@@ -2328,7 +2232,7 @@ features:
       - "The secret exists before the migrate Job runs (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
 
   - id: gitops.dgsv1-a-failing-migrate-job-is-bounded-and-fails-the-sync
     title: "A failing migrate Job is bounded and fails the sync"
@@ -2589,21 +2493,6 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_literal_secret_in_committed_values`. Not producible end to end."
 
-  - id: gitops.dgsv1-the-vault-seed-covers-the-new-key-and-the-analytics-service
-    title: "The Vault seed covers the new key and the analytics service"
-    persona: admin
-    priority: P2
-    summary: "The Vault seed covers the new key and the analytics service"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "The Vault seed covers the new key and the analytics service (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_vault_seed_has_log_key_secret`. Not producible end to end."
-
   - id: gitops.dgsv1-the-strategy-value-renders-a-recreate-deployment
     title: "The strategy value renders a Recreate Deployment"
     persona: admin
@@ -2754,8 +2643,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the files of `services/`, the ApplicationSets and the Applications of `apps` are read"
-      - "Then every file except the two excluded frontends yields an Application named after the service, and no `Application` renders `chart`"
+      - "When the files of `services/` and `envs/dev/services/` are read, and each service is rendered with the value files of its ApplicationSets"
+      - "Then every file holds the name of its service and renders one `Deployment` for a preview, and every service of `dev` has a file in `services/`"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2774,8 +2663,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the Helm sources of the local, staging and e2e preview ApplicationSets are read"
-      - "Then none has `values`, `valuesObject` or `parameters`, each lists `services/<svc>.yaml`, and every listed file that is not written per preview exists"
+      - "When the Helm sources of the `dev` and preview ApplicationSets are read"
+      - "Then none has `values` or `valuesObject`, the only parameters are the image tag and `migrate.tag` in `dev`, and every listed file that is not written per preview exists"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2795,7 +2684,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the Go units of `units.yaml` are compared with `services/`"
-      - "Then each one has a file and is served by the ApplicationSet, except analytics (raw manifests) and eval (not in the cluster)"
+      - "Then each one has a file, except analytics (raw manifests) and eval (not in the cluster)"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2814,8 +2703,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `chart` is rendered for every deployed service with the value files of its ApplicationSet"
-      - "Then the image of the container and of the migrate Job is the registry and tag of the environment file, and both have every key of its `global.env`"
+      - "When `chart` is rendered for every service of `dev` and of the previews with the value files of its ApplicationSet and an image tag"
+      - "Then the image of the container and of the migrate Job has the registry of the environment file and that tag, and both have every key of its `global.env`"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2854,8 +2743,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `chart` is rendered for each Go service locally, and for gateway with the staging value files"
-      - "Then the container and the migrate Job have `ENV` \"local\" and \"staging\" respectively"
+      - "When `chart` is rendered for each Go service with the value files of the previews and, where it is deployed there, of `dev`"
+      - "Then the container and the migrate Job have the `ENV` of the environment file"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2956,12 +2845,12 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the `env` of each service file is read"
-      - "Then none sets a database URL, a signing or HMAC key, an API key or an object storage credential"
+      - "Then none sets a database URL, a signing or HMAC key, an API key or an object storage credential, and `secrets.keys` holds names only"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_config_agreement.py::test_secrets_come_from_vault_not_from_values"
+        - "infra/gitops/tests/test_config_agreement.py::test_secrets_are_named_not_set_in_values"
     notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-compose-and-the-cluster-create-the-same-topics
@@ -3042,46 +2931,6 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_audit_wiring_manifests.py::test_the_environment_switch_turns_the_policies_on_and_off"
-    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
-
-  - id: gitops.cdc-only-the-staging-gateway-is-a-rollout
-    title: "Only the staging gateway is a Rollout"
-    persona: admin
-    priority: P1
-    summary: "Only the staging gateway is a Rollout"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When every deployed service is rendered locally, and gateway and buyer with the staging value files"
-      - "Then gateway in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_service_layout.py::test_only_the_staging_gateway_is_a_rollout"
-    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
-
-  - id: gitops.cdc-the-rollouts-controller-is-declared-before-the-services
-    title: "The Rollouts controller is declared before the services"
-    persona: admin
-    priority: P1
-    summary: "The Rollouts controller is declared before the services"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When `apps/argo-rollouts.yaml` and the two ApplicationSets are read"
-      - "Then the controller Application installs the CRDs and its sync wave is lower than the wave in the metadata of each ApplicationSet"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_service_layout.py::test_the_rollouts_controller_is_declared_before_the_services"
     notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-no-values-file-carries-a-removed-key
@@ -3185,46 +3034,6 @@ features:
         - "contexts/ai/ai/tests/unit/core/test_flag_trim.py::test_docs_are_off_in_production_by_default"
         - "contexts/ai/ai/tests/unit/core/test_flag_trim.py::test_docs_are_on_locally_by_default"
     notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
-
-  - id: gitops.cdc-cookie-secure-staging-sets-it
-    title: "Cookie secure: staging sets it"
-    persona: admin
-    priority: P1
-    summary: "Cookie secure: staging sets it"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When `buyer` is rendered with the staging value files"
-      - "Then the container env SHALL contain `COOKIE_SECURE: \"true\"` and every key of `services/buyer.yaml`, and a missing key SHALL fail the manifest test"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_scenario_cookie_secure_staging_sets_it_and_keeps_the_base_env"
-    notes: "VERIFIED BY the tests above (frontend-cookie-secure, consolidate-deploy-config); no e2e scenario."
-
-  - id: gitops.cdc-the-image-script-plans-exactly-the-list-of-the-values-file
-    title: "The image script plans exactly the list of the values file"
-    persona: admin
-    priority: P1
-    summary: "The image script plans exactly the list of the values file"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When `images.sh push` and `images.sh release` run with `DRY_RUN=1`, and `release` runs with `RELEASE_ENV=prod`"
-      - "Then the first plans every entry of the list, the second only the images of `envs/staging/values.yaml`, and the third is rejected with exit code 2"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_image_script_plans_exactly_the_list_of_the_values_file"
-    notes: "VERIFIED BY the tests above (local-cluster-image-wiring, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.olc-a-plain-up-needs-no-profile-service
     title: "A plain up needs no profile service"
@@ -3365,46 +3174,6 @@ features:
         - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_indexer_is_probed_over_grpc"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
 
-  - id: gitops.cluster-run-the-image-push-changes-only-tags
-    title: "The image push changes only tags"
-    persona: admin
-    priority: P1
-    summary: "The image push changes only tags"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When `images.sh push` runs on a copy of the manifests"
-      - "Then only `images[].newTag` of a kustomization that lists the image changes"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_image_push_changes_only_tags"
-    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
-
-  - id: gitops.cluster-run-an-application-that-needs-an-operator-retries
-    title: "An application that needs an operator retries until it is up"
-    persona: admin
-    priority: P1
-    summary: "An application that needs an operator retries until it is up"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When the Applications that hold operator resources are read"
-      - "Then each has a retry limit of 30, a backoff of at most one minute, and takes the newest revision on each retry"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_an_application_that_needs_an_operator_retries_until_the_operator_is_up"
-    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
-
   - id: gitops.cluster-run-the-log-format-variable-exists-without-any-ingress
     title: "nginx loads the hand-off log format without any ingress"
     persona: admin
@@ -3436,7 +3205,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the buyer and seller ingresses are rendered for local and staging"
+      - "When the buyer and seller ingresses are rendered with the values of `dev`"
       - "Then no snippet has a braced capture"
     tags: [ops, unit]
     status: not-testable
@@ -3445,63 +3214,23 @@ features:
         - "infra/gitops/tests/test_handoff_log_redaction_manifests.py::test_captures_use_the_syntax_nginx_knows"
     notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
 
-  - id: gitops.cluster-run-the-seed-writes-every-key-the-relay-asks-for
-    title: "The Vault seed writes every key the GA4 relay asks for"
-    persona: admin
-    priority: P1
-    summary: "The Vault seed writes every key the GA4 relay asks for"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When the seed script runs against an empty store"
-      - "Then every property of the ExternalSecret exists and the GA4 keys are empty"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_the_seed_writes_every_key_the_externalsecret_asks_for"
-    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
-
-  - id: gitops.cluster-run-a-key-set-by-an-operator-survives-the-next-seed
-    title: "A GA4 key set by an operator survives the next seed"
-    persona: admin
-    priority: P1
-    summary: "A GA4 key set by an operator survives the next seed"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When the seed script runs with both GA4 keys already stored"
-      - "Then it writes the stored values again"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_a_key_set_by_an_operator_survives_the_next_seed"
-    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
-
   - id: gitops.relay-tombstone-secret
-    title: "AUE-51 The relay gets its tombstone secret from Vault"
+    title: "AUE-51 The relay reads its tombstone secret from a Secret"
     persona: admin
     priority: P1
-    summary: "AUE-51 The relay gets its tombstone secret from Vault"
+    summary: "AUE-51 The relay reads its tombstone secret from a Secret"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
     acceptance:
-      - "When the relay manifest is read and the Vault seed runs on an empty store and on one with a stored secret"
-      - "Then the pod reads the secret, the first run writes a random value and the second keeps the stored one"
+      - "When the relay manifest is read"
+      - "Then the pod reads `ERASURE_TOMBSTONE_SECRET` from its Secret, and the manifest holds no value"
     tags: [ops, privacy, unit]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_the_tombstone_secret_is_random_and_survives_the_next_seed"
+        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_every_key_the_pod_reads_from_the_secret_is_declared_by_the_externalsecret"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.cluster-run-an-application-source-has-no-empty-option
@@ -3515,7 +3244,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the Applications are read"
+      - "When the sources of the Applications and ApplicationSets are read"
       - "Then no source holds an empty option that ArgoCD would drop"
     tags: [ops, unit]
     status: not-testable
@@ -3584,86 +3313,6 @@ features:
         - "infra/gitops/tests/test_cluster_run_manifests.py::test_a_claim_only_a_scheduled_job_binds_does_not_hold_the_application_health"
     notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
 
-  - id: gitops.cluster-smoke-forwards-its-stores
-    title: "The smoke run forwards its stores and closes them"
-    persona: admin
-    priority: P1
-    summary: "The smoke run forwards its stores and closes them"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static or scripted check, no cluster."
-    acceptance:
-      - "When the smoke script runs for local, then for staging"
-      - "Then the suite gets the https address of the buyer app and the forwarded qdrant and valkey, the gateway of that environment is on port 8080, the browser pauses 500 ms between actions, and no forward is left"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_cluster_smoke.py::test_the_stores_and_the_gateway_are_forwarded_for_the_run_only"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cluster-smoke-refuses-another-cluster
-    title: "The smoke run refuses another cluster"
-    persona: admin
-    priority: P1
-    summary: "The smoke run refuses another cluster"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static or scripted check, no cluster."
-    acceptance:
-      - "When the context kind-marketplace is missing, or its API server is not on this machine"
-      - "Then the script exits non-zero, opens no forward and starts no scenario"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_cluster_smoke.py::test_another_cluster_is_refused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cluster-smoke-refuses-a-busy-tracking-port
-    title: "The smoke run refuses a busy tracking port"
-    persona: admin
-    priority: P1
-    summary: "The smoke run refuses a busy tracking port"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static or scripted check, no cluster."
-    acceptance:
-      - "When something already listens on localhost:8080"
-      - "Then the script exits non-zero, names the port and starts no scenario"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_cluster_smoke.py::test_a_busy_browser_port_is_refused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cluster-smoke-fails-on-a-red-scenario
-    title: "A red smoke scenario fails the smoke run"
-    persona: admin
-    priority: P1
-    summary: "A red smoke scenario fails the smoke run"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static or scripted check, no cluster."
-    acceptance:
-      - "When a scenario of the suite fails"
-      - "Then the script exits non-zero and no forward is left"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_cluster_smoke.py::test_a_red_suite_fails_the_target_and_closes_the_forwards"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cluster-forecast-store-is-the-one-of-the-job
     title: "The cluster forecast store of the reader is the one of the job"
     persona: admin
@@ -3681,5 +3330,105 @@ features:
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_cluster_smoke.py::test_analytics_reads_the_store_the_forecast_job_writes"
+        - "infra/gitops/tests/test_forecast_manifests.py::test_analytics_reads_the_store_the_forecast_job_writes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.one-secret-per-service
+    title: "The pod and the migrate Job read one Secret"
+    persona: admin
+    priority: P1
+    summary: "The pod and the migrate Job read one Secret"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When every service with `secrets.enabled` is rendered with secrets on"
+      - "Then the container and the migrate Job read the Secret `<name>-env`, and no ServiceAccount, Secret or resource of a secret operator is rendered"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_pod_and_the_migrate_job_read_one_secret"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.dev-secrets-generated-once
+    title: "The secrets of dev are generated once"
+    persona: admin
+    priority: P1
+    summary: "The secrets of dev are generated once"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the secrets script runs on a cluster without Secrets, and again when they exist"
+      - "Then the first run creates exactly the Secrets that the services of `dev` read, each with the keys that `secrets.keys` names, the second creates none, and no value is printed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_the_secrets_of_dev_are_generated_once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.kept-manifests-not-deployed
+    title: "Nothing deploys the kept folders"
+    persona: admin
+    priority: P1
+    summary: "Nothing deploys the kept folders"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the stores of `dev` and of the previews, the paths of the ApplicationSets and the README are read"
+      - "Then none of the nine machine learning, data and monitoring folders is deployed, and the README names all nine"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_service_layout.py::test_nothing_deploys_the_ml_data_and_monitoring_folders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.flipt-in-a-preview
+    title: "ArgoCD reconciles Flipt as shared infra"
+    persona: admin
+    priority: P1
+    summary: "ArgoCD reconciles Flipt as shared infra"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the manifest of Flipt is read"
+      - "Then it has a Deployment and a Service `flipt` with the gRPC and the HTTP port, and names no namespace"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_flipt_serves_both_ports_in_any_namespace_and_keeps_its_flags"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.flipt-keeps-its-flags
+    title: "The deployed flag store is persistent"
+    persona: admin
+    priority: P1
+    summary: "The deployed flag store is persistent"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no cluster."
+    acceptance:
+      - "When the manifest of Flipt is read"
+      - "Then the flag store is on a volume claim"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_flipt_serves_both_ports_in_any_namespace_and_keeps_its_flags"
     notes: "VERIFIED BY the tests above; no e2e scenario."

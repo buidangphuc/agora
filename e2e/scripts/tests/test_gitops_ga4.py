@@ -68,14 +68,7 @@ def test_job_noop_when_unconfigured__ga4_settings_declared_on_consumer_deploymen
     assert "MOCK_DATA" not in env, "a deployed consumer never sets MOCK_DATA"
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "envs/local.yaml",
-        "envs/e2e.yaml",
-        "envs/staging/values.yaml",
-    ],
-)
+@pytest.mark.parametrize("path", ["envs/dev/values.yaml", "envs/e2e.yaml"])
 def test_job_noop_when_unconfigured__local_and_staging_never_set_dataset(path):
     text = (GITOPS / path).read_text()
     for line in text.splitlines():

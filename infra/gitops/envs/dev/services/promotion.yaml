@@ -1,2 +1,2 @@
 secrets:
-  existingSecret: promotion-dev
+  enabled: true

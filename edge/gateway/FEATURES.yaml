@@ -3686,17 +3686,17 @@ features:
     notes: "VERIFIED BY a repo lint test over edge/gateway/README.md. Not producible end to end through the stack (unit or lint level)."
 
   - id: gateway.fp-12c
-    title: "GW-FP-12c gitops injects the key from Vault with no literal"
+    title: "GW-FP-12c gitops names the key with no literal"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change gateway-principal-log-fingerprint."
     entry_route: /
     services: [gateway]
     acceptance:
-      - "GW-FP-12c gitops injects the key from Vault with no literal"
+      - "GW-FP-12c gitops names the key with no literal"
     tags: [security, gateway, unit]
     status: not-testable
-    notes: "VERIFIED BY a gitops lint over vault-config, envs and argocd app. Not producible end to end through the stack (unit or lint level)."
+    notes: "VERIFIED BY a gitops lint over the settings of the gateway and the environment files. Not producible end to end through the stack (unit or lint level)."
 
   - id: gateway.fp-13a
     title: "GW-FP-13a lint rejects the raw key"

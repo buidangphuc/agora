@@ -4,7 +4,6 @@ secrets:
   - id: private-key
     paths:
       - infra/compose/services.yaml
-      - infra/gitops/platform/vault-config/vault-config.yaml
     statement: >-
       Dev-only RS256 signing key for the local stack. identity refuses it in strict
       environments by fingerprint (internal/config/signingkey.go); e2e mints tokens with it.

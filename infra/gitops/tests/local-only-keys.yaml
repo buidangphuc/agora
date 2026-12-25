@@ -8,7 +8,7 @@ ai:
 gateway:
   origins of the compose ports: [CORS_ORIGINS]
   raised for local e2e: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]
-  set by the staging overlay only:
+  no environment runs a telemetry collector:
     - OTEL_ENABLED
     - OTEL_EXPORTER_OTLP_ENDPOINT
     - OTEL_SERVICE_NAME

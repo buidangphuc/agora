@@ -3,6 +3,8 @@
 Status: part A and B1 approved by the owner on 2026-12-24. Base: `origin/main` e4892c187, checked again on 823873e6a (waves 2 and 3). A1 is merged (PR 163).
 **Purpose** (owner, 2026-12-24): try out GitOps on the laptop. A real cloud will be set up differently, so each package takes the simplest form that shows the flow.
 **The approval covers part A and B1** (the platform), with Gitea Actions in place of GitHub Actions and kind as the cluster. The rest of B, C and D is the direction; each gets its own plan after A5.
+**Owner decisions of 2026-12-25:** the old `marketplace` stack goes before A3, with Vault and External Secrets, so each environment has its own generated Kubernetes
+Secrets; compose keeps fixed local passwords but gets the three database roles; A4b in its small form (section 3); the ML, data and monitoring manifests stay, marked as deployed by nothing.
 Counts come from a static survey of that commit; nothing was run on a cluster. Section 10 lists what is still unproven.
 
 ## 1. Goal
@@ -158,6 +160,10 @@ decides per change:
 - A rollback runs the same check and names the contexts that must go back too.
 - `units.yaml` gains the proto packages of each unit and the topics it produces and consumes, so events are checked by the same rule.
 
+**The small form (owner, 2026-12-25).** A promotion is refused when a called context has different contracts there, and the context is named; the owner may pass
+the group together. A failed migration stops and names the database and the version, and the owner decides: `repairTo` below is not built. The finer rules of this
+section stay as the direction.
+
 **Database.** Decided by the owner on 2026-12-24: migrations leave the service. The fear is SQL reaching the schema through the service, and
 today it can: the service logs in as the owner of its database, so injected SQL can run `DROP TABLE` wherever the migration files are kept.
 
@@ -166,11 +172,11 @@ today it can: the service logs in as the owner of its database, so injected SQL 
 | Files | `contexts/<context>/<unit>`: no SQL files, no migrate command | `contexts/<context>/migrations/<unit>/*.sql` |
 | Image | `agora-<unit>` | `agora-<context>-migrations`: a small runner and the SQL, not root |
 | Database role | `<unit>_app`: reads and writes rows, uses sequences, owns nothing | `<unit>_migrator`: acts as `<unit>_owner`, which cannot log in and owns the database and its objects |
-| Credential | Its own Vault path | A path outside the prefix the service can read, with its own ServiceAccount; only the Job mounts it |
+| Credential | Secret `<unit>-env` | Secret `<unit>-migrate`, with its own ServiceAccount; only the Job mounts it |
 
 - ArgoCD still runs the Job before it replaces pods. Each database has its own Job and credential, also when one context has two.
 - The service role cannot write the version table, so it cannot make a migration skip or run twice.
-- All database passwords are generated, the superuser included. With today's `postgres/postgres` and `<unit>_pass` the split would be nominal.
+- On a cluster all database passwords are generated, the superuser included. With today's `postgres/postgres` and `<unit>_pass` the split would be nominal.
 - Roles and extensions that need more rights are created by the bootstrap of Postgres. `eval` creates roles inside its migration today and must be changed.
 
 What this does not stop: a hostile migration that was merged, and damage to rows the service may write. For the first, a check before a merge
@@ -215,15 +221,14 @@ only from `main`.
 | Deploy, set per context in `ci.yaml` | Default automatic after a merge; also by form | Default by form |
 | `ENV` | `local` | `staging`, strict configuration |
 | Payment | Mock, allowed only in the settings of `dev` | Cash on delivery only: the code refuses the mock in staging until package K2 |
-| Secrets | Vault path and role of `dev`, generated database passwords, other development values, one seeded admin | Own path and role, generated values, own JWT key |
+| Secrets | Own Kubernetes Secrets with generated values, one seeded admin | Own Kubernetes Secrets, generated values, own JWT key |
 | Data | Can be reset | Volumes for Postgres, MinIO, OpenSearch, Redpanda |
 | Hosts, https only | `dev.localtest.me` with `api.`, `seller.` and `admin.` before it | the same under `staging.localtest.me` |
 
 - https is required: over http the browser has no `crypto.randomUUID` and an order cannot be placed.
-- **`dev` is its own small environment from A2 on** (namespace `agora-dev`). The `marketplace` stack stays as it is. A6 turns the files of `dev` into a template, and
+- **`dev` is its own small environment from A2 on** (namespace `agora-dev`). The old `marketplace` stack was removed on 2026-12-25. A6 turns the files of `dev` into a template, and
   `staging` is then a second copy.
-- Vault moves from dev mode in memory to one node on a volume that unseals itself after a restart. Its unseal key stays in the local cluster,
-  which is acceptable only on a laptop. Role and path get the environment in their name.
+- No Vault on the laptop. A script creates the Secrets of an environment once and never prints or commits a value.
 - **`staging` can be switched on and off through Git.** `envs/staging/state.yaml` says `running: true` or `false`; ArgoCD scales the environment, volumes stay. The
   script commits it and never scales by itself, because ArgoCD would undo that. If A2 shows that memory is short, a deploy to `staging` switches it on, and an
   e2e run switches it off first; the form has the same switch. Rules for A7: the file is the only switch; off means no running pods, while volumes, secrets and
@@ -320,10 +325,11 @@ Each is one OpenSpec change and one draft PR.
 | A1 | Base: Gitea 1.26+ outside kind, repositories `ci/agora` and `ci/gitops`, runner, poller, one writer; `cluster-down` keeps Gitea and the registry | M | A push starts a workflow; after cluster down and up the same releases become healthy without a build; publishing keeps release files; `preview up` still works |
 | A2 | `dev` as a small environment of its own (`agora-dev`, own stores, no Vault, no ML): release files with `configRevision`, `deploy.py` that pushes images and writes them; first contexts `audit`, `growth`, `identity`, `edge`. **Built 2026-12-24.** Web apps, https, mock payment and search follow with their contexts | M | A release restarts only its context; a changed setting on `main` changes nothing until a deploy; a broken image leaves the old pod serving and does not block the next release; a new cluster returns to the same versions |
 | A4 | `deploy.py` from a commit: test and build what changed, `pending` and `healthy`, restore after a failure, `--rollback`, own tag for the migration Job. **Built 2026-12-24.** Go services | L | A change in one service tests, builds and restarts only that one; a failing test stops the run; a version that never gets ready is replaced by the healthy one; a rollback across a migration keeps the newest schema, and the next release works |
-| A4b | What the full A4 also had, only if the owner wants it: compatibility check between contexts with sets, check for one-transaction migrations, `migrate.repairTo`, one smoke scenario per release | M | A caller before its provider is refused with the provider named; a failed migration is repaired by the next merge without SQL; a Job killed after its SQL gets no `repairTo` |
+| A4b | Small form: a promotion is refused when a called context has different contracts, or both go as one group; a failed migration stops and names database and version | S | A caller before its provider is refused with the provider named; the group goes together; a failed migration names its database and version |
 | A5 | Main CI, `ci.yaml` per context, the independence check, automatic `dev`, the forms `deploy` and `rollback`. **Built 2026-12-25** in the small form: contexts are released one by one, without "include required contexts" (A4b), and `ci.yaml` knows only `dev` and `deploy` until A6 and B1 | M | A merge appears in `dev`; a `ci.yaml` that uses another context is refused; a context set to `manual` waits for the form; a second merge during a deploy is not lost; a rollback during a long automatic run starts at once, and the automatic run is made up for; a broken build leaves the old version running and the run red |
+| A2b | Remove the old cluster stack: `marketplace` Applications, Vault, External Secrets, canary, backup job, edge-only staging. **Built 2026-12-25** | M | Every service renders as before apart from the Secret name; no live file names a deleted one |
 | A3 | Migrations leave the service (section 3): three roles per database, own image, Job, credential and ServiceAccount; generated passwords; SQL check; the same in compose. 13 units, 42 SQL files (count again before the start), about 84 test files that load them. Changes the specs `deploy-runtime` and `go-root-module`, amends ADR-0016 | L | As the service role, `DROP TABLE` and a write to the version table are refused in every database; all store tests pass as the service role; the service image holds no SQL; a service pod cannot read the migration credential; full e2e is green |
-| A6 | Environment as a template: own namespace and stores, no hard-coded `marketplace`, seller and admin apps; replaces the `marketplace` stack and the old edge-only staging | L | `dev` runs from the template; no rendered manifest names another namespace; the admin app accepts the seeded login |
+| A6 | Environment as a template: own namespace and stores, no hard-coded `marketplace`, seller and admin apps | L | `dev` runs from the template; no rendered manifest names another namespace; the admin app accepts the seeded login |
 | A7 | `staging` as the second copy: volumes, own secrets, `ENV=staging`, required-settings check, staging mode of `ai` | L | An order of `dev` is absent in `staging`; deleting the Postgres pod keeps data; `dev` cannot read a staging secret; a missing setting is named before anything is deployed; a commit to `state.yaml` switches it off and on and keeps its data; switching off during a `pending` release is refused |
 | A8 | Promotion to `staging`, by the form or `auto` | M | `ordering` moves alone; a caller before its provider is refused with the provider named; two contexts that need each other go together; the staging web pages call only staging hosts |
 | **B. Tests** | | | |
@@ -338,8 +344,11 @@ Each is one OpenSpec change and one draft PR.
 | **D. Work per context** | | | |
 | D1 | A worktree and environment for one context that borrows the rest from `dev` | M | `ordering` is edited and tried without building another context |
 
-**Order:** A1, A2, A4, A5, A3, A6, A7, A8. A3 waits until the loop works, because it is large and nothing in A4 or A5 needs it; it must be done before
+**Order:** A1, A2, A4, A5, A2b, A3, A6, A7, A4b, A8. A3 waits until the loop works, because it is large and nothing in A4 or A5 needs it; it must be done before
 `staging` exists, and before A6 so that the template is written once. B1 does not touch the deploy path; it waits only for the test rework (`test/types-*`), which moves scenarios to lower levels; B2 follows A8. The others come after that.
+
+**Open branches with migrations.** `feat/password-reset`, `feat/order-visibility`, `feat/seller-uploads`, `feat/leftover-erasure` and `perf/eval-next-task-200ms` add SQL
+at the old path. Whichever of them merges after A3 moves its files to `contexts/<context>/migrations/<unit>/`.
 
 **First useful point: A5.** Merged code deploys itself per context to `dev`. **Stop there with the owner:** look at the measured memory and settle the design of `staging` before A6.
 Until A3 is done, the service still owns its database in `dev`; there is no real data in it.

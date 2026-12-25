@@ -112,9 +112,9 @@ def test_the_cluster_address_of_gitea_stays():
     assert service["spec"]["externalName"] == gitea.CONTAINER
     assert [p["port"] for p in service["spec"]["ports"]] == [3000]
     sources = []
-    for path in [*(CLUSTER / "argocd").glob("*.yaml"), *(ROOT / "infra/gitops/apps").glob("*.yaml")]:
+    for path in [*(CLUSTER / "argocd").glob("*.yaml"), *(ROOT / "infra/gitops").glob("*/appset-*.yaml")]:
         sources += re.findall(r"repoURL: (http://\S+gitops\.git)", path.read_text())
-    assert sources and set(sources) == {"http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git"}
+    assert len(sources) > 5 and set(sources) == {"http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git"}
 
 
 def test_deleting_the_cluster_keeps_gitea_and_the_registry():

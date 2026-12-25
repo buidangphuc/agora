@@ -2,7 +2,7 @@
 
 Simulates the **deployment plane** (not AWS data services) so CI/CD is realistic and
 runnable locally. GitOps: git is the source of truth; **ArgoCD pulls** and converges
-the cluster. `images.sh` pushes the images and bumps the tags in `infra/gitops`.
+the cluster. `tools/devenv/deploy.py` pushes the images and writes the release files that ArgoCD reads.
 
 ## Map: local ↔ AWS
 | Role | AWS | Local |
@@ -18,17 +18,11 @@ the cluster. `images.sh` pushes the images and bumps the tags in `infra/gitops`.
 ## Bring it up
 ```bash
 make -C infra/cluster ci-up          # Gitea, its runner and the poller of GitHub main (see CI)
-make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
 make -C infra/cluster preview-cluster-up   # same plane, but only the e2e preview ApplicationSets (tools/devenv/agora_env.py preview up)
 make -C infra/cluster dev-cluster-up     # same plane, but only the environment `dev` (see Releases per context)
-make -C infra/cluster images         # retag local images (agora-<name>:local) -> registry with a sha-<12> tag, bump gitops tags
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
-make -C infra/cluster status         # argocd apps + pods
+make -C infra/cluster status         # argocd apps + pods of the environments and previews
 make -C infra/cluster argocd-ui      # ArgoCD UI (admin / printed password)
-make -C infra/cluster smoke          # e2e smoke against the cluster ingress (see Smoke)
-make -C infra/cluster release-tag    # retag with the commit sha + bump the tags of envs/staging/values.yaml or envs/local.yaml (TAG=<sha> RELEASE_ENV=staging|local DRY_RUN=1)
-make -C infra/cluster status-staging # staging overlay on kind (ns marketplace-staging)
-make -C infra/cluster smoke-staging  # wait for the staging overlay to be Healthy, then e2e smoke
 make -C infra/cluster cluster-down   # deletes the cluster; Gitea and the registry stay
 make -C infra/cluster ci-down        # stops Gitea, the runner and the poller; the data stays
 ```
@@ -36,17 +30,14 @@ make -C infra/cluster ci-down        # stops Gitea, the runner and the poller; t
 ## Layout
 ```
 kind/          kind cluster + registry + ingress + argocd bootstrap
-gitea/         the Service that leads the cluster to Gitea + app-of-apps bootstrap
-argocd/        root app-of-apps Applications (cluster, e2e previews)
-images/        images.sh: retag, push and tag bump; reads the image list from ../gitops/envs/local.yaml
-smoke.sh       the e2e smoke run of `smoke` and `smoke-staging`
-rollback.sh    one-line rollback of a service (docs/runbooks/rollback.md)
-../gitops/     desired state (chart/, services/, apps/, envs/, platform/, preview/)
+gitea/         the Service that leads the cluster to Gitea, and the script that applies a root Application
+argocd/        root Applications: `dev` and the e2e previews
+dev-secrets.sh the generated Secrets of `dev`
+../gitops/     desired state (chart/, services/, dev/, envs/, platform/, preview/)
 ```
 
-Vault is configured declaratively by the `vault-config` ArgoCD app
-(`infra/gitops/platform/vault-config`, a PostSync Job); there is no manual
-bootstrap script. To add a service, see `infra/gitops/README.md`.
+One kind cluster, still named `marketplace`, holds `dev` and the previews. `dev-cluster-up` and `preview-cluster-up` can both run on it. There is no Vault: Secrets are
+generated in the namespace that uses them. To add a service, see `infra/gitops/README.md`.
 
 ## CI
 Gitea runs outside the cluster, so its history survives `cluster-down` and it works while the cluster is off. `tools/devenv/gitea.py`
@@ -94,29 +85,15 @@ since the newest commit that was tried. If the cluster is off it does nothing; s
 
 ### Limits
 - Go services only so far. A Python service or a web app is refused.
-- To add a service: a file in `infra/gitops/envs/dev/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it names the Secret `<service>-dev`, then run `infra/cluster/dev-secrets.sh`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
+- To add a service: a file in `infra/gitops/envs/dev/services/`, and for a new context its `ci.yaml` and an entry in both forms; with a database, it sets `secrets.enabled: true`, then run `infra/cluster/dev-secrets.sh`, which creates the Secret `<service>-env`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
-- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the key of `identity`, so a new cluster makes old sessions invalid.
+- `dev-secrets.sh` creates the Secrets when the cluster is created and generates the random ones (the keys of `identity`, `LOG_KEY_FP_SECRET` of `identity` and `referral`, `ERASURE_TOMBSTONE_SECRET` of `promotion` and `referral`), so a new cluster makes old sessions invalid. It never changes a Secret that exists.
+- A cluster from before 2026-12-25 has Secrets named `<service>-dev`. Create it again, and release the contexts again: an older release still asks for the old names.
 
 ## Smoke
-`smoke` and `smoke-staging` run the `@smoke` scenarios of `e2e` through `smoke.sh`. They need:
-
-- the kube context `kind-marketplace` with its API server on this machine; any other cluster is refused;
-- the applications Healthy (`status`);
-- for `smoke-staging`, also `gateway` and `buyer` Healthy in `marketplace-staging`, with images from `release-tag`; it uses the stores and backends of `marketplace`. The staging gateway does not start without `LOG_KEY_FP_SECRET`, which its manifests do not set (Vault secrets are off in staging), so `smoke-staging` stops at its wait until an operator provides it;
-- `localhost:8080` free: stop the compose gateway first. The script forwards the gateway there, because the buyer image sends its tracking to that address;
-- `e2e/.venv` with Chromium (`make -C e2e install`).
-
-The browser opens the buyer app over `https`, with the default certificate of ingress-nginx: over plain `http` the checkout
-has no `crypto.randomUUID` and the browser drops the `Secure` cookies of staging. It pauses 500 ms
-between actions, because the cluster keeps the default rate limit of the gateway (20 calls/s per user, burst 40), which compose raises.
-
-The script also forwards `qdrant` (is a recommendation model served) and `valkey` (the seller journey stores a forecast, because
-the cluster has no payment provider and so no paid order the nightly job could read) to free loopback ports, and closes every
-forward at the end. No admin account is needed: the first admin of a cluster is still created out of band.
+`agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"). `dev` has no web app yet, so no smoke run
+covers it; check it with `curl http://api.dev.localtest.me/healthz`.
 
 ## GitOps flow
-`make -C infra/cluster images` (push to the local registry) → `release-tag` (bump the tag in
-`infra/gitops/envs/staging/values.yaml`) → `gitops-push` (local Gitea) → ArgoCD auto-sync →
-cluster. The smoke run is a manual step (`smoke-staging`).
+`deploy.py` (test, build, push to the local registry, publish `infra/gitops`, write the release file) → local Gitea → ArgoCD → cluster.
 Never `kubectl apply`/`helm upgrade` by hand — change `infra/gitops` instead.

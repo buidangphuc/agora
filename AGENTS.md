@@ -123,7 +123,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
   cannot spoof them. The identity RPCs that need the session (password change, hand-off, become seller, account
   deletion) also get `x-principal-sid` from the token's `sid`. Anonymous → public scopes. Services trust the forwarded
   principal and gate RPCs with scope checks (`RequireScopes`). Identity reads
-  `JWT_PRIVATE_KEY`+`JWT_KID` (Vault, identity-only); the gateway reads only
+  `JWT_PRIVATE_KEY`+`JWT_KID` (the Secret `identity-env`, identity only); the gateway reads only
   `JWKS_URL`. There is no shared `JWT_SECRET`.
 - **CQRS (ADR-0005).** `listing` is the write-model (source of truth). On
   create/update/delete it publishes a `ListingChanged` event, and on a stock change a

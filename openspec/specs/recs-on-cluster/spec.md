@@ -77,25 +77,13 @@ _Migration note (recsys-auto-train): the recsys egress gains the model registry 
 - **THEN** each allows no ingress, and its egress targets are DNS plus exactly the store pods and ports named above
 - **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_recsys_and_nearline_reach_only_dns_and_their_stores`
 
-### Requirement: The recommendation images are published to the local registry
+### Requirement: The recommendation workloads are kept but not deployed
 
-The image push list SHALL publish `featurestore` and `recsys` to the local registry, record both in the
-local image-tag values, and publish ai from the image built with the recommendations extra.
+The manifests of `recsys` and nearline SHALL stay in `infra/gitops/platform/recsys`, and no environment deploys them. Qdrant SHALL stay in `infra/gitops/platform/infra`, where a preview
+can ask for it.
 
-#### Scenario: The recommendation images are on the push list
+#### Scenario: Nothing deploys recsys, and a preview can ask for Qdrant
 
-- **WHEN** the image push script and the local values are read
-- **THEN** the push list names `agora-featurestore:local` and `agora-recsys:local`, the local values carry both image
-  keys, and every `localhost:5001/` image the recsys and featurestore manifests use is on the push list
-- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_recommendation_images_are_on_the_push_list`
-
-### Requirement: The new workloads are registered with ArgoCD
-
-The Qdrant manifest SHALL live in a directory synced by an Application under `infra/gitops/apps/`, and so SHALL the nearline
-manifest.
-
-#### Scenario: Qdrant and nearline are synced by an Application
-
-- **WHEN** the manifest paths and the Applications are read
-- **THEN** an Application syncs the directory holding the Qdrant manifest and one syncs the directory holding the nearline manifest
-- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_qdrant_and_nearline_are_synced_by_an_application`
+- **WHEN** the stores a preview can ask for and the paths of the ApplicationSets are read
+- **THEN** Qdrant is one of the stores, and the check fails when a folder of machine learning is one too
+- **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_nothing_deploys_the_ml_data_and_monitoring_folders`

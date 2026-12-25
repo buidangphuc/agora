@@ -48,7 +48,7 @@ probes:
   livenessService: liveness
 secrets:
   enabled: true
-  jwtShared: false     # gateway no longer needs any JWT secret (public keys via JWKS_URL)
+  keys: [LOG_KEY_FP_SECRET]
 ingress:
   enabled: true
   host: api.localtest.me

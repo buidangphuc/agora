@@ -5,10 +5,8 @@ so this is the smallest check: stdlib unittest + `yq` (mikefarah) to parse multi
 Run: python3 -m unittest discover -s infra/gitops/tests -v   (from the repo root)
 """
 import json
-import os
 import re
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -257,61 +255,6 @@ class LocalCompose(unittest.TestCase):
 
     def test_scenario_ops_compose_redpanda_init_creates_relay_dlq_topic(self):
         self.assertIn("analytics.ga4-relay.dlq", TOPICS.read_text().split())
-
-
-class VaultConfigSeedsRelay(unittest.TestCase):
-    def test_scenario_ops_vault_config_services_includes_ga4_relay(self):
-        cms = [d for d in kind(load_docs(ROOT / "platform/vault-config/vault-config.yaml"), "ConfigMap")
-               if d["metadata"]["name"] == "vault-config-script"]
-        self.assertEqual(len(cms), 1)
-        self.assertIn("ga4-relay", cms[0]["data"]["SERVICES"].split())
-
-
-class Ga4KeysInVault(unittest.TestCase):
-    def seed(self, stored):
-        script = next(d for d in kind(load_docs(ROOT / "platform/vault-config/vault-config.yaml"), "ConfigMap")
-                      if d["metadata"]["name"] == "vault-config-script")["data"]["config.sh"]
-        with tempfile.TemporaryDirectory() as tmp:
-            vault = Path(tmp) / "vault"
-            vault.write_text("""#!/bin/sh
-if [ "$1 $2" = "kv get" ]; then
-  field="${3#-field=}"
-  [ -f "$STORE/$field" ] || exit 2
-  cat "$STORE/$field"
-elif [ "$1 $2 $3" = "kv put svc/ga4-relay/config" ]; then
-  shift 3
-  for pair in "$@"; do printf '%s\\n' "${pair%%=*}" >> "$STORE/written"; case "$pair" in GA4_*) printf '%s\\n' "$pair" >> "$STORE/ga4";; ERASURE_*) printf '%s' "${pair#*=}" > "$STORE/tombstone";; esac; done
-fi
-""")
-            vault.chmod(0o755)
-            for name, value in stored.items():
-                (Path(tmp) / name).write_text(value)
-            env = {"PATH": f"{tmp}:{os.environ['PATH']}", "STORE": tmp, "SERVICES": "ga4-relay"}
-            subprocess.run(["sh", "-c", script.replace("/tmp/", f"{tmp}/")], env=env, check=True, capture_output=True)
-            written = (Path(tmp) / "written").read_text().split()
-            tombstone = Path(tmp) / "tombstone"
-            self.tombstone = tombstone.read_text() if tombstone.exists() else ""
-            ga4 = Path(tmp) / "ga4"
-            return set(written), dict(l.split("=", 1) for l in ga4.read_text().splitlines()) if ga4.exists() else {}
-
-    def test_the_seed_writes_every_key_the_externalsecret_asks_for(self):
-        asked = {d["remoteRef"]["property"] for d in kind(load_docs(RELAY), "ExternalSecret")[0]["spec"]["data"]}
-        written, ga4 = self.seed({})
-        self.assertEqual(asked - written, set())
-        self.assertEqual(ga4, {"GA4_API_SECRET": "", "GA4_MEASUREMENT_ID": ""})
-
-    def test_a_key_set_by_an_operator_survives_the_next_seed(self):
-        stored = {"GA4_API_SECRET": "operator-value", "GA4_MEASUREMENT_ID": "G-OPERATOR"}
-        self.assertEqual(self.seed(stored)[1], stored)
-
-    def test_the_tombstone_secret_is_random_and_survives_the_next_seed(self):
-        self.seed({})
-        first = self.tombstone
-        self.seed({})
-        self.assertGreaterEqual(len(first), 32)
-        self.assertNotEqual(first, self.tombstone)
-        self.seed({"ERASURE_TOMBSTONE_SECRET": first})
-        self.assertEqual(self.tombstone, first)
 
 
 if __name__ == "__main__":
