@@ -92,12 +92,16 @@ it("KYC queue: A replaced document leaves only the rejection - reads DOCUMENT_CH
   expect(await getKycDocumentUrl("k-1", 0)).toEqual({
     status: "document_changed",
   });
-  expect(await reviewKyc("k-1", "approve", "")).toEqual({
+  expect(
+    await reviewKyc("k-1", "approve", KycRejectReason.UNSPECIFIED),
+  ).toEqual({
     status: "document_changed",
   });
 
   serve("ANOTHER_REASON");
-  expect(await reviewKyc("k-1", "approve", "")).toEqual({
+  expect(
+    await reviewKyc("k-1", "approve", KycRejectReason.UNSPECIFIED),
+  ).toEqual({
     status: "failed_precondition",
   });
 });

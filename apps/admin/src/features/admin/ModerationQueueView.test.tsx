@@ -1,3 +1,4 @@
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
@@ -23,7 +24,7 @@ import { resolveReviewItemAction } from "./reviewItemActions";
 //   items: { id, title, sellerId, price, submittedAt /*ISO*/, screenFlags: string[] }[]
 //   nextCursor: "" = last page. basePath: "/admin/cases" | "/admin/listings".
 //   tab?: when set, kept in the "Trang sau" href (?tab=<tab>&cursor=<c>).
-//   Each row has buttons "Duyệt" (calls moderateListingAction(id,"approve","","")),
+//   Each row has buttons "Duyệt" (calls moderateListingAction(id,"approve",UNSPECIFIED,"")),
 //   "Từ chối" and "Khóa" (open ModerateDialog). Everything is rendered as text.
 
 vi.mock("./moderationActions", () => ({ moderateListingAction: vi.fn() }));
@@ -62,8 +63,8 @@ describe("ModerationQueueView", () => {
     expect(text).toContain("s-1");
     expect(text).toContain(formatPrice(120000));
     expect(text).toContain("2026-10-06 00:00:00");
-    expect(text).toContain("keyword:thuoc la");
-    expect(text).toContain("ai:review");
+    expect(text).toContain("Từ khóa: thuoc la");
+    expect(text).toContain("AI: Khác");
     for (const h of [
       "Tin đăng",
       "Người bán",
@@ -157,7 +158,7 @@ describe("ModerationQueueView", () => {
     expect(moderateListingAction).toHaveBeenCalledWith(
       "l-1",
       "approve",
-      "",
+      ModerationReason.UNSPECIFIED,
       "",
     );
   });

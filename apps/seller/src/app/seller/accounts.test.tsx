@@ -1,3 +1,7 @@
+import {
+  WalletEntryStatus,
+  WalletTransactionType,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,9 +75,9 @@ function status(s: VerificationStatus) {
 function entries(n: number) {
   return Array.from({ length: n }, (_, i) => ({
     id: `e${i + 1}`,
-    type: `payout-${i + 1}`,
-    amount: 1000,
-    status: "done",
+    type: WalletTransactionType.PAYOUT,
+    amount: 1000 + i,
+    status: WalletEntryStatus.COMPLETED,
     createdAt: "01/10/2026",
   }));
 }
@@ -107,7 +111,7 @@ describe("/seller/wallet", () => {
     );
     const table = screen.getByRole("table", { name: "Lịch sử giao dịch ví" });
     expect(within(table).getAllByRole("row")).toHaveLength(11); // header + 10
-    expect(within(table).getByText("payout-21")).toBeInTheDocument();
+    expect(within(table).getByText("₫1.020")).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Phân trang" });
     expect(
       within(nav).getByRole("link", { name: "Trang trước" }),

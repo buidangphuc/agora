@@ -4,24 +4,14 @@ import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
-import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
-import {
-  kycDocumentTypeText,
-  kycRejectReasonText,
-} from "@fe-platform/contract/views/kyc";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { KycDocuments } from "./KycDocuments";
+import { KycDocumentTypeText, KycStatusText } from "./KycLabels";
 import { KycRowControls } from "./KycRowControls";
 import type { KycStatus } from "./domain/casesParams";
-
-const STATUS_LABELS: Record<KycStatus, string> = {
-  PENDING: "Chờ duyệt",
-  VERIFIED: "Đã xác minh",
-  REJECTED: "Đã từ chối",
-};
 
 const FILTERS: { status: KycStatus; label: string }[] = [
   { status: "PENDING", label: "Đang chờ" },
@@ -54,7 +44,7 @@ const columns = (
   {
     key: "doc",
     title: "Loại giấy tờ",
-    render: (it) => kycDocumentTypeText(it.documentType),
+    render: (it) => <KycDocumentTypeText type={it.documentType} />,
   },
   {
     key: "created",
@@ -68,16 +58,7 @@ const columns = (
   {
     key: "status",
     title: "Trạng thái",
-    render: (it) => (
-      <span className="text-sm">
-        {STATUS_LABELS[it.status]}
-        {it.rejectReason !== KycRejectReason.UNSPECIFIED ? (
-          <span className="block text-text-secondary">
-            {kycRejectReasonText(it.rejectReason)}
-          </span>
-        ) : null}
-      </span>
-    ),
+    render: (it) => <KycStatusText item={it} />,
   },
   {
     key: "docs",
