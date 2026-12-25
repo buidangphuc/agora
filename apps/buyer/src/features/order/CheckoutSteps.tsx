@@ -5,6 +5,8 @@ import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import type { EcommerceItem } from "@fe-platform/analytics";
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
   Card,
@@ -118,12 +120,15 @@ export function PaymentStep({
   state,
   groups,
   quotes,
+  enabledMethods,
   available,
   myVouchers,
 }: {
   state: CheckoutState;
   groups: ViewCheckoutGroup[];
   quotes: ViewVoucherQuote[];
+  /** Null when the methods could not be read. */
+  enabledMethods: PaymentMethod[] | null;
   available?: Record<string, ViewVoucher[]>;
   myVouchers?: ViewVoucher[];
 }) {
@@ -134,7 +139,15 @@ export function PaymentStep({
           <CardTitle>Phương thức thanh toán</CardTitle>
         </CardHeader>
         <CardContent>
-          <PaymentOptionsGrid selected={state.pay} />
+          <div className="space-y-4">
+            {enabledMethods === null && (
+              <Alert
+                type="warning"
+                description="Thanh toán trực tuyến hiện không khả dụng. Bạn vẫn có thể thanh toán khi nhận hàng."
+              />
+            )}
+            <PaymentOptionsGrid methods={enabledMethods} selected={state.pay} />
+          </div>
         </CardContent>
       </Card>
       <VoucherModal
@@ -162,6 +175,7 @@ export function ConfirmStep({
   total,
   trackItems,
   vouchers,
+  payUnavailable,
 }: {
   state: CheckoutState;
   address: Pick<
@@ -175,6 +189,7 @@ export function ConfirmStep({
   total: number;
   trackItems: EcommerceItem[];
   vouchers: ViewVoucherQuote[];
+  payUnavailable: boolean;
 }) {
   const payment = paymentOptionFor(state.pay);
   return (
@@ -185,6 +200,12 @@ export function ConfirmStep({
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
+            {payUnavailable && (
+              <Alert
+                type="warning"
+                description="Phương thức thanh toán đã chọn hiện không khả dụng. Đơn hàng sẽ được thanh toán khi nhận hàng."
+              />
+            )}
             <Descriptions
               column={1}
               items={[

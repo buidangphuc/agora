@@ -15,6 +15,7 @@ import type {
   ViewCheckoutPreview,
 } from "@/lib/gateway/orders";
 import { calculateShippingFee, previewCheckout } from "@/lib/gateway/orders";
+import { listPaymentMethods } from "@/lib/gateway/payment";
 import {
   listMyVouchers,
   listVouchers,
@@ -53,6 +54,7 @@ vi.mock("@/lib/gateway/orders", () => ({
   calculateShippingFee: vi.fn(),
   previewCheckout: vi.fn(),
 }));
+vi.mock("@/lib/gateway/payment", () => ({ listPaymentMethods: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
   listMyVouchers: vi.fn(),
   listVouchers: vi.fn(),
@@ -183,6 +185,12 @@ beforeEach(() => {
     addr("a2", "Hồ Chí Minh", true),
   ]);
   setPreview(preview());
+  vi.mocked(listPaymentMethods).mockResolvedValue([
+    PaymentMethod.COD,
+    PaymentMethod.MOCK_MOMO,
+    PaymentMethod.MOCK_BANK,
+    PaymentMethod.MOCK_CARD,
+  ]);
   vi.mocked(listVouchers).mockResolvedValue([]);
   vi.mocked(listMyVouchers).mockResolvedValue({ ok: true, vouchers: [] });
   vi.mocked(previewVoucher).mockResolvedValue({
@@ -528,6 +536,66 @@ describe("/checkout groups and totals from the preview", () => {
         }),
       }),
     );
+  });
+});
+
+describe("/checkout payment methods", () => {
+  const radios = () =>
+    screen.getAllByRole("radio").map((r) => r.getAttribute("value"));
+
+  it("offers only the payment methods the payment service lists", async () => {
+    vi.mocked(listPaymentMethods).mockResolvedValue([
+      PaymentMethod.COD,
+      PaymentMethod.MOCK_BANK,
+    ]);
+    await go({ step: "payment", addr: "a1" });
+    expect(radios()).toEqual([
+      String(PaymentMethod.COD),
+      String(PaymentMethod.MOCK_BANK),
+    ]);
+  });
+
+  it("confirms with cash on delivery when the chosen method is not offered", async () => {
+    vi.mocked(listPaymentMethods).mockResolvedValue([PaymentMethod.COD]);
+    const { checkoutAction } = await import("@/features/order/actions");
+    vi.mocked(checkoutAction).mockResolvedValue({ ok: false, error: "x" });
+    await go({
+      step: "confirm",
+      addr: "a1",
+      pay: String(PaymentMethod.MOCK_MOMO),
+    });
+    expect(
+      screen.getByText("Thanh toán khi nhận hàng (COD)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Phương thức thanh toán đã chọn hiện không khả dụng/),
+    ).toBeInTheDocument();
+    const { setupUser } = await import("@/test/user");
+    await setupUser().click(
+      screen.getAllByRole("button", { name: "Đặt hàng" })[0] as HTMLElement,
+    );
+    expect(checkoutAction).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentMethod: PaymentMethod.COD }),
+    );
+  });
+
+  it("says nothing on the confirm step for a method that is offered", async () => {
+    await go({
+      step: "confirm",
+      addr: "a1",
+      pay: String(PaymentMethod.MOCK_MOMO),
+    });
+    expect(screen.getByText(/Ví điện tử MoMo/)).toBeInTheDocument();
+    expect(screen.queryByText(/hiện không khả dụng/)).toBeNull();
+  });
+
+  it("offers cash on delivery only when the methods cannot be read", async () => {
+    vi.mocked(listPaymentMethods).mockResolvedValue(null);
+    await go({ step: "payment", addr: "a1" });
+    expect(radios()).toEqual([String(PaymentMethod.COD)]);
+    expect(
+      screen.getByText(/Thanh toán trực tuyến hiện không khả dụng/),
+    ).toBeInTheDocument();
   });
 });
 

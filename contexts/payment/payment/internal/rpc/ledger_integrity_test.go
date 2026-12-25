@@ -29,7 +29,7 @@ type ledgerFixture struct {
 
 func ledgerOrders() *mockOrderClient {
 	return &mockOrderClient{orders: map[string]*orderv1.Order{
-		"order-L": {Id: "order-L", BuyerId: "buyer-L", SellerId: "seller-L", TotalAmount: 500000, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING},
+		"order-L": {Id: "order-L", BuyerId: "buyer-L", SellerId: "seller-L", TotalAmount: 500000, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD},
 	}}
 }
 

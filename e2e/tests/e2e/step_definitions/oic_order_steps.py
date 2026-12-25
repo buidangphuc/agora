@@ -61,8 +61,10 @@ def given_cart(oic, buyer, qty, listing):
 def given_order(oic, buyer, status, qty, listing):
     b = _actor(oic, buyer)
     seller = oic.listings[listing]["seller"]
-    order_id = s.place_order(oic, b, listing, qty)
-    s.put_in_status(oic, order_id, b, seller, _STATUS[status])
+    target = _STATUS[status]
+    method = s.ONLINE if target == s.PAID else s.COD
+    order_id = s.place_order(oic, b, listing, qty, method=method)
+    s.put_in_status(oic, order_id, b, seller, target)
     oic.orders["order"] = order_id
     return order_id
 

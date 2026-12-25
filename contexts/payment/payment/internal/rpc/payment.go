@@ -88,6 +88,9 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 	if errors.Is(err, payment.ErrInsufficientBalance) {
 		return rpcerr.New(codes.FailedPrecondition, "insufficient wallet balance", rpcerr.ReasonInsufficientBalance)
 	}
+	if errors.Is(err, payment.ErrPaymentMethodDisabled) {
+		return rpcerr.New(codes.FailedPrecondition, "payment method is not available", rpcerr.ReasonMethodDisabled)
+	}
 	if errors.Is(err, payment.ErrPayoutNotResolvable) {
 		return rpcerr.New(codes.FailedPrecondition, "payout is not pending", rpcerr.ReasonPayoutNotPending)
 	}
@@ -95,6 +98,14 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 		return rpcerr.New(codes.FailedPrecondition, "seller balance does not cover the payout", rpcerr.ReasonSellerBalanceShort)
 	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
+}
+
+func (h *Handler) ListPaymentMethods(context.Context, *paymentv1.ListPaymentMethodsRequest) (*paymentv1.ListPaymentMethodsResponse, error) {
+	res := &paymentv1.ListPaymentMethodsResponse{}
+	for _, m := range h.svc.PaymentMethods() {
+		res.Methods = append(res.Methods, paymentv1.PaymentMethod(m))
+	}
+	return res, nil
 }
 
 func (h *Handler) CreatePayment(ctx context.Context, req *paymentv1.CreatePaymentRequest) (*paymentv1.CreatePaymentResponse, error) {
@@ -105,7 +116,7 @@ func (h *Handler) CreatePayment(ctx context.Context, req *paymentv1.CreatePaymen
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
-	tx, url, err := h.svc.CreatePayment(ctx, req.GetOrderId(), principal.ID, store.PaymentMethod(req.GetMethod()))
+	tx, url, err := h.svc.CreatePayment(ctx, req.GetOrderId(), principal.ID)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

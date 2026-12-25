@@ -9,7 +9,6 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 )
 
@@ -24,7 +23,7 @@ func TestCreatingAPaymentDuringAnOrderOutageIsNotAMissingOrder(t *testing.T) {
 		t.Run(code.String(), func(t *testing.T) {
 			repo := fake.NewInMemoryPaymentRepository()
 			svc := newSvc(repo, nil, &mockOrderClient{err: status.Error(code, "x")}, nil)
-			_, _, err := svc.CreatePayment(context.Background(), "o1", "b", store.PaymentMethodMockCard)
+			_, _, err := svc.CreatePayment(context.Background(), "o1", "b")
 			for _, sentinel := range []error{payment.ErrOrderServiceUnavailable, payment.ErrOrderNotFound} {
 				if errors.Is(err, sentinel) != errors.Is(want, sentinel) {
 					t.Fatalf("got %v, want %v", err, want)

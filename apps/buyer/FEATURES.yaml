@@ -4279,7 +4279,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.payment-options
-    title: Payment method one-of-many, keyboard operable
+    title: Payment method is one-of-many and keyboard operable
     persona: buyer
     priority: P1
     summary: The Thanh toán step renders payment methods as radio cards; arrow keys move the single selection and ?pay= follows it.
@@ -17926,3 +17926,84 @@ features:
       unit:
         - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-50 offers the price the page shows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.payment-methods.only-the-listed-methods-are-offered
+    title: "Payment methods: only the listed methods are offered"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the payment service lists COD and MOCK_BANK"
+      - "Then the Thanh toán step shows exactly those two cards"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers only the payment methods the payment service lists"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.payment-methods.a-method-that-is-not-offered-becomes-cash-on-delivery
+    title: "Payment methods: a method that is not offered becomes cash on delivery"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the buyer opens the confirm step with ?pay=2 and the payment service lists COD only"
+      - "Then the step shows cash on delivery, says that the chosen method is not available and places the order with COD"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::confirms with cash on delivery when the chosen method is not offered"
+        - "apps/buyer/src/features/order/domain/checkoutParams.test.ts::turns a method that is not offered into COD and says so"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.payment-methods.a-failed-list-leaves-cash-on-delivery
+    title: "Payment methods: a failed list leaves cash on delivery"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the methods cannot be read while the Thanh toán step renders"
+      - "Then the step shows the COD card only and says that online payment is not available"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers cash on delivery only when the methods cannot be read"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cc.a-refused-method-is-shown-on-the-pay-page
+    title: "Checkout coherence: a refused method is shown on the pay page"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/{order_id}
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When CreatePayment fails with the reason PAYMENT_METHOD_DISABLED for a PENDING online order"
+      - "Then the pay page says that the method is not available, links to the order and shows no payment button"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::shows a refused payment method with a link to the order"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cc.another-payment-failure-still-reaches-the-error-page
+    title: "Checkout coherence: another payment failure still reaches the error page"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/{order_id}
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When CreatePayment fails with `unavailable`"
+      - "Then the page render fails with that error"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::leaves every other payment failure to the error page"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."

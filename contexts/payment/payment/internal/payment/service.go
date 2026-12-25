@@ -15,6 +15,7 @@ var (
 	ErrOrderServiceUnavailable = errors.New("order service unavailable")
 	ErrInvalidOrderState       = errors.New("order is not in pending state")
 	ErrOrderNotAwaitingPayment = errors.New("order is not awaiting payment")
+	ErrPaymentMethodDisabled   = errors.New("the payment method of the order is not served")
 	ErrNotOrderBuyer           = errors.New("caller is not the buyer of this order")
 	ErrTransactionNotFound     = store.ErrTransactionNotFound
 	ErrPayoutNotFound          = store.ErrPayoutNotFound

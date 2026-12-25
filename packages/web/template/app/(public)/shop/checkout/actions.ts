@@ -1,5 +1,7 @@
 "use server";
 
+import { ApiError } from "@fe-platform/contract";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { redirect } from "next/navigation";
 import { parsePaymentMethod } from "../../../../domain/payment-methods";
 import { attempt } from "../../../../lib/guard";
@@ -33,10 +35,16 @@ export async function createAddress(formData: FormData): Promise<void> {
 
 export async function placeOrder(formData: FormData): Promise<void> {
   const addressId = formData.get("addressId")?.toString() ?? "";
-  const paymentMethod = parsePaymentMethod(formData.get("paymentMethod"));
-  const result = await attempt(CHECKOUT, (c) =>
-    c.order.createOrder({ addressId, paymentMethod }),
-  );
+  const result = await attempt(CHECKOUT, async (c) => {
+    const { methods } = await c.payment.listPaymentMethods({});
+    const paymentMethod = parsePaymentMethod(
+      formData.get("paymentMethod"),
+      methods,
+    );
+    if (paymentMethod === PaymentMethod.UNSPECIFIED)
+      throw new ApiError("invalid", "the payment method is not offered");
+    return c.order.createOrder({ addressId, paymentMethod });
+  });
   if (!result.ok) redirect(withAddress(addressId, result.code));
   const ids = result.value.orders.map((o) => o.id).join(",");
   redirect(`/shop/confirmation?order=${encodeURIComponent(ids)}`);

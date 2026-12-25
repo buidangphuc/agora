@@ -181,6 +181,14 @@ message ChargeSellerFeeResponse {
 }
 
 service PaymentService {
+  // ListPaymentMethods returns the methods that payment can serve now. Cash on delivery is always
+  // first; the online methods are those of the active provider adapter, so there are none without a
+  // provider. Open to visitors: it needs no principal and names no personal data.
+  rpc ListPaymentMethods(ListPaymentMethodsRequest) returns (ListPaymentMethodsResponse);
+  // CreatePayment opens the online payment of a PENDING order for its buyer. The method is read from the order.
+  // Cash on delivery, an order without a method and a method that ListPaymentMethods does not name fail
+  // with FAILED_PRECONDITION, ErrorInfo reason PAYMENT_METHOD_DISABLED. A repeated call returns the
+  // open transaction of the order, whatever its method.
   rpc CreatePayment(CreatePaymentRequest) returns (CreatePaymentResponse);
   rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
   rpc ProcessMockPayment(ProcessMockPaymentRequest) returns (ProcessMockPaymentResponse);
@@ -275,8 +283,15 @@ message ListLedgerEntriesResponse {
   platform.common.v1.PageResponse page = 2;
 }
 
+message ListPaymentMethodsRequest {}
+
+message ListPaymentMethodsResponse {
+  repeated PaymentMethod methods = 1;
+}
+
 message CreatePaymentRequest {
   string order_id = 1;
+  // Ignored: the method is read from the order.
   PaymentMethod method = 2;
 }
 

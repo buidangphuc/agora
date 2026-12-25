@@ -6502,3 +6502,115 @@ features:
       unit:
         - "contexts/payment/payment/internal/app/outage_test.go::TestServiceOutlivesABrokerThatStopsBeforeTheCommit"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: payment.methods.the-fixture-provider-lists-every-mock-method
+    title: "Payment methods: the fixture provider lists every mock method"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the service runs with `MOCK_DATA=payment-provider` and a caller without a principal lists the methods"
+      - "Then the answer is COD, MOCK_MOMO, MOCK_BANK, MOCK_CARD in this order"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/payment_methods_test.go::TestListPaymentMethodsFollowsTheActiveAdapter"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.methods.without-a-provider-only-cash-on-delivery-is-listed
+    title: "Payment methods: without a provider only cash on delivery is listed"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the service runs with an empty `MOCK_DATA` and a caller lists the methods"
+      - "Then the answer is COD only"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/payment_methods_test.go::TestListPaymentMethodsFollowsTheActiveAdapter"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.methods.the-order-decides-the-method
+    title: "Payment methods: the order decides the method"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the buyer of a PENDING MOCK_MOMO order calls CreatePayment with method MOCK_CARD"
+      - "Then the stored transaction has the method MOCK_MOMO"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentTakesTheMethodFromTheOrder"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.methods.a-cash-on-delivery-order-cannot-be-paid-online
+    title: "Payment methods: a cash-on-delivery order cannot be paid online"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the buyer of a PENDING cash-on-delivery order calls CreatePayment with an online method"
+      - "Then the call fails with `failed_precondition` and reason `PAYMENT_METHOD_DISABLED`, and no transaction exists"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAMethodThatIsNotServed"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.methods.a-method-without-a-provider-is-refused
+    title: "Payment methods: a method without a provider is refused"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `MOCK_DATA` is empty and the buyer of a PENDING MOCK_CARD order calls CreatePayment"
+      - "Then the call fails with `failed_precondition` and reason `PAYMENT_METHOD_DISABLED`, and no transaction exists"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAMethodThatIsNotServed"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.methods.an-existing-transaction-is-still-returned
+    title: "Payment methods: an existing transaction is still returned"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order has a PENDING transaction of a method that is no longer served and its buyer calls CreatePayment"
+      - "Then the existing transaction is returned and no second one is stored"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentReturnsAnExistingTransactionOfADisabledMethod"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.methods.a-stranger-does-not-learn-the-method
+    title: "Payment methods: a stranger does not learn the method"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a user who is not the buyer calls CreatePayment for a cash-on-delivery order"
+      - "Then the call fails with `permission_denied` and without the reason `PAYMENT_METHOD_DISABLED`"
+    tags: [enabled-payment-methods]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAStrangerBeforeTheMethod"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."

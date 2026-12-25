@@ -10,7 +10,7 @@ or card is ever contacted. `method` values (COD, MoMo, bank, card) are labels on
 ## Contract
 
 Proto: `contracts/platform/payment/v1/payment.proto`, service `platform.payment.v1.PaymentService`
-(14 RPCs). Plus `grpc.health.v1.Health`, and gRPC reflection when `GRPC_REFLECTION_ENABLED=true`.
+(15 RPCs). Plus `grpc.health.v1.Health`, and gRPC reflection when `GRPC_REFLECTION_ENABLED=true`.
 
 The service does not verify tokens. The gateway verifies the JWT (ADR-0006) and forwards
 `x-principal-id`, `x-principal-type` (`user`/`service`/`anonymous`) and `x-principal-scopes`
@@ -19,7 +19,8 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 
 | RPC | Authorization (as implemented) | Notes |
 |---|---|---|
-| `CreatePayment` | Authenticated; caller must be the order's buyer as reported by `order` (`PermissionDenied` otherwise) | Calls `order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; an unreachable `order` gives `Unavailable`; an unknown order gives `NotFound`, and so does any other `GetOrder` error. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). `payment_url` is `/checkout/pay/<order_id>`. |
+| `ListPaymentMethods` | None: open to visitors | Cash on delivery, then the online methods of the adapter chosen with `MOCK_DATA` (`Provider.Methods` in `internal/payment/provider.go`): `MOCK_MOMO`, `MOCK_BANK`, `MOCK_CARD` with `payment-provider`, none without it. Reads no database. |
+| `CreatePayment` | Authenticated; caller must be the order's buyer as reported by `order` (`PermissionDenied` otherwise) | Calls `order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; an unreachable `order` gives `Unavailable`; an unknown order gives `NotFound`, and so does any other `GetOrder` error. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). The method is read from the order and the `method` of the request is ignored. Without an open transaction, cash on delivery, an order without a method and a method that the active adapter does not name are `FailedPrecondition` with reason `PAYMENT_METHOD_DISABLED`, and nothing is stored. `payment_url` is `/checkout/pay/<order_id>`. |
 | `GetPayment` | Authenticated; the transaction's buyer (user principal), a principal with scope `admin`, or the order's seller (user principal, resolved via `order.GetOrder` only for callers who are neither); else `PermissionDenied`. A failed seller lookup is `Unavailable` when `order` is unreachable, else `NotFound`, never success | By `id` or `order_id`. Carries `refunded_amount` and `refunds` (oldest first). |
 | `ProcessMockPayment` | Authenticated; the transaction's buyer or an admin (`requireBuyerOrAdmin`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
 | `RefundPayment` | Authenticated; the order's seller (user principal, seller id resolved via `order.GetOrder`) or a principal with scope `admin`, else `PermissionDenied` | `refund_id` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument`) and is the idempotency key, stored as `rpc:<refund_id>`. `amount` > 0 (`InvalidArgument`) and at most the refundable remainder (`FailedPrecondition` `refund amount exceeds the refundable remainder`); a `REFUNDED` or unpaid payment is `FailedPrecondition`; the same id with another payment or amount is `AlreadyExists`; the same id and amount again succeeds and writes nothing. See Refund model. Never blocked by balance or hold (the balance may go negative). `payment_id` may also be an order id. |
@@ -42,7 +43,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
   an empty `seller_id` gets `InvalidArgument`; any other mismatch gets `PermissionDenied`.
 
 **Consumes (upstream):** `verification` `VerificationService.GetVerificationStatus` at `UPSTREAM_VERIFICATION_ADDR`, checked before `RequestPayout` (service principal `service-payment`, scope `verification.read`, single attempt bounded to 2 s, any error is `UNAVAILABLE`); `order` `OrderService.GetOrder` at `UPSTREAM_ORDER_ADDR`, used for
-(1) the `PENDING` check and amount/currency in `CreatePayment`, and (2) the seller check in
+(1) the `PENDING` check, the payment method and amount/currency in `CreatePayment`, and (2) the seller check in
 `RefundPayment` and in `GetPayment` for non-buyer callers. The settlement credit makes no call: seller and amount come from the event and
 the own transaction. The
 `GetOrder` call does not forward the caller's principal: `internal/upstream/order.go` sends the service principal
@@ -301,7 +302,7 @@ its 7-day default; the e2e overlay `e2e/compose/standing.yaml` sets
 docker compose -f compose.yaml -f e2e/compose/standing.yaml up -d payment
 ```
 
-Standalone (needs your own Postgres, Kafka, `order`, `audit` and `verification`, and `packages/go/gen` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
+Standalone (needs your own Postgres, Kafka, `order`, `audit` and `verification`, and `packages/go/gen` present). `CreatePayment` and `ProcessMockPayment` need `MOCK_DATA=payment-provider`:
 
 ```bash
 cp contexts/payment/payment/.env.example contexts/payment/payment/.env     # the service does not load .env itself; export the variables
@@ -316,7 +317,7 @@ hand here. Wallet calls need `x-principal-type: user`:
 
 ```bash
 grpcurl -plaintext -H 'x-principal-id: buyer_1' -H 'x-principal-type: user' \
-  -d '{"order_id":"<pending order id>","method":4}' \
+  -d '{"order_id":"<pending order id, placed with an online method>"}' \
   localhost:50056 platform.payment.v1.PaymentService/CreatePayment
 
 grpcurl -plaintext -H 'x-principal-id: buyer_1' -H 'x-principal-type: user' -d '{"transaction_id":"<tx id>","simulate_success":true}' \

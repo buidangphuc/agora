@@ -73,7 +73,7 @@ def request_body(req: dict[str, Any]) -> dict[str, Any]:
 
 
 def place(w: s.OicWorld, buyer: s.Actor, req: dict[str, Any]):
-    body = {"paymentMethod": "PAYMENT_METHOD_COD", **request_body(req)}
+    body = {"paymentMethod": req.get("method", s.COD), **request_body(req)}
     body.pop("itemIds", None)
     return s.post(w, buyer, s.ORDER, "CreateOrder", body)
 
