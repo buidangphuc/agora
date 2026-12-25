@@ -27,10 +27,10 @@ One JSON object per line, append-only. `ts` is ISO-8601 with offset. A torn line
 | Field | Required | Meaning |
 |---|---|---|
 | `ts` | yes | event time |
-| `change` | yes | OpenSpec change id (also the Kev `--tag` prefix, so Kev calls join on it) |
+| `change` | yes | OpenSpec change id |
 | `event` | yes | `round` = one worker<->reviewer round; `gate` = a gate verdict; `done` = change finished |
 | `task`, `phase` | no | task id; lifecycle phase name |
-| `gate`, `result` | on `gate` | gate name (`spec`, `task`, `feature`, `release`, `e2e`, ...); result `pass` / `fail` / `uncertain` / `block` |
+| `gate`, `result` | on `gate` | gate name (`spec`, `task`, `feature`, `release`, `e2e`, ...); result `pass` / `fail` / `block` |
 | `tokens` | no | tokens spent in that step (summed per change) |
 
 Aliases accepted because `feature-run` SKILL.md writes them today: `task_round` = `round`,
@@ -42,9 +42,7 @@ Other `feature-run` events (`preflight`, `e2e_red`, `escalation`, `task_done`) o
 - **cycle_hours**: first event -> `done` event; if the run never emitted `done`, the git cycle time
   (proposal commit -> archive commit, same definition as the baseline) when the change is archived.
 - **wall_hours**: first -> last event. **rounds**: count of round events. **gate_red**: gate events whose
-  result is `fail`/`red`/`block`/`would_block`/`veto`. **tokens**: sum of `tokens`.
-- **Kev latency/calls**: Kev log rows (`$KEV_LOG`, `~/tools/kev/log.jsonl`, `tools/gates/runs/kev.jsonl`) whose
-  `tag` starts with the change id; `latency_ms` is the server time, errors are rows with `exit != 0`.
+  result is `fail`/`red`/`block`. **tokens**: sum of `tokens`.
 - **post-merge fixes**: `fix` commits on the change's repos within 14 days after archive
   (`baseline.py` heuristic, repo-level not change-level); `-` while the window is incomplete or not archived.
 - Comparison: median cycle hours and fix rate vs `metrics/baseline.json` summary. Baseline is a proxy

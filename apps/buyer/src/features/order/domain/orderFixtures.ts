@@ -59,6 +59,8 @@ export function makeOrder(
         quantity: 2,
         unitPrice: 50000,
         imageUrl: "a.png",
+        bundleId: "",
+        bundleDiscount: 0,
       },
     ],
     ...over,

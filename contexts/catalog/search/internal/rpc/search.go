@@ -29,6 +29,8 @@ const (
 	maxSuggest      = 20
 	maxMinRating    = 5
 	filterMinRating = "min_rating"
+	filterMinPrice  = "min_price"
+	filterMaxPrice  = "max_price"
 
 	defaultRankerVersion = "v1"
 
@@ -221,7 +223,14 @@ func toAttributeFacets(groups []index.AttributeFacet) []*searchv1.AttributeFacet
 func toFacetBuckets(buckets []index.FacetBucket) []*searchv1.FacetBucket {
 	out := make([]*searchv1.FacetBucket, 0, len(buckets))
 	for _, b := range buckets {
-		out = append(out, &searchv1.FacetBucket{Key: b.Key, Count: b.Count})
+		bucket := &searchv1.FacetBucket{Key: b.Key, Label: b.Label, Count: b.Count}
+		if b.PriceFrom > 0 {
+			bucket.PriceFrom = &b.PriceFrom
+		}
+		if b.PriceTo > 0 {
+			bucket.PriceTo = &b.PriceTo
+		}
+		out = append(out, bucket)
 	}
 	return out
 }

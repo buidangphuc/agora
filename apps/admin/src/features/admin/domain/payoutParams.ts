@@ -1,3 +1,5 @@
+export { payoutBankName } from "@fe-platform/contract/views/payout-banks";
+
 export const PAYOUT_FILTERS = [
   { status: "PENDING", label: "Đang chờ" },
   { status: "COMPLETED", label: "Đã chuyển tiền" },

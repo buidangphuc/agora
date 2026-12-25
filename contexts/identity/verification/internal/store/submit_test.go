@@ -63,7 +63,7 @@ const (
 	sqlLockUser   = "SELECT pg_advisory_xact_lock(hashtext($1))"
 	sqlInsertSub  = "INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at) VALUES ($1, $2, $3, $4, $5, clock_timestamp()) RETURNING created_at"
 	sqlSupersede  = "UPDATE kyc_submissions SET superseded_at = $3 WHERE user_id = $1 AND id <> $2 AND superseded_at IS NULL"
-	sqlInsertDoc  = "INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes) VALUES ($1, $2, $3, $4, $5)"
+	sqlInsertDoc  = "INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes, etag) VALUES ($1, $2, $3, $4, $5, $6)"
 	sqlUseGrants  = "UPDATE kyc_upload_grants SET used_at = $2 WHERE object_key = ANY($1)"
 )
 

@@ -18,8 +18,6 @@ var internalRPCs = []string{
 	"platform.audit.v1.AuditService/WriteAuditEvent",
 	"platform.eval.v1.EvalAdminService/RecordEvalRun",
 	"platform.identity.v1.AccountMailService/IssueAccountMail",
-	"platform.identity.v1.AuthService/RequestPasswordReset",
-	"platform.identity.v1.AuthService/ResetPassword",
 	"platform.identity.v1.ConsentLookupService/GetUserConsent",
 	"platform.identity.v1.PublicProfileService/GetPublicProfiles",
 	"platform.listing.v1.ListingService/CommitReservation",

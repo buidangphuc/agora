@@ -1,6 +1,8 @@
 package rpc
 
 import (
+	"slices"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -16,6 +18,8 @@ const (
 	statusDraft     = "draft"
 )
 
+var filterKeys = []string{"category_id", "currency", filterInStock, filterSellerID, filterStatus}
+
 func effectiveFilters(p auth.Principal, filters map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(filters))
 	for k, v := range filters {
@@ -27,6 +31,9 @@ func effectiveFilters(p auth.Principal, filters map[string]string) (map[string]s
 	for k, v := range out {
 		_, _, ok, err := index.ParseAttrFilterKey(k)
 		if !ok {
+			if !slices.Contains(filterKeys, k) {
+				return nil, status.Errorf(codes.InvalidArgument, "unknown filter %q", k)
+			}
 			continue
 		}
 		if err == nil {

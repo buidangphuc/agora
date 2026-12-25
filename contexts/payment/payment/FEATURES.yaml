@@ -82,6 +82,24 @@ features:
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
     notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/standing.yaml (20s) or it fails fast naming it.
 
+  - id: payment.typed-unknown-bank
+    title: "Typed values: An unknown bank is refused before the debit"
+    persona: seller
+    priority: P2
+    summary: "Typed values: An unknown bank is refused before the debit (change typed-app-values)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller requests a payout to the bank code `Vietcombank`, `vcb` or `XYZ`"
+      - "Then the call fails `INVALID_ARGUMENT`, no payout is stored and the balance is unchanged"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/bank_test.go::TestRequestPayoutRefusesAnUnknownBankBeforeTheDebit"
+        - "contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_InvalidAmountIsRejectedBeforeTheGate"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.refund
     title: Refund on approved return
     persona: buyer

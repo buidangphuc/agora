@@ -38,6 +38,7 @@ LISTING_GET = "/platform.listing.v1.ListingService/GetListing"
 LISTING_LIST = "/platform.listing.v1.ListingService/ListListings"
 LISTING_LIST_MINE = "/platform.listing.v1.ListingService/ListMyListings"
 LISTING_CATEGORIES = "/platform.listing.v1.ListingService/ListCategories"
+LISTING_IMAGE_UPLOAD_URL = "/platform.listing.v1.ListingService/GetImageUploadUrl"
 LISTING_UPSERT_STOREFRONT = "/platform.listing.v1.ListingService/UpsertStorefront"
 LISTING_GET_STOREFRONT = "/platform.listing.v1.ListingService/GetStorefront"
 

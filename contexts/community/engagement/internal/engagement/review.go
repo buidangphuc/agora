@@ -169,8 +169,8 @@ func (s *ReviewService) HideReview(ctx context.Context, adminID, reviewID, reaso
 	}
 	return s.gate.Do(ctx, auditx.Event{
 		ActorID:    adminID,
-		Action:     "review.hide",
-		TargetType: "review",
+		Action:     auditx.ActionReviewHide,
+		TargetType: auditx.TargetReview,
 		TargetID:   reviewID,
 		Metadata:   map[string]string{"reason": reason, "listing_id": review.ListingID},
 	}, func(ctx context.Context) error {

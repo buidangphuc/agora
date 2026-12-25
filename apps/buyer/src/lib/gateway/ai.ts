@@ -6,6 +6,8 @@
  */
 import "server-only";
 
+import type { ReviewSentiment } from "@fe-platform/contract/platform/ai/v1/ai_pb";
+
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -86,7 +88,7 @@ export interface ViewReviewSummary {
   summary: string;
   pros: string[];
   cons: string[];
-  sentiment: string;
+  sentiment: ReviewSentiment;
   requestId?: string;
   modelVersion?: string;
 }
@@ -106,7 +108,7 @@ export async function summarizeReviews(
       summary: res.summary,
       pros: res.pros,
       cons: res.cons,
-      sentiment: res.sentiment,
+      sentiment: res.reviewSentiment,
       requestId: res.requestId,
       modelVersion: res.modelVersion,
     };

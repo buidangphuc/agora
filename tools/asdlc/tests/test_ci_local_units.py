@@ -80,11 +80,11 @@ def test_an_unknown_unit_fails(ci):
     assert summary(out) == {"go": "FAIL", "ghost": "FAIL (no selected job tests it)"}
 
 
-@pytest.mark.parametrize(("extra", "skipped"), [({}, True), ({"OPENSEARCH_TEST_URL": "http://localhost:1"}, False)])
-def test_skipped_opensearch_tests_are_announced(ci, extra, skipped):
+@pytest.mark.parametrize("extra", [{}, {"OPENSEARCH_TEST_URL": "http://localhost:1"}])
+def test_the_opensearch_tests_are_never_announced_as_skipped(ci, extra):
     out, _ = ci("search", "go", **extra)
     assert summary(out) == {"go": "PASS"}, out.stdout + out.stderr
-    assert ("SKIP real OpenSearch tests of search" in out.stdout) is skipped
+    assert "SKIP real OpenSearch tests" not in out.stdout
 
 
 def fake_change(tmp_path, changed):

@@ -222,11 +222,13 @@ Response (`200 OK`). It is shortened: each tag has more fields, the second varia
 ### Explore and promote
 
 `explore` looks for wattage, battery capacity, storage, RAM and five material words in the listings of the request. A value seen
-at least `min_frequency` times (default 2) with at least `min_confidence` (default 0.65) becomes a candidate. No job calls the
+at least `min_frequency` times (default 2) with at least `min_confidence` (default 0.65) becomes a candidate, unless an official tag already has its
+name or a synonym of it (`Bộ nhớ 128GB` is the official tag `128gb`). No job calls the
 route on a schedule, and it does not read the analytics warehouse.
 
 `promote` is a manual decision: it has no frequency or confidence threshold. It can set the category, the facet group and
-synonyms. If Redis is down the call fails and nothing changes. A listing that is already indexed gets the new tag at its next
+synonyms. A slug that is neither a candidate nor an official tag is refused with 422, and a candidate that has the name of an
+official tag with 409. If Redis is down the call fails and nothing changes. A listing that is already indexed gets the new tag at its next
 `ListingChanged` event.
 
 ---

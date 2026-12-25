@@ -6,8 +6,8 @@ unit or a shared path of units.yaml as `{id}`; a unit's own risk tags in units.y
 
 Usage:
   python tools/asdlc/asdlc_config.py --check                 # config, globs and routed files; exit 0 valid / 1 with error list
-  python tools/asdlc/asdlc_config.py --get thresholds.noul   # print resolved value as JSON
-  python tools/asdlc/asdlc_config.py --get kev_mode --profile team
+  python tools/asdlc/asdlc_config.py --get wip_limit         # print resolved value as JSON
+  python tools/asdlc/asdlc_config.py --get approvals.high --profile team
   python tools/asdlc/asdlc_config.py --routed                # {risk tag: tracked files} as JSON
 
 Import:
@@ -32,7 +32,6 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATH = ROOT / CONFIG
 GATES = ("spec", "task", "feature", "release")
 TIERS = ("low", "medium", "high")
-KEV_MODES = ("advisory", "enforce")
 RISK_TAGS = units.RISK_TAGS
 PROFILE_NAMES = ("solo", "team")
 
@@ -43,10 +42,6 @@ def _read(path):
 
 def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
-
-
-def _is_num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
 def _key_paths(d, prefix=""):
@@ -84,8 +79,6 @@ def _check_profile(name, p, errs):
             if (not isinstance(v, list) or not v
                     or not all(isinstance(x, str) and x for x in v)):
                 errs.append(f"{where}.reviewers.{g}: must be a non-empty list of strings")
-    if p.get("kev_mode") not in KEV_MODES:
-        errs.append(f"{where}.kev_mode: must be one of {list(KEV_MODES)}")
 
 
 def validate(raw):
@@ -103,15 +96,6 @@ def validate(raw):
     if raw.get("profile") not in profiles:
         errs.append(f"profile: must name a defined profile (got {raw.get('profile')!r})")
 
-    th = raw.get("thresholds")
-    if not isinstance(th, dict):
-        errs.append("thresholds: must be a mapping")
-    else:
-        for k in ("noul", "choice"):
-            v = th.get(k)
-            if not _is_num(v) or not (0.5 < v < 1):
-                errs.append(f"thresholds.{k}: must be a number in (0.5, 1)")
-
     es = raw.get("escalation")
     mr = es.get("max_rounds") if isinstance(es, dict) else None
     if not _is_int(mr) or mr < 1:
@@ -127,14 +111,6 @@ def validate(raw):
             if (not isinstance(v, list) or not v
                     or not all(isinstance(x, str) and x for x in v)):
                 errs.append(f"routing.{tag}: must be a non-empty list of glob strings")
-
-    pa = raw.get("paths")
-    if not isinstance(pa, dict):
-        errs.append("paths: must be a mapping")
-    else:
-        for k in ("gates_dir", "kev_client", "kev_log"):
-            if not isinstance(pa.get(k), str) or not pa.get(k):
-                errs.append(f"paths.{k}: must be a non-empty string")
 
     for n, p in profiles.items():
         _check_profile(n, p, errs)

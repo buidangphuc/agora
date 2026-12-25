@@ -659,6 +659,99 @@ features:
     status: not-testable
     notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `apps/admin/src/features/admin/domain/auditFilters.test.ts` `caps long values`"
 
+  - id: frontend-audit-viewer.typed-filters-are-selects
+    title: "Typed values: The audit filters are selects"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The audit filters are selects (change typed-app-values)"
+    entry_route: /admin/audit
+    services: [admin]
+    acceptance:
+      - "When an admin opens the audit page for cancelled flash sales"
+      - "Then both filters are selects that show \"Flash sale\" and \"Hủy flash sale\", and their options equal the shared list"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/AuditLogView.test.tsx::offers the two fixed sets as selects with Vietnamese labels"
+        - "apps/admin/src/features/admin/domain/auditCatalogue.contract.test.ts::offers exactly the actions and target types that audit accepts"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-payout-bank-name
+    title: "Typed values: The admin sees the name of the bank"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The admin sees the name of the bank (change typed-app-values)"
+    entry_route: /admin/payouts
+    services: [admin]
+    acceptance:
+      - "When an admin opens the payout queue with a payout to `CTG`"
+      - "Then the row and the transfer dialog read \"VietinBank\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::names the bank in the list and in the transfer dialog"
+        - "packages/web/contract/src/views/payout-banks.test.ts::are the list that the payment service accepts"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-unknown-status
+    title: "Typed values: An unknown status is not a normal one"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown status is not a normal one (change typed-app-values)"
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When a user, payout, dispute or report has a status that this build does not know"
+      - "Then it is shown as \"Không xác định\", and the row of the user and of the report offers no action"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/users.test.ts::never shows the unknown status %s as an active account"
+        - "apps/admin/src/features/admin/UsersErased.test.tsx::says that a status is unknown and offers no status form for it"
+        - "apps/admin/src/features/admin/ReportsView.test.tsx::shows a status that this build does not know, without actions"
+        - "packages/web/contract/src/views/enum-coverage.test.ts::%s: a status that this build does not know is not shown as a normal one"
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps the status and the reason and drops the account details"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-result-codes
+    title: "Typed values: A screen compares the code of a result"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A screen compares the code of a result (change typed-app-values)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the listing of a report is gone, or a labelling task is closed, and the message has other words"
+      - "Then the report row says that the listing was removed, and the labelling page reloads"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReportsView.test.tsx::labels a removed listing (Moderation UI: Removed listing is labelled)"
+        - "apps/admin/src/features/eval/LabelTask.test.tsx::replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-audit-viewer.a-name-outside-the-catalogue-is-refused
+    title: "A name outside the catalogue is refused"
+    persona: admin
+    priority: P2
+    summary: "A name outside the catalogue is refused (change typed-app-values)"
+    entry_route: /admin/audit
+    services: [admin]
+    acceptance:
+      - "When the URL is `?target_type=Listing` or `?action=Review.hide`"
+      - "Then the page says \"Loại đối tượng hoặc hành động không có trong danh mục.\" and does not call `QueryAuditLog`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/domain/auditFilters.test.ts::refuses %j, which is not in the catalogue"
+        - "apps/admin/src/features/admin/AuditLogView.test.tsx::says that a filter is not in the catalogue"
+    notes: "typed-app-values: VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-audit-viewer.only-a-start-date-is-given
     title: "Only a start date is given"
     persona: admin
@@ -1291,6 +1384,43 @@ features:
     tags: [admin, enforcement]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/Users.test.tsx` `hides actions for self and admins`. Unit level; not producible end to end."
+
+  - id: frontend.user-enforcement-an-erased-account-has-a-label-and-no-form
+    title: "Users UI: An erased account has a label and no form"
+    persona: admin
+    priority: P1
+    summary: "Users UI: An erased account has a label and no form (change limits-and-erased-labels)"
+    entry_route: /admin/users
+    services: [admin, identity, gateway]
+    acceptance:
+      - "When the list holds an erased account and an active one"
+      - "Then the erased row reads \"Đã xóa\" and has no status form, and the active row reads \"Hoạt động\" and has one"
+    tags: [admin, enforcement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/UsersErased.test.tsx::labels the erased account and offers no status form for it"
+        - "apps/admin/src/lib/gateway/usersErased.test.ts::reads USER_STATUS_DELETED as deleted and not as active"
+    notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.user-enforcement-a-change-of-an-account-erased-meanwhile-is-refused
+    title: "Users UI: A status change of an account erased meanwhile is refused"
+    persona: admin
+    priority: P1
+    summary: "Users UI: A status change of an account erased meanwhile is refused (change limits-and-erased-labels)"
+    entry_route: /admin/users
+    services: [admin, identity, gateway]
+    acceptance:
+      - "When an admin submits the status form of a row that was loaded before the account was erased"
+      - "Then `SetUserStatus` fails `FAILED_PRECONDITION` with the reason `USER_ERASED`, the page shows its own message and the account stays deleted"
+    tags: [admin, enforcement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/set_status_erased_test.go::TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit"
+        - "contexts/identity/identity/internal/rpc/accountadmin_erased_reason_test.go::TestSetUserStatusNamesTheErasedAccountAsTheReason"
+        - "apps/admin/src/features/admin/userActionsErased.test.ts::a refusal with the reason %s of %s has its text"
+    notes: "limits-and-erased-labels (admin-user-enforcement-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-server-refuses-a-self-or-admin-target
     title: "Users UI: Server refuses a self or admin target"
@@ -4188,6 +4318,25 @@ features:
     tags: [admin, kyc_queue, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/admin/src/features/admin/kycActions.test.ts` `KYC queue: Unknown submission or index is refused - viewKycDocumentAction maps not_found and invalid to the not found message (%s)`. Needs a gateway refusal, a forged server-action call or an unavailable upstream that the real stack cannot be driven into from the browser."
+
+  - id: admin.kyc-queue-unit-a-replaced-document-leaves-only-the-rejection
+    title: "KYC queue: A replaced document leaves only the rejection"
+    persona: admin
+    priority: P1
+    summary: "KYC queue: A replaced document leaves only the rejection (unit-verified)"
+    entry_route: /admin/cases
+    services: [verification, gateway]
+    acceptance:
+      - "When the gateway refuses the document link or the approval of a pending row with reason DOCUMENT_CHANGED"
+      - "Then the row shows one alert and no Duyệt button, and Từ chối still opens the reject dialog"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::KYC queue: A replaced document leaves only the rejection"
+        - "apps/admin/src/features/admin/kycActions.test.ts::KYC queue: A replaced document leaves only the rejection"
+        - "apps/admin/src/lib/gateway/kyc.contract.test.ts::KYC queue: A replaced document leaves only the rejection"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue
     title: "KYC queue: Approve removes the row and verifies the seller"

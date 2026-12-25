@@ -7,6 +7,7 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import React from "react";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
 import { OrderActions, ReviewButton } from "./OrderActionButtons";
@@ -25,10 +26,12 @@ function OrderRow({
   order,
   shopName,
   first,
+  sharedCheckout,
 }: {
   order: ViewOrder;
   shopName?: string;
   first: boolean;
+  sharedCheckout: boolean;
 }) {
   const isOnlinePending =
     order.status === OrderStatus.PENDING &&
@@ -52,6 +55,7 @@ function OrderRow({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {sharedCheckout && <Tag>Đặt cùng lúc với đơn khác</Tag>}
           <OrderStatusBadge
             status={order.status}
             label={order.statusText}
@@ -210,6 +214,10 @@ export function OrderList({
           order={o}
           shopName={shopNames.get(o.sellerId)}
           first={i === 0}
+          sharedCheckout={
+            o.checkoutId !== "" &&
+            orders.some((x) => x.id !== o.id && x.checkoutId === o.checkoutId)
+          }
         />
       ))}
     </div>

@@ -24,15 +24,19 @@ class AdminLabelPage(BasePage):
 
     @property
     def pass_choice(self) -> Locator:
-        return self.page.get_by_role("radio", name="Đạt", exact=True).or_(
-            self.page.get_by_role("button", name="Đạt", exact=True)
-        ).first
+        return (
+            self.page.get_by_role("radio", name="Đạt", exact=True)
+            .or_(self.page.get_by_role("button", name="Đạt", exact=True))
+            .first
+        )
 
     @property
     def fail_choice(self) -> Locator:
-        return self.page.get_by_role("radio", name="Không đạt", exact=True).or_(
-            self.page.get_by_role("button", name="Không đạt", exact=True)
-        ).first
+        return (
+            self.page.get_by_role("radio", name="Không đạt", exact=True)
+            .or_(self.page.get_by_role("button", name="Không đạt", exact=True))
+            .first
+        )
 
     @property
     def submit(self) -> Locator:

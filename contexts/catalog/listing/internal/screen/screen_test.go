@@ -65,6 +65,57 @@ func TestKeywordMatchCaseAndDiacriticInsensitive(t *testing.T) {
 	}
 }
 
+func TestOrdinaryPhrasesDoNotMatch(t *testing.T) {
+	s, err := New("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{
+		"Miễn phí dịch vụ khi mua 2 sản phẩm",
+		"Thuốc làm trắng răng",
+		"Webcam hỗ trợ chat camera",
+		"Webcam ho tro chat camera",
+		"Chất cảm ứng",
+		"Áo siêu chất, cam kết chính hãng",
+		"thuoc lam trang rang",
+	} {
+		if got := s.Match(text); len(got) != 0 {
+			t.Errorf("Match(%q) = %v, want no term", text, got)
+		}
+	}
+}
+
+func TestTermsMatchAcrossSpacesPunctuationAndTonePlacement(t *testing.T) {
+	s, err := New("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for text, want := range map[string]string{
+		"Bán Ma  túy":                "ma túy",
+		"bán ma tuý giá rẻ":          "ma túy",
+		"thuốc-lá ngoại":             "thuốc lá",
+		"THUỐC_LÁ":                   "thuốc lá",
+		"Có thuốc\nlá, giao nhanh":   "thuốc lá",
+		"dao, vu khi tu ve":          "vũ khí",
+		"Hàng độc: sung dan đồ chơi": "súng đạn",
+		"(chất cấm)":                 "chất cấm",
+	} {
+		if got := s.Match(text); !reflect.DeepEqual(got, []string{want}) {
+			t.Errorf("Match(%q) = %v, want [%s]", text, got, want)
+		}
+	}
+}
+
+func TestATermListedWithoutAccentsMatchesEveryAccent(t *testing.T) {
+	s, err := New(writeTerms(t, "vu khi\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Match("Bán vũ khí tự chế"); !reflect.DeepEqual(got, []string{"vu khi"}) {
+		t.Fatalf("got %v, want [vu khi]", got)
+	}
+}
+
 func TestKeywordMatchReportsEachHitedTermOnce(t *testing.T) {
 	s, err := New(writeTerms(t, "alpha\nbeta\n"))
 	if err != nil {

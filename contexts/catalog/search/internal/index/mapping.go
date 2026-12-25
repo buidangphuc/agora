@@ -56,6 +56,8 @@ const indexMapping = `{
       },
       "vector_pending": { "type": "boolean" },
       "facet_tags":     { "type": "keyword" },
+      "tag_labels":     { "type": "keyword" },
+      "sku_labels":     { "type": "keyword" },
       "tags_pending":   { "type": "boolean" },
       "skus": {
         "type": "nested",
@@ -92,6 +94,8 @@ const additiveMapping = `{
     "rating_version": { "type": "long" },
     "pending_at":     { "type": "date", "format": "epoch_millis" },
     "facet_tags":    { "type": "keyword" },
+    "tag_labels":    { "type": "keyword" },
+    "sku_labels":    { "type": "keyword" },
     "tags_pending":  { "type": "boolean" },
     "skus": {
       "type": "nested",
@@ -157,7 +161,7 @@ func (o *OpenSearchIndex) ensureAdditiveMapping(ctx context.Context) error {
 	}
 	defer res.Body.Close()
 	if res.IsError() {
-		return fmt.Errorf("put mapping on %q (stock, stock_version, created_at, tombstoned_at, sold_count, sales_version, rating_avg, review_count, rating_version, pending_at, facet_tags, tags_pending, skus): %s", o.name, res.String())
+		return fmt.Errorf("put mapping on %q (stock, stock_version, created_at, tombstoned_at, sold_count, sales_version, rating_avg, review_count, rating_version, pending_at, facet_tags, tag_labels, sku_labels, tags_pending, skus): %s", o.name, res.String())
 	}
 	return nil
 }

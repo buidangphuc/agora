@@ -22,7 +22,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql,0003_password_reset_mail.down.sql,0003_password_reset_mail.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	_, pool := latestPools(t)
@@ -38,6 +38,16 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if got := emailColumns(); got != 3 {
 		t.Fatalf("email columns after up = %d, want 3", got)
 	}
+	mailColumn := func() int {
+		return intOf(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'password_reset_tokens' AND column_name = 'mail_id'`)
+	}
+	if got := mailColumn(); got != 1 {
+		t.Fatalf("password_reset_tokens.mail_id after up = %d, want 1", got)
+	}
+	execAll(t, pool, migrationSQL(t, "0003_password_reset_mail.down.sql"))
+	if got := mailColumn(); got != 0 {
+		t.Fatalf("password_reset_tokens.mail_id after down 0003 = %d, want 0", got)
+	}
 	execAll(t, pool, migrationSQL(t, "0002_account_email.down.sql"))
 	if got := tables(); got != 9 || emailColumns() != 0 {
 		t.Fatalf("after down 0002: tables %d, email columns %d, want 9 and 0", got, emailColumns())
@@ -48,6 +58,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	}
 	execAll(t, pool, migrationSQL(t, "0001_init.up.sql"))
 	execAll(t, pool, migrationSQL(t, "0002_account_email.up.sql"))
+	execAll(t, pool, migrationSQL(t, "0003_password_reset_mail.up.sql"))
 	if got := tables(); got != 10 {
 		t.Fatalf("tables after the second up = %d, want 10", got)
 	}

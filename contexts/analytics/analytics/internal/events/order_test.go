@@ -121,6 +121,21 @@ func TestOrderFactsSkipsOrderShipped(t *testing.T) {
 	assert.False(t, trOK)
 }
 
+func TestOrderFactsSkipsOrderShipReminder(t *testing.T) {
+	payload, err := proto.Marshal(&orderv1.OrderShipReminder{OrderId: "order-1", SellerId: "seller-1", ShipBy: timestamppb.Now()})
+	require.NoError(t, err)
+	value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-late", Type: "platform.order.v1.OrderShipReminder", Payload: payload})
+	require.NoError(t, err)
+
+	records, ok, err := events.OrderFactsFromEnvelope(value)
+	require.NoError(t, err)
+	assert.False(t, ok)
+	assert.Nil(t, records)
+	_, tracked, err := events.RecordFromEnvelope(value)
+	require.NoError(t, err)
+	assert.False(t, tracked)
+}
+
 func TestOrderFactsWithoutBuyerKeepEmptyBuyer(t *testing.T) {
 	payload, err := proto.Marshal(&orderv1.OrderPaidEvent{
 		OrderId: "o-1",

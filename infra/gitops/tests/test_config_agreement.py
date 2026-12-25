@@ -27,7 +27,7 @@ SDK_CONFIG = WORKSPACE / "packages/go/pkg/config/groups.go"
 STRUCT = re.compile(r"(?ms)^type (\w+) struct \{\n(.*?)^\}")
 FIELD = re.compile(r'`env:"([A-Z0-9_]+)([^"]*)"(?:\s+default:"([^"]*)")?')
 KEPT_DEFAULTS = re.compile(r"^(UPSTREAM_\w+_ADDR|PROMETHEUS_URL|JAEGER_\w+_URL)$")
-SECRET_KEYS = {"DATABASE_URL", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID", "REFRESH_TOKEN_HMAC_SECRET",
+SECRET_KEYS = {"DATABASE_URL", "ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID", "REFRESH_TOKEN_HMAC_SECRET",
                "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "AUTH_API_KEYS"}
 
 

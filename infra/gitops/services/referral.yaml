@@ -19,6 +19,6 @@ migrate:
   image: agora-growth-migrations
 secrets:
   enabled: true
-  keys: [DATABASE_URL, LOG_KEY_FP_SECRET]
+  keys: [DATABASE_URL, ERASURE_TOMBSTONE_SECRET, LOG_KEY_FP_SECRET]
 networkPolicy:
   allowFrom: [gateway]

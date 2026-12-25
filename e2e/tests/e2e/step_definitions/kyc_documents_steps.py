@@ -7,6 +7,7 @@ support/kyc_documents_support. Sellers are named ("A", "B", ...) per scenario; t
 
 from __future__ import annotations
 
+import os
 import uuid
 
 import httpx
@@ -15,6 +16,7 @@ from pytest_bdd import given, parsers, then, when
 from src.api.services.verification_service import VerificationService
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import kyc_documents_support as kyc
+from tests.e2e.support.admin_vouchers_support import error_info
 from tests.e2e.support.world import World
 
 TARGET = "kyc_submission"
@@ -90,7 +92,9 @@ def _review(world: World, sub_id: str, decision: str, reason: str | None = None)
 
 @given(parsers.parse('seller "{name}" has a pending KYC submission'))
 def seller_has_pending(world: World, name: str) -> None:
-    _submit(_person(world, name))
+    p = _person(world, name)
+    sub_id, p["upload_url"], p["upload_size"] = kyc.submit_keeping_url(p["svc"])
+    p["subs"].append(sub_id)
 
 
 @given(parsers.parse('seller "{name}" has a verified KYC submission'))
@@ -140,7 +144,44 @@ def publish_erased(world: World) -> None:
     _x(world)["erased_event"] = kyc.publish_user_erased(_person(world, "A")["id"])
 
 
+@when(
+    parsers.parse(
+        'seller "{name}" uploads another file of the same type and size through the first upload URL'
+    )
+)
+def seller_replaces_document(world: World, name: str) -> None:
+    p = _person(world, name)
+    put = kyc.http_put(p["upload_url"], os.urandom(p["upload_size"]), "image/jpeg")
+    assert put.is_success, f"PUT to the first upload URL failed: {put.status_code} {put.text}"
+
+
 # ── Thens ─────────────────────────────────────────────────────────────────
+
+
+@then(
+    parsers.parse(
+        'the admin cannot open or approve the submission of seller "{name}" because "{reason}"'
+    )
+)
+def admin_is_refused(world: World, name: str, reason: str) -> None:
+    sub_id = _person(world, name)["subs"][-1]
+    for resp in (
+        _admin_svc(world).get_kyc_document_url_response(sub_id),
+        _review(world, sub_id, "approve"),
+    ):
+        assert resp.status_code == 400, f"want failed_precondition: {resp.status_code} {resp.text}"
+        assert error_info(resp).get("reason") == reason, resp.text
+
+
+@then(
+    parsers.parse(
+        'the admin can still reject the submission of seller "{name}" with reason_code "{reason}"'
+    )
+)
+def admin_still_rejects(world: World, name: str, reason: str) -> None:
+    resp = _review(world, _person(world, name)["subs"][-1], "reject", reason)
+    assert resp.status_code == 200, resp.text
+    assert resp.json().get("status") == "VERIFICATION_STATUS_REJECTED", resp.text
 
 
 @then("the call succeeds")

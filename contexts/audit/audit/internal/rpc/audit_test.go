@@ -132,7 +132,7 @@ func TestWriteAuditEventValidation(t *testing.T) {
 	if got := storedActors(t, h); len(got) != 0 {
 		t.Fatalf("nothing may be stored, got %v", got)
 	}
-	resp, err := h.WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{Action: "system.ping"})
+	resp, err := h.WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{Action: "user.set_status", TargetType: "user"})
 	if err != nil || resp == nil {
 		t.Fatalf("valid write: %v %v", resp, err)
 	}
@@ -145,7 +145,7 @@ func TestWriteAuditEventValidation(t *testing.T) {
 func TestWriteAuditEventRequiresAuthentication(t *testing.T) {
 	h, _ := newHandler(t)
 	for name, ctx := range map[string]context.Context{"no principal": context.Background(), "anonymous": asAnonymous()} {
-		_, err := h.WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{Action: "x"})
+		_, err := h.WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"})
 		if code(err) != codes.Unauthenticated {
 			t.Fatalf("%s: got %v, want Unauthenticated", name, code(err))
 		}
@@ -166,7 +166,7 @@ func TestWriteAuditEventRejectsNonServiceCallers(t *testing.T) {
 		"user holding the scope": userWithScope,
 		"service without scope":  noScope,
 	} {
-		_, err := h.WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{ActorId: "victim-9", Action: "forged"})
+		_, err := h.WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{ActorId: "victim-9", Action: "order.force_fail", TargetType: "order"})
 		if code(err) != codes.PermissionDenied {
 			t.Fatalf("%s: got %v, want PermissionDenied", name, code(err))
 		}
@@ -180,7 +180,7 @@ func TestWriteAuditEventRejectsNonServiceCallers(t *testing.T) {
 func TestInternalErrorIsGenericAndNotLeaked(t *testing.T) {
 	h, repo := newHandler(t)
 	repo.appendErr = errors.New("pq: password=secret authentication failed for user audit")
-	_, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "x"})
+	_, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"})
 	if code(err) != codes.Internal {
 		t.Fatalf("write: got %v, want Internal", code(err))
 	}
@@ -199,10 +199,10 @@ func TestInternalErrorIsGenericAndNotLeaked(t *testing.T) {
 // Scenario: A service with audit.write writes on behalf of a user
 func TestWriteAuditEventServicePrincipalMayActOnBehalf(t *testing.T) {
 	h, _ := newHandler(t)
-	if _, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{ActorId: "buyer-3", Action: "order.paid"}); err != nil {
+	if _, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{ActorId: "buyer-3", Action: "order.force_fail", TargetType: "order"}); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-	if _, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "system.tick"}); err != nil {
+	if _, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "kyc.review", TargetType: "kyc_submission"}); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	got := storedActors(t, h)
@@ -214,7 +214,7 @@ func TestWriteAuditEventServicePrincipalMayActOnBehalf(t *testing.T) {
 // Scenario: A non-admin cannot query
 func TestQueryAuditLogAdminOnly(t *testing.T) {
 	h, _ := newHandler(t)
-	if _, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "x"}); err != nil {
+	if _, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"}); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	cases := []struct {
@@ -255,7 +255,7 @@ func TestAuthorizationBoundary(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			h, _ := newHandler(t)
-			if _, err := h.WriteAuditEvent(c.ctx, &auditv1.WriteAuditEventRequest{Action: "x"}); code(err) != c.write {
+			if _, err := h.WriteAuditEvent(c.ctx, &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"}); code(err) != c.write {
 				t.Fatalf("write: got %v, want %v", code(err), c.write)
 			}
 			if _, err := h.QueryAuditLog(c.ctx, &auditv1.QueryAuditLogRequest{}); code(err) != c.qry {

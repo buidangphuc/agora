@@ -260,6 +260,7 @@ func TestInitialMigrationSetsDefaultsChecksAndIndexes(t *testing.T) {
 	for _, q := range []string{
 		`UPDATE referrals SET status = 'OTHER'`,
 		`UPDATE referral_rewards SET status = 'OTHER'`,
+		`UPDATE referral_rewards SET reason = 'other'`,
 	} {
 		if _, err := pool.Exec(ctx, q); err == nil {
 			t.Errorf("%s was accepted, want a check violation", q)

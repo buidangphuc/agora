@@ -88,6 +88,7 @@ func TestLifecycleSweepIndexesExist(t *testing.T) {
 	pool := pgPool(t)
 	for name, want := range map[string]string{
 		"orders_payment_due_at_pending_idx":         "(payment_due_at) WHERE ((status = 1)",
+		"orders_ship_by_unreminded_idx":             "(ship_by) WHERE ((status = ANY (ARRAY[1, 2]))",
 		"orders_auto_complete_at_shipped_idx":       "(auto_complete_at) WHERE ((status = 3)",
 		"order_returns_auto_approve_at_pending_idx": "(auto_approve_at) WHERE ((status = 1)",
 		"order_returns_auto_refund_at_approved_idx": "(auto_refund_at) WHERE ((status = 2)",

@@ -25,10 +25,10 @@ features:
     notes: "ai-assistant-grounding: e2e ai/assistant_grounding.feature::A published in-stock listing becomes a card passed on env docs-ai-data (2026-11-16)"
 
   - id: ai.magic-listing
-    title: AI magic-listing SEO fill
+    title: "Seller generates a listing description"
     persona: seller
     priority: P2
-    summary: The seller form auto-generates an SEO description and suggested price.
+    summary: The seller form fills the description from ai, and a price when the title gives one.
     entry_route: /seller/new
     services: [ai, buyer]
     preconditions:
@@ -41,7 +41,7 @@ features:
     acceptance:
       - Given the new-listing form is open with a title
       - When the seller clicks the AI generate button
-      - Then a description and suggested price are filled in
+      - Then the description is filled in
       - "When the seller calls MagicListing, Then the response carries a 32-hex request id and model version rules-v1"
     tags: [seller, ai]
     status: automated
@@ -562,6 +562,8 @@ features:
         - "contexts/ai/ai/tests/unit/transport/test_chat_servicer.py::test_errors_map_to_fixed_status_and_message"
         - "contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py::test_quota_subject_is_caller_key"
         - "contexts/ai/ai/tests/unit/modules/test_quota.py::test_redis_store_is_atomic_across_concurrent_reserves"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_chat_quota.py::test_the_configured_reply_quota_refuses_the_next_chat_of_that_buyer_only"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-a-failed-call-does-not-consume-quota
@@ -1634,6 +1636,75 @@ features:
     tags: [ai, search, taxonomy]
     status: not-testable
     notes: "VERIFIED BY contexts/ai/ai/tests/integration/test_taxonomy_restart.py and contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py. Failing the shared Redis would break every service on the stack (openspec/changes/tag-taxonomy-persistence/design.md)."
+
+  - id: ai.taxonomy-an-unknown-slug-is-refused
+    title: "An unknown slug is refused"
+    persona: admin
+    priority: P2
+    summary: "An unknown slug is refused"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an admin promotes an explored candidate and the misspelled slug `bluetoth-5-3`"
+      - "Then the call answers 422 `unknown_tag` with that slug, and neither the taxonomy nor the store changes"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py::test_promote_refuses_a_slug_that_nobody_knows"
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_promote_refuses_an_unknown_slug"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.taxonomy-an-official-tag-is-not-offered-again
+    title: "An official tag is not offered again"
+    persona: admin
+    priority: P2
+    summary: "An official tag is not offered again"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an admin explores two listings with \"128GB\", which the official tag `128gb` names"
+      - "Then no candidate `bo-nho-128gb` is registered or stored"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py::test_explore_does_not_offer_an_official_tag_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.taxonomy-a-candidate-with-the-name-of-an-official-tag-is-refused
+    title: "A candidate with the name of an official tag is refused"
+    persona: admin
+    priority: P2
+    summary: "A candidate with the name of an official tag is refused"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an official tag gets the name of a candidate as a synonym, and an admin then promotes the candidate"
+      - "Then the call answers 409 `duplicate_tag` with its slug"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py::test_promote_refuses_a_candidate_that_became_the_name_of_an_official_tag"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.taxonomy-a-classification-without-a-category-names-none
+    title: "A classification without a category names none"
+    persona: admin
+    priority: P2
+    summary: "A classification without a category names none"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When a caller classifies a title without a category id"
+      - "Then `category_id` of the response is empty"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py::test_replay_matches_ai"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.ttp-startup-outage
     title: "A store outage at startup serves the seed taxonomy"
@@ -3100,6 +3171,36 @@ features:
         - "contexts/ai/ai/tests/unit/test_max_price_property.py::test_a_budget_in_millions_is_exact"
     notes: "VERIFIED BY test_max_price_parsing in contexts/ai/ai/tests/unit/test_assistant_grounding.py. Needs injected search, listing and LLM fakes, logs or boot config that the gateway cannot reach."
 
+  - id: ai.asg-budget-millions-and-thousands
+    title: "Budget of millions and thousands is read whole"
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the messages dưới 1tr2, không quá 1tr250, dưới 1 triệu 200 nghìn and dưới 1.500k are parsed"
+      - "Then the parsed ceilings are 1200000, 1250000, 1200000 and 1500000"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_budget_of_millions_and_thousands_is_read_whole"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: ai.asg-number-beside-budget
+    title: "A number beside the budget is not money"
+    persona: buyer
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the messages giày dưới 1tr size 42, tivi dưới 10 triệu 4K and tai nghe model 1tr2 are parsed"
+      - "Then the parsed ceilings are 1000000, 10000000 and none"
+    tags: [ai, grounding]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_number_beside_the_budget_is_not_read_as_money"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: ai.asg-boundary-price
     title: "Boundary price is included"
     persona: buyer
@@ -3563,6 +3664,23 @@ features:
     tags: [recommendations, ai]
     status: not-testable
     notes: "VERIFIED BY test_unknown_ranking_model_ignored. Needs fault injection or internals the gateway does not expose."
+
+  - id: ai.fixed-sets-an-attachment-without-a-known-model-is-unassigned
+    title: "An attachment without a known model is unassigned"
+    persona: buyer
+    priority: P2
+    summary: "An attachment without a known model is unassigned"
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When Flipt answers a variant whose attachment is not JSON, is not an object, or has a `ranking` without a known model"
+      - "Then the assignment is `unassigned` and one warning `recs_arm.attachment_rejected` names the flag"
+    tags: [recommendations, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_an_attachment_without_a_known_model_is_rejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.era-unit-08
     title: "Seeding does not overwrite an enabled flag"
@@ -5180,6 +5298,23 @@ features:
         - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_out_of_range_attachment_service_follows_control_and_stays_ok"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ai.fixed-sets-an-unknown-guard-feature-is-marked-unassigned
+    title: "An unknown guard feature is marked unassigned"
+    persona: buyer
+    priority: P2
+    summary: "An unknown guard feature is marked unassigned"
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "When the attachment is `{\"guard_config\":{\"return\":{\"mode\":\"flag\",\"safe_answer\":\"x\"}}}`"
+      - "Then the attachment is rejected, the response follows control values and `arm_status` is `unassigned`"
+    tags: [ai, experiments]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py::test_out_of_range_or_invalid_attachment_is_ignored_whole_unassigned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.igd-an-out-of-range-attachment-does-not-fail-the-rpc
     title: "An out-of-range attachment does not fail the RPC"
     persona: buyer
@@ -5975,6 +6110,161 @@ features:
     tags: [ai, unit]
     status: not-testable
     notes: "ai-safety-integrity (ai-copilot-grounding): VERIFIED BY ai tests/unit/modules/business/ai_assistant/test_unverified_claims.py test_magic_listing_has_no_unverified_claim. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+  - id: ai.fixed-sets-a-chosen-category-is-shown-by-its-name
+    title: "A chosen category is shown by its name"
+    persona: seller
+    priority: P2
+    summary: "A chosen category is shown by its name"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a seller chooses `cat-electronics` and asks for a suggestion"
+      - "Then the title uses the electronics template and the description has the line \"Ngành hàng: Điện tử & Công nghệ\" and no `cat-electronics`"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_chosen_category_is_shown_by_its_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-title-is-read-by-whole-words
+    title: "A title is read by whole words"
+    persona: seller
+    priority: P2
+    summary: "A title is read by whole words"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a seller without a category types \"Tai nghe cao cấp\", \"Kem chống nắng Anessa\" or \"Máy hút bụi cao cấp\""
+      - "Then the category is `cat-electronics`, `cat-beauty` or empty, and the last one has no suggested price"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_title_is_read_by_whole_words"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-an-unknown-category-stays-empty
+    title: "An unknown category stays empty"
+    persona: seller
+    priority: P2
+    summary: "An unknown category stays empty"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When the request has a category id that `listing` does not have"
+      - "Then `suggested_category_id` is empty and the description has no category line"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_an_unknown_category_is_left_out"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-price-of-another-category-is-not-suggested
+    title: "A price of another category is not suggested"
+    persona: seller
+    priority: P2
+    summary: "A price of another category is not suggested"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a seller chooses `cat-appliances` for \"Áo phủ máy giặt\""
+      - "Then both suggested prices are 0"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_magic_listing.py::test_a_price_of_another_category_is_not_suggested"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-ai-and-listing-have-the-same-categories
+    title: "ai and listing have the same categories"
+    persona: seller
+    priority: P2
+    summary: "ai and listing have the same categories"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When the category table of `listing` and the list of `ai` are compared with `contracts/testdata/categories.json`"
+      - "Then all three hold the same ids and names"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/category_contract_pg_test.go::TestIT_CategoriesAreThoseOfTheSharedList"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_categories.py::test_the_categories_are_those_of_the_listing_service"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-question-with-the-letter-reaches-its-replies
+    title: "A question with the letter đ reaches its replies"
+    persona: seller
+    priority: P2
+    summary: "A question with the letter đ reaches its replies"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a buyer asks \"Hàng có được đổi trả không shop?\" or \"Có ưu đãi gì không shop\""
+      - "Then the copilot drafts are those for returns and for offers, not the greeting"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_vietnamese_input.py::test_questions_with_the_letter_d_reach_their_replies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-complaint-about-delivery-is-not-a-complaint-about-the-price
+    title: "A complaint about delivery is not a complaint about the price"
+    persona: seller
+    priority: P2
+    summary: "A complaint about delivery is not a complaint about the price"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a one-star review says \"Giao hàng chậm\", with or without accents"
+      - "Then the summary names delivery as the only weak point"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_review_aspects.py::test_a_review_names_only_the_aspects_it_mentions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-a-pink-colour-is-not-a-broken-product
+    title: "A pink colour is not a broken product"
+    persona: seller
+    priority: P2
+    summary: "A pink colour is not a broken product"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a review says \"Màu hồng xinh\""
+      - "Then the summary does not name the product quality"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_review_aspects.py::test_a_pink_colour_is_not_a_broken_product"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.fixed-sets-the-sentiment-is-a-value-of-the-contract
+    title: "The sentiment is a value of the contract"
+    persona: seller
+    priority: P2
+    summary: "The sentiment is a value of the contract"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "When a listing has only good reviews, good and bad ones, average ones, bad ones, or none"
+      - "Then `review_sentiment` is positive, mixed, neutral, negative or unspecified, and `sentiment` is empty"
+    tags: [ai, fixed-sets]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_summarize_reviews_sends_the_sentiment_of_the_contract"
+        - "contracts/platform/ai/v1/aidata_compat_test.go::TestReviewSentimentIsAClosedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.ai-copilot-grounding.mock-copilot-drafts-make-no-unverified-claim
     title: "Mock copilot drafts make no unverified claim"

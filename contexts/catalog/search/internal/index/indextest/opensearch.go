@@ -21,9 +21,10 @@ var shared = sync.OnceValues(func() (string, error) {
 			Image:        openSearchImage,
 			ExposedPorts: []string{"9200/tcp"},
 			Env: map[string]string{
-				"discovery.type":          "single-node",
-				"DISABLE_SECURITY_PLUGIN": "true",
-				"OPENSEARCH_JAVA_OPTS":    "-Xms512m -Xmx512m",
+				"discovery.type":                                    "single-node",
+				"DISABLE_SECURITY_PLUGIN":                           "true",
+				"OPENSEARCH_JAVA_OPTS":                              "-Xms512m -Xmx512m",
+				"cluster.routing.allocation.disk.threshold_enabled": "false",
 			},
 			WaitingFor: wait.ForHTTP("/_cluster/health?wait_for_status=yellow&timeout=1s").
 				WithPort("9200/tcp").WithStartupTimeout(3 * time.Minute),
@@ -42,9 +43,24 @@ func URL(t testing.TB) string {
 	if url := os.Getenv("OPENSEARCH_TEST_URL"); url != "" {
 		return strings.TrimRight(url, "/")
 	}
+	if err := dockerHealthy(t.Context()); err != nil {
+		if os.Getenv("GO_SDK_REQUIRE_DOCKER") == "" {
+			t.Skipf("docker unavailable: %v", err)
+		}
+		t.Fatalf("docker unavailable and GO_SDK_REQUIRE_DOCKER is set: %v", err)
+	}
 	url, err := shared()
 	if err != nil {
 		t.Fatalf("start opensearch: %v", err)
 	}
 	return url
+}
+
+func dockerHealthy(ctx context.Context) error {
+	p, err := testcontainers.NewDockerProvider()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	return p.Health(ctx)
 }

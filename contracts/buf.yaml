@@ -10,8 +10,8 @@ lint:
 breaking:
   use:
     - FILE
+    - FIELD_NO_DELETE_UNLESS_NAME_RESERVED
+    - FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED
   ignore_only:
-    RPC_NO_DELETE:
-      - platform/payment/v1/payment.proto
-    MESSAGE_NO_DELETE:
-      - platform/payment/v1/payment.proto
+    FIELD_NO_DELETE:
+      - platform/identity/v1/identity.proto

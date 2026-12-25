@@ -44,8 +44,11 @@ type ListingDoc struct {
 	// SKUs its variants with their own attrs (nested); both come from the tag
 	// classifier (attributes.go). TagsPending marks a doc whose classification
 	// failed: the write guard then keeps the tags already stored (writeScript).
-	FacetTags   []string `json:"facet_tags,omitempty"`
+	FacetTags []string `json:"facet_tags,omitempty"`
+	// TagLabels and SKULabels hold the taxonomy names of those tags (AttrLabel).
+	TagLabels   []string `json:"tag_labels,omitempty"`
 	SKUs        []SkuDoc `json:"skus,omitempty"`
+	SKULabels   []string `json:"sku_labels,omitempty"`
 	TagsPending bool     `json:"tags_pending,omitempty"`
 }
 
@@ -74,10 +77,15 @@ func EmbedText(title, description string) string {
 }
 
 // FacetBucket is one facet value and the number of matching listings that carry
-// it (key = category_id / seller_id / price-range label).
+// it (key = category_id / seller_id / tag slug / price-range id). Label is the
+// taxonomy name of a tag. PriceFrom (inclusive) and PriceTo (exclusive) bound a
+// price range; 0 means unbounded.
 type FacetBucket struct {
-	Key   string
-	Count int64
+	Key       string
+	Label     string
+	Count     int64
+	PriceFrom int64
+	PriceTo   int64
 }
 
 // Facets are the aggregation counts computed over the SAME filtered set as the

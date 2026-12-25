@@ -142,6 +142,8 @@ describe("listPayoutHistory", () => {
           },
           { ...base, id: "p1", amount: 1n, status: PayoutStatus.COMPLETED },
           { ...base, id: "p0", amount: 1n, status: PayoutStatus.PENDING },
+          { ...base, id: "p8", amount: 1n, status: PayoutStatus.PROCESSING },
+          { ...base, id: "p9", amount: 1n, status: 99 as PayoutStatus },
         ],
       }),
     });
@@ -159,6 +161,8 @@ describe("listPayoutHistory", () => {
       "REJECTED",
       "COMPLETED",
       "PENDING",
+      "PROCESSING",
+      "UNKNOWN",
     ]);
   });
 

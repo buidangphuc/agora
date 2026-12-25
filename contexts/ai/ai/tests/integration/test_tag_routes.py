@@ -31,7 +31,7 @@ ROUTES = [
     ("POST", "/tags/classify-sku-hierarchy", _SKU, "ai.classify"),
     ("GET", "/tags", None, "ai.classify"),
     ("POST", "/tags/explore", _EXPLORE, "admin"),
-    ("POST", "/tags/promote", {"tag_slugs": ["cong-suat-77w"]}, "admin"),
+    ("POST", "/tags/promote", {"tag_slugs": ["bluetooth-5-3"]}, "admin"),
 ]
 
 
@@ -115,6 +115,20 @@ async def test_explore_then_promote_then_list():
     ] == [("cong-suat-77w", True)]
     by_slug = {t["slug"]: t for t in listed.json()["tags"]}
     assert "77 w" in by_slug["cong-suat-77w"]["synonyms"]
+
+
+async def test_promote_refuses_an_unknown_slug():
+    async with api_client_for(_app()) as client:
+        refused = await client.post(
+            f"{BASE}/tags/promote",
+            json={"tag_slugs": ["bluetoth-5-3"]},
+            headers=ADMIN,
+        )
+        listed = await client.get(f"{BASE}/tags", headers=ADMIN)
+
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "unknown_tag"
+    assert "bluetoth-5-3" not in {t["slug"] for t in listed.json()["tags"]}
 
 
 def _segment(claims: str) -> str:

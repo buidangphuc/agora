@@ -4,7 +4,11 @@ from collections.abc import Sequence
 
 import pytest
 
-from app.core.errors import ServiceUnavailableError
+from app.core.errors import (
+    ConflictError,
+    ServiceUnavailableError,
+    UnprocessableEntityError,
+)
 from app.modules.business.tag_classifier.schemas import (
     ClassifySkuHierarchyRequest,
     ClassifyTagsRequest,
@@ -113,11 +117,11 @@ async def test_promote_with_an_unreadable_store_is_unavailable():
     await service.restore()  # logged, not raised: the seed is served
     assert service.list_tags(ListTagsRequest()).canonical_count == 25
     with pytest.raises(ServiceUnavailableError):
-        await service.promote_tags(PromoteTagRequest(tag_slugs=["x"]))
+        await service.promote_tags(PromoteTagRequest(tag_slugs=["bluetooth-5-3"]))
     store.fail_load = False
-    await service.promote_tags(PromoteTagRequest(tag_slugs=["x"]))
+    await service.promote_tags(PromoteTagRequest(tag_slugs=["bluetooth-5-3"]))
     assert store.loads == 3  # restore, the refused promote, the retry
-    assert "x" in store.canonical
+    assert "bluetooth-5-3" in store.canonical
 
 
 async def test_duplicate_synonyms_are_added_once():
@@ -136,11 +140,6 @@ async def test_duplicate_synonyms_are_added_once():
     )
     assert existing.promoted_tags[0].synonyms.count("bt 5.3") == 1
     assert existing.promoted_tags[0].synonyms[-1] == "bt53"
-
-    unknown = await service.promote_tags(
-        PromoteTagRequest(tag_slugs=["moi"], add_synonyms=["a", "a"])
-    )
-    assert unknown.promoted_tags[0].synonyms == ["a"]
 
 
 async def test_promote_persists_before_applying_and_drops_the_candidate():
@@ -171,3 +170,53 @@ async def test_explore_persists_registered_candidates():
     await service.explore_tags(_batch())
     assert list(store.candidates) == [SLUG]
     assert store.candidates[SLUG].occurrence_count == 2
+
+
+async def test_promote_refuses_a_slug_that_nobody_knows():
+    store = MemoryStore()
+    service = TagClassifierService(store=store)
+    await service.explore_tags(_batch())
+    before = service.list_tags(ListTagsRequest())
+
+    with pytest.raises(UnprocessableEntityError) as refused:
+        await service.promote_tags(PromoteTagRequest(tag_slugs=[SLUG, "bluetoth-5-3"]))
+
+    assert refused.value.code == "unknown_tag"
+    assert refused.value.data == {"tag_slugs": ["bluetoth-5-3"]}
+    assert service.list_tags(ListTagsRequest()) == before
+    assert store.canonical == {}
+
+
+async def test_explore_does_not_offer_an_official_tag_again():
+    store = MemoryStore()
+    service = TagClassifierService(store=store)
+    response = await service.explore_tags(
+        ExploreTagsRequest(
+            batch_listings=[
+                RawListingItem(listing_id="a", title="Điện thoại 128GB"),
+                RawListingItem(listing_id="b", title="Máy tính bảng 128GB"),
+            ],
+            min_frequency=2,
+            min_confidence=0.8,
+        )
+    )
+    assert response.new_candidate_count == 0
+    assert response.discovered_candidates == []
+    assert _exploring(service) == []
+    assert store.candidates == {}
+
+
+async def test_promote_refuses_a_candidate_that_became_the_name_of_an_official_tag():
+    service = TagClassifierService(store=None)
+    await service.explore_tags(_batch())
+    await service.promote_tags(
+        PromoteTagRequest(
+            tag_slugs=["sac-nhanh-65w-gan"], add_synonyms=["Công suất 77W"]
+        )
+    )
+
+    with pytest.raises(ConflictError) as refused:
+        await service.promote_tags(PromoteTagRequest(tag_slugs=[SLUG]))
+
+    assert refused.value.code == "duplicate_tag"
+    assert refused.value.data == {"tag_slugs": [SLUG]}

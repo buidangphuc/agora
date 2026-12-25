@@ -94,7 +94,6 @@ describe("ai gateway wrapper", () => {
         summary: "ok",
         pros: ["a"],
         cons: [],
-        sentiment: "tích cực",
         requestId: "s1",
         modelVersion: "mock:v1",
       }),

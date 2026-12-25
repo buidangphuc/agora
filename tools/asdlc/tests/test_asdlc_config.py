@@ -30,15 +30,14 @@ def test_unknown_profile_rejected():
         c.load("nope")
 
 
-@pytest.mark.parametrize("val", [0.5, 1, 0.3, "0.9", True])
-def test_bad_threshold(raw, val):
-    raw["thresholds"]["noul"] = val
-    assert any("thresholds.noul" in e for e in c.validate(raw))
+def test_resolved_config_has_only_the_keys_that_tools_and_skills_read():
+    assert set(c.load()) == {"profile", "escalation", "routing", "risk_paths", "wip_limit", "approvals", "reviewers"}
 
 
-def test_unknown_kev_mode(raw):
-    raw["profiles"]["team"]["kev_mode"] = "block"
-    assert any("kev_mode" in e for e in c.validate(raw))
+@pytest.mark.parametrize("val", [0, 1.5, "3", True])
+def test_bad_max_rounds(raw, val):
+    raw["escalation"]["max_rounds"] = val
+    assert any("escalation.max_rounds" in e for e in c.validate(raw))
 
 
 def test_mismatched_profile_keys(raw):

@@ -25,9 +25,9 @@ missing scope gives `PermissionDenied`.
 
 | RPC | Required scope | Notes |
 |---|---|---|
-| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (incl. `in_stock="true"`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
+| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (`category_id`, `seller_id`, `currency`, `status`, `in_stock="true"`, `tag.<group>`, `sku.<group>`; any other key is `InvalidArgument`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
 | `Suggest` | `search:read` | Prefix completion over titles; default limit 5, max 20 |
-| `SaveSearch` | `search:write` | User principals only, like the three saved-search RPCs below (a service principal is `PermissionDenied`). Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values |
+| `SaveSearch` | `search:write` | User principals only, like the three saved-search RPCs below (a service principal is `PermissionDenied`). Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values with the filter keys of `SearchListings` plus `min_price`, `max_price` and `min_rating` |
 | `ListSavedSearches` | `search:read` | Caller's own searches, newest first |
 | `DeleteSavedSearch` | `search:write` | Owner-scoped; another user's id returns `NotFound` |
 | `RunSavedSearch` | `search:read` | Owner-scoped; re-runs the saved query and filters (first page, size 10) |
@@ -45,8 +45,8 @@ Behaviour of `SearchListings`:
   these sorts is served by the lexical leg with that sort and page; RRF only runs for relevance order.
 - `SORT_BY_BEST_SELLING` is `sold_count` desc (missing counts as 0), then `created_at` desc (unknown last), then `id` asc;
   it runs only the lexical leg in every search mode. `SearchHit` carries `sold_count`, `rating_avg` and `review_count`
-  (0 when nothing is projected). `RunSavedSearch` reads `filters_json` key `min_rating` (a string, 0..5; outside is
-  `InvalidArgument`, absent is 0).
+  (0 when nothing is projected). `RunSavedSearch` reads the `filters_json` keys `min_price`, `max_price`
+  (whole numbers of 0 or more) and `min_rating` (0..5) as strings; anything else is `InvalidArgument`, absent is 0.
 - Attribution: every `SearchListingsResponse` and `RunSavedSearchResponse` carries a fresh random 32-hex `request_id` and a
   `model_version` of `<mode>@<SEARCH_RANKER_VERSION>`, where mode is the leg that answered (`lexical`, `semantic`, `hybrid`, or
   `hybrid+rerank` when the reranker reordered the fused list; a fail-open answer reports the leg that served it). `RunSavedSearch`
@@ -84,7 +84,9 @@ Behaviour of `SearchListings`:
   `facet_tags`) and `sku.<group>` (variants, nested `skus`) take tag slugs, comma-separated (OR inside a
   group, AND across). All `sku.*` conditions must hold on ONE in-stock variant. A malformed group or slug
   is `InvalidArgument` (also in saved searches). `Facets.tags` and `Facets.skus` in the response carry the
-  per-group buckets, counting listings.
+  per-group buckets, counting listings; `label` is the name of the tag in the taxonomy (`tag_labels` and
+  `sku_labels` on the document, `group:slug=name`), empty for a listing indexed without it.
+- A price-range bucket carries `price_from` (inclusive) and `price_to` (exclusive); its key is an opaque id.
 
 Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in
 the indexer, ai's gRPC `AIService.ClassifyTags` (`UPSTREAM_AI_ADDR`, e.g. `ai:50060`; service
@@ -287,7 +289,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `search-indexer` service must receive `DATABASE_URL`.
 - The indexer is ready (health service name `""`) only while each of its consumers reaches Kafka and can commit; `liveness` does not depend on Kafka, so an outage never restarts it. The query server has no Kafka check.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
-- Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` handles the saved-search Postgres only and plays no part.
+- Tags, nested SKUs and their names (`facet_tags`, `skus`, `tag_labels`, `sku_labels`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` handles the saved-search Postgres only and plays no part.
 - A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once ai is back.
 - Hybrid search fails open quietly (plain `log.Printf`); a missing modelserve shows up as lexical-only results, not errors.
 

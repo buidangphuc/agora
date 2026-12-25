@@ -3,9 +3,9 @@ import json
 import pytest
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import strip_accents
 from app.modules.business.ai_assistant.claims import has_unverified_claim
 from app.modules.business.ai_assistant.copilot import ChatCopilotService
-from app.modules.business.ai_assistant.copilot_llm import _norm
 from app.modules.business.ai_assistant.listing import ListingCopywriter
 from app.modules.business.ai_assistant.schemas import (
     ChatCopilotRequest,
@@ -65,7 +65,7 @@ def test_magic_listing_has_no_unverified_claim(hint):
         MagicListingRequest(title_hint=hint)
     )
 
-    text = _norm(
+    text = strip_accents(
         "\n".join(
             [
                 result.generated_title,
@@ -91,7 +91,7 @@ async def test_copilot_template_has_no_unverified_claim(question):
     assert len(response.quick_replies) == 3
     for draft in response.quick_replies:
         assert not has_unverified_claim(draft)
-        assert not [word for word in FORBIDDEN if word in _norm(draft)]
+        assert not [word for word in FORBIDDEN if word in strip_accents(draft)]
 
 
 @pytest.mark.parametrize(

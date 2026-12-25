@@ -241,6 +241,9 @@ func (r *PostgresFlashSaleRepository) CreateIdempotent(ctx context.Context, acto
 	var out FlashSaleCampaign
 	var created bool
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, actorID, c.SellerID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, fmt.Sprintf("%d:%s:%s", len(actorID), actorID, key)); err != nil {
 			return fmt.Errorf("lock idempotency key: %w", err)
 		}

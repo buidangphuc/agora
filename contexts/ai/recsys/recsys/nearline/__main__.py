@@ -11,6 +11,7 @@ import signal
 import sys
 
 from recsys.config import load_settings
+from recsys.erased import ErasedUsers
 from recsys.load import redis_cache
 from recsys.nearline.consumer import NearlineConsumer, make_kafka_source
 from recsys.nearline.signals import NearlineSignalAggregator, NearlineSignalStore
@@ -18,6 +19,7 @@ from recsys.nearline.signals import NearlineSignalAggregator, NearlineSignalStor
 
 def main() -> int:
     settings = load_settings()
+    settings.validate_for_erasure()
     logging.basicConfig(
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
@@ -35,7 +37,9 @@ def main() -> int:
         redis = redis_cache.connect(settings)
         redis.ping()
         store = NearlineSignalStore(redis)
-        aggregator = NearlineSignalAggregator(store, ttl_seconds=settings.nearline_ttl_seconds)
+        aggregator = NearlineSignalAggregator(
+            store, ttl_seconds=settings.nearline_ttl_seconds, erased=ErasedUsers(settings)
+        )
         consumer = NearlineConsumer(
             make_kafka_source(settings), aggregator, idle_exit_seconds=settings.nearline_idle_exit_seconds
         )

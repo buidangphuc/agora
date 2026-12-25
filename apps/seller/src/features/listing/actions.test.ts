@@ -245,8 +245,8 @@ describe("getUploadUrlAction", () => {
       imageKey: "k1",
       publicUrl: "http://pub",
     });
-    const res = await getUploadUrlAction("image/png", "a.png");
-    expect(getImageUploadUrl).toHaveBeenCalledWith("image/png", "a.png");
+    const res = await getUploadUrlAction("image/png", 2048, "a.png");
+    expect(getImageUploadUrl).toHaveBeenCalledWith("image/png", 2048, "a.png");
     expect(res).toMatchObject({
       ok: true,
       uploadUrl: "http://put",
@@ -256,12 +256,36 @@ describe("getUploadUrlAction", () => {
 
   it("returns an error shape when the gateway throws", async () => {
     vi.mocked(getImageUploadUrl).mockRejectedValue(new Error("no creds"));
-    const res = await getUploadUrlAction("image/png");
+    const res = await getUploadUrlAction("image/png", 2048);
     expect(res.ok).toBe(false);
     expect(res.message).toBe(
       "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
     );
     expect(res.uploadUrl).toBe("");
+  });
+
+  it("an image above 10 MB or without content gets no upload URL", async () => {
+    const MB = 1024 * 1024;
+    const refused = { ok: false, uploadUrl: "", imageKey: "", publicUrl: "" };
+    expect(await getUploadUrlAction("image/png", 10 * MB + 1)).toEqual({
+      ...refused,
+      message: "Kích thước file không vượt quá 10MB.",
+    });
+    for (const size of [0, -1, 1.5, Number.NaN]) {
+      expect(await getUploadUrlAction("image/png", size)).toEqual({
+        ...refused,
+        message: "File ảnh không có dữ liệu.",
+      });
+    }
+    expect(getImageUploadUrl).not.toHaveBeenCalled();
+
+    vi.mocked(getImageUploadUrl).mockResolvedValue({
+      uploadUrl: "http://put",
+      imageKey: "k1",
+      publicUrl: "http://pub",
+    });
+    expect((await getUploadUrlAction("image/png", 10 * MB)).ok).toBe(true);
+    expect((await getUploadUrlAction("image/png", 1)).ok).toBe(true);
   });
 });
 

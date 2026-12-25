@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -70,6 +71,24 @@ func (r Referral) Validate() error {
 	return errors.Join(errs...)
 }
 
+type Erasure struct {
+	TombstoneSecret string `env:"ERASURE_TOMBSTONE_SECRET"`
+}
+
+func (e *Erasure) ResolveFor(rt sdkconfig.Runtime) error {
+	if strings.TrimSpace(e.TombstoneSecret) != "" {
+		return nil
+	}
+	if rt.IsStrict() {
+		return errors.New("ERASURE_TOMBSTONE_SECRET is required when ENV is staging or prod")
+	}
+	if _, set := os.LookupEnv("ERASURE_TOMBSTONE_SECRET"); set {
+		return errors.New("ERASURE_TOMBSTONE_SECRET must not be empty")
+	}
+	e.TombstoneSecret = "local-dev-erasure-tombstone-secret"
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -78,6 +97,7 @@ type Settings struct {
 	Kafka    sdkconfig.Kafka
 	Outbox   sdkconfig.Outbox
 	Referral Referral
+	Erasure  Erasure
 }
 
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }

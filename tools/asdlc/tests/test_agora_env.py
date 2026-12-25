@@ -524,6 +524,7 @@ def test_a_preview_migrates_with_its_own_image_and_credential(monkeypatch, tmp_p
         doc = written[f"{name}.yaml"]
         assert doc["migrate"] == {"tag": "sha-agora-growth-migrations"}
         assert doc["secrets"] == {"enabled": True}
+        assert doc["env"]["ERASURE_TOMBSTONE_SECRET"]
     assert written["gateway.yaml"]["secrets"] == {"enabled": False}
     assert "migrate" not in written["gateway.yaml"]
     assert pushed.count(("agora-growth-migrations:local", "agora-growth-migrations")) == 1

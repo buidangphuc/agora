@@ -38,14 +38,20 @@ enum ReferralRewardStatus {
   REFERRAL_REWARD_STATUS_VOID = 3;
 }
 
+enum ReferralRewardReason {
+  REFERRAL_REWARD_REASON_UNSPECIFIED = 0;
+  REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER = 1;
+}
+
 // ReferralReward amounts are xu, not đ.
 message ReferralReward {
   string id = 1;
   int64 amount = 2;   // xu
-  string reason = 3;  // e.g. "invitee_first_order"
+  string reason = 3 [deprecated = true];  // never set; read reward_reason
   google.protobuf.Timestamp created_at = 4;
   ReferralRewardStatus status = 5;
   google.protobuf.Timestamp release_at = 6;
+  ReferralRewardReason reward_reason = 7;
 }
 
 // ReferralAttributed is an internal-only event (never exposed at the gateway)

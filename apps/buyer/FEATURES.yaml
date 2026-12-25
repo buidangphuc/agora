@@ -876,6 +876,103 @@ features:
         - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::a missing or refused token shows one message"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.password-reset-a-buyer-sets-a-new-password-from-the-mailed-link
+    title: "Password reset: A buyer sets a new password from the mailed link"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer, gateway, identity, notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password"
+      - "Then the address bar holds no token, the login page is open without a session, both sessions are refused at refresh and at the gateway, the hand-off code and the old password are refused, the new password signs in, and the link is refused the second time"
+    tags: [buyer, password-reset]
+    status: automated
+    covered_by: "frontend/password_reset_ui.feature::Password reset: A buyer sets a new password from the mailed link"
+    notes: "The main journey: browser, mail, sessions at the gateway and the hand-off code."
+
+  - id: account.password-reset-the-request-screen-shows-one-confirmation
+    title: "Password reset: The request screen shows one confirmation"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor sends a username on `/forgot-password`"
+      - "Then an accepted request shows one confirmation that does not depend on the account, names the 15 minutes, says to ask again when no mail arrives and to contact support without a confirmed address; a refused or failed request shows one error and keeps the username"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx::shows the confirmation with the way out for an account without an address"
+        - "apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx::a failed request keeps the name for another try"
+        - "apps/buyer/src/app/(shop)/forgot-password/actions.test.ts::reports every refusal and outage alike"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-a-dead-link-shows-one-message
+    title: "Password reset: A dead link shows one message"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `/reset-password` has no token, or `ResetPassword` refuses it"
+      - "Then one message says that the link is not valid any more and links to `/forgot-password`"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::a missing or refused token shows one message with a link to ask again"
+        - "apps/buyer/src/app/(shop)/reset-password/actions.test.ts::tells a refused link from an outage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-a-password-of-a-wrong-length-is-refused-at-the-field
+    title: "Password reset: A password of a wrong length is refused at the field"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer enters 3 characters, or 73 bytes, on `/reset-password`"
+      - "Then the field shows its own message and has the focus, nothing is sent, and a password of 72 bytes is sent"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password under the minimum without a request"
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password over 72 bytes without a request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-the-token-and-the-password-stay-out-of-analytics
+    title: "Password reset: The token and the password stay out of analytics"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with analytics consent opens the link and sets a new password"
+      - "Then no `dataLayer` entry and no beacon contains the token or the password"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::no dataLayer entry and no beacon holds the token or the password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.empty-history
     title: "Empty history"
     persona: buyer
@@ -3270,6 +3367,40 @@ features:
         - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (ai UNAVAILABLE)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.review-summary-every-sentiment-has-a-vietnamese-label
+    title: "Every sentiment has a Vietnamese label"
+    persona: buyer
+    priority: P2
+    summary: "Every sentiment has a Vietnamese label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary is positive, mixed, neutral or negative"
+      - "Then the label is \"Tích cực\", \"Trái chiều\", \"Trung lập\" or \"Tiêu cực\", each in its own colour"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::has a Vietnamese label for every value of the contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.review-summary-an-unknown-sentiment-has-no-label
+    title: "An unknown sentiment has no label"
+    persona: buyer
+    priority: P2
+    summary: "An unknown sentiment has no label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary has no sentiment, or one that this build does not know"
+      - "Then the card shows no sentiment label"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::shows no label without a sentiment or for a value it does not know"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.a-slow-recommendation-call-does-not-block-the-page
     title: "A slow recommendation call does not block the page"
     persona: buyer
@@ -3871,6 +4002,24 @@ features:
       e2e scenarios "Filters are shareable URLs", "Active filters can be removed one by one", "Clear all filters",
       "Sort options match what the server honours" (frontend/search_facets.feature) and "Selecting a category navigates by URL"
       (frontend/shell.feature). "Changing a filter resets the page" and "Current category is announced" are unit-tested.
+
+  - id: discovery.filters-are-shareable-urls
+    title: "Filters are shareable URLs"
+    persona: guest
+    priority: P2
+    summary: "Filters are shareable URLs (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer selects the price bucket from 100000 to 500000 and sort \"price_asc\""
+      - "Then the URL contains `minPrice=100000&maxPrice=499999&sort=price_asc`, and opening that URL shows the same selected state"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::renders buckets as links with counts and keeps q and sort"
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::marks the active bucket and links back to the unfiltered URL"
+    notes: "typed-app-values (ui-discovery): VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.search-pagination
     title: Search results are paginated by URL
@@ -5355,6 +5504,23 @@ features:
     tags: [buyer]
     status: not-testable
     notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderStatusBadge.test.tsx › OrderStatusBadge › renders an unknown status as a neutral tag with its text. NOT E2E-TESTABLE: the gateway never returns an unrecognised order status."
+
+  - id: uior.orders-of-one-checkout-are-labelled
+    title: "Order visibility: Orders of one checkout are labelled"
+    persona: buyer
+    priority: P2
+    summary: "Order visibility: Orders of one checkout are labelled (change order-visibility-fixes)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the list shows two orders of one checkout, one order of another checkout and two orders without a checkout id"
+      - "Then the two orders of the shared checkout show the label and the other three do not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::labels the orders that share a checkout and no other order"
+    notes: "order-visibility-fixes (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.a-buyer-with-no-orders-sees-empty-with-a-shopping-actio
     title: "A buyer with no orders sees Empty with a shopping action"
@@ -16013,13 +16179,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the gateway answers `FailedPrecondition` with a message naming open orders"
-      - "Then the modal shows \"Chưa thể xóa tài khoản: \" followed by that message, no pending panel appears and the account stays usable"
+      - "When the gateway answers `FailedPrecondition` with the reasons `OPEN_ORDERS`, `WALLET_BALANCE` and `PENDING_PAYOUTS`"
+      - "Then the modal shows \"Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.\" and no text of the server, no pending panel appears and the account stays usable"
     tags: [buyer, privacy]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps FailedPrecondition to prefix plus category"
+        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese"
         - "apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx::PV19 a blocker is shown with the prefix and the field is cleared"
         - "apps/buyer/src/features/privacy/DeletionCard.test.tsx::PV19 a refused request shows no pending panel"
       contract:
@@ -16028,6 +16194,60 @@ features:
         - "contexts/identity/identity/internal/upstream/obligations_test.go::TestObligationsClientMapsCountersAndUserID"
         - "contexts/ordering/order/internal/rpc/user_obligations_test.go::TestGetUserObligationsCounts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-reward-reason-label
+    title: "Typed values: The reward history is in Vietnamese"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The reward history is in Vietnamese (change typed-app-values)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When a buyer with a reward for a first order opens the referral page"
+      - "Then the entry is titled \"Bạn bè hoàn tất đơn hàng đầu tiên\", and one with an unknown reason \"Phần thưởng giới thiệu\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/referral.test.ts::S18 maps status and formats release_at as dd/MM/yyyy in Asia/Ho_Chi_Minh"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-facet-names
+    title: "Typed values: The filters show the names of the taxonomy"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The filters show the names of the taxonomy (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens the filters and picks a colour"
+      - "Then the bucket and the active filter read the label of the response, and every facet group has a Vietnamese title"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::renders one group per dynamic facet with counts, variant groups win over a same-named tag group"
+        - "apps/buyer/src/features/search/ActiveFilters.test.tsx::shows one removable chip per selected tag value and a clear-all link"
+        - "apps/buyer/src/features/search/domain/attributeLabels.contract.test.ts::all have a Vietnamese title, and no other group has one"
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_facet_groups_contract.py::test_the_facet_groups_are_the_list_the_buyer_app_names"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-price-bucket-without-bounds
+    title: "Typed values: A price bucket without bounds is not offered"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A price bucket without bounds is not offered (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When the response holds a price bucket with neither `price_from` nor `price_to`"
+      - "Then the page does not offer it, because its key is not a valid source of a price"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: privacy.ui.unit-pv20-obligation-service-outage-fails-closed
     title: "PV20 Obligation service outage fails closed"
@@ -16485,6 +16705,51 @@ features:
       unit:
         - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::accepted carries reply provenance"
         - "apps/buyer/src/features/assistant/actions.test.ts::passes the reply provenance through unchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-carries-the-placement-the-position-and-the-reply-id
+    title: "A card click carries the placement, the position and the reply id"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click carries the placement, the position and the reply id"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::each click on a card sends one select_item with the placement, position and reply id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-of-a-reply-without-an-id-carries-no-reply-id
+    title: "A card click of a reply without an id carries no reply id"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click of a reply without an id carries no reply id"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::a click on a card of a reply without an id carries no reply id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer-ai-surfaces-ui.a-card-click-sends-no-question-and-no-answer-text
+    title: "A card click sends no question and no answer text"
+    persona: buyer
+    priority: P1
+    entry_route: "/assistant"
+    services: [buyer, gateway, ai]
+    acceptance:
+      - "buyer-ai-surfaces-ui::A card click sends no question and no answer text"
+    tags: [ai-surfaces, buyer-ai-surfaces-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/assistant/AssistantChat.privacy.test.tsx::no beacon carries the prompt or the reply"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer-ai-surfaces-ui.copilot-events-carry-the-copilot-response-provenance

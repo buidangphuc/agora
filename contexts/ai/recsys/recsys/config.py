@@ -38,6 +38,8 @@ def _as_str(v: str) -> str:
     return v
 
 
+LOCAL_TOMBSTONE_SECRET = "local-dev-erasure-tombstone-secret"
+
 # (attr, env, default_str, caster). default_str is the exact literal that must
 # appear in .env.example, so the drift gate compares like-for-like.
 _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
@@ -144,6 +146,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("identity_events_topic", "IDENTITY_EVENTS_TOPIC", "identity.events", _as_str),
     ("erasure_consumer_group", "ERASURE_CONSUMER_GROUP", "recsys.erasure", _as_str),
     ("erasure_dlq_topic", "ERASURE_DLQ_TOPIC", "identity.events.recsys.dlq", _as_str),
+    ("erasure_tombstone_secret", "ERASURE_TOMBSTONE_SECRET", LOCAL_TOMBSTONE_SECRET, _as_str),
     # ── Drift monitoring (against the generation being replaced; observational) ──
     ("drift_alert_threshold", "DRIFT_ALERT_THRESHOLD", "0.25", _as_float),
     # Optional Prometheus text file (node-exporter textfile collector) for each run's drift report.
@@ -228,6 +231,7 @@ class Settings:
     identity_events_topic: str = "identity.events"
     erasure_consumer_group: str = "recsys.erasure"
     erasure_dlq_topic: str = "identity.events.recsys.dlq"
+    erasure_tombstone_secret: str = LOCAL_TOMBSTONE_SECRET
     drift_alert_threshold: float = 0.25
     drift_metrics_path: str = ""
     redis_host: str = "localhost"
@@ -299,6 +303,14 @@ class Settings:
         """Inputs a training run cannot start without (the job exits 2)."""
         if not self.mlflow_tracking_uri.strip():
             raise ConfigError("MLFLOW_TRACKING_URI is required for training")
+        self.validate_for_erasure()
+
+    def validate_for_erasure(self) -> None:
+        if not self.erasure_tombstone_secret.strip():
+            raise ConfigError("ERASURE_TOMBSTONE_SECRET must not be empty")
+        strict = self.env.strip().lower() in ("stage", "staging", "prod", "production")
+        if strict and self.erasure_tombstone_secret == LOCAL_TOMBSTONE_SECRET:
+            raise ConfigError("ERASURE_TOMBSTONE_SECRET is required when ENV is staging or prod")
 
     def validate(self) -> None:
         if self.max_dataset_age_minutes < 0:

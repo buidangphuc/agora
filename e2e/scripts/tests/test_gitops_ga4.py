@@ -56,16 +56,19 @@ def test_job_noop_when_unconfigured__ga4_settings_declared_on_consumer_deploymen
     env = _env(_consumer())
     for k in ("GA4_EXPORT_DATASET", "GA4_IMPORT_AT", "GA4_RECONCILE_MAX_DIFF_RATIO"):
         assert k in env, f"{k} must be declared on the consumer Deployment"
-    assert env["GA4_EXPORT_DATASET"] in (None, ""), "dataset must be empty in the base render (no-op)"
+    assert env["GA4_EXPORT_DATASET"] in (
+        None,
+        "",
+    ), "dataset must be empty in the base render (no-op)"
     assert env["GA4_RECONCILE_MAX_DIFF_RATIO"] == "0.35"
     assert env["GA4_IMPORT_AT"] == "03:30"
-    assert "GA4_EXPORT_SOURCE" not in env, "GA4_EXPORT_SOURCE is removed; the fixture is MOCK_DATA=ga4export"
+    assert (
+        "GA4_EXPORT_SOURCE" not in env
+    ), "GA4_EXPORT_SOURCE is removed; the fixture is MOCK_DATA=ga4export"
     assert "MOCK_DATA" not in env, "a deployed consumer never sets MOCK_DATA"
 
 
-@pytest.mark.parametrize("path", [
-    "envs/dev/values.yaml", "envs/e2e.yaml",
-])
+@pytest.mark.parametrize("path", ["envs/dev/values.yaml", "envs/e2e.yaml"])
 def test_job_noop_when_unconfigured__local_and_staging_never_set_dataset(path):
     text = (GITOPS / path).read_text()
     for line in text.splitlines():
@@ -88,8 +91,10 @@ def test_trigger_not_exposed__no_ingress_or_public_service_for_analytics():
             if not isinstance(d, dict):
                 continue
             ing = d.get("ingress") or {}
-            if isinstance(ing, dict) and ing.get("enabled") and (
-                d.get("name") == "analytics" or path.stem == "analytics"
+            if (
+                isinstance(ing, dict)
+                and ing.get("enabled")
+                and (d.get("name") == "analytics" or path.stem == "analytics")
             ):
                 raise AssertionError(f"{path} enables an ingress for analytics")
 
@@ -97,7 +102,11 @@ def test_trigger_not_exposed__no_ingress_or_public_service_for_analytics():
 def test_trigger_not_exposed__no_gateway_route_maps_internal_ga4import():
     hits = []
     for p in (ROOT / "edge/gateway").rglob("*"):
-        if p.suffix in (".go", ".yaml", ".yml", ".json") and p.is_file() and "_test.go" not in p.name:
+        if (
+            p.suffix in (".go", ".yaml", ".yml", ".json")
+            and p.is_file()
+            and "_test.go" not in p.name
+        ):
             if "/internal/ga4import" in p.read_text(errors="ignore"):
                 hits.append(str(p.relative_to(ROOT)))
     assert hits == [], f"gateway must not route the internal trigger: {hits}"
@@ -113,7 +122,9 @@ def test_trigger_not_exposed__loopback_port_is_in_no_service_and_no_container_po
             for c in d["spec"]["template"]["spec"]["containers"]:
                 exposed += [p for p in c.get("ports", []) if p.get("containerPort") == 9110]
     assert exposed == [], f"the import trigger listens on loopback only: {exposed}"
-    assert _env(_consumer()).get("GA4_IMPORT_TRIGGER_ADDR", "127.0.0.1:9110").startswith("127.0.0.1:")
+    assert (
+        _env(_consumer()).get("GA4_IMPORT_TRIGGER_ADDR", "127.0.0.1:9110").startswith("127.0.0.1:")
+    )
 
 
 # --- consumer exposes metrics ------------------------------------------------------------
@@ -127,7 +138,12 @@ def test_reconcile_gauge_scrape__consumer_exposes_9109_and_prometheus_scrapes_it
     assert any(p["port"] == 9109 for p in svc["spec"]["ports"]), "Service must expose 9109"
     cm = yaml.safe_load(PROM.read_text().split("\n---")[0])
     cfg = yaml.safe_load(cm["data"]["prometheus.yml"])
-    targets = [t for j in cfg["scrape_configs"] for sc in j.get("static_configs", []) for t in sc["targets"]]
+    targets = [
+        t
+        for j in cfg["scrape_configs"]
+        for sc in j.get("static_configs", [])
+        for t in sc["targets"]
+    ]
     assert "analytics.marketplace.svc:9109" in targets
 
 
@@ -158,7 +174,9 @@ tests:
         alertname: Ga4ReconcileDivergence
         exp_alerts: []
 """)
-    return subprocess.run(["promtool", "test", "rules", "t.yml"], cwd=tmp, capture_output=True, text=True)
+    return subprocess.run(
+        ["promtool", "test", "rules", "t.yml"], cwd=tmp, capture_output=True, text=True
+    )
 
 
 def _firing_output(tmp: Path, value: str) -> str:
@@ -169,7 +187,9 @@ def _firing_output(tmp: Path, value: str) -> str:
 
 def test_divergence_alert__rule_exists_with_runbook_and_severity():
     rules = yaml.safe_load(yaml.safe_load(ALERTS.read_text())["data"]["alerts.yml"])
-    found = [r for g in rules["groups"] for r in g["rules"] if r.get("alert") == "Ga4ReconcileDivergence"]
+    found = [
+        r for g in rules["groups"] for r in g["rules"] if r.get("alert") == "Ga4ReconcileDivergence"
+    ]
     assert len(found) == 1
     assert found[0]["for"], "must have a for: duration"
     assert found[0]["annotations"].get("summary") and found[0]["annotations"].get("runbook")
@@ -178,9 +198,9 @@ def test_divergence_alert__rule_exists_with_runbook_and_severity():
 
 def test_divergence_alert__fires_when_ratio_beyond_threshold(tmp_path):
     out = _firing_output(tmp_path, "0.5")
-    assert "Ga4ReconcileDivergence" in out and "event_type" in out, (
-        f"alert must be firing at ratio 0.5 (got: {out[:400]})"
-    )
+    assert (
+        "Ga4ReconcileDivergence" in out and "event_type" in out
+    ), f"alert must be firing at ratio 0.5 (got: {out[:400]})"
 
 
 def test_divergence_alert__does_not_fire_at_threshold(tmp_path):

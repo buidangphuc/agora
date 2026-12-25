@@ -9,6 +9,7 @@ package taxonomy
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -38,7 +39,9 @@ type Listing struct {
 // Classification is ready to be stored on the document.
 type Classification struct {
 	FacetTags []string
+	TagLabels []string
 	SKUs      []index.SkuDoc
+	SKULabels []string
 }
 
 // Classifier classifies one listing. An error means "could not classify" (the
@@ -97,11 +100,14 @@ func build(l Listing, r *aiv1.ClassifyTagsResponse) Classification {
 		}
 	}
 	sort.Strings(out.FacetTags)
+	out.TagLabels = labels(r.GetTags())
 
 	if len(l.Variants) == 0 || len(r.GetSkus()) != len(l.Variants) {
 		return out
 	}
+	var skuTags []*aiv1.ClassifiedTag
 	for i, v := range l.Variants {
+		skuTags = append(skuTags, r.GetSkus()[i].GetTags()...)
 		attrs := []string{}
 		for _, t := range r.GetSkus()[i].GetTags() {
 			if index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) {
@@ -114,7 +120,20 @@ func build(l Listing, r *aiv1.ClassifyTagsResponse) Classification {
 			Stock: v.Stock, InStock: v.Stock > 0, Attrs: attrs,
 		})
 	}
+	out.SKULabels = labels(skuTags)
 	return out
+}
+
+func labels(tags []*aiv1.ClassifiedTag) []string {
+	var out []string
+	for _, t := range tags {
+		name := strings.TrimSpace(t.GetName())
+		if name != "" && index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) {
+			out = append(out, index.AttrLabel(t.GetFacetGroup(), t.GetSlug(), name))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // MockClassifier is a deterministic test double.

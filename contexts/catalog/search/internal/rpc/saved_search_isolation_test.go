@@ -40,7 +40,7 @@ func TestSavedSearchSurvivesRestart_ASavedSearchSurvivesARestart(t *testing.T) {
 	dsn, pool := migratedPool(t)
 	ctx := userCtx("buyer_1", "search:read", "search:write")
 	first := newHandler(t, &mockIndex{}, store.NewPostgresSavedSearchRepository(pool))
-	saved, err := first.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: "red bike", FiltersJson: `{"city":"hanoi"}`})
+	saved, err := first.SaveSearch(ctx, &searchv1.SaveSearchRequest{Query: "red bike", FiltersJson: `{"category_id":"bikes"}`})
 	if err != nil {
 		t.Fatalf("save: %v", err)
 	}

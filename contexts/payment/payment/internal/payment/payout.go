@@ -61,6 +61,9 @@ func (s *Service) RequestPayout(
 	if bankCode == "" || accountNumber == "" || accountName == "" {
 		return store.PayoutRequest{}, errors.New("bank code, account number, and account name are required")
 	}
+	if !KnownBank(bankCode) {
+		return store.PayoutRequest{}, ErrUnknownBank
+	}
 	if s.walletRepo == nil {
 		return store.PayoutRequest{}, errors.New("wallet repository not configured")
 	}

@@ -180,8 +180,8 @@ class DevEnvironment(unittest.TestCase):
         want = {f"{name}/{key}" for name in own for key in baseline(name.removesuffix("-env"))["secrets"]["keys"]}
         want |= {f"{name}/DATABASE_URL" for name in read - own} | {f"postgres-passwords/{key}" for key in DATABASE_KEYS}
         self.assertEqual(set(first), want)
-        random = [value for name, value in first.items() if name.endswith(("/LOG_KEY_FP_SECRET", "/REFRESH_TOKEN_HMAC_SECRET"))]
-        self.assertGreaterEqual(len(random), 3)
+        random = [value for name, value in first.items() if name.endswith(("/ERASURE_TOMBSTONE_SECRET", "/LOG_KEY_FP_SECRET", "/REFRESH_TOKEN_HMAC_SECRET"))]
+        self.assertGreaterEqual(len(random), 5)
         self.assertEqual(len(set(random)), len(random))
         for value in random:
             self.assertRegex(value, r"\A[0-9a-f]{64}\Z")

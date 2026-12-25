@@ -344,12 +344,12 @@ func TestNewPasswordCancelsAnUnconfirmedAddress(t *testing.T) {
 		"change": func(e *mailEnv, id string) error {
 			return e.svc.ChangePassword(ctx, id, "", mailPassword, "owner-new-password")
 		},
-		"reset": func(e *mailEnv, _ string) error {
-			iss, err := e.svc.IssuePasswordReset(ctx, "an")
+		"reset": func(e *mailEnv, id string) error {
+			token, err := insertResetToken(ctx, e.pool, id, *e.now.Load())
 			if err != nil {
 				return err
 			}
-			return e.svc.ResetPassword(ctx, iss.Token, "owner-new-password")
+			return e.svc.ResetPassword(ctx, token, "owner-new-password")
 		},
 	} {
 		e := newMailEnv(t)

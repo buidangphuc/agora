@@ -2,6 +2,7 @@ package index_test
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"testing"
 
@@ -175,6 +176,30 @@ func TestIT_Attr_KnnLegAcceptsAttrFilters(t *testing.T) {
 	}
 	if len(res.Hits) != 1 {
 		t.Errorf("k-NN hits = %+v, want a", res.Hits)
+	}
+}
+
+func TestIT_Attr_FacetsCarryTheNameOfTheTaxonomy(t *testing.T) {
+	idx, _, _ := readyIndex(t)
+	a := phone("a", 10, []string{"connectivity:bluetooth-5-3"}, sku("a1", 1, "color:den-nham"))
+	a.TagLabels = []string{index.AttrLabel("connectivity", "bluetooth-5-3", "Bluetooth 5.3")}
+	a.SKULabels = []string{index.AttrLabel("color", "den-nham", "Màu Đen Nhám")}
+	upsert(t, idx, a)
+	pending := phone("a", 20, nil)
+	pending.TagsPending = true
+	upsert(t, idx, pending)
+	upsert(t, idx, phone("b", 10, []string{"feature:chong-nuoc"}))
+
+	labels := map[string]string{}
+	res := srch(t, idx, nil)
+	for _, f := range append(res.Facets.Tags, res.Facets.SKUs...) {
+		for _, b := range f.Buckets {
+			labels[f.Group+":"+b.Key] = b.Label
+		}
+	}
+	want := map[string]string{"connectivity:bluetooth-5-3": "Bluetooth 5.3", "color:den-nham": "Màu Đen Nhám", "feature:chong-nuoc": ""}
+	if !maps.Equal(labels, want) {
+		t.Errorf("labels = %v, want %v", labels, want)
 	}
 }
 

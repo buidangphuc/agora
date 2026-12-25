@@ -2217,7 +2217,22 @@ features:
       - "The secret exists before the migrate Job runs (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`; `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`. Not producible end to end."
+
+  - id: gitops.a3-the-serviceaccount-exists-before-the-migrate-job-runs
+    title: "The ServiceAccount exists before the migrate Job runs"
+    persona: admin
+    priority: P2
+    summary: "The ServiceAccount exists before the migrate Job runs"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The ServiceAccount exists before the migrate Job runs (unit-verified)"
+    tags: [ops, unit]
+    status: not-testable
+    notes: "migrations-leave-the-service: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`. Not producible end to end."
 
   - id: gitops.dgsv1-a-failing-migrate-job-is-bounded-and-fails-the-sync
     title: "A failing migrate Job is bounded and fails the sync"

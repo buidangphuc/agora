@@ -25,15 +25,18 @@ Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-t
 | `GetVerificationStatus` | `user_id` -> `status`, `badge`, `reject_reason_code` | Empty or own `user_id`: USER principal only. Any other `user_id`: `admin` scope, or a service principal with `verification.read` (no `reject_reason_code`). | `Unauthenticated`, `PermissionDenied` |
 | `CreateKycUploadUrl` | `content_type`, `size_bytes` -> presigned PUT `upload_url`, `doc_ref`, `expires_at` | USER principal; at most 10 open grants (`maxOpenGrants`) | `Unauthenticated`, `PermissionDenied`, `InvalidArgument`, `ResourceExhausted` |
 | `ListKycSubmissions` | `status`, cursor, page size -> submissions (oldest first) | `admin` scope | `Unauthenticated`, `PermissionDenied`, `InvalidArgument` |
-| `GetKycDocumentUrl` | `submission_id`, `index` -> presigned GET (5 min) | `admin` scope; audited before the URL is issued | `Unauthenticated`, `PermissionDenied`, `NotFound`, `InvalidArgument`, `Unavailable` |
+| `GetKycDocumentUrl` | `submission_id`, `index` -> presigned GET (5 min) | `admin` scope; audited before the URL is issued | `Unauthenticated`, `PermissionDenied`, `NotFound`, `InvalidArgument`, `Unavailable`, `FailedPrecondition` with reason `DOCUMENT_CHANGED` |
 | `GetPublicBadges` | 1..50 `user_ids` -> badges | Any caller, including anonymous | `InvalidArgument` |
-| `ReviewKyc` | `id`, `decision`, `reason_code` -> `status` | `admin` scope, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, bad decision, `reason_code` missing on reject or set on approve), `NotFound`, `FailedPrecondition` (already reviewed) |
+| `ReviewKyc` | `id`, `decision`, `reason_code` -> `status` | `admin` scope, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, bad decision, `reason_code` missing on reject or set on approve), `NotFound`, `FailedPrecondition` (already reviewed; on approve also reason `DOCUMENT_CHANGED`) |
 
 Behavior notes:
 
 - `decision` accepts (case-insensitive) `approve|approved|verify|verified` -> `VERIFIED` and
   `reject|rejected|deny|denied` -> `REJECTED`.
 - A review is final: only a `PENDING` submission can be updated (guarded in the SQL `UPDATE`).
+- A submission stores the ETag of each document. Opening a document and approving read the ETag from the storage again: a missing
+  object or another ETag answers `DOCUMENT_CHANGED` (`ErrorInfo`, domain `verification`). An approval checks all documents before the
+  audit event and again before the update, and fails when the storage does not answer. A rejection does not read the storage.
 - `badge` is `status == VERIFIED`. A user with no submission is reported as `NOT_SUBMITTED`, no badge.
 - `reason_code` is lower_snake_case, at most 64 characters, required on reject and empty on approve.
 - Upload grants: `image/jpeg`, `image/png` or `application/pdf`, 1..5242880 bytes, valid 15 minutes.
@@ -67,11 +70,11 @@ a superseded submission 90 days after `superseded_at`, are deleted from storage 
 Database `verification_db` (role `verification_app`, which reads and writes rows only), table `kyc_submissions`:
 `id`, `user_id`, `doc_type`, `doc_ref`, `status` (`PENDING|VERIFIED|REJECTED`, CHECK),
 `reviewed_at`, `created_at`, `reason_code`, `superseded_at`; plus `kyc_upload_grants` and
-`kyc_documents`. A user may have many submissions. Index
+`kyc_documents` (one row per document with its object key, type, size and `etag`). A user may have many submissions. Index
 `idx_kyc_submissions_user_id (user_id, created_at DESC)` serves the latest-submission lookup.
 
-The service holds no migration. The one initial migration is `contexts/identity/migrations/verification/0001_init.{up,down}.sql`;
-the image `agora-identity-migrations` (`infra/docker/migrations.Dockerfile`, argument `verification`) applies it as the role `verification_owner`, and exits
+The service holds no migration. The migrations are in `contexts/identity/migrations/verification` (golang-migrate): `0001_init` and `0002_document_etag` (`kyc_documents.etag`);
+the image `agora-identity-migrations` (`infra/docker/migrations.Dockerfile`, argument `verification`) applies them as the role `verification_owner`, and exits
 non-zero on failure or a dirty state. In compose the one-shot `verification-migrate` job does this before the service starts. `app.Run` never migrates.
 
 ## Configuration
@@ -137,8 +140,8 @@ Lint config comes from `packages/go/.golangci.yml`.
 
 ## Spec and verification
 
-- `FEATURES.yaml` (in this directory) has 132 features: 7 `automated` (a refused review, the public badge, the audited document and
-  erasure) and 125 `not-testable` entries.
+- `FEATURES.yaml` (in this directory) has 140 features: 8 `automated` (a refused review, a replaced document, the public badge, the audited document
+  and erasure) and 132 `not-testable` entries.
 - E2E coverage: `e2e/tests/e2e/features/services/verification_kyc_audit.feature` and `e2e/tests/e2e/features/verification/kyc_documents.feature`.
   Verify with `make -C e2e features-check`, and for a change
   `make -C e2e spec-check CHANGE=<id>`.

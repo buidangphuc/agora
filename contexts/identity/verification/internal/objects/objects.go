@@ -11,6 +11,7 @@ var ErrNotFound = errors.New("object not found")
 type Info struct {
 	Size        int64
 	ContentType string
+	ETag        string
 }
 
 type Store interface {

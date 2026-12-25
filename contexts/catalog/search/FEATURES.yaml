@@ -127,6 +127,95 @@ features:
         - "contexts/catalog/search/internal/index/facets_integration_test.go::TestIT_PriceFacetCountsFollowTheFilteredSet"
     notes: "The bucket counts are in the tests above; the e2e selects a bucket and checks the results, the URL and a second tab."
 
+  - id: search.typed-unknown-filter-key
+    title: "Typed values: An unknown filter key is refused"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: An unknown filter key is refused (change typed-app-values)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a client searches with the filter `category` or `min_price`"
+      - "Then the call fails `INVALID_ARGUMENT` and the index is not read"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/filter_keys_test.go::TestSearchRefusesAnUnknownFilterKey"
+        - "contexts/catalog/search/internal/rpc/filter_keys_test.go::TestSearchAcceptsEveryKnownFilterKey"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.typed-saved-search-refusal
+    title: "Typed values: A saved search that cannot run is not saved"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A saved search that cannot run is not saved (change typed-app-values)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a user saves a search with an unknown key or a price that is not a whole number, or runs one that was stored earlier"
+      - "Then the call fails `INVALID_ARGUMENT`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/filter_keys_test.go::TestSaveSearchRefusesAFilterItCannotRun"
+        - "contexts/catalog/search/internal/rpc/filter_keys_test.go::TestRunSavedSearchRefusesAStoredUnknownKey"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.typed-saved-price-range
+    title: "Typed values: A saved price range is applied"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A saved price range is applied (change typed-app-values)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a user runs a saved search with `min_price`, `max_price` and `min_rating`"
+      - "Then the index gets the price range and the rating floor and no filter of these names"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/filter_keys_test.go::TestRunSavedSearchAppliesTheStoredPriceRange"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.typed-price-bucket-bounds
+    title: "Typed values: The count of a price bucket is the number of its results"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The count of a price bucket is the number of its results (change typed-app-values)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a listing costs exactly the upper bound of the first bucket and a buyer picks that bucket"
+      - "Then the results leave the listing out and their number is the count of the bucket"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/facets_integration_test.go::TestIT_PriceFacetCountsFollowTheFilteredSet"
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.typed-tag-bucket-label
+    title: "Typed values: A tag bucket carries its name"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A tag bucket carries its name (change typed-app-values)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When listings are classified with \"Màu Đen Nhám\", and a later event finds the classifier down"
+      - "Then the bucket `den-nham` has the label \"Màu Đen Nhám\" before and after that event"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/attributes_integration_test.go::TestIT_Attr_FacetsCarryTheNameOfTheTaxonomy"
+        - "contexts/catalog/search/internal/taxonomy/classifier_test.go::TestClassify_KeepsTheNamesOfTheTags"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.hybrid-retrieval
     title: Multi-strategy hybrid retrieval
     persona: buyer
@@ -219,7 +308,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.search-boot-guard-prod-storage
-    title: search refuses to boot without a reachable database in production
+    title: search refuses to boot without a reachable database
     persona: admin
     priority: P0
     summary: >-

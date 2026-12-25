@@ -22,6 +22,8 @@ export interface ViewOrderItem {
   quantity: number;
   unitPrice: number;
   imageUrl: string;
+  bundleId: string;
+  bundleDiscount: number;
 }
 
 export interface ViewOrder {
@@ -90,6 +92,8 @@ function mapOrderItem(it: OrderItem): ViewOrderItem {
     quantity: it.quantity,
     unitPrice: Number(it.unitPrice),
     imageUrl: it.imageUrl,
+    bundleId: it.bundleId || "",
+    bundleDiscount: Number(it.bundleDiscount) || 0,
   };
 }
 

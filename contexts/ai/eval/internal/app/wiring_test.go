@@ -179,13 +179,14 @@ func notUnimplemented(t *testing.T, rpcName string, err error) {
 func writeCardClick(t *testing.T, path, principal, impression string) {
 	t.Helper()
 	schema := arrow.NewSchema([]arrow.Field{
-		{Name: "action", Type: arrow.BinaryTypes.String},
+		{Name: "event_type", Type: arrow.BinaryTypes.String},
 		{Name: "principal_id", Type: arrow.BinaryTypes.String},
+		{Name: "placement_id", Type: arrow.BinaryTypes.String},
 		{Name: "impression_id", Type: arrow.BinaryTypes.String},
 	}, nil)
 	b := array.NewRecordBuilder(memory.DefaultAllocator, schema)
 	defer b.Release()
-	for i, v := range []string{"card_click", principal, impression} {
+	for i, v := range []string{"click", principal, "assistant.suggestions", impression} {
 		b.Field(i).(*array.StringBuilder).Append(v)
 	}
 	rec := b.NewRecord()
@@ -236,7 +237,7 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 	s.Eval.ReviewSampleRate = 1
 	s.Eval.AnalyticsExportDir = t.TempDir()
 
-	writeCardClick(t, filepath.Join(s.Eval.AnalyticsExportDir, "ai_events_wiring.parquet"), "buyer-keep", "req-real-1")
+	writeCardClick(t, filepath.Join(s.Eval.AnalyticsExportDir, "tracking_events.parquet"), "buyer-keep", "req-real-1")
 
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, url)

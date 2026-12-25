@@ -1,19 +1,12 @@
 """Accent-insensitive synonym matching; matchers are compiled once per registry change."""
 
 import re
-import unicodedata
 from collections.abc import Mapping
 
+from app.core.text import strip_accents
 from app.modules.business.tag_classifier.schemas import TagItem
 
 type Matchers = tuple[tuple[re.Pattern[str], str], ...]
-
-
-def strip_accents(s: str) -> str:
-    """Normalize Vietnamese accents and lowercase for robust fuzzy matching."""
-    s = unicodedata.normalize("NFD", s)
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return s.replace("đ", "d").replace("Đ", "d").lower().strip()
 
 
 def _word(phrase: str) -> re.Pattern[str]:

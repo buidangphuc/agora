@@ -30,6 +30,11 @@ When the Job fails, the sync SHALL fail and the old pods SHALL keep running, exc
 - **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_the_migrate_job_never_shares_a_credential_with_the_pod`
 
 #### Scenario: The secret exists before the migrate Job runs
+- **WHEN** the steps of `make -C infra/cluster dev-cluster-up` are read
+- **THEN** the script that creates the Secrets of `dev` runs before the ApplicationSets of `dev` are applied
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`
+
+#### Scenario: The ServiceAccount exists before the migrate Job runs
 - **WHEN** the chart is rendered for `order`
 - **THEN** the ServiceAccount of the Job has the hook `PreSync` in wave `-1`, and the Job has no wave (0, later)
 - **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`

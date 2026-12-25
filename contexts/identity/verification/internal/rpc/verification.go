@@ -60,6 +60,7 @@ func NewHandler(svc *verification.VerificationService, audit auditx.Writer, logg
 		grpcx.Rule{Target: store.ErrGrantCapReached, Code: codes.ResourceExhausted},
 		grpcx.Rule{Target: verification.ErrObjectMissing, Code: codes.FailedPrecondition},
 		grpcx.Rule{Target: verification.ErrObjectMismatch, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: verification.ErrDocumentChanged, Code: codes.FailedPrecondition, Reason: "DOCUMENT_CHANGED", Domain: "verification"},
 		grpcx.Rule{Target: store.ErrNotFound, Code: codes.NotFound},
 		grpcx.Rule{Target: store.ErrAlreadyReviewed, Code: codes.FailedPrecondition},
 	)
@@ -206,14 +207,14 @@ func (h *Handler) GetKycDocumentUrl(ctx context.Context, req *verificationv1.Get
 	if err != nil {
 		return nil, err
 	}
-	sub, key, err := h.svc.DocumentKey(ctx, req.GetSubmissionId(), req.GetIndex())
+	sub, doc, err := h.svc.Document(ctx, req.GetSubmissionId(), req.GetIndex())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	ev := auditx.Event{
 		ActorID:    p.ID,
-		Action:     "kyc.document_view",
-		TargetType: "kyc_submission",
+		Action:     auditx.ActionKycDocumentView,
+		TargetType: auditx.TargetKycSubmission,
 		TargetID:   sub.ID,
 		Metadata:   map[string]string{"user_id": sub.UserID, "index": strconv.Itoa(int(req.GetIndex()))},
 	}
@@ -221,7 +222,7 @@ func (h *Handler) GetKycDocumentUrl(ctx context.Context, req *verificationv1.Get
 	var exp time.Time
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var uerr error
-		url, exp, uerr = h.svc.DocumentURL(ctx, key)
+		url, exp, uerr = h.svc.DocumentURL(ctx, doc)
 		return uerr
 	})
 	if err != nil {
@@ -267,10 +268,15 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	if err := verification.ValidateReason(decision, req.GetReasonCode()); err != nil {
 		return nil, h.fail(ctx, err)
 	}
+	if decision == "approve" {
+		if err := h.svc.CheckDocuments(ctx, sub.ID); err != nil {
+			return nil, h.fail(ctx, err)
+		}
+	}
 	ev := auditx.Event{
 		ActorID:    p.ID,
-		Action:     "kyc.review",
-		TargetType: "kyc_submission",
+		Action:     auditx.ActionKycReview,
+		TargetType: auditx.TargetKycSubmission,
 		TargetID:   sub.ID,
 		Metadata:   map[string]string{"user_id": sub.UserID, "decision": decision, "reason_code": req.GetReasonCode()},
 	}

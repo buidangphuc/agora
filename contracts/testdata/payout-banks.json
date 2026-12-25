@@ -1,0 +1,12 @@
+[
+  {"code": "ACB", "name": "ACB"},
+  {"code": "BIDV", "name": "BIDV"},
+  {"code": "CTG", "name": "VietinBank"},
+  {"code": "MB", "name": "MB Bank"},
+  {"code": "STB", "name": "Sacombank"},
+  {"code": "TCB", "name": "Techcombank"},
+  {"code": "TPB", "name": "TPBank"},
+  {"code": "VBA", "name": "Agribank"},
+  {"code": "VCB", "name": "Vietcombank"},
+  {"code": "VPB", "name": "VPBank"}
+]

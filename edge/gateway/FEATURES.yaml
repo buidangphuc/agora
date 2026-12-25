@@ -4514,6 +4514,40 @@ features:
     status: not-testable
     notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"A long coupon is truncated and not rejected\". VERIFIED BY gateway `internal/edge` `TestTrackTruncatesFreeTextFields`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
 
+  - id: gateway.typed-every-reason-is-forwarded
+    title: "Typed values: The gateway forwards every reason"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The gateway forwards every reason (change typed-app-values)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an upstream refuses with two `ErrorInfo` details, one of them with metadata"
+      - "Then the client receives both domains and reasons and no metadata"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestEveryReasonOfAnUpstreamReachesTheClient"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.a-checkout-value-outside-the-contract-is-left-empty
+    title: "A checkout value outside the contract is left empty"
+    persona: buyer
+    priority: P2
+    summary: "A checkout value outside the contract is left empty (change typed-app-values)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"SPX_STANDARD\", and another with \"COD\" and \"FREE\""
+      - "Then both events are published, the first with both fields empty and the second with both values"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_checkout_values_test.go::TestTrackKeepsOnlyTheCheckoutValuesOfTheContract"
+    notes: "typed-app-values: VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.heh-an-email-in-a-free-text-field-is-masked
     title: "An email in a free-text field is masked"
     persona: guest
@@ -4803,6 +4837,41 @@ features:
     tests:
       unit:
         - "edge/gateway/internal/edge/auth_account_email_test.go::TestAccountMailIsNotRoutedForSpoofedServicePrincipals"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.password-reset-the-gateway-forwards-the-reset-calls-without-a-session
+    title: "Password reset: The gateway forwards the reset calls without a session"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a caller without a token calls `RequestPasswordReset` and `ResetPassword` through the gateway"
+      - "Then `identity` receives each call once, and a refusal by `identity` keeps its code and is not retried"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_password_reset_test.go::TestPasswordResetIsPublicAtTheEdge"
+        - "contexts/identity/identity/internal/authz/coverage_test.go::TestAccountEmailRPCClasses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.password-reset-the-reset-calls-share-the-rate-limit-of-the-caller-address
+    title: "Password reset: The reset calls share the rate limit of the caller address"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When one address sends more reset calls than its burst"
+      - "Then the calls over the burst answer 429 and do not reach `identity`"
+    tags: [password-reset, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_password_reset_test.go::TestPasswordResetIsRateLimitedPerAddress"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.egr-anonymous-refused

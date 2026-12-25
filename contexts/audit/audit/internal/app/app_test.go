@@ -152,7 +152,7 @@ func TestRunWriteIsCommittedToPostgres(t *testing.T) {
 	defer cancel()
 	ctx = metadata.AppendToOutgoingContext(ctx, "x-principal-id", "service-x", "x-principal-type", "service", "x-principal-scopes", "audit.write")
 	_, err := auditv1.NewAuditServiceClient(r.conn).WriteAuditEvent(ctx, &auditv1.WriteAuditEventRequest{
-		ActorId: "actor-durable", Action: "listing.publish", TargetType: "listing", TargetId: "l-1",
+		ActorId: "actor-durable", Action: "listing.moderate", TargetType: "listing", TargetId: "l-1",
 	}, grpc.WaitForReady(true))
 	if err != nil {
 		t.Fatalf("WriteAuditEvent: %v", err)
@@ -160,7 +160,7 @@ func TestRunWriteIsCommittedToPostgres(t *testing.T) {
 
 	var n int
 	if err := conn(t, url).QueryRow(context.Background(),
-		"SELECT count(*) FROM audit_events WHERE action = 'listing.publish' AND actor_id = 'actor-durable'").Scan(&n); err != nil {
+		"SELECT count(*) FROM audit_events WHERE action = 'listing.moderate' AND actor_id = 'actor-durable'").Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 1 {

@@ -44,7 +44,9 @@ class AdminCampaignsPage(BasePage):
 
     @property
     def dialog(self) -> Locator:
-        return self.page.get_by_role("dialog").filter(has_not_text=re.compile("Cookie preferences|Tùy chọn cookie"))
+        return self.page.get_by_role("dialog").filter(
+            has_not_text=re.compile("Cookie preferences|Tùy chọn cookie")
+        )
 
     def row_of(self, *needles: str) -> Locator:
         pattern = re.compile("|".join(re.escape(n) for n in needles))
@@ -56,12 +58,15 @@ class AdminCampaignsPage(BasePage):
         self.table.first.wait_for(state="visible", timeout=timeouts.NAVIGATION)
 
     def choose_filter(self, status: str) -> None:
-        control = self.page.get_by_test_id(f"campaign-filter-{status.lower()}")
+        wanted = status.lower()
+        control = self.page.get_by_test_id(f"campaign-filter-{wanted}")
         control.first.wait_for(state="visible", timeout=timeouts.NAVIGATION)
         self.wait_until_interactive(control.first)
         control.first.click()
         self.page.wait_for_url(
-            lambda url, s=status.lower(): (f"status={s}" in url) if s != "all" else ("status=" not in url),
+            lambda url: (
+                (f"status={wanted}" in url) if wanted != "all" else ("status=" not in url)
+            ),
             timeout=timeouts.NAVIGATION,
         )
         self.wait_loaded()

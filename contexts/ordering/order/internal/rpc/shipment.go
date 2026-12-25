@@ -46,7 +46,7 @@ func (h *OrderHandler) CreateShipment(ctx context.Context, req *orderv1.CreateSh
 	}
 	var shipment store.Shipment
 	err = h.audited(ctx, isAdminPath(principal), auditx.Event{
-		ActorID: principal.ID, Action: "shipment.admin_create", TargetType: "order", TargetID: ord.ID,
+		ActorID: principal.ID, Action: auditx.ActionShipmentAdminCreate, TargetType: auditx.TargetOrder, TargetID: ord.ID,
 		Metadata: map[string]string{"carrier": carrier},
 	}, func(ctx context.Context) error {
 		var serr error

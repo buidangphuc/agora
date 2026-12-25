@@ -8,7 +8,7 @@ generate() {
   case "$2" in
     JWT_KID) printf dev ;;
     JWT_PRIVATE_KEY) openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 ;;
-    LOG_KEY_FP_SECRET | REFRESH_TOKEN_HMAC_SECRET) openssl rand -hex 32 | tr -d '\n' ;;
+    ERASURE_TOMBSTONE_SECRET | LOG_KEY_FP_SECRET | REFRESH_TOKEN_HMAC_SECRET) openssl rand -hex 32 | tr -d '\n' ;;
     *)
       echo "dev-secrets.sh cannot generate $2 of $1" >&2
       return 1

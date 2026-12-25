@@ -1,10 +1,12 @@
 import asyncio
 import hashlib
 import json
-from typing import Any
+from typing import Any, get_args
 
 import httpx
+from loguru import logger
 
+from app.modules.business.recommendation.placements import RankingModel
 from app.modules.business.recommendation.ports import Assignment
 
 _NONE = Assignment(None, None, "none")
@@ -51,19 +53,27 @@ class FliptExperimentAssigner:
             variant = body.get("variantKey")
             if not isinstance(variant, str) or not variant:
                 return _UNASSIGNED
-            return Assignment(variant, _ranking_model(body), "assigned")
         except ValueError:
+            return _UNASSIGNED
+        try:
+            return Assignment(variant, _ranking_model(body), "assigned")
+        except (TypeError, ValueError):
+            logger.warning("recs_arm.attachment_rejected flag={}", flag)
             return _UNASSIGNED
 
 
-def _ranking_model(body: dict[str, Any]) -> str | None:
+def _ranking_model(body: dict[str, Any]) -> RankingModel | None:
     raw = body.get("variantAttachment")
     if not raw:
         return None
-    try:
-        attachment = json.loads(raw)
-    except (TypeError, ValueError):
+    attachment = json.loads(raw)
+    if not isinstance(attachment, dict):
+        raise ValueError("attachment is not an object")
+    if "ranking" not in attachment:
         return None
-    ranking = attachment.get("ranking") if isinstance(attachment, dict) else None
-    model = ranking.get("model") if isinstance(ranking, dict) else None
-    return model if isinstance(model, str) else None
+    ranking = attachment["ranking"]
+    chosen = ranking.get("model") if isinstance(ranking, dict) else None
+    for model in get_args(RankingModel):
+        if chosen == model:
+            return model
+    raise ValueError("unknown ranking model")

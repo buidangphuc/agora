@@ -391,6 +391,7 @@ services:
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_ORDER_TIMEOUT: 500ms
       UPSTREAM_PAYMENT_ADDR: payment:50056
+      ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
       GRPC_PORT: "50061"
 
   payment:
@@ -481,6 +482,7 @@ services:
       <<: *go-kafka-env
       DATABASE_URL: postgres://referral_app:referral_app_pass@postgres:5432/referral_db?sslmode=disable
       LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
+      ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
       GRPC_PORT: "50062"
 
   verification:
@@ -548,6 +550,8 @@ services:
       LANGFUSE_SECRET_KEY: sk-lf-agora-local
       EVAL_USER_HMAC_KEY: agora-local-langfuse-hmac
       EVAL_PSEUDONYM_KEY: agora-local-eval-pseudonym
+    volumes:
+      - analytics_data:/exports/analytics:ro
     expose:
       - "9467"
 
@@ -716,6 +720,7 @@ services:
       - KAFKA_BROKERS=redpanda:9092
       - KAFKA_ANALYTICS_TOPIC=analytics.events
       - NEARLINE_CONSUMER_GROUP=recsys.nearline
+      - ERASURE_TOMBSTONE_SECRET=local-dev-erasure-tombstone-secret
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
@@ -736,6 +741,7 @@ services:
       - IDENTITY_EVENTS_TOPIC=identity.events
       - ERASURE_CONSUMER_GROUP=recsys.erasure
       - ERASURE_DLQ_TOPIC=identity.events.recsys.dlq
+      - ERASURE_TOMBSTONE_SECRET=local-dev-erasure-tombstone-secret
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - QDRANT_URL=http://qdrant:6333
@@ -762,6 +768,7 @@ services:
       - MLFLOW_TRACKING_URI=http://mlflow:5050
       - ENABLE_GBDT=true
       - ENABLE_TWO_TOWER=true
+      - ERASURE_TOMBSTONE_SECRET=local-dev-erasure-tombstone-secret
     volumes:
       - featurestore_data:/features:ro
     depends_on:

@@ -1,6 +1,6 @@
 ---
 name: initiative-plan
-description: Plan a multi-repo initiative the ASDLC v2 way (plan section 13, steps 1-3) — build or accept plans/<id>/00-spec.md, cut it into slices.yaml (one slice = one OpenSpec change, owner, depends_on, uses/provides), fan out one team-spec-author per slice in parallel, review every change (validate --strict, spec_lint, spec-quality-reviewer with the decide.py spec gate) plus cross_change_check.py, loop feedback max 3 rounds per slice, then STOP with a LOCK.md for the human to sign. Use when a goal spans several repos/capabilities and must be specified before anything is built; follow with initiative-build.
+description: Plan a multi-repo initiative the ASDLC v2 way (plan section 13, steps 1-3) — build or accept plans/<id>/00-spec.md, cut it into slices.yaml (one slice = one OpenSpec change, owner, depends_on, uses/provides), fan out one team-spec-author per slice in parallel, review every change (validate --strict, spec_lint, spec-quality-reviewer) plus cross_change_check.py, loop feedback max 3 rounds per slice, then STOP with a LOCK.md for the human to sign. Use when a goal spans several repos/capabilities and must be specified before anything is built; follow with initiative-build.
 allowed-tools: Agent, Bash, Read, Edit, Write, Glob, Grep
 license: MIT
 metadata:
@@ -21,7 +21,7 @@ The MAIN session orchestrates (subagents cannot spawn subagents). It writes only
 
 ## State and metrics
 `plans/<id>/run/initiative-plan.md` — step reached, per slice: author status, review round,
-validate / spec_lint / spec-quality / decide result, cross-check violations. Resume from it.
+validate / spec_lint / spec-quality result, cross-check violations. Resume from it.
 Append events to `metrics/runs/<id>.plan.jsonl` (`{"ts","initiative","event","slice","round","gate","result","wall_s"}`).
 
 ## Steps
@@ -51,10 +51,7 @@ Append events to `metrics/runs/<id>.plan.jsonl` (`{"ts","initiative","event","sl
       openspec validate <slice> --strict
       $PY tools/asdlc/spec_lint.py <slice>
       ```
-      Then ONE message with one `spec-quality-reviewer` per change (change id, initiative id).
-      It runs `decide.py --gate tools/gates/spec.v1.yaml --mode advisory`; give it the units file
-      `plans/<id>/run/<slice>.spec-units.json` if you built one (unit = one requirement block
-      with its scenarios + proposal Why: `{id, parts:{requirement, why}, paths}`).
+      Then ONE message with one `spec-quality-reviewer` per change (change id, initiative id); its verdict is the Spec gate.
    b. Cross-change:
       ```bash
       $PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
@@ -78,9 +75,9 @@ approved-by:               # human name
 date:
 spec: plans/<id>/00-spec.md (Locked <date>)
 ## Slices
-| slice | owner | depends_on | rounds | validate | spec_lint | spec-quality | decide (spec) | digest | approve |
-|---|---|---|---|---|---|---|---|---|---|
-| <id> | <repo> | [..] | n | pass | pass | pass | PASS / WOULD_BLOCK / ENGINE_DOWN | <sha256 12> | [ ] |
+| slice | owner | depends_on | rounds | validate | spec_lint | spec-quality | digest | approve |
+|---|---|---|---|---|---|---|---|---|
+| <id> | <repo> | [..] | n | pass | pass | pass | <sha256 12> | [ ] |
 ## Build order (cross_change_check)
 1. <contract slice> (sequential)  2. … — hot-file pairs that must not run in parallel: …
 ## Cross-change check
@@ -95,8 +92,6 @@ Digest per change: `find openspec/changes/<slice> -type f | sort | xargs shasum 
 Step 1 (00-spec lock), step 4d (spec-clarify answers), step 5 (LOCK.md sign-off).
 
 ## Failure handling
-- `decide.py` returns `ENGINE_DOWN` or is missing → spec-quality-reviewer's own ISO 29148/EARS
-  checklist is the verdict (LLM reviewer fallback); write `ENGINE_DOWN (LLM fallback)` in LOCK.md.
 - `cross_change_check.py` crashes or is absent → do its five checks by reading, mark `n/a (manual)` in LOCK.md.
 - A team-spec-author reports `blocked` on a missing interface → fix `uses`/`provides` in
   slices.yaml or the contract slice, then re-run step 3 for the affected slices (counts as a round).

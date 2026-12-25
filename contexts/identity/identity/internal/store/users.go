@@ -102,7 +102,6 @@ type UserRepository interface {
 	GetByID(ctx context.Context, id string) (User, error)
 	UpdatePassword(ctx context.Context, userID, checkedHash, newPasswordHash, keepSessionID string, revoke EnqueueFn) error
 	ResetPassword(ctx context.Context, tokenHash, newPasswordHash string, now time.Time, revoke EnqueueFn) error
-	CreateResetToken(ctx context.Context, token PasswordResetToken) error
 	GetResetToken(ctx context.Context, tokenHash string) (PasswordResetToken, error)
 }
 

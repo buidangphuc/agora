@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 
 	"google.golang.org/grpc/codes"
@@ -61,7 +60,7 @@ func (h *AuthHandler) SetMyEmail(ctx context.Context, req *identityv1.SetMyEmail
 	}
 	pending, err := h.svc.SetMyEmail(ctx, p.ID, req.GetEmail(), req.GetCurrentPassword())
 	if err != nil {
-		return nil, h.fieldErr(ctx, err)
+		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.SetMyEmailResponse{PendingEmail: pending}, nil
 }
@@ -82,12 +81,4 @@ func (h *AuthHandler) ConfirmEmail(ctx context.Context, req *identityv1.ConfirmE
 		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.ConfirmEmailResponse{}, nil
-}
-
-func (h *AuthHandler) fieldErr(ctx context.Context, err error) error {
-	var fe *identity.FieldError
-	if errors.As(err, &fe) {
-		return status.Error(codes.InvalidArgument, fe.Error())
-	}
-	return statusErr(ctx, h.logger, err)
 }
