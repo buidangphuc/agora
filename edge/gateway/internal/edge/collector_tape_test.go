@@ -83,8 +83,6 @@ func tapeFullEvent() *analyticsv1.TrackingEvent {
 		ItemListId:    "il [email]",
 		ItemListName:  "in [email]",
 		EventGroupId:  "eg a@b.co",
-		ShippingTier:  "st [email]",
-		PaymentType:   "pt [email]",
 		GaClientId:    "ga a@b.co",
 		Consent:       &analyticsv1.ConsentState{Analytics: true, Personalization: true, Version: 1},
 	}
