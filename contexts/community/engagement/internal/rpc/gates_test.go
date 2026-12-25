@@ -276,8 +276,8 @@ func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 
 // Scenario: Engagement SDK: Read scope alone cannot write
 func TestEngagementScopesAreEnforced(t *testing.T) {
-	if len(callsOf(gateWrite)) != 14 || len(callsOf(gateRead)) != 10 {
-		t.Fatalf("table has %d write and %d read RPCs, want 14 and 10", len(callsOf(gateWrite)), len(callsOf(gateRead)))
+	if len(callsOf(gateWrite)) != 15 || len(callsOf(gateRead)) != 10 {
+		t.Fatalf("table has %d write and %d read RPCs, want 15 and 10", len(callsOf(gateWrite)), len(callsOf(gateRead)))
 	}
 	cases := []struct {
 		gate gate

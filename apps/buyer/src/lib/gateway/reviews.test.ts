@@ -57,6 +57,23 @@ describe("reviews gateway wrapper", () => {
     expect(res).toMatchObject({ id: "r1", userName: "Người mua", rating: 5 });
   });
 
+  it("maps the reply of the shop, and none when there is none", async () => {
+    stubEngagement({
+      listReviews: vi.fn().mockResolvedValue({
+        reviews: [
+          {
+            ...protoReview,
+            reply: { body: "Cảm ơn", createdAt: { seconds: 1_700_000_000 } },
+          },
+          protoReview,
+        ],
+      }),
+    });
+    const [first, second] = await listReviews("l1");
+    expect(first.reply).toEqual({ body: "Cảm ơn", createdAt: first.createdAt });
+    expect(second.reply).toBeUndefined();
+  });
+
   it("createReview throws when the gateway returns no review", async () => {
     stubEngagement({ createReview: vi.fn().mockResolvedValue({}) });
     await expect(createReview("l1", 4, "ok")).rejects.toThrow(
