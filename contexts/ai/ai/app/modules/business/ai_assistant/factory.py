@@ -11,7 +11,10 @@ from app.modules.business.ai_assistant.grounding import (
     ListingGrounding,
     ListingPort,
 )
-from app.modules.business.ai_assistant.listing import ListingCopywriter
+from app.modules.business.ai_assistant.listing import (
+    ComparablesPort,
+    ListingCopywriter,
+)
 from app.modules.business.ai_assistant.reviews import ReviewSummarizer
 from app.modules.business.ai_assistant.shopping import (
     AssistantReplier,
@@ -39,6 +42,7 @@ class _UngroundedSearch:
 def build_ai_assistant_services(
     *,
     grounding: ListingGrounding | None = None,
+    comparables: ComparablesPort | None = None,
     replier: AssistantReplier | None = None,
     tracker: Any = None,
     guard: Any = None,
@@ -56,7 +60,7 @@ def build_ai_assistant_services(
             tracker=tracker,
             token_prices=token_prices,
         ),
-        listing=ListingCopywriter(redaction=redaction),
+        listing=ListingCopywriter(redaction=redaction, comparables=comparables),
         copilot=ChatCopilotService(redaction=redaction),
         reviews=ReviewSummarizer(),
     )

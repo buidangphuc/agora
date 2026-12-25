@@ -20,6 +20,7 @@ from app.bootstrap.resources import (
 )
 from app.core.config import Settings
 from app.modules.business.ai_assistant.arms import ArmAssigner, guard_overrides
+from app.modules.business.ai_assistant.comparables import ComparablePrices
 from app.modules.business.ai_assistant.factory import (
     build_ai_assistant_services,
     build_copilot_service,
@@ -139,6 +140,16 @@ def compose_business_services(
     resources.ai_assistant = build_ai_assistant_services(
         grounding=(
             ListingGrounding(
+                search=clients.search,
+                listing=clients.listing,
+                search_timeout_s=settings.ASSISTANT_SEARCH_TIMEOUT_SECONDS,
+                listing_timeout_s=settings.ASSISTANT_LISTING_TIMEOUT_SECONDS,
+            )
+            if clients
+            else None
+        ),
+        comparables=(
+            ComparablePrices(
                 search=clients.search,
                 listing=clients.listing,
                 search_timeout_s=settings.ASSISTANT_SEARCH_TIMEOUT_SECONDS,

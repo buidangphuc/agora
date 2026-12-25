@@ -1,9 +1,11 @@
 import re
+from typing import Protocol
 
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
 from app.core.text import has_phrase
+from app.modules.business.ai_assistant.comparables import PriceSuggestion
 from app.modules.business.ai_assistant.schemas import (
     MagicListingRequest,
     MagicListingResponse,
@@ -66,21 +68,27 @@ _TITLES = {
     "cat-home": "{} Đa Năng Tiện Lợi Chất Liệu Cao Cấp",
     "cat-beauty": "{} Dưỡng Ẩm Chuyên Sâu",
 }
-_PRICES: tuple[tuple[str, tuple[str, ...], tuple[int, int]], ...] = (
-    ("cat-electronics", ("tai nghe", "chuột"), (250000, 490000)),
-    ("cat-electronics", ("bàn phím", "loa"), (450000, 950000)),
-    ("cat-fashion", ("áo khoác", "giày"), (290000, 550000)),
-    ("cat-fashion", ("áo", "quần", "váy"), (120000, 250000)),
-    ("cat-beauty", ("kem", "serum", "son"), (180000, 350000)),
-    ("cat-home", ("bình", "đèn"), (99000, 220000)),
-)
+
+
+class ComparablesPort(Protocol):
+    async def suggest(
+        self, title: str, *, category_id: str, seller_id: str
+    ) -> PriceSuggestion: ...
 
 
 class ListingCopywriter:
-    def __init__(self, *, redaction: RedactionPolicy) -> None:
+    def __init__(
+        self,
+        *,
+        redaction: RedactionPolicy,
+        comparables: ComparablesPort | None = None,
+    ) -> None:
         self._redaction = redaction
+        self._comparables = comparables
 
-    def generate(self, request: MagicListingRequest) -> MagicListingResponse:
+    async def generate(
+        self, request: MagicListingRequest, *, seller_id: str
+    ) -> MagicListingResponse:
         title_hint = request.title_hint.strip()
         logger.info(
             "magic_listing.generate hint={}", self._redaction.redact_text(title_hint)
@@ -91,15 +99,20 @@ class ListingCopywriter:
         generated_desc = _generate_seo_description(
             title_hint, category_id, generated_title
         )
-        price_min, price_max = _estimate_price_range(title_hint, category_id)
+        price = PriceSuggestion()
+        if self._comparables:
+            price = await self._comparables.suggest(
+                title_hint, category_id=category_id, seller_id=seller_id
+            )
         highlight_tags = _generate_tags(title_hint)
 
         return MagicListingResponse(
             generated_title=generated_title,
             generated_description=generated_desc,
             suggested_category_id=category_id,
-            suggested_price_min=price_min,
-            suggested_price_max=price_max,
+            suggested_price_min=price.low,
+            suggested_price_max=price.high,
+            comparable_count=price.count,
             highlight_tags=highlight_tags,
         )
 
@@ -154,13 +167,6 @@ Chào mừng bạn đến với gian hàng! Sản phẩm **{title_hint}** đư�
 #### 🛒 **THÔNG TIN BÁN HÀNG**
 - Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.
 """
-
-
-def _estimate_price_range(title_hint: str, category_id: str) -> tuple[int, int]:
-    for category, keywords, price_range in _PRICES:
-        if category == category_id and has_phrase(title_hint, keywords):
-            return price_range
-    return 0, 0
 
 
 def _generate_tags(title_hint: str) -> list[str]:

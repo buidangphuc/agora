@@ -1,14 +1,14 @@
 ## 1. Tests first
 
 - [x] 1.1 e2e: a price from six listings of three sellers, and no price for a product that nobody sells
-- [ ] 1.2 Red unit tests for the percentiles, the limits, an outage, the adapters, the provenance and the card
+- [x] 1.2 Red unit tests for the percentiles, the limits, an outage, the adapters, the provenance and the card
 
 ## 2. Code
 
-- [ ] 2.1 `comparable_count` in `ai.proto`, stubs
-- [ ] 2.2 `ai`: the word search, the batch read, the comparable prices; the price table is deleted
-- [ ] 2.3 `apps/seller`: the card names the source or says that there is none
-- [ ] 2.4 README, usage docs and FEATURES.yaml
+- [x] 2.1 `comparable_count` in `ai.proto`, stubs
+- [x] 2.2 `ai`: the word search, the batch read, the comparable prices; the price table is deleted
+- [x] 2.3 `apps/seller`: the card names the source or says that there is none
+- [x] 2.4 README, usage docs and FEATURES.yaml
 
 ## 3. Verification
 
