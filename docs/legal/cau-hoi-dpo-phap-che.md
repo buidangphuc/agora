@@ -327,7 +327,7 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 
 | Cách xử lý | Dữ liệu |
 |---|---|
-| **Xóa hẳn** | Email, số điện thoại đăng nhập, tên hiển thị, mật khẩu, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập; giỏ hàng; thông báo; sản phẩm yêu thích, bộ sưu tập, shop theo dõi, lịch sử xem, điểm danh và xu; báo cáo vi phạm do người đó gửi; tìm kiếm đã lưu; giấy tờ xác minh; tin đăng và trang shop; mã mời; gợi ý sản phẩm; hội thoại tạm với trợ lý |
+| **Xóa hẳn** | Email, số điện thoại đăng nhập, tên hiển thị, mật khẩu, sổ địa chỉ, phiên đăng nhập, lịch sử đăng nhập; giỏ hàng; thông báo; sản phẩm yêu thích, bộ sưu tập, shop theo dõi, lịch sử xem, mã giảm giá đã lưu, điểm danh và xu; báo cáo vi phạm do người đó gửi; tìm kiếm đã lưu; giấy tờ xác minh; tin đăng và trang shop; mã mời; gợi ý sản phẩm; hội thoại tạm với trợ lý |
 | **Thay mã tài khoản bằng một tên ngẫu nhiên** | Lượt xem, nhấp, tìm kiếm và số liệu đơn hàng trong kho số liệu |
 | **Thay mã tài khoản bằng chữ chung "erased" (đã xóa)** | Đánh giá, câu hỏi, câu trả lời: **nội dung, số sao và liên kết ảnh vẫn hiển thị**. Khiếu nại: nếu người đó là bên khiếu nại thì lý do và bằng chứng bị xóa; phần kết luận do quản trị viên viết vẫn còn. |
 | **Xóa nội dung, giữ mã tài khoản ban đầu** | Tin nhắn: nội dung và tên người gửi bị thay, cuộc trò chuyện còn. Đơn hàng, trả hàng, rút tiền: xem PL-4. |
@@ -337,13 +337,15 @@ Ngoài ra:
 
 - Sáu nơi giữ một **dấu băm** của tài khoản đã xóa, không thời hạn, để dữ liệu đến muộn không làm tài khoản xuất hiện trở lại.
 - Phần tin đăng giữ **mã băm không có khóa** của tài khoản đã xóa trong 14 ngày rồi xóa, để một phiên đăng nhập còn hạn không tạo được tin đăng, gói sản phẩm hoặc trang shop mới. Vì không có khóa, người đã biết một mã tài khoản có thể kiểm tra mã đó có trong danh sách đã xóa hay không.
+- Để người bán chỉ trả tiền một lần cho mỗi người nhấp vào một quảng cáo trong ngày, hệ thống lưu **mã băm không có khóa** của người nhấp cùng chiến dịch, tối đa 3 ngày. Mã này không bị xóa cùng tài khoản mà tự hết sau 3 ngày. Người đã biết một mã tài khoản có thể kiểm tra người đó đã nhấp hay chưa.
+- Mã giảm giá và chương trình giảm giá chớp nhoáng của **shop đã xóa** chưa được dừng. Mã giảm giá đó vẫn hiện trong danh sách của người mua đã lưu nó, kèm mã tài khoản của người bán, dù shop không còn sản phẩm.
 - Cấu hình dành cho máy chủ dùng chung có tạo **bản sao lưu** cơ sở dữ liệu mỗi ngày và giữ 7 ngày. Người vừa xóa tài khoản vẫn còn trong các bản sao lưu cũ. Chưa có môi trường nào chạy với dữ liệu thật.
 
 **Câu hỏi**
 
 1. Mỗi cách xử lý trên có được coi là xóa hoặc khử nhận dạng không? Đặc biệt là các dòng còn giữ mã tài khoản ban đầu.
 2. Nội dung đánh giá, câu hỏi và câu trả lời có được giữ không, khi nội dung có thể tự nó chứa thông tin cá nhân?
-3. Dấu băm được giữ bao lâu? Căn cứ để giữ là gì? Với mã băm không có khóa của phần tin đăng, 14 ngày có phù hợp không, và có cần dùng khóa bí mật không?
+3. Dấu băm được giữ bao lâu? Căn cứ để giữ là gì? Với mã băm không có khóa của phần tin đăng, 14 ngày có phù hợp không, và có cần dùng khóa bí mật không? Câu hỏi tương tự cho mã băm của lượt nhấp quảng cáo, giữ tối đa 3 ngày.
 4. Bản sao lưu giữ thêm 7 ngày sau khi xóa có được không?
 
 **Lựa chọn**
@@ -731,6 +733,8 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 | Người bán | Tài khoản ngân hàng, sổ ví | Chi trả tiền bán hàng |
 | Người mời và người được mời | Quan hệ mời, phần thưởng | Trả thưởng, chống gian lận |
 | Người mua | Điểm danh, số xu, sổ xu | Chương trình điểm thưởng |
+| Người mua | Mã giảm giá đã lưu và thời điểm lưu | Hiện lại khi mua hàng |
+| Người mua | Mã băm của lượt nhấp quảng cáo trong ngày | Không tính tiền người bán hai lần |
 
 Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng tự đặt. Người không đặt tên thì hiện "Người mua" hoặc "Người dùng".
 
@@ -749,6 +753,7 @@ Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng 
 | Giữ chỗ mã giảm giá đã hủy hoặc hết hạn | 30 ngày |
 | Giữ chỗ hàng giảm giá chớp nhoáng đã hủy hoặc hết hạn (không có mã người mua) | 30 ngày |
 | Lượt hiển thị quảng cáo (không có mã người mua) | 30 ngày |
+| Mã băm không có khóa của người nhấp quảng cáo | Tối đa 3 ngày |
 | Ảnh giấy tờ bị từ chối hoặc đã thay | 90 ngày |
 | Ảnh giấy tờ được chấp nhận | Đến khi xóa tài khoản |
 | Liên kết giữa người mua và mã của Google | 30 ngày sau lần đồng ý gần nhất |
@@ -757,6 +762,7 @@ Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng 
 | Điểm chấm trên hội thoại thật | 90 ngày |
 | Đơn hàng, thanh toán, sổ ví, rút tiền | **Chưa có thời hạn** |
 | Lần dùng mã giảm giá, giữ hàng khi đặt đơn | **Chưa có thời hạn** |
+| Mã giảm giá đã lưu (mã đã dừng hoặc hết hạn được gỡ ở lần lưu kế tiếp) | **Chưa có thời hạn** |
 | Tin nhắn, thông báo, lịch sử xem sản phẩm | **Chưa có thời hạn** |
 | Gói dịch vụ người bán đã hết hạn, chiến dịch quảng cáo | **Chưa có thời hạn** |
 | Giới thiệu bạn bè, sổ xu, lịch sử đồng ý, khiếu nại | **Chưa có thời hạn** |
