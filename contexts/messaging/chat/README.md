@@ -54,8 +54,8 @@ How it is published (ADR-0002, outbox pattern as in ADR-0009):
    envelope bytes to Kafka, waits for the ack and marks them `published`.
 3. On failure the row is retried with exponential backoff (1s doubling, capped at 5m) and no attempt
    limit. Only an error that is permanent for the record (for example too large) parks it with `status='failed'`;
-   it then blocks later events of the same thread until an operator resets it, for example
-   `UPDATE chat_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL WHERE status='failed'`.
+   it then blocks later events of the same thread until an operator requeues it with
+   `packages/go/cmd/outbox-requeue -table chat_outbox_events` (`docs/runbooks/alerts.md`, "OutboxRowsParked").
 
 Delivery is **at-least-once**. `event_id` is deterministic (`events.ChatMessageEventID`, a
 UUIDv5 of the message id), so consumers dedupe on it. Per-thread order holds because the key
@@ -160,7 +160,6 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 - Sellers cannot write their own quick replies.
 - `SendMessage` does not check that the `listing_id` of a listing card names a real listing.
 - The live push covers the open conversation only: the thread list and the unread counts change on a page load.
-- Parked (`failed`) outbox rows have no command or alert rule, only an ERROR log and the `outbox.rows` gauge; recovery is manual SQL.
 - `StreamChat` is an unimplemented seed RPC in this service.
 
 ## 10. Links
