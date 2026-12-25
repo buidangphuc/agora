@@ -29,7 +29,7 @@ none
 
 ## Impact
 
-`promotion` and `referral` (one migration each), `recsys` (one Redis key), the local compose stack. No contract change.
+`promotion` and `referral` (one migration each), `recsys` (one Redis key), the local compose stack, the Vault seed of the cluster. No contract change.
 
 ## Non-goals
 
