@@ -139,7 +139,7 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 
 **Flash release sweep.** Its own component on the same interval, so a slow `promotion` never delays the stock release of Cancelled orders through this pass. Each tick repeats the flash releases owed by at most 100 orders cancelled at least one release timeout (30s) ago, and stops at the first `Unavailable` or `DeadlineExceeded`. The next tick continues after the last order tried and wraps around; the position is kept in memory per replica.
 
-**Saga view.** `GetSagaState` is built from the order row, its reservations and `paid_at` (no invented times). `ForceFailSaga` accepts `fail_step` "", `payment` or `shipping`, cancels through `CancelOrder`, and answers `success=false` ("stock release is pending retry") when a release is parked.
+**Saga view.** `GetSagaState` is built from the order row, its reservations and `paid_at` (no invented times). Each step carries `kind` and `step_status` enums; the app names them. `ForceFailSaga` accepts `fail_step` "", `payment` or `shipping`, cancels through `CancelOrder`, and answers `success=false` ("stock release is pending retry") when a release is parked.
 
 ### Consumes (upstream)
 
@@ -302,7 +302,7 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 ## Known gaps
 
 - `CalculateShippingFee` is unauthenticated.
-- `order.write` is not enforced; for users, authorization is only the id and admin-scope checks above. Principal metadata is trusted as forwarded.
+- Accepted: the scope `order.read` is for service principals only, and no role holds an `order.write` scope. For users, authorization is only the ownership and admin-scope checks above. Principal metadata is trusted as forwarded.
 - `reserveStock` (`internal/order/saga.go`) reports every `ReserveStock` failure as `OUT_OF_STOCK`, so a `listing` outage reads as short stock to the buyer.
 - A failed `PaymentSettled` leaves the order PENDING until the lifecycle sweeper cancels it at `payment_due_at` (`PAYMENT_EXPIRED`).
 

@@ -302,6 +302,22 @@ features:
         - "edge/gateway/internal/app/cockpit_jaeger_test.go::TestServedRequestAppearsInRecentTraces"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: observability.the-admin-access-log-holds-no-query
+    title: "The admin access log holds no query"
+    persona: admin
+    priority: P2
+    entry_route: /admin/users
+    services: [admin]
+    acceptance:
+      - "When an operator opens a page of `/admin` with a query"
+      - "Then the access log line holds the path and not the query"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.test.ts::the access log holds the path without the query"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ops.cockpit-empty-state
     title: Missing data renders as an empty state
     persona: admin
@@ -733,6 +749,58 @@ features:
         - "apps/admin/src/features/admin/ReportsView.test.tsx::labels a removed listing (Moderation UI: Removed listing is labelled)"
         - "apps/admin/src/features/eval/LabelTask.test.tsx::replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-report-reasons-can-be-given
+    title: "Typed values: A moderator can give the reason of a report"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A moderator can give the reason of a report (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the shared lists of report reasons and decision reasons are compared"
+      - "Then every report reason is a decision reason, scam included, and only the reason of the server is missing from the decisions"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::lets a moderator give every reason a report can have"
+        - "packages/web/contract/src/views/typed-sets.test.ts::keeps only the reason of the server out of the moderation choices"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-labels-cover-the-enums
+    title: "Typed values: Every value has its own label"
+    persona: admin
+    priority: P2
+    summary: "Typed values: Every value has its own label (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the shared label functions receive every named value of their enum"
+      - "Then each has its own Vietnamese text"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::has its own Vietnamese text for every value of the contract"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-unknown-value-shows-no-code
+    title: "Typed values: An unknown value shows no code"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown value shows no code (change typed-value-sets)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When a label function receives a number that this build does not know"
+      - "Then it answers the generic text and not the number"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/typed-sets.test.ts::shows a value that this build does not know as unknown"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.a-name-outside-the-catalogue-is-refused
     title: "A name outside the catalogue is refused"
@@ -4060,7 +4128,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab last and links it (KYC queue: Tab appears next to the existing tabs)"
+        - "apps/admin/src/features/admin/AdminCasesTabs.test.tsx::lists the KYC tab after the queue and links it (KYC queue: Tab appears next to the existing tabs)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-oldest-first
@@ -4369,7 +4437,7 @@ features:
       exercised: [verification.v1.ListKycSubmissions, verification.v1.GetKycDocumentUrl, verification.v1.ReviewKyc]
     acceptance:
       - "When an admin clicks \"Từ chối\", picks \"Giấy tờ không đọc được\" and confirms"
-      - "Then `ReviewKyc` is called with decision `reject` and `reason_code` `document_unreadable`, a toast \"Đã từ chối hồ sơ xác minh.\" shows, and the `REJECTED` filter lists the row with that reason code"
+      - "Then `ReviewKyc` is called with decision `reject` and `reject_reason` `DOCUMENT_UNREADABLE`, a toast \"Đã từ chối hồ sơ xác minh.\" shows, and the `REJECTED` filter lists the row with \"Giấy tờ không đọc được\""
     tags: [admin, kyc_queue]
     status: automated
     covered_by: "admin/kyc_queue.feature::KYC queue: Reject with a reason code"
@@ -6058,4 +6126,90 @@ features:
       unit:
         - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.the-tab-lists-held-rewards-with-signals-in-words
+    title: "Admin referral review: The tab lists held rewards with signals in words"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: The tab lists held rewards with signals in words (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the tab with one waiting reward that has two signals"
+      - "Then the row shows both signals in Vietnamese, the ids, the amounts, and links to both users"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::lists a held reward with its signals in words and links to both users"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.a-decision-needs-a-note
+    title: "Admin referral review: A decision needs a note"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: A decision needs a note (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens \"Hủy thưởng\" and confirms without a note, and then with one"
+      - "Then nothing is sent the first time and the decision VOID is sent once with the note the second time"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::sends a decision only with a note"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.decided-rewards-have-no-buttons
+    title: "Admin referral review: Decided rewards have no buttons"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: Decided rewards have no buttons (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When an admin opens the filter of voided rewards"
+      - "Then the rows show the decision and the note and offer no decision button"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ReferralRewardsView.test.tsx::shows the decision of a voided reward and no button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.refusals-read-in-vietnamese
+    title: "Admin referral review: Refusals read in Vietnamese"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: Refusals read in Vietnamese (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When the resolve is refused as already decided, or audit is unavailable"
+      - "Then the admin reads a Vietnamese text for each and no backend text"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/referralRewardActions.test.ts::turns each refusal into a Vietnamese text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-referral-review.the-page-needs-the-admin-scope-and-survives-a-failed-read
+    title: "Admin referral review: The page needs the admin scope and survives a failed read"
+    persona: admin
+    priority: P1
+    summary: "Admin referral review: The page needs the admin scope and survives a failed read (change referral-review)"
+    entry_route: /admin/cases
+    services: [admin]
+    acceptance:
+      - "When a signed-in user without `admin` opens the tab, and an admin opens it while the read fails"
+      - "Then the first gets the 403 screen without a call, and the second the tabs with an error text"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::refuses a user without the admin scope"
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the tabs when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -1,4 +1,4 @@
-import "./globals.css";
+import "@fe-platform/config/shop.css";
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";

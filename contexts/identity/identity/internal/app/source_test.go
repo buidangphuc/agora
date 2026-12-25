@@ -43,7 +43,7 @@ func TestReadmeDescribesTheSDKRuntime(t *testing.T) {
 		"GRPC_REFLECTION_ENABLED=true",
 		"OUTBOX_PURGE_RETENTION",
 		"7 days",
-		"UPDATE identity_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL, error=NULL WHERE status='failed'",
+		"packages/go/cmd/outbox-requeue -table identity_outbox_events",
 	} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README does not mention %q", want)

@@ -181,11 +181,11 @@ func TestIT_Attr_KnnLegAcceptsAttrFilters(t *testing.T) {
 
 func TestIT_Attr_FacetsCarryTheNameOfTheTaxonomy(t *testing.T) {
 	idx, _, _ := readyIndex(t)
-	a := phone("a", 10, []string{"connectivity:bluetooth-5-3"}, sku("a1", 1, "color:den-nham"))
+	a := phone("a", 10, []string{"connectivity:bluetooth-5-3"}, sku("a1", 1, "color:den-nham", "capacity:1tb"))
 	a.TagLabels = []string{index.AttrLabel("connectivity", "bluetooth-5-3", "Bluetooth 5.3")}
-	a.SKULabels = []string{index.AttrLabel("color", "den-nham", "Màu Đen Nhám")}
+	a.SKULabels = []string{index.AttrLabel("capacity", "1tb", "1 TB")}
 	upsert(t, idx, a)
-	pending := phone("a", 20, nil)
+	pending := phone("a", 20, nil, sku("a1", 1, "color:den-nham"))
 	pending.TagsPending = true
 	upsert(t, idx, pending)
 	upsert(t, idx, phone("b", 10, []string{"feature:chong-nuoc"}))
@@ -197,7 +197,7 @@ func TestIT_Attr_FacetsCarryTheNameOfTheTaxonomy(t *testing.T) {
 			labels[f.Group+":"+b.Key] = b.Label
 		}
 	}
-	want := map[string]string{"connectivity:bluetooth-5-3": "Bluetooth 5.3", "color:den-nham": "Màu Đen Nhám", "feature:chong-nuoc": ""}
+	want := map[string]string{"connectivity:bluetooth-5-3": "Bluetooth 5.3", "color:den-nham": "Đen nhám", "capacity:1tb": "1 TB", "feature:chong-nuoc": ""}
 	if !maps.Equal(labels, want) {
 		t.Errorf("labels = %v, want %v", labels, want)
 	}
@@ -207,9 +207,9 @@ func TestIT_Attr_FacetsCarryTheNameOfTheTaxonomy(t *testing.T) {
 // re-classification replaces them (including with none).
 func TestIT_Attr_TagsPendingKeepsStoredTags(t *testing.T) {
 	idx, url, name := readyIndex(t)
-	upsert(t, idx, phone("a", 10, []string{"connectivity:bluetooth-5-3"}, sku("a1", 1, "color:den")))
+	upsert(t, idx, phone("a", 10, []string{"connectivity:bluetooth-5-3"}, sku("a1", 1, "capacity:512gb")))
 
-	pending := phone("a", 20, nil)
+	pending := phone("a", 20, nil, sku("a1", 1))
 	pending.Title = "renamed while classifier down"
 	pending.TagsPending = true
 	upsert(t, idx, pending)
@@ -220,8 +220,8 @@ func TestIT_Attr_TagsPendingKeepsStoredTags(t *testing.T) {
 	if tags, _ := src["facet_tags"].([]any); len(tags) != 1 {
 		t.Errorf("facet_tags dropped by the outage write: %v", src["facet_tags"])
 	}
-	if skus, _ := src["skus"].([]any); len(skus) != 1 {
-		t.Errorf("skus dropped by the outage write: %v", src["skus"])
+	if got := ids(srch(t, idx, map[string]string{"sku.capacity": "512gb"})); !got["a"] {
+		t.Errorf("variant tags dropped by the outage write: %v", src["skus"])
 	}
 
 	upsert(t, idx, phone("a", 30, []string{"connectivity:wifi-6"}))

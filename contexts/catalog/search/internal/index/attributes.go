@@ -5,12 +5,14 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 )
 
 // Dynamic attribute facets (add-tag-classifier-filter-enrichment).
 //
 // The read-model carries two shapes of classified tags, both written by the
-// indexer from ai's tag classifier:
+// indexer from ai's tag classifier, plus colour and size from the variant options:
 //
 //   - facet_tags: a flat keyword array of "group:slug" entries for the listing's
 //     canonical SPU tags (e.g. "connectivity:bluetooth-5-3"). One keyword field
@@ -44,7 +46,7 @@ const (
 	attrAggSize = 200
 	// labelAggSize is larger, because listings indexed before a rename keep the old name.
 	labelAggSize = 2 * attrAggSize
-	// maxBucketsPerGroup caps the buckets returned for one facet group.
+	// maxBucketsPerGroup caps the buckets returned for one open facet group.
 	maxBucketsPerGroup = 12
 )
 
@@ -93,17 +95,25 @@ func ParseAttrFilterKey(key string) (prefix, group string, ok bool, err error) {
 	return "", "", false, nil
 }
 
-// ParseAttrFilterValues splits a filter value into validated tag slugs.
+// ParseAttrFilterValues splits a filter value into validated tag slugs. A value of
+// sku.color or sku.size must be on the list of variant options.
 func ParseAttrFilterValues(key, value string) ([]string, error) {
 	parts := strings.Split(value, ",")
 	if len(parts) > maxFacetValues {
 		return nil, fmt.Errorf("filter %q: at most %d values", key, maxFacetValues)
 	}
+	group, isSku := strings.CutPrefix(key, FilterSkuPrefix)
+	closed := isSku && variantoptions.List().HasGroup(group)
 	out := make([]string, 0, len(parts))
 	for _, p := range parts {
 		p = strings.TrimSpace(p)
 		if !slugPattern.MatchString(p) {
 			return nil, fmt.Errorf("filter %q: value %q must be a tag slug (%s)", key, p, slugPattern)
+		}
+		if closed {
+			if _, known := variantoptions.List().Label(group, p); !known {
+				return nil, fmt.Errorf("filter %q: value %q is not a listed option", key, p)
+			}
 		}
 		out = append(out, p)
 	}
@@ -211,7 +221,8 @@ type osSkuAgg struct {
 
 // groupBuckets folds "group:slug" bucket keys into per-group facets, keeping the
 // order OpenSearch returned (count desc) for both the groups (by first
-// appearance) and the buckets within a group, capped at maxBucketsPerGroup.
+// appearance) and the buckets within a group, capped at maxBucketsPerGroup except
+// for the closed groups of the variant options, whose names come from their list.
 func groupBuckets(keys []string, counts []int64, labels map[string]string) []AttributeFacet {
 	out := []AttributeFacet{}
 	at := map[string]int{}
@@ -226,8 +237,12 @@ func groupBuckets(keys []string, counts []int64, labels map[string]string) []Att
 			at[group] = gi
 			out = append(out, AttributeFacet{Group: group, Buckets: []FacetBucket{}})
 		}
-		if len(out[gi].Buckets) < maxBucketsPerGroup {
-			out[gi].Buckets = append(out[gi].Buckets, FacetBucket{Key: slug, Label: labels[k], Count: counts[i]})
+		label, listed := variantoptions.List().Label(group, slug)
+		if !listed {
+			label = labels[k]
+		}
+		if len(out[gi].Buckets) < maxBucketsPerGroup || variantoptions.List().HasGroup(group) {
+			out[gi].Buckets = append(out[gi].Buckets, FacetBucket{Key: slug, Label: label, Count: counts[i]})
 		}
 	}
 	return out

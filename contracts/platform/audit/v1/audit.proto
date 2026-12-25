@@ -40,9 +40,9 @@ message AuditEvent {
 // An unknown action or target type is refused with INVALID_ARGUMENT. Both lists are
 // contracts/testdata/audit-catalogue.json, the constants are packages/go/pkg/auditx.
 // Target types: ad_campaign, dispute, flash_sale, kyc_submission, listing, order, payment,
-// payout, report, return_request, review, user, voucher.
+// payout, referral_reward, report, return_request, review, user, voucher.
 //
-// Action catalogue (30):
+// Action catalogue (31):
 //   review.hide, kyc.review, dispute.resolve, listing.admin_update,
 //   listing.admin_delete, order.force_fail, order.admin_status_update,
 //   return.admin_status_update, shipment.admin_create, payment.admin_refund,
@@ -50,7 +50,8 @@ message AuditEvent {
 //   listing.moderate, user.set_status, report.resolve, return.dispute_refund, voucher.admin_create,
 //   voucher.deactivate, voucher.update, campaign.cancel, campaign.update,
 //   auth.handoff_mint, auth.handoff_redeem, auth.become_seller, kyc.document_view, labeler.create,
-//   payment.resolve_payout, account.deletion_request, account.deletion_cancel
+//   payment.resolve_payout, account.deletion_request, account.deletion_cancel,
+//   referral.reward_resolve
 message WriteAuditEventRequest {
   string actor_id = 1;
   string action = 2;

@@ -1218,7 +1218,7 @@ features:
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
-      - "When a seller uploads one image to a granted doc_ref and calls SubmitKyc with doc_type national_id and that doc_ref"
+      - "When a seller uploads one image to a granted doc_ref and calls SubmitKyc with document_type NATIONAL_ID and that doc_ref"
       - "Then the call returns status PENDING and GetVerificationStatus for the seller returns PENDING"
     tags: [verification, kyc-documents]
     status: not-testable
@@ -1407,12 +1407,12 @@ features:
     title: "Seller who never submitted reads NOT_SUBMITTED"
     persona: seller
     priority: P1
-    summary: "kyc-documents: the response has status NOT_SUBMITTED, badge false and an empty reject_reason_code"
+    summary: "kyc-documents: the response has status NOT_SUBMITTED, badge false and no reject_reason"
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
       - "When a signed-in seller with no submission calls GetVerificationStatus with an empty user_id"
-      - "Then the response has status NOT_SUBMITTED, badge false and an empty reject_reason_code"
+      - "Then the response has status NOT_SUBMITTED, badge false and no reject_reason"
     tags: [verification, kyc-documents]
     status: not-testable
     tests:
@@ -1424,12 +1424,12 @@ features:
     title: "Rejected seller sees the reason code"
     persona: admin
     priority: P1
-    summary: "kyc-documents: the response has status REJECTED and reject_reason_code document_unreadable"
+    summary: "kyc-documents: the response has status REJECTED and reject_reason DOCUMENT_UNREADABLE"
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
-      - "When an admin rejects a pending submission with reason_code document_unreadable and the seller calls GetVerificationStatus"
-      - "Then the response has status REJECTED and reject_reason_code document_unreadable"
+      - "When an admin rejects a pending submission with reject_reason DOCUMENT_UNREADABLE and the seller calls GetVerificationStatus"
+      - "Then the response has status REJECTED and reject_reason DOCUMENT_UNREADABLE"
     tags: [verification, kyc-documents]
     status: automated
     covered_by: "verification/kyc_documents.feature::Verified seller shows a badge"
@@ -1442,7 +1442,7 @@ features:
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
-      - "When an admin calls ReviewKyc with decision reject and an empty reason_code, or a reason_code Bad Reason! or one of 65 characters"
+      - "When an admin calls ReviewKyc with decision reject and no reject_reason, or a number outside the enum"
       - "Then each call fails INVALID_ARGUMENT and the submission stays PENDING"
     tags: [verification, kyc-documents]
     status: not-testable
@@ -1459,7 +1459,7 @@ features:
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
-      - "When an admin calls ReviewKyc with decision approve and a non-empty reason_code"
+      - "When an admin calls ReviewKyc with decision approve and a reject_reason"
       - "Then the call fails INVALID_ARGUMENT and the submission stays PENDING"
     tags: [verification, kyc-documents]
     status: not-testable
@@ -1476,7 +1476,7 @@ features:
     entry_route: /account/verification
     services: [verification, gateway, identity, audit]
     acceptance:
-      - "When an admin rejects a submission with reason_code document_expired"
+      - "When an admin rejects a submission with reject_reason DOCUMENT_EXPIRED"
       - "Then audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
     tags: [verification, kyc-documents]
     status: not-testable
@@ -1508,12 +1508,12 @@ features:
     title: "Payment service reads any seller's status"
     persona: seller
     priority: P1
-    summary: "kyc-documents: the response carries that seller's status and an empty reject_reason_code"
+    summary: "kyc-documents: the response carries that seller's status and no reject_reason"
     entry_route: /account/verification
     services: [verification, gateway, identity]
     acceptance:
       - "When a service principal with scope verification.read calls GetVerificationStatus for a seller's user_id"
-      - "Then the response carries that seller's status and an empty reject_reason_code"
+      - "Then the response carries that seller's status and no reject_reason"
     tags: [verification, kyc-documents, unit]
     status: not-testable
     notes: "kyc-documents: unit-verified: verification `internal/rpc` `TestGetVerificationStatusServiceWithScopeReadsAnyUser`. Needs a service principal or a storage fault not producible through the gateway."
@@ -2279,3 +2279,37 @@ features:
       unit:
         - "contexts/identity/verification/internal/app/shutdown_test.go::TestShutdownLeavesTheWholeGraceToRunningCalls"
     notes: "verification-shutdown-grace: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: verification.typed-kyc-tables-are-closed
+    title: "Typed values: KYC tables refuse unknown texts"
+    persona: seller
+    priority: P2
+    summary: "Typed values: KYC tables refuse unknown texts (change typed-value-sets)"
+    entry_route: /seller/verification
+    services: [verification]
+    acceptance:
+      - "When a row is written with an unknown document type or reject reason"
+      - "Then the table refuses it"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/store/documents_test.go::TestTheTableKeepsOnlyKnownDocumentTypesAndRejectReasons"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.typed-kyc-document-type
+    title: "Typed values: The seller names the document type"
+    persona: seller
+    priority: P2
+    summary: "Typed values: The seller names the document type (change typed-value-sets)"
+    entry_route: /seller/verification
+    services: [verification]
+    acceptance:
+      - "When a seller submits a passport, then a submission without a type or with an unknown one"
+      - "Then the first is stored and listed as a passport, and the others fail `INVALID_ARGUMENT`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestSubmitKycKeepsTheChosenDocumentTypeAndRefusesUnknownOnes"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

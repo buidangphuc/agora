@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import grpc
 
+from app.core.request_context import get_request_id
 from app.modules.business.ai_assistant.adapters.errors import RetrievalError
 from app.transport.grpc._pb.platform.listing.v1 import listing_pb2, listing_pb2_grpc
 
@@ -38,7 +39,7 @@ class GrpcListingReader:
             reply = await listing_pb2_grpc.ListingServiceStub(self._channel).GetListing(
                 listing_pb2.GetListingRequest(id=listing_id),
                 timeout=timeout_s,
-                metadata=self._metadata,
+                metadata=(*self._metadata, ("x-request-id", get_request_id())),
             )
         except grpc.aio.AioRpcError as exc:
             code = exc.code()

@@ -94,11 +94,46 @@ features:
         - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py::test_replay_matches_ai"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ai.tag-spu-classification
+    title: "SPU Level Tag Classification"
+    persona: seller
+    priority: P1
+    summary: "SPU Level Tag Classification (change variant-options)"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "Given a seller provides a product title and description (e.g., \"Tai nghe Bluetooth 5.3 chống ồn ANC sạc nhanh 65W GaN\")"
+      - "When the seller requests tag classification via `/api/v1/ai/tags/classify`"
+      - "Then the system returns matching canonical tags (`bluetooth-5-3`, `chong-on-chu-dong-anc`, `sac-nhanh-65w-gan`) mapped to their respective facet groups (`connectivity`, `feature`, `power`) in under 10ms."
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py::test_replay_matches_ai"
+    notes: "variant-options (tag-taxonomy-enrichment): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.tag-colour-or-size-not-promoted
+    title: "A colour or size tag cannot be promoted"
+    persona: admin
+    priority: P1
+    summary: "A colour or size tag cannot be promoted (change variant-options)"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an admin calls `POST /api/v1/ai/tags/promote` with the target facet group `color` or `size`"
+      - "Then the call answers 422 and the taxonomy is unchanged"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_a_colour_or_size_tag_cannot_be_promoted"
+    notes: "variant-options (tag-taxonomy-enrichment): VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.tag-sku-hierarchy
     title: Granular SKU level hierarchical classification
     persona: seller
     priority: P1
-    summary: Each child SKU inherits the parent's tags and gets its own color and capacity facets, plus an OpenSearch nested document.
+    summary: Each child SKU inherits the parent's tags and gets its own facets, such as the capacity, plus an OpenSearch nested document.
     entry_route: /seller/new
     services: [ai]
     api:
@@ -892,6 +927,70 @@ features:
         - "contexts/ai/ai/tests/unit/transport/test_grpc_interceptors.py::test_incoming_request_id_is_kept"
         - "edge/gateway/internal/edge/headers_test.go::TestRequestIDIsValidatedBeforeForwarding"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own. ai/llm_judge.feature::A failing judge leaves chat untouched finds a chat trace by the X-Request-Id that the buyer sent."
+
+  - id: observability.the-assistants-search-and-listing-calls-carry-the-incoming-id
+    title: "The assistant's search and listing calls carry the incoming id"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When `ai` serves a call with a request id and reads from `search` and `listing`"
+      - "Then both calls carry that id as `x-request-id`"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_adapters.py::test_outbound_calls_carry_the_request_id_of_the_served_call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-ai-service-joins-the-trace-of-its-caller
+    title: "The AI service joins the trace of its caller"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When a unary and a streaming call reach `ai` with a `traceparent`"
+      - "Then each has one server span with the trace id of the caller and the request id, and a health call has none"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_grpc_tracing.py::test_rpc_spans_join_the_trace_of_the_caller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.telemetry-of-the-ai-service-is-off-without-an-endpoint
+    title: "Telemetry of the AI service is off without an endpoint"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When `ai` starts without a telemetry endpoint"
+      - "Then its gRPC server loads no OpenTelemetry module and starts no span"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_grpc_tracing.py::test_without_an_endpoint_no_telemetry_module_is_loaded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: observability.the-local-stack-can-export-the-spans-of-the-ai-service
+    title: "The local stack can export the spans of the AI service"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the compose file is read"
+      - "Then the image of `ai` holds the `otel` extra, and its endpoint is empty by default"
+    tags: [observability]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_compose_lint.py::test_ai_can_export_spans_and_does_not_by_default"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.llf-langfuse-without-a-pseudonym-key-refuses-to-start
     title: "Langfuse without a pseudonym key refuses to start"
@@ -6768,3 +6867,21 @@ features:
       unit:
         - "contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py::test_a_failed_user_list_read_logs_no_user_id"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.typed-prompt-names-reasons
+    title: "Typed values: The prompt offers the reasons of the contract"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The prompt offers the reasons of the contract (change typed-value-sets)"
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the screen builds its prompt"
+      - "Then it names every reason that a report can have and never the reason of the server"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/screen/test_llm_screen.py::test_the_prompt_names_every_reason_the_screen_may_give"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_screen_listing_sends_the_reasons_and_the_unreadable_mark"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

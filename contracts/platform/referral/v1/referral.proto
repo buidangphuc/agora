@@ -21,7 +21,16 @@ service ReferralService {
   // "No completed order" is decided from the order.events/OrderCompleted facts
   // referral consumes itself; it does not call HasCompletedOrder.
   rpc RedeemReferral(RedeemReferralRequest) returns (RedeemReferralResponse);
+  // The caller's own rewards that are not void. A held reward has the status HELD
+  // and no reason.
   rpc ListReferralRewards(ListReferralRewardsRequest) returns (ListReferralRewardsResponse);
+  // Rewards that a sweep held for review, newest first. Needs the scope admin:
+  // UNAUTHENTICATED without a principal, else PERMISSION_DENIED.
+  rpc ListHeldRewards(ListHeldRewardsRequest) returns (ListHeldRewardsResponse);
+  // Decide on a held reward. Needs the scope admin and writes the audit event
+  // referral.reward_resolve first: UNAVAILABLE and no change when audit is down.
+  // FAILED_PRECONDITION when the reward is not HELD, NOT_FOUND when it is unknown.
+  rpc ResolveHeldReward(ResolveHeldRewardRequest) returns (ResolveHeldRewardResponse);
 }
 
 enum ReferralRejectReason {
@@ -36,6 +45,29 @@ enum ReferralRewardStatus {
   REFERRAL_REWARD_STATUS_PENDING = 1;
   REFERRAL_REWARD_STATUS_RELEASED = 2;
   REFERRAL_REWARD_STATUS_VOID = 3;
+  // Waits for an admin (ReferralHoldSignal).
+  REFERRAL_REWARD_STATUS_HELD = 4;
+}
+
+// Why a due reward was held instead of released. Read by admins only.
+enum ReferralHoldSignal {
+  REFERRAL_HOLD_SIGNAL_UNSPECIFIED = 0;
+  // The order was bought in the inviter's own shop.
+  REFERRAL_HOLD_SIGNAL_SELF_SHOP = 1;
+  // Many invited first orders, and more than half of them, in one shop.
+  REFERRAL_HOLD_SIGNAL_SAME_SHOP = 2;
+  // Many invited accounts registered within 24 hours.
+  REFERRAL_HOLD_SIGNAL_SIGNUP_BURST = 3;
+  // The money paid for the order is less than the reward.
+  REFERRAL_HOLD_SIGNAL_SMALL_ORDER = 4;
+}
+
+enum ReferralRewardResolution {
+  REFERRAL_REWARD_RESOLUTION_UNSPECIFIED = 0;
+  // Back to PENDING; the next sweep releases it under the caps.
+  REFERRAL_REWARD_RESOLUTION_RELEASE = 1;
+  // Ends the reward for good; a later order of the invitee earns nothing.
+  REFERRAL_REWARD_RESOLUTION_VOID = 2;
 }
 
 enum ReferralRewardReason {
@@ -97,7 +129,7 @@ message CreateReferralCodeResponse {
 message GetMyReferralRequest {}
 
 // GetMyReferralResponse totals are all xu, not đ. rewards_total is kept and
-// equals released_xu.
+// equals released_xu. pending_xu holds the rewards that are PENDING or HELD.
 message GetMyReferralResponse {
   string code = 1;
   int64 invited_count = 2;
@@ -119,4 +151,47 @@ message ListReferralRewardsRequest {
 message ListReferralRewardsResponse {
   repeated ReferralReward rewards = 1;
   platform.common.v1.PageResponse page = 2;
+}
+
+message HeldReward {
+  string reward_id = 1;
+  string referrer_id = 2;
+  string referee_id = 3;
+  string order_id = 4;
+  // Shop of the order; empty after its seller was erased.
+  string seller_id = 5;
+  // Money paid for the order, in đ.
+  int64 order_total = 6;
+  int64 amount_xu = 7;
+  ReferralRewardStatus status = 8;
+  repeated ReferralHoldSignal signals = 9;
+  google.protobuf.Timestamp created_at = 10;
+  // UNSPECIFIED while nobody decided.
+  ReferralRewardResolution resolution = 11;
+  // Admin who decided; empty after that admin was erased.
+  string resolved_by = 12;
+  google.protobuf.Timestamp resolved_at = 13;
+  string note = 14;
+}
+
+message ListHeldRewardsRequest {
+  // UNSPECIFIED means HELD.
+  ReferralRewardStatus status = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message ListHeldRewardsResponse {
+  repeated HeldReward rewards = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message ResolveHeldRewardRequest {
+  string reward_id = 1;
+  ReferralRewardResolution resolution = 2;
+  // 1 to 500 characters.
+  string note = 3;
+}
+
+message ResolveHeldRewardResponse {
+  HeldReward reward = 1;
 }

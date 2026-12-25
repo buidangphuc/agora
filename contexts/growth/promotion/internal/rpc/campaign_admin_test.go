@@ -455,7 +455,7 @@ func TestCreateCampaignReplayAfterCancelReportsCancelled(t *testing.T) {
 		return outbox.Row{EventID: "ev-" + c.ID, AggregateType: "flash_sale", AggregateID: c.ID, EventType: "FlashSaleChanged", Payload: []byte("p"), Topic: "promotion.events"}, nil
 	}
 	svc := flashsale.New(store.NewPostgresFlashSaleRepository(pool, ob), store.NewPostgresFlashHoldRepository(pool), nil, owned(), auditx.NewGate(&recordingAudit{}, logger), event, logger)
-	fc := promotionv1.NewFlashSaleServiceClient(serve(t, logger, rpc.NewVoucherHandler(nil, logger), rpc.NewFlashSaleHandler(svc, logger), rpc.NewSubscriptionHandler(nil, logger), rpc.NewSponsoredHandler(nil, logger)))
+	fc := promotionv1.NewFlashSaleServiceClient(serve(t, logger, rpc.NewVoucherHandler(nil, logger), rpc.NewFlashSaleHandler(svc, logger), rpc.NewSubscriptionHandler(nil, logger), rpc.NewSponsoredHandler(nil, logger), rpc.NewXuHandler(nil, 1, nil)))
 	req := createReq("l1", "key-replay-0001")
 	first, err := fc.CreateCampaign(adminCtx(t), req)
 	if err != nil {

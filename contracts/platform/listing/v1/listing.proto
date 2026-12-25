@@ -41,7 +41,7 @@ service ListingService {
   // PERMISSION_DENIED for non-owners. Stock changes only through the explicit
   // signed deltas stock_delta and variant_stock_deltas; Listing.stock and
   // Variant.stock on an existing row are ignored. Variants are matched by id
-  // (name, sku, price and image updated, stock untouched); a variant without an
+  // (options, sku, price and image updated, stock untouched); a variant without an
   // id is inserted with its initial stock; a variant id that is not the
   // listing's is INVALID_ARGUMENT; a variant absent from the request is removed
   // only when it has no active reservation (FAILED_PRECONDITION otherwise).
@@ -291,10 +291,28 @@ message BatchGetStorefrontsResponse {
   repeated ShopSummary shops = 1;
 }
 
+enum VariantOptionGroup {
+  VARIANT_OPTION_GROUP_UNSPECIFIED = 0;
+  VARIANT_OPTION_GROUP_COLOR = 1;
+  VARIANT_OPTION_GROUP_SIZE = 2;
+}
+
+// One dimension of a variant: a value of contracts/variant-options/options.json
+// for the category of the listing, or a custom text of 1 to 50 characters.
+// Search filters use only the values.
+message VariantOption {
+  VariantOptionGroup group = 1;
+  oneof choice {
+    string value = 2;
+    string custom_text = 3;
+  }
+}
+
 message Variant {
   string id = 1;
   string listing_id = 2;
-  string name = 3; // e.g. "Xanh Navy / Size L", "128GB / Đen"
+  // Derived by listing from the options, e.g. "Đỏ / L"; ignored on writes.
+  string name = 3;
   string sku = 4; // e.g. "IP15-128-BLK"
   int64 price = 5; // minor units (override price; if 0, use listing.price)
   // Available inventory count. On CreateListing it is the initial stock; on
@@ -302,6 +320,8 @@ message Variant {
   // ignored for an existing variant (use VariantStockDelta).
   int32 stock = 6;
   string image_url = 7; // optional thumbnail
+  // At least one option, at most one per group; INVALID_ARGUMENT otherwise.
+  repeated VariantOption options = 8;
 }
 
 message ReserveStockRequest {

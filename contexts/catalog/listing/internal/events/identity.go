@@ -104,7 +104,7 @@ func listingWire(l store.Listing) *listingv1.Listing {
 	for _, v := range l.Variants {
 		variants = append(variants, &listingv1.Variant{
 			Id: v.ID, ListingId: v.ListingID, Name: v.Name, Sku: v.SKU,
-			Price: v.Price, Stock: v.Stock, ImageUrl: v.ImageURL,
+			Price: v.Price, Stock: v.Stock, ImageUrl: v.ImageURL, Options: VariantOptionsWire(v.Options),
 		})
 	}
 	w := &listingv1.Listing{

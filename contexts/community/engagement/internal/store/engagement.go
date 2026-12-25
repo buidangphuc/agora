@@ -22,23 +22,6 @@ type Stats struct {
 	FavoriteCount int64
 }
 
-// CheckInCoins is the coin reward granted by each successful daily check-in.
-const CheckInCoins int64 = 10
-
-// Loyalty is the per-user loyalty snapshot (streak, coin balance, and the
-// calendar day of the last check-in — zero time when the user never checked in).
-type Loyalty struct {
-	Streak      int32
-	CoinBalance int64
-	LastCheckin time.Time
-}
-
-// dayOf truncates t to its UTC calendar date (midnight UTC).
-func dayOf(t time.Time) time.Time {
-	y, m, d := t.UTC().Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
-}
-
 // Repository is the port the handler depends on.
 type Repository interface {
 	// AddFavorite records (userID, listingID); added=false if it already existed.
@@ -86,17 +69,6 @@ type Repository interface {
 	// RemoveSellerListing drops a deleted or unpublished listing from the feed
 	// source. Idempotent; removing an unknown listing is a no-op.
 	RemoveSellerListing(ctx context.Context, listingID string) error
-
-	// ── Loyalty / daily check-in (F4) ──
-
-	// CheckIn performs an idempotent daily check-in for the caller on the given
-	// calendar day. The first check-in on a day advances the streak (reset to 1
-	// if the previous day was skipped) and awards CheckInCoins; a repeat check-in
-	// the same day is a no-op returning the current snapshot with coinsEarned=0.
-	CheckIn(ctx context.Context, userID string, day time.Time) (loyalty Loyalty, coinsEarned int64, err error)
-	// GetLoyalty returns the caller's loyalty snapshot (zero value if the user
-	// has never checked in).
-	GetLoyalty(ctx context.Context, userID string) (Loyalty, error)
 }
 
 // FeedCursor encodes the keyset position of the follow feed: the last row's

@@ -1,4 +1,4 @@
-import { Button, Card, Input, Link } from "@fe-platform/ui";
+import { Button, Card, Image, Input, Link } from "@fe-platform/ui";
 import { Page } from "../../../components/Page";
 import type { ProductView } from "../../../lib/products";
 
@@ -38,6 +38,9 @@ export function ProductsView({ query, products, nextHref }: ProductsViewProps) {
             <li key={p.id}>
               <Card>
                 <div className="flex flex-col gap-4">
+                  {p.imageUrl ? (
+                    <Image src={p.imageUrl} alt="" aspect="square" />
+                  ) : null}
                   <h2 className="text-xl font-semibold">
                     <Link href={`/products/${p.id}`}>{p.title}</Link>
                   </h2>

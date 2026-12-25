@@ -53,6 +53,13 @@ describe("toProductView", () => {
     ).toBe(false);
   });
 
+  it("resolves the first image key, and gives no URL without one", () => {
+    expect(
+      toProductView(listing({ imageKeys: ["a.png", "b.png"] })).imageUrl,
+    ).toBe("http://localhost:9000/listing-images/a.png");
+    expect(toProductView(listing()).imageUrl).toBeUndefined();
+  });
+
   it("falls back for an unknown currency code", () => {
     expect(formatPrice(5n, "??")).toBe("5 ??");
   });

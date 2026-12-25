@@ -29,7 +29,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to ai (`UPSTREAM_AI_ADDR`) |
 | ai `AIService` | ai (`UPSTREAM_AI_ADDR`) |
 | recommendation `RecommendationService` | ai (`UPSTREAM_RECOMMENDATION_ADDR`) |
-| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
+| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService`, `XuService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
 | notification `NotificationService` | `notification` (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | `analytics` (`UPSTREAM_ANALYTICS_ADDR`) |
 | referral `ReferralService`, sharing `SharingService` | `referral` (`UPSTREAM_REFERRAL_ADDR`) |
@@ -38,11 +38,15 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
+`XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
+
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
 `PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
+
+`ReferralService.ListHeldRewards` (read) and `ResolveHeldReward` (write, one attempt) are forwarded for scope `admin` only; `referral` checks the scope again.
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
 
@@ -106,7 +110,8 @@ id is replaced by `[redacted]` in logged upstream error text.
 
 Rate limiting is a per-instance token bucket (`RATE_LIMIT_RPS` / `RATE_LIMIT_BURST`), keyed by
 principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`), and so has the payment callback route (`CALLBACK_RATE_LIMIT_RPS` / `CALLBACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
-With N replicas the effective limit is N times higher (TODO ADR-0010).
+The limit and the session denylist are per replica: with N replicas the effective limit is N times higher. That is accepted; put a
+coarse limit at the ingress when there are two replicas.
 
 ### Edge HTTP endpoints
 
@@ -278,7 +283,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (312 features: 3 `automated`, 309 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (316 features: 3 `automated`, 313 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.

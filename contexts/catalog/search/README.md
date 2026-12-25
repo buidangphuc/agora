@@ -88,6 +88,8 @@ Behaviour of `SearchListings`:
   is `InvalidArgument` (also in saved searches). `Facets.tags` and `Facets.skus` in the response carry the
   per-group buckets, counting listings; `label` is the name of the tag in the taxonomy (`tag_labels` and
   `sku_labels` on the document, `group:slug=name`), empty for a listing indexed without it.
+- Colour and size (`sku.color`, `sku.size`) come only from the variant options of the event, never from words. Their values and
+  labels are the list `contracts/variant-options`: another value is `InvalidArgument`, and the facets return all values instead of 12.
 - A price-range bucket carries `price_from` (inclusive) and `price_to` (exclusive); its key is an opaque id.
 
 Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in
@@ -185,7 +187,6 @@ if `.env.example` and the config structs drift in either direction.
 | `OPENSEARCH_URL` | `http://localhost:9200` | required non-empty |
 | `OPENSEARCH_INDEX` | `listings` | |
 | `MODEL_SERVER_URL` | `http://localhost:8100` | modelserve base URL (embed, rerank); 2 s HTTP client timeout |
-| `EMBEDDING_DIM` | `384` | Declared but not read by any non-test code; the index mapping hardcodes 384 |
 | `ENABLE_HYBRID_SEARCH` | `true` | |
 | `ENABLE_RERANKER` | `false` | |
 | `HYBRID_FUSION_WINDOW` | `200` | |
@@ -216,11 +217,9 @@ if `.env.example` and the config structs drift in either direction.
 
 Whole stack (root of the repo): `docker compose up -d --build`. This starts `search-migrate`,
 `search`, `search-indexer`, OpenSearch and Redpanda.
-The root compose runs a `modelserve` (port 8100), but `MODEL_SERVER_URL` is not set
-for `search` there, so embeds fail and hybrid search degrades to lexical (new documents are
-indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warning per
-`VECTOR_SWEEP_INTERVAL`). To get semantic results, point
-`MODEL_SERVER_URL` at it (`e2e/compose/standing.yaml` does).
+The embeddings come from `modelserve`, which has a deterministic fake behind it (`tei-fake`), so hybrid search
+works but says nothing about real semantic quality. Without `modelserve`, search degrades to lexical: new documents
+are indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warning per `VECTOR_SWEEP_INTERVAL`.
 No `--profile jobs` is needed for this service.
 
 Standalone, from the repository root (`make` does not load the file, export its variables first; set
@@ -329,8 +328,6 @@ index and seeding again is shorter.
 
 ## Known gaps
 
-- `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
-- Root compose runs a `modelserve` but does not set `MODEL_SERVER_URL` for `search` (see Run locally).
 - In hybrid mode with more lexical matches than `HYBRID_FUSION_WINDOW`, `Total` is the lexical total, while the facets count the fused candidates (`fusedTotals` in `internal/retrieval/hybrid.go`).
 
 ## References

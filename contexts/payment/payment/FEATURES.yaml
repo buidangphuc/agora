@@ -100,6 +100,25 @@ features:
         - "contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_InvalidAmountIsRejectedBeforeTheGate"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.typed-ledger-entry-types
+    title: "Typed values: Every stored ledger text has a contract value"
+    persona: seller
+    priority: P2
+    summary: "Typed values: Every stored ledger text has a contract value (change typed-value-sets)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller lists entries of every stored type and status"
+      - "Then each entry carries its enum value, and a text outside the sets fails the call instead of being sent as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestEveryStoredLedgerTextHasItsContractValue"
+        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestAnUnknownLedgerTextIsAnErrorNotAnEntry"
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheLedgerKeepsOnlyKnownStatuses"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.refund
     title: Refund on approved return
     persona: buyer

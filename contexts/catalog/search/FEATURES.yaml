@@ -206,8 +206,8 @@ features:
     entry_route: /search
     services: [search]
     acceptance:
-      - "When listings are classified with \"Màu Đen Nhám\", and a later event finds the classifier down"
-      - "Then the bucket `den-nham` has the label \"Màu Đen Nhám\" before and after that event"
+      - "When a variant has the colour `den-nham` and the classified capacity \"1 TB\", and a later event finds the classifier down"
+      - "Then the bucket `den-nham` has the label \"Đen nhám\" of the list and the bucket `1tb` the label \"1 TB\", before and after that event"
     tags: [typed-values]
     status: not-testable
     tests:
@@ -1048,6 +1048,110 @@ features:
         - "contexts/catalog/search/internal/rpc/visibility_test.go::TestEffectiveFilters"
         - "contexts/catalog/search/internal/rpc/visibility_handler_test.go::TestSearchListings_VisibilityPolicy"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: search.options.unknown-colour-or-size-is-refused
+    title: "Unknown Colour Or Size Is Refused"
+    persona: buyer
+    priority: P1
+    summary: "Unknown Colour Or Size Is Refused (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a buyer calls `SearchListings` with the filter `sku.color` = `do,mau-la` or `sku.size` = `size-l`"
+      - "Then the call fails with `invalid_argument` and no search is run"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/visibility_test.go::TestEffectiveFilters"
+    notes: "variant-options (tag-taxonomy-enrichment): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.a-chosen-colour-is-found-and-words-are-not
+    title: "A chosen colour is found and words are not"
+    persona: buyer
+    priority: P1
+    summary: "A chosen colour is found and words are not (change variant-options)"
+    entry_route: /search
+    services: [search, ai]
+    acceptance:
+      - "When a listing \"Đèn bàn trang trí\" with a variant of colour `do` is indexed"
+      - "Then the variant has the attribute `color:do`, and the document has no other `color` or `size` attribute or tag"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/variant_options_test.go::TestColourAndSizeComeFromTheOptions"
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_no_colour_or_size.py::test_words_never_give_a_colour_or_a_size"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.a-buyer-finds-a-pink-variant
+    title: "A buyer finds a pink variant and not a lamp whose name sounds like colours"
+    persona: buyer
+    priority: P1
+    summary: "A buyer finds a pink variant and not a lamp whose name sounds like colours (change variant-options)"
+    entry_route: /search
+    services: [buyer, gateway, search, listing, ai]
+    acceptance:
+      - "Given a shirt with a variant of colour `hong` and a lamp titled \"Đèn bàn trang trí\" whose variant has the custom colour \"Đen trắng\""
+      - "When a buyer searches for both and picks \"Hồng\" in the colour filter"
+      - "Then the filter offered no other colour, and the results show the shirt and not the lamp"
+    tags: [buyer, search]
+    status: automated
+    covered_by: search/variant_option_filters.feature::A buyer finds a pink variant and not a lamp whose name sounds like colours
+    notes: "A lower test misses the way of an option from the write through the event and the index to the filter of the page."
+
+  - id: search.options.custom-text-never-enters-the-filters
+    title: "Custom text and unknown values never enter the filters"
+    persona: buyer
+    priority: P1
+    summary: "Custom text and unknown values never enter the filters (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When an event has a variant with the custom colour \"Đỏ\" and another with a colour slug that is not on the list"
+      - "Then both variants are indexed without a `color` attribute"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/variant_options_test.go::TestColourAndSizeComeFromTheOptions"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.colour-and-size-without-the-classifier
+    title: "Colour and size do not depend on the classifier"
+    persona: buyer
+    priority: P1
+    summary: "Colour and size do not depend on the classifier (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When a listing event with a new colour is indexed while the classifier answers an error"
+      - "Then the variant is found by the new colour and not by the old one, and keeps its stored attributes of the other groups"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/events/variant_options_test.go::TestOptionsAreIndexedWithoutTheClassifier"
+      integration:
+        - "contexts/catalog/search/internal/index/variant_options_integration_test.go::TestIT_Options_OutageKeepsOtherGroupsOnly"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.options.every-listed-value-can-be-offered
+    title: "Every listed value can be offered"
+    persona: buyer
+    priority: P1
+    summary: "Every listed value can be offered (change variant-options)"
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "When the matched listings have in-stock variants in 20 different listed colours"
+      - "Then the `color` facet has 20 values"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/index/attributes_test.go::TestClosedGroupsReturnEveryValue"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.mls-dynamic-facets-in-response
     title: "Search Response Carries Dynamic Facets"
     persona: buyer

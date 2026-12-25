@@ -66,7 +66,7 @@ and this page does not repeat them.
 ### B. Tier 2 - Semantic Aliases (`semantic` in `packages/web/tokens/src/tokens.mjs`)
 
 `semantic` names the Tier 1 step behind each alias. The plugin in `packages/web/config/src/tailwind.ts` writes every alias to
-`:root` as `--color-<name>` and exposes it as a Tailwind colour, plus `danger`, `promo` and `success`; `src/app/globals.css` of an app
+`:root` as `--color-<name>` and exposes it as a Tailwind colour, plus `danger`, `promo` and `success`; the global style sheet of an app (`@fe-platform/config/shop.css` for buyer and seller)
 only uses them. Component code prefers aliases over primitives. Because Tailwind prefixes the utility, the names read
 `bg-action-primary`, `text-text-primary`, `border-border-subtle`, `ring-focus-ring`.
 

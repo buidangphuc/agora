@@ -335,6 +335,7 @@ services:
     ports: ["9090:9090"]
     volumes:
       - ../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../observability/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://localhost:9090/-/healthy | grep -q 'Prometheus Server is Healthy'"]
@@ -372,6 +373,28 @@ services:
     depends_on:
       jaeger:
         condition: service_healthy
+
+  loki:
+    profiles: ["observability"]
+    image: grafana/loki:3.7.0
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ../observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki_data:/loki
+
+  alloy:
+    profiles: ["observability"]
+    image: grafana/alloy:v1.12.0
+    command: ["run", "--disable-reporting", "--storage.path=/tmp/alloy", "/etc/alloy/config.alloy"]
+    # The group must own the Docker socket: 0 on Docker Desktop and OrbStack, the docker group on Linux.
+    user: "473:${DOCKER_GID:-0}"
+    environment:
+      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ../observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
 
   # ── OBJECT STORE — S3-compatible local MinIO (Phase 3) ────────────────
   minio:
@@ -425,3 +448,4 @@ volumes:
   minio_data:
   prometheus_data:
   grafana_data:
+  loki_data:

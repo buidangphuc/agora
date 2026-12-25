@@ -8757,6 +8757,245 @@ features:
         - "contexts/growth/promotion/internal/consumer/renewal_erased_test.go::TestTheRenewalSweepGoesOnWhenASellerWasErasedMeanwhile"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.promotion-user-erasure.pro-20-nothing-brings-an-erased-xu-account-back
+    title: "PRO-20 Nothing brings an erased xu account back"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with a check-in and a reward is erased, and then a new reward event and a check-in of that user arrive"
+      - "Then no account, lot or entry of the user exists, the event is not dead-lettered and the check-in answers `NOT_FOUND`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestNothingBringsAnErasedXuAccountBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-21-the-accounts-of-other-users-stay
+    title: "PRO-21 The accounts of other users stay"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user is erased while another user has xu"
+      - "Then the balance and the entries of the other user are unchanged"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestNothingBringsAnErasedXuAccountBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.vietnam-business-day.vietnam-day-a-second-check-in-of-one-vietnam-morning-earns-no-xu
+    title: "Vietnam day: A second check-in of one Vietnam morning earns no xu"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer checks in at 2026-09-03T23:30:00Z and at 2026-09-04T00:30:00Z, 06:30 and 07:30 of one day in Vietnam"
+      - "Then the second check-in earns 0 xu, the streak does not change from 1 and the stored date is 2026-09-04"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestCheckInCountsOncePerVietnamDay"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.vietnam-business-day.vietnam-day-the-streak-continues-over-midnight-in-vietnam
+    title: "Vietnam day: The streak continues over midnight in Vietnam"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer checks in at 2026-09-04T16:59:00Z and at 2026-09-04T17:00:00Z"
+      - "Then both check-ins earn xu and the streak is 2"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestCheckInStreakContinuesOverVietnamMidnight"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-1-parallel-writers-keep-the-books-balanced
+    title: "XU-1 Parallel writers keep the books balanced"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 writers book check-ins, rewards and repeated rewards of one user at the same time"
+      - "Then every source is booked once and the sum of the entries equals the sum of the remaining xu of all lots"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestParallelXuBookingsKeepTheBooksBalanced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-2-the-expiry-date-is-the-same-day-twelve-months-later
+    title: "XU-2 The expiry date is the same day twelve months later"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When xu are earned on 29 February 2028, on 31 December 2026 and at 23:59 in Vietnam on 10 January 2027"
+      - "Then they expire at 23:59:59 in Vietnam on 28 February 2029, 31 December 2027 and 10 January 2028"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/xu_test.go::TestXuExpireAtTheEndOfTheSameDayTwelveMonthsLater"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-3-an-expired-lot-leaves-the-balance-and-a-younger-lot-stays
+    title: "XU-3 An expired lot leaves the balance and a younger lot stays"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a check-in lot of 200 xu passed its `expires_at`, no sweep has run and a younger lot of 10000 xu is live"
+      - "Then `GetMyXu` answers 10000 xu and the expiry date of the younger lot"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestAnExpiredLotLeavesTheBalanceBeforeTheSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-4-two-parallel-check-ins-book-one-lot
+    title: "XU-4 Two parallel check-ins book one lot"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When 20 check-ins of one user on one Vietnam day run at the same time"
+      - "Then one of them earns 200 xu, the others earn 0, every answer shows a streak of 1 and one lot exists"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestParallelCheckInsOfOneDayBookOneLot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-6-an-amount-of-zero-is-refused-at-start
+    title: "XU-6 An amount of zero is refused at start"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When `promotion` starts with `XU_CHECKIN_AMOUNT` 0 or below"
+      - "Then loading the settings fails and names the variable"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/config/xu_test.go::TestXuCheckInAmountMustBePositive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-7-a-redelivered-reward-is-booked-once
+    title: "XU-7 A redelivered reward is booked once"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a released reward of 10000 xu is delivered twice and then in a second envelope with the same `reward_id`"
+      - "Then the inviter has one lot of 10000 xu that expires 12 months after `released_at`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestAReleasedRewardIsBookedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-8-a-malformed-reward-goes-to-the-dlq
+    title: "XU-8 A malformed reward goes to the DLQ"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a reward has no `reward_id`, no `referrer_id`, no `released_at`, or an amount of 0 or -1"
+      - "Then the record is refused as permanent and no lot exists"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestAMalformedRewardIsRefusedForGood"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-9-two-sweeps-write-one-entry
+    title: "XU-9 Two sweeps write one entry"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When two sweeps run at the same time over an expired lot with 200 remaining xu"
+      - "Then the lot has 0 remaining xu, exactly one `EXPIRE` entry of -200 exists and the books stay balanced"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestTwoXuSweepsExpireALotOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-10-check-in-and-reward-are-one-balance
+    title: "XU-10 Check-in and reward are one balance"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer checks in, receives a released reward of 10000 xu and checks in again on the same day"
+      - "Then the balance is 10200 xu before and after the second check-in, and the history has two entries"
+    tags: [xu-one-account]
+    status: automated
+    covered_by: "promotion/xu_account.feature::XU-10 Check-in and reward are one balance"
+
+  - id: promotion.xu-account.xu-11-the-history-is-paged-without-gaps
+    title: "XU-11 The history is paged without gaps"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with 5 entries of one moment reads pages of 2"
+      - "Then three pages hold every entry once, and another user gets an empty list"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuEntriesArePagedWithoutGaps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.xu-account.xu-12-the-report-has-sums-only
+    title: "XU-12 The report has sums only"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When an admin with `promotion.admin` calls `GetXuLiability`, and an admin without that scope calls it"
+      - "Then the first gets the sums of live lots and of the last 30 days, and the second gets `PERMISSION_DENIED`"
+    tags: [xu-one-account]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsPromotionAdmin"
+      integration:
+        - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuLiabilitySumsLiveLotsAndRecentEarnings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.erasure-ends-an-auto-renewing-paid-plan-now
     title: "Erasure ends an auto-renewing paid plan now"
     persona: seller
@@ -9724,3 +9963,57 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`. Service-level only, no e2e scenario."
+
+  - id: promotion.typed-voucher-code-any-spelling
+    title: "Typed values: A voucher is found in any spelling"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A voucher is found in any spelling (change typed-value-sets)"
+    entry_route: /cart
+    services: [promotion]
+    acceptance:
+      - "When a voucher `Sale10` is created and a buyer enters ` sale10 `"
+      - "Then it is stored as `SALE10` and found, and a second `SALE10` is refused as a duplicate"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestAVoucherIsStoredInUpperCaseAndFoundInAnySpelling"
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestTheSameCodeInAnotherSpellingIsADuplicate"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestTheVoucherTableKeepsOnlyTrimmedUpperCaseCodes"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.typed-blank-voucher-code
+    title: "Typed values: A blank voucher code is a missing code"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A blank voucher code is a missing code (change typed-value-sets)"
+    entry_route: /cart
+    services: [promotion]
+    acceptance:
+      - "When a buyer sends a code of spaces"
+      - "Then the refusal is `CODE_REQUIRED`"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_code_test.go::TestABlankCodeIsRefusedAsMissing"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.typed-plan-limits-typed
+    title: "Typed values: The plan table keeps typed limits"
+    persona: seller
+    priority: P2
+    summary: "Typed values: The plan table keeps typed limits (change typed-value-sets)"
+    entry_route: /seller/plans
+    services: [promotion]
+    acceptance:
+      - "When a plan row is written with a text number, a missing allowance, a negative count or an unknown analytics level"
+      - "Then the table refuses it, and the migration turns the seeded texts into typed limits"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestThePlanTableKeepsOnlyTypedLimits"
+        - "contexts/growth/promotion/internal/store/typed_sets_pg_test.go::TestMigrationTypesTheStoredCodesAndLimits"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

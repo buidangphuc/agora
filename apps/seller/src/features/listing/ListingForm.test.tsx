@@ -28,6 +28,10 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: toastSuccess, error: toastError }),
 }));
 
+const named = (text: string) => [
+  { group: "color" as const, value: "", customText: text },
+];
+
 const categories = [{ id: "cat1", name: "Điện thoại" }];
 
 function fill(label: string, value: string) {
@@ -108,8 +112,8 @@ describe("ListingForm whole dong prices", () => {
         submitLabel="Đăng bán ngay"
         defaults={{
           variants: [
-            { name: "Đỏ", price: 1000 },
-            { name: "Xanh", price: 1000.5 },
+            { options: named("Đỏ"), price: 1000 },
+            { options: named("Xanh"), price: 1000.5 },
           ],
         }}
       />,
@@ -338,11 +342,11 @@ describe("Magic Listing", () => {
 });
 
 describe("variants and uploads", () => {
-  it("serialises named variants into the hidden input", () => {
+  it("serialises variants with options into the hidden input", () => {
     render(
       <ListingForm
         categories={categories}
-        defaults={{ variants: [{ id: "v1", name: "Đỏ", stock: 2 }] }}
+        defaults={{ variants: [{ id: "v1", options: named("Đỏ"), stock: 2 }] }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
@@ -351,7 +355,7 @@ describe("variants and uploads", () => {
     ) as HTMLInputElement;
     // The blank row is not sent.
     expect(JSON.parse(hidden.value)).toEqual([
-      { id: "v1", name: "Đỏ", stock: 2 },
+      { id: "v1", options: named("Đỏ"), stock: 2 },
     ]);
   });
 
@@ -523,7 +527,7 @@ describe("ListingForm stock adjust", () => {
     price: 5,
     stock: 3,
     categoryId: "cat1",
-    variants: [{ id: "v1", name: "Red", stock: 2 }],
+    variants: [{ id: "v1", options: named("Red"), stock: 2 }],
   };
   const renderEdit = () =>
     render(
@@ -601,6 +605,7 @@ describe("ListingForm stock adjust", () => {
     id,
     listingId: "l1",
     name,
+    options: named(name),
     sku: "",
     price: 5,
     stock,
@@ -616,7 +621,10 @@ describe("ListingForm stock adjust", () => {
     });
     renderEdit();
     fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
-    fireEvent.change(screen.getAllByLabelText(/^Tên phân loại/)[1], {
+    fireEvent.change(screen.getAllByLabelText("Màu sắc")[1], {
+      target: { value: ":other" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Màu sắc khác")[1], {
       target: { value: "Blue" },
     });
     fireEvent.change(screen.getByLabelText(/^Kho$/), {
@@ -630,7 +638,10 @@ describe("ListingForm stock adjust", () => {
       .mocked(saveListingAction)
       .mock.calls.map((c) =>
         JSON.parse(String((c[1] as FormData).get("variants"))).map(
-          (v: { id?: string; name: string }) => [v.id, v.name],
+          (v: { id?: string; options: { customText: string }[] }) => [
+            v.id,
+            v.options[0].customText,
+          ],
         ),
       );
     expect(sent).toEqual([
@@ -645,7 +656,7 @@ describe("ListingForm stock adjust", () => {
     ]);
   });
 
-  it("a save keeps an unnamed new row so the seller can finish it", async () => {
+  it("a save keeps a new row without options so the seller can finish it", async () => {
     vi.mocked(saveListingAction).mockResolvedValue({
       ok: true,
       message: "ok",
@@ -720,8 +731,8 @@ describe("ListingForm upload", () => {
 
 describe("ListingForm accessibility", () => {
   const variants = [
-    { id: "v1", name: "Đỏ", stock: 2, price: 1000 },
-    { id: "v2", name: "Xanh", stock: 4, price: 1000.5 },
+    { id: "v1", options: named("Đỏ"), stock: 2, price: 1000 },
+    { id: "v2", options: named("Xanh"), stock: 4, price: 1000.5 },
   ];
 
   it("a new listing with two variants has no axe violations, before and after a refused submit", async () => {

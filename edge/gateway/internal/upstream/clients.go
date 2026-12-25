@@ -75,6 +75,7 @@ type Clients struct {
 	// Sponsored is the promotion service's SponsoredService (sponsored ad campaigns +
 	// sponsored slots), reached at the same gRPC endpoint as Voucher/FlashSale.
 	Sponsored promotionv1.SponsoredServiceClient
+	Xu        promotionv1.XuServiceClient
 	// AnalyticsQuery is the analytics service's AnalyticsQueryService (seller-dashboard
 	// read-model queries over the warehouse).
 	AnalyticsQuery analyticsv1.AnalyticsQueryServiceClient
@@ -197,6 +198,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	c.Notification = notificationv1.NewNotificationServiceClient(notificationConn)
 	c.Subscription = promotionv1.NewSubscriptionServiceClient(promotionConn)
 	c.Sponsored = promotionv1.NewSponsoredServiceClient(promotionConn)
+	c.Xu = promotionv1.NewXuServiceClient(promotionConn)
 	c.AnalyticsQuery = analyticsv1.NewAnalyticsQueryServiceClient(analyticsConn)
 	c.Referral = referralv1.NewReferralServiceClient(referralConn)
 	c.Verification = verificationv1.NewVerificationServiceClient(verificationConn)

@@ -83,14 +83,14 @@ func (r *PostgresListingRepository) emitStockChanges(ctx context.Context, tx pgx
 			return fmt.Errorf("read stock of %q: %w", listingID, err)
 		}
 		if ids := changes.variants(listingID); len(ids) > 0 {
-			rows, err := tx.Query(ctx, `SELECT id, listing_id, name, sku, price, stock, image_url
+			rows, err := tx.Query(ctx, `SELECT `+variantColumns+`
 				FROM listing_variants WHERE listing_id = $1 AND id = ANY($2) ORDER BY id`, listingID, ids)
 			if err != nil {
 				return fmt.Errorf("read variant stock of %q: %w", listingID, err)
 			}
 			for rows.Next() {
 				var v Variant
-				if err := rows.Scan(&v.ID, &v.ListingID, &v.Name, &v.SKU, &v.Price, &v.Stock, &v.ImageURL); err != nil {
+				if err := scanVariant(rows, &v); err != nil {
 					rows.Close()
 					return fmt.Errorf("scan variant: %w", err)
 				}

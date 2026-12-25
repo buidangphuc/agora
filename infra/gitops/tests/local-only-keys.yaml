@@ -1,5 +1,6 @@
 all:
   refused outside local and test: [GRPC_REFLECTION_ENABLED]
+  outbox services export telemetry in compose only: [OTEL_ENABLED, OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_METRIC_EXPORT_INTERVAL]
 ai:
   the cluster runs the code default: [ENVIRONMENT]
   recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]

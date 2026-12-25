@@ -42,6 +42,7 @@ const (
 	holdRetention      = 30 * 24 * time.Hour
 	idemPurgeInterval  = time.Hour
 	newUserPurgeEvery  = 24 * time.Hour
+	xuSweepInterval    = time.Hour
 	consumeRetryBudget = 25 * time.Second
 	identityTopic      = "identity.events"
 	referralTopic      = "referral.events"
@@ -150,12 +151,15 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	})
 	adSvc := sponsored.New(store.NewPostgresAdCampaignRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret), listings, gate, logger).WithLimits(s.Ads.MaxBid, s.Ads.MaxBudget).WithMinBid(s.Ads.MinBid)
 
+	xu := store.NewPostgresXuRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
+
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	rpc.Register(srv,
 		rpc.NewVoucherHandler(voucherSvc, logger),
 		rpc.NewFlashSaleHandler(flashSvc, logger),
 		rpc.NewSubscriptionHandler(subSvc, logger),
 		rpc.NewSponsoredHandler(adSvc, logger),
+		rpc.NewXuHandler(xu, s.Xu.CheckInAmount, logger),
 	)
 
 	relayer, err := outbox.NewRelayer(outStore, pub, outbox.RelayerOptions{
@@ -211,6 +215,18 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	xuSweep, err := lifecycle.Every(xuSweepInterval, func(ctx context.Context) error {
+		n, err := xu.Expire(ctx, time.Now())
+		if err != nil {
+			return err
+		}
+		logger.InfoContext(ctx, "expired xu lots", "expired", n)
+		return nil
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	nu := s.NewUser
 	handlerCfg := consumer.Config{
 		WelcomeAmount:   nu.WelcomeAmount,
@@ -258,7 +274,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, outboxPurge, holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, outboxPurge, holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge, xuSweep))
 }
 
 func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {
