@@ -17,6 +17,8 @@ const (
 	receiptRetryAfter = time.Minute
 	attemptCloseGrace = 15 * time.Minute
 	sweepBatch        = 100
+
+	providerCallTimeout = 20 * time.Second
 )
 
 var ErrUnknownProvider = errors.New("unknown payment provider")
@@ -107,7 +109,7 @@ func (s *Service) orderState(ctx context.Context, orderID string) (store.OrderSt
 }
 
 func (s *Service) SweepPayments(ctx context.Context) error {
-	return errors.Join(s.sweepReceipts(ctx), s.sweepAttempts(ctx), s.sweepRefunds(ctx))
+	return errors.Join(s.sweepReceipts(ctx), s.sweepAttempts(ctx))
 }
 
 func (s *Service) sweepReceipts(ctx context.Context) error {
@@ -138,7 +140,9 @@ func (s *Service) checkAttempt(ctx context.Context, a store.Attempt, now time.Ti
 	if a.Provider != s.provider.Name() {
 		return fmt.Errorf("%w %q", ErrUnknownProvider, a.Provider)
 	}
-	results, err := s.provider.Query(ctx, a)
+	callCtx, cancel := context.WithTimeout(ctx, providerCallTimeout)
+	results, err := s.provider.Query(callCtx, a)
+	cancel()
 	if err != nil {
 		return err
 	}

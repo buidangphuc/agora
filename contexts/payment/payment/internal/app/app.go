@@ -176,6 +176,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	refunds, err := lifecycle.Every(s.Provider.SweepInterval, svc.SweepRefunds, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	var fp *kafkax.Fingerprinter
 	if s.LogKeyFP.Secret != "" {
 		if fp, err = kafkax.NewFingerprinter(s.LogKeyFP.Secret); err != nil {
@@ -219,5 +224,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, consumer, erasureConsumer))
 }

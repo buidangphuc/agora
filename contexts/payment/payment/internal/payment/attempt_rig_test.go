@@ -163,6 +163,9 @@ func (r *attemptRig) sweep() {
 	if err := r.svc.SweepPayments(context.Background()); err != nil {
 		r.t.Fatalf("sweep: %v", err)
 	}
+	if err := r.svc.SweepRefunds(context.Background()); err != nil {
+		r.t.Fatalf("sweep refunds: %v", err)
+	}
 }
 
 func (r *attemptRig) wantPayment(orderID string, status store.PaymentStatus, events int) {

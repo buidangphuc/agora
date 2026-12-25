@@ -164,7 +164,8 @@ id. Every row of `unmatched_money` gets one too (`unmatched:<id>`), without a `p
 the receipt the refunds never exceed the received amount. The seller is charged when the refund is decided; a failed transfer undoes neither the
 order nor the return.
 
-The sweep sends one due row at a time (`internal/payment/provider_refund.go`):
+A sweep of its own (`SweepRefunds` in `internal/payment/provider_refund.go`) sends one due row at a time, so that a slow provider never delays received
+money:
 
 - The row is stored as `SENT` before the provider is called. A `SENT` row is always asked about with `QueryRefund` before it is sent again, and every
   send carries the same id. A timeout after a payment is therefore found, not paid twice.

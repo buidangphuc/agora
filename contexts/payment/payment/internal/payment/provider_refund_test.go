@@ -188,7 +188,7 @@ func TestTwoReplicasSendARefundOnce(t *testing.T) {
 			svc = r.twin
 		}
 		wg.Go(func() {
-			if err := svc.SweepPayments(context.Background()); err != nil {
+			if err := svc.SweepRefunds(context.Background()); err != nil {
 				t.Error(err)
 			}
 		})

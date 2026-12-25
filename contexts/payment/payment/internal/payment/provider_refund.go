@@ -18,7 +18,6 @@ const (
 	maxRefundNote            = 200
 	refundsPerSweep          = 100
 	refundLease              = 2 * time.Minute
-	refundCallTimeout        = 20 * time.Second
 	defaultRefundWait        = time.Minute
 	defaultLongestRefundWait = 6 * time.Hour
 
@@ -35,7 +34,7 @@ var (
 	ErrRefundNoteTooLong      = errors.New("note must be at most 200 characters")
 )
 
-func (s *Service) sweepRefunds(ctx context.Context) error {
+func (s *Service) SweepRefunds(ctx context.Context) error {
 	now := s.now()
 	var errs []error
 	for range refundsPerSweep {
@@ -101,13 +100,13 @@ func (s *Service) refundReport(ctx context.Context, r store.ProviderRefund) (Ref
 	if !open {
 		return RefundReport{}, ErrRefundNotFailed
 	}
-	callCtx, cancel := context.WithTimeout(ctx, refundCallTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, providerCallTimeout)
 	defer cancel()
 	return s.provider.Refund(callCtx, order)
 }
 
 func (s *Service) askRefund(ctx context.Context, order RefundOrder) (RefundReport, error) {
-	callCtx, cancel := context.WithTimeout(ctx, refundCallTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, providerCallTimeout)
 	defer cancel()
 	return s.provider.QueryRefund(callCtx, order)
 }
